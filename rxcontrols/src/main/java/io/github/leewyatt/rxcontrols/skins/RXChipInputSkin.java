@@ -777,10 +777,10 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        // An input sizes to its content (like a text field), not to whatever vertical
-        // space a parent offers; SkinBase's default max of Double.MAX_VALUE would let a
-        // VBox/StackPane stretch the field into a tall empty box.
-        return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+        // As in TextFieldSkin: the field's own preferred height, so a parent cannot stretch
+        // it into a tall empty box (SkinBase's default max is Double.MAX_VALUE), while a
+        // height set on the field in code or CSS still sizes it.
+        return getSkinnable().prefHeight(width);
     }
 
     private double cappedContentHeight(double innerWidth, boolean min) {

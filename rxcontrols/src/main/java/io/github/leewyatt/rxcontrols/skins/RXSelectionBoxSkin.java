@@ -876,10 +876,12 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         return topInset + display.prefHeight(-1) + bottomInset;
     }
 
+    // The box's own preferred height rather than the content's, as in ComboBoxBaseSkin:
+    // a height set on the box in code or CSS must size it.
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+        return getSkinnable().prefHeight(width);
     }
 
     @Override
