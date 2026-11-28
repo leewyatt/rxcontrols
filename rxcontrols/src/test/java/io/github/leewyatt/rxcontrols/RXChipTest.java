@@ -614,6 +614,29 @@ public class RXChipTest {
         });
     }
 
+    /**
+     * Verifies a size set on the chip sizes it, while a chip left alone keeps to its content
+     * instead of filling its parent; the close button stays at the trailing edge.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void aPreferredSizeSetOnTheChipSizesIt() throws Exception {
+        runOnFx(() -> {
+            RXChip chip = attach(removableChip("Tag"));
+            assertEquals(chip.snapSizeX(chip.prefWidth(-1)), chip.getWidth(), 0.0, "it does not fill its parent");
+            assertTrue(chip.getWidth() < 180.0 && chip.getHeight() < 60.0);
+
+            chip.setPrefSize(180.0, 60.0);
+            chip.getParent().layout();
+            assertEquals(180.0, chip.getWidth(), 0.0);
+            assertEquals(60.0, chip.getHeight(), 0.0);
+            Node close = chip.lookup(".close-button");
+            assertEquals(chip.getWidth() - chip.snappedRightInset(), close.getBoundsInParent().getMaxX(), 0.5,
+                    "the close button stays at the end");
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static RXChip attach(RXChip chip) {

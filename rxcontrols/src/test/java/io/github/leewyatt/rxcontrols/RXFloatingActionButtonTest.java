@@ -283,6 +283,53 @@ public class RXFloatingActionButtonTest {
         assertEquals(expectedDimension, button.prefHeight(-1), 0.0001);
     }
 
+    /**
+     * Verifies a size set in code before the button is shown is kept: the default size must
+     * not come from a stylesheet, which would replace a size set before the first CSS pass.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void aSizeSetBeforeTheButtonIsShownIsKept() throws Exception {
+        runOnFx(() -> {
+            RXFloatingActionButton standard = new RXFloatingActionButton();
+            standard.setPrefSize(72.0, 72.0);
+            attachAndApplyCss(standard);
+            assertEquals(72.0, standard.getWidth(), 0.0);
+            assertEquals(72.0, standard.getHeight(), 0.0);
+
+            RXFloatingActionButton small = new RXFloatingActionButton();
+            small.setSize(Size.SMALL);
+            small.setPrefSize(48.0, 48.0);
+            attachAndApplyCss(small);
+            assertEquals(48.0, small.getWidth(), 0.0, "also with a size variant");
+        });
+    }
+
+    /**
+     * Verifies switching the size variant of a shown button resizes it.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void switchingTheSizeOfAShownButtonResizesIt() throws Exception {
+        runOnFx(() -> {
+            RXFloatingActionButton button = new RXFloatingActionButton();
+            attachAndApplyCss(button);
+            assertEquals(56.0, button.getWidth(), 0.0);
+
+            button.setSize(Size.LARGE);
+            button.getParent().applyCss();
+            button.getParent().layout();
+            assertEquals(96.0, button.getWidth(), 0.0);
+            assertEquals(96.0, button.getHeight(), 0.0);
+
+            button.setSize(null);
+            button.getParent().layout();
+            assertEquals(56.0, button.getWidth(), 0.0, "no size renders as the standard one");
+        });
+    }
+
     private static void attachAndApplyCss(RXFloatingActionButton button) {
         StackPane root = new StackPane(button);
         new Scene(root, 160.0, 160.0);

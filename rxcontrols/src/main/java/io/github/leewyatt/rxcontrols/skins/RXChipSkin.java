@@ -191,11 +191,12 @@ public class RXChipSkin extends LabeledSkinBase<RXChip> {
                 + checkSlotWidth() + closeWidth();
     }
 
+    // A pill hugs its content and is not stretched by a container, but a size set on the
+    // chip in code or CSS sizes it: the chip's own preferred size, as on a Button.
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
-        // A pill hugs its content; it must not be stretched by a container.
-        return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
+        return getSkinnable().prefWidth(height);
     }
 
     @Override
@@ -218,7 +219,7 @@ public class RXChipSkin extends LabeledSkinBase<RXChip> {
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+        return getSkinnable().prefHeight(width);
     }
 
     /** The check mark plus the graphic-text gap before the label; zero unless selectable. */
