@@ -640,6 +640,26 @@ public class RXSelectionBoxPopupTest {
         });
     }
 
+    // The popup takes max(trigger width, content's preferred width). The list and the search
+    // field must not ask for more than the trigger; a header, footer or the action buttons
+    // still may, so a wide footer widens the popup past a narrow trigger.
+    @Test
+    public void onlyTheFixedPartsOfThePopupWidenItPastTheTrigger() throws InterruptedException {
+        runOnFx(() -> {
+            RXSelectionBox<String> box = newShownBox("Java", "Kotlin");
+            box.show();
+            Region content = popupContent();
+            assertTrue(content.prefWidth(-1) <= box.getWidth(),
+                    "the list and the search field do not widen the popup: " + content.prefWidth(-1));
+
+            Region footer = new Region();
+            footer.setPrefSize(260.0, 30.0);
+            box.setPopupFooter(footer);
+            content = popupContent();
+            assertEquals(260.0, content.prefWidth(-1), 0.5, "a footer wider than the trigger widens the popup");
+        });
+    }
+
     private RXSelectionBox<String> newShownBox(String... items) {
         RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList(items));
         stage = new Stage();
@@ -674,6 +694,14 @@ public class RXSelectionBoxPopupTest {
         popup.getScene().getRoot().applyCss();
         popup.getScene().getRoot().layout();
         return (RXListView<?>) popup.getScene().getRoot().lookup(".rx-list-view");
+    }
+
+    private static Region popupContent() {
+        PopupControl popup = findPopup();
+        assertNotNull(popup, "the popup is not showing");
+        popup.getScene().getRoot().applyCss();
+        popup.getScene().getRoot().layout();
+        return (Region) popup.getScene().getRoot().lookup(".popup-content");
     }
 
     private static PopupControl findPopup() {
