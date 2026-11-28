@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXSelectionBox;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
@@ -11,6 +12,8 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Slider;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.util.List;
@@ -18,8 +21,8 @@ import java.util.List;
 /**
  * Showcase application for {@link RXSelectionBox}.
  *
- * <p>Exposes the selection mode (single / multiple), the searchable popup,
- * the built-in Clear / Select All actions, {@code visibleRowCount}, and the {@code readOnly} / {@code disabled} states over a
+ * <p>Exposes the selection mode (single / multiple), the searchable popup and its
+ * no-match placeholder, the built-in Clear / Select All actions, {@code visibleRowCount}, and the {@code readOnly} / {@code disabled} states over a
  * virtualized list of items.</p>
  */
 public class RXSelectionBoxShowcase extends RXShowcaseApplication {
@@ -114,9 +117,28 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
         CheckBox clearOnHide = new CheckBox("clearSearchOnHide");
         clearOnHide.selectedProperty().bindBidirectional(selectionBox.clearSearchOnHideProperty());
 
+        Node placeholder = noMatches();
+        selectionBox.setPlaceholder(placeholder);
+        CheckBox showPlaceholder = new CheckBox("placeholder (when nothing matches)");
+        showPlaceholder.setSelected(true);
+        showPlaceholder.selectedProperty().addListener(
+                (obs, was, show) -> selectionBox.setPlaceholder(show ? placeholder : null));
+
         return createGrid(
                 row(searchable),
-                row(clearOnHide));
+                row(clearOnHide),
+                row(showPlaceholder));
+    }
+
+    // A single row: the popup leaves one row of room for an empty list.
+    private static Node noMatches() {
+        Region glyph = new Region();
+        glyph.getStyleClass().add("search-glyph");
+        RXSizing.lockToPrefSize(glyph);
+        HBox row = new HBox(6.0, glyph, new Label("No matching languages"));
+        row.getStyleClass().add("no-match");
+        row.setAlignment(Pos.CENTER);
+        return row;
     }
 
     private Node buildActionsGrid() {

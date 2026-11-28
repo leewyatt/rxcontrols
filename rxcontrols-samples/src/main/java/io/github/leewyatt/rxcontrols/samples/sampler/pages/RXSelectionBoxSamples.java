@@ -9,6 +9,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
@@ -21,7 +22,8 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons
 /**
  * The RXSelectionBox page: a searchable time zone list, multiple labels with select-all
  * and clear buttons, grouped cities, ten thousand orders, a leading icon next to a
- * read-only box, and a popup footer with an action.
+ * read-only box, and a popup footer with an action. Every searchable box shows a
+ * placeholder when nothing matches the search.
  */
 public final class RXSelectionBoxSamples {
 
@@ -61,7 +63,8 @@ public final class RXSelectionBoxSamples {
                         "For a few options that fit on screen, radio buttons or a segmented control are quicker."),
                 List.of(
                         SampleCard.medium("Searchable list",
-                                "The search field in the popup filters the list as you type; it is on by default.",
+                                "The search field in the popup filters the list as you type; it is on by default. "
+                                        + "A placeholder says so when nothing matches.",
                                 timeZone()),
                         SampleCard.medium("Multiple choice",
                                 "MULTIPLE puts a check box on every row; the popup offers Select All and Clear.",
@@ -85,6 +88,7 @@ public final class RXSelectionBoxSamples {
         RXSelectionBox<String> box = sized(new RXSelectionBox<>(FXCollections.observableArrayList(TIME_ZONES)));
         box.setPromptText("Choose a time zone");
         box.setSearchPromptText("Search time zones");
+        box.setPlaceholder(noMatches("time zones"));
         box.getSelectionModel().select("Europe/Berlin");
         return withSummary(box, "Meetings are shown in ");
     }
@@ -93,6 +97,7 @@ public final class RXSelectionBoxSamples {
         RXSelectionBox<String> box = sized(new RXSelectionBox<>(FXCollections.observableArrayList(LABELS)));
         box.setSelectionMode(SelectionMode.MULTIPLE);
         box.setPromptText("Add labels");
+        box.setPlaceholder(noMatches("labels"));
         box.setShowSelectAllButton(true);
         box.setShowClearButton(true);
         box.setSelectedItemsConverter(new StringConverter<>() {
@@ -121,6 +126,7 @@ public final class RXSelectionBoxSamples {
         }
         RXSelectionBox<String> box = sized(new RXSelectionBox<>(items));
         box.setPromptText("Pick an office");
+        box.setPlaceholder(noMatches("offices"));
         box.setSectionKeyFactory(item -> item.substring(item.indexOf(", ") + 2));
         box.getSelectionModel().select("New York, United States");
         return withSummary(box, "Office: ");
@@ -134,6 +140,7 @@ public final class RXSelectionBoxSamples {
         RXSelectionBox<String> box = sized(new RXSelectionBox<>(items));
         box.setPromptText("Find an order");
         box.setSearchPromptText("Type an order number");
+        box.setPlaceholder(noMatches("orders"));
         box.setVisibleRowCount(10);
         return withSummary(box, "Selected: ");
     }
@@ -143,6 +150,7 @@ public final class RXSelectionBoxSamples {
         RXSelectionBox<String> owner = sized(new RXSelectionBox<>(FXCollections.observableArrayList(people)));
         owner.setGraphic(icon("person-icon"));
         owner.setPromptText("Assign to");
+        owner.setPlaceholder(noMatches("people"));
         owner.getSelectionModel().select("Lee Wyatt");
         RXSelectionBox<String> reporter = sized(new RXSelectionBox<>(FXCollections.observableArrayList(people)));
         reporter.setGraphic(icon("flag-icon"));
@@ -169,8 +177,14 @@ public final class RXSelectionBoxSamples {
 
     private static RXSelectionBox<String> sized(RXSelectionBox<String> box) {
         box.setPrefWidth(BOX_WIDTH);
-        box.setMaxWidth(BOX_WIDTH);
         return box;
+    }
+
+    // A single row: the popup leaves one row of room for an empty list.
+    private static Node noMatches(String what) {
+        HBox row = new HBox(6.0, icon("search-icon"), text("No matching " + what, "hint"));
+        row.setAlignment(Pos.CENTER);
+        return row;
     }
 
     private static Node withSummary(RXSelectionBox<String> box, String prefix) {
