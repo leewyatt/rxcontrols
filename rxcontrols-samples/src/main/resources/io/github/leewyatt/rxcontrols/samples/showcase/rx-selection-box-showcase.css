@@ -9,7 +9,7 @@
     -fx-max-width: 260px;
 }
 
-.rx-selection-box-popup .no-match > .search-glyph {
+.rx-selection-box-popup .search-glyph {
     -fx-pref-width: 14px;
     -fx-pref-height: 14px;
     -fx-background-color: -showcase-caption-color;
@@ -18,4 +18,9 @@
 
 .rx-selection-box-popup .no-match > .label {
     -fx-text-fill: -showcase-caption-color;
+}
+
+.rx-selection-box-popup .rx-placeholder .search-glyph {
+    -fx-pref-width: 28px;
+    -fx-pref-height: 28px;
 }
