@@ -16,6 +16,7 @@ import javafx.scene.Parent;
 import javafx.scene.control.Control;
 import javafx.scene.control.IndexedCell;
 import javafx.scene.control.ScrollBar;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
@@ -103,6 +104,8 @@ abstract class RXVirtualViewportBase<T, C extends IndexedCell<T>> extends Region
 
     private final ChangeListener<Number> scrollBarValueListener;
     private final EventHandler<ScrollEvent> scrollHandler;
+    // A filter, so a press that a cell's own content consumes still stops the scroll.
+    private final EventHandler<MouseEvent> pressFilter;
 
     // ==================== Constructor ====================
 
@@ -127,6 +130,8 @@ abstract class RXVirtualViewportBase<T, C extends IndexedCell<T>> extends Region
         vbar.valueProperty().addListener(scrollBarValueListener);
         addEventHandler(ScrollEvent.SCROLL, scrollHandler);
         smoothScrollEngine = new RXSmoothScrollEngine(new VirtualViewportSmoothScrollable(this));
+        pressFilter = event -> smoothScrollEngine.holdStill();
+        addEventFilter(MouseEvent.MOUSE_PRESSED, pressFilter);
     }
 
     // ==================== Geometry hooks (control-specific) ====================
@@ -288,6 +293,7 @@ abstract class RXVirtualViewportBase<T, C extends IndexedCell<T>> extends Region
         smoothScrollEngine.dispose();
         vbar.valueProperty().removeListener(scrollBarValueListener);
         removeEventHandler(ScrollEvent.SCROLL, scrollHandler);
+        removeEventFilter(MouseEvent.MOUSE_PRESSED, pressFilter);
         contentLayer.getChildren().removeAll(cellPool);
         cellPool.clear();
         contentLayer.setClip(null);

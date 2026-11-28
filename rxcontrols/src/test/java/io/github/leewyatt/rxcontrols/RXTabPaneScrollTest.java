@@ -5,8 +5,11 @@ import io.github.leewyatt.rxcontrols.RXTabPane.Variant;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.StackPane;
@@ -187,6 +190,40 @@ public class RXTabPaneScrollTest {
             assertTrue(cellLayoutX(ref.get(), 0) < beforeRef.get() - EPSILON,
                     "momentum wheel advances the strip on later pulses");
         });
+    }
+
+    @Test
+    public void aPressHoldsARunningStripScrollStill() throws Exception {
+        AtomicReference<RXTabPane> ref = new AtomicReference<>();
+        AtomicReference<Double> beforeRef = new AtomicReference<>();
+        AtomicReference<Double> atPress = new AtomicReference<>();
+        runOnFx(() -> {
+            RXTabPane pane = scrollable(10, 220);
+            beforeRef.set(cellLayoutX(pane, 0));
+            wheel(pane, -360);
+            ref.set(pane);
+        });
+        waitForFx(100.0);
+        runOnFx(() -> {
+            RXTabPane pane = ref.get();
+            layout(pane);
+            assertTrue(cellLayoutX(pane, 0) < beforeRef.get() - EPSILON, "precondition: the strip scroll is running");
+            // On the strip, not on a tab: picking a tab would glide the strip to reveal it.
+            firePress(pane.lookup(".header"));
+            atPress.set(cellLayoutX(pane, 0));
+        });
+        waitForFx(250.0);
+        runOnFx(() -> {
+            layout(ref.get());
+            assertEquals(atPress.get(), cellLayoutX(ref.get(), 0));
+        });
+    }
+
+    private static void firePress(Node target) {
+        Point2D point = target.localToScene(4.0, 4.0);
+        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, point.getX(), point.getY(), point.getX(),
+                point.getY(), MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true,
+                false, false, new PickResult(target, point.getX(), point.getY())));
     }
 
     @Test

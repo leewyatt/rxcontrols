@@ -5,7 +5,8 @@ import javafx.scene.control.ScrollPane;
 
 /**
  * Installs smooth wheel scrolling support on ordinary JavaFX {@link ScrollPane}
- * instances.
+ * instances. A mouse press in the pane stops a running scroll where it is, so a
+ * click lands on what was under the pointer when it was pressed.
  */
 public final class RXSmoothScrollSupport {
 

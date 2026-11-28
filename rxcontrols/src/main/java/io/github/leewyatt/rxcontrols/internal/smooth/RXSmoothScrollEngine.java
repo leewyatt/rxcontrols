@@ -197,6 +197,21 @@ public final class RXSmoothScrollEngine implements AutoCloseable {
     }
 
     /**
+     * Holds a running scroll still where it is: the animations stop and the next scroll
+     * starts from the current offsets. Does nothing while no scroll runs. Scrolled content
+     * calls this from a mouse-press event filter: a click selects on the press and goes to
+     * the node under both the press and the release, so a scroll still running would carry
+     * the pressed item away from the pointer in between.
+     */
+    public void holdStill() {
+        if (!isRunning()) {
+            return;
+        }
+        stop();
+        snapToCurrentOffsets();
+    }
+
+    /**
      * Returns whether either axis is currently animating.
      *
      * @return {@code true} when an axis is running

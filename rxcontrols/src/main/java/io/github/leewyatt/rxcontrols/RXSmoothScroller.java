@@ -16,6 +16,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Skin;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.util.Duration;
 
@@ -31,6 +32,8 @@ public final class RXSmoothScroller implements AutoCloseable {
     private final RXSmoothScrollEngine engine;
 
     private final EventHandler<ScrollEvent> scrollHandler = this::onScroll;
+    // A filter, so a press that the content consumes still stops the scroll.
+    private final EventHandler<MouseEvent> pressFilter = this::onPressed;
     private final ChangeListener<Node> contentListener = (obs, oldContent, newContent) -> {
         detachContent(oldContent);
         attachContent(newContent);
@@ -73,6 +76,7 @@ public final class RXSmoothScroller implements AutoCloseable {
         scrollPane.sceneProperty().addListener(sceneListener);
         scrollPane.hvalueProperty().addListener(scrollValueListener);
         scrollPane.vvalueProperty().addListener(scrollValueListener);
+        scrollPane.addEventFilter(MouseEvent.MOUSE_PRESSED, pressFilter);
         attachContent(scrollPane.getContent());
         reattachEventNode();
     }
@@ -426,6 +430,7 @@ public final class RXSmoothScroller implements AutoCloseable {
         scrollPane.sceneProperty().removeListener(sceneListener);
         scrollPane.hvalueProperty().removeListener(scrollValueListener);
         scrollPane.vvalueProperty().removeListener(scrollValueListener);
+        scrollPane.removeEventFilter(MouseEvent.MOUSE_PRESSED, pressFilter);
         engine.dispose();
         if (scrollPane.getProperties().get(RXSmoothScrollSupport.SCROLLER_KEY) == this) {
             scrollPane.getProperties().remove(RXSmoothScrollSupport.SCROLLER_KEY);
@@ -460,6 +465,12 @@ public final class RXSmoothScroller implements AutoCloseable {
                 isEnabled(), false);
         if (consume) {
             event.consume();
+        }
+    }
+
+    private void onPressed(MouseEvent event) {
+        if (!disposed) {
+            engine.holdStill();
         }
     }
 

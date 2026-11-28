@@ -5,9 +5,13 @@ import javafx.application.Platform;
 import javafx.animation.PauseTransition;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.NodeOrientation;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -187,6 +191,40 @@ public class RXSmoothScrollSupportTest {
             pump(rootRef.get());
             assertTrue(paneRef.get().getVvalue() > firstValue.get(),
                     "adapter-owned value writes do not stop momentum");
+        });
+    }
+
+    // A click goes to the node under both the press and the release: a scroll still running
+    // would move the content under the pointer in between.
+    @Test
+    public void aPressHoldsARunningScrollStill() throws Exception {
+        AtomicReference<ScrollPane> paneRef = new AtomicReference<>();
+        AtomicReference<StackPane> rootRef = new AtomicReference<>();
+        AtomicReference<Double> atPress = new AtomicReference<>();
+        onFx(() -> {
+            ScrollPane pane = scrollPane(200.0, 3200.0);
+            StackPane root = host(pane, 200.0, 200.0);
+            pump(root);
+            RXSmoothScrollSupport.install(pane);
+            pane.getContent().fireEvent(scroll(0.0, -360.0, false));
+            paneRef.set(pane);
+            rootRef.set(root);
+        });
+        waitForFx(80.0);
+        onFx(() -> {
+            pump(rootRef.get());
+            assertTrue(paneRef.get().getVvalue() > paneRef.get().getVmin(), "precondition: the scroll is running");
+            Node content = paneRef.get().getContent();
+            Point2D point = content.localToScene(4.0, 4.0);
+            content.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, point.getX(), point.getY(), point.getX(),
+                    point.getY(), MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true,
+                    false, false, new PickResult(content, point.getX(), point.getY())));
+            atPress.set(paneRef.get().getVvalue());
+        });
+        waitForFx(200.0);
+        onFx(() -> {
+            pump(rootRef.get());
+            assertEquals(atPress.get(), paneRef.get().getVvalue(), 0.0, "the press stopped the scroll");
         });
     }
 
