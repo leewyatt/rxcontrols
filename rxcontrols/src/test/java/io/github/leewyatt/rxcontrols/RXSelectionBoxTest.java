@@ -396,6 +396,30 @@ public class RXSelectionBoxTest {
         });
     }
 
+    // As on the native ComboBox: a height set on the box, in code or CSS, sizes it, while a
+    // box left alone keeps to its content height instead of filling its parent.
+    @Test
+    public void aPreferredHeightSetOnTheBoxSizesIt() throws Exception {
+        runOnFx(() -> {
+            RXSelectionBox<String> box = attach(new RXSelectionBox<>(FXCollections.observableArrayList("a")));
+            assertEquals(box.prefHeight(-1), box.getHeight(), 0.0, "it does not fill its parent");
+            assertTrue(box.getHeight() < 48.0);
+
+            box.setPrefHeight(48.0);
+            box.getParent().layout();
+            assertEquals(48.0, box.getHeight(), 0.0);
+            Region arrow = (Region) box.lookup(".arrow-button > .arrow");
+            double arrowCenterY = box.sceneToLocal(arrow.localToScene(arrow.getLayoutBounds())).getCenterY();
+            assertEquals(24.0, arrowCenterY, 1.0, "the content stays centered");
+
+            box.setPrefHeight(Region.USE_COMPUTED_SIZE);
+            box.setStyle("-fx-pref-height: 40px;");
+            box.getParent().applyCss();
+            box.getParent().layout();
+            assertEquals(40.0, box.getHeight(), 0.0, "a height from CSS");
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static RXSelectionBox<String> attach(RXSelectionBox<String> box) {

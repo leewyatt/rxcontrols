@@ -14,6 +14,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
@@ -738,6 +739,25 @@ public class RXChipInputTest {
             double max = input.maxHeight(300.0);
             assertEquals(pref, max, 0.5, "max height equals pref (content) height");
             assertTrue(max < 1000.0, "max height is not the unbounded Double.MAX_VALUE default");
+        });
+    }
+
+    // As on the native TextField: a height set on the field, in code or CSS, sizes it.
+    @Test
+    public void aPreferredHeightSetOnTheFieldSizesIt() throws Exception {
+        runOnFx(() -> {
+            RXChipInput<String> input = attach(new RXChipInput<>());
+            input.getChips().addAll("a", "b");
+            input.setPrefHeight(120.0);
+            input.getParent().applyCss();
+            input.getParent().layout();
+            assertEquals(120.0, input.getHeight(), 0.0);
+
+            input.setPrefHeight(Region.USE_COMPUTED_SIZE);
+            input.setStyle("-fx-pref-height: 90px;");
+            input.getParent().applyCss();
+            input.getParent().layout();
+            assertEquals(90.0, input.getHeight(), 0.0, "a height from CSS");
         });
     }
 
