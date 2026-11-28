@@ -61,7 +61,6 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * 运行 PopoverFocusKeyProbe.main，程序参数填 -o popover-windows.md
  * Automated check of focus and key ownership for an anchored popup that takes focus.
  *
  * <p>Runs scripted scenarios against a plain {@link PopupControl} configured the way the
