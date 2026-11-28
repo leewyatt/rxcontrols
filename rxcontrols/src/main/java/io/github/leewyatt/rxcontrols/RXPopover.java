@@ -21,8 +21,12 @@ import javafx.collections.ObservableList;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.TextFormatter;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.CornerRadii;
@@ -30,6 +34,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Scale;
 import javafx.util.Duration;
+
+import java.util.Objects;
 
 /**
  * A floating card anchored to a node that takes the keyboard focus while it is
@@ -73,6 +79,27 @@ import javafx.util.Duration;
  * button that is the anchor toggles the popover. If the trigger is outside the
  * anchor, the press closes the popover first and the trigger's action then opens
  * it again.
+ *
+ * <h2>Focus and keys</h2>
+ * When the popover opens, the focus moves to the first visible, enabled,
+ * focus-traversable node of the content, every time; to focus another node,
+ * request it in {@code onShown}. Tab and Shift+Tab cycle inside the content.
+ *
+ * <p>While the focus is in the popover, keys the content does not use stay out of
+ * the anchor's window: Enter does not fire its default button, Space does not
+ * toggle the trigger, arrows do not move its focus, and letters do not land in
+ * its text fields. Accelerators registered on the anchor's scene, menu shortcuts
+ * included, still run when they use Ctrl, Alt or Cmd, or a function key; other
+ * accelerators, such as a default button's Enter, do not. Content with nothing
+ * focusable leaves the keys to the anchor's window.
+ *
+ * <p>After Escape, {@link #hide()} or a disabled anchor, the focus returns to the
+ * anchor if the popover held it. After a press outside, it stays where the press
+ * put it. Showing on another anchor does not return the focus to the previous
+ * one.
+ *
+ * <p>In a text field with a {@code TextFormatter}, Escape first restores the
+ * committed text; when there is nothing to restore, it closes the popover.
  *
  * <h2>Content</h2>
  * A node has only one parent at a time. If the application moves the content
@@ -144,10 +171,14 @@ public class RXPopover {
     private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing", false);
     private final InvalidationListener anchorDisabledListener = obs -> closeIfAnchorDisabled();
     private final EventHandler<KeyEvent> escapeHandler = this::onPopupEscape;
+    private final EventHandler<KeyEvent> unchangedFieldEscapeFilter = this::onPopupEscapeInUnchangedField;
+    private final EventHandler<KeyEvent> leakedKeyFilter = this::onKeyLeaked;
 
     private Node anchor;
     private CloseReason pendingReason;
     private Scene popupScene;
+    private Scene anchorScene;
+    private boolean switchingAnchor;
     private Timeline entrance;
 
     // ==================== Constructors ====================
@@ -353,7 +384,14 @@ public class RXPopover {
             if (anchor == this.anchor) {
                 return;
             }
-            close(CloseReason.PROGRAMMATIC);
+            // The user is now working with the new anchor: handing the focus back to
+            // the old one would pull it away from there.
+            switchingAnchor = true;
+            try {
+                close(CloseReason.PROGRAMMATIC);
+            } finally {
+                switchingAnchor = false;
+            }
             // An onHidden handler may have opened the popover again; its call wins.
             if (showing.get() || !canShowOn(anchor)) {
                 return;
@@ -504,11 +542,20 @@ public class RXPopover {
         if (popupScene == null) {
             // The popup window keeps one scene for its whole life.
             popupScene = surface.getScene();
+            popupScene.addEventFilter(KeyEvent.KEY_PRESSED, unchangedFieldEscapeFilter);
             popupScene.addEventHandler(KeyEvent.KEY_PRESSED, escapeHandler);
         }
         newAnchor.disabledProperty().addListener(anchorDisabledListener);
+        anchorScene = newAnchor.getScene();
+        anchorScene.addEventFilter(KeyEvent.ANY, leakedKeyFilter);
         showing.set(true);
         playEntrance();
+        // Synchronously: the window has done its CSS and layout, and a later focus
+        // request would override the one an onShown handler makes.
+        Node first = firstFocusTarget(getContent());
+        if (first != null) {
+            first.requestFocus();
+        }
         fire(getOnShown(), RXPopoverEvent.POPOVER_SHOWN, newAnchor, null);
     }
 
@@ -530,6 +577,10 @@ public class RXPopover {
         if (closedAnchor != null) {
             closedAnchor.disabledProperty().removeListener(anchorDisabledListener);
         }
+        if (anchorScene != null) {
+            anchorScene.removeEventFilter(KeyEvent.ANY, leakedKeyFilter);
+            anchorScene = null;
+        }
         // Without an explicit reason the support auto-hid: a hidden anchor is still
         // in its scene, so "still in a showing window" is not enough to call it OUTSIDE.
         CloseReason reason;
@@ -547,6 +598,16 @@ public class RXPopover {
             return;
         }
         showing.set(false);
+        // The focus goes back only when the popover held it at the moment it closed:
+        // content with nothing focusable never took it, and the popup scene keeps the
+        // node of an earlier open without a fresh focus change, so a flag set on
+        // focus changes would be stale. An outside press has put the focus where the
+        // user pressed, and a detached anchor cannot take it.
+        boolean heldFocus = popupScene != null && popupScene.getFocusOwner() != null;
+        if (heldFocus && !switchingAnchor
+                && (reason == CloseReason.ESCAPE || reason == CloseReason.PROGRAMMATIC)) {
+            closedAnchor.requestFocus();
+        }
         fire(getOnHidden(), RXPopoverEvent.POPOVER_HIDDEN, closedAnchor, reason);
     }
 
@@ -555,6 +616,81 @@ public class RXPopover {
             event.consume();
             close(CloseReason.ESCAPE);
         }
+    }
+
+    // A text field with a TextFormatter consumes every Escape, whether or not it
+    // has an edit to revert, so the popover could never close from it. Close
+    // before it when there is nothing to revert; otherwise let it revert first.
+    private void onPopupEscapeInUnchangedField(KeyEvent event) {
+        if (event.getCode() == KeyCode.ESCAPE && showing.get() && nothingToRevert(popupScene.getFocusOwner())) {
+            event.consume();
+            close(CloseReason.ESCAPE);
+        }
+    }
+
+    // Keys the popup did not use come back to the anchor's window, where Enter
+    // fires the default button, Space the trigger, arrows move the focus and
+    // letters land in a text field. Stop them while the popover holds the focus;
+    // application shortcuts still run, and Escape belongs to the popup.
+    private void onKeyLeaked(KeyEvent event) {
+        if (popupScene == null || popupScene.getFocusOwner() == null || event.getCode() == KeyCode.ESCAPE) {
+            return;
+        }
+        if (event.getEventType() == KeyEvent.KEY_PRESSED && isApplicationShortcut(event)) {
+            return;
+        }
+        event.consume();
+    }
+
+    // A default or cancel button registers plain Enter / Escape as a scene
+    // accelerator, so "registered" alone would let Enter fire the default button.
+    // Only presses with Ctrl, Alt or Meta, and function keys, count as shortcuts.
+    private boolean isApplicationShortcut(KeyEvent event) {
+        boolean modified = event.isControlDown() || event.isAltDown() || event.isMetaDown();
+        if (!modified && !event.getCode().isFunctionKey()) {
+            return false;
+        }
+        for (KeyCombination accelerator : anchorScene.getAccelerators().keySet()) {
+            if (accelerator.match(event)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean nothingToRevert(Node node) {
+        if (!(node instanceof TextInputControl)) {
+            return false;
+        }
+        TextInputControl field = (TextInputControl) node;
+        TextFormatter<?> formatter = field.getTextFormatter();
+        if (formatter == null) {
+            return false;
+        }
+        return formatter.getValueConverter() == null || Objects.equals(committedText(formatter), field.getText());
+    }
+
+    private static <V> String committedText(TextFormatter<V> formatter) {
+        return formatter.getValueConverter().toString(formatter.getValue());
+    }
+
+    // The first visible, enabled, focus-traversable node in tree order.
+    private static Node firstFocusTarget(Node node) {
+        if (node == null || !node.isVisible() || node.isDisabled()) {
+            return null;
+        }
+        if (node.isFocusTraversable()) {
+            return node;
+        }
+        if (node instanceof Parent) {
+            for (Node child : ((Parent) node).getChildrenUnmodifiable()) {
+                Node found = firstFocusTarget(child);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private void closeIfAnchorDisabled() {

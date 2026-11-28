@@ -17,8 +17,12 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -29,12 +33,14 @@ import javafx.scene.paint.Color;
 import javafx.scene.transform.Scale;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.util.converter.DefaultStringConverter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -347,6 +353,183 @@ public class RXPopoverTest {
         });
     }
 
+    // ==================== Focus and keys ====================
+
+    @Test
+    public void focusGoesToTheFirstFocusableNodeOnEveryOpen() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Button disabled = new Button("disabled");
+            disabled.setDisable(true);
+            TextField invisible = new TextField();
+            invisible.setVisible(false);
+            Slider slider = new Slider();
+            TextField field = new TextField();
+            RXPopover popover = new RXPopover(new VBox(new Label("title"), disabled, invisible, slider, field));
+            popover.show(anchor);
+            assertSame(slider, popupFocusOwner(slider));
+            field.requestFocus();
+            popover.hide();
+            popover.show(anchor);
+            assertSame(slider, popupFocusOwner(slider), "every open starts at the first node");
+        });
+    }
+
+    @Test
+    public void focusRequestedInOnShownWins() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Slider slider = new Slider();
+            TextField field = new TextField();
+            RXPopover popover = new RXPopover(new VBox(slider, field));
+            popover.setOnShown(e -> field.requestFocus());
+            popover.show(anchor);
+            assertSame(field, popupFocusOwner(field));
+        });
+    }
+
+    @Test
+    public void keysTheContentDoesNotUseStayOutOfTheAnchorWindow() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            anchor.requestFocus();
+            Slider slider = new Slider();
+            RXPopover popover = new RXPopover(new VBox(slider, new TextField()));
+            popover.show(anchor);
+            key(KeyCode.ENTER);
+            key(KeyCode.SPACE);
+            key(KeyCode.UP);
+            key(KeyCode.A);
+            assertTrue(popover.isShowing());
+            assertTrue(log.isEmpty(), "nothing fired in the anchor window: " + log);
+            assertSame(anchor, ownerScene.getFocusOwner());
+        });
+    }
+
+    @Test
+    public void lettersDoNotLandInTheAnchorWindowTextField() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            ownerField.requestFocus();
+            RXPopover popover = new RXPopover(new VBox(new Slider()));
+            popover.show(anchor);
+            key(KeyCode.A);
+            key(KeyCode.SPACE);
+            assertEquals("", ownerField.getText());
+        });
+    }
+
+    @Test
+    public void tabCyclesInsideTheContent() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            anchor.requestFocus();
+            Slider slider = new Slider();
+            TextField field = new TextField();
+            Button button = new Button("apply");
+            RXPopover popover = new RXPopover(new VBox(slider, field, button));
+            popover.show(anchor);
+            key(KeyCode.TAB);
+            assertSame(field, popupFocusOwner(slider));
+            key(KeyCode.TAB);
+            key(KeyCode.TAB);
+            assertSame(slider, popupFocusOwner(slider), "Tab wraps around inside the popover");
+            assertSame(anchor, ownerScene.getFocusOwner());
+        });
+    }
+
+    @Test
+    public void registeredShortcutsStillRunAndOthersAreStopped() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            ownerField.setText("hello");
+            ownerField.requestFocus();
+            ownerField.deselect();
+            RXPopover popover = new RXPopover(new VBox(new Slider()));
+            popover.show(anchor);
+            ownerScene.getAccelerators().put(new KeyCodeCombination(KeyCode.F5), () -> log.add("refresh"));
+            ownerScene.getAccelerators().put(new KeyCodeCombination(KeyCode.Q), () -> log.add("plain key"));
+            shortcut(KeyCode.S);
+            shortcut(KeyCode.A);
+            key(KeyCode.F5);
+            key(KeyCode.Q);
+            assertEquals(List.of("save", "refresh"), log);
+            assertEquals("", ownerField.getSelectedText(), "select-all did not reach the anchor window's field");
+        });
+    }
+
+    @Test
+    public void escapeAndHideReturnTheFocusButAnOutsidePressDoesNot() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = new RXPopover(new VBox(new Slider()));
+            other.requestFocus();
+            popover.show(anchor);
+            key(KeyCode.ESCAPE);
+            assertSame(anchor, ownerScene.getFocusOwner(), "Escape returns the focus to the anchor");
+
+            other.requestFocus();
+            popover.show(anchor);
+            popover.hide();
+            assertSame(anchor, ownerScene.getFocusOwner(), "hide() returns the focus to the anchor");
+
+            other.requestFocus();
+            popover.show(anchor);
+            press(ownerField);
+            assertFalse(popover.isShowing());
+            assertSame(ownerField, ownerScene.getFocusOwner(), "the focus stays where the press put it");
+        });
+    }
+
+    @Test
+    public void showingOnAnotherAnchorDoesNotReturnTheFocusToThePreviousOne() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = new RXPopover(new VBox(new Slider()));
+            other.requestFocus();
+            popover.show(anchor);
+            popover.show(other);
+            assertSame(other, ownerScene.getFocusOwner());
+        });
+    }
+
+    @Test
+    public void textOnlyContentLeavesTheKeysToTheAnchorWindow() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            ownerField.requestFocus();
+            Label text = new Label("text");
+            RXPopover popover = recorded(new RXPopover(text));
+            popover.show(anchor);
+            assertNull(text.getScene().getFocusOwner());
+            key(KeyCode.A);
+            assertEquals("a", ownerField.getText());
+            key(KeyCode.ESCAPE);
+            assertEquals("HIDDEN open ESCAPE", log.get(log.size() - 1));
+            assertSame(ownerField, ownerScene.getFocusOwner(), "a popover that never held the focus returns none");
+        });
+    }
+
+    @Test
+    public void escapeInAFormattedFieldRevertsFirstThenCloses() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            TextField field = new TextField();
+            field.setTextFormatter(new TextFormatter<>(new DefaultStringConverter(), "abc"));
+            RXPopover popover = recorded(new RXPopover(new VBox(field)));
+            popover.show(anchor);
+            assertSame(field, popupFocusOwner(field));
+            key(KeyCode.X);
+            assertFalse("abc".equals(field.getText()), "precondition: an edit to revert");
+            key(KeyCode.ESCAPE);
+            assertEquals("abc", field.getText());
+            assertTrue(popover.isShowing(), "the first Escape only reverts the edit");
+            key(KeyCode.ESCAPE);
+            assertFalse(popover.isShowing());
+            assertEquals("HIDDEN open ESCAPE", log.get(log.size() - 1));
+        });
+    }
+
     // ==================== CSS ====================
 
     @Test
@@ -409,10 +592,16 @@ public class RXPopoverTest {
         other.setId("other");
         ownerField = new TextField();
         ownerField.setId("ownerField");
-        VBox root = new VBox(8, anchor, other, ownerField);
+        Button ok = new Button("ok");
+        ok.setDefaultButton(true);
+        ok.setOnAction(e -> log.add("default"));
+        anchor.setOnAction(e -> log.add("trigger"));
+        VBox root = new VBox(8, anchor, other, ownerField, ok);
         root.setPadding(new Insets(20));
         stage = new Stage();
-        ownerScene = new Scene(root, 320, 220);
+        ownerScene = new Scene(root, 320, 240);
+        ownerScene.getAccelerators().put(new KeyCodeCombination(KeyCode.S, KeyCombination.SHORTCUT_DOWN),
+                () -> log.add("save"));
         stage.setScene(ownerScene);
         Rectangle2D screen = Screen.getPrimary().getVisualBounds();
         stage.setX(screen.getMinX() + 80);
@@ -453,15 +642,25 @@ public class RXPopoverTest {
         return count;
     }
 
+    private static Node popupFocusOwner(Node content) {
+        return content.getScene().getFocusOwner();
+    }
+
     // Fires a key the way a focused window's scene dispatches system input: at
     // its focus owner, or at the scene when there is none. Press, typed, release.
     private void key(KeyCode code) {
         String text = textOf(code);
-        deliver(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, text, code);
+        deliver(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, text, code, false);
         if (!text.isEmpty()) {
-            deliver(KeyEvent.KEY_TYPED, text, "", KeyCode.UNDEFINED);
+            deliver(KeyEvent.KEY_TYPED, text, "", KeyCode.UNDEFINED, false);
         }
-        deliver(KeyEvent.KEY_RELEASED, KeyEvent.CHAR_UNDEFINED, text, code);
+        deliver(KeyEvent.KEY_RELEASED, KeyEvent.CHAR_UNDEFINED, text, code, false);
+    }
+
+    private void shortcut(KeyCode code) {
+        String text = textOf(code);
+        deliver(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, text, code, true);
+        deliver(KeyEvent.KEY_RELEASED, KeyEvent.CHAR_UNDEFINED, text, code, true);
     }
 
     private static String textOf(KeyCode code) {
@@ -473,14 +672,16 @@ public class RXPopoverTest {
             case TAB:
                 return "\t";
             default:
-                return code.isLetterKey() ? code.getChar().toLowerCase() : "";
+                return code.isLetterKey() ? code.getChar().toLowerCase(Locale.ROOT) : "";
         }
     }
 
-    private void deliver(EventType<KeyEvent> type, String character, String text, KeyCode code) {
+    private void deliver(EventType<KeyEvent> type, String character, String text, KeyCode code, boolean shortcut) {
+        boolean mac = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
         Node focusOwner = ownerScene.getFocusOwner();
         EventTarget target = focusOwner != null && focusOwner.getScene() == ownerScene ? focusOwner : ownerScene;
-        Event.fireEvent(target, new KeyEvent(type, character, text, code, false, false, false, false));
+        Event.fireEvent(target, new KeyEvent(type, character, text, code, false, shortcut && !mac, false,
+                shortcut && mac));
     }
 
     private static void press(Node node) {
