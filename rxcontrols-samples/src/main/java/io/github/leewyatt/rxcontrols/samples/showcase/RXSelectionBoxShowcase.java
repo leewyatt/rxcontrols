@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
+import io.github.leewyatt.rxcontrols.RXPlaceholder;
 import io.github.leewyatt.rxcontrols.RXSelectionBox;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -22,7 +23,8 @@ import java.util.List;
  * Showcase application for {@link RXSelectionBox}.
  *
  * <p>Exposes the selection mode (single / multiple), the searchable popup and its
- * no-match placeholder, the built-in Clear / Select All actions, {@code visibleRowCount}, and the {@code readOnly} / {@code disabled} states over a
+ * no-match placeholder (none, a single row, or a taller {@code RXPlaceholder}), the
+ * built-in Clear / Select All actions, {@code visibleRowCount}, and the {@code readOnly} / {@code disabled} states over a
  * virtualized list of items.</p>
  */
 public class RXSelectionBoxShowcase extends RXShowcaseApplication {
@@ -117,28 +119,59 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
         CheckBox clearOnHide = new CheckBox("clearSearchOnHide");
         clearOnHide.selectedProperty().bindBidirectional(selectionBox.clearSearchOnHideProperty());
 
-        Node placeholder = noMatches();
-        selectionBox.setPlaceholder(placeholder);
-        CheckBox showPlaceholder = new CheckBox("placeholder (when nothing matches)");
-        showPlaceholder.setSelected(true);
-        showPlaceholder.selectedProperty().addListener(
-                (obs, was, show) -> selectionBox.setPlaceholder(show ? placeholder : null));
+        // Built once; the choice swaps them in and out.
+        Node singleRow = singleRowPlaceholder();
+        Node full = fullPlaceholder();
+        ComboBox<PlaceholderKind> placeholder = new ComboBox<>();
+        placeholder.getItems().setAll(PlaceholderKind.values());
+        placeholder.setMaxWidth(Double.MAX_VALUE);
+        placeholder.valueProperty().addListener((obs, old, kind) -> selectionBox.setPlaceholder(
+                kind == PlaceholderKind.SINGLE_ROW ? singleRow : kind == PlaceholderKind.FULL ? full : null));
+        placeholder.setValue(PlaceholderKind.SINGLE_ROW);
 
         return createGrid(
                 row(searchable),
                 row(clearOnHide),
-                row(showPlaceholder));
+                row("Placeholder", placeholder));
     }
 
-    // A single row: the popup leaves one row of room for an empty list.
-    private static Node noMatches() {
-        Region glyph = new Region();
-        glyph.getStyleClass().add("search-glyph");
-        RXSizing.lockToPrefSize(glyph);
-        HBox row = new HBox(6.0, glyph, new Label("No matching languages"));
+    /** What the popup shows when the search matches nothing. */
+    private enum PlaceholderKind {
+        NONE("None"),
+        SINGLE_ROW("Single row"),
+        FULL("RXPlaceholder");
+
+        private final String label;
+
+        PlaceholderKind(String label) {
+            this.label = label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    private static Node singleRowPlaceholder() {
+        HBox row = new HBox(6.0, searchGlyph(), new Label("No matching languages"));
         row.getStyleClass().add("no-match");
         row.setAlignment(Pos.CENTER);
         return row;
+    }
+
+    // Taller than a row, with a description that wraps: the empty popup grows to fit it.
+    private static Node fullPlaceholder() {
+        RXPlaceholder placeholder = new RXPlaceholder("No matching languages", searchGlyph());
+        placeholder.setDescription("Check the spelling, or try a shorter word.");
+        return placeholder;
+    }
+
+    private static Region searchGlyph() {
+        Region glyph = new Region();
+        glyph.getStyleClass().add("search-glyph");
+        RXSizing.lockToPrefSize(glyph);
+        return glyph;
     }
 
     private Node buildActionsGrid() {

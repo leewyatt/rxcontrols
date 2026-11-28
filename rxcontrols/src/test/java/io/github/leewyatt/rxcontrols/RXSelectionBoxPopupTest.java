@@ -4,6 +4,7 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -670,6 +671,43 @@ public class RXSelectionBoxPopupTest {
             addStylesheet(box, ".rx-selection-box-popup .rx-list-view { -fx-pref-width: 500px; }");
             box.show();
             assertEquals(500.0, popupContent().prefWidth(-1), 0.5);
+        });
+    }
+
+    // An empty list leaves a row, or the placeholder's own height when it needs more; a
+    // placeholder whose text wraps is measured at the width the list gives it.
+    @Test
+    public void anEmptyListLeavesTheRoomItsPlaceholderNeeds() throws InterruptedException {
+        runOnFx(() -> {
+            RXSelectionBox<String> box = newShownBox("Java", "Kotlin");
+            box.setSearchText("zzz");
+            box.show();
+            RXListView<?> list = popupList();
+            double insets = list.snappedTopInset() + list.snappedBottomInset();
+            assertEquals(list.getFixedCellSize(), list.prefHeight(-1) - insets, 0.5,
+                    "without a placeholder the empty list keeps one row");
+
+            Region tall = new Region();
+            tall.setPrefSize(80.0, 120.0);
+            box.setPlaceholder(tall);
+            list = popupList();
+            assertEquals(120.0, list.prefHeight(-1) - insets, 0.5, "a tall placeholder gets its height");
+
+            RXPlaceholder wrapping = new RXPlaceholder("Nothing found");
+            wrapping.setDescription("A description long enough to wrap onto several lines in a narrow popup.");
+            box.setPlaceholder(wrapping);
+            list = popupList();
+            double contentWidth = list.getWidth() - list.snappedLeftInset() - list.snappedRightInset();
+            assertTrue(wrapping.prefHeight(contentWidth) > wrapping.prefHeight(-1), "precondition: the text wraps");
+            assertEquals(Orientation.HORIZONTAL, list.getContentBias(), "the list's height follows its width");
+            assertEquals(wrapping.prefHeight(contentWidth), list.prefHeight(list.getWidth()) - insets, 0.5,
+                    "a wrapping placeholder is measured at the list's width");
+            // The popup window is sized at its content's preferred width, narrower than the
+            // trigger; the list must not report a taller height there.
+            double narrow = popupContent().prefWidth(-1);
+            assertTrue(narrow < box.getWidth(), "precondition: the content asks for less than the trigger");
+            assertEquals(list.prefHeight(list.getWidth()), list.prefHeight(narrow), 0.5,
+                    "measured no narrower than the trigger");
         });
     }
 

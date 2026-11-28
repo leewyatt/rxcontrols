@@ -20,6 +20,7 @@ import javafx.collections.WeakListChangeListener;
 import javafx.collections.transformation.FilteredList;
 import javafx.css.PseudoClass;
 import javafx.event.EventTarget;
+import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -105,9 +106,17 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
             return minWidth(height);
         }
 
+        // An empty list takes its placeholder's height, so when that height follows the
+        // width (wrapping text), the list's does too and parents measure it at its width.
+        @Override
+        public Orientation getContentBias() {
+            Node placeholder = getPlaceholder();
+            return placeholder == null ? null : placeholder.getContentBias();
+        }
+
         @Override
         protected double computePrefHeight(double width) {
-            return popupListPrefHeight();
+            return popupListPrefHeight(width);
         }
     };
     private final HBox actionsBox = new HBox();
@@ -564,7 +573,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         popupList.requestLayout();
     }
 
-    private double popupListPrefHeight() {
+    private double popupListPrefHeight(double width) {
         double insets = popupList.snappedTopInset() + popupList.snappedBottomInset();
         RXSelectionBox<T> control = getSkinnable();
         if (control == null) {
@@ -575,10 +584,28 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
             cellSize = RXListView.DEFAULT_FIXED_CELL_SIZE;
         }
         if (filtered.isEmpty()) {
-            // One row of room for the empty placeholder.
-            return cellSize + insets;
+            // At least a row; the placeholder's own height when it needs more.
+            return Math.max(cellSize, placeholderHeight(width)) + insets;
         }
         return visibleRowsExtent(control, cellSize) + insets;
+    }
+
+    // The list shows its placeholder across its content area, so a placeholder whose
+    // height follows its width is measured at that width. Never narrower than the
+    // trigger: the popup is at least that wide, but the popup window is sized at its
+    // content's preferred width, which is narrower because the list asks for none.
+    private double placeholderHeight(double listWidth) {
+        Node placeholder = popupList.getPlaceholder();
+        RXSelectionBox<T> control = getSkinnable();
+        if (placeholder == null || control == null) {
+            return 0.0;
+        }
+        double width = -1.0;
+        double outerWidth = Math.max(listWidth, control.getWidth());
+        if (placeholder.getContentBias() == Orientation.HORIZONTAL && outerWidth > 0.0) {
+            width = Math.max(0.0, outerWidth - popupList.snappedLeftInset() - popupList.snappedRightInset());
+        }
+        return popupList.snapSizeY(Math.max(placeholder.minHeight(width), placeholder.prefHeight(width)));
     }
 
     /**
