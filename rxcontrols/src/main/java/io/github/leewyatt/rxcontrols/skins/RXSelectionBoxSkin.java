@@ -863,11 +863,22 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         ripple.layout(display.getWidth(), display.getHeight());
     }
 
+    // A fixed width rather than the summary's, so the box keeps its width while the selection
+    // changes and a long summary is cut short. Only fixed parts that need more room than the
+    // default (a wide graphic, the arrow) widen it.
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        double content = Math.max(DEFAULT_PREF_WIDTH, display.prefWidth(-1));
+        double content = Math.max(DEFAULT_PREF_WIDTH, display.minWidth(-1));
         return leftInset + content + rightInset;
+    }
+
+    // The box's own preferred width, as in ComboBoxBaseSkin: a parent does not stretch it
+    // unless its maximum width is raised.
+    @Override
+    protected double computeMaxWidth(double height, double topInset, double rightInset,
+                                     double bottomInset, double leftInset) {
+        return getSkinnable().prefWidth(height);
     }
 
     @Override
