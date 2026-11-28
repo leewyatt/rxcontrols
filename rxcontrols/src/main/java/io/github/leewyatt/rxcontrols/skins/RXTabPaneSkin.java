@@ -216,6 +216,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         disposer.registerListener(control.focusedProperty(), this::onFocusChanged);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
         disposer.registerEventHandler(headerArea, ScrollEvent.SCROLL, this::onScroll);
+        disposer.registerEventFilter(headerArea, MouseEvent.MOUSE_PRESSED, event -> scrollEngine.holdStill());
         disposer.registerEventHandler(leftScrollButton, ActionEvent.ACTION, event -> {
             scrollByPage(-1);
             event.consume();

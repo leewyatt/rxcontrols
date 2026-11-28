@@ -157,6 +157,8 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         disposer.registerListener(control.smoothScrollingProperty(), this::stopSmoothScrolling);
         disposer.registerListener(control.smoothScrollModeProperty(), this::resetSmoothScrolling);
         disposer.registerEventFilter(control, ScrollEvent.SCROLL, this::onBoardScrollFilter);
+        // The columns hold their own scrolls still on a press; this holds the board's.
+        disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, event -> boardSmoothScrollEngine.holdStill());
         disposer.registerEventHandler(control, ScrollEvent.SCROLL, this::onBoardScroll);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_PRESSED, this::onMousePressed);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_PRESSED, dragSupport::onMousePressed);

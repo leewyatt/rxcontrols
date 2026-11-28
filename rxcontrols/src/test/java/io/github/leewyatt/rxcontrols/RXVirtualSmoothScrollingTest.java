@@ -6,9 +6,13 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollBar;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -387,6 +391,93 @@ public class RXVirtualSmoothScrollingTest {
             assertEquals(80.0, horizontalScrollBar(view).getValue(), 0.5,
                     "the board scrolls twice the distance");
         });
+    }
+
+    // ==================== A press holds a running scroll still ====================
+
+    // A click selects on the press and goes to the node under the release: a scroll still
+    // running would carry the pressed row away from the pointer in between.
+    @Test
+    public void aPressHoldsARunningListScrollStill() throws Exception {
+        AtomicReference<RXListView<String>> viewRef = new AtomicReference<>();
+        AtomicReference<StackPane> rootRef = new AtomicReference<>();
+        AtomicInteger atPress = new AtomicInteger();
+        onFx(() -> {
+            RXListView<String> view = list(400);
+            view.setFixedCellSize(20.0);
+            StackPane root = host(view, 300.0, 200.0);
+            pump(root);
+            fireWheel(view.lookup(".viewport"), -600.0);
+            viewRef.set(view);
+            rootRef.set(root);
+        });
+        waitForFx(100.0);
+        onFx(() -> {
+            pump(rootRef.get());
+            RXListView<String> view = viewRef.get();
+            assertTrue(view.getVisibleRange().firstIndex() > 0, "precondition: the scroll is running");
+            RXListCell<?> cell = shownCell(view);
+            firePress(cell);
+            assertEquals(cell.getItem(), view.getSelectionModel().getSelectedItem(), "the press selects the row");
+            atPress.set(view.getVisibleRange().firstIndex());
+        });
+        waitForFx(250.0);
+        onFx(() -> {
+            pump(rootRef.get());
+            assertEquals(atPress.get(), viewRef.get().getVisibleRange().firstIndex(), "the press stopped the scroll");
+        });
+    }
+
+    @Test
+    public void aPressHoldsARunningKanbanBoardScrollStill() throws Exception {
+        AtomicReference<RXKanbanView<String>> viewRef = new AtomicReference<>();
+        AtomicReference<StackPane> rootRef = new AtomicReference<>();
+        AtomicReference<Double> atPress = new AtomicReference<>();
+        onFx(() -> {
+            ObservableList<RXKanbanColumn<String>> columns = FXCollections.observableArrayList();
+            for (String title : new String[]{"A", "B", "C", "D", "E", "F"}) {
+                RXKanbanColumn<String> column = new RXKanbanColumn<>(title);
+                column.getCards().add(title + "-1");
+                columns.add(column);
+            }
+            RXKanbanView<String> view = new RXKanbanView<>(columns);
+            view.setPrefColumnWidth(280.0);
+            StackPane root = host(view, 400.0, 300.0);
+            pump(root);
+            fireHorizontalWheel(view, -600.0);
+            viewRef.set(view);
+            rootRef.set(root);
+        });
+        waitForFx(100.0);
+        onFx(() -> {
+            pump(rootRef.get());
+            ScrollBar bar = horizontalScrollBar(viewRef.get());
+            assertTrue(bar.getValue() > 0.0, "precondition: the board scroll is running");
+            firePress(viewRef.get().lookup(".viewport"));
+            atPress.set(bar.getValue());
+        });
+        waitForFx(250.0);
+        onFx(() -> {
+            pump(rootRef.get());
+            assertEquals(atPress.get(), horizontalScrollBar(viewRef.get()).getValue(), 0.0,
+                    "the press stopped the board scroll");
+        });
+    }
+
+    private static RXListCell<?> shownCell(RXListView<?> view) {
+        for (Node node : view.lookupAll(".rx-list-cell")) {
+            if (node instanceof RXListCell<?> cell && cell.isVisible() && cell.getItem() != null) {
+                return cell;
+            }
+        }
+        throw new AssertionError("no row is shown");
+    }
+
+    private static void firePress(Node target) {
+        Point2D point = target.localToScene(4.0, 4.0);
+        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, point.getX(), point.getY(), point.getX(),
+                point.getY(), MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true,
+                false, false, new PickResult(target, point.getX(), point.getY())));
     }
 
     private static RXListView<String> list(int count) {
