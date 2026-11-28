@@ -830,6 +830,22 @@ public class RXSwitchButtonTest {
         });
     }
 
+    // ==================== Baseline ====================
+
+    /**
+     * Verifies the label shares the baseline of a label beside it in a baseline-aligned row.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void labelSitsOnTheBaselineOfTextBesideIt() throws Exception {
+        runOnFx(() -> {
+            RXSwitchButton control = new RXSwitchButton();
+            control.setText("Agy");
+            assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(control), 0.5);
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static RXSwitchButton attach(RXSwitchButton control) {

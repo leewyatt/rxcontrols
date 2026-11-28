@@ -9,6 +9,7 @@ import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.event.EventType;
 import javafx.geometry.HorizontalDirection;
+import javafx.geometry.Pos;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -891,6 +892,24 @@ public class RXCheckBoxTest {
 
             assertTrue(box(left).getLayoutX() < box(right).getLayoutX(),
                     "LEFT places the box before the label");
+        });
+    }
+
+    /**
+     * Verifies the label shares the baseline of a label beside it in a baseline-aligned row,
+     * for each vertical alignment of the label in the area the box sets.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void labelSitsOnTheBaselineOfTextBesideIt() throws Exception {
+        runOnFx(() -> {
+            assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(new RXCheckBox("Agy")), 0.5);
+            for (Pos alignment : new Pos[]{Pos.TOP_LEFT, Pos.BOTTOM_LEFT}) {
+                RXCheckBox aligned = new RXCheckBox("Agy");
+                aligned.setAlignment(alignment);
+                assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(aligned), 0.5, alignment.toString());
+            }
         });
     }
 

@@ -884,6 +884,15 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         return getSkinnable().prefHeight(width);
     }
 
+    // The summary's baseline: the display row centers it and, not being baseline aligned,
+    // reports no baseline of its own.
+    @Override
+    protected double computeBaselineOffset(double topInset, double rightInset, double bottomInset,
+                                           double leftInset) {
+        double rowHeight = getSkinnable().prefHeight(-1) - topInset - bottomInset;
+        return topInset + Baselines.inRow(display, summaryLabel, rowHeight);
+    }
+
     @Override
     protected void disposeSkin() {
         clearButton.setOnAction(null);

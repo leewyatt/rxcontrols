@@ -667,6 +667,18 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
         return getSkinnable().prefHeight(width);
     }
 
+    // The text's baseline: the display row centers it and, not being baseline aligned,
+    // reports no baseline of its own. A swatch without text keeps the default.
+    @Override
+    protected double computeBaselineOffset(double topInset, double rightInset, double bottomInset,
+                                           double leftInset) {
+        if (!text.isManaged()) {
+            return super.computeBaselineOffset(topInset, rightInset, bottomInset, leftInset);
+        }
+        double rowHeight = getSkinnable().prefHeight(-1) - topInset - bottomInset;
+        return topInset + Baselines.inRow(display, text, rowHeight);
+    }
+
     // ==================== Dispose ====================
 
     @Override

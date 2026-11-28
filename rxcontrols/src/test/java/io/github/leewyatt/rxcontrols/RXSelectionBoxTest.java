@@ -420,6 +420,32 @@ public class RXSelectionBoxTest {
         });
     }
 
+    // Beside a label in a baseline-aligned row the summary shares the label's baseline, also
+    // next to a graphic taller than the text and with a height set on the box.
+    @Test
+    public void theSummarySitsOnTheBaselineOfTextBesideIt() throws Exception {
+        runOnFx(() -> {
+            assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(selectedBox()), 0.5);
+
+            Region icon = new Region();
+            icon.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            icon.setPrefSize(24.0, 24.0);
+            RXSelectionBox<String> withGraphic = selectedBox();
+            withGraphic.setGraphic(icon);
+            assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(withGraphic), 0.5, "with a tall graphic");
+
+            RXSelectionBox<String> tall = selectedBox();
+            tall.setPrefHeight(48.0);
+            assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(tall), 0.5, "with a height set");
+        });
+    }
+
+    private static RXSelectionBox<String> selectedBox() {
+        RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("Agy", "b"));
+        box.getSelectionModel().select(0);
+        return box;
+    }
+
     // ==================== Helpers ====================
 
     private static RXSelectionBox<String> attach(RXSelectionBox<String> box) {

@@ -421,6 +421,26 @@ public class RXCascaderSkinTest {
         assertEquals(2, tree.size(), "the item tree stays strongly reachable past the probe");
     }
 
+    /**
+     * Verifies the shown text shares the baseline of a label beside it in a baseline-aligned
+     * row, also with a height set on the cascader.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void textSitsOnTheBaselineOfTextBesideIt() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascader<String> cascader = new RXCascader<>();
+            cascader.setPromptText("Agy");
+            assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(cascader), 0.5);
+
+            RXCascader<String> tall = new RXCascader<>();
+            tall.setPromptText("Agy");
+            tall.setPrefHeight(48.0);
+            assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(tall), 0.5, "with a height set");
+        });
+    }
+
     private static void assertReclaimable(WeakReference<?> reference, String message)
             throws InterruptedException {
         for (int i = 0; i < 50 && reference.get() != null; i++) {

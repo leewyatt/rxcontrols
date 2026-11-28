@@ -235,6 +235,19 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
                 topInset + snapSizeY(box.prefHeight(-1)) + bottomInset);
     }
 
+    /** {@inheritDoc} */
+    @Override
+    public double computeBaselineOffset(double topInset, double rightInset, double bottomInset,
+                                        double leftInset) {
+        // LabeledSkinBase gives the baseline of a label at the top of the area, but the
+        // label is aligned in the taller area the box sets.
+        double areaHeight = getSkinnable().prefHeight(-1) - topInset - bottomInset;
+        double labelHeight = super.computePrefHeight(-1.0, topInset, rightInset, bottomInset, leftInset)
+                - topInset - bottomInset;
+        return super.computeBaselineOffset(topInset, rightInset, bottomInset, leftInset)
+                + Baselines.labelShift(getSkinnable().getAlignment(), areaHeight - labelHeight);
+    }
+
     // ==================== Mark animation ====================
 
     private void handleMarkStateChanged() {
