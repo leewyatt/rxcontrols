@@ -97,6 +97,14 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     // Sized when layout asks, as the native combo box list is, so the CSS padding,
     // border and row height in effect at that moment are what count.
     private final RXListView<T> popupList = new RXListView<>() {
+        // The popup takes the trigger's width, or more if its header, footer or action
+        // buttons need it. A virtualized list measures no items, so its default width
+        // would only widen the popup past the trigger.
+        @Override
+        protected double computePrefWidth(double height) {
+            return minWidth(height);
+        }
+
         @Override
         protected double computePrefHeight(double width) {
             return popupListPrefHeight();
@@ -202,6 +210,9 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         searchIcon.setMouseTransparent(true);
         searchField.getStyleClass().add("search-field");
         searchField.setLeading(searchIcon);
+        // Like the list, the search field should not widen the popup past the trigger:
+        // the default twelve columns would.
+        searchField.setPrefColumnCount(1);
 
         headerHolder.getStyleClass().add("popup-header");
         footerHolder.getStyleClass().add("popup-footer");
