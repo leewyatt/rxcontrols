@@ -653,16 +653,18 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
         return leftInset + display.minWidth(-1) + trailingWidth() + rightInset;
     }
 
+    // The picker's own preferred size rather than the content's, as in ComboBoxBaseSkin:
+    // a size set on the picker in code or CSS must size it.
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset,
                                      double leftInset) {
-        return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
+        return getSkinnable().prefWidth(height);
     }
 
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset, double bottomInset,
                                       double leftInset) {
-        return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+        return getSkinnable().prefHeight(width);
     }
 
     // ==================== Dispose ====================
