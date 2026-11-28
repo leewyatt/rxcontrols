@@ -177,7 +177,6 @@ public final class RXSelectionBoxSamples {
 
     private static RXSelectionBox<String> sized(RXSelectionBox<String> box) {
         box.setPrefWidth(BOX_WIDTH);
-        box.setMaxWidth(BOX_WIDTH);
         return box;
     }
 
