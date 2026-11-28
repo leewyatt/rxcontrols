@@ -469,4 +469,13 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
                                       double bottomInset, double leftInset) {
         return getSkinnable().prefHeight(width);
     }
+
+    // The text's baseline: the display row centers it and, not being baseline aligned,
+    // reports no baseline of its own.
+    @Override
+    protected double computeBaselineOffset(double topInset, double rightInset, double bottomInset,
+                                           double leftInset) {
+        double rowHeight = Math.max(0.0, getSkinnable().prefHeight(-1) - topInset - bottomInset);
+        return topInset + Baselines.inRow(display, textLabel, rowHeight);
+    }
 }

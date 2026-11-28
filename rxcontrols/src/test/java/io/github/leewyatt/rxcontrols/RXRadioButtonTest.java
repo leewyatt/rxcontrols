@@ -688,6 +688,17 @@ public class RXRadioButtonTest {
         });
     }
 
+    /**
+     * Verifies the label shares the baseline of a label beside it in a baseline-aligned row.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void labelSitsOnTheBaselineOfTextBesideIt() throws Exception {
+        runOnFx(() -> assertEquals(0.0,
+                BaselineTestSupport.textOffsetFromLabel(new RXRadioButton("Agy")), 0.5));
+    }
+
     // ==================== Lifecycle ====================
 
     /**

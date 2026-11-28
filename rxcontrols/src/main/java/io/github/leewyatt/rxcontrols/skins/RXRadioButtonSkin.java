@@ -299,6 +299,19 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
                 topInset + snapSizeY(indicator.prefHeight(-1)) + bottomInset);
     }
 
+    /** {@inheritDoc} */
+    @Override
+    public double computeBaselineOffset(double topInset, double rightInset, double bottomInset,
+                                        double leftInset) {
+        // LabeledSkinBase gives the baseline of a label at the top of the area, but the
+        // label is aligned in the taller area the ring sets.
+        double areaHeight = getSkinnable().prefHeight(-1) - topInset - bottomInset;
+        double labelHeight = super.computePrefHeight(-1.0, topInset, rightInset, bottomInset, leftInset)
+                - topInset - bottomInset;
+        return super.computeBaselineOffset(topInset, rightInset, bottomInset, leftInset)
+                + Baselines.labelShift(getSkinnable().getAlignment(), areaHeight - labelHeight);
+    }
+
     // ==================== Dot animation ====================
 
     private void handleSelectedChanged() {

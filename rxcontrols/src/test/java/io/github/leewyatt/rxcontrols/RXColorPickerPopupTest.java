@@ -225,6 +225,22 @@ public class RXColorPickerPopupTest {
         });
     }
 
+    // Beside a label in a baseline-aligned row the color text shares the label's baseline,
+    // also with a height set on the picker.
+    @Test
+    public void theTextSitsOnTheBaselineOfTextBesideIt() throws InterruptedException {
+        runOnFx(() -> {
+            RXColorPicker withText = new RXColorPicker(Color.web("#1677FF"));
+            withText.setShowText(true);
+            assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(withText), 0.5);
+
+            RXColorPicker tall = new RXColorPicker(Color.web("#1677FF"));
+            tall.setShowText(true);
+            tall.setPrefHeight(48.0);
+            assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(tall), 0.5, "with a height set");
+        });
+    }
+
     // ==================== Arrow ====================
 
     @Test
