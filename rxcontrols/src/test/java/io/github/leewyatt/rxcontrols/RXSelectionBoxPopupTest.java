@@ -660,6 +660,19 @@ public class RXSelectionBoxPopupTest {
         });
     }
 
+    // A width that an author stylesheet gives the popup is kept, even beside a narrower trigger:
+    // the list's own preferred width gives way only while CSS sets none.
+    @Test
+    public void aPopupWidthFromCssIsKept() throws InterruptedException {
+        runOnFx(() -> {
+            RXSelectionBox<String> box = newShownBox("Java", "Kotlin");
+            box.setPrefWidth(100.0);
+            addStylesheet(box, ".rx-selection-box-popup .rx-list-view { -fx-pref-width: 500px; }");
+            box.show();
+            assertEquals(500.0, popupContent().prefWidth(-1), 0.5);
+        });
+    }
+
     private RXSelectionBox<String> newShownBox(String... items) {
         RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList(items));
         stage = new Stage();
