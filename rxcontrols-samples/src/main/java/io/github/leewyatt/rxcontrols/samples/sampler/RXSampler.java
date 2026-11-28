@@ -160,6 +160,17 @@ public class RXSampler extends Application {
         return bar;
     }
 
+    /** One row, the room the picker's popup leaves for an empty list. */
+    private static Node transitionPlaceholder() {
+        Region glyph = new Region();
+        glyph.getStyleClass().add("search-glyph");
+        RXSizing.lockToPrefSize(glyph);
+        HBox row = new HBox(6.0, glyph, new Label("No matching transitions"));
+        row.getStyleClass().add("transition-placeholder");
+        row.setAlignment(Pos.CENTER);
+        return row;
+    }
+
     /** Picks the page transition from every preset, grouped and searchable. */
     private RXSelectionBox<Transition> buildTransitionPicker() {
         List<Transition> transitions = new ArrayList<>();
@@ -171,6 +182,7 @@ public class RXSampler extends Application {
         picker.getItems().setAll(transitions);
         picker.setSectionKeyFactory(Transition::category);
         picker.setSearchPromptText("Search transitions");
+        picker.setPlaceholder(transitionPlaceholder());
         picker.setConverter(new StringConverter<>() {
             @Override
             public String toString(Transition transition) {
