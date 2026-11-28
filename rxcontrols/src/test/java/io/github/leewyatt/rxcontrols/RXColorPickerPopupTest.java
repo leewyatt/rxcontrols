@@ -200,6 +200,31 @@ public class RXColorPickerPopupTest {
         });
     }
 
+    // As on the native ColorPicker: a size set on the picker, in code or CSS, sizes it,
+    // while a picker left alone keeps to its content instead of filling its parent.
+    @Test
+    public void aPreferredSizeSetOnThePickerSizesIt() throws InterruptedException {
+        runOnFx(() -> {
+            show(new RXColorPicker(Color.web("#1677FF")));
+            double contentWidth = picker.getWidth();
+            assertEquals(picker.prefWidth(-1), contentWidth, 0.0, "it does not fill its parent");
+            assertTrue(contentWidth < 300.0 && picker.getHeight() < 40.0);
+
+            picker.setPrefSize(300.0, 40.0);
+            relayout();
+            assertEquals(300.0, picker.getWidth(), 0.0);
+            assertEquals(40.0, picker.getHeight(), 0.0);
+            Node arrowButton = picker.lookup(".arrow-button");
+            assertEquals(picker.getWidth() - picker.snappedRightInset(), arrowButton.getBoundsInParent().getMaxX(),
+                    0.5, "the arrow stays at the end");
+
+            picker.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
+            picker.setStyle("-fx-pref-width: 260px;");
+            relayout();
+            assertEquals(260.0, picker.getWidth(), 0.0, "a width from CSS");
+        });
+    }
+
     // ==================== Arrow ====================
 
     @Test
