@@ -2817,8 +2817,6 @@
     -fx-background-radius: 50%;
     -fx-content-display: graphic-only;
     -fx-effect: dropshadow(gaussian, -rx-elevation-umbra-color, 12, 0.0, 0, 8);
-    -fx-pref-width: 56px;
-    -fx-pref-height: 56px;
     -fx-text-fill: -rx-on-primary;
     -rx-ripple-fill: -rx-on-primary;
     -rx-ripple-opacity: 0.18;
@@ -2875,16 +2873,6 @@
     -fx-border-width: 2px;
     -fx-border-insets: -4px;
     -fx-border-radius: 50%;
-}
-
-.rx-fab:small {
-    -fx-pref-width: 40px;
-    -fx-pref-height: 40px;
-}
-
-.rx-fab:large {
-    -fx-pref-width: 96px;
-    -fx-pref-height: 96px;
 }
 
 .rx-fab .icon {

@@ -111,7 +111,9 @@ public class RXFloatingActionButton extends RXButton {
      * The FAB size variant. The value is styleable through
      * {@code -rx-fab-size} and drives the {@code :small} / {@code :large}
      * pseudo-classes; a {@code null} value is stored as-is and renders as the
-     * standard size.
+     * standard size. It sets the default diameter: 40, 56 or 96 pixels for
+     * {@code SMALL}, {@code STANDARD} and {@code LARGE}. A preferred size set
+     * in code or CSS replaces it.
      *
      * @return the size property
      */
