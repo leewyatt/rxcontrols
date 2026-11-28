@@ -7,6 +7,7 @@ import javafx.util.StringConverter;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
@@ -419,6 +420,29 @@ public class RXCascaderSkinTest {
         assertReclaimable(probe.get(),
                 "a discarded cascader must be collectible while its item tree lives");
         assertEquals(2, tree.size(), "the item tree stays strongly reachable past the probe");
+    }
+
+    /**
+     * Verifies the width does not follow the shown text: a long text is cut short instead.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void theWidthStaysWhileTheShownTextChanges() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascader<String> cascader = new RXCascader<>();
+            cascader.setPromptText("Pick");
+            HBox row = new HBox(cascader);
+            new Scene(row, 1200.0, 200.0);
+            row.applyCss();
+            row.layout();
+            double width = cascader.getWidth();
+
+            cascader.setPromptText("A very long prompt that will never fit in a cascader of the default width");
+            row.applyCss();
+            row.layout();
+            assertEquals(width, cascader.getWidth(), 0.0);
+        });
     }
 
     /**
