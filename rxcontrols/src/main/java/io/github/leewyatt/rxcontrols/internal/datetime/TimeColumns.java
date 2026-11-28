@@ -432,8 +432,7 @@ public final class TimeColumns extends HBox {
         private void onPressed(MouseEvent event) {
             // A click goes to the item under both the press and the release: hold a
             // running wheel scroll still so the release lands on the pressed item.
-            wheelScroll.stop();
-            wheelScroll.snapToCurrentOffsets();
+            wheelScroll.holdStill();
             // ScrollPane's behavior requests focus on every press, even when not focus
             // traversable; in a picker popup that focus would capture the keys meant for
             // the text field.
