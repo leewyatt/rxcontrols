@@ -59,8 +59,7 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
         selectionBox = new RXSelectionBox<>(FXCollections.observableArrayList(LANGUAGES));
         selectionBox.setPromptText("Choose a language");
         selectionBox.setSearchPromptText("Search languages");
-        selectionBox.setPrefWidth(260.0);
-        selectionBox.setMaxWidth(260.0);
+        selectionBox.setPrefWidth(200.0);
 
         Label stateLabel = new Label();
         stateLabel.getStyleClass().add("state-label");
