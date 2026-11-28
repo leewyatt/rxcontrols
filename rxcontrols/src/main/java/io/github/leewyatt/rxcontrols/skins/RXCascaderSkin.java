@@ -446,10 +446,13 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
         display.resizeRelocate(x, y, Math.max(0.0, w), Math.max(0.0, h));
     }
 
+    // A fixed width rather than the text's, so the field keeps its width while the selection
+    // changes and a long path is cut short. Only fixed parts that need more room than the
+    // default widen it.
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        return leftInset + Math.max(DEFAULT_PREF_WIDTH, display.prefWidth(height)) + rightInset;
+        return leftInset + Math.max(DEFAULT_PREF_WIDTH, display.minWidth(height)) + rightInset;
     }
 
     @Override

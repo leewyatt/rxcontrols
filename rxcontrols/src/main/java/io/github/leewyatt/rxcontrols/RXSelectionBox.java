@@ -65,6 +65,13 @@ import java.util.function.Predicate;
  * <p>This is a selection box, not an editable combo box: the optional search
  * field filters the visible items, it never commits free text as a value.</p>
  *
+ * <p><b>Size.</b> As with a {@code ComboBox}, the box keeps to its preferred width: a
+ * parent stretches it only once its maximum width is raised (for example to
+ * {@code Double.MAX_VALUE}). The default preferred width is a fixed 150 pixels rather
+ * than the summary's width, so the box keeps its width while the selection changes and
+ * a summary that does not fit is cut short with an ellipsis; set a preferred width to
+ * give it more room.</p>
+ *
  * @param <T> the item type
  */
 public class RXSelectionBox<T> extends Control {

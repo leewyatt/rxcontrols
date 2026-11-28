@@ -7,11 +7,15 @@ import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -417,6 +421,63 @@ public class RXSelectionBoxTest {
             box.getParent().applyCss();
             box.getParent().layout();
             assertEquals(40.0, box.getHeight(), 0.0, "a height from CSS");
+        });
+    }
+
+    // As on the native ComboBox: in a parent that fills its children the box keeps to its
+    // preferred width, unless its maximum width is raised.
+    @Test
+    public void theBoxFillsItsParentOnlyWhenItsMaxWidthIsRaised() throws Exception {
+        runOnFx(() -> {
+            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a"));
+            VBox column = new VBox(box);
+            new Scene(column, 600.0, 200.0);
+            column.applyCss();
+            column.layout();
+            assertEquals(box.prefWidth(-1), box.getWidth(), 0.0, "it does not fill its parent");
+
+            box.setPrefWidth(260.0);
+            column.layout();
+            assertEquals(260.0, box.getWidth(), 0.0);
+
+            box.setMaxWidth(Double.MAX_VALUE);
+            column.layout();
+            assertEquals(600.0, box.getWidth(), 0.0, "a raised maximum lets it fill");
+        });
+    }
+
+    // The width does not follow the summary: a long one is cut short instead. Only fixed parts
+    // wider than the default, such as a wide graphic, widen the box.
+    @Test
+    public void theWidthStaysWhileTheSelectionChanges() throws Exception {
+        runOnFx(() -> {
+            String longItem = "A very long item that will never fit in a selection box of the default width";
+            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", longItem));
+            HBox row = new HBox(box);
+            new Scene(row, 1200.0, 200.0);
+            row.applyCss();
+            row.layout();
+            double width = box.getWidth();
+
+            box.getSelectionModel().select(longItem);
+            row.applyCss();
+            row.layout();
+            assertEquals(width, box.getWidth(), 0.0, "a long selection keeps the width");
+            Label summary = (Label) box.lookup(".summary");
+            Text shown = (Text) summary.lookup(".text");
+            assertTrue(shown.getText().endsWith(summary.getEllipsisString()), "the summary is cut short");
+
+            Region wide = new Region();
+            wide.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            wide.setPrefSize(200.0, 16.0);
+            box.setGraphic(wide);
+            row.applyCss();
+            row.layout();
+            assertTrue(box.getWidth() > width, "a graphic wider than the default widens the box");
+            assertEquals(200.0, wide.getWidth(), 0.0, "the graphic keeps its width");
+            Node arrowButton = box.lookup(".arrow-button");
+            double arrowEnd = box.sceneToLocal(arrowButton.localToScene(arrowButton.getLayoutBounds())).getMaxX();
+            assertTrue(arrowEnd <= box.getWidth() + 0.5, "the arrow stays inside the box");
         });
     }
 

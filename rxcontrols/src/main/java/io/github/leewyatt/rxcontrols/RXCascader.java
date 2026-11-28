@@ -64,6 +64,12 @@ import java.util.function.Function;
  * without a keyboard focus closes the popup. Left / Right follow the effective
  * node orientation.
  *
+ * <p><strong>Size.</strong> As with a {@code ComboBox}, the field keeps to its preferred
+ * width: a parent stretches it only once its maximum width is raised. The default
+ * preferred width is a fixed 220 pixels rather than the shown text's width, so the field
+ * keeps its width while the selection changes and a path that does not fit is cut short
+ * with an ellipsis; set a preferred width to give it more room.
+ *
  * @param <T> application value type
  */
 public class RXCascader<T> extends Control {
