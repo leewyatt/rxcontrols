@@ -419,8 +419,9 @@ public final class RXPopupSupport {
     }
 
     /**
-     * Returns the horizontal transform origin for a grow entrance, in the content's
-     * own local coordinates: the anchor's alignment edge (or center, under center
+     * Returns the horizontal transform origin for a grow entrance, in the card's
+     * local coordinates (the shell around the content, padding included): the
+     * anchor's alignment edge (or center, under center
      * alignment) projected onto the popup and clamped into {@code [0, width]}.
      * Consumers use it together with {@link #getPivotY()} so the popup grows out of
      * the point nearest its trigger for every placement, orientation, flip, and
@@ -442,8 +443,9 @@ public final class RXPopupSupport {
     }
 
     /**
-     * Returns the vertical transform origin for a grow entrance, in the content's
-     * own local coordinates: the anchor edge nearest the popup (for the vertical
+     * Returns the vertical transform origin for a grow entrance, in the card's
+     * local coordinates (the shell around the content, padding included): the
+     * anchor edge nearest the popup (for the vertical
      * family) or the alignment edge (for the side family), projected onto the popup
      * and clamped into {@code [0, height]}. Because it comes from the resolved
      * geometry rather than the laid-out node, it is already correct for a menu

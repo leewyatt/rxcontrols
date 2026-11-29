@@ -56,7 +56,9 @@ import java.util.Objects;
  * nested popover is anchored to a node inside this one's content. It needs no
  * disposal; a hidden popover keeps no listener on the anchor or its window, apart
  * from the handlers {@link #installHover(Node)} puts on an anchor, and is
- * collected like any other object once the application drops it.
+ * collected like any other object once the application drops it. A nested
+ * popover is collected only once the popover it hangs off has closed too:
+ * JavaFX keeps a popup window's child windows until the parent hides.
  *
  * <h2>Opening and closing</h2>
  * {@link #show(Node)} opens the popover against an anchor; it does nothing when
@@ -126,12 +128,14 @@ import java.util.Objects;
  * focusable leaves the keys to the anchor's window.
  *
  * <p>After Escape, {@link #hide()} or a disabled anchor, the focus returns to the
- * anchor if the popover held it. After a press outside, it stays where the press
- * put it. Showing on another anchor does not return the focus to the previous
- * one.
+ * anchor if the popover held it and the anchor can take it; a disabled anchor
+ * cannot. After a press outside, it stays where the press put it. Showing on
+ * another anchor does not return the focus to the previous one.
  *
  * <p>In a text field with a {@code TextFormatter}, Escape first restores the
- * committed text; when there is nothing to restore, it closes the popover.
+ * committed text; when there is nothing to restore, it closes the popover. That
+ * close comes before the field's own event filters, so a filter on such a field
+ * does not see an Escape that closes the popover.
  *
  * <h2>Content</h2>
  * A node has only one parent at a time. If the application moves the content
@@ -147,7 +151,10 @@ import java.util.Objects;
  * {@code .rx-popover > .rx-popup > .arrow}, styled pointing up; the card carries
  * {@code :arrow-top}, {@code :arrow-bottom}, {@code :arrow-left} or
  * {@code :arrow-right} for the edge it is on, and the arrow is rotated to match.
- * To draw one popover entirely in its content node, turn off its
+ * The arrow's placement and the content's clip expect a card with the same
+ * padding on every side and one corner radius, in pixels, for all four corners;
+ * with other shapes the arrow can sit off its gap or on a corner, and the content
+ * can cover a corner. To draw one popover entirely in its content node, turn off its
  * {@link #arrowVisibleProperty() arrow} and clear its card:
  *
  * <pre>{@code
@@ -184,8 +191,9 @@ public class RXPopover {
         /** The Escape key was pressed and the content did not use it. */
         ESCAPE,
         /**
-         * The mouse was pressed outside the popover, or the anchor's window moved
-         * its focus to a node outside the anchor, while the anchor was still showing.
+         * The mouse was pressed or the wheel scrolled outside the popover, or the
+         * anchor's window moved its focus to a node outside the anchor, while the
+         * anchor was still showing.
          */
         OUTSIDE,
         /**
@@ -622,7 +630,10 @@ public class RXPopover {
     /**
      * Whether the popover is open. It turns {@code true} once the popover is on
      * the screen, before {@code onShown}, and {@code false} before
-     * {@code onHidden}.
+     * {@code onHidden}. To open or close the popover in response, use
+     * {@code onShown} or {@code onHidden}: a show or hide from a listener on this
+     * property runs before the current one has finished, and the event that
+     * follows can then report a state that no longer holds.
      *
      * @return the read-only showing property
      */
@@ -839,7 +850,8 @@ public class RXPopover {
      * Handler called once the popover has closed, with the
      * {@link RXPopoverEvent#getReason() reason} and the anchor it was open on.
      * {@link #isShowing()} is already {@code false} and {@link #getAnchor()}
-     * {@code null}.
+     * {@code null}, unless a listener on {@link #showingProperty()} has opened the
+     * popover again.
      *
      * @return the on-hidden property
      */
@@ -957,7 +969,9 @@ public class RXPopover {
     // runs once the window is fully hidden: WINDOW_HIDDEN, which drives the
     // support's own hidden callback, comes before JavaFX releases the window's
     // scene, and showing the window again from there breaks it. From here an
-    // onHidden or showing listener can open the popover again.
+    // onHidden or showing listener can open the popover again. JavaFX releases
+    // the closed anchor only after this returns, though: reopened on another
+    // anchor, the popover can still be closed when the old anchor is hidden.
     private void onWindowHidden() {
         if (!showing.get()) {
             return;

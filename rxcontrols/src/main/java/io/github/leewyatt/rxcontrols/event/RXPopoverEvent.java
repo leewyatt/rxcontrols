@@ -24,7 +24,8 @@ public class RXPopoverEvent extends Event {
     public static final EventType<RXPopoverEvent> ANY = new EventType<>(Event.ANY, "RX_POPOVER");
 
     /**
-     * Fired once the popover is shown and focus has moved into its content.
+     * Fired once the popover is shown. After a regular opening, not one on hover,
+     * the focus has moved into its content if the content has a focusable node.
      */
     public static final EventType<RXPopoverEvent> POPOVER_SHOWN = new EventType<>(ANY, "RX_POPOVER_SHOWN");
 
