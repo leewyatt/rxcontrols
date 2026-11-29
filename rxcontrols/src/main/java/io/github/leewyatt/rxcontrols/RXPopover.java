@@ -627,6 +627,14 @@ public class RXPopover {
      * closes at once, and {@link Duration#INDEFINITE} keeps it open until it is
      * closed another way. A change applies from the next time the pointer leaves.
      *
+     * <p>The delay also covers the pointer passing from the anchor's window to the
+     * popover's own window, which includes the card's shadow. With the initial
+     * value this works. With zero, the popover closes as soon as the pointer
+     * crosses the gap toward the card, and where the shadow reaches over the
+     * anchor, the popover can close and open again in a loop. A zero delay needs
+     * a {@link #gapProperty() gap} wide enough that the shadow stays clear of the
+     * anchor.
+     *
      * @return the hover close delay property
      */
     public final ObjectProperty<Duration> hoverCloseDelayProperty() {

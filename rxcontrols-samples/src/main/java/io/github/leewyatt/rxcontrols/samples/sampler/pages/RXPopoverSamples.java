@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.RXPopover;
+import io.github.leewyatt.rxcontrols.RXTaskButton;
+import javafx.animation.PauseTransition;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -42,7 +44,8 @@ public final class RXPopoverSamples {
                         "For a list of commands, use RXMenuButton; for a decision that must stop the page, use RXDialog."),
                 List.of(
                         SampleCard.medium("Confirm in place",
-                                "A short question with two actions. The focus starts on Cancel; Escape cancels too.",
+                                "A short question with two actions. The focus starts on Cancel; Escape cancels too. After "
+                                        + "Delete, the button works for two seconds and then shows that it is done.",
                                 confirm()),
                         SampleCard.medium("Custom arrows",
                                 "The arrow is a region drawn with -fx-shape, so a style class on the popover can "
@@ -58,7 +61,11 @@ public final class RXPopoverSamples {
     // ==================== Confirm in place ====================
 
     private static Node confirm() {
-        RXButton delete = solid("Delete file", "danger");
+        RXTaskButton delete = new RXTaskButton("Delete file");
+        delete.getStyleClass().addAll("solid", "danger");
+        delete.setPendingText("Deleting…");
+        delete.setSucceededText("Deleted");
+        delete.setSucceededDuration(Duration.seconds(1));
         Label status = text(FILE_DETAILS, "muted");
 
         RXButton cancel = plain("Cancel");
@@ -73,9 +80,17 @@ public final class RXPopoverSamples {
         // Every round starts from the file, so the example can be run again.
         popover.setOnShown(event -> status.setText(FILE_DETAILS));
         cancel.setOnAction(event -> popover.hide());
+        // Pretends to delete for two seconds on the button that asked. While it
+        // works, the button ignores clicks, so the popover cannot open again.
         confirm.setOnAction(event -> {
             popover.hide();
-            status.setText("report.pdf moved to the trash");
+            RXTaskButton.Run run = delete.start();
+            PauseTransition work = new PauseTransition(Duration.seconds(1.0));
+            work.setOnFinished(done -> {
+                run.succeed();
+                status.setText("report.pdf moved to the trash");
+            });
+            work.play();
         });
         delete.setOnAction(event -> popover.toggle(delete));
 
@@ -130,8 +145,6 @@ public final class RXPopoverSamples {
         button.setPrefWidth(110.0);
         RXPopover popover = new RXPopover(describe(placement));
         popover.setPlacement(placement);
-        popover.setHoverOpenDelay(Duration.ZERO);
-        popover.setHoverCloseDelay(Duration.ZERO);
         popover.installHover(button);
         return button;
     }
@@ -139,7 +152,7 @@ public final class RXPopoverSamples {
     // About twice as wide and tall as a button, so the alignments differ visibly.
     private static Node describe(RXPlacement placement) {
         VBox content = new VBox(10, text(placement.name(), "copy-strong"),
-                text(sideOf(placement) + ", " + alignmentOf(placement), "copy"));
+                text(sideOf(placement) + alignmentOf(placement), "copy"));
         content.setPrefWidth(260.0);
         return content;
     }
