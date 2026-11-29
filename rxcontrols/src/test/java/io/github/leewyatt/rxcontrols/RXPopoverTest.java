@@ -1,8 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
 import atlantafx.base.theme.PrimerLight;
-import io.github.leewyatt.rxcontrols.RXPopover.CloseReason;
-import io.github.leewyatt.rxcontrols.event.RXPopoverEvent;
 import io.github.leewyatt.rxcontrols.theme.RXAtlantaFXThemeBridge;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -60,7 +58,6 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;

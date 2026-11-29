@@ -641,7 +641,7 @@ public class RXPopover {
     // letters land in a text field. Stop them while the popover holds the focus;
     // application shortcuts still run, and Escape belongs to the popup.
     private void onKeyLeaked(KeyEvent event) {
-        if (popupScene == null || popupScene.getFocusOwner() == null || event.getCode() == KeyCode.ESCAPE) {
+        if (popupScene.getFocusOwner() == null || event.getCode() == KeyCode.ESCAPE) {
             return;
         }
         if (event.getEventType() == KeyEvent.KEY_PRESSED && isApplicationShortcut(event)) {
