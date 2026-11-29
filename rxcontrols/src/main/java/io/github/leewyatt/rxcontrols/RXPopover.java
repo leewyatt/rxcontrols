@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.event.RXPopoverEvent;
 import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
+import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
@@ -25,12 +26,14 @@ import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
+import javafx.util.Duration;
 
 import java.util.List;
 import java.util.Objects;
@@ -50,7 +53,8 @@ import java.util.Objects;
  * <p>{@code RXPopover} is a plain object, not a {@code Node} and not a
  * {@code Window}: it cannot be added to a layout and cannot own other windows. A
  * nested popover is anchored to a node inside this one's content. It needs no
- * disposal; a hidden popover keeps no listener on the anchor or its window and is
+ * disposal; a hidden popover keeps no listener on the anchor or its window, apart
+ * from the handlers {@link #installHover(Node)} puts on an anchor, and is
  * collected like any other object once the application drops it.
  *
  * <h2>Opening and closing</h2>
@@ -70,8 +74,9 @@ import java.util.Objects;
  *       application moves the focus of the anchor's window to a node outside the
  *       anchor ({@link CloseReason#OUTSIDE}). The press still reaches whatever was
  *       clicked, and the focus stays where it was moved;</li>
- *   <li>{@link #hide()} is called, the popover is shown on another anchor, or
- *       the anchor is disabled ({@link CloseReason#PROGRAMMATIC});</li>
+ *   <li>{@link #hide()} is called, the popover is shown on another anchor, the
+ *       anchor is disabled, or the pointer has left a popover opened on hover
+ *       ({@link CloseReason#PROGRAMMATIC});</li>
  *   <li>the anchor leaves the scene, is hidden (itself or an ancestor), or its
  *       window closes ({@link CloseReason#OWNER_DETACHED}).</li>
  * </ul>
@@ -81,10 +86,19 @@ import java.util.Objects;
  * anchor, the press closes the popover first and the trigger's action then opens
  * it again.
  *
+ * <h2>Opening on hover</h2>
+ * {@link #installHover(Node)} opens the popover while the pointer rests on an
+ * anchor and closes it once the pointer has left both the anchor and the popover.
+ * Such an opening leaves the keyboard alone: the focus stays where it was and the
+ * keys keep going to the anchor's window, except Escape, which closes it. A press
+ * inside the popover, or {@link #show(Node)} on its anchor, turns it into a
+ * regular opening.
+ *
  * <h2>Focus and keys</h2>
- * When the popover opens, the focus moves to the first visible, enabled,
- * focus-traversable node of the content, every time; to focus another node,
- * request it in {@code onShown}. Tab and Shift+Tab cycle inside the content.
+ * When the popover opens, other than on hover, the focus moves to the first
+ * visible, enabled, focus-traversable node of the content, every time; to focus
+ * another node, request it in {@code onShown}. Tab and Shift+Tab cycle inside the
+ * content.
  *
  * <p>While the focus is in the popover, keys the content does not use stay out of
  * the anchor's window: Enter does not fire its default button, Space does not
@@ -150,7 +164,10 @@ public class RXPopover {
          * its focus to a node outside the anchor, while the anchor was still showing.
          */
         OUTSIDE,
-        /** {@link RXPopover#hide()}, a show on another anchor, or the anchor was disabled. */
+        /**
+         * {@link RXPopover#hide()}, a show on another anchor, the anchor was
+         * disabled, or the pointer left a popover opened on hover.
+         */
         PROGRAMMATIC,
         /** The anchor left the scene, was hidden (it or an ancestor), or its window closed. */
         OWNER_DETACHED
@@ -160,6 +177,10 @@ public class RXPopover {
 
     private static final RXPlacement DEFAULT_PLACEMENT = RXPlacement.BOTTOM_START;
     private static final double DEFAULT_GAP = 4.0;
+    private static final Duration DEFAULT_HOVER_OPEN_DELAY = Duration.millis(300.0);
+    private static final Duration DEFAULT_HOVER_CLOSE_DELAY = Duration.millis(200.0);
+    // The key of a hover install in an anchor's properties; the value is the popover.
+    private static final Object HOVER_KEY = new Object();
 
     // ==================== Structure ====================
 
@@ -182,11 +203,21 @@ public class RXPopover {
         }
     };
 
+    private final EventHandler<MouseEvent> hoverEnteredHandler = this::onHoverAnchorEntered;
+    private final EventHandler<MouseEvent> hoverExitedHandler = this::onHoverAnchorExited;
+    private final EventHandler<MouseEvent> cardPressFilter = event -> keepHoverOpening(false);
+    private final PauseTransition hoverOpenTimer = new PauseTransition();
+    private final PauseTransition hoverCloseTimer = new PauseTransition();
+
     private Node anchor;
     private CloseReason pendingReason;
     private Scene popupScene;
     private Scene anchorScene;
     private boolean switchingAnchor;
+    // The anchor with a hover install of this popover that the pointer is on.
+    private Node hoveredAnchor;
+    // The popover was opened on hover and has not been turned into a regular opening.
+    private boolean hoverOpened;
 
     // ==================== Constructors ====================
 
@@ -204,6 +235,8 @@ public class RXPopover {
         // Escape gets a close reason here, after the content had its chance.
         support.setHideOnEscape(false);
         support.setArrowVisible(isArrowVisible());
+        support.hoverProperty().addListener((obs, wasOver, nowOver) -> onPopupHoverChanged(nowOver));
+        card().addEventFilter(MouseEvent.MOUSE_PRESSED, cardPressFilter);
         applyPlacement();
     }
 
@@ -386,17 +419,26 @@ public class RXPopover {
     /**
      * Opens the popover against the anchor. Does nothing when the anchor is
      * {@code null}, disabled, or not in a showing window, or when the popover is
-     * already open on this anchor. When it is open on another anchor, it first
-     * closes ({@link CloseReason#PROGRAMMATIC}) and then opens on this one.
+     * already open on this anchor, except that an opening on hover there turns
+     * into a regular one (see {@link #installHover(Node)}). When it is open on
+     * another anchor, it first closes ({@link CloseReason#PROGRAMMATIC}) and then
+     * opens on this one.
      *
      * @param anchor the node to anchor to
      */
     public void show(Node anchor) {
-        if (!canShowOn(anchor)) {
+        show(anchor, false);
+    }
+
+    private void show(Node newAnchor, boolean onHover) {
+        if (!canShowOn(newAnchor)) {
             return;
         }
         if (showing.get()) {
-            if (anchor == this.anchor) {
+            if (newAnchor == anchor) {
+                if (!onHover) {
+                    keepHoverOpening(true);
+                }
                 return;
             }
             // The user is now working with the new anchor: handing the focus back to
@@ -408,15 +450,16 @@ public class RXPopover {
                 switchingAnchor = false;
             }
             // An onHidden handler may have opened the popover again; its call wins.
-            if (showing.get() || !canShowOn(anchor)) {
+            if (showing.get() || !canShowOn(newAnchor)) {
                 return;
             }
         }
-        open(anchor);
+        open(newAnchor, onHover);
     }
 
     /**
-     * Closes the popover if it is open, and otherwise opens it against the anchor.
+     * Closes the popover if it is open, opened on hover included, and otherwise
+     * opens it against the anchor.
      *
      * @param anchor the node to anchor to when opening
      */
@@ -465,6 +508,147 @@ public class RXPopover {
      */
     public final Node getAnchor() {
         return anchor;
+    }
+
+    // ==================== Hover ====================
+
+    /**
+     * Opens the popover on the anchor while the pointer rests on it. Once the
+     * pointer has been on the anchor for {@link #hoverOpenDelayProperty()
+     * hoverOpenDelay}, the popover opens there; it stays open while the pointer is
+     * on the anchor or on the popover, its shadow included, and closes
+     * ({@link CloseReason#PROGRAMMATIC}) {@link #hoverCloseDelayProperty()
+     * hoverCloseDelay} after the pointer has left both. Moving from one anchor of
+     * this popover to another moves it there at once. Touch input does not open it.
+     *
+     * <p>An opening on hover leaves the keyboard alone: the focus does not move
+     * into the content, the keys keep going to the anchor's window, and closing does
+     * not move the focus back. Escape still closes it ({@link CloseReason#ESCAPE}).
+     * A press inside the popover, or {@link #show(Node)} on the anchor it is open
+     * on, turns it into a regular opening: it no longer closes when the pointer
+     * leaves, takes the keys, and closes as any open popover does. After
+     * {@code show}, the focus moves into the content as on any opening; after a
+     * press, the pressed node takes it as usual. {@link #toggle(Node)} closes it.
+     * Clicks on the anchor are left to the application.
+     *
+     * <p>A popover can be installed on several anchors, and an anchor holds one
+     * popover: installing another replaces it. The anchor keeps the popover alive
+     * until {@link #uninstallHover(Node)}. Does nothing when the anchor is
+     * {@code null} or this popover is already installed on it.
+     *
+     * @param anchor the node to open the popover on
+     */
+    public void installHover(Node anchor) {
+        if (anchor == null) {
+            return;
+        }
+        Object installed = anchor.getProperties().get(HOVER_KEY);
+        if (installed == this) {
+            return;
+        }
+        if (installed instanceof RXPopover) {
+            ((RXPopover) installed).uninstallHover(anchor);
+        }
+        anchor.addEventHandler(MouseEvent.MOUSE_ENTERED, hoverEnteredHandler);
+        anchor.addEventHandler(MouseEvent.MOUSE_EXITED, hoverExitedHandler);
+        anchor.getProperties().put(HOVER_KEY, this);
+    }
+
+    /**
+     * Undoes {@link #installHover(Node)} on the anchor: removes the handlers and
+     * the anchor's reference to this popover, drops an opening still waiting for
+     * its delay, and closes the popover ({@link CloseReason#PROGRAMMATIC}) if it is
+     * open there on hover. A regular opening there stays open. Does nothing when
+     * the anchor is {@code null} or this popover is not installed on it.
+     *
+     * @param anchor the node to stop opening the popover on
+     */
+    public void uninstallHover(Node anchor) {
+        if (anchor == null || anchor.getProperties().get(HOVER_KEY) != this) {
+            return;
+        }
+        anchor.removeEventHandler(MouseEvent.MOUSE_ENTERED, hoverEnteredHandler);
+        anchor.removeEventHandler(MouseEvent.MOUSE_EXITED, hoverExitedHandler);
+        anchor.getProperties().remove(HOVER_KEY);
+        if (hoveredAnchor == anchor) {
+            hoveredAnchor = null;
+            hoverOpenTimer.stop();
+        }
+        if (hoverOpened && this.anchor == anchor) {
+            close(CloseReason.PROGRAMMATIC);
+        }
+    }
+
+    // ==================== Hover open delay ====================
+
+    private final ObjectProperty<Duration> hoverOpenDelay =
+            new SimpleObjectProperty<>(this, "hoverOpenDelay", DEFAULT_HOVER_OPEN_DELAY);
+
+    /**
+     * How long the pointer rests on an anchor set up with
+     * {@link #installHover(Node)} before the popover opens. Initial value is
+     * 300 ms; {@code null} means 300 ms, zero or less opens at once, and
+     * {@link Duration#INDEFINITE} never opens. A change applies from the next time
+     * the pointer enters an anchor.
+     *
+     * @return the hover open delay property
+     */
+    public final ObjectProperty<Duration> hoverOpenDelayProperty() {
+        return hoverOpenDelay;
+    }
+
+    /**
+     * Returns the hover open delay.
+     *
+     * @return the delay, or {@code null}
+     */
+    public final Duration getHoverOpenDelay() {
+        return hoverOpenDelay.get();
+    }
+
+    /**
+     * Sets the hover open delay.
+     *
+     * @param value the delay; {@code null} means 300 ms
+     */
+    public final void setHoverOpenDelay(Duration value) {
+        hoverOpenDelay.set(value);
+    }
+
+    // ==================== Hover close delay ====================
+
+    private final ObjectProperty<Duration> hoverCloseDelay =
+            new SimpleObjectProperty<>(this, "hoverCloseDelay", DEFAULT_HOVER_CLOSE_DELAY);
+
+    /**
+     * How long a popover opened on hover stays open after the pointer has left
+     * both the anchor and the popover; coming back within it keeps the popover
+     * open. Initial value is 200 ms; {@code null} means 200 ms, zero or less
+     * closes at once, and {@link Duration#INDEFINITE} keeps it open until it is
+     * closed another way. A change applies from the next time the pointer leaves.
+     *
+     * @return the hover close delay property
+     */
+    public final ObjectProperty<Duration> hoverCloseDelayProperty() {
+        return hoverCloseDelay;
+    }
+
+    /**
+     * Returns the hover close delay.
+     *
+     * @return the delay, or {@code null}
+     */
+    public final Duration getHoverCloseDelay() {
+        return hoverCloseDelay.get();
+    }
+
+    /**
+     * Sets the hover close delay.
+     *
+     * @param value the delay; {@code null} means 200 ms
+     */
+    public final void setHoverCloseDelay(Duration value) {
+        hoverCloseDelay.set(value);
     }
 
     // ==================== Lifecycle callbacks ====================
@@ -547,7 +731,8 @@ public class RXPopover {
 
     // ==================== Open / close ====================
 
-    private void open(Node newAnchor) {
+    private void open(Node newAnchor, boolean onHover) {
+        hoverOpenTimer.stop();
         anchor = newAnchor;
         support.show(newAnchor);
         if (!support.isShowing()) {
@@ -567,14 +752,34 @@ public class RXPopover {
         anchorScene = newAnchor.getScene();
         anchorScene.addEventFilter(KeyEvent.ANY, leakedKeyFilter);
         anchorScene.focusOwnerProperty().addListener(anchorFocusListener);
+        hoverOpened = onHover;
         showing.set(true);
         // Synchronously: the window has done its CSS and layout, and a later focus
         // request would override the one an onShown handler makes.
+        if (onHover) {
+            // JavaFX focuses the first node of a popup scene that has no focus
+            // owner, and a later opening finds the node of the one before: either
+            // would take the keys meant for the anchor's window. The container
+            // uses none of them.
+            container.requestFocus();
+        } else {
+            focusContent();
+        }
+        fire(getOnShown(), RXPopoverEvent.POPOVER_SHOWN, newAnchor, null);
+    }
+
+    private void focusContent() {
         Node first = firstFocusTarget(getContent());
         if (first != null) {
             first.requestFocus();
         }
-        fire(getOnShown(), RXPopoverEvent.POPOVER_SHOWN, newAnchor, null);
+    }
+
+    // The content holds the focus; the container only parks it for an opening
+    // on hover, and an earlier opening may have left it there.
+    private boolean holdsFocus() {
+        Node owner = popupScene.getFocusOwner();
+        return owner != null && owner != container;
     }
 
     private void close(CloseReason reason) {
@@ -597,6 +802,9 @@ public class RXPopover {
         Node closedAnchor = anchor;
         CloseReason pending = pendingReason;
         pendingReason = null;
+        boolean openedOnHover = hoverOpened;
+        hoverOpened = false;
+        hoverCloseTimer.stop();
         closedAnchor.disabledProperty().removeListener(anchorDisabledListener);
         if (anchorScene != null) {
             anchorScene.removeEventFilter(KeyEvent.ANY, leakedKeyFilter);
@@ -620,8 +828,9 @@ public class RXPopover {
         // content with nothing focusable never took it, and the popup scene keeps the
         // node of an earlier open without a fresh focus change, so a flag set on
         // focus changes would be stale. An outside press has put the focus where the
-        // user pressed, and a detached anchor cannot take it.
-        boolean returnFocus = popupScene.getFocusOwner() != null && !switchingAnchor
+        // user pressed, and a detached anchor cannot take it. An opening on hover
+        // never held it, whatever an onShown handler did.
+        boolean returnFocus = holdsFocus() && !switchingAnchor && !openedOnHover
                 && (reason == CloseReason.ESCAPE || reason == CloseReason.PROGRAMMATIC);
         showing.set(false);
         // A showing listener may have opened the popover again; the focus stays there.
@@ -651,9 +860,10 @@ public class RXPopover {
     // Keys the popup did not use come back to the anchor's window, where Enter
     // fires the default button, Space the trigger, arrows move the focus and
     // letters land in a text field. Stop them while the popover holds the focus;
-    // application shortcuts still run, and Escape belongs to the popup.
+    // application shortcuts still run, and Escape belongs to the popup. An
+    // opening on hover leaves them to the anchor's window.
     private void onKeyLeaked(KeyEvent event) {
-        if (popupScene.getFocusOwner() == null || event.getCode() == KeyCode.ESCAPE) {
+        if (hoverOpened || !holdsFocus() || event.getCode() == KeyCode.ESCAPE) {
             return;
         }
         if (event.getEventType() == KeyEvent.KEY_PRESSED && isApplicationShortcut(event)) {
@@ -719,8 +929,9 @@ public class RXPopover {
     // leaving (a popover opened on a press sees its button take the focus after).
     // A change from or to no focus owner is JavaFX settling the focus itself
     // (initial focus, a focused node removed or disabled), not the user leaving.
+    // An opening on hover takes no keys, so the focus is free to move.
     private void closeIfFocusLeftAnchor(Node oldOwner, Node newOwner) {
-        if (!showing.get() || oldOwner == null || newOwner == null) {
+        if (!showing.get() || hoverOpened || oldOwner == null || newOwner == null) {
             return;
         }
         for (Node node = newOwner; node != null; node = node.getParent()) {
@@ -750,6 +961,99 @@ public class RXPopover {
         if (handler != null) {
             handler.handle(new RXPopoverEvent(type, eventAnchor, reason));
         }
+    }
+
+    // ==================== Hover tracking ====================
+
+    private void onHoverAnchorEntered(MouseEvent event) {
+        // A touch also sends mouse events; a tap is not a hover.
+        if (event.isSynthesized()) {
+            return;
+        }
+        Node entered = (Node) event.getSource();
+        hoveredAnchor = entered;
+        if (!showing.get()) {
+            schedule(hoverOpenTimer, getHoverOpenDelay(), DEFAULT_HOVER_OPEN_DELAY, this::openOnHoveredAnchor);
+        } else if (hoverOpened) {
+            if (entered == anchor) {
+                hoverCloseTimer.stop();
+            } else {
+                show(entered, true);
+            }
+        }
+    }
+
+    private void onHoverAnchorExited(MouseEvent event) {
+        if (hoveredAnchor == event.getSource()) {
+            hoveredAnchor = null;
+            hoverOpenTimer.stop();
+        }
+        scheduleHoverClose();
+    }
+
+    // The popup window also holds the card's shadow, which can reach over the
+    // anchor: there the pointer leaves the anchor for the popup window. Counting
+    // the window as part of the hover keeps the popover from closing, uncovering
+    // the anchor under the pointer and opening again, over and over.
+    private void onPopupHoverChanged(boolean pointerOver) {
+        if (pointerOver) {
+            hoverCloseTimer.stop();
+        } else {
+            scheduleHoverClose();
+        }
+    }
+
+    private void openOnHoveredAnchor() {
+        if (hoveredAnchor != null && !showing.get()) {
+            show(hoveredAnchor, true);
+        }
+    }
+
+    private void scheduleHoverClose() {
+        if (pointerLeftHoverOpening()) {
+            schedule(hoverCloseTimer, getHoverCloseDelay(), DEFAULT_HOVER_CLOSE_DELAY, this::closeIfPointerLeft);
+        }
+    }
+
+    private void closeIfPointerLeft() {
+        if (pointerLeftHoverOpening()) {
+            close(CloseReason.PROGRAMMATIC);
+        }
+    }
+
+    private boolean pointerLeftHoverOpening() {
+        return showing.get() && hoverOpened && hoveredAnchor != anchor && !support.isHover();
+    }
+
+    // A press on the card, or show() on the same anchor, means the user is working
+    // with the popover: from then on it is a regular opening.
+    private void keepHoverOpening(boolean focusContent) {
+        if (!hoverOpened) {
+            return;
+        }
+        hoverOpened = false;
+        hoverCloseTimer.stop();
+        if (focusContent) {
+            focusContent();
+        }
+    }
+
+    // Runs the action after the delay: null or unknown means the default, zero or
+    // less runs it at once, and an indefinite delay never runs it (a pause that
+    // never ends would keep the animation pulse running).
+    private static void schedule(PauseTransition timer, Duration delay, Duration fallback, Runnable action) {
+        timer.stop();
+        Duration value = delay == null || delay.isUnknown() ? fallback : delay;
+        if (value.isIndefinite()) {
+            return;
+        }
+        if (value.lessThanOrEqualTo(Duration.ZERO)) {
+            action.run();
+            return;
+        }
+        timer.setDuration(value);
+        timer.setOnFinished(event -> action.run());
+        timer.playFromStart();
     }
 
     // ==================== Placement and clip ====================

@@ -4,6 +4,7 @@ import atlantafx.base.theme.PrimerLight;
 import io.github.leewyatt.rxcontrols.theme.RXAtlantaFXThemeBridge;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
 import javafx.event.Event;
 import javafx.event.EventTarget;
 import javafx.event.EventType;
@@ -14,6 +15,7 @@ import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
@@ -32,6 +34,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import javafx.util.converter.DefaultStringConverter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -909,6 +912,319 @@ public class RXPopoverTest {
         });
     }
 
+    // ==================== Hover ====================
+
+    @Test
+    public void hoverOpensAfterTheOpenDelayAndClosesAfterTheCloseDelay() throws InterruptedException {
+        AtomicReference<RXPopover> popover = new AtomicReference<>();
+        runOnFx(() -> {
+            showOwner();
+            popover.set(hovering(new RXPopover(new Label("text")), 100, 100));
+            enter(anchor);
+            assertFalse(popover.get().isShowing(), "not before the open delay");
+        });
+        Thread.sleep(300);
+        runOnFx(() -> {
+            assertTrue(popover.get().isShowing());
+            exit(anchor);
+            assertTrue(popover.get().isShowing(), "not before the close delay");
+        });
+        Thread.sleep(300);
+        runOnFx(() -> {
+            assertFalse(popover.get().isShowing());
+            assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC"), log);
+        });
+    }
+
+    @Test
+    public void leavingBeforeTheOpenDelayOpensNothing() throws InterruptedException {
+        AtomicReference<RXPopover> popover = new AtomicReference<>();
+        runOnFx(() -> {
+            showOwner();
+            popover.set(hovering(new RXPopover(new Label("text")), 100, 0));
+            enter(anchor);
+            exit(anchor);
+        });
+        Thread.sleep(300);
+        runOnFx(() -> {
+            assertFalse(popover.get().isShowing());
+            assertTrue(log.isEmpty(), "no event: " + log);
+        });
+    }
+
+    @Test
+    public void anAnchorDisabledDuringTheOpenDelayOpensNothing() throws InterruptedException {
+        AtomicReference<RXPopover> popover = new AtomicReference<>();
+        runOnFx(() -> {
+            showOwner();
+            popover.set(hovering(new RXPopover(new Label("text")), 100, 0));
+            enter(anchor);
+            anchor.setDisable(true);
+        });
+        Thread.sleep(300);
+        runOnFx(() -> assertFalse(popover.get().isShowing()));
+    }
+
+    @Test
+    public void thePointerOnThePopupWindowKeepsItOpen() throws InterruptedException {
+        AtomicReference<RXPopover> popover = new AtomicReference<>();
+        Label text = new Label("text");
+        runOnFx(() -> {
+            showOwner();
+            popover.set(hovering(new RXPopover(text), 0, 100));
+            enter(anchor);
+            // Onto the shadow over the anchor: the anchor's window reports the exit first.
+            exit(anchor);
+            enterPopup(text);
+        });
+        Thread.sleep(300);
+        runOnFx(() -> {
+            assertTrue(popover.get().isShowing(), "on the popup window");
+            exitPopup(text);
+            enter(anchor);
+        });
+        Thread.sleep(300);
+        runOnFx(() -> {
+            assertTrue(popover.get().isShowing(), "back on the anchor");
+            exit(anchor);
+        });
+        Thread.sleep(300);
+        runOnFx(() -> assertFalse(popover.get().isShowing(), "off both"));
+    }
+
+    @Test
+    public void escapeClosesAHoverOpening() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            ownerField.requestFocus();
+            AtomicInteger leaked = countEscapes(ownerScene);
+            RXPopover popover = hovering(new RXPopover(new VBox(new Button("in popover"))), 0, 0);
+            enter(anchor);
+            assertTrue(popover.isShowing());
+            key(KeyCode.ESCAPE);
+            assertFalse(popover.isShowing());
+            assertEquals("HIDDEN open ESCAPE", log.get(log.size() - 1));
+            assertEquals(0, leaked.get(), "the Escape that closed the popover reaches nothing behind it");
+            assertSame(ownerField, ownerScene.getFocusOwner(), "the focus stays in the anchor's window");
+        });
+    }
+
+    @Test
+    public void aHoverOpeningLeavesTheKeysAndTheFocusToTheAnchorWindow() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            ownerField.requestFocus();
+            Button button = new Button("in popover");
+            button.setOnAction(e -> log.add("popover button"));
+            TextField field = new TextField();
+            RXPopover popover = hovering(new RXPopover(new VBox(button, field)), 0, 0);
+            enter(anchor);
+            assertTrue(popover.isShowing());
+            key(KeyCode.A);
+            key(KeyCode.SPACE);
+            key(KeyCode.ENTER);
+            assertEquals("a ", ownerField.getText());
+            assertEquals("", field.getText());
+            assertEquals(List.of("SHOWN open", "default"), log, "Enter reached the anchor's window, not the popover");
+            exit(anchor);
+            assertFalse(popover.isShowing());
+            assertSame(ownerField, ownerScene.getFocusOwner(), "closing does not move the focus");
+        });
+    }
+
+    @Test
+    public void javaFXDoesNotHandTheFocusToAHoverOpeningLater() throws InterruptedException {
+        AtomicReference<RXPopover> popover = new AtomicReference<>();
+        Button button = new Button("in popover");
+        runOnFx(() -> {
+            showOwner();
+            ownerField.requestFocus();
+            popover.set(hovering(new RXPopover(new VBox(button)), 0, 0));
+            enter(anchor);
+        });
+        Thread.sleep(150);
+        runOnFx(() -> {
+            assertFalse(popupFocusOwner(button) == button, "the scene's initial focus did not land on the content");
+            exit(anchor);
+            // A regular opening leaves the focus on the button for the next one.
+            popover.get().show(anchor);
+            assertSame(button, popupFocusOwner(button));
+            popover.get().hide();
+            ownerField.requestFocus();
+            enter(anchor);
+        });
+        Thread.sleep(150);
+        runOnFx(() -> {
+            assertFalse(popupFocusOwner(button) == button, "a hover opening does not reuse the last focus");
+            key(KeyCode.A);
+            assertEquals("a", ownerField.getText());
+        });
+    }
+
+    @Test
+    public void aPressInsideTurnsAHoverOpeningIntoARegularOne() throws InterruptedException {
+        AtomicReference<RXPopover> popover = new AtomicReference<>();
+        TextField field = new TextField();
+        runOnFx(() -> {
+            showOwner();
+            ownerField.requestFocus();
+            popover.set(hovering(new RXPopover(new VBox(field)), 0, 50));
+            enter(anchor);
+            enterPopup(field);
+            exit(anchor);
+            press(field);
+            exitPopup(field);
+        });
+        Thread.sleep(200);
+        runOnFx(() -> {
+            assertTrue(popover.get().isShowing(), "the pointer leaving no longer closes it");
+            key(KeyCode.A);
+            assertEquals("a", field.getText(), "the pressed field took the focus");
+            assertEquals("", ownerField.getText());
+            press(other);
+            assertEquals("HIDDEN open OUTSIDE", log.get(log.size() - 1));
+        });
+    }
+
+    @Test
+    public void aComboBoxInsideAHoverOpeningCanBeUsed() throws InterruptedException {
+        AtomicReference<RXPopover> popover = new AtomicReference<>();
+        ComboBox<String> combo = new ComboBox<>(FXCollections.observableArrayList("one", "two"));
+        runOnFx(() -> {
+            showOwner();
+            popover.set(hovering(new RXPopover(new VBox(combo)), 0, 50));
+            enter(anchor);
+            enterPopup(combo);
+            exit(anchor);
+            press(combo);
+            combo.show();
+            // Into the drop-down list, a window of its own.
+            exitPopup(combo);
+        });
+        Thread.sleep(200);
+        runOnFx(() -> {
+            assertTrue(popover.get().isShowing());
+            assertTrue(combo.isShowing());
+            combo.hide();
+        });
+    }
+
+    @Test
+    public void showOnTheAnchorTurnsAHoverOpeningIntoARegularOne() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            ownerField.requestFocus();
+            Slider slider = new Slider();
+            RXPopover popover = hovering(new RXPopover(new VBox(slider)), 0, 0);
+            enter(anchor);
+            popover.show(anchor);
+            assertSame(slider, popupFocusOwner(slider), "the focus moves into the content as on any opening");
+            exit(anchor);
+            assertTrue(popover.isShowing(), "the pointer leaving no longer closes it");
+            key(KeyCode.A);
+            assertEquals("", ownerField.getText(), "the popover takes the keys");
+            assertEquals(List.of("SHOWN open"), log);
+        });
+    }
+
+    @Test
+    public void toggleClosesAHoverOpening() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = hovering(new RXPopover(new Label("text")), 0, 0);
+            enter(anchor);
+            popover.toggle(anchor);
+            assertFalse(popover.isShowing());
+            assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC"), log);
+        });
+    }
+
+    @Test
+    public void aRegularOpeningIgnoresThePointer() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = hovering(new RXPopover(new Label("text")), 0, 0);
+            popover.show(anchor);
+            enter(anchor);
+            exit(anchor);
+            assertTrue(popover.isShowing());
+            assertEquals(List.of("SHOWN open"), log);
+        });
+    }
+
+    @Test
+    public void movingToAnotherAnchorMovesThePopoverAtOnce() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            // The close delay bridges the move; an open delay that never ends shows
+            // that the second anchor does not wait for one.
+            RXPopover popover = hovering(new RXPopover(new Label("text")), 0, 10_000);
+            popover.installHover(other);
+            enter(anchor);
+            popover.setHoverOpenDelay(Duration.INDEFINITE);
+            exit(anchor);
+            enter(other);
+            assertTrue(popover.isShowing());
+            assertSame(other, popover.getAnchor());
+            assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC", "SHOWN other"), log);
+        });
+    }
+
+    @Test
+    public void touchDoesNotOpen() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = hovering(new RXPopover(new Label("text")), 0, 0);
+            Event.fireEvent(anchor, pointer(MouseEvent.MOUSE_ENTERED_TARGET, true));
+            assertFalse(popover.isShowing());
+        });
+    }
+
+    @Test
+    public void installingAnotherPopoverOnAnAnchorReplacesTheFirst() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover first = hovering(new RXPopover(new Label("first")), 0, 0);
+            RXPopover second = new RXPopover(new Label("second"));
+            second.setHoverOpenDelay(Duration.ZERO);
+            second.installHover(anchor);
+            enter(anchor);
+            assertFalse(first.isShowing());
+            assertTrue(second.isShowing());
+        });
+    }
+
+    @Test
+    public void uninstallHoverClosesAHoverOpeningThere() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = hovering(new RXPopover(new Label("text")), 0, 0);
+            enter(anchor);
+            popover.uninstallHover(anchor);
+            assertFalse(popover.isShowing());
+            assertEquals("HIDDEN open PROGRAMMATIC", log.get(log.size() - 1));
+        });
+    }
+
+    @Test
+    public void uninstallHoverLeavesNothingOnTheAnchor() throws InterruptedException {
+        AtomicReference<WeakReference<RXPopover>> ref = new AtomicReference<>();
+        runOnFx(() -> {
+            showOwner();
+            List<Object> before = new ArrayList<>(anchor.getProperties().keySet());
+            RXPopover popover = hovering(new RXPopover(new VBox(new Button("in popover"))), 0, 0);
+            assertEquals(before.size() + 1, anchor.getProperties().size(), "precondition: the install record");
+            enter(anchor);
+            exit(anchor);
+            popover.uninstallHover(anchor);
+            assertEquals(before, new ArrayList<>(anchor.getProperties().keySet()));
+            enter(anchor);
+            assertFalse(popover.isShowing(), "no handler left on the anchor");
+            ref.set(new WeakReference<>(popover));
+        });
+        assertTrue(collected(ref.get()), "nothing on the anchor keeps the popover alive");
+    }
+
     // ==================== CSS ====================
 
     @Test
@@ -1048,6 +1364,40 @@ public class RXPopoverTest {
 
     private static String idOf(Node node) {
         return node == null ? "null" : node.getId();
+    }
+
+    private RXPopover hovering(RXPopover popover, long openMillis, long closeMillis) {
+        recorded(popover);
+        popover.setHoverOpenDelay(Duration.millis(openMillis));
+        popover.setHoverCloseDelay(Duration.millis(closeMillis));
+        popover.installHover(anchor);
+        return popover;
+    }
+
+    // The pointer cannot be moved in these tests, so the enter and exit events are
+    // fired the way the scene posts them: one per target, aimed at the target
+    // itself, which JavaFX turns into MOUSE_ENTERED / MOUSE_EXITED there.
+    private static void enter(Node node) {
+        Event.fireEvent(node, pointer(MouseEvent.MOUSE_ENTERED_TARGET, false));
+    }
+
+    private static void exit(Node node) {
+        Event.fireEvent(node, pointer(MouseEvent.MOUSE_EXITED_TARGET, false));
+    }
+
+    // The popup scene itself is entered and exited where the pointer crosses the
+    // popup window's edge, on the shadow or onto the card.
+    private static void enterPopup(Node content) {
+        Event.fireEvent(content.getScene(), pointer(MouseEvent.MOUSE_ENTERED_TARGET, false));
+    }
+
+    private static void exitPopup(Node content) {
+        Event.fireEvent(content.getScene(), pointer(MouseEvent.MOUSE_EXITED_TARGET, false));
+    }
+
+    private static MouseEvent pointer(EventType<MouseEvent> type, boolean synthesized) {
+        return new MouseEvent(type, 0, 0, 0, 0, MouseButton.NONE, 0, false, false, false, false,
+                false, false, false, synthesized, false, false, null);
     }
 
     // Content -> container -> the support's shell, which draws the shared card.
