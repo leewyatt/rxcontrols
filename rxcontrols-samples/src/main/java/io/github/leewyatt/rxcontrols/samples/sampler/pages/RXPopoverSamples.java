@@ -9,6 +9,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 import java.util.List;
 
@@ -109,27 +110,55 @@ public final class RXPopoverSamples {
         GridPane grid = new GridPane();
         grid.setHgap(8.0);
         grid.setVgap(8.0);
-        grid.add(placed("TL", RXPlacement.TOP_START), 1, 0);
+        grid.add(placed("TopStart", RXPlacement.TOP_START), 1, 0);
         grid.add(placed("Top", RXPlacement.TOP), 2, 0);
-        grid.add(placed("TR", RXPlacement.TOP_END), 3, 0);
-        grid.add(placed("LT", RXPlacement.LEFT_START), 0, 1);
+        grid.add(placed("TopEnd", RXPlacement.TOP_END), 3, 0);
+        grid.add(placed("LeftStart", RXPlacement.LEFT_START), 0, 1);
         grid.add(placed("Left", RXPlacement.LEFT), 0, 2);
-        grid.add(placed("LB", RXPlacement.LEFT_END), 0, 3);
-        grid.add(placed("RT", RXPlacement.RIGHT_START), 4, 1);
+        grid.add(placed("LeftEnd", RXPlacement.LEFT_END), 0, 3);
+        grid.add(placed("RightStart", RXPlacement.RIGHT_START), 4, 1);
         grid.add(placed("Right", RXPlacement.RIGHT), 4, 2);
-        grid.add(placed("RB", RXPlacement.RIGHT_END), 4, 3);
-        grid.add(placed("BL", RXPlacement.BOTTOM_START), 1, 4);
+        grid.add(placed("RightEnd", RXPlacement.RIGHT_END), 4, 3);
+        grid.add(placed("BottomStart", RXPlacement.BOTTOM_START), 1, 4);
         grid.add(placed("Bottom", RXPlacement.BOTTOM), 2, 4);
-        grid.add(placed("BR", RXPlacement.BOTTOM_END), 3, 4);
+        grid.add(placed("BottomEnd", RXPlacement.BOTTOM_END), 3, 4);
         return grid;
     }
 
     private static RXButton placed(String label, RXPlacement placement) {
         RXButton button = plain(label);
-        button.setPrefWidth(80.0);
-        RXPopover popover = new RXPopover(text(placement.name(), "copy"));
+        button.setPrefWidth(110.0);
+        RXPopover popover = new RXPopover(describe(placement));
         popover.setPlacement(placement);
+        popover.setHoverOpenDelay(Duration.ZERO);
+        popover.setHoverCloseDelay(Duration.ZERO);
         popover.installHover(button);
         return button;
+    }
+
+    // About twice as wide and tall as a button, so the alignments differ visibly.
+    private static Node describe(RXPlacement placement) {
+        VBox content = new VBox(10, text(placement.name(), "copy-strong"),
+                text(sideOf(placement), "copy"), text(alignmentOf(placement), "copy"));
+        content.setPrefWidth(200.0);
+        return content;
+    }
+
+    private static String sideOf(RXPlacement placement) {
+        if (placement.isVertical()) {
+            return placement.prefersAfter() ? "Below the button," : "Above the button,";
+        }
+        return placement.prefersAfter() ? "Right of the button," : "Left of the button,";
+    }
+
+    private static String alignmentOf(RXPlacement placement) {
+        if (placement.alignSign() == 0) {
+            return "centered on it.";
+        }
+        boolean start = placement.alignSign() < 0;
+        if (placement.isVertical()) {
+            return start ? "aligned to its start edge." : "aligned to its end edge.";
+        }
+        return start ? "aligned to its top edge." : "aligned to its bottom edge.";
     }
 }

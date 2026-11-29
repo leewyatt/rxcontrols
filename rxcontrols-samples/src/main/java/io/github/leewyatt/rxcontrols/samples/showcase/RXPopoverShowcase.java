@@ -17,6 +17,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
+import javafx.util.Duration;
 
 import java.util.List;
 
@@ -25,9 +27,11 @@ import java.util.List;
  *
  * <p>The preview opens one popover from a button in the middle of the area, so
  * every placement has room. The right pane switches its placement, gap, arrow,
- * reading direction and content (a short text with two actions, or a form whose
- * first field takes the focus), and shows the reason the popover last closed:
- * Escape, a click outside, or a programmatic close from one of its buttons. The
+ * reading direction, opening on hover with its two delays, and content (a short
+ * text with two actions, or a form whose first field takes the focus), and shows
+ * the reason the popover last closed: Escape, a click outside, the pointer
+ * leaving a popover opened on hover, or a programmatic close from one of its
+ * buttons. The
  * arrow shapes other than the default triangle come from this showcase's
  * stylesheet: a style class on the popover gives its arrow another
  * {@code -fx-shape} and size.</p>
@@ -36,6 +40,9 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
 
     private static final String TEXT_CONTENT = "Text and actions";
     private static final String FORM_CONTENT = "Form";
+    private static final String CLICK_HINT = "Escape, a click outside or a button in the card closes it.";
+    private static final String HOVER_HINT = "Point at the button to open it; it closes once the pointer has left "
+            + "the button and the card. A click in the card keeps it open.";
 
     private enum ArrowShape {
         TRIANGLE("Triangle", null),
@@ -60,8 +67,10 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
     private final RXPopover popover = new RXPopover();
     private final Label lastClose = new Label("none yet");
     private final Label state = new Label("closed");
+    private final Label hint = new Label(CLICK_HINT);
     private Node textContent;
     private Node formContent;
+    private RXButton trigger;
     private VBox preview;
 
     // ==================== Showcase wiring ====================
@@ -94,10 +103,13 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
         popover.setOnHidden(event -> lastClose.setText(String.valueOf(event.getReason())));
         popover.showingProperty().addListener((obs, was, now) -> state.setText(now ? "open" : "closed"));
 
-        RXButton trigger = new RXButton("Open popover");
+        trigger = new RXButton("Open popover");
         trigger.setOnAction(event -> popover.toggle(trigger));
 
-        preview = new VBox(12.0, trigger, new Label("Escape, a click outside or a button in the card closes it."));
+        hint.setWrapText(true);
+        hint.setTextAlignment(TextAlignment.CENTER);
+        hint.setMaxWidth(380.0);
+        preview = new VBox(12.0, trigger, hint);
         preview.setAlignment(Pos.CENTER);
         return preview;
     }
@@ -106,6 +118,7 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
     protected List<Section> createSections() {
         return List.of(
                 section("Placement", buildPlacementGrid()),
+                section("Hover", buildHoverGrid()),
                 section("Content", buildContentGrid()),
                 section("Events", buildEventsGrid()));
     }
@@ -153,6 +166,34 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
                 row(arrow),
                 row("Arrow", shape),
                 row(rightToLeft));
+    }
+
+    // A click on the trigger still toggles: on a popover opened on hover it closes it.
+    private Node buildHoverGrid() {
+        CheckBox onHover = new CheckBox("Open on hover");
+        onHover.selectedProperty().addListener((obs, was, now) -> {
+            if (now) {
+                popover.installHover(trigger);
+            } else {
+                popover.uninstallHover(trigger);
+            }
+        });
+        hint.textProperty().bind(Bindings.when(onHover.selectedProperty()).then(HOVER_HINT).otherwise(CLICK_HINT));
+
+        Slider openDelay = createSlider(0.0, 1000.0, popover.getHoverOpenDelay().toMillis());
+        popover.hoverOpenDelayProperty().bind(Bindings.createObjectBinding(
+                () -> Duration.millis(openDelay.getValue()), openDelay.valueProperty()));
+        openDelay.disableProperty().bind(onHover.selectedProperty().not());
+
+        Slider closeDelay = createSlider(0.0, 1000.0, popover.getHoverCloseDelay().toMillis());
+        popover.hoverCloseDelayProperty().bind(Bindings.createObjectBinding(
+                () -> Duration.millis(closeDelay.getValue()), closeDelay.valueProperty()));
+        closeDelay.disableProperty().bind(onHover.selectedProperty().not());
+
+        return createGrid(
+                row(onHover),
+                row("Open delay", openDelay, createValueLabel(openDelay, "%.0f ms")),
+                row("Close delay", closeDelay, createValueLabel(closeDelay, "%.0f ms")));
     }
 
     private Node buildContentGrid() {
