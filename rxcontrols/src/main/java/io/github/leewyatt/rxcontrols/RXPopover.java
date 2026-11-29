@@ -16,6 +16,8 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ObservableList;
+import javafx.event.Event;
+import javafx.event.EventDispatcher;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
@@ -56,7 +58,9 @@ import java.util.Objects;
  * nested popover is anchored to a node inside this one's content. It needs no
  * disposal; a hidden popover keeps no listener on the anchor or its window, apart
  * from the handlers {@link #installHover(Node)} puts on an anchor, and is
- * collected like any other object once the application drops it.
+ * collected like any other object once the application drops it. A nested
+ * popover is collected only once the popover it hangs off has closed too:
+ * JavaFX keeps a popup window's child windows until the parent hides.
  *
  * <h2>Opening and closing</h2>
  * {@link #show(Node)} opens the popover against an anchor; it does nothing when
@@ -113,7 +117,8 @@ import java.util.Objects;
  *
  * <h2>Focus and keys</h2>
  * When the popover opens, other than on hover, the focus moves to the first
- * visible, enabled, focus-traversable node of the content, every time; to focus
+ * visible, enabled, focus-traversable node of the content, every time, unless a
+ * listener on {@link #showingProperty()} has meanwhile made it step back; to focus
  * another node, request it in {@code onShown}. Tab and Shift+Tab cycle inside the
  * content.
  *
@@ -126,12 +131,14 @@ import java.util.Objects;
  * focusable leaves the keys to the anchor's window.
  *
  * <p>After Escape, {@link #hide()} or a disabled anchor, the focus returns to the
- * anchor if the popover held it. After a press outside, it stays where the press
- * put it. Showing on another anchor does not return the focus to the previous
- * one.
+ * anchor if the popover held it and the anchor can take it; a disabled anchor
+ * cannot. After a press outside, it stays where the press put it. Showing on
+ * another anchor does not return the focus to the previous one.
  *
  * <p>In a text field with a {@code TextFormatter}, Escape first restores the
- * committed text; when there is nothing to restore, it closes the popover.
+ * committed text; when there is nothing to restore, it closes the popover. That
+ * close comes before the field's own event filters, so a filter on such a field
+ * does not see an Escape that closes the popover.
  *
  * <h2>Content</h2>
  * A node has only one parent at a time. If the application moves the content
@@ -147,7 +154,10 @@ import java.util.Objects;
  * {@code .rx-popover > .rx-popup > .arrow}, styled pointing up; the card carries
  * {@code :arrow-top}, {@code :arrow-bottom}, {@code :arrow-left} or
  * {@code :arrow-right} for the edge it is on, and the arrow is rotated to match.
- * To draw one popover entirely in its content node, turn off its
+ * The arrow's placement and the content's clip expect a card with the same
+ * padding on every side and one corner radius, in pixels, for all four corners;
+ * with other shapes the arrow can sit off its gap or on a corner, and the content
+ * can cover a corner. To draw one popover entirely in its content node, turn off its
  * {@link #arrowVisibleProperty() arrow} and clear its card:
  *
  * <pre>{@code
@@ -184,8 +194,9 @@ public class RXPopover {
         /** The Escape key was pressed and the content did not use it. */
         ESCAPE,
         /**
-         * The mouse was pressed outside the popover, or the anchor's window moved
-         * its focus to a node outside the anchor, while the anchor was still showing.
+         * The mouse was pressed or the wheel scrolled outside the popover, or the
+         * anchor's window moved its focus to a node outside the anchor, while the
+         * anchor was still showing.
          */
         OUTSIDE,
         /**
@@ -552,7 +563,9 @@ public class RXPopover {
      * scroll on the owner does not count as outside, the focus returns to it, and
      * the popover closes when it leaves the scene. When the popover is already open
      * on this owner, it moves to the new point; on another anchor, it first closes
-     * ({@link CloseReason#PROGRAMMATIC}).
+     * ({@link CloseReason#PROGRAMMATIC}). A point the owner cannot map (an owner
+     * scaled to zero, for example) leaves a popover open on this owner where it
+     * is, and opens none otherwise.
      *
      * <p>The point is kept relative to the owner: when the owner or its window
      * moves, the popover moves with it.
@@ -622,7 +635,10 @@ public class RXPopover {
     /**
      * Whether the popover is open. It turns {@code true} once the popover is on
      * the screen, before {@code onShown}, and {@code false} before
-     * {@code onHidden}.
+     * {@code onHidden}. To open or close the popover in response, use
+     * {@code onShown} or {@code onHidden}: a show or hide from a listener on this
+     * property runs before the current one has finished, and the event that
+     * follows can then report a state that no longer holds.
      *
      * @return the read-only showing property
      */
@@ -641,8 +657,9 @@ public class RXPopover {
 
     /**
      * Returns the node the popover is anchored to while it is open. Inside
-     * {@code onHidden} this is already {@code null}; use
-     * {@link RXPopoverEvent#getAnchor()} there.
+     * {@code onHidden} this is already {@code null}, unless a listener on
+     * {@link #showingProperty()} has opened the popover again; there,
+     * {@link RXPopoverEvent#getAnchor()} gives the anchor it closed on.
      *
      * @return the current anchor, or {@code null} when not open
      */
@@ -806,7 +823,8 @@ public class RXPopover {
 
     /**
      * Handler called once the popover is open. {@link #isShowing()} is already
-     * {@code true}.
+     * {@code true}, unless a listener on {@link #showingProperty()} has closed the
+     * popover again.
      *
      * @return the on-shown property
      */
@@ -839,7 +857,9 @@ public class RXPopover {
      * Handler called once the popover has closed, with the
      * {@link RXPopoverEvent#getReason() reason} and the anchor it was open on.
      * {@link #isShowing()} is already {@code false} and {@link #getAnchor()}
-     * {@code null}.
+     * {@code null}, unless a listener on {@link #showingProperty()} has opened the
+     * popover again. Opened again on another anchor from here, the popover can
+     * still close when the old anchor is later hidden.
      *
      * @return the on-hidden property
      */
@@ -893,6 +913,10 @@ public class RXPopover {
         if (popupScene == null) {
             // The popup window and its scene live as long as this popover.
             popupScene = container.getScene();
+            EventDispatcher sceneDispatcher = popupScene.getEventDispatcher();
+            popupScene.setEventDispatcher((event, tail) -> event instanceof KeyEvent && !ownsKeys()
+                    ? onKeyNotOwned((KeyEvent) event)
+                    : sceneDispatcher.dispatchEvent(event, tail));
             popupScene.addEventFilter(KeyEvent.KEY_PRESSED, unchangedFieldEscapeFilter);
             popupScene.addEventHandler(KeyEvent.KEY_PRESSED, escapeHandler);
             popupScene.getWindow().showingProperty().addListener(windowShowingListener);
@@ -913,7 +937,9 @@ public class RXPopover {
             // would take the keys meant for the anchor's window. The container
             // uses none of them.
             container.requestFocus();
-        } else {
+        } else if (!steppedBack) {
+            // A showing listener that moved the focus of the anchor's window has
+            // already made the popover step back.
             focusContent();
         }
         fire(getOnShown(), RXPopoverEvent.POPOVER_SHOWN, newAnchor, null);
@@ -930,7 +956,9 @@ public class RXPopover {
     }
 
     private void focusContent() {
-        Node first = firstFocusTarget(getContent());
+        // Content the application has moved elsewhere is not the popover's to focus.
+        Node content = getContent();
+        Node first = content != null && content.getParent() == container ? firstFocusTarget(content) : null;
         if (first != null) {
             first.requestFocus();
         }
@@ -955,7 +983,9 @@ public class RXPopover {
     // runs once the window is fully hidden: WINDOW_HIDDEN, which drives the
     // support's own hidden callback, comes before JavaFX releases the window's
     // scene, and showing the window again from there breaks it. From here an
-    // onHidden or showing listener can open the popover again.
+    // onHidden or showing listener can open the popover again. JavaFX releases
+    // the closed anchor only after this returns, though: reopened on another
+    // anchor, the popover can still be closed when the old anchor is hidden.
     private void onWindowHidden() {
         if (!showing.get()) {
             return;
@@ -964,6 +994,7 @@ public class RXPopover {
         CloseReason pending = pendingReason;
         pendingReason = null;
         boolean openedOnHover = hoverOpened;
+        boolean wasSteppedBack = steppedBack;
         hoverOpened = false;
         steppedBack = false;
         hoverCloseTimer.stop();
@@ -992,9 +1023,10 @@ public class RXPopover {
         // content with nothing focusable never took it, and the popup scene keeps the
         // node of an earlier open without a fresh focus change, so a flag set on
         // focus changes would be stale. An outside press has put the focus where the
-        // user pressed, and a detached anchor cannot take it. An opening on hover
-        // never held it, whatever an onShown handler did.
-        boolean returnFocus = holdsFocus() && !switchingAnchor && !openedOnHover
+        // user pressed, and a detached anchor cannot take it. An opening on hover,
+        // or a popover that stepped back, never held it, whatever the application
+        // focused in the content.
+        boolean returnFocus = holdsFocus() && !switchingAnchor && !openedOnHover && !wasSteppedBack
                 && (reason == CloseReason.ESCAPE || reason == CloseReason.PROGRAMMATIC);
         showing.set(false);
         // A showing listener may have opened the popover again; the focus stays there.
@@ -1002,6 +1034,23 @@ public class RXPopover {
             closedAnchor.requestFocus();
         }
         fire(getOnHidden(), RXPopoverEvent.POPOVER_HIDDEN, closedAnchor, reason);
+    }
+
+    private boolean ownsKeys() {
+        return !showing.get() || (!hoverOpened && !steppedBack);
+    }
+
+    // JavaFX hands the popup scene a copy of every key the anchor's window gets,
+    // and the scene acts on some of them itself: a default button there takes
+    // Enter, and Tab moves the focus off the parked container. While the popover
+    // leaves the keys to the anchor's window, the copy goes back untouched, so
+    // the window gets the key; only an Escape that closes the popover stops here.
+    private Event onKeyNotOwned(KeyEvent event) {
+        if (event.getEventType() == KeyEvent.KEY_PRESSED && event.getCode() == KeyCode.ESCAPE && closesOnEscape()) {
+            close(CloseReason.ESCAPE);
+            return null;
+        }
+        return event;
     }
 
     private void onPopupEscape(KeyEvent event) {
@@ -1028,7 +1077,8 @@ public class RXPopover {
     // belongs to it. An opening on hover, or a popover that stepped back, leaves
     // them to the anchor's window.
     private void onKeyLeaked(KeyEvent event) {
-        if (hoverOpened || !holdsFocus() || (event.getCode() == KeyCode.ESCAPE && isHideOnEscape())) {
+        if (hoverOpened || steppedBack || !holdsFocus()
+                || (event.getCode() == KeyCode.ESCAPE && isHideOnEscape())) {
             return;
         }
         if (event.getEventType() == KeyEvent.KEY_PRESSED && isApplicationShortcut(event)) {
@@ -1065,8 +1115,10 @@ public class RXPopover {
         return formatter.getValueConverter() == null || Objects.equals(committedText(formatter), field.getText());
     }
 
+    // JavaFX shows a converter's null as an empty field; compare the same way.
     private static <V> String committedText(TextFormatter<V> formatter) {
-        return formatter.getValueConverter().toString(formatter.getValue());
+        String text = formatter.getValueConverter().toString(formatter.getValue());
+        return text == null ? "" : text;
     }
 
     // The first visible, enabled, focus-traversable node in tree order.

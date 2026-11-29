@@ -13,8 +13,10 @@ import javafx.scene.Node;
  * <p>{@code RXPopover} is a plain composition object, not a {@code Node} or
  * {@code EventTarget}, so these events are <b>not</b> dispatched through a JavaFX
  * event chain: the popover calls {@code handler.handle(event)} directly. The
- * popover's state is settled before a handler runs, and a handler may call
- * {@code show} or {@code hide} again.</p>
+ * popover's state is settled before a handler runs, unless a listener on its
+ * {@code showingProperty()} has opened or closed it again in between; the event's
+ * {@link #getAnchor() anchor} is always the one of the opening or closing it
+ * reports. A handler may call {@code show} or {@code hide} again.</p>
  */
 public class RXPopoverEvent extends Event {
 
@@ -24,7 +26,9 @@ public class RXPopoverEvent extends Event {
     public static final EventType<RXPopoverEvent> ANY = new EventType<>(Event.ANY, "RX_POPOVER");
 
     /**
-     * Fired once the popover is shown and focus has moved into its content.
+     * Fired once the popover is shown. After a regular opening, not one on hover,
+     * the focus has moved into its content if the content has a focusable node and
+     * the popover has not already stepped back.
      */
     public static final EventType<RXPopoverEvent> POPOVER_SHOWN = new EventType<>(ANY, "RX_POPOVER_SHOWN");
 

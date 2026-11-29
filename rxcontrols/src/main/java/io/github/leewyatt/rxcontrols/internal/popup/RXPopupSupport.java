@@ -11,11 +11,13 @@ import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.property.ReadOnlyDoubleWrapper;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
@@ -261,7 +263,9 @@ public final class RXPopupSupport {
      * rectangle: flip / shift / collision and RTL still apply. It is kept relative
      * to the owner, so the popup follows when the owner or its window moves. The
      * owner is bound for scene / window / tree-showing auto-close / auto-hide
-     * exemption. A {@code null} owner is ignored.
+     * exemption. A {@code null} owner is ignored. A popup showing on this owner
+     * stays at its current point when the owner cannot map the new one (its
+     * transform is scaled to zero, for example).
      *
      * @param owner   the node whose window hosts and owns the popup
      * @param screenX the anchor x in screen coordinates
@@ -271,8 +275,13 @@ public final class RXPopupSupport {
         if (disposed || owner == null) {
             return;
         }
+        Point2D point = owner.screenToLocal(screenX, screenY);
+        if (point == null && owner == anchor && showing.get() && popup.isShowing()) {
+            // The move cannot happen; closing for it would report a close nobody asked for.
+            return;
+        }
         pointMode = true;
-        pointInOwner = owner.screenToLocal(screenX, screenY);
+        pointInOwner = point;
         if (owner != this.anchor && showing.get() && popup.isShowing()) {
             // Same owner-migration constraint as show(Node): rebind via hide + re-show.
             suppressOnHidden = true;
@@ -417,8 +426,9 @@ public final class RXPopupSupport {
     }
 
     /**
-     * Returns the horizontal transform origin for a grow entrance, in the content's
-     * own local coordinates: the anchor's alignment edge (or center, under center
+     * Returns the horizontal transform origin for a grow entrance, in the card's
+     * local coordinates (the shell around the content, padding included): the
+     * anchor's alignment edge (or center, under center
      * alignment) projected onto the popup and clamped into {@code [0, width]}.
      * Consumers use it together with {@link #getPivotY()} so the popup grows out of
      * the point nearest its trigger for every placement, orientation, flip, and
@@ -440,8 +450,9 @@ public final class RXPopupSupport {
     }
 
     /**
-     * Returns the vertical transform origin for a grow entrance, in the content's
-     * own local coordinates: the anchor edge nearest the popup (for the vertical
+     * Returns the vertical transform origin for a grow entrance, in the card's
+     * local coordinates (the shell around the content, padding included): the
+     * anchor edge nearest the popup (for the vertical
      * family) or the alignment edge (for the side family), projected onto the popup
      * and clamped into {@code [0, height]}. Because it comes from the resolved
      * geometry rather than the laid-out node, it is already correct for a menu
@@ -695,6 +706,13 @@ public final class RXPopupSupport {
         // showing stuck at true (localToScreen is non-null there, just NaN).
         if (scene == null || scene.getWindow() == null || !scene.getWindow().isShowing()
                 || anchorScreenBounds() == null) {
+            if (popup.isShowing()) {
+                // Already on screen, such as a move to a point the owner cannot map
+                // (a non-invertible transform): close the window like any hide, so
+                // it does not stay up after logical showing has turned false.
+                hide();
+                return;
+            }
             // Cannot show: roll the host back via onHidden.
             notifyHidden();
             return;
@@ -702,6 +720,11 @@ public final class RXPopupSupport {
         // Flip logical showing on only once the show will actually proceed, so a
         // failed show does not surface a transient true->false on showingProperty().
         showing.set(true);
+        // A showing listener may have hidden or disposed the popup, or rebound it to
+        // no anchor; this show is then over.
+        if (disposed || !showing.get() || anchor == null) {
+            return;
+        }
         // Mirror the anchor's effective orientation so START/END and content flip under RTL.
         content.setNodeOrientation(anchor.getEffectiveNodeOrientation());
         boolean opening = !popup.isShowing();
@@ -728,10 +751,18 @@ public final class RXPopupSupport {
             popup.setOpacity(1.0);
             return;
         }
+        // A fade stopped in this frame can still get this frame's pulse and write
+        // into, or finish over, a window that has since been hidden and shown again.
+        // It drives its own level, which reaches the window only while it is current.
+        DoubleProperty level = new SimpleDoubleProperty(0.0);
         Timeline fade = new Timeline(
-                new KeyFrame(Duration.ZERO, new KeyValue(popup.opacityProperty(), 0.0)),
-                new KeyFrame(duration, new KeyValue(popup.opacityProperty(), 1.0, Interpolator.EASE_OUT)));
-        // A fade stopped in this frame can still finish in it; it must not clear a newer one.
+                new KeyFrame(Duration.ZERO, new KeyValue(level, 0.0)),
+                new KeyFrame(duration, new KeyValue(level, 1.0, Interpolator.EASE_OUT)));
+        level.addListener((obs, oldValue, newValue) -> {
+            if (entrance == fade) {
+                popup.setOpacity(newValue.doubleValue());
+            }
+        });
         fade.setOnFinished(event -> {
             if (entrance == fade) {
                 entrance = null;

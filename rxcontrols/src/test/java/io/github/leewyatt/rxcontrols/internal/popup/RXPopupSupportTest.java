@@ -974,6 +974,53 @@ public class RXPopupSupportTest {
         });
     }
 
+    // ==================== Interrupted shows ====================
+
+    @Test
+    @Tag("ui")
+    public void aShowingListenerThatHidesOrDisposesEndsTheShow() throws InterruptedException {
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(150);
+            RXPopupSupport hidden = newTestSupport(sizedContent(120, 60));
+            hidden.showingProperty().addListener((obs, was, now) -> {
+                if (now) {
+                    hidden.hide();
+                }
+            });
+            hidden.show(anchor);
+            assertFalse(hidden.isShowing());
+            assertNull(findTestPopup(), "no window is left on screen");
+
+            RXPopupSupport disposed = newTestSupport(sizedContent(120, 60));
+            disposed.showingProperty().addListener((obs, was, now) -> {
+                if (now) {
+                    disposed.dispose();
+                }
+            });
+            disposed.show(anchor);
+            assertNull(findTestPopup(), "no window is left on screen");
+        });
+    }
+
+    @Test
+    @Tag("ui")
+    public void aPointTheOwnerCannotMapLeavesTheShowingPopupOpen() throws InterruptedException {
+        runOnFx(() -> {
+            Region owner = newShownAnchor(150);
+            Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+            RXPopupSupport support = newTestSupport(sizedContent(120, 60));
+            AtomicInteger hiddenCalls = new AtomicInteger();
+            support.setOnHidden(hiddenCalls::incrementAndGet);
+            support.show(owner, screen.getMinX() + 200, screen.getMinY() + 200);
+            assertNotNull(findTestPopup());
+            owner.setScaleX(0.0);
+            support.show(owner, screen.getMinX() + 220, screen.getMinY() + 200);
+            assertTrue(support.isShowing());
+            assertNotNull(findTestPopup());
+            assertEquals(0, hiddenCalls.get());
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static void moveAndExpectShift(Runnable move, AtomicReference<PopupControl> popupRef,
