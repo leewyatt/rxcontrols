@@ -5,10 +5,12 @@ import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
 import javafx.beans.InvalidationListener;
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
@@ -37,7 +39,8 @@ import java.util.Objects;
  * A floating card anchored to a node that takes the keyboard focus while it is
  * open: filter panels, quick forms, color or emoji panels, confirmations. The
  * content is any node; it sits in the same card as the library's other popups
- * (menus, pickers), padded and clipped to the card's rounded corners.
+ * (menus, pickers), padded and clipped to the card's rounded corners. An arrow on
+ * the card points at the anchor.
  *
  * <pre>{@code
  * RXPopover popover = new RXPopover(filterPanel);
@@ -109,8 +112,12 @@ import java.util.Objects;
  * initially {@code rx-popover}. Its child {@code .rx-popover > .rx-popup} is the
  * card shared by all popups (background, outline, corner radii, shadow), and
  * {@code .rx-popover > .rx-popup > .container} holds the content with its
- * padding and clips it to the card's inner corners. To draw one popover
- * entirely in its content node, clear its card:
+ * padding and clips it to the card's inner corners. The arrow is
+ * {@code .rx-popover > .rx-popup > .arrow}, styled pointing up; the card carries
+ * {@code :arrow-top}, {@code :arrow-bottom}, {@code :arrow-left} or
+ * {@code :arrow-right} for the edge it is on, and the arrow is rotated to match.
+ * To draw one popover entirely in its content node, turn off its
+ * {@link #arrowVisibleProperty() arrow} and clear its card:
  *
  * <pre>{@code
  * .my-popover > .rx-popup {
@@ -196,6 +203,7 @@ public class RXPopover {
         support.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
         // Escape gets a close reason here, after the content had its chance.
         support.setHideOnEscape(false);
+        support.setArrowVisible(isArrowVisible());
         applyPlacement();
     }
 
@@ -303,9 +311,9 @@ public class RXPopover {
 
     /**
      * The distance in pixels between the anchor and the nearest visible edge of the
-     * popover, on the side the popover opens. Initial value is {@code 4}. A
-     * negative value makes the popover overlap the anchor. A change while open
-     * repositions the popover.
+     * popover, on the side the popover opens: the tip of the arrow, or the card's
+     * edge when the arrow is off. Initial value is {@code 4}. A negative value makes
+     * the popover overlap the anchor. A change while open repositions the popover.
      *
      * @return the gap property
      */
@@ -329,6 +337,48 @@ public class RXPopover {
      */
     public final void setGap(double value) {
         gap.set(value);
+    }
+
+    // ==================== Arrow ====================
+
+    private final BooleanProperty arrowVisible =
+            new SimpleBooleanProperty(this, "arrowVisible", true) {
+                @Override
+                protected void invalidated() {
+                    support.setArrowVisible(get());
+                }
+            };
+
+    /**
+     * Whether the card shows an arrow pointing at the anchor. The arrow sits on
+     * the card's edge facing the anchor, at the middle of the part of the edge
+     * that lies alongside the anchor, and stays clear of the card's corners: when
+     * the card had to shift to fit the screen, it points as near the anchor as the
+     * corners allow. Initial value is {@code true}. A change while open
+     * repositions the popover.
+     *
+     * @return the arrow-visible property
+     */
+    public final BooleanProperty arrowVisibleProperty() {
+        return arrowVisible;
+    }
+
+    /**
+     * Returns whether the card shows an arrow pointing at the anchor.
+     *
+     * @return {@code true} if the arrow is shown
+     */
+    public final boolean isArrowVisible() {
+        return arrowVisible.get();
+    }
+
+    /**
+     * Sets whether the card shows an arrow pointing at the anchor.
+     *
+     * @param value {@code true} to show the arrow
+     */
+    public final void setArrowVisible(boolean value) {
+        arrowVisible.set(value);
     }
 
     // ==================== Show / hide ====================

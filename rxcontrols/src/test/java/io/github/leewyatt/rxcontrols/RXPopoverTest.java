@@ -378,10 +378,11 @@ public class RXPopoverTest {
             RXPopover popover = new RXPopover(text);
             popover.setPlacement(null);
             popover.show(target);
+            settle(cardOf(text));
             assertNull(popover.getPlacement());
             Bounds card = screenBounds(cardOf(text));
             Bounds owner = screenBounds(target);
-            assertEquals(owner.getMaxY() + 4, card.getMinY(), 0.5);
+            assertEquals(owner.getMaxY() + 4, screenBounds(arrowOf(text)).getMinY(), 0.5);
             assertEquals(owner.getMinX(), card.getMinX(), 0.5);
         });
     }
@@ -396,15 +397,93 @@ public class RXPopoverTest {
             Region target = plainAnchor();
             popover.show(target);
             Region card = cardOf(text);
+            settle(card);
             Bounds owner = screenBounds(target);
-            assertEquals(owner.getMaxY() + 10, screenBounds(card).getMinY(), 0.5, "below: a vertical gap");
+            assertEquals(owner.getMaxY() + 10, screenBounds(arrowOf(text)).getMinY(), 0.5,
+                    "below: a vertical gap to the arrow's tip");
 
             popover.setPlacement(RXPlacement.RIGHT_START);
-            assertEquals(owner.getMaxX() + 10, screenBounds(card).getMinX(), 0.5, "right: a horizontal gap");
+            settle(card);
+            assertEquals(owner.getMaxX() + 10, screenBounds(arrowOf(text)).getMinX(), 0.5,
+                    "right: a horizontal gap to the arrow's tip");
             assertEquals(owner.getMinY(), screenBounds(card).getMinY(), 0.5);
 
             popover.setGap(-5);
-            assertEquals(owner.getMaxX() - 5, screenBounds(card).getMinX(), 0.5, "a negative gap overlaps");
+            settle(card);
+            assertEquals(owner.getMaxX() - 5, screenBounds(arrowOf(text)).getMinX(), 0.5, "a negative gap overlaps");
+        });
+    }
+
+    @Test
+    public void withoutTheArrowTheGapEndsAtTheCard() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Label text = new Label("text");
+            RXPopover popover = new RXPopover(text);
+            popover.setGap(10);
+            popover.setArrowVisible(false);
+            Region target = plainAnchor();
+            popover.show(target);
+            Region card = cardOf(text);
+            settle(card);
+            Bounds owner = screenBounds(target);
+            assertNull(arrowOf(text), "no arrow node");
+            assertEquals(owner.getMaxY() + 10, screenBounds(card).getMinY(), 0.5, "below: a vertical gap");
+
+            popover.setPlacement(RXPlacement.RIGHT_START);
+            settle(card);
+            assertEquals(owner.getMaxX() + 10, screenBounds(card).getMinX(), 0.5, "right: a horizontal gap");
+        });
+    }
+
+    // ==================== Arrow ====================
+
+    @Test
+    public void theArrowIsShownByDefaultAndPointsAtTheAnchor() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Region box = sized(200, 60);
+            RXPopover popover = new RXPopover(box);
+            assertTrue(popover.isArrowVisible());
+            Region target = plainAnchor();
+            // Narrower than the card, so the arrow has a point on the card to aim at.
+            target.setMaxWidth(Region.USE_PREF_SIZE);
+            settle(target);
+            popover.show(target);
+            Region card = cardOf(box);
+            settle(card);
+            Bounds owner = screenBounds(target);
+            Bounds arrow = screenBounds(arrowOf(box));
+            assertEquals((owner.getMinX() + owner.getMaxX()) / 2, (arrow.getMinX() + arrow.getMaxX()) / 2, 0.5,
+                    "the arrow points at the middle of the anchor");
+            assertEquals(owner.getMaxY() + 4, arrow.getMinY(), 0.5, "the gap ends at the arrow's tip");
+            assertEquals(arrow.getMaxY(), screenBounds(card).getMinY() + 1, 0.5,
+                    "the arrow's base covers the card's outline");
+        });
+    }
+
+    @Test
+    public void turningTheArrowOffWhileOpenMovesTheCardToTheGap() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Label text = new Label("text");
+            RXPopover popover = new RXPopover(text);
+            Region target = plainAnchor();
+            popover.show(target);
+            Region card = cardOf(text);
+            settle(card);
+            Bounds owner = screenBounds(target);
+            assertTrue(screenBounds(card).getMinY() > owner.getMaxY() + 4.5, "precondition: the arrow is between");
+
+            popover.setArrowVisible(false);
+            settle(card);
+            assertNull(arrowOf(text));
+            assertEquals(owner.getMaxY() + 4, screenBounds(card).getMinY(), 0.5);
+            assertTrue(popover.isShowing());
+
+            popover.setArrowVisible(true);
+            settle(card);
+            assertEquals(owner.getMaxY() + 4, screenBounds(arrowOf(text)).getMinY(), 0.5);
         });
     }
 
@@ -886,6 +965,7 @@ public class RXPopoverTest {
             Label plain = new Label("plain");
             RXPopover customPopover = new RXPopover(custom);
             customPopover.getStyleClass().add("my-popover");
+            customPopover.setArrowVisible(false);
             RXPopover plainPopover = new RXPopover(plain);
             customPopover.show(anchor);
             plainPopover.show(other);
@@ -896,6 +976,7 @@ public class RXPopoverTest {
             assertEquals(Insets.EMPTY, cardOf(custom).getPadding());
             assertEquals(Insets.EMPTY, customContainer.getPadding());
             assertEquals(0.0, ((Rectangle) customContainer.getClip()).getArcWidth(), "a cleared card clips square");
+            assertNull(arrowOf(custom), "the arrow is off");
             assertEquals("card 2 fills, shadow / container no background, padding 12", describeCard(plain),
                     "other popovers keep the card");
             customPopover.hide();
@@ -948,6 +1029,15 @@ public class RXPopoverTest {
     // Content -> container -> the support's shell, which draws the shared card.
     private static Region cardOf(Node content) {
         return (Region) content.getParent().getParent();
+    }
+
+    private static Region arrowOf(Node content) {
+        for (Node child : cardOf(content).getChildrenUnmodifiable()) {
+            if (child.getStyleClass().contains("arrow")) {
+                return (Region) child;
+            }
+        }
+        return null;
     }
 
     private static String describeCard(Node content) {
