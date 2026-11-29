@@ -161,6 +161,13 @@ import java.util.Objects;
  * }
  * }</pre>
  *
+ * <p>Like every popup, the popover shows at once by default. With
+ * {@code -rx-animated: true} on its card it fades in when it opens, over the
+ * card's {@code -rx-animation-duration} (150 ms by default). Set it on
+ * {@code .my-popover > .rx-popup} for one popover, or on {@code .rx-popup} for
+ * every popup opened from the scene that has the stylesheet. Moving to another
+ * anchor shows the popover there at once.
+ *
  * <h2>Input method</h2>
  * Before JavaFX 24, text fields inside a popup window cannot compose text with
  * an input method (pinyin and other composed input); plain typing and
@@ -584,6 +591,8 @@ public class RXPopover {
             if (showing.get() || !canShowOn(newAnchor)) {
                 return;
             }
+            // The card moves to the new anchor; it does not fade in again.
+            support.suppressNextEntrance();
         }
         open(newAnchor, newPoint, onHover);
     }

@@ -34,6 +34,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import javafx.util.Duration;
 import javafx.util.converter.DefaultStringConverter;
 import org.junit.jupiter.api.AfterEach;
@@ -1253,6 +1254,23 @@ public class RXPopoverTest {
             assertTrue(popover.isShowing());
             assertSame(other, popover.getAnchor());
             assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC", "SHOWN other"), log);
+        });
+    }
+
+    @Test
+    public void movingToAnotherAnchorShowsTheCardThereWithoutFadingIn() throws Exception {
+        String sheet = stylesheet(".rx-popup { -rx-animated: true; }");
+        runOnFx(() -> {
+            showOwner();
+            ownerScene.getStylesheets().add(sheet);
+            Label text = new Label("text");
+            RXPopover popover = new RXPopover(text);
+            popover.show(anchor);
+            Window window = text.getScene().getWindow();
+            assertEquals(0.0, window.getOpacity(), 1e-9, "a regular opening fades in");
+            popover.show(other);
+            assertSame(window, text.getScene().getWindow());
+            assertEquals(1.0, window.getOpacity(), 1e-9);
         });
     }
 

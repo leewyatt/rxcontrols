@@ -26,7 +26,11 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.lang.ref.WeakReference;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -865,6 +869,111 @@ public class RXPopupSupportTest {
         moveAndExpectShift(() -> holderRef.get().setTranslateX(80), popupRef, startX.get(), 140);
     }
 
+    // ==================== Entrance ====================
+
+    private static final String FADE_ON = ".rx-popup { -rx-animated: true; }";
+
+    @Test
+    @Tag("ui")
+    public void byDefaultTheWindowShowsAtOnce() throws InterruptedException {
+        runOnFx(() -> {
+            RXPopupSupport support = newTestSupport(sizedContent(120, 60));
+            support.show(newShownAnchor(150));
+            assertEquals(1.0, findTestPopup().getOpacity(), 1e-9);
+        });
+    }
+
+    @Test
+    @Tag("ui")
+    public void animatedTrueInTheOwnerStylesheetFadesTheWindowIn() throws Exception {
+        String sheet = stylesheet(FADE_ON);
+        AtomicReference<PopupControl> popupRef = new AtomicReference<>();
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(150);
+            anchor.getScene().getStylesheets().add(sheet);
+            RXPopupSupport support = newTestSupport(sizedContent(120, 60));
+            support.show(anchor);
+            popupRef.set(findTestPopup());
+            assertEquals(0.0, popupRef.get().getOpacity(), 1e-9, "transparent when it opens");
+        });
+        waitForFxCondition(() -> popupRef.get().getOpacity() == 1.0,
+                () -> "the fade ends opaque, got " + popupRef.get().getOpacity());
+    }
+
+    @Test
+    @Tag("ui")
+    public void aZeroDurationShowsTheWindowAtOnce() throws Exception {
+        String sheet = stylesheet(".rx-popup { -rx-animated: true; -rx-animation-duration: 0ms; }");
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(150);
+            anchor.getScene().getStylesheets().add(sheet);
+            RXPopupSupport support = newTestSupport(sizedContent(120, 60));
+            support.show(anchor);
+            assertEquals(1.0, findTestPopup().getOpacity(), 1e-9);
+        });
+    }
+
+    @Test
+    @Tag("ui")
+    public void aHideDuringTheFadeLeavesTheWindowOpaqueAndTheNextOpeningFadesAgain() throws Exception {
+        String sheet = stylesheet(FADE_ON);
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(150);
+            anchor.getScene().getStylesheets().add(sheet);
+            RXPopupSupport support = newTestSupport(sizedContent(120, 60));
+            support.show(anchor);
+            PopupControl popup = findTestPopup();
+            support.hide();
+            assertEquals(1.0, popup.getOpacity(), 1e-9, "a hidden window is left opaque");
+            support.show(anchor);
+            assertEquals(0.0, popup.getOpacity(), 1e-9, "the next opening fades in again");
+        });
+    }
+
+    @Test
+    @Tag("ui")
+    public void aRebindWhileShowingDoesNotFadeAgain() throws Exception {
+        String sheet = stylesheet(FADE_ON);
+        AtomicReference<RXPopupSupport> supportRef = new AtomicReference<>();
+        AtomicReference<Region> secondRef = new AtomicReference<>();
+        AtomicReference<PopupControl> popupRef = new AtomicReference<>();
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(150);
+            anchor.getScene().getStylesheets().add(sheet);
+            Region second = sizedContent(60, 30);
+            ((StackPane) anchor.getParent()).getChildren().add(second);
+            secondRef.set(second);
+            RXPopupSupport support = newTestSupport(sizedContent(120, 60));
+            supportRef.set(support);
+            support.show(anchor);
+            popupRef.set(findTestPopup());
+        });
+        waitForFxCondition(() -> popupRef.get().getOpacity() == 1.0, () -> "precondition: the fade ended");
+        runOnFx(() -> {
+            supportRef.get().setAnchor(secondRef.get());
+            assertTrue(popupRef.get().isShowing());
+            assertEquals(1.0, popupRef.get().getOpacity(), 1e-9);
+        });
+    }
+
+    @Test
+    @Tag("ui")
+    public void suppressNextEntranceSkipsOneFade() throws Exception {
+        String sheet = stylesheet(FADE_ON);
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(150);
+            anchor.getScene().getStylesheets().add(sheet);
+            RXPopupSupport support = newTestSupport(sizedContent(120, 60));
+            support.suppressNextEntrance();
+            support.show(anchor);
+            PopupControl popup = findTestPopup();
+            assertEquals(1.0, popup.getOpacity(), 1e-9, "the suppressed opening shows at once");
+            support.hide();
+            support.show(anchor);
+            assertEquals(0.0, popup.getOpacity(), 1e-9, "only one opening is skipped");
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static void moveAndExpectShift(Runnable move, AtomicReference<PopupControl> popupRef,
@@ -989,6 +1098,13 @@ public class RXPopupSupportTest {
     private static double edgeHeight(PopupControl popup) {
         Region card = card(popup);
         return card.snappedTopInset() + card.snappedBottomInset();
+    }
+
+    private static String stylesheet(String css) throws IOException {
+        Path file = Files.createTempFile("rx-popup-support-test", ".css");
+        file.toFile().deleteOnExit();
+        Files.writeString(file, css, StandardCharsets.UTF_8);
+        return file.toUri().toString();
     }
 
     private static PopupControl findTestPopup() {
