@@ -805,3 +805,12 @@
 .example-card .rx-task-button.solid.danger:succeeded {
     -fx-background-color: -rx-success;
 }
+
+.example-card .chart-bar {
+    -fx-background-color: #6366f1;
+    -fx-background-radius: 4px 4px 0 0;
+}
+
+.example-card .chart-bar:hover {
+    -fx-background-color: #818cf8;
+}

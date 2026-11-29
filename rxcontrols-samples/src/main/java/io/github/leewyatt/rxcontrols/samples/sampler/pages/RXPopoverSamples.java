@@ -10,6 +10,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
@@ -21,9 +22,9 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.te
 
 /**
  * The RXPopover page: a confirmation next to the button that asks for it, two
- * arrows restyled in the page stylesheet (a pin and thought bubbles), and a
+ * arrows restyled in the page stylesheet (a pin and thought bubbles), a
  * popover for each of the twelve placements, shown while the pointer is on its
- * button.
+ * button, and a bar chart whose popover points at the spot that was clicked.
  */
 public final class RXPopoverSamples {
 
@@ -54,7 +55,11 @@ public final class RXPopoverSamples {
                         SampleCard.wide("Placement",
                                 "Twelve placements: the side of the button and the alignment along it. Point at a "
                                         + "button to open its popover; it flips when there is no room.",
-                                placements())),
+                                placements()),
+                        SampleCard.medium("Point at a click",
+                                "Click a bar: the popover points at the spot you clicked. Another bar moves it "
+                                        + "there; a click outside the chart closes it.",
+                                clickedPoints())),
                 FeedbackKit.STYLESHEET);
     }
 
@@ -173,5 +178,37 @@ public final class RXPopoverSamples {
             return start ? "aligned to its start edge." : "aligned to its end edge.";
         }
         return start ? "aligned to its top edge." : "aligned to its bottom edge.";
+    }
+
+    // ==================== Point at a click ====================
+
+    private static Node clickedPoints() {
+        String[] days = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
+        int[] orders = {84, 112, 128, 96, 140, 62, 48};
+        Label day = text("", "copy-strong");
+        Label count = text("", "copy");
+        RXPopover popover = new RXPopover(new VBox(4.0, day, count));
+        popover.setPlacement(RXPlacement.TOP);
+
+        HBox chart = new HBox(12.0);
+        chart.setAlignment(Pos.BOTTOM_CENTER);
+        for (int i = 0; i < days.length; i++) {
+            String name = days[i];
+            int value = orders[i];
+            Region bar = new Region();
+            bar.getStyleClass().addAll("chart-bar", "clickable");
+            bar.setPrefSize(24.0, value);
+            bar.setMaxHeight(Region.USE_PREF_SIZE);
+            // The chart owns the popover, so a click on another bar is not outside it.
+            bar.setOnMouseClicked(event -> {
+                day.setText(name);
+                count.setText(value + " orders");
+                popover.showAt(chart, event.getScreenX(), event.getScreenY());
+            });
+            VBox column = new VBox(6.0, bar, text(name, "muted"));
+            column.setAlignment(Pos.BOTTOM_CENTER);
+            chart.getChildren().add(column);
+        }
+        return chart;
     }
 }
