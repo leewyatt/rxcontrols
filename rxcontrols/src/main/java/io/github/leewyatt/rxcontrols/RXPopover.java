@@ -117,7 +117,8 @@ import java.util.Objects;
  *
  * <h2>Focus and keys</h2>
  * When the popover opens, other than on hover, the focus moves to the first
- * visible, enabled, focus-traversable node of the content, every time; to focus
+ * visible, enabled, focus-traversable node of the content, every time, unless a
+ * listener on {@link #showingProperty()} has meanwhile made it step back; to focus
  * another node, request it in {@code onShown}. Tab and Shift+Tab cycle inside the
  * content.
  *

@@ -13,6 +13,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
@@ -172,6 +173,30 @@ public class RXPopupMenuTest {
             menu.hide();
             assertFalse(menu.isShowing());
             assertSame(CloseReason.PROGRAMMATIC, hiddenReason.get(), "no-arg hide is PROGRAMMATIC");
+        });
+    }
+
+    @Test
+    @Tag("ui")
+    public void showAtAPointTheOwnerCannotMapLeavesAnOpenMenuAsItIs() throws InterruptedException {
+        runOnFx(() -> {
+            Region anchor = shownAnchor();
+            Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+            stage.setY(screen.getMinY() + 300);
+            RXPopupMenu menu = menuOf("First", "Second");
+            AtomicInteger events = new AtomicInteger();
+            menu.setOnShowing(e -> events.incrementAndGet());
+            menu.setOnShown(e -> events.incrementAndGet());
+            menu.show(anchor, RXPlacement.TOP_START);
+            Window window = menu.getMenuList().getScene().getWindow();
+            anchor.setScaleX(0.0);
+            double y = window.getY();
+            menu.showAt(anchor, screen.getMinX() + 100, screen.getMinY() + 100);
+            assertTrue(menu.isShowing());
+            assertTrue(window.isShowing());
+            assertEquals(2, events.get(), "no second SHOWING / SHOWN");
+            assertEquals(y, window.getY(), "the menu stays above the anchor");
+            menu.hide();
         });
     }
 

@@ -244,8 +244,8 @@ public class RXPopupMenu {
      * Shows the menu at a screen point owned by {@code owner} (a context menu). A
      * no-op under the same conditions as {@link #show(Node, RXPlacement)}. The
      * point is kept relative to the owner, so the menu moves with the owner and
-     * its window. A menu open on this owner stays where it is when the owner
-     * cannot map the point (an owner scaled to zero, for example).
+     * its window. Also a no-op when the owner cannot map the point (an owner
+     * scaled to zero, for example): an open menu stays as it is.
      *
      * <p>A mouse press on {@code owner} or any of its descendants does not close
      * the menu; presses elsewhere do. This matches JavaFX
@@ -259,7 +259,11 @@ public class RXPopupMenu {
      * @param screenY the anchor y in screen coordinates
      */
     public void showAt(Node owner, double screenX, double screenY) {
-        if (disposed || !isRealized(owner) || owner.isDisabled() || !hasFocusableItem()) {
+        // Checked before the placement, the events and the initial focus: an open
+        // menu would otherwise move, announce a second opening and refocus its
+        // first item for a move that cannot happen.
+        if (disposed || !isRealized(owner) || owner.isDisabled() || !hasFocusableItem()
+                || owner.screenToLocal(screenX, screenY) == null) {
             return;
         }
         setInvoker(owner);
