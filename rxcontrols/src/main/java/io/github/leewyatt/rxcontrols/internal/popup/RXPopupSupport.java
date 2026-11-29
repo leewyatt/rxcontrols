@@ -142,9 +142,6 @@ public final class RXPopupSupport {
     // point<->node transition on the same anchor rebuilds the correct follow set.
     private boolean boundPointMode;
 
-    // The popup scene's own orientation, put back when the arrow is turned off.
-    private NodeOrientation sceneOrientation;
-
     private Runnable onHidden;
     private boolean suppressOnHidden;
     private boolean disposed;
@@ -534,9 +531,10 @@ public final class RXPopupSupport {
      * the anchor and the card overlap, clear of the card's corners. The shell
      * carries {@code :arrow-top}, {@code :arrow-bottom}, {@code :arrow-left} or
      * {@code :arrow-right} for that edge, as seen on the screen. While the arrow
-     * is shown the popup scene stays left-to-right; the content keeps the
-     * anchor's orientation. While off, the shell has no arrow node and no arrow
-     * pseudo-class, and the popup sits where it would without this switch.
+     * is shown the popup's root node is not mirrored under a right-to-left owner;
+     * the content keeps the anchor's orientation. While off, the shell has no
+     * arrow node and no arrow pseudo-class, and the popup sits where it would
+     * without this switch.
      *
      * @param value whether to show the arrow
      */
@@ -552,14 +550,11 @@ public final class RXPopupSupport {
         // A right-to-left popup scene mirrors its root about the window's center,
         // which moves the card whenever the window reaches further out on one side
         // than the other, as it does with the arrow on a side edge. The content
-        // carries the anchor's orientation itself, so the scene can stay left-to-right.
-        Scene scene = popup.getScene();
-        if (value) {
-            sceneOrientation = scene.getNodeOrientation();
-            scene.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        } else {
-            scene.setNodeOrientation(sceneOrientation);
-        }
+        // carries the anchor's orientation itself, so the root can stay
+        // left-to-right. Pinned on the root, not the scene: a scene orientation
+        // change applies CSS at once, before the popup has an owner to resolve the
+        // card's colors through.
+        popup.getScene().getRoot().setNodeOrientation(value ? NodeOrientation.LEFT_TO_RIGHT : NodeOrientation.INHERIT);
         shell.setArrowShown(value);
         requestReposition();
     }

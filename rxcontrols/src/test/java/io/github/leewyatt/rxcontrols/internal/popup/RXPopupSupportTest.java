@@ -499,8 +499,8 @@ public class RXPopupSupportTest {
             assertEquals(1, card.getChildrenUnmodifiable().size(), "the arrow node is removed again");
             assertNull(arrow(popupRef.get()));
             assertNoArrowPseudoClass(card);
-            assertEquals(NodeOrientation.INHERIT, popupRef.get().getScene().getNodeOrientation(),
-                    "the popup scene's orientation is put back");
+            assertEquals(NodeOrientation.INHERIT, popupRef.get().getScene().getRoot().getNodeOrientation(),
+                    "the popup root's orientation is put back");
         });
     }
 
@@ -614,6 +614,8 @@ public class RXPopupSupportTest {
             anchorRef.set(anchor);
             popupRef.set(findTestPopup());
             supportRef.set(support);
+            assertEquals(NodeOrientation.RIGHT_TO_LEFT, popupRef.get().getScene().getEffectiveNodeOrientation(),
+                    "precondition: the popup scene follows the owner window into right-to-left");
             assertEquals(NodeOrientation.RIGHT_TO_LEFT, contentOf(popupRef.get()).getEffectiveNodeOrientation(),
                     "the content keeps the anchor's orientation");
         });
