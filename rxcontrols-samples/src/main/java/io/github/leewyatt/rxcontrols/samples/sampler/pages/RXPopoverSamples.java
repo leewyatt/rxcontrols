@@ -129,13 +129,7 @@ public final class RXPopoverSamples {
         button.setPrefWidth(80.0);
         RXPopover popover = new RXPopover(text(placement.name(), "copy"));
         popover.setPlacement(placement);
-        button.hoverProperty().addListener((obs, was, now) -> {
-            if (now) {
-                popover.show(button);
-            } else {
-                popover.hide();
-            }
-        });
+        popover.installHover(button);
         return button;
     }
 }
