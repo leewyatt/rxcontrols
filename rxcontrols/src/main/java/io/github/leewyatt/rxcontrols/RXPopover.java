@@ -16,6 +16,8 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ObservableList;
+import javafx.event.Event;
+import javafx.event.EventDispatcher;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
 import javafx.geometry.Point2D;
@@ -905,6 +907,10 @@ public class RXPopover {
         if (popupScene == null) {
             // The popup window and its scene live as long as this popover.
             popupScene = container.getScene();
+            EventDispatcher sceneDispatcher = popupScene.getEventDispatcher();
+            popupScene.setEventDispatcher((event, tail) -> event instanceof KeyEvent && !ownsKeys()
+                    ? onKeyNotOwned((KeyEvent) event)
+                    : sceneDispatcher.dispatchEvent(event, tail));
             popupScene.addEventFilter(KeyEvent.KEY_PRESSED, unchangedFieldEscapeFilter);
             popupScene.addEventHandler(KeyEvent.KEY_PRESSED, escapeHandler);
             popupScene.getWindow().showingProperty().addListener(windowShowingListener);
@@ -1018,6 +1024,23 @@ public class RXPopover {
             closedAnchor.requestFocus();
         }
         fire(getOnHidden(), RXPopoverEvent.POPOVER_HIDDEN, closedAnchor, reason);
+    }
+
+    private boolean ownsKeys() {
+        return !showing.get() || (!hoverOpened && !steppedBack);
+    }
+
+    // JavaFX hands the popup scene a copy of every key the anchor's window gets,
+    // and the scene acts on some of them itself: a default button there takes
+    // Enter, and Tab moves the focus off the parked container. While the popover
+    // leaves the keys to the anchor's window, the copy goes back untouched, so
+    // the window gets the key; only an Escape that closes the popover stops here.
+    private Event onKeyNotOwned(KeyEvent event) {
+        if (event.getEventType() == KeyEvent.KEY_PRESSED && event.getCode() == KeyCode.ESCAPE && closesOnEscape()) {
+            close(CloseReason.ESCAPE);
+            return null;
+        }
+        return event;
     }
 
     private void onPopupEscape(KeyEvent event) {

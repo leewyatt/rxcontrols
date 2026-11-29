@@ -1140,6 +1140,27 @@ public class RXPopoverTest {
     }
 
     @Test
+    public void aHoverOpeningLeavesEnterAndTabToTheAnchorWindow() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            ownerField.requestFocus();
+            RXPopover popover = hovering(new RXPopover(formWithDefaultButton()), 0, 0);
+            TextField field = (TextField) ((VBox) popover.getContent()).getChildren().get(0);
+            enter(anchor);
+            assertTrue(popover.isShowing());
+            key(KeyCode.ENTER);
+            key(KeyCode.TAB);
+            key(KeyCode.X);
+            assertEquals(List.of("SHOWN open", "default"), log, "Enter fired the anchor window's default button only");
+            assertTrue(ownerScene.getFocusOwner() != ownerField, "Tab moved the focus in the anchor's window");
+            assertTrue(popupFocusOwner(field) != field);
+            assertEquals("", field.getText());
+            key(KeyCode.ESCAPE);
+            assertFalse(popover.isShowing(), "Escape still closes an opening on hover");
+        });
+    }
+
+    @Test
     public void aHoverOpeningLeavesTheKeysAndTheFocusToTheAnchorWindow() throws InterruptedException {
         runOnFx(() -> {
             showOwner();
@@ -1438,6 +1459,26 @@ public class RXPopoverTest {
     }
 
     @Test
+    public void afterSteppingBackEnterAndTabStayInTheAnchorWindow() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = recorded(new RXPopover(formWithDefaultButton()));
+            TextField field = (TextField) ((VBox) popover.getContent()).getChildren().get(0);
+            popover.setAutoHide(false);
+            popover.show(anchor);
+            press(ownerField);
+            key(KeyCode.ENTER);
+            key(KeyCode.TAB);
+            key(KeyCode.X);
+            assertTrue(popover.isShowing());
+            assertEquals(List.of("SHOWN open", "default"), log, "Enter fired the anchor window's default button only");
+            assertTrue(ownerScene.getFocusOwner() != ownerField, "Tab moved the focus in the anchor's window");
+            assertTrue(popupFocusOwner(field) != field);
+            assertEquals("", field.getText());
+        });
+    }
+
+    @Test
     public void aPressInsideTakesTheKeysBack() throws InterruptedException {
         runOnFx(() -> {
             showOwner();
@@ -1659,6 +1700,16 @@ public class RXPopoverTest {
 
     private static String idOf(Node node) {
         return node == null ? "null" : node.getId();
+    }
+
+    // A text field and a default button, which the popup scene would answer
+    // Tab and Enter with if it got the keys.
+    private VBox formWithDefaultButton() {
+        TextField field = new TextField();
+        Button save = new Button("save");
+        save.setDefaultButton(true);
+        save.setOnAction(e -> log.add("popover default"));
+        return new VBox(field, save);
     }
 
     private Button cancelButton() {
