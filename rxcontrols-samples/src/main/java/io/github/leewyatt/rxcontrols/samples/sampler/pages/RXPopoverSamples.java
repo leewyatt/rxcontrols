@@ -139,8 +139,8 @@ public final class RXPopoverSamples {
     // About twice as wide and tall as a button, so the alignments differ visibly.
     private static Node describe(RXPlacement placement) {
         VBox content = new VBox(10, text(placement.name(), "copy-strong"),
-                text(sideOf(placement), "copy"), text(alignmentOf(placement), "copy"));
-        content.setPrefWidth(200.0);
+                text(sideOf(placement) + ", " + alignmentOf(placement), "copy"));
+        content.setPrefWidth(260.0);
         return content;
     }
 
