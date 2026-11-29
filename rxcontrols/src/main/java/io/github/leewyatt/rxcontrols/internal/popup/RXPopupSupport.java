@@ -543,9 +543,14 @@ public final class RXPopupSupport {
             return;
         }
         if (value && shell.arrow == null) {
-            // The depth sets the card's distance from the anchor; it is known only
-            // once CSS has sized the arrow, and CSS may change it later.
-            lifecycleDisposer.registerListener(shell.createArrow().heightProperty(), this::requestReposition);
+            // CSS sizes the arrow, possibly only after the first positioning, and
+            // may resize it while open. The depth sets the card's distance from the
+            // anchor, and the arrow is a layout root of its own (unmanaged), so a
+            // new size reaches neither without a nudge: repositioning aims the
+            // arrow again, which lays the shell out.
+            Region arrow = shell.createArrow();
+            lifecycleDisposer.registerListener(arrow.prefWidthProperty(), this::requestReposition);
+            lifecycleDisposer.registerListener(arrow.prefHeightProperty(), this::requestReposition);
         }
         // A right-to-left popup scene mirrors its root about the window's center,
         // which moves the card whenever the window reaches further out on one side
@@ -901,8 +906,6 @@ public final class RXPopupSupport {
         private void layoutArrow() {
             double base = snapSizeX(arrow.prefWidth(-1));
             double depth = snapSizeY(arrow.prefHeight(-1));
-            // A new depth repositions the popup and may aim the arrow again, so the
-            // aim is read after the resize.
             arrow.resize(base, depth);
             Side edge = arrowEdge;
             boolean across = edge == Side.TOP || edge == Side.BOTTOM;

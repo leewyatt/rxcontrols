@@ -463,6 +463,30 @@ public class RXPopoverTest {
     }
 
     @Test
+    public void anArrowResizedByCssWhileOpenIsLaidOutAgain() throws Exception {
+        String sheet = stylesheet(".big-arrow > .rx-popup > .arrow { -fx-pref-width: 24px; -fx-pref-height: 12px; }");
+        runOnFx(() -> {
+            showOwner();
+            ownerScene.getStylesheets().add(sheet);
+            Region box = sized(200, 60);
+            RXPopover popover = new RXPopover(box);
+            Region target = plainAnchor();
+            popover.show(target);
+            Region card = cardOf(box);
+            settle(card);
+
+            popover.getStyleClass().add("big-arrow");
+            settle(card);
+            Bounds owner = screenBounds(target);
+            Bounds arrow = screenBounds(arrowOf(box));
+            assertEquals(24, arrow.getWidth(), 0.5, "the arrow takes its new width");
+            assertEquals(12, arrow.getHeight(), 0.5, "the arrow takes its new depth");
+            assertEquals(owner.getMaxY() + 4, arrow.getMinY(), 0.5, "the gap still ends at the arrow's tip");
+            assertEquals(arrow.getMaxY(), screenBounds(card).getMinY() + 1, 0.5, "the card moved away by the new depth");
+        });
+    }
+
+    @Test
     public void turningTheArrowOffWhileOpenMovesTheCardToTheGap() throws InterruptedException {
         runOnFx(() -> {
             showOwner();
