@@ -40,10 +40,9 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
 
     private enum ArrowShape {
         TRIANGLE("Triangle", null),
-        ROUNDED("Rounded tip", "arrow-rounded"),
-        SOFT("Soft curve", "arrow-soft"),
-        FLARED("Flared", "arrow-flared"),
-        WIDE("Low and wide", "arrow-wide");
+        SPEECH_TAIL("Speech tail", "arrow-tail"),
+        PIN("Pin", "arrow-pin"),
+        THOUGHT("Thought bubble", "arrow-thought");
 
         private final String label;
         private final String styleClass;
