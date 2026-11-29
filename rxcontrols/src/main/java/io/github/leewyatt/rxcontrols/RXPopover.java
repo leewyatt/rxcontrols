@@ -68,12 +68,14 @@ import java.util.Objects;
  * <p>The popover closes when:
  * <ul>
  *   <li>Escape is pressed and the content does not use it
- *       ({@link CloseReason#ESCAPE}). A drop-down list inside the content closes
- *       first; the next Escape closes the popover;</li>
+ *       ({@link CloseReason#ESCAPE}), unless {@link #hideOnEscapeProperty()
+ *       hideOnEscape} is off. A drop-down list inside the content closes first;
+ *       the next Escape closes the popover;</li>
  *   <li>the mouse is pressed outside the popover, or a shortcut or the
  *       application moves the focus of the anchor's window to a node outside the
- *       anchor ({@link CloseReason#OUTSIDE}). The press still reaches whatever was
- *       clicked, and the focus stays where it was moved;</li>
+ *       anchor ({@link CloseReason#OUTSIDE}), unless {@link #autoHideProperty()
+ *       autoHide} is off. The press still reaches whatever was clicked, and the
+ *       focus stays where it was moved;</li>
  *   <li>{@link #hide()} is called, the popover is shown on another anchor, the
  *       anchor is disabled, or the pointer has left a popover opened on hover
  *       ({@link CloseReason#PROGRAMMATIC});</li>
@@ -90,9 +92,18 @@ import java.util.Objects;
  * {@link #installHover(Node)} opens the popover while the pointer rests on an
  * anchor and closes it once the pointer has left both the anchor and the popover.
  * Such an opening leaves the keyboard alone: the focus stays where it was and the
- * keys keep going to the anchor's window, except Escape, which closes it. A press
+ * keys keep going to the anchor's window, except Escape, which closes it unless
+ * {@link #hideOnEscapeProperty() hideOnEscape} is off. A press
  * inside the popover, or {@link #show(Node)} on its anchor, turns it into a
  * regular opening.
+ *
+ * <h2>Staying open</h2>
+ * With {@link #autoHideProperty() autoHide} off, the popover stays open while the
+ * user works in the anchor's window: a press outside or the focus moving there
+ * makes it step back. Its content gives up the focus, and every key, Escape
+ * included, goes to the anchor's window. A press inside the popover, or
+ * {@link #show(Node)} on its anchor, brings it back. Give such a popover a way to
+ * close, such as a button that calls {@link #hide()}.
  *
  * <h2>Focus and keys</h2>
  * When the popover opens, other than on hover, the focus moves to the first
@@ -196,7 +207,8 @@ public class RXPopover {
     private final EventHandler<KeyEvent> unchangedFieldEscapeFilter = this::onPopupEscapeInUnchangedField;
     private final EventHandler<KeyEvent> leakedKeyFilter = this::onKeyLeaked;
     private final ChangeListener<Node> anchorFocusListener = (obs, oldOwner, newOwner) ->
-            closeIfFocusLeftAnchor(oldOwner, newOwner);
+            onAnchorWindowFocusMoved(oldOwner, newOwner);
+    private final EventHandler<MouseEvent> anchorWindowPressFilter = event -> onAnchorWindowPressed();
     private final ChangeListener<Boolean> windowShowingListener = (obs, wasShowing, nowShowing) -> {
         if (!nowShowing) {
             onWindowHidden();
@@ -205,7 +217,7 @@ public class RXPopover {
 
     private final EventHandler<MouseEvent> hoverEnteredHandler = this::onHoverAnchorEntered;
     private final EventHandler<MouseEvent> hoverExitedHandler = this::onHoverAnchorExited;
-    private final EventHandler<MouseEvent> cardPressFilter = event -> keepHoverOpening(false);
+    private final EventHandler<MouseEvent> cardPressFilter = event -> engage(false);
     private final PauseTransition hoverOpenTimer = new PauseTransition();
     private final PauseTransition hoverCloseTimer = new PauseTransition();
 
@@ -218,6 +230,9 @@ public class RXPopover {
     private Node hoveredAnchor;
     // The popover was opened on hover and has not been turned into a regular opening.
     private boolean hoverOpened;
+    // Without auto-hide, the user went back to the anchor's window and the
+    // popover stepped back until a press inside or show() on its anchor.
+    private boolean steppedBack;
 
     // ==================== Constructors ====================
 
@@ -414,13 +429,93 @@ public class RXPopover {
         arrowVisible.set(value);
     }
 
+    // ==================== Auto hide ====================
+
+    private final BooleanProperty autoHide = new SimpleBooleanProperty(this, "autoHide", true) {
+        @Override
+        protected void invalidated() {
+            support.setAutoHide(get());
+        }
+    };
+
+    /**
+     * Whether the popover closes ({@link CloseReason#OUTSIDE}) when the mouse is
+     * pressed outside it, or when a shortcut or the application moves the focus of
+     * the anchor's window to a node outside the anchor. Initial value is
+     * {@code true}. With {@code false} the popover never closes as
+     * {@code OUTSIDE}; it steps back instead: its content gives up the focus and
+     * every key, Escape included, goes to the anchor's window, until a press
+     * inside the popover or {@link #show(Node)} on its anchor brings it back. A
+     * change while open applies from the next press or focus change.
+     *
+     * @return the auto-hide property
+     */
+    public final BooleanProperty autoHideProperty() {
+        return autoHide;
+    }
+
+    /**
+     * Returns whether a press outside or the focus leaving closes the popover.
+     *
+     * @return {@code true} if the popover hides automatically
+     */
+    public final boolean isAutoHide() {
+        return autoHide.get();
+    }
+
+    /**
+     * Sets whether a press outside or the focus leaving closes the popover.
+     *
+     * @param value {@code true} to hide automatically
+     */
+    public final void setAutoHide(boolean value) {
+        autoHide.set(value);
+    }
+
+    // ==================== Hide on escape ====================
+
+    private final BooleanProperty hideOnEscape = new SimpleBooleanProperty(this, "hideOnEscape", true);
+
+    /**
+     * Whether Escape closes the popover ({@link CloseReason#ESCAPE}) when the
+     * content does not use it. Initial value is {@code true}. With {@code false},
+     * an Escape the content does not use goes nowhere while the popover holds the
+     * focus, so it cannot fire a cancel button behind the popover; without the
+     * focus, it goes to the anchor's window.
+     *
+     * @return the hide-on-escape property
+     */
+    public final BooleanProperty hideOnEscapeProperty() {
+        return hideOnEscape;
+    }
+
+    /**
+     * Returns whether Escape closes the popover.
+     *
+     * @return {@code true} if Escape closes the popover
+     */
+    public final boolean isHideOnEscape() {
+        return hideOnEscape.get();
+    }
+
+    /**
+     * Sets whether Escape closes the popover.
+     *
+     * @param value {@code true} to close on Escape
+     */
+    public final void setHideOnEscape(boolean value) {
+        hideOnEscape.set(value);
+    }
+
     // ==================== Show / hide ====================
 
     /**
      * Opens the popover against the anchor. Does nothing when the anchor is
      * {@code null}, disabled, or not in a showing window, or when the popover is
      * already open on this anchor, except that an opening on hover there turns
-     * into a regular one (see {@link #installHover(Node)}). When it is open on
+     * into a regular one (see {@link #installHover(Node)}) and a popover that
+     * stepped back (see {@link #autoHideProperty()}) comes back; either way the
+     * focus moves into the content as on any opening. When it is open on
      * another anchor, it first closes ({@link CloseReason#PROGRAMMATIC}) and then
      * opens on this one.
      *
@@ -437,7 +532,7 @@ public class RXPopover {
         if (showing.get()) {
             if (newAnchor == anchor) {
                 if (!onHover) {
-                    keepHoverOpening(true);
+                    engage(true);
                 }
                 return;
             }
@@ -760,7 +855,9 @@ public class RXPopover {
         anchorScene = newAnchor.getScene();
         anchorScene.addEventFilter(KeyEvent.ANY, leakedKeyFilter);
         anchorScene.focusOwnerProperty().addListener(anchorFocusListener);
+        anchorScene.addEventFilter(MouseEvent.MOUSE_PRESSED, anchorWindowPressFilter);
         hoverOpened = onHover;
+        steppedBack = false;
         showing.set(true);
         // Synchronously: the window has done its CSS and layout, and a later focus
         // request would override the one an onShown handler makes.
@@ -812,11 +909,13 @@ public class RXPopover {
         pendingReason = null;
         boolean openedOnHover = hoverOpened;
         hoverOpened = false;
+        steppedBack = false;
         hoverCloseTimer.stop();
         closedAnchor.disabledProperty().removeListener(anchorDisabledListener);
         if (anchorScene != null) {
             anchorScene.removeEventFilter(KeyEvent.ANY, leakedKeyFilter);
             anchorScene.focusOwnerProperty().removeListener(anchorFocusListener);
+            anchorScene.removeEventFilter(MouseEvent.MOUSE_PRESSED, anchorWindowPressFilter);
             anchorScene = null;
         }
         // Without an explicit reason the support auto-hid: a hidden anchor is still
@@ -849,7 +948,7 @@ public class RXPopover {
     }
 
     private void onPopupEscape(KeyEvent event) {
-        if (event.getCode() == KeyCode.ESCAPE && showing.get()) {
+        if (event.getCode() == KeyCode.ESCAPE && closesOnEscape()) {
             event.consume();
             close(CloseReason.ESCAPE);
         }
@@ -859,7 +958,7 @@ public class RXPopover {
     // has an edit to revert, so the popover could never close from it. Close
     // before it when there is nothing to revert; otherwise let it revert first.
     private void onPopupEscapeInUnchangedField(KeyEvent event) {
-        if (event.getCode() == KeyCode.ESCAPE && showing.get() && nothingToRevert(popupScene.getFocusOwner())) {
+        if (event.getCode() == KeyCode.ESCAPE && closesOnEscape() && nothingToRevert(popupScene.getFocusOwner())) {
             event.consume();
             close(CloseReason.ESCAPE);
         }
@@ -868,10 +967,11 @@ public class RXPopover {
     // Keys the popup did not use come back to the anchor's window, where Enter
     // fires the default button, Space the trigger, arrows move the focus and
     // letters land in a text field. Stop them while the popover holds the focus;
-    // application shortcuts still run, and Escape belongs to the popup. An
-    // opening on hover leaves them to the anchor's window.
+    // application shortcuts still run, and an Escape that closes the popover
+    // belongs to it. An opening on hover, or a popover that stepped back, leaves
+    // them to the anchor's window.
     private void onKeyLeaked(KeyEvent event) {
-        if (hoverOpened || !holdsFocus() || event.getCode() == KeyCode.ESCAPE) {
+        if (hoverOpened || !holdsFocus() || (event.getCode() == KeyCode.ESCAPE && isHideOnEscape())) {
             return;
         }
         if (event.getEventType() == KeyEvent.KEY_PRESSED && isApplicationShortcut(event)) {
@@ -938,7 +1038,7 @@ public class RXPopover {
     // A change from or to no focus owner is JavaFX settling the focus itself
     // (initial focus, a focused node removed or disabled), not the user leaving.
     // An opening on hover takes no keys, so the focus is free to move.
-    private void closeIfFocusLeftAnchor(Node oldOwner, Node newOwner) {
+    private void onAnchorWindowFocusMoved(Node oldOwner, Node newOwner) {
         if (!showing.get() || hoverOpened || oldOwner == null || newOwner == null) {
             return;
         }
@@ -947,7 +1047,30 @@ public class RXPopover {
                 return;
             }
         }
-        close(CloseReason.OUTSIDE);
+        if (isAutoHide()) {
+            close(CloseReason.OUTSIDE);
+        } else {
+            stepBack();
+        }
+    }
+
+    // With auto-hide the popup window closes on this press by itself.
+    private void onAnchorWindowPressed() {
+        if (showing.get() && !hoverOpened && !isAutoHide()) {
+            stepBack();
+        }
+    }
+
+    // The popover stays open, but the user works in the anchor's window: every
+    // key that arrives there is offered to the popup first, so its content must
+    // let go of the focus or it would take the typing. The container uses no keys.
+    private void stepBack() {
+        steppedBack = true;
+        container.requestFocus();
+    }
+
+    private boolean closesOnEscape() {
+        return showing.get() && isHideOnEscape() && !steppedBack;
     }
 
     private void closeIfAnchorDisabled() {
@@ -1034,12 +1157,14 @@ public class RXPopover {
     }
 
     // A press on the card, or show() on the same anchor, means the user is working
-    // with the popover: from then on it is a regular opening.
-    private void keepHoverOpening(boolean focusContent) {
-        if (!hoverOpened) {
+    // with the popover: an opening on hover becomes a regular one, and a popover
+    // that stepped back takes the keys again.
+    private void engage(boolean focusContent) {
+        if (!hoverOpened && !steppedBack) {
             return;
         }
         hoverOpened = false;
+        steppedBack = false;
         hoverCloseTimer.stop();
         if (focusContent) {
             focusContent();
