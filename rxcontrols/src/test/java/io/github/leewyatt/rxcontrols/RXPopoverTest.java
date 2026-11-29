@@ -30,6 +30,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.transform.Scale;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -38,6 +39,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.lang.ref.WeakReference;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -201,6 +207,230 @@ public class RXPopoverTest {
             popover.hide();
             assertEquals("HIDDEN other PROGRAMMATIC", log.get(log.size() - 1));
         });
+    }
+
+    // ==================== Re-entrant callbacks ====================
+
+    @Test
+    public void showFromOnHiddenOpensAgain() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = recorded(new RXPopover(new Label("text")));
+            popover.show(anchor);
+            popover.setOnHidden(e -> {
+                log.add("HIDDEN " + idOf(e.getAnchor()) + " " + e.getReason());
+                popover.show(other);
+            });
+            popover.hide();
+            assertTrue(popover.isShowing());
+            assertSame(other, popover.getAnchor());
+            assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC", "SHOWN other"), log);
+        });
+    }
+
+    @Test
+    public void hideFromOnShownCloses() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = recorded(new RXPopover(new Label("text")));
+            popover.setOnShown(e -> {
+                log.add("SHOWN " + idOf(e.getAnchor()));
+                popover.hide();
+            });
+            popover.show(anchor);
+            assertFalse(popover.isShowing());
+            assertNull(popover.getAnchor());
+            assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC"), log);
+        });
+    }
+
+    @Test
+    public void showFromAShowingListenerOpensAgain() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = recorded(new RXPopover(new VBox(new Slider())));
+            popover.show(anchor);
+            AtomicInteger reopened = new AtomicInteger();
+            popover.showingProperty().addListener((obs, was, now) -> {
+                if (!now && reopened.getAndIncrement() == 0) {
+                    popover.show(other);
+                }
+            });
+            anchor.requestFocus();
+            other.requestFocus();
+            key(KeyCode.ESCAPE);
+            assertTrue(popover.isShowing());
+            assertSame(other, popover.getAnchor());
+            assertEquals(List.of("SHOWN open", "SHOWN other", "HIDDEN open ESCAPE"), log,
+                    "a showing listener runs before onHidden");
+            assertSame(other, ownerScene.getFocusOwner(), "the focus is not handed back to the closed anchor");
+        });
+    }
+
+    @Test
+    public void reopenedFromOnHiddenStillClosesWhenTheAnchorLeaves() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = recorded(new RXPopover(new Label("text")));
+            popover.show(anchor);
+            AtomicInteger reopened = new AtomicInteger();
+            popover.setOnHidden(e -> {
+                log.add("HIDDEN " + idOf(e.getAnchor()) + " " + e.getReason());
+                if (reopened.getAndIncrement() == 0) {
+                    popover.show(other);
+                }
+            });
+            press(ownerField);
+            assertSame(other, popover.getAnchor());
+            ((VBox) ownerScene.getRoot()).getChildren().remove(other);
+            assertFalse(popover.isShowing());
+            assertEquals(List.of("SHOWN open", "HIDDEN open OUTSIDE", "SHOWN other", "HIDDEN other OWNER_DETACHED"),
+                    log);
+            popover.show(anchor);
+            key(KeyCode.ESCAPE);
+            assertEquals("HIDDEN open ESCAPE", log.get(log.size() - 1), "the popover still works afterwards");
+        });
+    }
+
+    @Test
+    public void onHiddenThatOpensElsewhereDuringASwitchWins() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = recorded(new RXPopover(new Label("text")));
+            popover.show(anchor);
+            AtomicInteger reopened = new AtomicInteger();
+            popover.setOnHidden(e -> {
+                log.add("HIDDEN " + idOf(e.getAnchor()) + " " + e.getReason());
+                if (reopened.getAndIncrement() == 0) {
+                    popover.show(ownerField);
+                }
+            });
+            popover.show(other);
+            assertSame(ownerField, popover.getAnchor());
+            assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC", "SHOWN ownerField"), log);
+        });
+    }
+
+    // ==================== Content ====================
+
+    @Test
+    public void contentCanBeReplacedWhileOpen() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Region small = sized(100, 40);
+            Region wide = sized(300, 40);
+            RXPopover popover = new RXPopover(small);
+            popover.setAnimated(false);
+            popover.show(anchor);
+            Region surface = surfaceOf(small);
+            settle(surface);
+            double before = surface.getWidth();
+            popover.setContent(wide);
+            settle(surface);
+            assertSame(wide, ((Region) surface.getChildrenUnmodifiable().get(0)).getChildrenUnmodifiable().get(0));
+            assertNull(small.getParent());
+            assertEquals(before + 200, surface.getWidth(), 0.5, "the card follows the new content");
+        });
+    }
+
+    @Test
+    public void nullContentShowsAnEmptyCard() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Label text = new Label("text");
+            RXPopover popover = new RXPopover();
+            popover.show(anchor);
+            assertTrue(popover.isShowing());
+            popover.hide();
+            popover.setContent(text);
+            Region container = (Region) text.getParent();
+            popover.show(anchor);
+            popover.setContent(null);
+            assertTrue(container.getChildrenUnmodifiable().isEmpty());
+            assertNull(text.getParent());
+            assertTrue(popover.isShowing());
+        });
+    }
+
+    @Test
+    public void contentMovedAwayLeavesAnEmptyCard() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Label text = new Label("text");
+            RXPopover popover = new RXPopover(text);
+            popover.show(anchor);
+            Region container = (Region) text.getParent();
+            ((VBox) ownerScene.getRoot()).getChildren().add(text);
+            assertTrue(container.getChildrenUnmodifiable().isEmpty());
+            popover.hide();
+            popover.show(anchor);
+            assertTrue(popover.isShowing());
+            assertSame(ownerScene.getRoot(), text.getParent(), "the popover does not take the node back");
+            Label replacement = new Label("replacement");
+            popover.setContent(replacement);
+            assertSame(container, replacement.getParent());
+        });
+    }
+
+    // ==================== Placement and gap ====================
+
+    @Test
+    public void nullPlacementOpensBelowTheAnchor() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Region target = plainAnchor();
+            Label text = new Label("text");
+            RXPopover popover = new RXPopover(text);
+            popover.setAnimated(false);
+            popover.setPlacement(null);
+            popover.show(target);
+            assertNull(popover.getPlacement());
+            Bounds card = screenBounds(surfaceOf(text));
+            Bounds owner = screenBounds(target);
+            assertEquals(owner.getMaxY() + 4, card.getMinY(), 0.5);
+            assertEquals(owner.getMinX(), card.getMinX(), 0.5);
+        });
+    }
+
+    @Test
+    public void gapIsTheDistanceOnTheSideThePopoverOpens() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Label text = new Label("text");
+            RXPopover popover = new RXPopover(text);
+            popover.setAnimated(false);
+            popover.setGap(10);
+            Region target = plainAnchor();
+            popover.show(target);
+            Region surface = surfaceOf(text);
+            Bounds owner = screenBounds(target);
+            assertEquals(owner.getMaxY() + 10, screenBounds(surface).getMinY(), 0.5, "below: a vertical gap");
+
+            popover.setPlacement(RXPlacement.RIGHT_START);
+            assertEquals(owner.getMaxX() + 10, screenBounds(surface).getMinX(), 0.5, "right: a horizontal gap");
+            assertEquals(owner.getMinY(), screenBounds(surface).getMinY(), 0.5);
+
+            popover.setGap(-5);
+            assertEquals(owner.getMaxX() - 5, screenBounds(surface).getMinX(), 0.5, "a negative gap overlaps");
+        });
+    }
+
+    // ==================== Memory ====================
+
+    @Test
+    public void aClosedPopoverLeavesNothingOnTheAnchorOrItsWindow() throws InterruptedException {
+        AtomicReference<WeakReference<RXPopover>> ref = new AtomicReference<>();
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = new RXPopover(new VBox(new Slider(), new TextField()));
+            popover.show(anchor);
+            popover.hide();
+            ownerField.requestFocus();
+            key(KeyCode.A);
+            assertEquals("a", ownerField.getText(), "the key filter left the anchor's scene");
+            ref.set(new WeakReference<>(popover));
+        });
+        assertTrue(collected(ref.get()), "nothing on the anchor side keeps a closed popover alive");
     }
 
     // ==================== Close reasons ====================
@@ -530,6 +760,33 @@ public class RXPopoverTest {
         });
     }
 
+    @Test
+    public void theFocusSurvivesTheNextPulses() throws InterruptedException {
+        AtomicReference<RXPopover> first = new AtomicReference<>();
+        AtomicReference<RXPopover> chosen = new AtomicReference<>();
+        Slider slider = new Slider();
+        Slider second = new Slider();
+        TextField field = new TextField();
+        runOnFx(() -> {
+            showOwner();
+            first.set(new RXPopover(new VBox(slider)));
+            first.get().show(anchor);
+        });
+        Thread.sleep(150);
+        runOnFx(() -> {
+            assertSame(slider, popupFocusOwner(slider), "JavaFX's own initial focus does not move it");
+            first.get().hide();
+            chosen.set(new RXPopover(new VBox(second, field)));
+            chosen.get().setOnShown(e -> field.requestFocus());
+            chosen.get().show(anchor);
+        });
+        Thread.sleep(150);
+        runOnFx(() -> {
+            assertSame(field, popupFocusOwner(field), "the node chosen in onShown keeps the focus");
+            chosen.get().hide();
+        });
+    }
+
     // ==================== CSS ====================
 
     @Test
@@ -574,6 +831,56 @@ public class RXPopoverTest {
         assertEquals("shell null / surface shadow / container 2 fills", card.get());
         assertEquals(Color.web("#ffffff"), fill.get(), "the card surface resolves on a light AtlantaFX host");
         assertTrue(unresolved(messages).isEmpty(), "unresolved: " + unresolved(messages));
+    }
+
+    @Test
+    public void theClipFollowsTheCardCorners() throws Exception {
+        String sheet = stylesheet(".round > .container { -fx-background-radius: 10; }");
+        runOnFx(() -> {
+            showOwner();
+            ownerScene.getStylesheets().add(sheet);
+            Region box = sized(120, 60);
+            RXPopover popover = new RXPopover(box);
+            popover.setAnimated(false);
+            popover.show(anchor);
+            Region container = (Region) box.getParent();
+            settle(container);
+            Rectangle clip = (Rectangle) container.getClip();
+            assertEquals(container.getWidth(), clip.getWidth());
+            assertEquals(container.getHeight(), clip.getHeight());
+            assertEquals(8.0, clip.getArcWidth(), "twice the default outer radius of 4");
+            popover.hide();
+
+            popover.getStyleClass().add("round");
+            popover.show(anchor);
+            settle(container);
+            assertEquals(20.0, clip.getArcWidth(), "the clip follows a radius set in CSS");
+        });
+    }
+
+    @Test
+    public void oneCardCanBeClearedForCustomDrawing() throws Exception {
+        String sheet = stylesheet(".my-popover { -fx-effect: null; }\n"
+                + ".my-popover > .container { -fx-background-color: transparent; -fx-padding: 0; }");
+        runOnFx(() -> {
+            showOwner();
+            ownerScene.getStylesheets().add(sheet);
+            Label custom = new Label("custom");
+            Label plain = new Label("plain");
+            RXPopover customPopover = new RXPopover(custom);
+            customPopover.getStyleClass().add("my-popover");
+            RXPopover plainPopover = new RXPopover(plain);
+            customPopover.show(anchor);
+            plainPopover.show(other);
+            Region customContainer = (Region) custom.getParent();
+            assertNull(surfaceOf(custom).getEffect());
+            assertEquals(Insets.EMPTY, customContainer.getPadding());
+            assertEquals(Color.TRANSPARENT, customContainer.getBackground().getFills().get(0).getFill());
+            assertEquals("shell null / surface shadow / container 2 fills", describeCard(plain),
+                    "other popovers keep the card");
+            customPopover.hide();
+            plainPopover.hide();
+        });
     }
 
     // ==================== Helpers ====================
@@ -640,6 +947,51 @@ public class RXPopoverTest {
             }
         });
         return count;
+    }
+
+    // The support positions against the anchor's visual bounds; a button's focus
+    // ring would widen them, so placement is measured on a plain region.
+    private Region plainAnchor() {
+        Region target = sized(80, 30);
+        target.setId("target");
+        ((VBox) ownerScene.getRoot()).getChildren().add(target);
+        ownerScene.getRoot().applyCss();
+        ownerScene.getRoot().layout();
+        return target;
+    }
+
+    private static String stylesheet(String css) throws IOException {
+        Path file = Files.createTempFile("rx-popover-test", ".css");
+        file.toFile().deleteOnExit();
+        Files.writeString(file, css, StandardCharsets.UTF_8);
+        return file.toUri().toString();
+    }
+
+    private static Region sized(double width, double height) {
+        Region region = new Region();
+        region.setPrefSize(width, height);
+        return region;
+    }
+
+    private static void settle(Node node) {
+        node.getScene().getRoot().applyCss();
+        node.getScene().getRoot().layout();
+    }
+
+    private static Bounds screenBounds(Node node) {
+        return node.localToScreen(node.getLayoutBounds());
+    }
+
+    private static boolean collected(WeakReference<?> ref) throws InterruptedException {
+        for (int i = 0; i < 20 && ref.get() != null; i++) {
+            System.gc();
+            byte[] pressure = new byte[1 << 20];
+            pressure[0] = 1;
+            Thread.sleep(50);
+            runOnFx(() -> {
+            });
+        }
+        return ref.get() == null;
     }
 
     private static Node popupFocusOwner(Node content) {

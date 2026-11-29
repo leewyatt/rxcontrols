@@ -17,6 +17,7 @@ import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.collections.ObservableList;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
@@ -104,8 +105,7 @@ import java.util.Objects;
  * <h2>Content</h2>
  * A node has only one parent at a time. If the application moves the content
  * node elsewhere, the popover shows an empty card and does not take the node
- * back. A node that is the root of a scene cannot be the content (JavaFX
- * throws {@link IllegalArgumentException}).
+ * back. Do not use the root of a scene as the content.
  *
  * <h2>Styling</h2>
  * The card has the style class {@code rx-popover} ({@link #getStyleClass()}),
@@ -173,6 +173,11 @@ public class RXPopover {
     private final EventHandler<KeyEvent> escapeHandler = this::onPopupEscape;
     private final EventHandler<KeyEvent> unchangedFieldEscapeFilter = this::onPopupEscapeInUnchangedField;
     private final EventHandler<KeyEvent> leakedKeyFilter = this::onKeyLeaked;
+    private final ChangeListener<Boolean> windowShowingListener = (obs, wasShowing, nowShowing) -> {
+        if (!nowShowing) {
+            onWindowHidden();
+        }
+    };
 
     private Node anchor;
     private CloseReason pendingReason;
@@ -198,7 +203,6 @@ public class RXPopover {
         support.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
         // Escape gets a close reason here, after the content had its chance.
         support.setHideOnEscape(false);
-        support.setOnHidden(this::onSupportHidden);
         applyPlacement();
     }
 
@@ -535,15 +539,17 @@ public class RXPopover {
         anchor = newAnchor;
         support.show(newAnchor);
         if (!support.isShowing()) {
-            // The support could not show and has already called onSupportHidden,
-            // which reset the state without announcing anything.
+            // Nothing was announced; only drop what the support bound to the anchor.
+            support.setAnchor(null);
+            anchor = null;
             return;
         }
         if (popupScene == null) {
-            // The popup window keeps one scene for its whole life.
+            // The popup window and its scene live as long as this popover.
             popupScene = surface.getScene();
             popupScene.addEventFilter(KeyEvent.KEY_PRESSED, unchangedFieldEscapeFilter);
             popupScene.addEventHandler(KeyEvent.KEY_PRESSED, escapeHandler);
+            popupScene.getWindow().showingProperty().addListener(windowShowingListener);
         }
         newAnchor.disabledProperty().addListener(anchorDisabledListener);
         anchorScene = newAnchor.getScene();
@@ -567,16 +573,20 @@ public class RXPopover {
         support.hide();
     }
 
-    // Every close path (hide, Escape, outside press, anchor gone) ends here, and
-    // so does a show the support could not complete.
-    private void onSupportHidden() {
+    // Every close path (hide, Escape, outside press, anchor gone) ends here. It
+    // runs once the window is fully hidden: WINDOW_HIDDEN, which drives the
+    // support's own hidden callback, comes before JavaFX releases the window's
+    // scene, and showing the window again from there breaks it. From here an
+    // onHidden or showing listener can open the popover again.
+    private void onWindowHidden() {
+        if (!showing.get()) {
+            return;
+        }
         Node closedAnchor = anchor;
         CloseReason pending = pendingReason;
         pendingReason = null;
         stopEntrance();
-        if (closedAnchor != null) {
-            closedAnchor.disabledProperty().removeListener(anchorDisabledListener);
-        }
+        closedAnchor.disabledProperty().removeListener(anchorDisabledListener);
         if (anchorScene != null) {
             anchorScene.removeEventFilter(KeyEvent.ANY, leakedKeyFilter);
             anchorScene = null;
@@ -594,18 +604,16 @@ public class RXPopover {
         // The support is no longer showing, so this only drops its anchor listeners.
         support.setAnchor(null);
         anchor = null;
-        if (!showing.get()) {
-            return;
-        }
-        showing.set(false);
         // The focus goes back only when the popover held it at the moment it closed:
         // content with nothing focusable never took it, and the popup scene keeps the
         // node of an earlier open without a fresh focus change, so a flag set on
         // focus changes would be stale. An outside press has put the focus where the
         // user pressed, and a detached anchor cannot take it.
-        boolean heldFocus = popupScene != null && popupScene.getFocusOwner() != null;
-        if (heldFocus && !switchingAnchor
-                && (reason == CloseReason.ESCAPE || reason == CloseReason.PROGRAMMATIC)) {
+        boolean returnFocus = popupScene.getFocusOwner() != null && !switchingAnchor
+                && (reason == CloseReason.ESCAPE || reason == CloseReason.PROGRAMMATIC);
+        showing.set(false);
+        // A showing listener may have opened the popover again; the focus stays there.
+        if (returnFocus && !showing.get()) {
             closedAnchor.requestFocus();
         }
         fire(getOnHidden(), RXPopoverEvent.POPOVER_HIDDEN, closedAnchor, reason);
