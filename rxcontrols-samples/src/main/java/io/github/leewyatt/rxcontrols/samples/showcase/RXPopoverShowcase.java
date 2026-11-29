@@ -22,7 +22,9 @@ import java.util.List;
  * Showcase application for {@link RXPopover}.
  *
  * <p>The preview opens one popover from a button in the middle of the area, so
- * every placement has room. The right pane switches its placement, gap,
+ * every placement has room; a default button below counts how often it fires, so
+ * Enter pressed inside the popover can be checked to stay there. The right pane
+ * switches its placement, gap,
  * entrance animation and content (a short text with two actions, or a form whose
  * first field takes the focus), and shows the reason the popover last closed:
  * Escape, a click outside, or a programmatic close from one of its buttons.</p>
@@ -65,7 +67,16 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
 
         RXButton trigger = new RXButton("Open popover");
         trigger.setOnAction(event -> popover.toggle(trigger));
-        VBox box = new VBox(12.0, trigger, new Label("Escape, a click outside or a button in the card closes it."));
+
+        // Enter pressed inside the popover must not reach this window's default button.
+        Label defaultFired = new Label("Default button: not fired");
+        RXButton defaultButton = new RXButton("Default button");
+        defaultButton.setDefaultButton(true);
+        int[] fired = {0};
+        defaultButton.setOnAction(event -> defaultFired.setText("Default button: fired " + (++fired[0]) + "×"));
+
+        VBox box = new VBox(12.0, trigger, new Label("Escape, a click outside or a button in the card closes it."),
+                defaultButton, defaultFired);
         box.setAlignment(Pos.CENTER);
         return box;
     }
