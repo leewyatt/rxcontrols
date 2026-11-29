@@ -2,8 +2,11 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import javafx.application.Platform;
+import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Rectangle2D;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.PopupControl;
@@ -37,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Lifecycle and sizing tests for {@link RXPopupSupport}. The pure state-machine
+ * Lifecycle, sizing and arrow tests for {@link RXPopupSupport}. The pure state-machine
  * cases run without a shown window; the window-level cases (actual popup window
  * size per width mode, max-height cap, owner-node migration, owner-window
  * listener release) show a real {@link Stage} and are tagged {@code "ui"} so a
@@ -47,6 +50,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class RXPopupSupportTest {
 
     private static final String TEST_POPUP_CLASS = "rx-popup-support-test";
+    private static final double GAP = 6.0;
+    private static final List<String> ARROW_PSEUDO_CLASSES =
+            List.of("arrow-top", "arrow-bottom", "arrow-left", "arrow-right");
 
     private Stage stage;
 
@@ -173,6 +179,8 @@ public class RXPopupSupportTest {
             support.setPopupStyleClass("rx-suggestion-popup");
             support.setPopupStyleClass(null);
             support.setOnHidden(null);
+            support.setArrowVisible(true);
+            support.setArrowVisible(false);
             support.requestReposition();
             assertFalse(support.isShowing(), "configuration while hidden never shows");
         });
@@ -449,6 +457,192 @@ public class RXPopupSupportTest {
                         + (screenBounds(anchorRef.get()).getMinY() - screenBounds(contentRef.get()).getMaxY()));
     }
 
+    // ==================== Arrow ====================
+
+    @Test
+    @Tag("ui")
+    public void theArrowIsOffByDefaultAndOffLeavesNoTrace() throws InterruptedException {
+        AtomicReference<Region> anchorRef = new AtomicReference<>();
+        AtomicReference<PopupControl> popupRef = new AtomicReference<>();
+        AtomicReference<RXPopupSupport> supportRef = new AtomicReference<>();
+        AtomicReference<Bounds> plainCard = new AtomicReference<>();
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(100);
+            RXPopupSupport support = newTestSupport(sizedContent(180, 100));
+            support.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
+            support.setOffset(0, GAP);
+            support.show(anchor);
+            anchorRef.set(anchor);
+            popupRef.set(findTestPopup());
+            supportRef.set(support);
+        });
+        waitForFxCondition(() -> Math.abs(screenBounds(card(popupRef.get())).getMinY()
+                        - (screenBounds(anchorRef.get()).getMaxY() + GAP)) <= 0.5,
+                () -> "precondition: the card sits the gap below the anchor");
+        runOnFx(() -> {
+            Region card = card(popupRef.get());
+            assertEquals(1, card.getChildrenUnmodifiable().size(), "the shell holds only the content");
+            assertNull(arrow(popupRef.get()), "no arrow node by default");
+            assertNoArrowPseudoClass(card);
+            plainCard.set(screenBounds(card));
+            supportRef.get().setArrowVisible(true);
+        });
+        waitForFxCondition(() -> arrow(popupRef.get()) != null
+                        && screenBounds(card(popupRef.get())).getMinY() > plainCard.get().getMinY() + 0.5,
+                () -> "precondition: the arrow pushes the card away from the anchor");
+        runOnFx(() -> supportRef.get().setArrowVisible(false));
+        waitForFxCondition(() -> screenBounds(card(popupRef.get())).equals(plainCard.get()),
+                () -> "turning the arrow off must put the card back exactly, got "
+                        + screenBounds(card(popupRef.get())) + " instead of " + plainCard.get());
+        runOnFx(() -> {
+            Region card = card(popupRef.get());
+            assertEquals(1, card.getChildrenUnmodifiable().size(), "the arrow node is removed again");
+            assertNull(arrow(popupRef.get()));
+            assertNoArrowPseudoClass(card);
+            assertEquals(NodeOrientation.INHERIT, popupRef.get().getScene().getNodeOrientation(),
+                    "the popup scene's orientation is put back");
+        });
+    }
+
+    @Test
+    @Tag("ui")
+    public void theArrowSitsOnTheTopEdgeBelowTheAnchorAndPointsAtIt() throws InterruptedException {
+        AtomicReference<Region> anchorRef = new AtomicReference<>();
+        AtomicReference<PopupControl> popupRef = new AtomicReference<>();
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(100);
+            RXPopupSupport support = newArrowSupport(sizedContent(180, 100), RXPlacement.BOTTOM_START);
+            support.show(anchor);
+            anchorRef.set(anchor);
+            popupRef.set(findTestPopup());
+        });
+        waitForFxCondition(() -> {
+            Bounds anchor = screenBounds(anchorRef.get());
+            Bounds card = screenBounds(card(popupRef.get()));
+            Bounds arrow = screenBounds(arrow(popupRef.get()));
+            return hasArrowPseudoClass(card(popupRef.get()), "arrow-top")
+                    && near(arrow.getWidth(), 16) && near(arrow.getHeight(), 8)
+                    && near(arrow.getMinY(), anchor.getMaxY() + GAP)
+                    && near(arrow.getMaxY(), card.getMinY() + 1)
+                    && near(centerX(arrow), centerX(anchor));
+        }, () -> describeArrow(anchorRef.get(), popupRef.get()));
+    }
+
+    @Test
+    @Tag("ui")
+    public void theArrowMovesToTheBottomEdgeWhenThePopupFlipsAbove() throws InterruptedException {
+        AtomicReference<Region> anchorRef = new AtomicReference<>();
+        AtomicReference<PopupControl> popupRef = new AtomicReference<>();
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(100);
+            Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+            stage.setY(screen.getMaxY() - 200);
+            RXPopupSupport support = newArrowSupport(sizedContent(180, 300), RXPlacement.BOTTOM_START);
+            support.show(anchor);
+            anchorRef.set(anchor);
+            popupRef.set(findTestPopup());
+        });
+        waitForFxCondition(() -> {
+            Bounds anchor = screenBounds(anchorRef.get());
+            Bounds card = screenBounds(card(popupRef.get()));
+            Bounds arrow = screenBounds(arrow(popupRef.get()));
+            return hasArrowPseudoClass(card(popupRef.get()), "arrow-bottom")
+                    && near(arrow.getMaxY(), anchor.getMinY() - GAP)
+                    && near(arrow.getMinY(), card.getMaxY() - 1)
+                    && near(centerX(arrow), centerX(anchor));
+        }, () -> describeArrow(anchorRef.get(), popupRef.get()));
+    }
+
+    @Test
+    @Tag("ui")
+    public void theArrowSitsOnTheLeftEdgeOfAPopupOnTheRight() throws InterruptedException {
+        AtomicReference<Region> anchorRef = new AtomicReference<>();
+        AtomicReference<PopupControl> popupRef = new AtomicReference<>();
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(100);
+            RXPopupSupport support = newArrowSupport(sizedContent(180, 100), RXPlacement.RIGHT_START);
+            support.show(anchor);
+            anchorRef.set(anchor);
+            popupRef.set(findTestPopup());
+        });
+        waitForFxCondition(() -> {
+            Bounds anchor = screenBounds(anchorRef.get());
+            Bounds card = screenBounds(card(popupRef.get()));
+            Bounds arrow = screenBounds(arrow(popupRef.get()));
+            return hasArrowPseudoClass(card(popupRef.get()), "arrow-left")
+                    && near(arrow.getWidth(), 8) && near(arrow.getHeight(), 16)
+                    && near(arrow.getMinX(), anchor.getMaxX() + GAP)
+                    && near(arrow.getMaxX(), card.getMinX() + 1)
+                    && near(centerY(arrow), centerY(anchor));
+        }, () -> describeArrow(anchorRef.get(), popupRef.get()));
+    }
+
+    @Test
+    @Tag("ui")
+    public void theArrowKeepsPointingAtTheAnchorWhenTheCardIsShiftedOnScreen() throws InterruptedException {
+        AtomicReference<Region> anchorRef = new AtomicReference<>();
+        AtomicReference<PopupControl> popupRef = new AtomicReference<>();
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(40);
+            Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+            stage.setX(screen.getMaxX() - 100);
+            RXPopupSupport support = newArrowSupport(sizedContent(300, 100), RXPlacement.BOTTOM_START);
+            support.show(anchor);
+            anchorRef.set(anchor);
+            popupRef.set(findTestPopup());
+        });
+        waitForFxCondition(() -> {
+            Bounds anchor = screenBounds(anchorRef.get());
+            Bounds card = screenBounds(card(popupRef.get()));
+            Bounds arrow = screenBounds(arrow(popupRef.get()));
+            return card.getMinX() < anchor.getMinX() - 1
+                    && near(centerX(arrow), centerX(anchor));
+        }, () -> "the shifted card must keep its arrow on the anchor: " + describeArrow(anchorRef.get(), popupRef.get()));
+    }
+
+    @Test
+    @Tag("ui")
+    public void theArrowFollowsAMirroredPopupUnderRightToLeft() throws InterruptedException {
+        AtomicReference<Region> anchorRef = new AtomicReference<>();
+        AtomicReference<PopupControl> popupRef = new AtomicReference<>();
+        AtomicReference<RXPopupSupport> supportRef = new AtomicReference<>();
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(100);
+            stage.getScene().setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            RXPopupSupport support = newArrowSupport(sizedContent(180, 100), RXPlacement.BOTTOM_START);
+            support.show(anchor);
+            anchorRef.set(anchor);
+            popupRef.set(findTestPopup());
+            supportRef.set(support);
+            assertEquals(NodeOrientation.RIGHT_TO_LEFT, contentOf(popupRef.get()).getEffectiveNodeOrientation(),
+                    "the content keeps the anchor's orientation");
+        });
+        // START is the anchor's right edge here; the arrow is still on the anchor.
+        waitForFxCondition(() -> {
+            Bounds anchor = screenBounds(anchorRef.get());
+            Bounds card = screenBounds(card(popupRef.get()));
+            Bounds arrow = screenBounds(arrow(popupRef.get()));
+            return hasArrowPseudoClass(card(popupRef.get()), "arrow-top")
+                    && near(card.getMaxX(), anchor.getMaxX())
+                    && near(arrow.getMinY(), anchor.getMaxY() + GAP)
+                    && near(centerX(arrow), centerX(anchor));
+        }, () -> describeArrow(anchorRef.get(), popupRef.get()));
+        runOnFx(() -> {
+            supportRef.get().setPlacement(RXPlacement.RIGHT_START);
+            supportRef.get().setOffset(GAP, 0);
+        });
+        waitForFxCondition(() -> {
+            Bounds anchor = screenBounds(anchorRef.get());
+            Bounds card = screenBounds(card(popupRef.get()));
+            Bounds arrow = screenBounds(arrow(popupRef.get()));
+            return hasArrowPseudoClass(card(popupRef.get()), "arrow-left")
+                    && near(arrow.getWidth(), 8)
+                    && near(arrow.getMinX(), anchor.getMaxX() + GAP)
+                    && near(arrow.getMaxX(), card.getMinX() + 1)
+                    && near(centerY(arrow), centerY(anchor));
+        }, () -> describeArrow(anchorRef.get(), popupRef.get()));
+    }
+
     // ==================== Window-level lifecycle ====================
 
     @Test
@@ -611,6 +805,68 @@ public class RXPopupSupportTest {
 
     private static Bounds screenBounds(Region node) {
         return node.localToScreen(node.getLayoutBounds());
+    }
+
+    private RXPopupSupport newArrowSupport(Region content, RXPlacement placement) {
+        RXPopupSupport support = newTestSupport(content);
+        support.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
+        support.setPlacement(placement);
+        if (placement.isVertical()) {
+            support.setOffset(0, GAP);
+        } else {
+            support.setOffset(GAP, 0);
+        }
+        support.setArrowVisible(true);
+        return support;
+    }
+
+    private static Region arrow(PopupControl popup) {
+        for (Node child : card(popup).getChildrenUnmodifiable()) {
+            if (child.getStyleClass().contains("arrow")) {
+                return (Region) child;
+            }
+        }
+        return null;
+    }
+
+    private static Region contentOf(PopupControl popup) {
+        return (Region) card(popup).getChildrenUnmodifiable().get(0);
+    }
+
+    private static boolean hasArrowPseudoClass(Region card, String name) {
+        for (String other : ARROW_PSEUDO_CLASSES) {
+            if (card.getPseudoClassStates().contains(PseudoClass.getPseudoClass(other)) != other.equals(name)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void assertNoArrowPseudoClass(Region card) {
+        for (String name : ARROW_PSEUDO_CLASSES) {
+            assertFalse(card.getPseudoClassStates().contains(PseudoClass.getPseudoClass(name)),
+                    "no :" + name + " without the arrow");
+        }
+    }
+
+    private static boolean near(double actual, double expected) {
+        return Math.abs(actual - expected) <= 0.5;
+    }
+
+    private static double centerX(Bounds bounds) {
+        return (bounds.getMinX() + bounds.getMaxX()) / 2.0;
+    }
+
+    private static double centerY(Bounds bounds) {
+        return (bounds.getMinY() + bounds.getMaxY()) / 2.0;
+    }
+
+    private static String describeArrow(Region anchor, PopupControl popup) {
+        Region card = card(popup);
+        Region arrow = arrow(popup);
+        return "anchor " + screenBounds(anchor) + ", card " + screenBounds(card) + ", arrow "
+                + (arrow == null ? "none" : screenBounds(arrow) + " rotate " + arrow.getRotate())
+                + ", pseudo-classes " + card.getPseudoClassStates();
     }
 
     private RXPopupSupport newTestSupport(Region content) {
