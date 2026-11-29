@@ -7,6 +7,8 @@ import io.github.leewyatt.rxcontrols.RXPopover;
 import io.github.leewyatt.rxcontrols.RXSlider;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import javafx.beans.binding.Bindings;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
@@ -24,10 +26,10 @@ import java.util.List;
  * <p>The preview opens one popover from a button in the middle of the area, so
  * every placement has room; a default button below counts how often it fires, so
  * Enter pressed inside the popover can be checked to stay there. The right pane
- * switches its placement, gap, arrow and content (a short text with two actions,
- * or a form whose first field takes the focus), and shows the reason the popover
- * last closed: Escape, a click outside, or a programmatic close from one of its
- * buttons.</p>
+ * switches its placement, gap, arrow, reading direction and content (a short text
+ * with two actions, or a form whose first field takes the focus), and shows the
+ * reason the popover last closed: Escape, a click outside, or a programmatic
+ * close from one of its buttons.</p>
  */
 public class RXPopoverShowcase extends RXShowcaseApplication {
 
@@ -39,6 +41,7 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
     private final Label state = new Label("closed");
     private Node textContent;
     private Node formContent;
+    private VBox preview;
 
     // ==================== Showcase wiring ====================
 
@@ -75,10 +78,10 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
         int[] fired = {0};
         defaultButton.setOnAction(event -> defaultFired.setText("Default button: fired " + (++fired[0]) + "×"));
 
-        VBox box = new VBox(12.0, trigger, new Label("Escape, a click outside or a button in the card closes it."),
+        preview = new VBox(12.0, trigger, new Label("Escape, a click outside or a button in the card closes it."),
                 defaultButton, defaultFired);
-        box.setAlignment(Pos.CENTER);
-        return box;
+        preview.setAlignment(Pos.CENTER);
+        return preview;
     }
 
     @Override
@@ -106,10 +109,17 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
         arrow.setSelected(popover.isArrowVisible());
         popover.arrowVisibleProperty().bind(arrow.selectedProperty());
 
+        // START and END follow the trigger's direction, and so does the content.
+        CheckBox rightToLeft = new CheckBox("Right to left");
+        preview.nodeOrientationProperty().bind(Bindings.when(rightToLeft.selectedProperty())
+                .then(NodeOrientation.RIGHT_TO_LEFT)
+                .otherwise(NodeOrientation.LEFT_TO_RIGHT));
+
         return createGrid(
                 row("Placement", placement),
                 row("Gap", gap, gapValue),
-                row(arrow));
+                row(arrow),
+                row(rightToLeft));
     }
 
     private Node buildContentGrid() {
