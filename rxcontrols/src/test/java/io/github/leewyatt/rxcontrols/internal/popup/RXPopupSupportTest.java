@@ -616,7 +616,8 @@ public class RXPopupSupportTest {
             Bounds arrow = screenBounds(arrow(popupRef.get()));
             return card.getMinX() < anchor.getMinX() - 1
                     && near(centerX(arrow), centerX(anchor));
-        }, () -> "the shifted card must keep its arrow on the anchor: " + describeArrow(anchorRef.get(), popupRef.get()));
+        }, () -> "the shifted card must keep its arrow on the anchor: "
+                + describeArrow(anchorRef.get(), popupRef.get()));
     }
 
     @Test
