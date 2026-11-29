@@ -1225,6 +1225,129 @@ public class RXPopoverTest {
         assertTrue(collected(ref.get()), "nothing on the anchor keeps the popover alive");
     }
 
+    // ==================== Auto hide ====================
+
+    @Test
+    public void withoutAutoHideAPressOutsideKeepsItOpenAndStillReachesTheTarget() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            AtomicInteger presses = new AtomicInteger();
+            other.addEventHandler(MouseEvent.MOUSE_PRESSED, e -> presses.incrementAndGet());
+            RXPopover popover = recorded(new RXPopover(new VBox(new TextField())));
+            popover.setAutoHide(false);
+            popover.show(anchor);
+            press(other);
+            assertTrue(popover.isShowing());
+            assertEquals(1, presses.get());
+            assertEquals(List.of("SHOWN open"), log);
+        });
+    }
+
+    @Test
+    public void afterSteppingBackEveryKeyGoesToTheAnchorWindow() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            cancelButton();
+            TextField field = new TextField();
+            RXPopover popover = recorded(new RXPopover(new VBox(field)));
+            popover.setAutoHide(false);
+            popover.show(anchor);
+            assertSame(field, popupFocusOwner(field), "precondition: the popover holds the focus");
+            press(ownerField);
+            key(KeyCode.A);
+            assertEquals("a", ownerField.getText());
+            assertEquals("", field.getText());
+            key(KeyCode.ESCAPE);
+            assertTrue(popover.isShowing(), "Escape belongs to the anchor's window now");
+            assertEquals(List.of("SHOWN open", "cancel"), log);
+            popover.hide();
+            assertSame(ownerField, ownerScene.getFocusOwner(), "closing does not pull the focus back");
+        });
+    }
+
+    @Test
+    public void aPressInsideTakesTheKeysBack() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            TextField field = new TextField();
+            RXPopover popover = recorded(new RXPopover(new VBox(field)));
+            popover.setAutoHide(false);
+            popover.show(anchor);
+            press(ownerField);
+            press(field);
+            key(KeyCode.B);
+            assertEquals("b", field.getText());
+            assertEquals("", ownerField.getText());
+            key(KeyCode.ESCAPE);
+            assertFalse(popover.isShowing());
+            assertEquals("HIDDEN open ESCAPE", log.get(log.size() - 1));
+        });
+    }
+
+    @Test
+    public void showOnTheAnchorBringsASteppedBackPopoverBack() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            TextField field = new TextField();
+            RXPopover popover = recorded(new RXPopover(new VBox(field)));
+            popover.setAutoHide(false);
+            popover.show(anchor);
+            press(ownerField);
+            popover.show(anchor);
+            assertSame(field, popupFocusOwner(field));
+            key(KeyCode.C);
+            assertEquals("c", field.getText());
+            assertEquals("", ownerField.getText());
+            assertEquals(List.of("SHOWN open"), log);
+        });
+    }
+
+    @Test
+    public void withoutAutoHideAShortcutThatMovesTheFocusStepsBack() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            ownerScene.getAccelerators().put(new KeyCodeCombination(KeyCode.F, KeyCombination.SHORTCUT_DOWN),
+                    () -> ownerField.requestFocus());
+            anchor.requestFocus();
+            RXPopover popover = recorded(new RXPopover(new VBox(new Button("in popover"))));
+            popover.setAutoHide(false);
+            popover.show(anchor);
+            shortcut(KeyCode.F);
+            assertTrue(popover.isShowing());
+            key(KeyCode.A);
+            assertEquals("a", ownerField.getText());
+        });
+    }
+
+    @Test
+    public void withoutHideOnEscapeEscapeNeitherClosesNorLeaks() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            cancelButton();
+            RXPopover popover = recorded(new RXPopover(new VBox(new Slider())));
+            popover.setHideOnEscape(false);
+            popover.show(anchor);
+            key(KeyCode.ESCAPE);
+            assertTrue(popover.isShowing());
+            assertEquals(List.of("SHOWN open"), log, "no cancel button fired behind the popover");
+            press(other);
+            assertEquals("HIDDEN open OUTSIDE", log.get(log.size() - 1), "a press outside still closes it");
+        });
+    }
+
+    @Test
+    public void withoutAutoHideTheHoverStillClosesWhenThePointerLeaves() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = hovering(new RXPopover(new Label("text")), 0, 0);
+            popover.setAutoHide(false);
+            enter(anchor);
+            exit(anchor);
+            assertFalse(popover.isShowing());
+            assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC"), log);
+        });
+    }
+
     // ==================== CSS ====================
 
     @Test
@@ -1364,6 +1487,15 @@ public class RXPopoverTest {
 
     private static String idOf(Node node) {
         return node == null ? "null" : node.getId();
+    }
+
+    private Button cancelButton() {
+        Button cancel = new Button("cancel");
+        cancel.setCancelButton(true);
+        cancel.setOnAction(e -> log.add("cancel"));
+        ((VBox) ownerScene.getRoot()).getChildren().add(cancel);
+        settle(cancel);
+        return cancel;
     }
 
     private RXPopover hovering(RXPopover popover, long openMillis, long closeMillis) {

@@ -27,14 +27,13 @@ import java.util.List;
  *
  * <p>The preview opens one popover from a button in the middle of the area, so
  * every placement has room. The right pane switches its placement, gap, arrow,
- * reading direction, opening on hover with its two delays, and content (a short
- * text with two actions, or a form whose first field takes the focus), and shows
- * the reason the popover last closed: Escape, a click outside, the pointer
- * leaving a popover opened on hover, or a programmatic close from one of its
- * buttons. The
- * arrow shapes other than the default triangle come from this showcase's
- * stylesheet: a style class on the popover gives its arrow another
- * {@code -fx-shape} and size.</p>
+ * reading direction, opening on hover with its two delays, whether a click
+ * outside or Escape closes it, and content (a short text with two actions, or a
+ * form whose first field takes the focus), and shows the reason the popover last
+ * closed: Escape, a click outside, the pointer leaving a popover opened on hover,
+ * or a programmatic close from one of its buttons. The arrow shapes other than
+ * the default triangle come from this showcase's stylesheet: a style class on the
+ * popover gives its arrow another {@code -fx-shape} and size.</p>
  */
 public class RXPopoverShowcase extends RXShowcaseApplication {
 
@@ -119,6 +118,7 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
         return List.of(
                 section("Placement", buildPlacementGrid()),
                 section("Hover", buildHoverGrid()),
+                section("Closing", buildClosingGrid()),
                 section("Content", buildContentGrid()),
                 section("Events", buildEventsGrid()));
     }
@@ -194,6 +194,17 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
                 row(onHover),
                 row("Open delay", openDelay, createValueLabel(openDelay, "%.0f ms")),
                 row("Close delay", closeDelay, createValueLabel(closeDelay, "%.0f ms")));
+    }
+
+    // With both off, the buttons in the card are the way to close it.
+    private Node buildClosingGrid() {
+        CheckBox autoHide = new CheckBox("Close on a click outside");
+        autoHide.setSelected(popover.isAutoHide());
+        popover.autoHideProperty().bind(autoHide.selectedProperty());
+        CheckBox hideOnEscape = new CheckBox("Close on Escape");
+        hideOnEscape.setSelected(popover.isHideOnEscape());
+        popover.hideOnEscapeProperty().bind(hideOnEscape.selectedProperty());
+        return createGrid(row(autoHide), row(hideOnEscape));
     }
 
     private Node buildContentGrid() {
