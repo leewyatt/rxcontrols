@@ -4,17 +4,11 @@ import io.github.leewyatt.rxcontrols.event.RXPopoverEvent;
 import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
-import javafx.animation.Interpolator;
-import javafx.animation.KeyFrame;
-import javafx.animation.KeyValue;
-import javafx.animation.Timeline;
 import javafx.beans.InvalidationListener;
-import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
-import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
@@ -30,19 +24,20 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Background;
+import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.CornerRadii;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
-import javafx.scene.transform.Scale;
-import javafx.util.Duration;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
  * A floating card anchored to a node that takes the keyboard focus while it is
  * open: filter panels, quick forms, color or emoji panels, confirmations. The
- * content is any node; the card draws the background, outline, corners and
- * shadow around it and clips it to the rounded card.
+ * content is any node; it sits in the same card as the library's other popups
+ * (menus, pickers), padded and clipped to the card's rounded corners.
  *
  * <pre>{@code
  * RXPopover popover = new RXPopover(filterPanel);
@@ -108,18 +103,20 @@ import java.util.Objects;
  * back. Do not use the root of a scene as the content.
  *
  * <h2>Styling</h2>
- * The card has the style class {@code rx-popover} ({@link #getStyleClass()}),
- * which carries the shadow and the entrance animation; its child
- * {@code .rx-popover > .container} carries the background, outline, corner radii
- * and padding, and clips the content to its outer corner radius. To draw the
- * popover entirely in the content node, clear the card for one popover:
+ * {@link #getStyleClass()} holds the style classes of the popover's window,
+ * initially {@code rx-popover}. Its child {@code .rx-popover > .rx-popup} is the
+ * card shared by all popups (background, outline, corner radii, shadow), and
+ * {@code .rx-popover > .rx-popup > .container} holds the content with its
+ * padding and clips it to the card's inner corners. To draw one popover
+ * entirely in its content node, clear its card:
  *
  * <pre>{@code
- * .my-popover {
+ * .my-popover > .rx-popup {
+ *     -fx-background-color: null;
+ *     -fx-padding: 0;
  *     -fx-effect: null;
  * }
- * .my-popover > .container {
- *     -fx-background-color: transparent;
+ * .my-popover > .rx-popup > .container {
  *     -fx-padding: 0;
  * }
  * }</pre>
@@ -151,20 +148,12 @@ public class RXPopover {
 
     private static final RXPlacement DEFAULT_PLACEMENT = RXPlacement.BOTTOM_START;
     private static final double DEFAULT_GAP = 4.0;
-    private static final double ENTRANCE_START_SCALE = 0.95;
-    private static final double ENTRANCE_START_OPACITY = 0.5;
-    private static final Duration ENTRANCE_DURATION = Duration.millis(100);
 
     // ==================== Structure ====================
 
-    // The shadow and the entrance live on the surface and the clip on the
-    // container: an effect renders before the clip of the same node, so a shared
-    // node would clip its own shadow away.
     private final StackPane container = new StackPane();
-    private final StackPane surface = new StackPane(container);
     private final Rectangle contentClip = new Rectangle();
-    private final Scale entranceScale = new Scale(1.0, 1.0);
-    private final RXPopupSupport support = new RXPopupSupport(surface);
+    private final RXPopupSupport support = new RXPopupSupport(container);
 
     // ==================== State ====================
 
@@ -184,7 +173,6 @@ public class RXPopover {
     private Scene popupScene;
     private Scene anchorScene;
     private boolean switchingAnchor;
-    private Timeline entrance;
 
     // ==================== Constructors ====================
 
@@ -192,14 +180,12 @@ public class RXPopover {
      * Creates a popover with no content.
      */
     public RXPopover() {
-        surface.getStyleClass().add("rx-popover");
-        surface.getTransforms().add(entranceScale);
         container.getStyleClass().add("container");
         container.setClip(contentClip);
         container.widthProperty().addListener(obs -> updateContentClip());
         container.heightProperty().addListener(obs -> updateContentClip());
-        container.backgroundProperty().addListener(obs -> updateContentClip());
-        support.setPopupStyleClass("rx-popover-popup");
+        card().backgroundProperty().addListener(obs -> updateContentClip());
+        support.setPopupStyleClass("rx-popover");
         support.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
         // Escape gets a close reason here, after the content had its chance.
         support.setHideOnEscape(false);
@@ -336,38 +322,6 @@ public class RXPopover {
      */
     public final void setGap(double value) {
         gap.set(value);
-    }
-
-    // ==================== Animated ====================
-
-    private final BooleanProperty animated = new SimpleBooleanProperty(this, "animated", true);
-
-    /**
-     * Whether the card grows and fades in when the popover opens. There is no
-     * closing animation. Initial value is {@code true}; read on each open.
-     *
-     * @return the animated property
-     */
-    public final BooleanProperty animatedProperty() {
-        return animated;
-    }
-
-    /**
-     * Returns whether the opening animation plays.
-     *
-     * @return {@code true} if the popover animates on open
-     */
-    public final boolean isAnimated() {
-        return animated.get();
-    }
-
-    /**
-     * Sets whether the opening animation plays.
-     *
-     * @param value {@code true} to animate on open
-     */
-    public final void setAnimated(boolean value) {
-        animated.set(value);
     }
 
     // ==================== Show / hide ====================
@@ -525,12 +479,13 @@ public class RXPopover {
     // ==================== Style ====================
 
     /**
-     * Returns the style classes of the card. Initially {@code rx-popover}.
+     * Returns the style classes of the popover's window, the parent of its card.
+     * Initially {@code rx-popover}.
      *
      * @return the modifiable style class list
      */
     public final ObservableList<String> getStyleClass() {
-        return surface.getStyleClass();
+        return support.getPopupStyleClass();
     }
 
     // ==================== Open / close ====================
@@ -546,7 +501,7 @@ public class RXPopover {
         }
         if (popupScene == null) {
             // The popup window and its scene live as long as this popover.
-            popupScene = surface.getScene();
+            popupScene = container.getScene();
             popupScene.addEventFilter(KeyEvent.KEY_PRESSED, unchangedFieldEscapeFilter);
             popupScene.addEventHandler(KeyEvent.KEY_PRESSED, escapeHandler);
             popupScene.getWindow().showingProperty().addListener(windowShowingListener);
@@ -555,7 +510,6 @@ public class RXPopover {
         anchorScene = newAnchor.getScene();
         anchorScene.addEventFilter(KeyEvent.ANY, leakedKeyFilter);
         showing.set(true);
-        playEntrance();
         // Synchronously: the window has done its CSS and layout, and a later focus
         // request would override the one an onShown handler makes.
         Node first = firstFocusTarget(getContent());
@@ -585,7 +539,6 @@ public class RXPopover {
         Node closedAnchor = anchor;
         CloseReason pending = pendingReason;
         pendingReason = null;
-        stopEntrance();
         closedAnchor.disabledProperty().removeListener(anchorDisabledListener);
         if (anchorScene != null) {
             anchorScene.removeEventFilter(KeyEvent.ANY, leakedKeyFilter);
@@ -736,16 +689,25 @@ public class RXPopover {
         }
     }
 
-    // The clip follows the card's outer corners, so CSS that changes the radius
-    // reshapes the clip too, and nothing in the content paints outside the card.
+    // The support's shell, which draws the card; fixed for the popover's life.
+    private Region card() {
+        return (Region) container.getParent();
+    }
+
+    // The card is drawn around the container, inside the shell's padding, which
+    // matches the inset of the card's innermost fill. The clip takes that fill's
+    // corners, so CSS that changes the radius reshapes the clip too, nothing in
+    // the content paints over the card's outline, and a cleared card leaves a
+    // plain rectangle for custom drawing.
     private void updateContentClip() {
         double width = container.getWidth();
         double height = container.getHeight();
         double radiusX = 0.0;
         double radiusY = 0.0;
-        Background background = container.getBackground();
+        Background background = card().getBackground();
         if (background != null && !background.getFills().isEmpty()) {
-            CornerRadii radii = background.getFills().get(0).getRadii();
+            List<BackgroundFill> fills = background.getFills();
+            CornerRadii radii = fills.get(fills.size() - 1).getRadii();
             radiusX = radii.getTopLeftHorizontalRadius();
             radiusY = radii.getTopLeftVerticalRadius();
             if (radii.isTopLeftHorizontalRadiusAsPercentage()) {
@@ -759,48 +721,5 @@ public class RXPopover {
         contentClip.setHeight(height);
         contentClip.setArcWidth(2.0 * radiusX);
         contentClip.setArcHeight(2.0 * radiusY);
-    }
-
-    // ==================== Entrance animation ====================
-
-    // Grows the card from the point nearest the anchor while fading it in. The
-    // pivot comes from the resolved geometry, so it is right for every placement,
-    // flip, screen clamp and orientation.
-    private void playEntrance() {
-        // Also the reset for the skipped path: the card never keeps a half-grown,
-        // half-faded pose from an earlier open.
-        stopEntrance();
-        if (!isAnimated()) {
-            return;
-        }
-        entranceScale.setPivotX(support.getPivotX());
-        entranceScale.setPivotY(support.getPivotY());
-        // The window is already on the screen; set the first pose now, since the
-        // timeline reaches it only on the next pulse.
-        entranceScale.setX(ENTRANCE_START_SCALE);
-        entranceScale.setY(ENTRANCE_START_SCALE);
-        surface.setOpacity(ENTRANCE_START_OPACITY);
-        Interpolator interpolator = Interpolator.EASE_OUT;
-        entrance = new Timeline(
-                new KeyFrame(Duration.ZERO,
-                        new KeyValue(entranceScale.xProperty(), ENTRANCE_START_SCALE, interpolator),
-                        new KeyValue(entranceScale.yProperty(), ENTRANCE_START_SCALE, interpolator),
-                        new KeyValue(surface.opacityProperty(), ENTRANCE_START_OPACITY, interpolator)),
-                new KeyFrame(ENTRANCE_DURATION,
-                        new KeyValue(entranceScale.xProperty(), 1.0, interpolator),
-                        new KeyValue(entranceScale.yProperty(), 1.0, interpolator),
-                        new KeyValue(surface.opacityProperty(), 1.0, interpolator)));
-        entrance.playFromStart();
-    }
-
-    // The timeline is rebuilt on every open, so it is stopped through the live field.
-    private void stopEntrance() {
-        if (entrance != null) {
-            entrance.stop();
-            entrance = null;
-        }
-        entranceScale.setX(1.0);
-        entranceScale.setY(1.0);
-        surface.setOpacity(1.0);
     }
 }

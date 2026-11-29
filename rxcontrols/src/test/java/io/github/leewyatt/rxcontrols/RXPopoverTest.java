@@ -29,7 +29,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Rectangle;
-import javafx.scene.transform.Scale;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.util.converter.DefaultStringConverter;
@@ -64,7 +63,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link RXPopover}: show preconditions, paired lifecycle events, anchor
- * switching, close reasons, the entrance pose and the card styles. Keys are fired
+ * switching, close reasons, focus and keys, and the card styles. Keys are fired
  * at the anchor scene's focus owner, where JavaFX hands system input to the
  * popup first; assertions read each scene's focus owner, never
  * {@code isFocused}, since a test window may not hold the system focus.
@@ -317,16 +316,15 @@ public class RXPopoverTest {
             Region small = sized(100, 40);
             Region wide = sized(300, 40);
             RXPopover popover = new RXPopover(small);
-            popover.setAnimated(false);
             popover.show(anchor);
-            Region surface = surfaceOf(small);
-            settle(surface);
-            double before = surface.getWidth();
+            Region card = cardOf(small);
+            settle(card);
+            double before = card.getWidth();
             popover.setContent(wide);
-            settle(surface);
-            assertSame(wide, ((Region) surface.getChildrenUnmodifiable().get(0)).getChildrenUnmodifiable().get(0));
+            settle(card);
+            assertSame(wide, ((Region) card.getChildrenUnmodifiable().get(0)).getChildrenUnmodifiable().get(0));
             assertNull(small.getParent());
-            assertEquals(before + 200, surface.getWidth(), 0.5, "the card follows the new content");
+            assertEquals(before + 200, card.getWidth(), 0.5, "the card follows the new content");
         });
     }
 
@@ -378,11 +376,10 @@ public class RXPopoverTest {
             Region target = plainAnchor();
             Label text = new Label("text");
             RXPopover popover = new RXPopover(text);
-            popover.setAnimated(false);
             popover.setPlacement(null);
             popover.show(target);
             assertNull(popover.getPlacement());
-            Bounds card = screenBounds(surfaceOf(text));
+            Bounds card = screenBounds(cardOf(text));
             Bounds owner = screenBounds(target);
             assertEquals(owner.getMaxY() + 4, card.getMinY(), 0.5);
             assertEquals(owner.getMinX(), card.getMinX(), 0.5);
@@ -395,20 +392,19 @@ public class RXPopoverTest {
             showOwner();
             Label text = new Label("text");
             RXPopover popover = new RXPopover(text);
-            popover.setAnimated(false);
             popover.setGap(10);
             Region target = plainAnchor();
             popover.show(target);
-            Region surface = surfaceOf(text);
+            Region card = cardOf(text);
             Bounds owner = screenBounds(target);
-            assertEquals(owner.getMaxY() + 10, screenBounds(surface).getMinY(), 0.5, "below: a vertical gap");
+            assertEquals(owner.getMaxY() + 10, screenBounds(card).getMinY(), 0.5, "below: a vertical gap");
 
             popover.setPlacement(RXPlacement.RIGHT_START);
-            assertEquals(owner.getMaxX() + 10, screenBounds(surface).getMinX(), 0.5, "right: a horizontal gap");
-            assertEquals(owner.getMinY(), screenBounds(surface).getMinY(), 0.5);
+            assertEquals(owner.getMaxX() + 10, screenBounds(card).getMinX(), 0.5, "right: a horizontal gap");
+            assertEquals(owner.getMinY(), screenBounds(card).getMinY(), 0.5);
 
             popover.setGap(-5);
-            assertEquals(owner.getMaxX() - 5, screenBounds(surface).getMinX(), 0.5, "a negative gap overlaps");
+            assertEquals(owner.getMaxX() - 5, screenBounds(card).getMinX(), 0.5, "a negative gap overlaps");
         });
     }
 
@@ -542,41 +538,6 @@ public class RXPopoverTest {
             anchor.getParent().setDisable(true);
             assertFalse(popover.isShowing());
             assertEquals("HIDDEN open PROGRAMMATIC", log.get(log.size() - 1));
-        });
-    }
-
-    // ==================== Entrance ====================
-
-    @Test
-    public void entranceStartsSmallAndCloseRestoresTheCard() throws InterruptedException {
-        runOnFx(() -> {
-            showOwner();
-            Label text = new Label("text");
-            RXPopover popover = new RXPopover(text);
-            popover.show(anchor);
-            Region surface = surfaceOf(text);
-            Scale scale = (Scale) surface.getTransforms().get(0);
-            assertTrue(scale.getX() < 1.0, "the card starts below full size");
-            assertTrue(surface.getOpacity() < 1.0, "the card starts faded");
-            popover.hide();
-            assertEquals(1.0, scale.getX());
-            assertEquals(1.0, scale.getY());
-            assertEquals(1.0, surface.getOpacity());
-        });
-    }
-
-    @Test
-    public void notAnimatedOpensAtTheFinalPose() throws InterruptedException {
-        runOnFx(() -> {
-            showOwner();
-            Label text = new Label("text");
-            RXPopover popover = new RXPopover(text);
-            popover.setAnimated(false);
-            popover.show(anchor);
-            Region surface = surfaceOf(text);
-            Scale scale = (Scale) surface.getTransforms().get(0);
-            assertEquals(1.0, scale.getX());
-            assertEquals(1.0, surface.getOpacity());
         });
     }
 
@@ -797,7 +758,7 @@ public class RXPopoverTest {
             card.set(describeCard(text));
             popover.hide();
         });
-        assertEquals("shell null / surface shadow / container 2 fills", card.get());
+        assertEquals("card 2 fills, shadow / container no background, padding 12", card.get());
         assertTrue(unresolved(messages).isEmpty(), "unresolved: " + unresolved(messages));
     }
 
@@ -818,47 +779,45 @@ public class RXPopoverTest {
                 RXPopover popover = new RXPopover(text);
                 popover.show(anchor);
                 card.set(describeCard(text));
-                Region container = (Region) text.getParent();
-                fill.set((Color) container.getBackground().getFills().get(1).getFill());
+                fill.set((Color) cardOf(text).getBackground().getFills().get(1).getFill());
                 popover.hide();
             });
         } finally {
             runOnFx(() -> Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA));
         }
-        assertEquals("shell null / surface shadow / container 2 fills", card.get());
+        assertEquals("card 2 fills, shadow / container no background, padding 12", card.get());
         assertEquals(Color.web("#ffffff"), fill.get(), "the card surface resolves on a light AtlantaFX host");
         assertTrue(unresolved(messages).isEmpty(), "unresolved: " + unresolved(messages));
     }
 
     @Test
     public void theClipFollowsTheCardCorners() throws Exception {
-        String sheet = stylesheet(".round > .container { -fx-background-radius: 10; }");
+        String sheet = stylesheet(".round > .rx-popup { -fx-background-radius: 10, 9; }");
         runOnFx(() -> {
             showOwner();
             ownerScene.getStylesheets().add(sheet);
             Region box = sized(120, 60);
             RXPopover popover = new RXPopover(box);
-            popover.setAnimated(false);
             popover.show(anchor);
             Region container = (Region) box.getParent();
             settle(container);
             Rectangle clip = (Rectangle) container.getClip();
             assertEquals(container.getWidth(), clip.getWidth());
             assertEquals(container.getHeight(), clip.getHeight());
-            assertEquals(8.0, clip.getArcWidth(), "twice the default outer radius of 4");
+            assertEquals(6.0, clip.getArcWidth(), "twice the card's inner radius of 3");
             popover.hide();
 
             popover.getStyleClass().add("round");
             popover.show(anchor);
             settle(container);
-            assertEquals(20.0, clip.getArcWidth(), "the clip follows a radius set in CSS");
+            assertEquals(18.0, clip.getArcWidth(), "the clip follows a radius set in CSS");
         });
     }
 
     @Test
     public void oneCardCanBeClearedForCustomDrawing() throws Exception {
-        String sheet = stylesheet(".my-popover { -fx-effect: null; }\n"
-                + ".my-popover > .container { -fx-background-color: transparent; -fx-padding: 0; }");
+        String sheet = stylesheet(".my-popover > .rx-popup { -fx-background-color: null; -fx-padding: 0;"
+                + " -fx-effect: null; }\n.my-popover > .rx-popup > .container { -fx-padding: 0; }");
         runOnFx(() -> {
             showOwner();
             ownerScene.getStylesheets().add(sheet);
@@ -870,10 +829,13 @@ public class RXPopoverTest {
             customPopover.show(anchor);
             plainPopover.show(other);
             Region customContainer = (Region) custom.getParent();
-            assertNull(surfaceOf(custom).getEffect());
+            settle(customContainer);
+            assertNull(cardOf(custom).getBackground());
+            assertNull(cardOf(custom).getEffect());
+            assertEquals(Insets.EMPTY, cardOf(custom).getPadding());
             assertEquals(Insets.EMPTY, customContainer.getPadding());
-            assertEquals(Color.TRANSPARENT, customContainer.getBackground().getFills().get(0).getFill());
-            assertEquals("shell null / surface shadow / container 2 fills", describeCard(plain),
+            assertEquals(0.0, ((Rectangle) customContainer.getClip()).getArcWidth(), "a cleared card clips square");
+            assertEquals("card 2 fills, shadow / container no background, padding 12", describeCard(plain),
                     "other popovers keep the card");
             customPopover.hide();
             plainPopover.hide();
@@ -922,18 +884,18 @@ public class RXPopoverTest {
         return node == null ? "null" : node.getId();
     }
 
-    private static Region surfaceOf(Node content) {
+    // Content -> container -> the support's shell, which draws the shared card.
+    private static Region cardOf(Node content) {
         return (Region) content.getParent().getParent();
     }
 
     private static String describeCard(Node content) {
         Region container = (Region) content.getParent();
-        Region surface = (Region) container.getParent();
-        Region shell = (Region) surface.getParent();
-        return "shell " + (shell.getBackground() == null && shell.getEffect() == null ? "null" : "drawn")
-                + " / surface " + (surface.getEffect() != null ? "shadow" : "no shadow")
-                + " / container " + (container.getBackground() == null ? 0
-                : container.getBackground().getFills().size()) + " fills";
+        Region card = cardOf(content);
+        return "card " + (card.getBackground() == null ? 0 : card.getBackground().getFills().size()) + " fills, "
+                + (card.getEffect() != null ? "shadow" : "no shadow")
+                + " / container " + (container.getBackground() == null ? "no background" : "a background")
+                + ", padding " + Math.round(container.getPadding().getTop());
     }
 
     private static AtomicInteger countEscapes(Scene scene) {

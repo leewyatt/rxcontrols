@@ -9,6 +9,7 @@ import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.property.ReadOnlyDoubleWrapper;
+import javafx.collections.ObservableList;
 import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
@@ -497,6 +498,18 @@ public final class RXPopupSupport {
         if (styleClass != null && !popup.getStyleClass().contains(styleClass)) {
             popup.getStyleClass().add(styleClass);
         }
+    }
+
+    /**
+     * Returns the style classes of the popup window, the list
+     * {@link #setPopupStyleClass(String)} adds to. The window is the parent of the
+     * shell, so a class here can restyle one popup's card
+     * ({@code .my-popup > .rx-popup}).
+     *
+     * @return the modifiable style class list of the popup window
+     */
+    public ObservableList<String> getPopupStyleClass() {
+        return popup.getStyleClass();
     }
 
     // ==================== Internal ====================

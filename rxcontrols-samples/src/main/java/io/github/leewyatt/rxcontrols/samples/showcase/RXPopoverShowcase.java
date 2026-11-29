@@ -9,7 +9,6 @@ import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
@@ -24,10 +23,10 @@ import java.util.List;
  * <p>The preview opens one popover from a button in the middle of the area, so
  * every placement has room; a default button below counts how often it fires, so
  * Enter pressed inside the popover can be checked to stay there. The right pane
- * switches its placement, gap,
- * entrance animation and content (a short text with two actions, or a form whose
- * first field takes the focus), and shows the reason the popover last closed:
- * Escape, a click outside, or a programmatic close from one of its buttons.</p>
+ * switches its placement, gap and content (a short text with two actions, or a
+ * form whose first field takes the focus), and shows the reason the popover
+ * last closed: Escape, a click outside, or a programmatic close from one of its
+ * buttons.</p>
  */
 public class RXPopoverShowcase extends RXShowcaseApplication {
 
@@ -85,7 +84,6 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
     protected List<Section> createSections() {
         return List.of(
                 section("Placement", buildPlacementGrid()),
-                section("Behavior", buildBehaviorGrid()),
                 section("Content", buildContentGrid()),
                 section("Events", buildEventsGrid()));
     }
@@ -106,13 +104,6 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
         return createGrid(
                 row("Placement", placement),
                 row("Gap", gap, gapValue));
-    }
-
-    private Node buildBehaviorGrid() {
-        CheckBox animated = new CheckBox("animated");
-        animated.setSelected(popover.isAnimated());
-        popover.animatedProperty().bind(animated.selectedProperty());
-        return createGrid(row(animated));
     }
 
     private Node buildContentGrid() {
