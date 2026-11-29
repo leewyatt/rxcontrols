@@ -263,7 +263,9 @@ public final class RXPopupSupport {
      * rectangle: flip / shift / collision and RTL still apply. It is kept relative
      * to the owner, so the popup follows when the owner or its window moves. The
      * owner is bound for scene / window / tree-showing auto-close / auto-hide
-     * exemption. A {@code null} owner is ignored.
+     * exemption. A {@code null} owner is ignored. A popup showing on this owner
+     * stays at its current point when the owner cannot map the new one (its
+     * transform is scaled to zero, for example).
      *
      * @param owner   the node whose window hosts and owns the popup
      * @param screenX the anchor x in screen coordinates
@@ -273,8 +275,13 @@ public final class RXPopupSupport {
         if (disposed || owner == null) {
             return;
         }
+        Point2D point = owner.screenToLocal(screenX, screenY);
+        if (point == null && owner == anchor && showing.get() && popup.isShowing()) {
+            // The move cannot happen; closing for it would report a close nobody asked for.
+            return;
+        }
         pointMode = true;
-        pointInOwner = owner.screenToLocal(screenX, screenY);
+        pointInOwner = point;
         if (owner != this.anchor && showing.get() && popup.isShowing()) {
             // Same owner-migration constraint as show(Node): rebind via hide + re-show.
             suppressOnHidden = true;

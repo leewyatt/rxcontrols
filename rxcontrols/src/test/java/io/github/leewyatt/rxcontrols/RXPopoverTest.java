@@ -619,6 +619,24 @@ public class RXPopoverTest {
         });
     }
 
+    @Test
+    public void showAtAPointTheOwnerCannotMapLeavesThePopoverOpen() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Region box = sized(200, 60);
+            RXPopover popover = recorded(new RXPopover(box));
+            popover.setAutoHide(false);
+            Region target = plainAnchor();
+            Point2D point = screenPoint(300, 300);
+            popover.showAt(target, point.getX(), point.getY());
+            target.setScaleX(0.0);
+            popover.showAt(target, point.getX() + 20, point.getY());
+            assertTrue(popover.isShowing());
+            assertTrue(cardOf(box).getScene().getWindow().isShowing());
+            assertEquals(List.of("SHOWN target"), log);
+        });
+    }
+
     // ==================== Memory ====================
 
     @Test
@@ -1475,6 +1493,47 @@ public class RXPopoverTest {
             assertTrue(ownerScene.getFocusOwner() != ownerField, "Tab moved the focus in the anchor's window");
             assertTrue(popupFocusOwner(field) != field);
             assertEquals("", field.getText());
+        });
+    }
+
+    @Test
+    public void aShowingListenerThatFocusesTheAnchorWindowLeavesItTheKeys() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            TextField field = new TextField();
+            RXPopover popover = new RXPopover(new VBox(field));
+            popover.setAutoHide(false);
+            popover.showingProperty().addListener((obs, was, now) -> {
+                if (now) {
+                    ownerField.requestFocus();
+                }
+            });
+            anchor.requestFocus();
+            popover.show(anchor);
+            key(KeyCode.X);
+            assertEquals("x", ownerField.getText());
+            assertEquals("", field.getText());
+            assertTrue(popupFocusOwner(field) != field);
+            popover.hide();
+            assertSame(ownerField, ownerScene.getFocusOwner(), "closing does not pull the focus back");
+        });
+    }
+
+    @Test
+    public void afterSteppingBackFocusingTheContentInCodeLeavesTheKeysToTheAnchorWindow() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            TextField field = new TextField();
+            RXPopover popover = new RXPopover(new VBox(field));
+            popover.setAutoHide(false);
+            popover.show(anchor);
+            press(ownerField);
+            field.requestFocus();
+            key(KeyCode.X);
+            assertEquals("x", ownerField.getText());
+            assertEquals("", field.getText());
+            popover.hide();
+            assertSame(ownerField, ownerScene.getFocusOwner(), "closing does not pull the focus back");
         });
     }
 

@@ -1004,7 +1004,7 @@ public class RXPopupSupportTest {
 
     @Test
     @Tag("ui")
-    public void aPointTheOwnerCannotMapClosesTheWindowShowingThere() throws InterruptedException {
+    public void aPointTheOwnerCannotMapLeavesTheShowingPopupOpen() throws InterruptedException {
         runOnFx(() -> {
             Region owner = newShownAnchor(150);
             Rectangle2D screen = Screen.getPrimary().getVisualBounds();
@@ -1015,9 +1015,9 @@ public class RXPopupSupportTest {
             assertNotNull(findTestPopup());
             owner.setScaleX(0.0);
             support.show(owner, screen.getMinX() + 220, screen.getMinY() + 200);
-            assertFalse(support.isShowing());
-            assertNull(findTestPopup(), "the window closes with the logical state");
-            assertEquals(1, hiddenCalls.get());
+            assertTrue(support.isShowing());
+            assertNotNull(findTestPopup());
+            assertEquals(0, hiddenCalls.get());
         });
     }
 

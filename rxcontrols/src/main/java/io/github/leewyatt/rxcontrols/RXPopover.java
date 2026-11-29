@@ -562,7 +562,9 @@ public class RXPopover {
      * scroll on the owner does not count as outside, the focus returns to it, and
      * the popover closes when it leaves the scene. When the popover is already open
      * on this owner, it moves to the new point; on another anchor, it first closes
-     * ({@link CloseReason#PROGRAMMATIC}).
+     * ({@link CloseReason#PROGRAMMATIC}). A point the owner cannot map (an owner
+     * scaled to zero, for example) leaves a popover open on this owner where it
+     * is, and opens none otherwise.
      *
      * <p>The point is kept relative to the owner: when the owner or its window
      * moves, the popover moves with it.
@@ -654,8 +656,9 @@ public class RXPopover {
 
     /**
      * Returns the node the popover is anchored to while it is open. Inside
-     * {@code onHidden} this is already {@code null}; use
-     * {@link RXPopoverEvent#getAnchor()} there.
+     * {@code onHidden} this is already {@code null}, unless a listener on
+     * {@link #showingProperty()} has opened the popover again; there,
+     * {@link RXPopoverEvent#getAnchor()} gives the anchor it closed on.
      *
      * @return the current anchor, or {@code null} when not open
      */
@@ -819,7 +822,8 @@ public class RXPopover {
 
     /**
      * Handler called once the popover is open. {@link #isShowing()} is already
-     * {@code true}.
+     * {@code true}, unless a listener on {@link #showingProperty()} has closed the
+     * popover again.
      *
      * @return the on-shown property
      */
@@ -853,7 +857,8 @@ public class RXPopover {
      * {@link RXPopoverEvent#getReason() reason} and the anchor it was open on.
      * {@link #isShowing()} is already {@code false} and {@link #getAnchor()}
      * {@code null}, unless a listener on {@link #showingProperty()} has opened the
-     * popover again.
+     * popover again. Opened again on another anchor from here, the popover can
+     * still close when the old anchor is later hidden.
      *
      * @return the on-hidden property
      */
@@ -931,7 +936,9 @@ public class RXPopover {
             // would take the keys meant for the anchor's window. The container
             // uses none of them.
             container.requestFocus();
-        } else {
+        } else if (!steppedBack) {
+            // A showing listener that moved the focus of the anchor's window has
+            // already made the popover step back.
             focusContent();
         }
         fire(getOnShown(), RXPopoverEvent.POPOVER_SHOWN, newAnchor, null);
@@ -986,6 +993,7 @@ public class RXPopover {
         CloseReason pending = pendingReason;
         pendingReason = null;
         boolean openedOnHover = hoverOpened;
+        boolean wasSteppedBack = steppedBack;
         hoverOpened = false;
         steppedBack = false;
         hoverCloseTimer.stop();
@@ -1014,9 +1022,10 @@ public class RXPopover {
         // content with nothing focusable never took it, and the popup scene keeps the
         // node of an earlier open without a fresh focus change, so a flag set on
         // focus changes would be stale. An outside press has put the focus where the
-        // user pressed, and a detached anchor cannot take it. An opening on hover
-        // never held it, whatever an onShown handler did.
-        boolean returnFocus = holdsFocus() && !switchingAnchor && !openedOnHover
+        // user pressed, and a detached anchor cannot take it. An opening on hover,
+        // or a popover that stepped back, never held it, whatever the application
+        // focused in the content.
+        boolean returnFocus = holdsFocus() && !switchingAnchor && !openedOnHover && !wasSteppedBack
                 && (reason == CloseReason.ESCAPE || reason == CloseReason.PROGRAMMATIC);
         showing.set(false);
         // A showing listener may have opened the popover again; the focus stays there.
@@ -1067,7 +1076,8 @@ public class RXPopover {
     // belongs to it. An opening on hover, or a popover that stepped back, leaves
     // them to the anchor's window.
     private void onKeyLeaked(KeyEvent event) {
-        if (hoverOpened || !holdsFocus() || (event.getCode() == KeyCode.ESCAPE && isHideOnEscape())) {
+        if (hoverOpened || steppedBack || !holdsFocus()
+                || (event.getCode() == KeyCode.ESCAPE && isHideOnEscape())) {
             return;
         }
         if (event.getEventType() == KeyEvent.KEY_PRESSED && isApplicationShortcut(event)) {
