@@ -928,17 +928,20 @@ public final class RXPopupSupport {
             }
         }
 
+        // The card's padding on that edge, rounded up to whole device pixels: the
+        // outline is drawn unsnapped, so at a fractional scale it partly covers one
+        // more row of pixels, which the arrow's fill has to cover too.
         private double edgeBand(Side edge) {
             switch (edge) {
                 case TOP:
-                    return snappedTopInset();
+                    return snapSizeY(getInsets().getTop());
                 case BOTTOM:
-                    return snappedBottomInset();
+                    return snapSizeY(getInsets().getBottom());
                 case LEFT:
-                    return snappedLeftInset();
+                    return snapSizeX(getInsets().getLeft());
                 case RIGHT:
                 default:
-                    return snappedRightInset();
+                    return snapSizeX(getInsets().getRight());
             }
         }
 

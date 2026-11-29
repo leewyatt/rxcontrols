@@ -530,6 +530,25 @@ public class RXPopupSupportTest {
 
     @Test
     @Tag("ui")
+    public void theArrowBaseCoversTheWholeOutlineAtAFractionalScale() throws InterruptedException {
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(100);
+            RXPopupSupport support = newArrowSupport(sizedContent(180, 100), RXPlacement.BOTTOM_START);
+            support.show(anchor);
+            PopupControl popup = findTestPopup();
+            // At 1.25 the 1px outline covers one row of device pixels and a quarter
+            // of the next; the arrow's base has to reach past both (1.6 = 2 rows).
+            popup.setRenderScaleX(1.25);
+            popup.setRenderScaleY(1.25);
+            popup.getScene().getRoot().applyCss();
+            popup.getScene().getRoot().layout();
+            Region arrow = arrow(popup);
+            assertEquals(1.6, arrow.getLayoutY() + arrow.getHeight(), 1e-6);
+        });
+    }
+
+    @Test
+    @Tag("ui")
     public void theArrowMovesToTheBottomEdgeWhenThePopupFlipsAbove() throws InterruptedException {
         AtomicReference<Region> anchorRef = new AtomicReference<>();
         AtomicReference<PopupControl> popupRef = new AtomicReference<>();
