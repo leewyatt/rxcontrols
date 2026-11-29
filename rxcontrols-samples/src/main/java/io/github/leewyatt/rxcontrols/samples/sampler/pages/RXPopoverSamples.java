@@ -46,7 +46,8 @@ public final class RXPopoverSamples {
                                         + "input-method (IME) text; plain typing works.",
                                 filter()),
                         SampleCard.medium("Placement",
-                                "placement opens the card on any side of its button, and it flips when there is no room.",
+                                "placement opens the card on any side of its button, with its arrow pointing back "
+                                        + "at the button, and it flips when there is no room.",
                                 placements()),
                         SampleCard.medium("Close reason",
                                 "onHidden tells why the card closed: Escape, a click outside, or the code.",
