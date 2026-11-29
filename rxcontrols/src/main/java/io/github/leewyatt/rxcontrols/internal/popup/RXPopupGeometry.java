@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
+import javafx.geometry.Side;
 
 /**
  * Pure anchored-popup positioning math, kept free of any {@code Screen} /
@@ -41,6 +42,11 @@ final class RXPopupGeometry {
          */
         final boolean after;
         /**
+         * The side of the anchor the popup resolved to, in screen terms (RTL does
+         * not mirror it). The popup edge facing the anchor is the opposite side.
+         */
+        final Side side;
+        /**
          * Transform origin for a grow entrance, in the popup's own local
          * coordinates: the anchor reference point projected onto the popup and
          * clamped into {@code [0, width]} / {@code [0, height]}. With a zero offset
@@ -52,13 +58,14 @@ final class RXPopupGeometry {
         final double pivotY;
 
         Result(double anchorX, double anchorY, double width, double height, double maxHeight,
-               boolean after, double pivotX, double pivotY) {
+               boolean after, Side side, double pivotX, double pivotY) {
             this.anchorX = anchorX;
             this.anchorY = anchorY;
             this.width = width;
             this.height = height;
             this.maxHeight = maxHeight;
             this.after = after;
+            this.side = side;
             this.pivotX = pivotX;
             this.pivotY = pivotY;
         }
@@ -108,6 +115,33 @@ final class RXPopupGeometry {
                 scaleX, scaleY);
     }
 
+    /**
+     * Resolves where an arrow on the popup edge facing the anchor points, along that
+     * edge: the middle of the stretch where the anchor and the popup overlap on the
+     * secondary axis, kept {@code inset} away from both ends of the edge so the
+     * arrow clears the corners. When they do not overlap (the popup was shifted
+     * past the anchor), the arrow sits at the allowed position nearest the anchor;
+     * on an edge shorter than two insets it sits in the middle.
+     *
+     * @param anchorStart  anchor start on the secondary axis, screen coordinates
+     * @param anchorExtent anchor extent on the secondary axis
+     * @param popupStart   popup start on the secondary axis, screen coordinates
+     * @param popupExtent  popup extent on the secondary axis (the edge length)
+     * @param inset        smallest distance from the arrow center to either end of the edge
+     * @return the arrow center, measured from the popup start
+     */
+    static double arrowCenter(double anchorStart, double anchorExtent, double popupStart, double popupExtent,
+                              double inset) {
+        if (2.0 * inset >= popupExtent) {
+            return popupExtent / 2.0;
+        }
+        // Without an overlap low > high, and their middle still lies on the
+        // anchor's side of the popup, so the clamp picks the nearest end.
+        double low = Math.max(anchorStart, popupStart);
+        double high = Math.min(anchorStart + anchorExtent, popupStart + popupExtent);
+        return RXMath.clamp((low + high) / 2.0 - popupStart, inset, popupExtent - inset);
+    }
+
     // ==================== Internal ====================
 
     /**
@@ -146,7 +180,7 @@ final class RXPopupGeometry {
         double cap = (height < naturalH) ? height : USE_COMPUTED_SIZE;
         double popupX = snap(x, scaleX);
         double popupY = snap(y, scaleY);
-        return new Result(popupX, popupY, width, height, cap, below,
+        return new Result(popupX, popupY, width, height, cap, below, below ? Side.BOTTOM : Side.TOP,
                 pivot(crossAxisRef(sign, anchorX, anchorW), popupX, width),
                 pivot(below ? anchorBottom : anchorY, popupY, height));
     }
@@ -172,7 +206,7 @@ final class RXPopupGeometry {
         double cap = (height < naturalH) ? height : USE_COMPUTED_SIZE;
         double popupX = snap(x, scaleX);
         double popupY = snap(y, scaleY);
-        return new Result(popupX, popupY, width, height, cap, right,
+        return new Result(popupX, popupY, width, height, cap, right, right ? Side.RIGHT : Side.LEFT,
                 pivot(right ? anchorRight : anchorX, popupX, width),
                 pivot(crossAxisRef(sign, anchorY, anchorH), popupY, height));
     }
