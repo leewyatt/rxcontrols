@@ -75,11 +75,12 @@ import java.util.Objects;
  *       ({@link CloseReason#ESCAPE}), unless {@link #hideOnEscapeProperty()
  *       hideOnEscape} is off. A drop-down list inside the content closes first;
  *       the next Escape closes the popover;</li>
- *   <li>the mouse is pressed outside the popover, or a shortcut or the
- *       application moves the focus of the anchor's window to a node outside the
- *       anchor ({@link CloseReason#OUTSIDE}), unless {@link #autoHideProperty()
- *       autoHide} is off. The press still reaches whatever was clicked, and the
- *       focus stays where it was moved;</li>
+ *   <li>the mouse is pressed or the wheel is scrolled outside the popover, or a
+ *       shortcut or the application moves the focus of the anchor's window to a
+ *       node outside the anchor ({@link CloseReason#OUTSIDE}), unless
+ *       {@link #autoHideProperty() autoHide} is off. The press or the scroll still
+ *       reaches whatever is under the pointer, and the focus stays where it was
+ *       moved;</li>
  *   <li>{@link #hide()} is called, the popover is shown on another anchor, the
  *       anchor is disabled, or the pointer has left a popover opened on hover
  *       ({@link CloseReason#PROGRAMMATIC});</li>
@@ -87,10 +88,11 @@ import java.util.Objects;
  *       window closes ({@link CloseReason#OWNER_DETACHED}).</li>
  * </ul>
  *
- * <p>A press on the anchor or inside it does not count as outside, so a trigger
- * button that is the anchor toggles the popover. If the trigger is outside the
- * anchor, the press closes the popover first and the trigger's action then opens
- * it again.
+ * <p>A press or a scroll on the anchor or inside it does not count as outside, so
+ * a trigger button that is the anchor toggles the popover, and scrolling the page
+ * with the pointer on the anchor keeps the popover open, moving with the anchor.
+ * If the trigger is outside the anchor, the press closes the popover first and the
+ * trigger's action then opens it again.
  *
  * <h2>Opening on hover</h2>
  * {@link #installHover(Node)} opens the popover while the pointer rests on an
@@ -446,13 +448,13 @@ public class RXPopover {
 
     /**
      * Whether the popover closes ({@link CloseReason#OUTSIDE}) when the mouse is
-     * pressed outside it, or when a shortcut or the application moves the focus of
-     * the anchor's window to a node outside the anchor. Initial value is
-     * {@code true}. With {@code false} the popover never closes as
-     * {@code OUTSIDE}; it steps back instead: its content gives up the focus and
-     * every key, Escape included, goes to the anchor's window, until a press
-     * inside the popover or {@link #show(Node)} on its anchor brings it back. A
-     * change while open applies from the next press or focus change.
+     * pressed or the wheel is scrolled outside it, or when a shortcut or the
+     * application moves the focus of the anchor's window to a node outside the
+     * anchor. Initial value is {@code true}. With {@code false} the popover never
+     * closes as {@code OUTSIDE}; it steps back instead: its content gives up the
+     * focus and every key, Escape included, goes to the anchor's window, until a
+     * press inside the popover or {@link #show(Node)} on its anchor brings it back.
+     * A change while open applies from the next press or focus change.
      *
      * @return the auto-hide property
      */
@@ -461,7 +463,8 @@ public class RXPopover {
     }
 
     /**
-     * Returns whether a press outside or the focus leaving closes the popover.
+     * Returns whether a press or a scroll outside, or the focus leaving, closes the
+     * popover.
      *
      * @return {@code true} if the popover hides automatically
      */
@@ -470,7 +473,8 @@ public class RXPopover {
     }
 
     /**
-     * Sets whether a press outside or the focus leaving closes the popover.
+     * Sets whether a press or a scroll outside, or the focus leaving, closes the
+     * popover.
      *
      * @param value {@code true} to hide automatically
      */
@@ -537,10 +541,10 @@ public class RXPopover {
      * clicked in a chart, a canvas or a table, instead of at a whole node. The
      * owner stands in for the anchor in everything else: the popover opens only
      * under the same conditions as {@link #show(Node)}, the
-     * {@link #placementProperty() placement} applies to the point, a press on the
-     * owner does not count as outside, the focus returns to it, and the popover
-     * closes when it leaves the scene. When the popover is already open on this
-     * owner, it moves to the new point; on another anchor, it first closes
+     * {@link #placementProperty() placement} applies to the point, a press or a
+     * scroll on the owner does not count as outside, the focus returns to it, and
+     * the popover closes when it leaves the scene. When the popover is already open
+     * on this owner, it moves to the new point; on another anchor, it first closes
      * ({@link CloseReason#PROGRAMMATIC}).
      *
      * <p>The point is kept relative to the owner: when the owner or its window
