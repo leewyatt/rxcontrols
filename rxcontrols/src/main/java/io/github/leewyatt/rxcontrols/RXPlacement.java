@@ -12,10 +12,10 @@ package io.github.leewyatt.rxcontrols;
  * right-to-left; the side family's vertical alignment is physical and does not
  * mirror.
  *
- * <p>Dropdown / suggestion popups use only the vertical family; the side family
- * is defined ahead of a future arrow-popover consumer and is positioned but not
- * a first-class V1 path. Exposed publicly because it is the argument type of
- * {@code RXMenuButton.placement} and {@code RXPopupMenu.show(anchor, placement)}.
+ * <p>{@link RXPopover#placementProperty()}, {@link RXMenuButton#placementProperty()}
+ * and {@link RXPopupMenu#show(javafx.scene.Node, RXPlacement)} take all twelve
+ * values. The library's drop-downs, such as pickers and suggestion lists, open in
+ * the vertical family.
  */
 public enum RXPlacement {
 
