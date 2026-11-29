@@ -1,13 +1,12 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXButton;
-import io.github.leewyatt.rxcontrols.RXCheckBox;
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.RXPopover;
-import io.github.leewyatt.rxcontrols.RXTextField;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
@@ -18,11 +17,14 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.so
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.FeedbackKit.text;
 
 /**
- * The RXPopover page: a confirmation next to the button that asks for it, a filter
- * panel with check boxes and a text field, popovers on each side of their button,
- * and the reason the last popover closed.
+ * The RXPopover page: a confirmation next to the button that asks for it, two
+ * arrows restyled in the page stylesheet (a pin and thought bubbles), and a
+ * popover for each of the twelve placements, shown while the pointer is on its
+ * button.
  */
 public final class RXPopoverSamples {
+
+    private static final String FILE_DETAILS = "report.pdf · 2.4 MB";
 
     private RXPopoverSamples() {
     }
@@ -41,17 +43,14 @@ public final class RXPopoverSamples {
                         SampleCard.medium("Confirm in place",
                                 "A short question with two actions. The focus starts on Cancel; Escape cancels too.",
                                 confirm()),
-                        SampleCard.medium("Filter panel",
-                                "Any content works. Before JavaFX 24, text fields in a popover cannot take "
-                                        + "input-method (IME) text; plain typing works.",
-                                filter()),
-                        SampleCard.medium("Placement",
-                                "placement opens the card on any side of its button, with its arrow pointing back "
-                                        + "at the button, and it flips when there is no room.",
-                                placements()),
-                        SampleCard.medium("Close reason",
-                                "onHidden tells why the card closed: Escape, a click outside, or the code.",
-                                closeReason())),
+                        SampleCard.medium("Custom arrows",
+                                "The arrow is a region drawn with -fx-shape, so a style class on the popover can "
+                                        + "turn it into a pin or a trail of thought bubbles.",
+                                customArrows()),
+                        SampleCard.wide("Placement",
+                                "Twelve placements: the side of the button and the alignment along it. Point at a "
+                                        + "button to open its popover; it flips when there is no room.",
+                                placements())),
                 FeedbackKit.STYLESHEET);
     }
 
@@ -59,7 +58,7 @@ public final class RXPopoverSamples {
 
     private static Node confirm() {
         RXButton delete = solid("Delete file", "danger");
-        Label status = text("report.pdf · 2.4 MB", "muted");
+        Label status = text(FILE_DETAILS, "muted");
 
         RXButton cancel = plain("Cancel");
         RXButton confirm = solid("Delete", "danger");
@@ -70,11 +69,12 @@ public final class RXPopoverSamples {
         card.setMaxWidth(260.0);
 
         RXPopover popover = new RXPopover(card);
+        // Every round starts from the file, so the example can be run again.
+        popover.setOnShown(event -> status.setText(FILE_DETAILS));
         cancel.setOnAction(event -> popover.hide());
         confirm.setOnAction(event -> {
             popover.hide();
             status.setText("report.pdf moved to the trash");
-            delete.setDisable(true);
         });
         delete.setOnAction(event -> popover.toggle(delete));
 
@@ -83,89 +83,59 @@ public final class RXPopoverSamples {
         return box;
     }
 
-    // ==================== Filter panel ====================
+    // ==================== Custom arrows ====================
 
-    private static Node filter() {
-        RXButton open = plain("Filter");
-        Label summary = text("Showing: Open, Draft", "muted");
-
-        RXCheckBox openIssues = new RXCheckBox("Open");
-        openIssues.setSelected(true);
-        RXCheckBox closed = new RXCheckBox("Closed");
-        RXCheckBox draft = new RXCheckBox("Draft");
-        draft.setSelected(true);
-        RXTextField assignee = new RXTextField();
-        assignee.setPromptText("Assignee");
-        RXButton reset = plain("Reset");
-        RXButton apply = solid("Apply");
-        HBox actions = new HBox(8.0, reset, apply);
-        actions.setAlignment(Pos.CENTER_RIGHT);
-        VBox panel = new VBox(10.0, text("Status", "copy-strong"), openIssues, closed, draft,
-                text("Assignee", "copy-strong"), assignee, actions);
-        panel.setPrefWidth(220.0);
-
-        RXPopover popover = new RXPopover(panel);
-        reset.setOnAction(event -> {
-            openIssues.setSelected(true);
-            closed.setSelected(false);
-            draft.setSelected(false);
-            assignee.clear();
-        });
-        apply.setOnAction(event -> {
-            StringBuilder shown = new StringBuilder();
-            for (RXCheckBox box : List.of(openIssues, closed, draft)) {
-                if (box.isSelected()) {
-                    shown.append(shown.length() == 0 ? "" : ", ").append(box.getText());
-                }
-            }
-            String who = assignee.getText() == null || assignee.getText().isBlank()
-                    ? "" : " · " + assignee.getText().trim();
-            summary.setText("Showing: " + (shown.length() == 0 ? "nothing" : shown) + who);
-            popover.hide();
-        });
-        open.setOnAction(event -> popover.toggle(open));
-
-        VBox box = new VBox(10.0, open, summary);
-        box.setAlignment(Pos.CENTER);
-        return box;
+    // The arrow shapes are the .arrow-pin and .arrow-thought rules of the page stylesheet.
+    private static Node[] customArrows() {
+        return new Node[]{
+                styled("Pin", "arrow-pin", "Pinned", "Send the draft before Friday."),
+                styled("Thought bubble", "arrow-thought", "Just a thought", "Maybe the review fits on one page?")};
     }
 
-    // ==================== Placement ====================
-
-    // Handed to the card as separate nodes: its flow wraps them on a narrow card and
-    // centers every row.
-    private static Node[] placements() {
-        return new Node[]{placed("Above", "Opens above its button", RXPlacement.TOP),
-                placed("Below", "Opens below its button", RXPlacement.BOTTOM),
-                placed("Left", "Opens to the left", RXPlacement.LEFT),
-                placed("Right", "Opens to the right", RXPlacement.RIGHT)};
-    }
-
-    private static RXButton placed(String label, String message, RXPlacement placement) {
+    private static RXButton styled(String label, String arrowClass, String title, String message) {
         RXButton button = plain(label);
-        RXPopover popover = new RXPopover(text(message, "copy"));
-        popover.setPlacement(placement);
+        VBox content = new VBox(4.0, text(title, "copy-strong"), text(message, "copy"));
+        RXPopover popover = new RXPopover(content);
+        popover.getStyleClass().add(arrowClass);
+        popover.setPlacement(RXPlacement.TOP);
         button.setOnAction(event -> popover.toggle(button));
         return button;
     }
 
-    // ==================== Close reason ====================
+    // ==================== Placement ====================
 
-    private static Node closeReason() {
-        RXButton open = plain("Open");
-        Label reason = text("Last close: none yet", "muted");
+    // The buttons ring an empty middle, each on the side its popover opens to.
+    private static Node placements() {
+        GridPane grid = new GridPane();
+        grid.setHgap(8.0);
+        grid.setVgap(8.0);
+        grid.add(placed("TL", RXPlacement.TOP_START), 1, 0);
+        grid.add(placed("Top", RXPlacement.TOP), 2, 0);
+        grid.add(placed("TR", RXPlacement.TOP_END), 3, 0);
+        grid.add(placed("LT", RXPlacement.LEFT_START), 0, 1);
+        grid.add(placed("Left", RXPlacement.LEFT), 0, 2);
+        grid.add(placed("LB", RXPlacement.LEFT_END), 0, 3);
+        grid.add(placed("RT", RXPlacement.RIGHT_START), 4, 1);
+        grid.add(placed("Right", RXPlacement.RIGHT), 4, 2);
+        grid.add(placed("RB", RXPlacement.RIGHT_END), 4, 3);
+        grid.add(placed("BL", RXPlacement.BOTTOM_START), 1, 4);
+        grid.add(placed("Bottom", RXPlacement.BOTTOM), 2, 4);
+        grid.add(placed("BR", RXPlacement.BOTTOM_END), 3, 4);
+        return grid;
+    }
 
-        RXButton done = solid("Close from code");
-        VBox card = new VBox(10.0, text("Press Escape, click outside, or use the button.", "copy"), done);
-        card.setAlignment(Pos.CENTER_LEFT);
-
-        RXPopover popover = new RXPopover(card);
-        done.setOnAction(event -> popover.hide());
-        popover.setOnHidden(event -> reason.setText("Last close: " + event.getReason()));
-        open.setOnAction(event -> popover.toggle(open));
-
-        VBox box = new VBox(10.0, open, reason);
-        box.setAlignment(Pos.CENTER);
-        return box;
+    private static RXButton placed(String label, RXPlacement placement) {
+        RXButton button = plain(label);
+        button.setPrefWidth(80.0);
+        RXPopover popover = new RXPopover(text(placement.name(), "copy"));
+        popover.setPlacement(placement);
+        button.hoverProperty().addListener((obs, was, now) -> {
+            if (now) {
+                popover.show(button);
+            } else {
+                popover.hide();
+            }
+        });
+        return button;
     }
 }
