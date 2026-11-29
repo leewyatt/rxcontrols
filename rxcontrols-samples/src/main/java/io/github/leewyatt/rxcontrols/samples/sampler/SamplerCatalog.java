@@ -66,6 +66,7 @@ import io.github.leewyatt.rxcontrols.RXMonthRangeView;
 import io.github.leewyatt.rxcontrols.RXMonthView;
 import io.github.leewyatt.rxcontrols.RXPasswordField;
 import io.github.leewyatt.rxcontrols.RXPlaceholder;
+import io.github.leewyatt.rxcontrols.RXPopover;
 import io.github.leewyatt.rxcontrols.RXQuarterPicker;
 import io.github.leewyatt.rxcontrols.RXQuarterRangePicker;
 import io.github.leewyatt.rxcontrols.RXQuarterRangeView;
@@ -278,6 +279,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMonthRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMonthSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPasswordFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPlaceholderSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPopoverSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXQuarterRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXQuarterSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXRadioButtonSamples;
@@ -388,6 +390,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthRangePickerShowcase
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthRangeViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXPlaceholderShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXPopoverShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXQuarterPickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXQuarterRangePickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXQuarterRangeViewShowcase;
@@ -669,6 +672,8 @@ final class SamplerCatalog {
                 .withSamples(RXSnackbarHostSamples::create));
         list.add(single(c, RXDialog.class, RXDialogShowcase::new, RXDialogDemo.class)
                 .withSamples(RXDialogSamples::create));
+        list.add(single(c, RXPopover.class, RXPopoverShowcase::new, null)
+                .withSamples(RXPopoverSamples::create));
         list.add(single(c, RXBackdrop.class, RXBackdropShowcase::new, RXBackdropDemo.class)
                 .withSamples(RXBackdropSamples::create));
 

@@ -1,0 +1,162 @@
+package io.github.leewyatt.rxcontrols.samples.showcase;
+
+import io.github.leewyatt.rxcontrols.RXButton;
+import io.github.leewyatt.rxcontrols.RXCheckBox;
+import io.github.leewyatt.rxcontrols.RXPlacement;
+import io.github.leewyatt.rxcontrols.RXPopover;
+import io.github.leewyatt.rxcontrols.RXSlider;
+import io.github.leewyatt.rxcontrols.RXTextField;
+import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+
+import java.util.List;
+
+/**
+ * Showcase application for {@link RXPopover}.
+ *
+ * <p>The preview opens one popover from a button in the middle of the area, so
+ * every placement has room. The right pane switches its placement, gap,
+ * entrance animation and content (a short text with two actions, or a form whose
+ * first field takes the focus), and shows the reason the popover last closed:
+ * Escape, a click outside, or a programmatic close from one of its buttons.</p>
+ */
+public class RXPopoverShowcase extends RXShowcaseApplication {
+
+    private static final String TEXT_CONTENT = "Text and actions";
+    private static final String FORM_CONTENT = "Form";
+
+    private final RXPopover popover = new RXPopover();
+    private final Label lastClose = new Label("none yet");
+    private final Label state = new Label("closed");
+    private Node textContent;
+    private Node formContent;
+
+    // ==================== Showcase wiring ====================
+
+    @Override
+    protected String title() {
+        return "RXPopover";
+    }
+
+    @Override
+    protected String subtitle() {
+        return "Anchored floating card";
+    }
+
+    @Override
+    protected String windowTitle() {
+        return "RXPopover Showcase";
+    }
+
+    @Override
+    protected Node createPreview() {
+        textContent = buildTextContent();
+        formContent = buildFormContent();
+        popover.setContent(textContent);
+        popover.setOnHidden(event -> lastClose.setText(String.valueOf(event.getReason())));
+        popover.showingProperty().addListener((obs, was, now) -> state.setText(now ? "open" : "closed"));
+
+        RXButton trigger = new RXButton("Open popover");
+        trigger.setOnAction(event -> popover.toggle(trigger));
+        VBox box = new VBox(12.0, trigger, new Label("Escape, a click outside or a button in the card closes it."));
+        box.setAlignment(Pos.CENTER);
+        return box;
+    }
+
+    @Override
+    protected List<Section> createSections() {
+        return List.of(
+                section("Placement", buildPlacementGrid()),
+                section("Behavior", buildBehaviorGrid()),
+                section("Content", buildContentGrid()),
+                section("Events", buildEventsGrid()));
+    }
+
+    // ==================== Sections ====================
+
+    private Node buildPlacementGrid() {
+        ComboBox<RXPlacement> placement = new ComboBox<>();
+        placement.getItems().setAll(RXPlacement.values());
+        placement.setValue(popover.getPlacement());
+        placement.setMaxWidth(Double.MAX_VALUE);
+        popover.placementProperty().bind(placement.valueProperty());
+
+        Slider gap = createSlider(-8.0, 24.0, popover.getGap());
+        popover.gapProperty().bind(gap.valueProperty());
+        Label gapValue = createValueLabel(gap, "%.0f px");
+
+        return createGrid(
+                row("Placement", placement),
+                row("Gap", gap, gapValue));
+    }
+
+    private Node buildBehaviorGrid() {
+        CheckBox animated = new CheckBox("animated");
+        animated.setSelected(popover.isAnimated());
+        popover.animatedProperty().bind(animated.selectedProperty());
+        return createGrid(row(animated));
+    }
+
+    private Node buildContentGrid() {
+        ComboBox<String> content = new ComboBox<>();
+        content.getItems().setAll(TEXT_CONTENT, FORM_CONTENT);
+        content.setValue(TEXT_CONTENT);
+        content.setMaxWidth(Double.MAX_VALUE);
+        content.valueProperty().addListener((obs, old, value) ->
+                popover.setContent(FORM_CONTENT.equals(value) ? formContent : textContent));
+        return createGrid(row("Content", content));
+    }
+
+    private Node buildEventsGrid() {
+        return createGrid(
+                row("Showing", state),
+                row("Last close", lastClose));
+    }
+
+    // ==================== Content ====================
+
+    private Node buildTextContent() {
+        Label title = new Label("Share this board");
+        title.setStyle("-fx-font-weight: bold;");
+        Label text = new Label("Anyone with the link can view the board. Editors you invite can change it.");
+        text.setWrapText(true);
+        text.setMaxWidth(260.0);
+        RXButton later = new RXButton("Not now");
+        RXButton copy = new RXButton("Copy link");
+        later.setOnAction(event -> popover.hide());
+        copy.setOnAction(event -> popover.hide());
+        HBox actions = new HBox(8.0, later, copy);
+        actions.setAlignment(Pos.CENTER_RIGHT);
+        return new VBox(10.0, title, text, actions);
+    }
+
+    private Node buildFormContent() {
+        RXTextField name = new RXTextField();
+        name.setPromptText("Name");
+        RXCheckBox notify = new RXCheckBox("Notify by email");
+        RXSlider priority = new RXSlider();
+        RXButton save = new RXButton("Save");
+        save.setOnAction(event -> popover.hide());
+        HBox actions = new HBox(save);
+        actions.setAlignment(Pos.CENTER_RIGHT);
+        VBox form = new VBox(10.0, new Label("Name"), name, notify, new Label("Priority"), priority, actions);
+        form.setPrefWidth(240.0);
+        return form;
+    }
+
+    /**
+     * Launches the showcase.
+     *
+     * @param args command-line arguments
+     */
+    public static void main(String[] args) {
+        launch(args);
+    }
+}
