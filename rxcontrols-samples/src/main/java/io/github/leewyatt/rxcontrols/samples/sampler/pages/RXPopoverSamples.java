@@ -46,7 +46,7 @@ public final class RXPopoverSamples {
                 List.of(
                         SampleCard.medium("Confirm in place",
                                 "A short question with two actions. The focus starts on Cancel; Escape cancels too. After "
-                                        + "Delete, the button works for two seconds and then shows that it is done.",
+                                        + "Delete, the button works for a second and then shows that it is done.",
                                 confirm()),
                         SampleCard.medium("Custom arrows",
                                 "The arrow is a region drawn with -fx-shape, so a style class on the popover can "
@@ -85,7 +85,7 @@ public final class RXPopoverSamples {
         // Every round starts from the file, so the example can be run again.
         popover.setOnShown(event -> status.setText(FILE_DETAILS));
         cancel.setOnAction(event -> popover.hide());
-        // Pretends to delete for two seconds on the button that asked. While it
+        // Pretends to delete for a second on the button that asked. While it
         // works, the button ignores clicks, so the popover cannot open again.
         confirm.setOnAction(event -> {
             popover.hide();
