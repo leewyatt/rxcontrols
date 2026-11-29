@@ -930,7 +930,9 @@ public class RXPopover {
     }
 
     private void focusContent() {
-        Node first = firstFocusTarget(getContent());
+        // Content the application has moved elsewhere is not the popover's to focus.
+        Node content = getContent();
+        Node first = content != null && content.getParent() == container ? firstFocusTarget(content) : null;
         if (first != null) {
             first.requestFocus();
         }
@@ -1065,8 +1067,10 @@ public class RXPopover {
         return formatter.getValueConverter() == null || Objects.equals(committedText(formatter), field.getText());
     }
 
+    // JavaFX shows a converter's null as an empty field; compare the same way.
     private static <V> String committedText(TextFormatter<V> formatter) {
-        return formatter.getValueConverter().toString(formatter.getValue());
+        String text = formatter.getValueConverter().toString(formatter.getValue());
+        return text == null ? "" : text;
     }
 
     // The first visible, enabled, focus-traversable node in tree order.

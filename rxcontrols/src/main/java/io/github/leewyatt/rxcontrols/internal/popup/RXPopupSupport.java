@@ -11,11 +11,13 @@ import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.property.ReadOnlyDoubleWrapper;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
@@ -695,6 +697,13 @@ public final class RXPopupSupport {
         // showing stuck at true (localToScreen is non-null there, just NaN).
         if (scene == null || scene.getWindow() == null || !scene.getWindow().isShowing()
                 || anchorScreenBounds() == null) {
+            if (popup.isShowing()) {
+                // Already on screen, such as a move to a point the owner cannot map
+                // (a non-invertible transform): close the window like any hide, so
+                // it does not stay up after logical showing has turned false.
+                hide();
+                return;
+            }
             // Cannot show: roll the host back via onHidden.
             notifyHidden();
             return;
@@ -702,6 +711,11 @@ public final class RXPopupSupport {
         // Flip logical showing on only once the show will actually proceed, so a
         // failed show does not surface a transient true->false on showingProperty().
         showing.set(true);
+        // A showing listener may have hidden or disposed the popup, or rebound it to
+        // no anchor; this show is then over.
+        if (disposed || !showing.get() || anchor == null) {
+            return;
+        }
         // Mirror the anchor's effective orientation so START/END and content flip under RTL.
         content.setNodeOrientation(anchor.getEffectiveNodeOrientation());
         boolean opening = !popup.isShowing();
@@ -728,10 +742,18 @@ public final class RXPopupSupport {
             popup.setOpacity(1.0);
             return;
         }
+        // A fade stopped in this frame can still get this frame's pulse and write
+        // into, or finish over, a window that has since been hidden and shown again.
+        // It drives its own level, which reaches the window only while it is current.
+        DoubleProperty level = new SimpleDoubleProperty(0.0);
         Timeline fade = new Timeline(
-                new KeyFrame(Duration.ZERO, new KeyValue(popup.opacityProperty(), 0.0)),
-                new KeyFrame(duration, new KeyValue(popup.opacityProperty(), 1.0, Interpolator.EASE_OUT)));
-        // A fade stopped in this frame can still finish in it; it must not clear a newer one.
+                new KeyFrame(Duration.ZERO, new KeyValue(level, 0.0)),
+                new KeyFrame(duration, new KeyValue(level, 1.0, Interpolator.EASE_OUT)));
+        level.addListener((obs, oldValue, newValue) -> {
+            if (entrance == fade) {
+                popup.setOpacity(newValue.doubleValue());
+            }
+        });
         fade.setOnFinished(event -> {
             if (entrance == fade) {
                 entrance = null;

@@ -2,6 +2,8 @@ package io.github.leewyatt.rxcontrols;
 
 import atlantafx.base.theme.PrimerLight;
 import io.github.leewyatt.rxcontrols.theme.RXAtlantaFXThemeBridge;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -36,6 +38,7 @@ import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.Duration;
+import javafx.util.StringConverter;
 import javafx.util.converter.DefaultStringConverter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -368,6 +371,21 @@ public class RXPopoverTest {
             Label replacement = new Label("replacement");
             popover.setContent(replacement);
             assertSame(container, replacement.getParent());
+        });
+    }
+
+    @Test
+    public void focusableContentMovedAwayIsNotFocused() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            TextField field = new TextField();
+            RXPopover popover = recorded(new RXPopover(field));
+            ((VBox) ownerScene.getRoot()).getChildren().add(field);
+            anchor.requestFocus();
+            popover.show(anchor);
+            assertTrue(popover.isShowing());
+            assertSame(anchor, ownerScene.getFocusOwner(), "the focus stays where it was");
+            assertEquals(List.of("SHOWN open"), log);
         });
     }
 
@@ -973,6 +991,31 @@ public class RXPopoverTest {
     }
 
     @Test
+    public void escapeClosesAnEmptyFormattedFieldWhoseConverterShowsNullAsNull() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            TextField field = new TextField();
+            field.setTextFormatter(new TextFormatter<>(new StringConverter<String>() {
+                @Override
+                public String toString(String value) {
+                    return value;
+                }
+
+                @Override
+                public String fromString(String text) {
+                    return text == null || text.isEmpty() ? null : text;
+                }
+            }, null));
+            RXPopover popover = recorded(new RXPopover(new VBox(field)));
+            popover.show(anchor);
+            assertSame(field, popupFocusOwner(field));
+            key(KeyCode.ESCAPE);
+            assertFalse(popover.isShowing(), "an empty field has nothing to revert");
+            assertEquals("HIDDEN open ESCAPE", log.get(log.size() - 1));
+        });
+    }
+
+    @Test
     public void theFocusSurvivesTheNextPulses() throws InterruptedException {
         AtomicReference<RXPopover> first = new AtomicReference<>();
         AtomicReference<RXPopover> chosen = new AtomicReference<>();
@@ -1272,6 +1315,31 @@ public class RXPopoverTest {
             assertSame(window, text.getScene().getWindow());
             assertEquals(1.0, window.getOpacity(), 1e-9);
         });
+    }
+
+    @Test
+    public void movingToAnotherAnchorFromAnAnimationLeavesTheCardOpaque() throws Exception {
+        String sheet = stylesheet(".rx-popup { -rx-animated: true; -rx-animation-duration: 800ms; }");
+        AtomicReference<Window> windowRef = new AtomicReference<>();
+        CountDownLatch moved = new CountDownLatch(1);
+        runOnFx(() -> {
+            showOwner();
+            ownerScene.getStylesheets().add(sheet);
+            Label text = new Label("text");
+            RXPopover popover = new RXPopover(text);
+            // Started before the fade, so in the frame it moves the popover, the
+            // stopped fade still gets its pulse afterwards.
+            Timeline move = new Timeline(new KeyFrame(Duration.millis(140), event -> {
+                popover.show(other);
+                moved.countDown();
+            }));
+            move.play();
+            popover.show(anchor);
+            windowRef.set(text.getScene().getWindow());
+        });
+        assertTrue(moved.await(5, TimeUnit.SECONDS));
+        Thread.sleep(300);
+        runOnFx(() -> assertEquals(1.0, windowRef.get().getOpacity(), 1e-9));
     }
 
     @Test
