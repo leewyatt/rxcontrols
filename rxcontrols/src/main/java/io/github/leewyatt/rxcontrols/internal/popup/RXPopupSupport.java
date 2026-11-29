@@ -22,6 +22,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.PopupControl;
 import javafx.scene.control.Skin;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Background;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.CornerRadii;
@@ -147,6 +148,7 @@ public final class RXPopupSupport {
     private boolean disposed;
 
     private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing", false);
+    private final ReadOnlyBooleanWrapper hover = new ReadOnlyBooleanWrapper(this, "hover", false);
     private final ReadOnlyBooleanWrapper openAbove = new ReadOnlyBooleanWrapper(this, "openAbove", false);
     private final ReadOnlyDoubleWrapper pivotX = new ReadOnlyDoubleWrapper(this, "pivotX", 0.0);
     private final ReadOnlyDoubleWrapper pivotY = new ReadOnlyDoubleWrapper(this, "pivotY", 0.0);
@@ -182,6 +184,18 @@ public final class RXPopupSupport {
         // The popup tracks the content's size; a size change means re-clamp / re-flip.
         lifecycleDisposer.registerListener(content.widthProperty(), this::requestReposition);
         lifecycleDisposer.registerListener(content.heightProperty(), this::requestReposition);
+        // The scene itself is entered and exited only where the pointer crosses the
+        // window's edge; moves between the nodes inside, or onto the shadow where
+        // no node is under it, keep it entered.
+        Scene popupScene = popup.getScene();
+        EventHandler<MouseEvent> entered = event -> hover.set(true);
+        EventHandler<MouseEvent> exited = event -> hover.set(false);
+        popupScene.addEventHandler(MouseEvent.MOUSE_ENTERED, entered);
+        popupScene.addEventHandler(MouseEvent.MOUSE_EXITED, exited);
+        lifecycleDisposer.registerDisposeTask(() -> {
+            popupScene.removeEventHandler(MouseEvent.MOUSE_ENTERED, entered);
+            popupScene.removeEventHandler(MouseEvent.MOUSE_EXITED, exited);
+        });
     }
 
     // ==================== Lifecycle ====================
@@ -306,6 +320,28 @@ public final class RXPopupSupport {
      */
     public ReadOnlyBooleanProperty showingProperty() {
         return showing.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns whether the pointer is over the popup window.
+     *
+     * @return {@code true} while the pointer is over the popup window
+     * @see #hoverProperty()
+     */
+    public boolean isHover() {
+        return hover.get();
+    }
+
+    /**
+     * Whether the pointer is over the popup window, its shadow and arrow included.
+     * The window holds the pixels its shadow paints, so the pointer there leaves
+     * whatever lies under it in the owner window, even with no node of the popup
+     * under it. Turns {@code false} when the window hides, which sends no exit.
+     *
+     * @return the read-only hover property
+     */
+    public ReadOnlyBooleanProperty hoverProperty() {
+        return hover.getReadOnlyProperty();
     }
 
     /**
@@ -785,6 +821,8 @@ public final class RXPopupSupport {
         // hidden popup never pins this object island to a long-lived window
         // (showInternal reinstalls them on the next show).
         detachWindowListeners();
+        // A window that closes under the pointer sends no exit.
+        hover.set(false);
         if (suppressOnHidden) {
             return;
         }

@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
+import javafx.event.Event;
+import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Rectangle2D;
@@ -10,6 +12,8 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.PopupControl;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -733,6 +737,31 @@ public class RXPopupSupportTest {
 
     @Test
     @Tag("ui")
+    public void hoverTracksThePointerOverThePopupWindowAndClearsOnHide() throws InterruptedException {
+        runOnFx(() -> {
+            Region anchor = newShownAnchor(150);
+            Region content = sizedContent(120, 60);
+            RXPopupSupport support = newTestSupport(content);
+            support.show(anchor);
+            Scene popupScene = content.getScene();
+            assertFalse(support.isHover());
+
+            Event.fireEvent(popupScene, pointer(MouseEvent.MOUSE_ENTERED_TARGET));
+            assertTrue(support.isHover(), "entering the window, on the shadow");
+            Event.fireEvent(content, pointer(MouseEvent.MOUSE_ENTERED_TARGET));
+            Event.fireEvent(content, pointer(MouseEvent.MOUSE_EXITED_TARGET));
+            assertTrue(support.isHover(), "moving onto and off a node inside keeps it");
+            Event.fireEvent(popupScene, pointer(MouseEvent.MOUSE_EXITED_TARGET));
+            assertFalse(support.isHover(), "leaving the window");
+
+            Event.fireEvent(popupScene, pointer(MouseEvent.MOUSE_ENTERED_TARGET));
+            support.hide();
+            assertFalse(support.isHover(), "a window hidden under the pointer sends no exit");
+        });
+    }
+
+    @Test
+    @Tag("ui")
     public void repositionFollowsWindowMoveAfterReshow() throws InterruptedException {
         AtomicReference<RXPopupSupport> supportRef = new AtomicReference<>();
         AtomicReference<PopupControl> popupRef = new AtomicReference<>();
@@ -827,6 +856,13 @@ public class RXPopupSupportTest {
 
     private static Bounds screenBounds(Region node) {
         return node.localToScreen(node.getLayoutBounds());
+    }
+
+    // The scene posts one such event per target it enters or exits, each aimed at
+    // the target itself; JavaFX turns it into MOUSE_ENTERED / MOUSE_EXITED there.
+    private static MouseEvent pointer(EventType<MouseEvent> type) {
+        return new MouseEvent(type, 0, 0, 0, 0, MouseButton.NONE, 0, false, false, false, false,
+                false, false, false, false, false, false, null);
     }
 
     private RXPopupSupport newArrowSupport(Region content, RXPlacement placement) {
