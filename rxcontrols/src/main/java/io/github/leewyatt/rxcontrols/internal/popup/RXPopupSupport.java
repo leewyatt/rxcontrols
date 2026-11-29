@@ -5,13 +5,26 @@ import io.github.leewyatt.rxcontrols.internal.RXResources;
 import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
 import javafx.beans.InvalidationListener;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.property.ReadOnlyDoubleWrapper;
 import javafx.collections.ObservableList;
+import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
+import javafx.css.SimpleStyleableBooleanProperty;
+import javafx.css.SimpleStyleableObjectProperty;
+import javafx.css.Styleable;
+import javafx.css.StyleableProperty;
+import javafx.css.converter.BooleanConverter;
+import javafx.css.converter.DurationConverter;
 import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
@@ -32,7 +45,10 @@ import javafx.scene.layout.StackPane;
 import javafx.stage.Screen;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
+import javafx.util.Duration;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -99,6 +115,17 @@ import java.util.Objects;
  * grows the window through {@code boundsInLocal} but not the layout bounds, so the
  * card stays where positioning puts it.
  *
+ * <h2>Entrance</h2>
+ * The popup window shows at once by default. With {@code -rx-animated: true} on
+ * the card it fades in when it opens, over the card's
+ * {@code -rx-animation-duration} (150 ms by default); a duration of zero or less
+ * shows it at once. The fade runs on the window's opacity, not on the content,
+ * so it leaves the content's bounds, and with them the OS window's size and
+ * position, alone. There is no exit animation: the window hides at once. A
+ * rebind while showing re-shows the window without the fade, and an owner that
+ * closes the popup and opens it elsewhere in one step can skip it with
+ * {@link #suppressNextEntrance()}.
+ *
  * <p>Not thread-safe; use on the JavaFX Application Thread.
  */
 public final class RXPopupSupport {
@@ -107,6 +134,8 @@ public final class RXPopupSupport {
 
     private static final RXPlacement DEFAULT_PLACEMENT = RXPlacement.BOTTOM_START;
     private static final RXPopupWidthMode DEFAULT_WIDTH_MODE = RXPopupWidthMode.PREFER_ANCHOR_WIDTH;
+    private static final boolean DEFAULT_ANIMATED = false;
+    private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(150);
 
     // ==================== Fields ====================
 
@@ -143,6 +172,11 @@ public final class RXPopupSupport {
     private Runnable onHidden;
     private boolean suppressOnHidden;
     private boolean disposed;
+
+    // The fade-in of the window; null when none is running.
+    private Timeline entrance;
+    // The next opening of the window shows at full opacity at once.
+    private boolean entranceSuppressed;
 
     private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing", false);
     private final ReadOnlyBooleanWrapper hover = new ReadOnlyBooleanWrapper(this, "hover", false);
@@ -247,6 +281,7 @@ public final class RXPopupSupport {
             } finally {
                 suppressOnHidden = false;
             }
+            entranceSuppressed = true;
         }
         bindAnchor(owner);
         showInternal();
@@ -279,6 +314,8 @@ public final class RXPopupSupport {
         }
         bindAnchor(newAnchor);
         if (wasShowing) {
+            // The popup has been on screen all along: no second entrance.
+            entranceSuppressed = true;
             showInternal();
         }
     }
@@ -296,6 +333,15 @@ public final class RXPopupSupport {
         if (popup.isShowing()) {
             popup.hide();
         }
+    }
+
+    /**
+     * Makes the next opening of the popup window skip the entrance fade, for an
+     * owner that closes the popup and opens it again elsewhere in one step, such
+     * as a popover moving to another anchor. Used up by the next show.
+     */
+    public void suppressNextEntrance() {
+        entranceSuppressed = true;
     }
 
     /**
@@ -634,6 +680,8 @@ public final class RXPopupSupport {
     }
 
     private void showInternal() {
+        boolean fade = !entranceSuppressed;
+        entranceSuppressed = false;
         if (anchor == null) {
             // Reached when a rebind cleared the anchor while showing (the window
             // hide was suppressed): roll the host back explicitly so logical
@@ -656,13 +704,49 @@ public final class RXPopupSupport {
         showing.set(true);
         // Mirror the anchor's effective orientation so START/END and content flip under RTL.
         content.setNodeOrientation(anchor.getEffectiveNodeOrientation());
-        if (!popup.isShowing()) {
+        boolean opening = !popup.isShowing();
+        if (opening) {
+            // Transparent from the start, so the first frame does not flash before
+            // the fade; also overwrites whatever a stopped fade left behind.
+            popup.setOpacity(fade ? 0.0 : 1.0);
             Bounds anchorScreen = anchorScreenBounds();
             // Provisional anchor below the node; reconfigure once the popup is measured.
             popup.show(anchor, anchorScreen.getMinX(), anchorScreen.getMaxY());
         }
         installWindowListeners(scene.getWindow());
         reconfigure();
+        if (opening && fade) {
+            playEntrance();
+        }
+    }
+
+    // Showing the window ran a CSS pass, so the duration is the styled one.
+    private void playEntrance() {
+        Duration duration = shell.getAnimationDuration();
+        if (!shell.isAnimated() || duration == null || duration.isUnknown() || duration.isIndefinite()
+                || !duration.greaterThan(Duration.ZERO)) {
+            popup.setOpacity(1.0);
+            return;
+        }
+        Timeline fade = new Timeline(
+                new KeyFrame(Duration.ZERO, new KeyValue(popup.opacityProperty(), 0.0)),
+                new KeyFrame(duration, new KeyValue(popup.opacityProperty(), 1.0, Interpolator.EASE_OUT)));
+        // A fade stopped in this frame can still finish in it; it must not clear a newer one.
+        fade.setOnFinished(event -> {
+            if (entrance == fade) {
+                entrance = null;
+            }
+        });
+        entrance = fade;
+        fade.play();
+    }
+
+    private void stopEntrance() {
+        if (entrance != null) {
+            entrance.stop();
+            entrance = null;
+        }
+        popup.setOpacity(1.0);
     }
 
     private void reconfigure() {
@@ -812,6 +896,7 @@ public final class RXPopupSupport {
         detachWindowListeners();
         // A window that closes under the pointer sends no exit.
         hover.set(false);
+        stopEntrance();
         if (suppressOnHidden) {
             return;
         }
@@ -872,6 +957,50 @@ public final class RXPopupSupport {
         private double arrowAnchorStart;
         private double arrowAnchorExtent;
 
+        private static final CssMetaData<PopupShell, Boolean> ANIMATED =
+                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                    @Override
+                    public boolean isSettable(PopupShell node) {
+                        return !node.animated.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Boolean> getStyleableProperty(PopupShell node) {
+                        return (StyleableProperty<Boolean>) node.animated;
+                    }
+                };
+
+        private static final CssMetaData<PopupShell, Duration> ANIMATION_DURATION =
+                new CssMetaData<>("-rx-animation-duration", DurationConverter.getInstance(),
+                        DEFAULT_ANIMATION_DURATION) {
+                    @Override
+                    public boolean isSettable(PopupShell node) {
+                        return !node.animationDuration.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Duration> getStyleableProperty(PopupShell node) {
+                        return (StyleableProperty<Duration>) node.animationDuration;
+                    }
+                };
+
+        private static final List<CssMetaData<? extends Styleable, ?>> CSS_META_DATA;
+
+        static {
+            List<CssMetaData<? extends Styleable, ?>> list = new ArrayList<>(StackPane.getClassCssMetaData());
+            list.add(ANIMATED);
+            list.add(ANIMATION_DURATION);
+            CSS_META_DATA = Collections.unmodifiableList(list);
+        }
+
+        // Whether the window fades in when the popup opens, and over how long.
+        private final BooleanProperty animated = new SimpleStyleableBooleanProperty(
+                ANIMATED, this, "animated", DEFAULT_ANIMATED);
+        private final ObjectProperty<Duration> animationDuration = new SimpleStyleableObjectProperty<>(
+                ANIMATION_DURATION, this, "animationDuration", DEFAULT_ANIMATION_DURATION);
+
         private PopupShell(Region content) {
             super(content);
             // Also a token root: a popup may hang off any node, one with no RX
@@ -882,6 +1011,19 @@ public final class RXPopupSupport {
         @Override
         public String getUserAgentStylesheet() {
             return RXResources.USER_AGENT_STYLESHEET;
+        }
+
+        @Override
+        public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+            return CSS_META_DATA;
+        }
+
+        private boolean isAnimated() {
+            return animated.get();
+        }
+
+        private Duration getAnimationDuration() {
+            return animationDuration.get();
         }
 
         private boolean isArrowShown() {
