@@ -6184,8 +6184,9 @@
 /* A shadow barely shows on a dark host, so there the card is a lighter surface
    inside a full outline, as a dialog card. */
 .rx-popup {
-    -fx-background-color: ladder(-rx-surface, -rx-outline 45%, -rx-outline-variant 46%),
-        ladder(-rx-surface, -rx-surface-variant 45%, -fx-control-inner-background 46%);
+    -rx-popup-outline: ladder(-rx-surface, -rx-outline 45%, -rx-outline-variant 46%);
+    -rx-popup-fill: ladder(-rx-surface, -rx-surface-variant 45%, -fx-control-inner-background 46%);
+    -fx-background-color: -rx-popup-outline, -rx-popup-fill;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 4, 3;
     -fx-padding: 1;
@@ -6208,6 +6209,35 @@
     -fx-background-color: null;
     -fx-border-color: null;
     -fx-effect: null;
+}
+
+.rx-popup > .arrow {
+    -fx-pref-width: 16px;
+    -fx-pref-height: 8px;
+    -fx-shape: "M0 8 L8 0 L16 8";
+    -fx-background-color: -rx-popup-fill;
+    -fx-border-color: -rx-popup-outline;
+}
+
+.rx-popup:arrow-bottom > .arrow {
+    -fx-rotate: 180;
+}
+
+.rx-popup:arrow-left > .arrow {
+    -fx-rotate: -90;
+}
+
+.rx-popup:arrow-right > .arrow {
+    -fx-rotate: 90;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXPopover                                                                   *
+ *                                                                             *
+ ******************************************************************************/
+.rx-popover > .rx-popup > .container {
+    -fx-padding: 12;
 }
 
 /*******************************************************************************

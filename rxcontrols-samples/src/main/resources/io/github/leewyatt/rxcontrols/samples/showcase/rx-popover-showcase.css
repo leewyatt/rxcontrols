@@ -1,0 +1,23 @@
+.arrow-tail > .rx-popup > .arrow {
+    -fx-pref-width: 18px;
+    -fx-pref-height: 13px;
+    -fx-scale-shape: false;
+    -fx-position-shape: false;
+    -fx-shape: "M0 13 C6 13 7 7 3.5 0 C10 5.5 12.5 12 18 13";
+}
+
+.arrow-pin > .rx-popup > .arrow {
+    -fx-pref-width: 14px;
+    -fx-pref-height: 16px;
+    -fx-scale-shape: false;
+    -fx-position-shape: false;
+    -fx-shape: "M0 16 C4 16 5.5 14 5.5 11.5 L5.5 8.74 A4.5 4.5 0 1 1 8.5 8.74 L8.5 11.5 C8.5 14 10 16 14 16";
+}
+
+.arrow-thought > .rx-popup > .arrow {
+    -fx-pref-width: 22px;
+    -fx-pref-height: 26px;
+    -fx-scale-shape: false;
+    -fx-position-shape: false;
+    -fx-shape: "M2.5 18 A5.5 5.5 0 1 0 13.5 18 A5.5 5.5 0 1 0 2.5 18 Z M10.2 7.8 A3.4 3.4 0 1 0 17 7.8 A3.4 3.4 0 1 0 10.2 7.8 Z M15.8 2 A2 2 0 1 0 19.8 2 A2 2 0 1 0 15.8 2 Z";
+}

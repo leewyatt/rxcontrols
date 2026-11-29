@@ -3,21 +3,29 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.internal.RXResources;
 import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyDoubleProperty;
 import javafx.beans.property.ReadOnlyDoubleWrapper;
+import javafx.collections.ObservableList;
+import javafx.css.PseudoClass;
 import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Rectangle2D;
+import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.PopupControl;
 import javafx.scene.control.Skin;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Background;
+import javafx.scene.layout.BackgroundFill;
+import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Screen;
@@ -85,6 +93,11 @@ import java.util.Objects;
  * grow entrance, whose surface shrinks inside the unscaled shell, so only its
  * shadow reaches the window at all).
  *
+ * <p>The optional {@link #setArrowVisible(boolean) arrow} is the shell's own
+ * unmanaged child outside the card, the same kind of extent as the shadow: it
+ * grows the window through {@code boundsInLocal} but not the layout bounds, so the
+ * card stays where positioning puts it.
+ *
  * <p>Not thread-safe; use on the JavaFX Application Thread.
  */
 public final class RXPopupSupport {
@@ -98,7 +111,7 @@ public final class RXPopupSupport {
 
     private final Region content;
     // Resolved geometry lands on this wrapper (see the class-level Sizing note).
-    private final StackPane shell;
+    private final PopupShell shell;
     private final PopupControl popup = new PopupControl();
     private final EventHandler<WindowEvent> popupHiddenHandler = this::handlePopupHidden;
 
@@ -135,6 +148,7 @@ public final class RXPopupSupport {
     private boolean disposed;
 
     private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing", false);
+    private final ReadOnlyBooleanWrapper hover = new ReadOnlyBooleanWrapper(this, "hover", false);
     private final ReadOnlyBooleanWrapper openAbove = new ReadOnlyBooleanWrapper(this, "openAbove", false);
     private final ReadOnlyDoubleWrapper pivotX = new ReadOnlyDoubleWrapper(this, "pivotX", 0.0);
     private final ReadOnlyDoubleWrapper pivotY = new ReadOnlyDoubleWrapper(this, "pivotY", 0.0);
@@ -170,6 +184,18 @@ public final class RXPopupSupport {
         // The popup tracks the content's size; a size change means re-clamp / re-flip.
         lifecycleDisposer.registerListener(content.widthProperty(), this::requestReposition);
         lifecycleDisposer.registerListener(content.heightProperty(), this::requestReposition);
+        // The scene itself is entered and exited only where the pointer crosses the
+        // window's edge; moves between the nodes inside, or onto the shadow where
+        // no node is under it, keep it entered.
+        Scene popupScene = popup.getScene();
+        EventHandler<MouseEvent> entered = event -> hover.set(true);
+        EventHandler<MouseEvent> exited = event -> hover.set(false);
+        popupScene.addEventHandler(MouseEvent.MOUSE_ENTERED, entered);
+        popupScene.addEventHandler(MouseEvent.MOUSE_EXITED, exited);
+        lifecycleDisposer.registerDisposeTask(() -> {
+            popupScene.removeEventHandler(MouseEvent.MOUSE_ENTERED, entered);
+            popupScene.removeEventHandler(MouseEvent.MOUSE_EXITED, exited);
+        });
     }
 
     // ==================== Lifecycle ====================
@@ -297,6 +323,28 @@ public final class RXPopupSupport {
     }
 
     /**
+     * Returns whether the pointer is over the popup window.
+     *
+     * @return {@code true} while the pointer is over the popup window
+     * @see #hoverProperty()
+     */
+    public boolean isHover() {
+        return hover.get();
+    }
+
+    /**
+     * Whether the pointer is over the popup window, its shadow and arrow included.
+     * The window holds the pixels its shadow paints, so the pointer there leaves
+     * whatever lies under it in the owner window, even with no node of the popup
+     * under it. Turns {@code false} when the window hides, which sends no exit.
+     *
+     * @return the read-only hover property
+     */
+    public ReadOnlyBooleanProperty hoverProperty() {
+        return hover.getReadOnlyProperty();
+    }
+
+    /**
      * Recomputes the popup position and size for the current anchor. A no-op when
      * not showing.
      */
@@ -420,7 +468,8 @@ public final class RXPopupSupport {
     /**
      * Sets the gap from the anchor. For the vertical placement family the gap is
      * {@code offsetY} (with {@code offsetX} a horizontal nudge); for the side
-     * family the roles swap.
+     * family the roles swap. With the arrow shown, the gap runs from the anchor to
+     * the arrow's tip.
      *
      * @param offsetX horizontal offset
      * @param offsetY vertical offset
@@ -497,6 +546,58 @@ public final class RXPopupSupport {
         if (styleClass != null && !popup.getStyleClass().contains(styleClass)) {
             popup.getStyleClass().add(styleClass);
         }
+    }
+
+    /**
+     * Returns the style classes of the popup window, the list
+     * {@link #setPopupStyleClass(String)} adds to. The window is the parent of the
+     * shell, so a class here can restyle one popup's card
+     * ({@code .my-popup > .rx-popup}).
+     *
+     * @return the modifiable style class list of the popup window
+     */
+    public ObservableList<String> getPopupStyleClass() {
+        return popup.getStyleClass();
+    }
+
+    /**
+     * Sets whether the card shows an arrow pointing at the anchor (default
+     * {@code false}). The arrow ({@code .rx-popup > .arrow}) sits outside the card
+     * on the edge facing the anchor and points at the middle of the stretch where
+     * the anchor and the card overlap, clear of the card's corners. The shell
+     * carries {@code :arrow-top}, {@code :arrow-bottom}, {@code :arrow-left} or
+     * {@code :arrow-right} for that edge, as seen on the screen. While the arrow
+     * is shown the popup's root node is not mirrored under a right-to-left owner;
+     * the content keeps the anchor's orientation. While off, the shell has no
+     * arrow node and no arrow pseudo-class, and the popup sits where it would
+     * without this switch.
+     *
+     * @param value whether to show the arrow
+     */
+    public void setArrowVisible(boolean value) {
+        if (disposed || value == shell.isArrowShown()) {
+            return;
+        }
+        if (value && shell.arrow == null) {
+            // CSS sizes the arrow, possibly only after the first positioning, and
+            // may resize it while open. The depth sets the card's distance from the
+            // anchor, and the arrow is a layout root of its own (unmanaged), so a
+            // new size reaches neither without a nudge: repositioning aims the
+            // arrow again, which lays the shell out.
+            Region arrow = shell.createArrow();
+            lifecycleDisposer.registerListener(arrow.prefWidthProperty(), this::requestReposition);
+            lifecycleDisposer.registerListener(arrow.prefHeightProperty(), this::requestReposition);
+        }
+        // A right-to-left popup scene mirrors its root about the window's center,
+        // which moves the card whenever the window reaches further out on one side
+        // than the other, as it does with the arrow on a side edge. The content
+        // carries the anchor's orientation itself, so the root can stay
+        // left-to-right. Pinned on the root, not the scene: a scene orientation
+        // change applies CSS at once, before the popup has an owner to resolve the
+        // card's colors through.
+        popup.getScene().getRoot().setNodeOrientation(value ? NodeOrientation.LEFT_TO_RIGHT : NodeOrientation.INHERIT);
+        shell.setArrowShown(value);
+        requestReposition();
     }
 
     // ==================== Internal ====================
@@ -599,12 +700,24 @@ public final class RXPopupSupport {
         double naturalH = insetH + bounded(content.minHeight(contentWidth), content.prefHeight(contentWidth),
                 content.maxHeight(contentWidth));
         boolean rtl = anchor.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
+        // The arrow stands out of the card by its depth; the card moves away by as
+        // much, so the gap still ends at the arrow's tip.
+        double gapX = offsetX;
+        double gapY = offsetY;
+        if (shell.isArrowShown()) {
+            double depth = shell.arrowDepth(facingEdge(placement));
+            if (placement.isVertical()) {
+                gapY += depth;
+            } else {
+                gapX += depth;
+            }
+        }
         RXPopupGeometry.Result result = RXPopupGeometry.resolve(
                 anchorScreen.getMinX(), anchorScreen.getMinY(),
                 anchorScreen.getWidth(), anchorScreen.getHeight(),
                 naturalW, naturalH,
                 visual.getMinX(), visual.getMinY(), visual.getMaxX(), visual.getMaxY(),
-                placement, widthMode, offsetX, offsetY, rtl,
+                placement, widthMode, gapX, gapY, rtl,
                 screen.getOutputScaleX(), screen.getOutputScaleY());
         applyWidth(result.width, anchorScreen.getWidth());
         // The cap is a bound, not a fixed size: the window follows the shell's
@@ -617,6 +730,36 @@ public final class RXPopupSupport {
         openAbove.set(placement.isVertical() && !result.after);
         pivotX.set(result.pivotX);
         pivotY.set(result.pivotY);
+        if (shell.isArrowShown()) {
+            if (placement.isVertical()) {
+                shell.aimArrow(opposite(result.side), anchorScreen.getMinX() - result.anchorX, anchorScreen.getWidth());
+            } else {
+                shell.aimArrow(opposite(result.side), anchorScreen.getMinY() - result.anchorY,
+                        anchorScreen.getHeight());
+            }
+        }
+    }
+
+    // The card edge facing the anchor when the popup opens on its preferred side.
+    private static Side facingEdge(RXPlacement placement) {
+        if (placement.isVertical()) {
+            return placement.prefersAfter() ? Side.TOP : Side.BOTTOM;
+        }
+        return placement.prefersAfter() ? Side.LEFT : Side.RIGHT;
+    }
+
+    private static Side opposite(Side side) {
+        switch (side) {
+            case TOP:
+                return Side.BOTTOM;
+            case BOTTOM:
+                return Side.TOP;
+            case LEFT:
+                return Side.RIGHT;
+            case RIGHT:
+            default:
+                return Side.LEFT;
+        }
     }
 
     private static double bounded(double min, double pref, double max) {
@@ -678,6 +821,8 @@ public final class RXPopupSupport {
         // hidden popup never pins this object island to a long-lived window
         // (showInternal reinstalls them on the next show).
         detachWindowListeners();
+        // A window that closes under the pointer sends no exit.
+        hover.set(false);
         if (suppressOnHidden) {
             return;
         }
@@ -714,8 +859,28 @@ public final class RXPopupSupport {
      * a user-agent stylesheet, so the popup's own containers are styled without it
      * entering the cascade at author origin — an author-origin copy would override
      * colors the application set in code on controls inside the popup.
+     *
+     * <p>It also lays out the optional arrow. The arrow is styled pointing up, as on
+     * the card's top edge: its width is the base along the edge and its height the
+     * depth. CSS rotates it about its center for the other edges, so the placement
+     * here moves the rotated box, not the styled one, onto the edge. The base sits
+     * on the inner side of the card's padding (the card's edge band), so the
+     * arrow's fill covers that stretch of the outline and its stroke joins it.
      */
     private static final class PopupShell extends StackPane {
+
+        private static final PseudoClass ARROW_TOP = PseudoClass.getPseudoClass("arrow-top");
+        private static final PseudoClass ARROW_BOTTOM = PseudoClass.getPseudoClass("arrow-bottom");
+        private static final PseudoClass ARROW_LEFT = PseudoClass.getPseudoClass("arrow-left");
+        private static final PseudoClass ARROW_RIGHT = PseudoClass.getPseudoClass("arrow-right");
+
+        // Created on first use: popups without an arrow never get the node.
+        private Region arrow;
+        // The card edge facing the anchor; null until aimed.
+        private Side arrowEdge;
+        // The anchor along that edge, measured from the card's start.
+        private double arrowAnchorStart;
+        private double arrowAnchorExtent;
 
         private PopupShell(Region content) {
             super(content);
@@ -727,6 +892,132 @@ public final class RXPopupSupport {
         @Override
         public String getUserAgentStylesheet() {
             return RXResources.USER_AGENT_STYLESHEET;
+        }
+
+        private boolean isArrowShown() {
+            return arrow != null && arrow.getParent() == this;
+        }
+
+        private Region createArrow() {
+            arrow = RXSizing.lockToPrefSize(new Region());
+            arrow.getStyleClass().add("arrow");
+            arrow.setManaged(false);
+            return arrow;
+        }
+
+        private void setArrowShown(boolean shown) {
+            if (shown == isArrowShown()) {
+                return;
+            }
+            if (shown) {
+                getChildren().add(arrow);
+            } else {
+                getChildren().remove(arrow);
+                aimArrow(null, 0.0, 0.0);
+            }
+        }
+
+        // How far the arrow stands out of the card on the given edge.
+        private double arrowDepth(Side edge) {
+            return Math.max(0.0, snapSizeY(arrow.prefHeight(-1)) - edgeBand(edge));
+        }
+
+        private void aimArrow(Side edge, double anchorStart, double anchorExtent) {
+            arrowEdge = edge;
+            arrowAnchorStart = anchorStart;
+            arrowAnchorExtent = anchorExtent;
+            pseudoClassStateChanged(ARROW_TOP, edge == Side.TOP);
+            pseudoClassStateChanged(ARROW_BOTTOM, edge == Side.BOTTOM);
+            pseudoClassStateChanged(ARROW_LEFT, edge == Side.LEFT);
+            pseudoClassStateChanged(ARROW_RIGHT, edge == Side.RIGHT);
+            requestLayout();
+        }
+
+        @Override
+        protected void layoutChildren() {
+            super.layoutChildren();
+            if (isArrowShown() && arrowEdge != null) {
+                layoutArrow();
+            }
+        }
+
+        private void layoutArrow() {
+            double base = snapSizeX(arrow.prefWidth(-1));
+            double depth = snapSizeY(arrow.prefHeight(-1));
+            arrow.resize(base, depth);
+            Side edge = arrowEdge;
+            boolean across = edge == Side.TOP || edge == Side.BOTTOM;
+            double length = across ? getWidth() : getHeight();
+            double center = RXPopupGeometry.arrowCenter(arrowAnchorStart, arrowAnchorExtent, 0.0, length,
+                    cornerRadius(edge) + base / 2.0);
+            center = across ? snapPositionX(center) : snapPositionY(center);
+            double band = edgeBand(edge);
+            switch (edge) {
+                case TOP:
+                    arrow.relocate(center - base / 2.0, band - depth);
+                    break;
+                case BOTTOM:
+                    arrow.relocate(center - base / 2.0, getHeight() - band);
+                    break;
+                case LEFT:
+                    arrow.relocate(band - (depth + base) / 2.0, center - depth / 2.0);
+                    break;
+                case RIGHT:
+                default:
+                    arrow.relocate(getWidth() - band + (depth - base) / 2.0, center - depth / 2.0);
+                    break;
+            }
+        }
+
+        // The card's padding on that edge, rounded up to whole device pixels: the
+        // outline is drawn unsnapped, so at a fractional scale it partly covers one
+        // more row of pixels, which the arrow's fill has to cover too.
+        private double edgeBand(Side edge) {
+            switch (edge) {
+                case TOP:
+                    return snapSizeY(getInsets().getTop());
+                case BOTTOM:
+                    return snapSizeY(getInsets().getBottom());
+                case LEFT:
+                    return snapSizeX(getInsets().getLeft());
+                case RIGHT:
+                default:
+                    return snapSizeX(getInsets().getRight());
+            }
+        }
+
+        // The larger corner radius at the two ends of the edge, over every
+        // background layer. Percentage radii make an elliptical card with no
+        // straight stretch for the arrow, so they are read as pixels.
+        private double cornerRadius(Side edge) {
+            Background background = getBackground();
+            double radius = 0.0;
+            if (background == null) {
+                return radius;
+            }
+            for (BackgroundFill fill : background.getFills()) {
+                CornerRadii r = fill.getRadii();
+                switch (edge) {
+                    case TOP:
+                        radius = Math.max(radius,
+                                Math.max(r.getTopLeftHorizontalRadius(), r.getTopRightHorizontalRadius()));
+                        break;
+                    case BOTTOM:
+                        radius = Math.max(radius,
+                                Math.max(r.getBottomLeftHorizontalRadius(), r.getBottomRightHorizontalRadius()));
+                        break;
+                    case LEFT:
+                        radius = Math.max(radius,
+                                Math.max(r.getTopLeftVerticalRadius(), r.getBottomLeftVerticalRadius()));
+                        break;
+                    case RIGHT:
+                    default:
+                        radius = Math.max(radius,
+                                Math.max(r.getTopRightVerticalRadius(), r.getBottomRightVerticalRadius()));
+                        break;
+                }
+            }
+            return radius;
         }
     }
 
