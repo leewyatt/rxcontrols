@@ -63,8 +63,10 @@ import java.util.Objects;
  *   <li>Escape is pressed and the content does not use it
  *       ({@link CloseReason#ESCAPE}). A drop-down list inside the content closes
  *       first; the next Escape closes the popover;</li>
- *   <li>the mouse is pressed outside the popover ({@link CloseReason#OUTSIDE}).
- *       The press still reaches whatever was clicked;</li>
+ *   <li>the mouse is pressed outside the popover, or a shortcut or the
+ *       application moves the focus of the anchor's window to a node outside the
+ *       anchor ({@link CloseReason#OUTSIDE}). The press still reaches whatever was
+ *       clicked, and the focus stays where it was moved;</li>
  *   <li>{@link #hide()} is called, the popover is shown on another anchor, or
  *       the anchor is disabled ({@link CloseReason#PROGRAMMATIC});</li>
  *   <li>the anchor leaves the scene, is hidden (itself or an ancestor), or its
@@ -136,7 +138,10 @@ public class RXPopover {
     public enum CloseReason {
         /** The Escape key was pressed and the content did not use it. */
         ESCAPE,
-        /** The mouse was pressed outside the popover while the anchor was still showing. */
+        /**
+         * The mouse was pressed outside the popover, or the anchor's window moved
+         * its focus to a node outside the anchor, while the anchor was still showing.
+         */
         OUTSIDE,
         /** {@link RXPopover#hide()}, a show on another anchor, or the anchor was disabled. */
         PROGRAMMATIC,
@@ -162,6 +167,8 @@ public class RXPopover {
     private final EventHandler<KeyEvent> escapeHandler = this::onPopupEscape;
     private final EventHandler<KeyEvent> unchangedFieldEscapeFilter = this::onPopupEscapeInUnchangedField;
     private final EventHandler<KeyEvent> leakedKeyFilter = this::onKeyLeaked;
+    private final ChangeListener<Node> anchorFocusListener = (obs, oldOwner, newOwner) ->
+            closeIfFocusLeftAnchor(oldOwner, newOwner);
     private final ChangeListener<Boolean> windowShowingListener = (obs, wasShowing, nowShowing) -> {
         if (!nowShowing) {
             onWindowHidden();
@@ -509,6 +516,7 @@ public class RXPopover {
         newAnchor.disabledProperty().addListener(anchorDisabledListener);
         anchorScene = newAnchor.getScene();
         anchorScene.addEventFilter(KeyEvent.ANY, leakedKeyFilter);
+        anchorScene.focusOwnerProperty().addListener(anchorFocusListener);
         showing.set(true);
         // Synchronously: the window has done its CSS and layout, and a later focus
         // request would override the one an onShown handler makes.
@@ -542,6 +550,7 @@ public class RXPopover {
         closedAnchor.disabledProperty().removeListener(anchorDisabledListener);
         if (anchorScene != null) {
             anchorScene.removeEventFilter(KeyEvent.ANY, leakedKeyFilter);
+            anchorScene.focusOwnerProperty().removeListener(anchorFocusListener);
             anchorScene = null;
         }
         // Without an explicit reason the support auto-hid: a hidden anchor is still
@@ -652,6 +661,24 @@ public class RXPopover {
             }
         }
         return null;
+    }
+
+    // A shortcut or the application moved the focus of the anchor's window to
+    // another node: the user has left, and the keys must reach that node, which
+    // the open popover would otherwise take first. Moving into the anchor is not
+    // leaving (a popover opened on a press sees its button take the focus after).
+    // A change from or to no focus owner is JavaFX settling the focus itself
+    // (initial focus, a focused node removed or disabled), not the user leaving.
+    private void closeIfFocusLeftAnchor(Node oldOwner, Node newOwner) {
+        if (!showing.get() || oldOwner == null || newOwner == null) {
+            return;
+        }
+        for (Node node = newOwner; node != null; node = node.getParent()) {
+            if (node == anchor) {
+                return;
+            }
+        }
+        close(CloseReason.OUTSIDE);
     }
 
     private void closeIfAnchorDisabled() {

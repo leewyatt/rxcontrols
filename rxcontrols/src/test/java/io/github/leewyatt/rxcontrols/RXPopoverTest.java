@@ -24,6 +24,7 @@ import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -244,6 +245,7 @@ public class RXPopoverTest {
     public void showFromAShowingListenerOpensAgain() throws InterruptedException {
         runOnFx(() -> {
             showOwner();
+            other.requestFocus();
             RXPopover popover = recorded(new RXPopover(new VBox(new Slider())));
             popover.show(anchor);
             AtomicInteger reopened = new AtomicInteger();
@@ -252,8 +254,6 @@ public class RXPopoverTest {
                     popover.show(other);
                 }
             });
-            anchor.requestFocus();
-            other.requestFocus();
             key(KeyCode.ESCAPE);
             assertTrue(popover.isShowing());
             assertSame(other, popover.getAnchor());
@@ -643,6 +643,67 @@ public class RXPopoverTest {
             key(KeyCode.Q);
             assertEquals(List.of("save", "refresh"), log);
             assertEquals("", ownerField.getSelectedText(), "select-all did not reach the anchor window's field");
+        });
+    }
+
+    @Test
+    public void aShortcutThatMovesTheFocusClosesAsOutside() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            ownerScene.getAccelerators().put(new KeyCodeCombination(KeyCode.F, KeyCombination.SHORTCUT_DOWN),
+                    () -> ownerField.requestFocus());
+            anchor.requestFocus();
+            RXPopover popover = recorded(new RXPopover(new VBox(new Button("in popover"))));
+            popover.show(anchor);
+            shortcut(KeyCode.F);
+            assertFalse(popover.isShowing());
+            assertEquals("HIDDEN open OUTSIDE", log.get(log.size() - 1));
+            assertSame(ownerField, ownerScene.getFocusOwner(), "the focus stays where the shortcut put it");
+            key(KeyCode.A);
+            assertEquals("a", ownerField.getText());
+        });
+    }
+
+    @Test
+    public void focusMovingIntoTheAnchorKeepsItOpen() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Button inside = new Button("inside");
+            HBox group = new HBox(inside);
+            ((VBox) ownerScene.getRoot()).getChildren().add(group);
+            settle(group);
+            other.requestFocus();
+            RXPopover popover = new RXPopover(new VBox(new Slider()));
+            popover.show(anchor);
+            anchor.requestFocus();
+            assertTrue(popover.isShowing(), "the anchor taking the focus after a press-time open");
+            popover.hide();
+
+            other.requestFocus();
+            popover.show(group);
+            inside.requestFocus();
+            assertTrue(popover.isShowing(), "a node inside the anchor taking the focus");
+        });
+    }
+
+    @Test
+    public void javaFXSettingTheInitialFocusKeepsItOpen() throws InterruptedException {
+        AtomicReference<RXPopover> popover = new AtomicReference<>();
+        Button first = new Button("first");
+        runOnFx(() -> {
+            createOwner();
+            ((VBox) ownerScene.getRoot()).getChildren().add(0, first);
+            stage.show();
+            settle(anchor);
+            assertNull(ownerScene.getFocusOwner(), "precondition: no focus owner before the first pulse");
+            popover.set(new RXPopover(new VBox(new Slider())));
+            popover.get().show(anchor);
+        });
+        Thread.sleep(150);
+        runOnFx(() -> {
+            assertSame(first, ownerScene.getFocusOwner(), "precondition: JavaFX gave the window its initial focus");
+            assertTrue(popover.get().isShowing());
+            popover.get().hide();
         });
     }
 
