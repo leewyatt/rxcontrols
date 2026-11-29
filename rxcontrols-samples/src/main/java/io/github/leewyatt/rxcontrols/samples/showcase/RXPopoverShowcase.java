@@ -16,6 +16,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.TextAlignment;
 import javafx.util.Duration;
@@ -26,14 +27,15 @@ import java.util.List;
  * Showcase application for {@link RXPopover}.
  *
  * <p>The preview opens one popover from a button in the middle of the area, so
- * every placement has room. The right pane switches its placement, gap, arrow,
- * reading direction, opening on hover with its two delays, whether a click
- * outside or Escape closes it, and content (a short text with two actions, or a
- * form whose first field takes the focus), and shows the reason the popover last
- * closed: Escape, a click outside, the pointer leaving a popover opened on hover,
- * or a programmatic close from one of its buttons. The arrow shapes other than
- * the default triangle come from this showcase's stylesheet: a style class on the
- * popover gives its arrow another {@code -fx-shape} and size.</p>
+ * every placement has room; a hint at the bottom says how to open it. The right
+ * pane switches its placement, gap, arrow, reading direction, opening on hover
+ * with its two delays, whether a click outside or Escape closes it, and content
+ * (a short text with two actions, or a form whose first field takes the focus),
+ * and shows the reason the popover last closed: Escape, a click outside, the
+ * pointer leaving a popover opened on hover, or a programmatic close from one of
+ * its buttons. The arrow shapes other than the default triangle come from this
+ * showcase's stylesheet: a style class on the popover gives its arrow another
+ * {@code -fx-shape} and size.</p>
  */
 public class RXPopoverShowcase extends RXShowcaseApplication {
 
@@ -70,7 +72,7 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
     private Node textContent;
     private Node formContent;
     private RXButton trigger;
-    private VBox preview;
+    private StackPane preview;
 
     // ==================== Showcase wiring ====================
 
@@ -105,11 +107,14 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
         trigger = new RXButton("Open popover");
         trigger.setOnAction(event -> popover.toggle(trigger));
 
+        hint.getStyleClass().add("preview-hint");
         hint.setWrapText(true);
         hint.setTextAlignment(TextAlignment.CENTER);
+        hint.setAlignment(Pos.CENTER);
         hint.setMaxWidth(380.0);
-        preview = new VBox(12.0, trigger, hint);
-        preview.setAlignment(Pos.CENTER);
+        // The button stays in the middle when the hint grows to two lines.
+        preview = new StackPane(trigger, hint);
+        StackPane.setAlignment(hint, Pos.BOTTOM_CENTER);
         return preview;
     }
 

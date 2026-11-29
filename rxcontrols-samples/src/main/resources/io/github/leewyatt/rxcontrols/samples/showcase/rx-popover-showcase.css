@@ -21,3 +21,9 @@
     -fx-position-shape: false;
     -fx-shape: "M2.5 18 A5.5 5.5 0 1 0 13.5 18 A5.5 5.5 0 1 0 2.5 18 Z M10.2 7.8 A3.4 3.4 0 1 0 17 7.8 A3.4 3.4 0 1 0 10.2 7.8 Z M15.8 2 A2 2 0 1 0 19.8 2 A2 2 0 1 0 15.8 2 Z";
 }
+
+.preview-pane .preview-hint {
+    -fx-padding: 8px 14px;
+    -fx-background-color: rgba(128, 128, 128, 0.1);
+    -fx-background-radius: 8px;
+}
