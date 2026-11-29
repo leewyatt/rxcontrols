@@ -514,6 +514,92 @@ public class RXPopoverTest {
         });
     }
 
+    // ==================== Screen point ====================
+
+    @Test
+    public void showAtPointsTheArrowAtThePoint() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Region box = sized(200, 60);
+            RXPopover popover = recorded(new RXPopover(box));
+            popover.setPlacement(RXPlacement.BOTTOM);
+            Point2D point = screenPoint(300, 300);
+            popover.showAt(anchor, point.getX(), point.getY());
+            settle(cardOf(box));
+            assertTrue(popover.isShowing());
+            assertSame(anchor, popover.getAnchor(), "the owner stands in for the anchor");
+            assertArrowAt(box, point);
+            assertEquals(List.of("SHOWN open"), log);
+        });
+    }
+
+    @Test
+    public void showAtOnTheSameOwnerMovesTheOpenPopover() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Region box = sized(200, 60);
+            RXPopover popover = recorded(new RXPopover(box));
+            popover.setPlacement(RXPlacement.BOTTOM);
+            Region target = plainAnchor();
+            popover.installHover(target);
+            Point2D first = screenPoint(300, 300);
+            popover.showAt(target, first.getX(), first.getY());
+            Point2D moved = screenPoint(360, 320);
+            popover.showAt(target, moved.getX(), moved.getY());
+            settle(cardOf(box));
+            assertArrowAt(box, moved);
+
+            enter(target);
+            settle(cardOf(box));
+            assertArrowAt(box, moved);
+
+            popover.show(target);
+            settle(cardOf(box));
+            Bounds owner = screenBounds(target);
+            Bounds arrow = screenBounds(arrowOf(box));
+            assertEquals(owner.getMaxY() + 4, arrow.getMinY(), 0.5, "show(Node) points at the anchor again");
+            assertEquals(List.of("SHOWN target"), log);
+        });
+    }
+
+    @Test
+    public void showAtFollowsTheOwnerWhenItMoves() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            Region box = sized(200, 60);
+            RXPopover popover = new RXPopover(box);
+            popover.setPlacement(RXPlacement.BOTTOM);
+            Region target = plainAnchor();
+            Point2D point = screenPoint(300, 300);
+            popover.showAt(target, point.getX(), point.getY());
+            target.setTranslateX(30);
+            target.setTranslateY(10);
+            settle(cardOf(box));
+            assertArrowAt(box, point.add(30, 10));
+        });
+    }
+
+    @Test
+    public void showAtOnAnotherOwnerClosesThenOpensAndEscapeReturnsTheFocus() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = recorded(new RXPopover(new VBox(new Button("inside"))));
+            popover.showAt(null, 0, 0);
+            other.setDisable(true);
+            popover.showAt(other, 0, 0);
+            assertTrue(log.isEmpty(), "no event: " + log);
+            other.setDisable(false);
+
+            popover.show(anchor);
+            Point2D point = screenPoint(300, 300);
+            popover.showAt(other, point.getX(), point.getY());
+            assertSame(other, popover.getAnchor());
+            key(KeyCode.ESCAPE);
+            assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC", "SHOWN other", "HIDDEN other ESCAPE"), log);
+            assertSame(other, ownerScene.getFocusOwner(), "the focus returns to the owner");
+        });
+    }
+
     // ==================== Memory ====================
 
     @Test
@@ -1581,6 +1667,18 @@ public class RXPopoverTest {
         file.toFile().deleteOnExit();
         Files.writeString(file, css, StandardCharsets.UTF_8);
         return file.toUri().toString();
+    }
+
+    private static Point2D screenPoint(double dx, double dy) {
+        Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+        return new Point2D(screen.getMinX() + dx, screen.getMinY() + dy);
+    }
+
+    // Below the point, centered on it, with the gap ending at the arrow's tip.
+    private static void assertArrowAt(Node content, Point2D point) {
+        Bounds arrow = screenBounds(arrowOf(content));
+        assertEquals(point.getX(), (arrow.getMinX() + arrow.getMaxX()) / 2, 0.5, "the arrow points at x");
+        assertEquals(point.getY() + 4, arrow.getMinY(), 0.5, "the gap ends at the arrow's tip");
     }
 
     private static Region sized(double width, double height) {

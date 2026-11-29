@@ -333,6 +333,27 @@ public class RXPopupSupportTest {
 
     @Test
     @Tag("ui")
+    public void screenPointFollowsWindowMove() throws InterruptedException {
+        AtomicReference<PopupControl> popupRef = new AtomicReference<>();
+        AtomicReference<Double> beforeX = new AtomicReference<>();
+        runOnFx(() -> {
+            Region owner = newShownAnchor(150);
+            Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+            RXPopupSupport support = newTestSupport(sizedContent(120, 60));
+            support.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
+            support.show(owner, screen.getMinX() + 200, screen.getMinY() + 200);
+            assertTrue(support.isShowing(), "precondition: screen-point show");
+            popupRef.set(findTestPopup());
+            assertNotNull(popupRef.get(), "popup window should be present");
+            beforeX.set(popupRef.get().getAnchorX());
+            stage.setX(stage.getX() + 40);
+        });
+        runOnFx(() -> assertEquals(beforeX.get() + 40, popupRef.get().getAnchorX(), 2.0,
+                "the point is kept relative to the owner, so a window move carries the popup"));
+    }
+
+    @Test
+    @Tag("ui")
     public void preferAnchorWidthShrinksWithContent() throws InterruptedException {
         AtomicReference<PopupControl> popupRef = new AtomicReference<>();
         AtomicReference<Region> contentRef = new AtomicReference<>();

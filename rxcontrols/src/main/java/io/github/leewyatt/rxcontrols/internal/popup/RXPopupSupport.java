@@ -16,6 +16,7 @@ import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
+import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
 import javafx.scene.Node;
@@ -132,16 +133,12 @@ public final class RXPopupSupport {
     private double offsetX;
     private double offsetY;
 
-    // Screen-point (context-menu) mode: the popup anchors to a fixed screen point,
-    // modeled as a zero-size degenerate anchor rectangle, instead of following the
-    // owner node's bounds. The owner is still bound for scene / window / tree-showing
-    // / RTL / auto-hide-exemption, but its moves do not reposition the popup.
+    // Screen-point (context-menu) mode: the popup anchors to a point instead of the
+    // owner's bounds, modeled as a zero-size degenerate anchor rectangle. The point
+    // is kept in the owner's local coordinates, so it moves with the owner and its
+    // window like a node anchor does; null when the owner could not map it.
     private boolean pointMode;
-    private double pointX;
-    private double pointY;
-    // The pointMode the current anchorDisposer's listener set was built for, so a
-    // point<->node transition on the same anchor rebuilds the correct follow set.
-    private boolean boundPointMode;
+    private Point2D pointInOwner;
 
     private Runnable onHidden;
     private boolean suppressOnHidden;
@@ -225,12 +222,12 @@ public final class RXPopupSupport {
     }
 
     /**
-     * Shows the popup at a fixed screen point (context-menu placement), owned by
+     * Shows the popup at a screen point (context-menu placement), owned by
      * {@code owner}. The point is treated as a zero-size degenerate anchor
-     * rectangle: flip / shift / collision and RTL still apply, but the popup does
-     * not follow the owner's bounds as it moves. The owner is bound for scene /
-     * window / tree-showing auto-close / auto-hide exemption. A {@code null} owner
-     * is ignored.
+     * rectangle: flip / shift / collision and RTL still apply. It is kept relative
+     * to the owner, so the popup follows when the owner or its window moves. The
+     * owner is bound for scene / window / tree-showing auto-close / auto-hide
+     * exemption. A {@code null} owner is ignored.
      *
      * @param owner   the node whose window hosts and owns the popup
      * @param screenX the anchor x in screen coordinates
@@ -241,8 +238,7 @@ public final class RXPopupSupport {
             return;
         }
         pointMode = true;
-        pointX = screenX;
-        pointY = screenY;
+        pointInOwner = owner.screenToLocal(screenX, screenY);
         if (owner != this.anchor && showing.get() && popup.isShowing()) {
             // Same owner-migration constraint as show(Node): rebind via hide + re-show.
             suppressOnHidden = true;
@@ -603,9 +599,7 @@ public final class RXPopupSupport {
     // ==================== Internal ====================
 
     private void bindAnchor(Node newAnchor) {
-        // Re-bind when the anchor changes OR when the mode flips on the same anchor
-        // (point<->node), since the follow-listener set differs between the two.
-        if (newAnchor == anchor && anchorDisposer != null && boundPointMode == pointMode) {
+        if (newAnchor == anchor && anchorDisposer != null) {
             return;
         }
         if (anchorDisposer != null) {
@@ -614,25 +608,20 @@ public final class RXPopupSupport {
         detachWindowListeners();
         anchorDisposer = new SkinDisposer();
         anchor = newAnchor;
-        boundPointMode = pointMode;
         if (newAnchor == null) {
             return;
         }
         // Keep the popup glued to the anchor as it moves / resizes within its scene
         // (boundsInParent covers own position + size; localToSceneTransform covers
         // ancestor-driven moves). Window x/y/size are tracked separately at show time.
-        // Screen-point mode anchors to a fixed point, so the follow-listeners are
-        // skipped (the point does not move with the owner).
         // Both properties are lazy: they notify only while valid and become valid
         // again only when read. Nothing else reads them (reconfigure uses
         // localToScreen), so an invalidation listener would fire once and then go
         // silent; a change listener reads the new value on every invalidation.
-        if (!pointMode) {
-            anchorDisposer.registerListener(newAnchor.boundsInParentProperty(),
-                    (obs, oldValue, newValue) -> requestReposition());
-            anchorDisposer.registerListener(newAnchor.localToSceneTransformProperty(),
-                    (obs, oldValue, newValue) -> requestReposition());
-        }
+        anchorDisposer.registerListener(newAnchor.boundsInParentProperty(),
+                (obs, oldValue, newValue) -> requestReposition());
+        anchorDisposer.registerListener(newAnchor.localToSceneTransformProperty(),
+                (obs, oldValue, newValue) -> requestReposition());
         // Auto-close when the anchor leaves the scene / its window hides. Explicit
         // ownership (new + dispose), not the shared RXTreeShowingProperty.of(node).
         RXTreeShowingProperty tracker = new RXTreeShowingProperty(newAnchor);
@@ -657,7 +646,7 @@ public final class RXPopupSupport {
         // show against a non-showing root window, which would leave logical
         // showing stuck at true (localToScreen is non-null there, just NaN).
         if (scene == null || scene.getWindow() == null || !scene.getWindow().isShowing()
-                || anchor.localToScreen(anchor.getBoundsInLocal()) == null) {
+                || anchorScreenBounds() == null) {
             // Cannot show: roll the host back via onHidden.
             notifyHidden();
             return;
@@ -838,8 +827,9 @@ public final class RXPopupSupport {
 
     private Bounds anchorScreenBounds() {
         if (pointMode) {
-            // Zero-size degenerate anchor rect at the fixed screen point.
-            return new BoundingBox(pointX, pointY, 0.0, 0.0);
+            // Zero-size degenerate anchor rect at the point, mapped from the owner.
+            Point2D screen = pointInOwner == null ? null : anchor.localToScreen(pointInOwner);
+            return screen == null ? null : new BoundingBox(screen.getX(), screen.getY(), 0.0, 0.0);
         }
         return anchor.localToScreen(anchor.getBoundsInLocal());
     }

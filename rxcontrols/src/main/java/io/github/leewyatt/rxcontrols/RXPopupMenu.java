@@ -242,7 +242,9 @@ public class RXPopupMenu {
 
     /**
      * Shows the menu at a screen point owned by {@code owner} (a context menu). A
-     * no-op under the same conditions as {@link #show(Node, RXPlacement)}.
+     * no-op under the same conditions as {@link #show(Node, RXPlacement)}. The
+     * point is kept relative to the owner, so the menu moves with the owner and
+     * its window.
      *
      * <p>A mouse press on {@code owner} or any of its descendants does not close
      * the menu; presses elsewhere do. This matches JavaFX

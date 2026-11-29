@@ -18,6 +18,7 @@ import javafx.beans.value.ChangeListener;
 import javafx.collections.ObservableList;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
+import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -64,6 +65,9 @@ import java.util.Objects;
  * a different anchor while open first closes the popover, firing
  * {@code onHidden} with {@link CloseReason#PROGRAMMATIC}, then opens it on the
  * new anchor, so {@code onShown} and {@code onHidden} always come in pairs.
+ * {@link #showAt(Node, double, double)} points the popover at a point on the
+ * screen, such as a click in a chart, with a node as its owner; the owner then
+ * counts as the anchor in everything below.
  *
  * <p>The popover closes when:
  * <ul>
@@ -233,6 +237,8 @@ public class RXPopover {
     // Without auto-hide, the user went back to the anchor's window and the
     // popover stepped back until a press inside or show() on its anchor.
     private boolean steppedBack;
+    // The screen point the popover points at, or null when it points at its anchor.
+    private Point2D point;
 
     // ==================== Constructors ====================
 
@@ -517,21 +523,47 @@ public class RXPopover {
      * stepped back (see {@link #autoHideProperty()}) comes back; either way the
      * focus moves into the content as on any opening. When it is open on
      * another anchor, it first closes ({@link CloseReason#PROGRAMMATIC}) and then
-     * opens on this one.
+     * opens on this one. When it is open on this anchor pointing at a screen point
+     * (see {@link #showAt(Node, double, double)}), it moves to the anchor.
      *
      * @param anchor the node to anchor to
      */
     public void show(Node anchor) {
-        show(anchor, false);
+        show(anchor, null, false);
     }
 
-    private void show(Node newAnchor, boolean onHover) {
+    /**
+     * Opens the popover pointing at a point on the screen, such as where the user
+     * clicked in a chart, a canvas or a table, instead of at a whole node. The
+     * owner stands in for the anchor in everything else: the popover opens only
+     * under the same conditions as {@link #show(Node)}, the
+     * {@link #placementProperty() placement} applies to the point, a press on the
+     * owner does not count as outside, the focus returns to it, and the popover
+     * closes when it leaves the scene. When the popover is already open on this
+     * owner, it moves to the new point; on another anchor, it first closes
+     * ({@link CloseReason#PROGRAMMATIC}).
+     *
+     * <p>The point is kept relative to the owner: when the owner or its window
+     * moves, the popover moves with it.
+     *
+     * @param owner   the node that owns the popover
+     * @param screenX the x of the point in screen coordinates
+     * @param screenY the y of the point in screen coordinates
+     */
+    public void showAt(Node owner, double screenX, double screenY) {
+        show(owner, new Point2D(screenX, screenY), false);
+    }
+
+    private void show(Node newAnchor, Point2D newPoint, boolean onHover) {
         if (!canShowOn(newAnchor)) {
             return;
         }
         if (showing.get()) {
             if (newAnchor == anchor) {
                 if (!onHover) {
+                    if (newPoint != null || point != null) {
+                        attach(newAnchor, newPoint);
+                    }
                     engage(true);
                 }
                 return;
@@ -549,7 +581,7 @@ public class RXPopover {
                 return;
             }
         }
-        open(newAnchor, onHover);
+        open(newAnchor, newPoint, onHover);
     }
 
     /**
@@ -834,14 +866,15 @@ public class RXPopover {
 
     // ==================== Open / close ====================
 
-    private void open(Node newAnchor, boolean onHover) {
+    private void open(Node newAnchor, Point2D newPoint, boolean onHover) {
         hoverOpenTimer.stop();
         anchor = newAnchor;
-        support.show(newAnchor);
+        attach(newAnchor, newPoint);
         if (!support.isShowing()) {
             // Nothing was announced; only drop what the support bound to the anchor.
             support.setAnchor(null);
             anchor = null;
+            point = null;
             return;
         }
         if (popupScene == null) {
@@ -871,6 +904,16 @@ public class RXPopover {
             focusContent();
         }
         fire(getOnShown(), RXPopoverEvent.POPOVER_SHOWN, newAnchor, null);
+    }
+
+    // Shows the window, or moves it while it is open.
+    private void attach(Node newAnchor, Point2D newPoint) {
+        point = newPoint;
+        if (newPoint == null) {
+            support.show(newAnchor);
+        } else {
+            support.show(newAnchor, newPoint.getX(), newPoint.getY());
+        }
     }
 
     private void focusContent() {
@@ -931,6 +974,7 @@ public class RXPopover {
         // The support is no longer showing, so this only drops its anchor listeners.
         support.setAnchor(null);
         anchor = null;
+        point = null;
         // The focus goes back only when the popover held it at the moment it closed:
         // content with nothing focusable never took it, and the popup scene keeps the
         // node of an earlier open without a fresh focus change, so a flag set on
@@ -1109,7 +1153,7 @@ public class RXPopover {
             if (entered == anchor) {
                 hoverCloseTimer.stop();
             } else {
-                show(entered, true);
+                show(entered, null, true);
             }
         }
     }
@@ -1136,7 +1180,7 @@ public class RXPopover {
 
     private void openOnHoveredAnchor() {
         if (hoveredAnchor != null && !showing.get()) {
-            show(hoveredAnchor, true);
+            show(hoveredAnchor, null, true);
         }
     }
 
