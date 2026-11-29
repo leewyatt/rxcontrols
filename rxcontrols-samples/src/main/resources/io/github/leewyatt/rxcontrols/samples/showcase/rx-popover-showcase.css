@@ -1,0 +1,23 @@
+.arrow-rounded > .rx-popup > .arrow {
+    -fx-pref-width: 18px;
+    -fx-pref-height: 9px;
+    -fx-shape: "M0 9 L7.2 1.8 Q9 0 10.8 1.8 L18 9";
+}
+
+.arrow-soft > .rx-popup > .arrow {
+    -fx-pref-width: 24px;
+    -fx-pref-height: 8px;
+    -fx-shape: "M0 8 C6 8 9.5 0 12 0 C14.5 0 18 8 24 8";
+}
+
+.arrow-flared > .rx-popup > .arrow {
+    -fx-pref-width: 20px;
+    -fx-pref-height: 10px;
+    -fx-shape: "M0 10 C4 10 6 8 7.6 5.6 L8.6 4 Q10 2 11.4 4 L12.4 5.6 C14 8 16 10 20 10";
+}
+
+.arrow-wide > .rx-popup > .arrow {
+    -fx-pref-width: 24px;
+    -fx-pref-height: 6px;
+    -fx-shape: "M0 6 L12 0 L24 6";
+}

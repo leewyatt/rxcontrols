@@ -29,12 +29,35 @@ import java.util.List;
  * switches its placement, gap, arrow, reading direction and content (a short text
  * with two actions, or a form whose first field takes the focus), and shows the
  * reason the popover last closed: Escape, a click outside, or a programmatic
- * close from one of its buttons.</p>
+ * close from one of its buttons. The arrow shapes other than the default triangle
+ * come from this showcase's stylesheet: a style class on the popover gives its
+ * arrow another {@code -fx-shape} and size.</p>
  */
 public class RXPopoverShowcase extends RXShowcaseApplication {
 
     private static final String TEXT_CONTENT = "Text and actions";
     private static final String FORM_CONTENT = "Form";
+
+    private enum ArrowShape {
+        TRIANGLE("Triangle", null),
+        ROUNDED("Rounded tip", "arrow-rounded"),
+        SOFT("Soft curve", "arrow-soft"),
+        FLARED("Flared", "arrow-flared"),
+        WIDE("Low and wide", "arrow-wide");
+
+        private final String label;
+        private final String styleClass;
+
+        ArrowShape(String label, String styleClass) {
+            this.label = label;
+            this.styleClass = styleClass;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
 
     private final RXPopover popover = new RXPopover();
     private final Label lastClose = new Label("none yet");
@@ -58,6 +81,11 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
     @Override
     protected String windowTitle() {
         return "RXPopover Showcase";
+    }
+
+    @Override
+    protected String stylesheetPath() {
+        return getClass().getResource("rx-popover-showcase.css").toExternalForm();
     }
 
     @Override
@@ -109,6 +137,20 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
         arrow.setSelected(popover.isArrowVisible());
         popover.arrowVisibleProperty().bind(arrow.selectedProperty());
 
+        ComboBox<ArrowShape> shape = new ComboBox<>();
+        shape.getItems().setAll(ArrowShape.values());
+        shape.setValue(ArrowShape.TRIANGLE);
+        shape.setMaxWidth(Double.MAX_VALUE);
+        shape.disableProperty().bind(arrow.selectedProperty().not());
+        shape.valueProperty().addListener((obs, old, value) -> {
+            if (old != null && old.styleClass != null) {
+                popover.getStyleClass().remove(old.styleClass);
+            }
+            if (value != null && value.styleClass != null) {
+                popover.getStyleClass().add(value.styleClass);
+            }
+        });
+
         // START and END follow the trigger's direction, and so does the content.
         CheckBox rightToLeft = new CheckBox("Right to left");
         preview.nodeOrientationProperty().bind(Bindings.when(rightToLeft.selectedProperty())
@@ -119,6 +161,7 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
                 row("Placement", placement),
                 row("Gap", gap, gapValue),
                 row(arrow),
+                row("Arrow", shape),
                 row(rightToLeft));
     }
 
