@@ -106,6 +106,7 @@
     <li><a href="#rxSeekBar">RXSeekBar</a></li>
     <li><a href="#rxSegmentedControl">RXSegmentedControl</a></li>
     <li><a href="#rxPasswordField">RXPasswordField</a></li>
+    <li><a href="#rxPopup">Popup card (all popups)</a></li>
     <li><a href="#rxRadioToggleButton">RXRadioToggleButton</a></li>
     <li><a href="#rxRibbonBadge">RXRibbonBadge</a></li>
     <li><a href="#rxRipplePane">RXRipplePane</a></li>
@@ -1762,6 +1763,46 @@ alignment through <code>-fx-alignment</code> on the <code>.line</code> pane.</p>
 </table>
 
 <p><b>Sub-structure.</b> The floating label is the control's direct-child <code>.label</code>; the supporting row is <code>.supporting</code>; the bottom lines are <code>.activation-line</code> (1px) and <code>.accent-line</code> (2px), sized via <code>-fx-pref-height</code>. The built-in buttons live under the base trailing wrapper: <code>.trailing-wrapper .clear-button &gt; .graphic</code> and (password) <code>.trailing-wrapper .reveal-button &gt; .graphic</code> — shape-backed Regions recoloured via <code>-fx-background-color</code>.</p>
+
+<h3 id="rxPopup">Popup card (all popups)</h3>
+<p class="fxClass">Style class: rx-popup</p>
+<p>The card every popup is drawn in: RXPopover, RXPopupMenu and RXMenuButton
+menus, the pickers, RXCascader, RXColorPicker, RXSelectionBox, the suggestion
+lists and the RXSidebar flyout. Its parent is the popup window, whose style
+class names the kind of popup: <code>rx-popover</code>, <code>rx-menu-popup</code>,
+<code>rx-picker-popup</code>, <code>rx-color-picker-popup</code>,
+<code>rx-cascader-popup</code>, <code>rx-selection-box-popup</code>,
+<code>rx-suggestion-popup</code>. The window shows at once by default;
+<code>-rx-animated: true</code> fades it in when it opens (a duration of zero
+still shows it at once). Set them on <code>.rx-popup</code> for every popup opened from a scene, on
+<code>.rx-picker-popup &gt; .rx-popup</code> for one kind, or on
+<code>.my-popover &gt; .rx-popup</code> for one popover.</p>
+<h4>Substructure</h4>
+.rx-popup — StackPane (the card)<br>
+&emsp;&emsp;(popup content; RXPopover wraps it in .container)<br>
+&emsp;&emsp;.arrow — Region (RXPopover only)<br>
+<table>
+    <thead>
+    <tr>
+        <th>CSS Property</th>
+        <th>Values</th>
+        <th>Default</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+        <td>-rx-animated</td>
+        <td> boolean</td>
+        <td>false</td>
+    </tr>
+    <tr>
+        <td>-rx-animation-duration</td>
+        <td> duration</td>
+        <td>150ms</td>
+    </tr>
+    </tbody>
+</table>
+<br/>
 
 <h3 id="rxRibbonBadge">RXRibbonBadge</h3>
 <p class="fxClass">Style class: rx-ribbon-badge</p>
