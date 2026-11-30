@@ -107,9 +107,12 @@ import java.util.logging.Logger;
  * opens.
  *
  * <h2>Two menus</h2>
- * Using one menu closes the open panel of another; only {@code show} on both
- * keeps two panels open at once. A menu closing after its close delay can
- * overlap briefly with another that has opened.
+ * Each menu closes its own panel by the rules above, so a press in one menu,
+ * or the focus moving into it, closes the open panel of another. Hovering
+ * does not: a panel opened on hover closes after its close delay and can
+ * overlap briefly with the other menu's, and one opened on a click, the
+ * keyboard or {@code show} stays open beside it until such a press or focus
+ * move.
  */
 @DefaultProperty("items")
 public class RXNavigationMenu extends Control {
@@ -202,6 +205,9 @@ public class RXNavigationMenu extends Control {
      */
     public RXNavigationMenu() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // The items take the focus, not the bar: Tab goes from the page
+        // straight to the first item.
+        ((StyleableProperty<Boolean>) focusTraversableProperty()).applyStyle(null, Boolean.FALSE);
         items.addListener(this::onItemsChanged);
     }
 

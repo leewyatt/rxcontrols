@@ -44,12 +44,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Keyboard and focus tests for {@link RXNavigationMenu} in a shown window:
  * the keys on an item with a panel and on a link, what assistive technology
- * reads and fires, Tab into the panel, through it and on to the next item or
- * past the bar, Shift+Tab back, Escape wherever the focus is and only when
- * nothing used it first, and the focus rule that closes the panel when the
- * focus moves elsewhere. Keys are fired at the scene's focus owner, and the
- * focus is checked on the scene, as the test window may not get the focus of
- * the system.
+ * reads and fires (nothing on a disabled item), Tab from the page straight to
+ * the first item, into the panel, through it and on to the next item or past
+ * the bar, Shift+Tab back, Escape wherever the focus is and only when nothing
+ * used it first, the focus rule that closes the panel when the focus moves
+ * elsewhere, and a focus in a content leaving the panel moving to the item.
+ * Keys are fired at the scene's focus owner, and the focus is checked on the
+ * scene, as the test window may not get the focus of the system.
  */
 public class RXNavigationMenuKeyboardTest {
 
@@ -149,6 +150,29 @@ public class RXNavigationMenuKeyboardTest {
     }
 
     @Test
+    public void assistiveTechnologyCannotFireADisabledItem() throws Exception {
+        List<Object> actions = new ArrayList<>();
+        onFx(() -> {
+            showMenu();
+            pricing.setOnAction(actions::add);
+            pricing.setDisable(true);
+            node(pricing).executeAccessibleAction(AccessibleAction.FIRE);
+            assertTrue(actions.isEmpty(), "a disabled link");
+
+            pricing.setDisable(false);
+            menu.setDisable(true);
+            node(pricing).executeAccessibleAction(AccessibleAction.FIRE);
+            node(products).executeAccessibleAction(AccessibleAction.FIRE);
+            assertTrue(actions.isEmpty(), "a link in a disabled menu");
+            assertNull(menu.getActiveItem(), "an item in a disabled menu");
+
+            menu.setDisable(false);
+            node(pricing).executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(1, actions.size(), "enabled again");
+        });
+    }
+
+    @Test
     public void downOpensThePanelAndMovesTheFocusIntoIt() throws Exception {
         onFx(() -> {
             showMenu();
@@ -201,6 +225,18 @@ public class RXNavigationMenuKeyboardTest {
     }
 
     // ==================== Tab ====================
+
+    @Test
+    public void tabFromThePageGoesStraightToTheFirstItemAndShiftTabStraightBack() throws Exception {
+        onFx(() -> {
+            showMenu();
+            focus(before);
+            key(KeyCode.TAB);
+            assertSame(node(products), scene.getFocusOwner(), "the bar itself is no stop");
+            shiftTab();
+            assertSame(before, scene.getFocusOwner());
+        });
+    }
 
     @Test
     public void tabGoesFromTheItemIntoThePanelThroughItAndOnToTheNextItem() throws Exception {
@@ -317,6 +353,30 @@ public class RXNavigationMenuKeyboardTest {
             exitPointer(products);
             exitPointer(menu);
             assertSame(products, menu.getActiveItem(), "leaving no longer closes it");
+        });
+    }
+
+    @Test
+    public void aFocusInAContentLeavingThePanelMovesToTheItem() throws Exception {
+        onFx(() -> {
+            showMenu();
+            menu.setAnimated(true);
+            focus(products);
+            key(KeyCode.ENTER);
+            p1.requestFocus();
+            hoverOpen(solutions);
+            assertSame(solutions, menu.getActiveItem());
+            assertSame(node(solutions), scene.getFocusOwner(), "not left on the content fading out");
+
+            s1.requestFocus();
+            solutions.setContent(new VBox(new Button("S2")));
+            assertSame(node(solutions), scene.getFocusOwner(), "nor on a content the item replaced");
+
+            focus(before);
+            hoverOpen(products);
+            hoverOpen(solutions);
+            assertSame(solutions, menu.getActiveItem());
+            assertSame(before, scene.getFocusOwner(), "a focus on the page stays");
         });
     }
 

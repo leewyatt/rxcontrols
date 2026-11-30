@@ -342,6 +342,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         if (node == null || layer == null) {
             return;
         }
+        returnFocus(node, item.getContent());
         shownSize = card.measure(item.getContent());
         shownArrowDepth = getSkinnable().isArrowVisible() ? card.arrowDepth(Side.TOP) : 0.0;
         Placement placement = placementFor(node);
@@ -420,7 +421,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         hoverOpened = false;
         boolean fade = animate && menuAnimated();
         closing = fade;
-        returnFocus(node);
+        returnFocus(node, null);
         card.hide(fade, this::onPanelHidden);
         writeActiveItem(null);
     }
@@ -443,12 +444,15 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         endSessionIfIdle();
     }
 
-    // The content leaves the scene with the panel; a focus inside it goes back
-    // to the item first, so JavaFX does not move it somewhere else.
-    private void returnFocus(ItemNode node) {
+    // A content leaving the panel, as it closes or as another content shows,
+    // stays in the scene until it has faded out, and its focused node takes
+    // keys until then; once it is gone, JavaFX would move the focus somewhere
+    // else. A focus inside it goes to the item first. A focus in the content
+    // that stays keeps its place.
+    private void returnFocus(ItemNode node, Node staying) {
         Scene scene = getSkinnable().getScene();
         Node owner = scene == null ? null : scene.getFocusOwner();
-        if (node != null && isInside(owner, card)) {
+        if (node != null && isInside(owner, card) && !isInside(owner, staying)) {
             node.requestFocus();
         }
     }
@@ -1218,7 +1222,14 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
             if (action != AccessibleAction.FIRE) {
                 super.executeAccessibleAction(action, parameters);
-            } else if (hasPanel()) {
+                return;
+            }
+            // Assistive technology can fire a disabled item; like a disabled
+            // button or link, it does nothing then.
+            if (isDisabled()) {
+                return;
+            }
+            if (hasPanel()) {
                 toggle(item);
             } else {
                 fireAction(item);
