@@ -1,7 +1,11 @@
 package io.github.leewyatt.rxcontrols;
 
 import javafx.application.Platform;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.FXCollections;
+import javafx.css.CssMetaData;
+import javafx.css.Styleable;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
@@ -48,7 +52,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * the first item, into the panel, through it and on to the next item or past
  * the bar, Shift+Tab back, Escape wherever the focus is and only when nothing
  * used it first, the focus rule that closes the panel when the focus moves
- * elsewhere, and a focus in a content leaving the panel moving to the item.
+ * elsewhere, and a focus in a content leaving the panel moving to the item,
+ * with the switch ending when the application closes the menu as it moves.
  * Keys are fired at the scene's focus owner, and the focus is checked on the
  * scene, as the test window may not get the focus of the system.
  */
@@ -235,6 +240,7 @@ public class RXNavigationMenuKeyboardTest {
             assertSame(node(products), scene.getFocusOwner(), "the bar itself is no stop");
             shiftTab();
             assertSame(before, scene.getFocusOwner());
+            assertEquals(Boolean.FALSE, initialFocusTraversable(), "nor is it by the CSS initial value");
         });
     }
 
@@ -381,6 +387,31 @@ public class RXNavigationMenuKeyboardTest {
     }
 
     @Test
+    public void anApplicationClosingTheMenuAsTheFocusLeavesItsContentEndsTheSwitch() throws Exception {
+        onFx(() -> {
+            showMenu();
+            menu.setAnimated(true);
+            TextField field = new TextField("old");
+            products.setContent(new VBox(field, p1));
+            BooleanProperty saving = new SimpleBooleanProperty();
+            menu.disableProperty().bind(saving);
+            // Saves the field once the focus leaves it, with the menu off meanwhile.
+            scene.focusOwnerProperty().addListener((obs, oldOwner, newOwner) -> {
+                if (oldOwner == field) {
+                    saving.set(true);
+                }
+            });
+            focus(products);
+            key(KeyCode.ENTER);
+            field.requestFocus();
+            hoverOpen(solutions);
+            assertTrue(menu.isDisabled());
+            assertNull(menu.getActiveItem());
+            assertNull(solutions.getContent().getParent(), "the content it was switching to is not taken");
+        });
+    }
+
+    @Test
     public void aModalDialogTakingTheFocusClosesThePanel() throws Exception {
         onFx(() -> {
             showMenu();
@@ -484,6 +515,16 @@ public class RXNavigationMenuKeyboardTest {
     private static MouseEvent pointer(EventType<MouseEvent> type) {
         return new MouseEvent(type, 0, 0, 0, 0, MouseButton.NONE, 0, false, false, false, false,
                 false, false, false, false, false, false, null);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Object initialFocusTraversable() {
+        for (CssMetaData<? extends Styleable, ?> meta : menu.getCssMetaData()) {
+            if ("-fx-focus-traversable".equals(meta.getProperty())) {
+                return ((CssMetaData<RXNavigationMenu, ?>) meta).getInitialValue(menu);
+            }
+        }
+        throw new AssertionError("no -fx-focus-traversable");
     }
 
     private static boolean isInside(Node node, Parent root) {

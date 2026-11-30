@@ -13,6 +13,7 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.WritableValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -207,7 +208,8 @@ public class RXNavigationMenu extends Control {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         // The items take the focus, not the bar: Tab goes from the page
         // straight to the first item.
-        ((StyleableProperty<Boolean>) focusTraversableProperty()).applyStyle(null, Boolean.FALSE);
+        ((StyleableProperty<Boolean>) (WritableValue<Boolean>) focusTraversableProperty())
+                .applyStyle(null, Boolean.FALSE);
         items.addListener(this::onItemsChanged);
     }
 
@@ -235,6 +237,18 @@ public class RXNavigationMenu extends Control {
     @Override
     public String getUserAgentStylesheet() {
         return RXResources.USER_AGENT_STYLESHEET;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The items take the focus, not the bar, so the menu is not focus
+     * traversable by default; {@code -fx-focus-traversable} can still change
+     * it.</p>
+     */
+    @Override
+    protected Boolean getInitialFocusTraversable() {
+        return Boolean.FALSE;
     }
 
     // ==================== Items ====================

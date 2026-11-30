@@ -329,24 +329,33 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         closing = false;
         follow(node);
         card.setContentOrientation(menu.getEffectiveNodeOrientation());
-        showPanel(item, animate);
+        if (!showPanel(item, animate)) {
+            return false;
+        }
         // Runs the application's listeners: a listener that opens another item
         // or closes the panel has done so by the time this returns.
         writeActiveItem(item);
         return true;
     }
 
-    // Measures the item's content and shows it at its place.
-    private void showPanel(RXNavigationMenuItem item, boolean animate) {
+    // Measures the item's content and shows it at its place. Returns false
+    // when the panel is no longer this item's.
+    private boolean showPanel(RXNavigationMenuItem item, boolean animate) {
         ItemNode node = itemNodes.get(item);
         if (node == null || layer == null) {
-            return;
+            return false;
         }
         returnFocus(node, item.getContent());
+        // Moving the focus runs the application's code, such as a field
+        // committing its value; it may have closed the panel or opened another.
+        if (layer == null || openItem != item) {
+            return false;
+        }
         shownSize = card.measure(item.getContent());
         shownArrowDepth = getSkinnable().isArrowVisible() ? card.arrowDepth(Side.TOP) : 0.0;
         Placement placement = placementFor(node);
         card.show(item.getContent(), placement.bounds(), placement.tip(), animate);
+        return true;
     }
 
     private void onActiveItemChanged(RXNavigationMenuItem oldItem) {
