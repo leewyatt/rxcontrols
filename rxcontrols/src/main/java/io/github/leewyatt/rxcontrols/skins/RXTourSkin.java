@@ -1,28 +1,134 @@
 package io.github.leewyatt.rxcontrols.skins;
 
+import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.RXTour;
+import io.github.leewyatt.rxcontrols.RXTourStep;
+import io.github.leewyatt.rxcontrols.internal.TargetTracker;
 import io.github.leewyatt.rxcontrols.internal.TourAccess;
 import io.github.leewyatt.rxcontrols.internal.popup.MorphCard;
+import io.github.leewyatt.rxcontrols.internal.popup.RXPopupGeometry;
+import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
+import javafx.geometry.Dimension2D;
+import javafx.geometry.NodeOrientation;
+import javafx.geometry.Orientation;
+import javafx.geometry.Point2D;
+import javafx.geometry.Rectangle2D;
+import javafx.geometry.Side;
+import javafx.scene.AccessibleRole;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.ClosePath;
+import javafx.scene.shape.CubicCurveTo;
 import javafx.scene.shape.FillRule;
+import javafx.scene.shape.LineTo;
+import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
+import javafx.stage.Window;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 /**
- * Default skin of {@link RXTour}: a scrim with a cut-out over the target, a
- * shield over the cut-out, and the card.
+ * Default skin of {@link RXTour}: a scrim with a rounded cut-out over the
+ * current target, a transparent shield over the cut-out while the target
+ * cannot be used, and one card that moves from step to step.
+ *
+ * <p>Every geometric decision is made after the layout pass of a pulse: a
+ * step change only marks the card for showing, and the next pulse measures
+ * the target and the step's view, places the card and lays it out before the
+ * frame is drawn. The cut-out is the card's linked rectangle, so it moves on
+ * the same frames as the card. While the tour runs, the same pulse callback
+ * follows the target when it moves, resizes or disappears.</p>
  */
 public class RXTourSkin extends RXSkinBase<RXTour> {
 
+    // ==================== Constants ====================
+
+    private static final PseudoClass SELECTED_PSEUDO_CLASS = PseudoClass.getPseudoClass("selected");
+    // Between the cut-out and the arrow tip, and between the card and the
+    // edges of the tour.
+    private static final double GAP = 4.0;
+    private static final double EDGE_MARGIN = 8.0;
+    // The control point distance of a cubic quarter circle, per unit radius.
+    private static final double CORNER_KAPPA = 0.5522847498;
+    private static final double MIN_STEP_WIDTH = 240.0;
+    private static final double MAX_STEP_WIDTH = 360.0;
+
     // ==================== Internal State ====================
 
+    private final TargetTracker tracker;
+    private final MorphCard card = new MorphCard();
     private final Path scrim = new Path();
     private final Region shield = new Region();
-    private final MorphCard card = new MorphCard();
+    // The path is built once; drawing the cut-out only moves its points.
+    private final MoveTo outerStart = new MoveTo();
+    private final LineTo outerTopRight = new LineTo();
+    private final LineTo outerBottomRight = new LineTo();
+    private final LineTo outerBottomLeft = new LineTo();
+    private final MoveTo holeStart = new MoveTo();
+    private final LineTo holeTop = new LineTo();
+    private final CubicCurveTo holeTopRight = new CubicCurveTo();
+    private final LineTo holeRight = new LineTo();
+    private final CubicCurveTo holeBottomRight = new CubicCurveTo();
+    private final LineTo holeBottom = new LineTo();
+    private final CubicCurveTo holeBottomLeft = new CubicCurveTo();
+    private final LineTo holeLeft = new LineTo();
+    private final CubicCurveTo holeTopLeft = new CubicCurveTo();
+
+    private final Map<RXTourStep, StepView> views = new IdentityHashMap<>();
+    // Set once the card shows a step: before that the scrim has no cut-out
+    // and stays transparent.
+    private final BooleanProperty holeShown = new SimpleBooleanProperty(this, "holeShown");
     private final InvalidationListener skinListener = observable -> activate();
     private boolean activated;
     private boolean disposed;
+
+    // The view the card shows, the cut-out it draws, and what the last
+    // placement was made from: following compares against these.
+    private StepView shownView;
+    private Rectangle2D hole;
+    private Rectangle2D shownTarget;
+    private double shownWidth;
+    private double shownHeight;
+    private Dimension2D shownSize;
+
+    private boolean pendingShow;
+    private boolean pendingAnimated;
+    private RXTourStep watchedStep;
+    private Scene sessionScene;
+
+    private final Runnable postLayoutListener = this::onPostLayout;
+    private final InvalidationListener stepGeometryListener = observable -> markPendingShow(animated());
+    private final ChangeListener<Boolean> treeShowingListener = (obs, was, now) -> {
+        if (was && !now) {
+            TourAccess.endDetached(getSkinnable());
+        }
+    };
 
     // ==================== Constructors ====================
 
@@ -34,10 +140,16 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
      */
     public RXTourSkin(RXTour control) {
         super(control);
+        tracker = new TargetTracker(control);
         scrim.getStyleClass().add("scrim");
         scrim.setFillRule(FillRule.EVEN_ODD);
         scrim.setStroke(null);
+        // Unmanaged: the cut-out moves on every frame of a change, and must
+        // not ask the tour for a layout each time.
         scrim.setManaged(false);
+        scrim.getElements().addAll(outerStart, outerTopRight, outerBottomRight, outerBottomLeft, new ClosePath(),
+                holeStart, holeTop, holeTopRight, holeRight, holeBottomRight, holeBottom, holeBottomLeft, holeLeft,
+                holeTopLeft, new ClosePath());
         shield.getStyleClass().add("shield");
         shield.setManaged(false);
         card.getStyleClass().add("card");
@@ -50,14 +162,55 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
 
     // ==================== Activation ====================
 
+    // A skin is constructed before setSkin installs it, and setSkin ignores a
+    // second skin of the installed class. Building the nodes only once
+    // installed keeps a skin that is never installed out of the tour, and
+    // runs after the replaced skin has been disposed.
     private void activate() {
         RXTour tour = getSkinnable();
         if (activated || disposed || tour == null || tour.getSkin() != this) {
             return;
         }
         activated = true;
+        scrim.setMouseTransparent(true);
+        shield.setMouseTransparent(true);
         getChildren().addAll(scrim, shield, card);
-        TourAccess.setExitAnimator(tour, (animated, done) -> card.hide(animated, done));
+        card.setOnLinkedMoved(this::drawHole);
+        card.setOnContentResized(() -> markPendingShow(animated()));
+        disposer.registerDisposeTask(() -> {
+            card.setOnLinkedMoved(null);
+            card.setOnContentResized(null);
+        });
+        disposer.registerBinding(scrim.opacityProperty(), Bindings.createDoubleBinding(
+                () -> holeShown.get() && tour.isScrimVisible() ? card.getOpacity() : 0.0,
+                holeShown, tour.scrimVisibleProperty(), card.opacityProperty()));
+        disposer.registerListener(tour.showingProperty(), this::onShowingChanged);
+        disposer.registerListener(tour.currentStepProperty(), this::onStepChanged);
+        disposer.registerListener(tour.currentIndexProperty(), this::onStepChanged);
+        disposer.registerListener(tour.getSteps(), this::onStepsChanged);
+        disposer.registerListener(tour.placementProperty(), () -> markPendingShow(animated()));
+        disposer.registerListener(tour.arrowVisibleProperty(), () -> markPendingShow(animated()));
+        disposer.registerListener(tour.spotlightPaddingProperty(), () -> markPendingShow(animated()));
+        disposer.registerListener(tour.spotlightRadiusProperty(), () -> drawHole(hole));
+        disposer.registerListener(tour.targetInteractiveProperty(), this::updateShield);
+        disposer.registerListener(controlTreeShowingProperty(), treeShowingListener);
+        disposer.registerEventHandler(scrim, MouseEvent.MOUSE_CLICKED, this::onScrimClicked);
+        TourAccess.setExitAnimator(tour, this::exit);
+        // A tour that runs already, while the previous skin was replaced: show
+        // it again from the model once the CSS pass that may have installed
+        // this skin is over, without the opening animation.
+        if (tour.isShowing()) {
+            Platform.runLater(this::rebuild);
+        }
+    }
+
+    private void rebuild() {
+        RXTour tour = getSkinnable();
+        if (!disposed && tour != null && tour.isShowing() && sessionScene == null) {
+            startSession();
+            watchStep(tour.getCurrentStep());
+            markPendingShow(false);
+        }
     }
 
     // ==================== Layout ====================
@@ -67,6 +220,345 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
      */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
+        // The scrim covers the tour: a new size moves its outer edge.
+        drawHole(hole);
+    }
+
+    // ==================== Run ====================
+
+    private void onShowingChanged() {
+        RXTour tour = getSkinnable();
+        if (tour.isShowing()) {
+            startSession();
+            watchStep(tour.getCurrentStep());
+            markPendingShow(animated());
+        } else {
+            endSession();
+        }
+    }
+
+    private void onStepChanged() {
+        RXTour tour = getSkinnable();
+        watchStep(tour.isShowing() ? tour.getCurrentStep() : null);
+        if (tour.isShowing()) {
+            markPendingShow(animated());
+        }
+    }
+
+    // The views of steps that left the list give their content back; the
+    // dots of the others change.
+    private void onStepsChanged() {
+        RXTour tour = getSkinnable();
+        List<RXTourStep> gone = new ArrayList<>();
+        for (RXTourStep step : views.keySet()) {
+            if (!tour.getSteps().contains(step)) {
+                gone.add(step);
+            }
+        }
+        for (RXTourStep step : gone) {
+            views.remove(step).release();
+        }
+        if (tour.isShowing()) {
+            markPendingShow(animated());
+        }
+    }
+
+    private void watchStep(RXTourStep step) {
+        if (watchedStep == step) {
+            return;
+        }
+        if (watchedStep != null) {
+            watchedStep.targetProperty().removeListener(stepGeometryListener);
+            watchedStep.placementProperty().removeListener(stepGeometryListener);
+        }
+        watchedStep = step;
+        if (step != null) {
+            step.targetProperty().addListener(stepGeometryListener);
+            step.placementProperty().addListener(stepGeometryListener);
+        }
+        updateShield();
+    }
+
+    private void markPendingShow(boolean animate) {
+        if (disposed || !getSkinnable().isShowing()) {
+            return;
+        }
+        pendingAnimated = pendingShow ? pendingAnimated && animate : animate;
+        pendingShow = true;
+        Platform.requestNextPulse();
+    }
+
+    // ==================== Pulse ====================
+
+    // After the layout pass, before the frame is drawn: what is measured here
+    // is where the nodes are on this frame.
+    private void onPostLayout() {
+        if (disposed || !getSkinnable().isShowing()) {
+            return;
+        }
+        if (pendingShow) {
+            pendingShow = false;
+            showCurrent(pendingAnimated);
+        } else {
+            follow();
+        }
+    }
+
+    private void showCurrent(boolean animate) {
+        RXTour tour = getSkinnable();
+        int index = tour.getCurrentIndex();
+        if (index < 0) {
+            return;
+        }
+        RXTourStep step = tour.getCurrentStep();
+        StepView view = views.computeIfAbsent(step, StepView::new);
+        view.update(index, tour.getSteps().size());
+        card.setContentOrientation(tour.getEffectiveNodeOrientation());
+        shownTarget = tracker.visibleBounds(targetOf(step));
+        shownWidth = tour.getWidth();
+        shownHeight = tour.getHeight();
+        shownSize = card.measure(view);
+        Placement placement = placementFor(step, shownTarget);
+        card.show(view, placement.bounds(), placement.tip(), placement.hole(), animate);
+        shownView = view;
+        holeShown.set(true);
+        updateShield();
+        // The pass of this pulse is over: the card lays out its arrow and its
+        // contents now, or they would be drawn where they were.
+        card.layout();
+    }
+
+    // The target moved, resized, appeared or disappeared, or the tour
+    // resized: the card follows. A change of the card in progress keeps its
+    // pace and only aims at the new place.
+    private void follow() {
+        RXTour tour = getSkinnable();
+        if (shownView == null || shownSize == null) {
+            return;
+        }
+        RXTourStep step = tour.getCurrentStep();
+        Rectangle2D target = tracker.visibleBounds(targetOf(step));
+        if (Objects.equals(target, shownTarget) && tour.getWidth() == shownWidth
+                && tour.getHeight() == shownHeight) {
+            return;
+        }
+        if ((target == null) != (shownTarget == null)) {
+            showCurrent(animated());
+            return;
+        }
+        shownTarget = target;
+        shownWidth = tour.getWidth();
+        shownHeight = tour.getHeight();
+        Placement placement = placementFor(step, target);
+        card.steer(placement.bounds(), placement.tip(), placement.hole());
+        card.layout();
+    }
+
+    // ==================== Geometry ====================
+
+    private record Placement(Rectangle2D bounds, Point2D tip, Rectangle2D hole) {
+    }
+
+    // Worked out in scene coordinates, where left and right are the screen's,
+    // and turned into the tour's own, which a right-to-left tour mirrors.
+    private Placement placementFor(RXTourStep step, Rectangle2D target) {
+        RXTour tour = getSkinnable();
+        double width = tour.getWidth();
+        double height = tour.getHeight();
+        if (target == null) {
+            double cardWidth = shownSize.getWidth();
+            double cardHeight = Math.min(shownSize.getHeight(), Math.max(0.0, height - 2.0 * EDGE_MARGIN));
+            double x = Math.max(EDGE_MARGIN, (width - cardWidth) / 2.0);
+            double y = Math.max(EDGE_MARGIN, (height - cardHeight) / 2.0);
+            Rectangle2D bounds = new Rectangle2D(tour.snapPositionX(x), tour.snapPositionY(y), cardWidth, cardHeight);
+            return new Placement(bounds, null, new Rectangle2D(width / 2.0, height / 2.0, 0.0, 0.0));
+        }
+        double padding = Math.max(0.0, tour.getSpotlightPadding());
+        Rectangle2D holeLocal = new Rectangle2D(target.getMinX() - padding, target.getMinY() - padding,
+                target.getWidth() + 2.0 * padding, target.getHeight() + 2.0 * padding);
+        Bounds holeScene = tour.localToScene(toBounds(holeLocal));
+        Bounds area = tour.localToScene(tour.getLayoutBounds());
+        RXPlacement placement = placementOf(step);
+        boolean vertical = placement.isVertical();
+        boolean arrow = tour.isArrowVisible();
+        double depth = arrow ? card.arrowDepth(vertical ? Side.TOP : Side.LEFT) : 0.0;
+        Node targetNode = targetOf(step);
+        boolean rtl = targetNode.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
+        Window window = tour.getScene() == null ? null : tour.getScene().getWindow();
+        double scaleX = window == null ? 1.0 : window.getRenderScaleX();
+        double scaleY = window == null ? 1.0 : window.getRenderScaleY();
+        RXPopupGeometry.Result result = RXPopupGeometry.resolve(
+                holeScene.getMinX(), holeScene.getMinY(), holeScene.getWidth(), holeScene.getHeight(),
+                shownSize.getWidth(), shownSize.getHeight(),
+                area.getMinX() + EDGE_MARGIN, area.getMinY() + EDGE_MARGIN,
+                area.getMaxX() - EDGE_MARGIN, area.getMaxY() - EDGE_MARGIN,
+                placement, RXPopupWidthMode.PREF_CONTENT,
+                vertical ? 0.0 : GAP + depth, vertical ? GAP + depth : 0.0, rtl, scaleX, scaleY);
+        Bounds boundsLocal = tour.sceneToLocal(new BoundingBox(result.anchorX, result.anchorY, result.width,
+                result.height));
+        Point2D tip = null;
+        if (arrow) {
+            Point2D tipScene = switch (result.side) {
+                case TOP -> new Point2D(along(holeScene.getMinX(), holeScene.getWidth(), result.anchorX, result.width),
+                        holeScene.getMinY() - GAP);
+                case BOTTOM -> new Point2D(along(holeScene.getMinX(), holeScene.getWidth(), result.anchorX,
+                        result.width), holeScene.getMaxY() + GAP);
+                case LEFT -> new Point2D(holeScene.getMinX() - GAP,
+                        along(holeScene.getMinY(), holeScene.getHeight(), result.anchorY, result.height));
+                case RIGHT -> new Point2D(holeScene.getMaxX() + GAP,
+                        along(holeScene.getMinY(), holeScene.getHeight(), result.anchorY, result.height));
+            };
+            tip = tour.sceneToLocal(tipScene);
+        }
+        return new Placement(toRectangle(boundsLocal), tip, holeLocal);
+    }
+
+    // Where the arrow points along the card's edge: the middle of the stretch
+    // the cut-out and the card share.
+    private static double along(double holeStart, double holeExtent, double cardStart, double cardExtent) {
+        return cardStart + RXPopupGeometry.arrowCenter(holeStart, holeExtent, cardStart, cardExtent, 0.0);
+    }
+
+    private RXPlacement placementOf(RXTourStep step) {
+        RXPlacement placement = step == null ? null : step.getPlacement();
+        if (placement == null) {
+            placement = getSkinnable().getPlacement();
+        }
+        return placement == null ? RXTour.DEFAULT_PLACEMENT : placement;
+    }
+
+    private static Node targetOf(RXTourStep step) {
+        return step == null ? null : step.getTarget();
+    }
+
+    private static Bounds toBounds(Rectangle2D rect) {
+        return new BoundingBox(rect.getMinX(), rect.getMinY(), rect.getWidth(), rect.getHeight());
+    }
+
+    private static Rectangle2D toRectangle(Bounds bounds) {
+        return new Rectangle2D(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight());
+    }
+
+    // ==================== Scrim ====================
+
+    // The card's linked rectangle: the cut-out, drawn on the frame the card
+    // moves on. The shield covers the same rectangle.
+    private void drawHole(Rectangle2D rect) {
+        hole = rect;
+        RXTour tour = getSkinnable();
+        if (tour == null) {
+            return;
+        }
+        double width = tour.getWidth();
+        double height = tour.getHeight();
+        outerStart.setX(0.0);
+        outerStart.setY(0.0);
+        outerTopRight.setX(width);
+        outerTopRight.setY(0.0);
+        outerBottomRight.setX(width);
+        outerBottomRight.setY(height);
+        outerBottomLeft.setX(0.0);
+        outerBottomLeft.setY(height);
+        double x = rect == null ? 0.0 : rect.getMinX();
+        double y = rect == null ? 0.0 : rect.getMinY();
+        double w = rect == null ? 0.0 : rect.getWidth();
+        double h = rect == null ? 0.0 : rect.getHeight();
+        double r = Math.min(Math.max(tour.getSpotlightRadius(), 0.0), Math.min(w, h) / 2.0);
+        double k = r * CORNER_KAPPA;
+        holeStart.setX(x + r);
+        holeStart.setY(y);
+        holeTop.setX(x + w - r);
+        holeTop.setY(y);
+        curve(holeTopRight, x + w - r + k, y, x + w, y + r - k, x + w, y + r);
+        holeRight.setX(x + w);
+        holeRight.setY(y + h - r);
+        curve(holeBottomRight, x + w, y + h - r + k, x + w - r + k, y + h, x + w - r, y + h);
+        holeBottom.setX(x + r);
+        holeBottom.setY(y + h);
+        curve(holeBottomLeft, x + r - k, y + h, x, y + h - r + k, x, y + h - r);
+        holeLeft.setX(x);
+        holeLeft.setY(y + r);
+        curve(holeTopLeft, x, y + r - k, x + r - k, y, x + r, y);
+        shield.resizeRelocate(x, y, w, h);
+    }
+
+    private static void curve(CubicCurveTo curve, double x1, double y1, double x2, double y2, double x, double y) {
+        curve.setControlX1(x1);
+        curve.setControlY1(y1);
+        curve.setControlX2(x2);
+        curve.setControlY2(y2);
+        curve.setX(x);
+        curve.setY(y);
+    }
+
+    // The target can be used through the cut-out unless the tour says
+    // otherwise and the step waits for no event of its own.
+    private void updateShield() {
+        RXTour tour = getSkinnable();
+        if (tour == null) {
+            return;
+        }
+        RXTourStep step = tour.getCurrentStep();
+        boolean interactive = tour.isTargetInteractive() || (step != null && step.getAdvanceOn() != null);
+        shield.setMouseTransparent(sessionScene == null || interactive);
+    }
+
+    private void onScrimClicked(MouseEvent event) {
+        RXTour tour = getSkinnable();
+        if (event.getButton() == MouseButton.PRIMARY && tour.isShowing() && tour.isCloseOnScrimClick()) {
+            TourAccess.requestEnd(tour, RXTour.EndReason.SCRIM);
+        }
+    }
+
+    // ==================== Session ====================
+
+    // While the tour runs: a pulse callback places the card. It ends when the
+    // tour starts to fade out; the scrim and the shield then let the mouse
+    // through.
+    private void startSession() {
+        Scene scene = getSkinnable().getScene();
+        if (sessionScene != null || scene == null) {
+            return;
+        }
+        sessionScene = scene;
+        scene.addPostLayoutPulseListener(postLayoutListener);
+        scrim.setMouseTransparent(false);
+        updateShield();
+    }
+
+    private void endSession() {
+        if (sessionScene != null) {
+            sessionScene.removePostLayoutPulseListener(postLayoutListener);
+            sessionScene = null;
+        }
+        pendingShow = false;
+        watchStep(null);
+        scrim.setMouseTransparent(true);
+        shield.setMouseTransparent(true);
+    }
+
+    // ==================== Exit ====================
+
+    private void exit(boolean animate, Runnable done) {
+        card.hide(animate, () -> {
+            clearShown();
+            done.run();
+        });
+    }
+
+    private void clearShown() {
+        shownView = null;
+        shownTarget = null;
+        shownSize = null;
+        holeShown.set(false);
+        for (StepView view : views.values()) {
+            view.release();
+        }
+        views.clear();
+    }
+
+    private boolean animated() {
+        return getSkinnable().isAnimated();
     }
 
     // ==================== Dispose ====================
@@ -77,10 +569,263 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     @Override
     protected void disposeSkin() {
         disposed = true;
+        RXTour tour = getSkinnable();
         if (activated) {
-            TourAccess.setExitAnimator(getSkinnable(), null);
+            // A tour fading out is over at once: this skin no longer plays it.
+            TourAccess.setExitAnimator(tour, null);
         }
+        endSession();
         card.hide(false, null);
+        clearShown();
         getChildren().removeAll(scrim, shield, card);
+    }
+
+    // ==================== Step View ====================
+
+    // A dot for a step; the current step's is :selected.
+    private static final class Indicator extends Region {
+
+        private Indicator() {
+            getStyleClass().add("indicator");
+            RXSizing.lockToPrefSize(this);
+        }
+
+        private void setSelected(boolean selected) {
+            pseudoClassStateChanged(SELECTED_PSEUDO_CLASS, selected);
+        }
+    }
+
+    // What one step shows in the card. Each step has a view of its own: the
+    // card tells contents apart by node, and a view that fades out keeps its
+    // text while the next one fades in.
+    private final class StepView extends VBox {
+
+        private final RXTourStep step;
+        private final Label title = new Label();
+        private final Button closeButton = new Button();
+        private final HBox header;
+        private final Label description = new Label();
+        private final ScrollPane body = new ScrollPane();
+        private final HBox indicators = new HBox();
+        private final Button previousButton = new Button();
+        private final Button nextButton = new Button();
+        private final HBox footer;
+        private final BooleanProperty last = new SimpleBooleanProperty(this, "last");
+        private final InvalidationListener contentListener = observable -> syncContent();
+        private final InvalidationListener releasedContentListener = observable -> giveContentBack();
+        private boolean released;
+
+        private StepView(RXTourStep step) {
+            this.step = step;
+            RXTour tour = getSkinnable();
+            getStyleClass().add("step");
+            setAccessibleRole(AccessibleRole.DIALOG);
+
+            title.getStyleClass().add("title");
+            title.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(title, Priority.ALWAYS);
+            Region icon = RXSizing.lockToPrefSize(new Region());
+            icon.getStyleClass().add("icon");
+            icon.setMouseTransparent(true);
+            closeButton.getStyleClass().add("close-button");
+            closeButton.setGraphic(icon);
+            closeButton.addEventHandler(ActionEvent.ACTION, event -> {
+                if (isCurrent()) {
+                    TourAccess.requestEnd(tour, RXTour.EndReason.CLOSE_BUTTON);
+                }
+            });
+            header = new HBox(title, closeButton);
+            header.getStyleClass().add("header");
+            header.setMinHeight(USE_PREF_SIZE);
+
+            description.getStyleClass().add("description");
+            body.getStyleClass().add("body");
+            body.setFitToWidth(true);
+            body.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            // A scroll pane is at least 36 high, which would pad a one-line
+            // description; it only scrolls when the card is short.
+            body.setMinHeight(0.0);
+            VBox.setVgrow(body, Priority.ALWAYS);
+
+            indicators.getStyleClass().add("indicators");
+            indicators.setMouseTransparent(true);
+            previousButton.getStyleClass().add("previous-button");
+            previousButton.addEventHandler(ActionEvent.ACTION, event -> {
+                if (isCurrent()) {
+                    TourAccess.requestStep(tour, tour.getCurrentIndex() - 1);
+                }
+            });
+            nextButton.getStyleClass().add("next-button");
+            nextButton.addEventHandler(ActionEvent.ACTION, event -> {
+                if (isCurrent()) {
+                    if (tour.getCurrentIndex() >= tour.getSteps().size() - 1) {
+                        TourAccess.requestEnd(tour, RXTour.EndReason.FINISHED);
+                    } else {
+                        TourAccess.requestStep(tour, tour.getCurrentIndex() + 1);
+                    }
+                }
+            });
+            Region spacer = new Region();
+            HBox.setHgrow(spacer, Priority.ALWAYS);
+            footer = new HBox(indicators, spacer, previousButton, nextButton);
+            footer.getStyleClass().add("footer");
+            footer.setMinHeight(USE_PREF_SIZE);
+            getChildren().addAll(header, body, footer);
+
+            if (step != null) {
+                title.textProperty().bind(step.titleProperty());
+                description.textProperty().bind(step.descriptionProperty());
+                step.contentProperty().addListener(contentListener);
+            }
+            BooleanBinding titleShown = Bindings.createBooleanBinding(
+                    () -> title.getText() != null && !title.getText().isEmpty(), title.textProperty());
+            title.visibleProperty().bind(titleShown);
+            title.managedProperty().bind(titleShown);
+            closeButton.visibleProperty().bind(tour.closeButtonVisibleProperty());
+            closeButton.managedProperty().bind(tour.closeButtonVisibleProperty());
+            closeButton.accessibleTextProperty().bind(tour.closeButtonTextProperty());
+            BooleanBinding headerShown = titleShown.or(tour.closeButtonVisibleProperty());
+            header.visibleProperty().bind(headerShown);
+            header.managedProperty().bind(headerShown);
+            indicators.visibleProperty().bind(tour.indicatorsVisibleProperty());
+            indicators.managedProperty().bind(tour.indicatorsVisibleProperty());
+            previousButton.textProperty().bind(tour.previousButtonTextProperty());
+            nextButton.textProperty().bind(Bindings.when(last)
+                    .then(tour.finishButtonTextProperty())
+                    .otherwise(tour.nextButtonTextProperty()));
+            accessibleTextProperty().bind(Bindings.createStringBinding(this::spokenText,
+                    title.textProperty(), description.textProperty()));
+            syncContent();
+        }
+
+        private boolean isCurrent() {
+            RXTour tour = getSkinnable();
+            return !released && tour != null && tour.isShowing() && shownView == this
+                    && tour.getCurrentStep() == step;
+        }
+
+        // The index and the count of steps: the buttons, the dots and the
+        // text of the next button follow them.
+        private void update(int index, int count) {
+            last.set(index == count - 1);
+            boolean first = index == 0;
+            previousButton.setVisible(!first);
+            previousButton.setManaged(!first);
+            List<Node> dots = indicators.getChildren();
+            while (dots.size() > count) {
+                dots.remove(dots.size() - 1);
+            }
+            while (dots.size() < count) {
+                dots.add(new Indicator());
+            }
+            for (int i = 0; i < count; i++) {
+                ((Indicator) dots.get(i)).setSelected(i == index);
+            }
+        }
+
+        // The step's own node replaces the description; a node the
+        // application has moved elsewhere is not taken back.
+        private void syncContent() {
+            Node content = step == null ? null : step.getContent();
+            body.setContent(content != null ? content : description);
+            boolean shown = content != null || (description.getText() != null && !description.getText().isEmpty());
+            body.setVisible(shown);
+            body.setManaged(shown);
+        }
+
+        private String spokenText() {
+            String heading = title.getText() == null ? "" : title.getText();
+            String text = description.getText() == null ? "" : description.getText();
+            return heading.isEmpty() || text.isEmpty() ? heading + text : heading + ". " + text;
+        }
+
+        // Unbinds from the step and the tour. The application's content goes
+        // back once the view has left the card, not while it fades out.
+        private void release() {
+            if (released) {
+                return;
+            }
+            released = true;
+            if (step != null) {
+                title.textProperty().unbind();
+                description.textProperty().unbind();
+                step.contentProperty().removeListener(contentListener);
+            }
+            title.visibleProperty().unbind();
+            title.managedProperty().unbind();
+            closeButton.visibleProperty().unbind();
+            closeButton.managedProperty().unbind();
+            closeButton.accessibleTextProperty().unbind();
+            header.visibleProperty().unbind();
+            header.managedProperty().unbind();
+            indicators.visibleProperty().unbind();
+            indicators.managedProperty().unbind();
+            previousButton.textProperty().unbind();
+            nextButton.textProperty().unbind();
+            accessibleTextProperty().unbind();
+            if (getParent() == null) {
+                giveContentBack();
+            } else {
+                parentProperty().addListener(releasedContentListener);
+            }
+        }
+
+        private void giveContentBack() {
+            if (getParent() != null) {
+                return;
+            }
+            parentProperty().removeListener(releasedContentListener);
+            body.setContent(null);
+        }
+
+        @Override
+        public Orientation getContentBias() {
+            return Orientation.HORIZONTAL;
+        }
+
+        @Override
+        protected double computeMinWidth(double height) {
+            return Math.max(MIN_STEP_WIDTH, super.computeMinWidth(height));
+        }
+
+        @Override
+        protected double computeMaxWidth(double height) {
+            return MAX_STEP_WIDTH;
+        }
+
+        // A scroll pane is asked for its height without a width, which a
+        // wrapping text answers with one line; the body is measured at the
+        // width it gets instead.
+        @Override
+        protected double computePrefHeight(double width) {
+            double inner = (width < 0.0 ? prefWidth(-1) : width) - snappedLeftInset() - snappedRightInset();
+            double height = 0.0;
+            int shown = 0;
+            for (Node child : getChildren()) {
+                if (!child.isManaged()) {
+                    continue;
+                }
+                height += child == body ? bodyHeight(inner) : boundedHeight(child, inner);
+                shown++;
+            }
+            return snappedTopInset() + height + Math.max(0, shown - 1) * snapSpaceY(getSpacing())
+                    + snappedBottomInset();
+        }
+
+        private double bodyHeight(double width) {
+            Node content = body.getContent();
+            double insets = body.snappedTopInset() + body.snappedBottomInset();
+            if (content == null) {
+                return insets;
+            }
+            double inner = Math.max(0.0, width - body.snappedLeftInset() - body.snappedRightInset());
+            return insets + boundedHeight(content, inner);
+        }
+
+        private double boundedHeight(Node node, double width) {
+            double w = node.getContentBias() == Orientation.HORIZONTAL ? width : -1.0;
+            double min = node.minHeight(w);
+            return snapSizeY(Math.max(min, Math.min(node.prefHeight(w), Math.max(min, node.maxHeight(w)))));
+        }
     }
 }
