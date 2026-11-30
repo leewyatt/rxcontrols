@@ -31,16 +31,17 @@ import java.util.List;
 /**
  * Showcase application for {@link RXNavigationMenu}.
  *
- * <p>The preview is a page with a site header whose three menus share one
- * panel: two menus of links in slightly different sizes, and an Account menu
- * whose panel holds a combo box, a date picker, a check box and a button. A
- * link marks the pointer with a light background. The right pane sets the open
- * trigger and the two hover delays, whether the panel animates, shows its
- * arrow and closes on an action, the reading direction, a header at the bottom
- * of the page (the panel opens upward), and content that grows a second after
- * Products opens, so the panel measures it again. Two buttons call
- * {@code show} on Resources and {@code hide}, and a label shows the open item.
- * In the Account panel the button closes it, the other controls do not.</p>
+ * <p>The preview is a page with a site header whose menus share one panel:
+ * two menus of links in slightly different sizes, a link item without a
+ * panel (Pricing), and an Account menu whose panel holds a combo box, a date
+ * picker, a check box and a button. A link marks the pointer with a light
+ * background. The right pane sets the open trigger and the two hover delays,
+ * whether the panel animates, shows its arrow and closes on an action, the
+ * reading direction, a header at the bottom of the page (the panel opens
+ * upward), and content that grows a second after Products opens, so the panel
+ * measures it again. Two buttons call {@code show} on Resources and
+ * {@code hide}, and a label shows the open item. In the Account panel the
+ * button closes it, the other controls do not.</p>
  */
 public class RXNavigationMenuShowcase extends RXShowcaseApplication {
 
@@ -93,8 +94,9 @@ public class RXNavigationMenuShowcase extends RXShowcaseApplication {
                 "Tutorials", "Learn step by step",
                 "Blog", "News and stories",
                 "Community", "Ask and share ideas")));
+        RXNavigationMenuItem pricing = RXNavigationMenuItem.of("Pricing");
         RXNavigationMenuItem account = RXNavigationMenuItem.of("Account", withPanelStyles(accountForm()));
-        menu.getItems().setAll(products, resources, account);
+        menu.getItems().setAll(products, resources, pricing, account);
 
         header = new HBox(menu);
         header.setAlignment(Pos.CENTER_LEFT);
