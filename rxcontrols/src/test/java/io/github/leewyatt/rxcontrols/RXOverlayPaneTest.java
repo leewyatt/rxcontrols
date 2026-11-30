@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
 import io.github.leewyatt.rxcontrols.internal.NavigationPanelLayer;
 import io.github.leewyatt.rxcontrols.internal.RXDialogLayer;
+import io.github.leewyatt.rxcontrols.internal.TourLayer;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -61,7 +62,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link RXOverlayPane}: the order and size of its overlays (the
- * navigation layer in every creation order), the content slot, how the pane
+ * navigation and tour layers in every creation order), the content slot, how the pane
  * measures and lays out its content, the lookup from a node (nested panes,
  * sub-scenes, popup windows), what dialogs, snackbars and bursts do without
  * a pane, a pane that leaves its scene and returns while dialogs are open or
@@ -149,6 +150,78 @@ public class RXOverlayPaneTest {
             pane.layout();
             assertBounds(layer, 500.0, 350.0, "follows the pane's size");
             assertFalse(layer.isPickOnBounds(), "empty parts let the mouse through");
+        });
+    }
+
+    @Test
+    public void everyOverlayKeepsItsRankInEveryCreationOrder() throws Exception {
+        onFx(() -> {
+            List<String> expected = List.of("StackPane", "NavigationPanelLayer", "RXSnackbarHost", "RXDialogLayer",
+                    "TourLayer", "RXBurstLayer");
+            List<List<Integer>> orders = new ArrayList<>();
+            permute(new ArrayList<>(List.of(0, 1, 2, 3, 4)), 0, orders);
+            assertEquals(120, orders.size());
+            for (List<Integer> order : orders) {
+                RXOverlayPane pane = new RXOverlayPane(new StackPane(new Button("owner")));
+                new Scene(pane, 400.0, 300.0);
+                for (int step : order) {
+                    switch (step) {
+                        case 0 -> pane.ensureNavigationLayer();
+                        case 1 -> pane.getOrCreateSnackbarHost();
+                        case 2 -> pane.ensureDialogLayer();
+                        case 3 -> pane.ensureTourLayer();
+                        default -> pane.ensureBurstLayer();
+                    }
+                }
+                assertEquals(expected, kinds(pane), "created in the order " + order);
+                assertSame(pane.ensureTourLayer(), pane.getChildrenUnmodifiable().get(4), "one layer per pane");
+            }
+        });
+    }
+
+    @Test
+    public void theTourLayerCoversThePaneAndLetsTheMouseThroughWhereItIsEmpty() throws Exception {
+        onFx(() -> {
+            StackPane page = new StackPane(new Button("owner"));
+            RXOverlayPane pane = new RXOverlayPane(page);
+            pane.setPadding(new Insets(10.0));
+            new Scene(pane, 400.0, 300.0);
+            TourLayer layer = pane.ensureTourLayer();
+            assertFalse(layer.isManaged(), "stays out of the pane's layout");
+            assertEquals(Double.NEGATIVE_INFINITY, layer.getViewOrder());
+            assertBounds(layer, 400.0, 300.0, "covers the pane, padding included, as soon as it is created");
+            pane.resize(500.0, 350.0);
+            pane.layout();
+            assertBounds(layer, 500.0, 350.0, "follows the pane's size");
+            assertFalse(layer.isPickOnBounds(), "empty parts let the mouse through");
+            Rectangle clip = assertInstanceOf(Rectangle.class, layer.getClip());
+            assertEquals(500.0, clip.getWidth(), "cut off at its edges");
+            assertEquals(350.0, clip.getHeight());
+
+            pane.applyCss();
+            // The first pass over a new control asks for a second one.
+            pane.layout();
+            pane.layout();
+            assertFalse(pane.isNeedsLayout());
+            assertFalse(page.isNeedsLayout());
+            layer.requestLayout();
+            assertFalse(pane.isNeedsLayout(), "what happens in the layer does not ask the pane for layout");
+            assertFalse(page.isNeedsLayout(), "nor the content");
+        });
+    }
+
+    @Test
+    public void aTourLayerCreatedAfterTheContentMovedToFrontStaysBetweenTheDialogsAndTheBursts() throws Exception {
+        onFx(() -> {
+            Button owner = new Button("owner");
+            StackPane content = new StackPane(owner);
+            RXOverlayPane pane = new RXOverlayPane(content);
+            new Scene(pane, 400.0, 300.0);
+            pane.ensureDialogLayer();
+            pane.ensureBurstLayer();
+            content.toFront();
+            pane.ensureTourLayer();
+            assertEquals(List.of("RXDialogLayer", "TourLayer", "RXBurstLayer", "StackPane"), kinds(pane));
         });
     }
 

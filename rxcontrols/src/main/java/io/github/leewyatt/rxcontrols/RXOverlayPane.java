@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.internal.NavigationPanelLayer;
 import io.github.leewyatt.rxcontrols.internal.RXBurstLayer;
 import io.github.leewyatt.rxcontrols.internal.RXDialogLayer;
 import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.TourLayer;
 
 import javafx.beans.DefaultProperty;
 import javafx.beans.property.ObjectProperty;
@@ -68,6 +69,15 @@ public class RXOverlayPane extends Region {
 
     private static final String DEFAULT_STYLE_CLASS = "rx-overlay-pane";
 
+    // The overlays from the bottom up. Each is inserted below the first one
+    // above it that exists, wherever the content is in the child list: the
+    // application may have moved the content to the front.
+    private static final int NAVIGATION_RANK = 0;
+    private static final int SNACKBAR_RANK = 1;
+    private static final int DIALOG_RANK = 2;
+    private static final int TOUR_RANK = 3;
+    private static final int BURST_RANK = 4;
+
     // ==================== Internal State ====================
 
     private Node currentContent;
@@ -75,6 +85,7 @@ public class RXOverlayPane extends Region {
     private NavigationPanelLayer navigationLayer;
     private RXSnackbarHost snackbarHost;
     private RXDialogLayer dialogLayer;
+    private TourLayer tourLayer;
     private RXBurstLayer burstLayer;
 
     // ==================== Constructors ====================
@@ -272,11 +283,7 @@ public class RXOverlayPane extends Region {
             // The field is set before the node is added, so a listener that
             // asks again while it is being added gets this same host.
             snackbarHost = new RXSnackbarHost();
-            // Placed by the overlays above it: the content may be anywhere in
-            // the child list once the application has moved it to the front.
-            Node above = dialogLayer != null ? dialogLayer : burstLayer;
-            ObservableList<Node> children = getChildren();
-            addOverlay(snackbarHost, above == null ? children.size() : children.indexOf(above));
+            addOverlay(snackbarHost, SNACKBAR_RANK);
         }
         return snackbarHost;
     }
@@ -288,9 +295,7 @@ public class RXOverlayPane extends Region {
     NavigationPanelLayer ensureNavigationLayer() {
         if (navigationLayer == null) {
             navigationLayer = new NavigationPanelLayer();
-            Node above = snackbarHost != null ? snackbarHost : dialogLayer != null ? dialogLayer : burstLayer;
-            ObservableList<Node> children = getChildren();
-            addOverlay(navigationLayer, above == null ? children.size() : children.indexOf(above));
+            addOverlay(navigationLayer, NAVIGATION_RANK);
         }
         return navigationLayer;
     }
@@ -298,16 +303,23 @@ public class RXOverlayPane extends Region {
     RXDialogLayer ensureDialogLayer() {
         if (dialogLayer == null) {
             dialogLayer = new RXDialogLayer();
-            ObservableList<Node> children = getChildren();
-            addOverlay(dialogLayer, burstLayer == null ? children.size() : children.indexOf(burstLayer));
+            addOverlay(dialogLayer, DIALOG_RANK);
         }
         return dialogLayer;
+    }
+
+    TourLayer ensureTourLayer() {
+        if (tourLayer == null) {
+            tourLayer = new TourLayer();
+            addOverlay(tourLayer, TOUR_RANK);
+        }
+        return tourLayer;
     }
 
     RXBurstLayer ensureBurstLayer() {
         if (burstLayer == null) {
             burstLayer = new RXBurstLayer();
-            addOverlay(burstLayer, getChildren().size());
+            addOverlay(burstLayer, BURST_RANK);
             // Resolves -rx-burst-color now, so the very first burst has it.
             burstLayer.applyCss();
         }
@@ -318,11 +330,31 @@ public class RXOverlayPane extends Region {
     // never asks the pane or the content for a new layout. Its view order
     // keeps it in front of the content whatever view order the content has;
     // among themselves the overlays keep the order of the child list.
-    private void addOverlay(Node overlay, int index) {
+    private void addOverlay(Node overlay, int rank) {
+        ObservableList<Node> children = getChildren();
+        int index = children.size();
+        for (int above = rank + 1; above <= BURST_RANK; above++) {
+            Node node = overlayAt(above);
+            if (node != null) {
+                index = children.indexOf(node);
+                break;
+            }
+        }
         overlay.setManaged(false);
         overlay.setViewOrder(Double.NEGATIVE_INFINITY);
-        getChildren().add(index, overlay);
+        children.add(index, overlay);
         overlay.resizeRelocate(0.0, 0.0, getWidth(), getHeight());
+    }
+
+    private Node overlayAt(int rank) {
+        return switch (rank) {
+            case NAVIGATION_RANK -> navigationLayer;
+            case SNACKBAR_RANK -> snackbarHost;
+            case DIALOG_RANK -> dialogLayer;
+            case TOUR_RANK -> tourLayer;
+            case BURST_RANK -> burstLayer;
+            default -> throw new IllegalArgumentException("No overlay of rank " + rank);
+        };
     }
 
     // ==================== Layout ====================
@@ -401,6 +433,7 @@ public class RXOverlayPane extends Region {
         fill(navigationLayer, width, height);
         fill(snackbarHost, width, height);
         fill(dialogLayer, width, height);
+        fill(tourLayer, width, height);
         fill(burstLayer, width, height);
     }
 
