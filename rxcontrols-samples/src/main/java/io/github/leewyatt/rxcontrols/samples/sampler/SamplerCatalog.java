@@ -102,6 +102,7 @@ import io.github.leewyatt.rxcontrols.RXTimeView;
 import io.github.leewyatt.rxcontrols.RXTimelineView;
 import io.github.leewyatt.rxcontrols.RXTitledPane;
 import io.github.leewyatt.rxcontrols.RXToggleButton;
+import io.github.leewyatt.rxcontrols.RXTour;
 import io.github.leewyatt.rxcontrols.RXTransitionButton;
 import io.github.leewyatt.rxcontrols.RXTransitionLabel;
 import io.github.leewyatt.rxcontrols.RXTransitionPane;
@@ -213,6 +214,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXTimeRangePickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTimeViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTimelineViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTitledPaneDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXTourDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTransitionButtonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWaveProgressIndicatorDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWeekPickerDemo;
@@ -317,6 +319,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTimeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTimelineViewSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTitledPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXToggleButtonSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTourSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionLabelSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionPaneSamples;
@@ -432,6 +435,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXTimeViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTimelineViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTitledPaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXToggleButtonShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXTourShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTransitionButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTransitionLabelShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTransitionPaneShowcase;
@@ -678,6 +682,8 @@ final class SamplerCatalog {
                 .withSamples(RXDialogSamples::create));
         list.add(single(c, RXPopover.class, RXPopoverShowcase::new, null)
                 .withSamples(RXPopoverSamples::create));
+        list.add(single(c, RXTour.class, RXTourShowcase::new, RXTourDemo.class)
+                .withSamples(RXTourSamples::create));
         list.add(single(c, RXBackdrop.class, RXBackdropShowcase::new, RXBackdropDemo.class)
                 .withSamples(RXBackdropSamples::create));
 
