@@ -363,6 +363,34 @@ public class RXDatePickerPopupTest {
         });
     }
 
+    /**
+     * Verifies a picker shown again from a showing listener after a window-side close is open
+     * and closes again as usual.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void showingAgainFromAShowingListenerOpensThePopup() throws InterruptedException {
+        runOnFx(() -> {
+            RXDatePicker picker = newShownPicker();
+            picker.show();
+            AtomicInteger reopened = new AtomicInteger();
+            picker.showingProperty().addListener((obs, was, now) -> {
+                if (!now && reopened.getAndIncrement() == 0) {
+                    picker.show();
+                }
+            });
+            // Closed from the window side, as a press outside does.
+            findPopup().hide();
+            assertTrue(picker.isShowing());
+            assertNotNull(findPopup());
+
+            picker.hide();
+            assertFalse(picker.isShowing());
+            assertNull(findPopup());
+        });
+    }
+
     private RXDatePicker newShownPicker() {
         RXDatePicker picker = new RXDatePicker();
         picker.setLocale(Locale.US);

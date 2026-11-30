@@ -447,10 +447,7 @@ public class RXColorPicker extends Control {
     };
 
     /**
-     * Whether the popup is open. When the popup is closed from the window side
-     * (a click outside, the focus of the window moving to another node, the
-     * window losing its owner) and a listener reopens it at once, the popup
-     * appears again a moment later, after the close has finished.
+     * Whether the popup is open.
      *
      * @return the read-only showing property
      */

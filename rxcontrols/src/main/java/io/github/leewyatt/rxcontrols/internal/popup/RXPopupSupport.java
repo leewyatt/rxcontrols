@@ -9,6 +9,7 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
@@ -44,6 +45,7 @@ import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.stage.PopupWindow;
 import javafx.stage.Screen;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
@@ -128,6 +130,17 @@ import java.util.Objects;
  * closes the popup and opens it elsewhere in one step can skip it with
  * {@link #suppressNextEntrance()}.
  *
+ * <h2>Showing again while hiding</h2>
+ * JavaFX goes on working on a hidden window after {@code WINDOW_HIDDEN} and the
+ * window's showing listeners: it releases the scene and the native window, then
+ * the owner listeners. A show asked for in between, such as from the
+ * {@link #setOnHidden(Runnable) hidden callback}, is logically showing at once,
+ * and the window opens as soon as that hide is over, before the call that hid the
+ * window returns. A popup whose anchor is in another popup opens on the next turn
+ * of the event loop instead: that popup may be hiding its child popups one by
+ * one. A {@link #hide()} before then cancels the show and runs the hidden
+ * callback.
+ *
  * <p>Not thread-safe; use on the JavaFX Application Thread.
  */
 public final class RXPopupSupport {
@@ -144,7 +157,25 @@ public final class RXPopupSupport {
     private final Region content;
     // Resolved geometry lands on this wrapper (see the class-level Sizing note).
     private final PopupShell shell;
-    private final PopupControl popup = new PopupControl();
+    // Every hide, whoever starts it (a press outside, the owner going away, a
+    // parent popup, this support), goes through hide(); when super.hide()
+    // returns, JavaFX has finished with the window.
+    private final PopupControl popup = new PopupControl() {
+        @Override
+        public void hide() {
+            boolean nested = windowHiding;
+            windowHiding = true;
+            try {
+                super.hide();
+            } finally {
+                windowHiding = nested;
+            }
+            // A rebind's own hide is followed by its own show on the new anchor.
+            if (!nested && !suppressOnHidden) {
+                openPending();
+            }
+        }
+    };
     private final EventHandler<WindowEvent> popupHiddenHandler = this::handlePopupHidden;
 
     /** Anchor-independent cleanup (WINDOW_HIDDEN handler, popup skin, content-size listeners). */
@@ -174,6 +205,12 @@ public final class RXPopupSupport {
     private Runnable onHidden;
     private boolean suppressOnHidden;
     private boolean disposed;
+
+    // Set while the popup window's hide() runs; a show made then would be torn
+    // down by the rest of the hide.
+    private boolean windowHiding;
+    // A show asked for while the window was being hidden, opened once it is done.
+    private boolean showPending;
 
     // The fade-in of the window; null when none is running.
     private Timeline entrance;
@@ -290,6 +327,8 @@ public final class RXPopupSupport {
             } finally {
                 suppressOnHidden = false;
             }
+            // The show below opens the window again, on the new owner.
+            showPending = false;
             entranceSuppressed = true;
         }
         bindAnchor(owner);
@@ -320,6 +359,8 @@ public final class RXPopupSupport {
                 // which would silently swallow every future onHidden.
                 suppressOnHidden = false;
             }
+            // The show below opens the window again, on the new anchor.
+            showPending = false;
         }
         bindAnchor(newAnchor);
         if (wasShowing) {
@@ -332,13 +373,21 @@ public final class RXPopupSupport {
     /**
      * Hides the popup. Logical {@code showing} becomes {@code false} and, unless
      * suppressed, the {@code onHidden} callback runs via the window's
-     * {@code WINDOW_HIDDEN} event.
+     * {@code WINDOW_HIDDEN} event. A show still waiting for an earlier hide to end
+     * is cancelled, and the callback runs at once.
      */
     public void hide() {
         if (disposed) {
             return;
         }
         showing.set(false);
+        if (showPending && !popup.isShowing()) {
+            // The window has not opened again yet; the host still hears of the close.
+            showPending = false;
+            notifyHidden();
+            return;
+        }
+        showPending = false;
         if (popup.isShowing()) {
             popup.hide();
         }
@@ -493,6 +542,7 @@ public final class RXPopupSupport {
         disposed = true;
         onHidden = null;
         suppressOnHidden = true;
+        showPending = false;
         if (popup.isShowing()) {
             popup.hide();
         }
@@ -578,7 +628,8 @@ public final class RXPopupSupport {
 
     /**
      * Sets the callback invoked on every hide path (auto-hide, Escape, programmatic
-     * hide, owner detach), driven by the window's {@code WINDOW_HIDDEN} event. The
+     * hide, owner detach), driven by the window's {@code WINDOW_HIDDEN} event, and
+     * by a {@link #hide()} that cancels a show still waiting for a hide to end. The
      * host uses it to pull its own showing state back.
      *
      * @param callback the hidden callback, or {@code null}
@@ -725,6 +776,13 @@ public final class RXPopupSupport {
         if (disposed || !showing.get() || anchor == null) {
             return;
         }
+        if (windowHiding) {
+            showPending = true;
+            // The entrance is decided when the window opens.
+            entranceSuppressed = !fade;
+            return;
+        }
+        showPending = false;
         // Mirror the anchor's effective orientation so START/END and content flip under RTL.
         content.setNodeOrientation(anchor.getEffectiveNodeOrientation());
         boolean opening = !popup.isShowing();
@@ -916,6 +974,30 @@ public final class RXPopupSupport {
             listenerWindow.widthProperty().removeListener(repositionListener);
             listenerWindow.heightProperty().removeListener(repositionListener);
             listenerWindow = null;
+        }
+    }
+
+    private void openPending() {
+        if (!showPending) {
+            return;
+        }
+        Window window = anchor == null || anchor.getScene() == null ? null : anchor.getScene().getWindow();
+        if (window instanceof PopupWindow) {
+            // That popup may be hiding its child popups one by one, and showing
+            // this one again now would add to the list it is going through.
+            Platform.runLater(this::openPendingNow);
+            return;
+        }
+        openPendingNow();
+    }
+
+    private void openPendingNow() {
+        if (!showPending) {
+            return;
+        }
+        showPending = false;
+        if (!disposed && showing.get()) {
+            showInternal();
         }
     }
 

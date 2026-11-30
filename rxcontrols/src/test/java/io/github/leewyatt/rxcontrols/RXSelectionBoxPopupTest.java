@@ -35,6 +35,7 @@ import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -345,6 +346,28 @@ public class RXSelectionBoxPopupTest {
             // is orphaned. Observable via the main-scene focus owner.
             assertSame(box, box.getScene().getFocusOwner(),
                     "control reclaims focus when search is turned off mid-open");
+        });
+    }
+
+    @Test
+    public void showingAgainFromAShowingListenerOpensThePopup() throws InterruptedException {
+        runOnFx(() -> {
+            RXSelectionBox<String> box = newShownBox("apple", "banana");
+            box.show();
+            AtomicInteger reopened = new AtomicInteger();
+            box.showingProperty().addListener((obs, was, now) -> {
+                if (!now && reopened.getAndIncrement() == 0) {
+                    box.show();
+                }
+            });
+            // Closed from the window side, as a press outside does.
+            findPopup().hide();
+            assertTrue(box.isShowing());
+            assertNotNull(findPopup());
+
+            box.hide();
+            assertFalse(box.isShowing());
+            assertNull(findPopup());
         });
     }
 
