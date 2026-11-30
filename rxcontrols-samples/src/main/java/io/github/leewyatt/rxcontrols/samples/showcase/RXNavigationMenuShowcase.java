@@ -10,6 +10,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -20,6 +21,8 @@ import javafx.scene.control.Slider;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
@@ -28,25 +31,30 @@ import java.util.List;
 /**
  * Showcase application for {@link RXNavigationMenu}.
  *
- * <p>The preview is a page with a site header whose menus share one panel:
- * three menus of links in different sizes, a link item, and an Account menu
- * whose panel holds a check box, a combo box, a date picker and a button. The
- * right pane sets the open trigger and the two hover delays, whether the panel
- * animates, shows its arrow and closes on an action, the reading direction, a
- * header at the bottom of the page (the panel opens upward), and content that
- * grows a second after Products opens, so the panel measures it again. Two
- * buttons call {@code show} on Solutions and {@code hide}, and a label shows
- * the open item. In the Account panel the button closes it, the check box,
- * the combo box and the date picker do not.</p>
+ * <p>The preview is a page with a site header whose three menus share one
+ * panel: two menus of links in slightly different sizes, and an Account menu
+ * whose panel holds a combo box, a date picker, a check box and a button. A
+ * link marks the pointer with a light background. The right pane sets the open
+ * trigger and the two hover delays, whether the panel animates, shows its
+ * arrow and closes on an action, the reading direction, a header at the bottom
+ * of the page (the panel opens upward), and content that grows a second after
+ * Products opens, so the panel measures it again. Two buttons call
+ * {@code show} on Resources and {@code hide}, and a label shows the open item.
+ * In the Account panel the button closes it, the other controls do not.</p>
  */
 public class RXNavigationMenuShowcase extends RXShowcaseApplication {
+
+    // The panel shows above the page, out of reach of the showcase's style
+    // sheets, so each panel content carries this one itself.
+    private static final String PANEL_STYLESHEET =
+            RXNavigationMenuShowcase.class.getResource("rx-navigation-menu-showcase.css").toExternalForm();
 
     private final RXNavigationMenu menu = new RXNavigationMenu();
     private final VBox productsBox = new VBox();
     private final Label loading = new Label("Loading products…");
     private Node productsGrid;
     private RXNavigationMenuItem products;
-    private RXNavigationMenuItem solutions;
+    private RXNavigationMenuItem resources;
     private BorderPane page;
     private HBox header;
 
@@ -69,34 +77,26 @@ public class RXNavigationMenuShowcase extends RXShowcaseApplication {
 
     @Override
     protected Node createPreview() {
-        productsGrid = links(2,
-                "Payments", "Accept payments online",
-                "Billing", "Subscriptions and invoices",
-                "Connect", "Payments for platforms",
-                "Terminal", "In-person payments",
-                "Radar", "Fraud prevention",
-                "Issuing", "Physical and virtual cards");
+        productsGrid = links(190.0, 2,
+                "Analytics", "Live reports and charts",
+                "Automation", "Run tasks on a schedule",
+                "Storage", "Files and backups",
+                "Messaging", "Email, chat and push",
+                "Identity", "Sign-in and accounts",
+                "Monitoring", "Alerts when things break");
         productsBox.getChildren().setAll(productsGrid);
-        loading.setStyle("-fx-text-fill: -rx-on-surface-secondary;");
+        productsBox.getStylesheets().add(PANEL_STYLESHEET);
+        loading.getStyleClass().add("loading");
         products = RXNavigationMenuItem.of("Products", productsBox);
-        solutions = RXNavigationMenuItem.of("Solutions", links(1,
-                "Startups", "Launch in days",
-                "Enterprises", "Scale across the world",
-                "Marketplaces", "Pay out many sellers"));
-        RXNavigationMenuItem developers = RXNavigationMenuItem.of("Developers", links(3,
-                "Documentation", "Guides and tutorials",
-                "API reference", "Every endpoint",
-                "Libraries", "SDKs for each language",
-                "Status", "Uptime and incidents",
-                "Changelog", "What is new",
-                "Samples", "Code to start from"));
-        RXNavigationMenuItem pricing = RXNavigationMenuItem.of("Pricing");
-        RXNavigationMenuItem account = RXNavigationMenuItem.of("Account", accountForm());
-        menu.getItems().setAll(products, solutions, developers, pricing, account);
+        resources = RXNavigationMenuItem.of("Resources", withPanelStyles(links(170.0, 2,
+                "Documentation", "Guides and API reference",
+                "Tutorials", "Learn step by step",
+                "Blog", "News and stories",
+                "Community", "Ask and share ideas")));
+        RXNavigationMenuItem account = RXNavigationMenuItem.of("Account", withPanelStyles(accountForm()));
+        menu.getItems().setAll(products, resources, account);
 
-        Label logo = new Label("Northwind");
-        logo.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
-        header = new HBox(24.0, logo, menu);
+        header = new HBox(menu);
         header.setAlignment(Pos.CENTER_LEFT);
         header.setPadding(new Insets(10.0, 20.0, 10.0, 20.0));
         header.setStyle("-fx-background-color: -fx-control-inner-background;");
@@ -184,8 +184,8 @@ public class RXNavigationMenuShowcase extends RXShowcaseApplication {
     }
 
     private Node buildCodeGrid() {
-        Button show = new Button("show(Solutions)");
-        show.setOnAction(event -> menu.show(solutions));
+        Button show = new Button("show(Resources)");
+        show.setOnAction(event -> menu.show(resources));
         Button hide = new Button("hide()");
         hide.setOnAction(event -> menu.hide());
         Label active = new Label();
@@ -198,40 +198,50 @@ public class RXNavigationMenuShowcase extends RXShowcaseApplication {
 
     // ==================== Content ====================
 
-    // The panel is not below the showcase's style sheets, so the text is
-    // styled inline with tokens the panel defines.
-    private static Node links(int columns, String... titlesAndDescriptions) {
+    private static <T extends Parent> T withPanelStyles(T content) {
+        content.getStylesheets().add(PANEL_STYLESHEET);
+        return content;
+    }
+
+    // A grid of links, each a title over a one-line description; every column
+    // is at least the given width.
+    private static GridPane links(double width, int columns, String... titlesAndDescriptions) {
         GridPane grid = new GridPane();
-        grid.setHgap(8.0);
+        grid.getStyleClass().add("menu-links");
+        grid.setHgap(4.0);
         grid.setVgap(4.0);
         for (int i = 0; i < titlesAndDescriptions.length / 2; i++) {
             Label title = new Label(titlesAndDescriptions[2 * i]);
-            title.setStyle("-fx-font-weight: bold; -fx-text-fill: -rx-on-surface;");
+            title.getStyleClass().add("title");
             Label description = new Label(titlesAndDescriptions[2 * i + 1]);
-            description.setStyle("-fx-text-fill: -rx-on-surface-secondary;");
+            description.getStyleClass().add("description");
             Hyperlink link = new Hyperlink();
+            link.getStyleClass().add("link");
             link.setGraphic(new VBox(2.0, title, description));
-            link.setPrefWidth(190.0);
-            link.setStyle("-fx-padding: 6 8;");
+            link.setMinWidth(width);
+            link.setMaxWidth(Double.MAX_VALUE);
             grid.add(link, i % columns, i / columns);
         }
         return grid;
     }
 
-    private static Node accountForm() {
+    private static VBox accountForm() {
         Label title = new Label("Account settings");
-        title.setStyle("-fx-font-weight: bold; -fx-text-fill: -rx-on-surface;");
-        CheckBox remember = new CheckBox("Remember this device");
+        title.getStyleClass().add("title");
         ComboBox<String> region = new ComboBox<>(FXCollections.observableArrayList("Europe", "Americas", "Asia"));
         region.setValue("Europe");
         region.setMaxWidth(Double.MAX_VALUE);
         DatePicker since = new DatePicker();
         since.setPromptText("Member since");
-        Button save = new Button("Save");
-        HBox actions = new HBox(save);
-        actions.setAlignment(Pos.CENTER_RIGHT);
-        VBox form = new VBox(10.0, title, remember, region, since, actions);
-        form.setPrefWidth(240.0);
+        since.setMaxWidth(Double.MAX_VALUE);
+        CheckBox remember = new CheckBox("Remember this device");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox footer = new HBox(remember, spacer, new Button("Save"));
+        footer.setAlignment(Pos.CENTER_LEFT);
+        VBox form = new VBox(10.0, title, region, since, footer);
+        form.getStyleClass().add("account-form");
+        form.setPrefWidth(340.0);
         return form;
     }
 

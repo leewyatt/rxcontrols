@@ -875,3 +875,27 @@
 .example-card .thumb:hover {
     -fx-opacity: 0.8;
 }
+
+/*******************************************************************************
+ *                                                                             *
+ * RXNavigationMenu panels                                                     *
+ *                                                                             *
+ ******************************************************************************/
+.menu-links > .link {
+    -fx-padding: 8px 10px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+}
+
+.menu-links > .link:hover {
+    -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0.06) 46%);
+}
+
+.menu-links > .link .title {
+    -fx-font-weight: bold;
+    -fx-text-fill: -rx-on-surface;
+}
+
+.menu-links > .link .description {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
