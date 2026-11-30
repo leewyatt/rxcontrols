@@ -6364,15 +6364,18 @@
     -fx-alignment: center-left;
 }
 
+/* The secondary text color, faded, shows on a light and a dark card alike. */
 .rx-tour .step > .footer > .indicators > .indicator {
     -fx-pref-width: 6;
     -fx-pref-height: 6;
-    -fx-background-color: -rx-outline-variant;
+    -fx-background-color: -rx-on-surface-secondary;
     -fx-background-radius: 50%;
+    -fx-opacity: 0.35;
 }
 
 .rx-tour .step > .footer > .indicators > .indicator:selected {
     -fx-background-color: -rx-primary;
+    -fx-opacity: 1;
 }
 
 /*******************************************************************************
