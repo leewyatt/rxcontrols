@@ -19,6 +19,7 @@ import javafx.beans.WeakInvalidationListener;
 import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
+import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
 import javafx.geometry.Dimension2D;
@@ -30,10 +31,13 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
@@ -59,6 +63,10 @@ import java.util.Set;
  * on hover, open on a click (or the keyboard, or {@code show}), and fading
  * out. It writes the menu's {@code activeItem} as the panel opens, moves and
  * closes, and follows {@code show} and {@code hide} through it.</p>
+ *
+ * <p>JavaFX 17 has no public way to move the focus along the traversal order,
+ * so only the moves into and out of the panel are made here; the rest is the
+ * scene's own traversal.</p>
  */
 public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
 
@@ -119,6 +127,8 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
     // removed in pairs.
     private final EventHandler<MouseEvent> scenePressFilter = this::onScenePressed;
     private final EventHandler<ScrollEvent> sceneScrollFilter = this::onSceneScrolled;
+    private final EventHandler<KeyEvent> sceneEscapeHandler = this::onSceneKeyPressed;
+    private final ChangeListener<Node> focusListener = (obs, oldOwner, newOwner) -> onFocusMoved(oldOwner, newOwner);
     private final ChangeListener<Boolean> windowFocusListener = (obs, was, focused) -> {
         if (!focused) {
             endNow();
@@ -187,6 +197,11 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         disposer.registerListener(card.hoverProperty(), this::checkHoverZone);
         disposer.registerEventFilter(card, MouseEvent.MOUSE_PRESSED, event -> engage());
         disposer.registerEventHandler(card, ActionEvent.ACTION, this::onPanelAction);
+        disposer.registerEventHandler(menu, KeyEvent.KEY_PRESSED, this::onItemKeyPressed);
+        disposer.registerEventHandler(menu, KeyEvent.KEY_RELEASED, this::onItemKeyReleased);
+        // A filter: a control handles Tab itself and moves the focus on,
+        // so a handler on the panel would never see it.
+        disposer.registerEventFilter(card, KeyEvent.KEY_PRESSED, this::onPanelKeyPressed);
         card.setOnContentResized(this::onContentResized);
         disposer.registerDisposeTask(() -> card.setOnContentResized(null));
         menu.sceneProperty().addListener(sceneWatch);
@@ -617,6 +632,217 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         }
     }
 
+    // ==================== Keyboard ====================
+
+    // Keys on an item, which has the focus; they bubble up to the menu.
+    private void onItemKeyPressed(KeyEvent event) {
+        if (!(event.getTarget() instanceof ItemNode node) || event.isControlDown() || event.isAltDown()
+                || event.isMetaDown()) {
+            return;
+        }
+        RXNavigationMenuItem item = node.item;
+        KeyCode code = event.getCode();
+        boolean rtl = getSkinnable().getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
+        if (code == KeyCode.TAB) {
+            // Into the panel: forward from its item, backward from the item after it.
+            boolean intoPanel = openItem != null && !closing
+                    && (event.isShiftDown() ? nextItem(openItem) == item : openItem == item);
+            if (intoPanel && focusPanel(!event.isShiftDown())) {
+                event.consume();
+            }
+            return;
+        }
+        if (event.isShiftDown()) {
+            return;
+        }
+        switch (code) {
+            case ENTER:
+                activateItem(node);
+                event.consume();
+                break;
+            case SPACE:
+                // Fires on release, as a button does.
+                event.consume();
+                break;
+            case DOWN:
+                if (node.hasPanel()) {
+                    if (item != openItem || closing) {
+                        open(item, false, menuAnimated());
+                    } else {
+                        engage();
+                    }
+                    if (item == openItem) {
+                        focusPanel(true);
+                    }
+                    event.consume();
+                }
+                break;
+            case LEFT:
+            case RIGHT:
+                focusItem(code == KeyCode.RIGHT != rtl ? nextItem(item) : previousItem(item));
+                event.consume();
+                break;
+            case HOME:
+                focusItem(firstItem());
+                event.consume();
+                break;
+            case END:
+                focusItem(lastItem());
+                event.consume();
+                break;
+            default:
+                break;
+        }
+    }
+
+    private void onItemKeyReleased(KeyEvent event) {
+        if (event.getTarget() instanceof ItemNode node && event.getCode() == KeyCode.SPACE && !event.isShiftDown()
+                && !event.isControlDown() && !event.isAltDown() && !event.isMetaDown()) {
+            activateItem(node);
+            event.consume();
+        }
+    }
+
+    private void activateItem(ItemNode node) {
+        if (node.hasPanel()) {
+            toggle(node.item);
+        } else {
+            fireAction(node.item);
+        }
+    }
+
+    // Tab out of the panel's ends: from its last node to the next item, from
+    // its first node back to its own item. Anywhere else the scene traverses.
+    private void onPanelKeyPressed(KeyEvent event) {
+        if (event.getCode() != KeyCode.TAB || openItem == null || closing || event.isControlDown()
+                || event.isAltDown() || event.isMetaDown()) {
+            return;
+        }
+        List<Node> focusables = focusablesOf(openItem.getContent());
+        Scene scene = getSkinnable().getScene();
+        int index = scene == null ? -1 : focusables.indexOf(scene.getFocusOwner());
+        ItemNode node = itemNodes.get(openItem);
+        if (index < 0 || node == null) {
+            return;
+        }
+        if (event.isShiftDown()) {
+            if (index == 0) {
+                node.requestFocus();
+                event.consume();
+            }
+            return;
+        }
+        if (index < focusables.size() - 1) {
+            return;
+        }
+        event.consume();
+        RXNavigationMenuItem next = nextItem(openItem);
+        if (next != null) {
+            focusItem(next);
+            return;
+        }
+        // The last item: the scene's traversal goes on from it, past the bar.
+        // The panel closes first, as it comes last in the traversal order and
+        // would take the focus back.
+        node.requestFocus();
+        endNow();
+        Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "", KeyCode.TAB,
+                false, false, false, false));
+    }
+
+    // An Escape that nothing in the scene used closes the open panel, wherever
+    // the focus is.
+    private void onSceneKeyPressed(KeyEvent event) {
+        if (event.getCode() == KeyCode.ESCAPE && openItem != null && !closing) {
+            close(true, true);
+            event.consume();
+        }
+    }
+
+    // The focus moving from one node to another outside the bar and the panel
+    // means the user has left. A change from or to no focus owner is JavaFX
+    // settling the focus itself.
+    private void onFocusMoved(Node oldOwner, Node newOwner) {
+        if (oldOwner == null || newOwner == null || isInside(newOwner, getSkinnable())) {
+            return;
+        }
+        if (isInside(newOwner, card)) {
+            engage();
+            return;
+        }
+        endNow();
+    }
+
+    private boolean focusPanel(boolean first) {
+        List<Node> focusables = openItem == null ? List.of() : focusablesOf(openItem.getContent());
+        if (focusables.isEmpty()) {
+            return false;
+        }
+        focusables.get(first ? 0 : focusables.size() - 1).requestFocus();
+        return true;
+    }
+
+    private void focusItem(RXNavigationMenuItem item) {
+        ItemNode node = item == null ? null : itemNodes.get(item);
+        if (node != null) {
+            node.requestFocus();
+        }
+    }
+
+    // The items that can take the focus, in bar order.
+    private List<RXNavigationMenuItem> focusableItems() {
+        List<RXNavigationMenuItem> items = new ArrayList<>();
+        for (Node child : container.getChildren()) {
+            if (child instanceof ItemNode node && !node.isDisabled() && node.isVisible()) {
+                items.add(node.item);
+            }
+        }
+        return items;
+    }
+
+    private RXNavigationMenuItem nextItem(RXNavigationMenuItem item) {
+        List<RXNavigationMenuItem> items = focusableItems();
+        int index = items.indexOf(item);
+        return index >= 0 && index < items.size() - 1 ? items.get(index + 1) : null;
+    }
+
+    private RXNavigationMenuItem previousItem(RXNavigationMenuItem item) {
+        List<RXNavigationMenuItem> items = focusableItems();
+        int index = items.indexOf(item);
+        return index > 0 ? items.get(index - 1) : null;
+    }
+
+    private RXNavigationMenuItem firstItem() {
+        List<RXNavigationMenuItem> items = focusableItems();
+        return items.isEmpty() ? null : items.get(0);
+    }
+
+    private RXNavigationMenuItem lastItem() {
+        List<RXNavigationMenuItem> items = focusableItems();
+        return items.isEmpty() ? null : items.get(items.size() - 1);
+    }
+
+    // Visible, enabled and focus traversable, in tree order.
+    private static List<Node> focusablesOf(Node content) {
+        List<Node> out = new ArrayList<>();
+        collectFocusable(content, out);
+        return out;
+    }
+
+    private static void collectFocusable(Node node, List<Node> out) {
+        if (node == null || !node.isVisible() || node.isDisabled()) {
+            return;
+        }
+        if (node.isFocusTraversable()) {
+            out.add(node);
+        }
+        if (node instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                collectFocusable(child, out);
+            }
+        }
+    }
+
     // ==================== Geometry ====================
 
     private record Placement(Rectangle2D bounds, Point2D tip) {
@@ -711,6 +937,9 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         sessionScene = scene;
         scene.addEventFilter(MouseEvent.MOUSE_PRESSED, scenePressFilter);
         scene.addEventFilter(ScrollEvent.SCROLL, sceneScrollFilter);
+        // A handler, not a filter: what the focus is on uses an Escape first.
+        scene.addEventHandler(KeyEvent.KEY_PRESSED, sceneEscapeHandler);
+        scene.focusOwnerProperty().addListener(focusListener);
         sessionWindow = scene.getWindow();
         if (sessionWindow != null) {
             sessionWindow.focusedProperty().addListener(windowFocusListener);
@@ -727,6 +956,8 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         if (sessionScene != null) {
             sessionScene.removeEventFilter(MouseEvent.MOUSE_PRESSED, scenePressFilter);
             sessionScene.removeEventFilter(ScrollEvent.SCROLL, sceneScrollFilter);
+            sessionScene.removeEventHandler(KeyEvent.KEY_PRESSED, sceneEscapeHandler);
+            sessionScene.focusOwnerProperty().removeListener(focusListener);
             sessionScene = null;
         }
         if (sessionWindow != null) {
