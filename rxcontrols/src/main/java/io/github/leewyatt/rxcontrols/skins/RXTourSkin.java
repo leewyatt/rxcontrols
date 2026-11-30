@@ -535,21 +535,21 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         Bounds holeScene = tour.localToScene(toBounds(holeLocal));
         Bounds area = tour.localToScene(tour.getLayoutBounds());
         RXPlacement placement = placementOf(step);
+        boolean rtl = targetOf(step).getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
+        RXPopupGeometry.Result result = resolve(holeScene, area, placement, rtl);
+        // Each family only flips within itself. A card cut short above and
+        // below a tall target, or covering a wide one from the side, goes to
+        // the other family when that gives it more room.
         boolean vertical = placement.isVertical();
+        if (vertical ? result.height < shownSize.getHeight() : overlaps(result, holeScene)) {
+            RXPopupGeometry.Result other = resolve(holeScene, area, vertical ? RXPlacement.RIGHT : RXPlacement.BOTTOM,
+                    rtl);
+            boolean roomier = vertical ? other.height > result.height : other.height >= result.height;
+            if (roomier && !overlaps(other, holeScene)) {
+                result = other;
+            }
+        }
         boolean arrow = tour.isArrowVisible();
-        double depth = arrow ? card.arrowDepth(vertical ? Side.TOP : Side.LEFT) : 0.0;
-        Node targetNode = targetOf(step);
-        boolean rtl = targetNode.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
-        Window window = tour.getScene() == null ? null : tour.getScene().getWindow();
-        double scaleX = window == null ? 1.0 : window.getRenderScaleX();
-        double scaleY = window == null ? 1.0 : window.getRenderScaleY();
-        RXPopupGeometry.Result result = RXPopupGeometry.resolve(
-                holeScene.getMinX(), holeScene.getMinY(), holeScene.getWidth(), holeScene.getHeight(),
-                shownSize.getWidth(), shownSize.getHeight(),
-                area.getMinX() + EDGE_MARGIN, area.getMinY() + EDGE_MARGIN,
-                area.getMaxX() - EDGE_MARGIN, area.getMaxY() - EDGE_MARGIN,
-                placement, RXPopupWidthMode.PREF_CONTENT,
-                vertical ? 0.0 : GAP + depth, vertical ? GAP + depth : 0.0, rtl, scaleX, scaleY);
         Bounds boundsLocal = tour.sceneToLocal(new BoundingBox(result.anchorX, result.anchorY, result.width,
                 result.height));
         Point2D tip = null;
@@ -567,6 +567,27 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             tip = tour.sceneToLocal(tipScene);
         }
         return new Placement(toRectangle(boundsLocal), tip, holeLocal);
+    }
+
+    private RXPopupGeometry.Result resolve(Bounds hole, Bounds area, RXPlacement placement, boolean rtl) {
+        RXTour tour = getSkinnable();
+        boolean vertical = placement.isVertical();
+        double depth = tour.isArrowVisible() ? card.arrowDepth(vertical ? Side.TOP : Side.LEFT) : 0.0;
+        Window window = tour.getScene() == null ? null : tour.getScene().getWindow();
+        double scaleX = window == null ? 1.0 : window.getRenderScaleX();
+        double scaleY = window == null ? 1.0 : window.getRenderScaleY();
+        return RXPopupGeometry.resolve(
+                hole.getMinX(), hole.getMinY(), hole.getWidth(), hole.getHeight(),
+                shownSize.getWidth(), shownSize.getHeight(),
+                area.getMinX() + EDGE_MARGIN, area.getMinY() + EDGE_MARGIN,
+                area.getMaxX() - EDGE_MARGIN, area.getMaxY() - EDGE_MARGIN,
+                placement, RXPopupWidthMode.PREF_CONTENT,
+                vertical ? 0.0 : GAP + depth, vertical ? GAP + depth : 0.0, rtl, scaleX, scaleY);
+    }
+
+    private static boolean overlaps(RXPopupGeometry.Result result, Bounds hole) {
+        return result.anchorX < hole.getMaxX() && result.anchorX + result.width > hole.getMinX()
+                && result.anchorY < hole.getMaxY() && result.anchorY + result.height > hole.getMinY();
     }
 
     // Where the arrow points along the card's edge: the middle of the stretch

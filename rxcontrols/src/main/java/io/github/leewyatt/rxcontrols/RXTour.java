@@ -853,9 +853,11 @@ public class RXTour extends Control {
      * Where the card goes next to the target; a step's own
      * {@link RXTourStep#placementProperty() placement} comes first. Initial
      * value is {@link RXPlacement#BOTTOM}; {@code null} means
-     * {@code BOTTOM}. Where the card does not fit, it goes to the other side,
-     * and it is kept within the pane. {@code START} and {@code END} follow the
-     * target's orientation.
+     * {@code BOTTOM}. Where the card does not fit, it goes to the other side;
+     * where neither side has room, as above and below a tall target, it goes
+     * beside the target instead, or below a wide one; and it is kept within
+     * the pane. {@code START} and {@code END} follow the target's
+     * orientation.
      *
      * @return the placement property
      */

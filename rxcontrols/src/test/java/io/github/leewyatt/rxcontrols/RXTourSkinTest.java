@@ -305,6 +305,29 @@ public class RXTourSkinTest {
     }
 
     @Test
+    public void aCardWithNoRoomAboveOrBelowATallTargetGoesBesideIt() throws Exception {
+        RXTour tour = startedTour(false);
+        AtomicReference<Region> columnRef = new AtomicReference<>();
+        onFx(() -> {
+            Region column = new Region();
+            column.setStyle("-fx-background-color: lightgray;");
+            column.setPrefSize(160.0, 500.0);
+            column.relocate(40.0, 60.0);
+            page.getChildren().add(column);
+            columnRef.set(column);
+        });
+        showAndWait(() -> tour.getSteps().get(0).setTarget(columnRef.get()));
+        onFx(() -> {
+            MorphCard card = card(tour);
+            Bounds hole = holeOf(tour);
+            assertTrue(has(card, "arrow-left"), "beside the column, the arrow on its left edge");
+            assertEquals(hole.getMaxX() + GAP + card.arrowDepth(Side.LEFT), card.getLayoutX(), 0.5);
+            Region view = (Region) shownView(tour);
+            assertEquals(view.prefHeight(view.getWidth()) + CARD_CHROME, card.getHeight(), 0.5, "not cut short");
+        });
+    }
+
+    @Test
     public void aStepWithoutATargetIsCenteredWithoutAnArrowAndTheCutOutClosesInTheMiddle() throws Exception {
         RXTour tour = startedTour(false);
         showAndWait(() -> tour.getSteps().get(0).setTarget(null));
@@ -334,7 +357,8 @@ public class RXTourSkinTest {
         onFx(() -> tour.getSteps().get(0).setDescription("A long description that wraps onto many lines. "
                 .repeat(8)));
         waitUntil(() -> card(tour).getWidth() > 300.0);
-        onFx(() -> stage.setHeight(260.0));
+        // Too short for the card above, below and beside the target.
+        onFx(() -> stage.setHeight(200.0));
         waitUntil(() -> {
             Region view = (Region) shownView(tour);
             return view != null && card(tour).getHeight() < view.prefHeight(view.getWidth());
