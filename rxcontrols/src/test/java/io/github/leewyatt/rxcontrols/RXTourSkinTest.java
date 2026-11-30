@@ -35,6 +35,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -569,6 +570,30 @@ public class RXTourSkinTest {
             assertNull(tour.getParent());
             assertNull(content.getParent(), "given back");
         });
+    }
+
+    // An application keeps its tour and runs it again from a menu: the views
+    // of a run that has ended must not stay reachable from the tour.
+    @Test
+    public void theViewsOfAnEndedRunCanBeCollected() throws Exception {
+        RXTour tour = startedTour(false);
+        AtomicReference<WeakReference<Node>> viewRef = new AtomicReference<>();
+        onFx(() -> {
+            viewRef.set(new WeakReference<>(shownView(tour)));
+            tour.getSteps().get(1).getTarget().requestFocus();
+            tour.end();
+            assertNull(tour.getParent());
+        });
+        // A pulse or two, for the scene to let go of what it last laid out.
+        showAndWait(() -> {
+        });
+        showAndWait(() -> {
+        });
+        for (int i = 0; i < 20 && viewRef.get().get() != null; i++) {
+            System.gc();
+            Thread.sleep(50);
+        }
+        assertNull(viewRef.get().get(), "the view of the ended run is still reachable");
     }
 
     @Test

@@ -14,6 +14,7 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
+import javafx.beans.binding.StringBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ChangeListener;
@@ -1014,6 +1015,10 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         private final Button nextButton = new PrimaryButton();
         private final HBox footer;
         private final BooleanProperty last = new SimpleBooleanProperty(this, "last");
+        // Disposed on release: they listen to the tour's own properties, which
+        // outlive the view.
+        private final StringBinding nextText;
+        private final BooleanBinding headerShown;
         private final InvalidationListener contentListener = observable -> syncContent();
         private final InvalidationListener releasedContentListener = observable -> giveContentBack();
         private boolean released;
@@ -1087,15 +1092,17 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             closeButton.visibleProperty().bind(tour.closeButtonVisibleProperty());
             closeButton.managedProperty().bind(tour.closeButtonVisibleProperty());
             closeButton.accessibleTextProperty().bind(tour.closeButtonTextProperty());
-            BooleanBinding headerShown = titleShown.or(tour.closeButtonVisibleProperty());
+            headerShown = Bindings.createBooleanBinding(() -> titleShown.get() || tour.isCloseButtonVisible(),
+                    titleShown, tour.closeButtonVisibleProperty());
             header.visibleProperty().bind(headerShown);
             header.managedProperty().bind(headerShown);
             indicators.visibleProperty().bind(tour.indicatorsVisibleProperty());
             indicators.managedProperty().bind(tour.indicatorsVisibleProperty());
             previousButton.textProperty().bind(tour.previousButtonTextProperty());
-            nextButton.textProperty().bind(Bindings.when(last)
-                    .then(tour.finishButtonTextProperty())
-                    .otherwise(tour.nextButtonTextProperty()));
+            nextText = Bindings.createStringBinding(
+                    () -> last.get() ? tour.getFinishButtonText() : tour.getNextButtonText(),
+                    last, tour.finishButtonTextProperty(), tour.nextButtonTextProperty());
+            nextButton.textProperty().bind(nextText);
             accessibleTextProperty().bind(Bindings.createStringBinding(this::spokenText,
                     title.textProperty(), description.textProperty()));
             syncContent();
@@ -1170,6 +1177,8 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             previousButton.textProperty().unbind();
             nextButton.textProperty().unbind();
             accessibleTextProperty().unbind();
+            nextText.dispose();
+            headerShown.dispose();
             if (getParent() == null) {
                 giveContentBack();
             } else {

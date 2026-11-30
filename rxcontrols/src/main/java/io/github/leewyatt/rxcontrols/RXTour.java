@@ -369,7 +369,10 @@ public class RXTour extends Control {
 
     /**
      * The index of the current step while the tour runs, otherwise -1. Use
-     * {@link #goTo(int)} to change it.
+     * {@link #goTo(int)} to change it. It changes before
+     * {@link #currentStepProperty() currentStep} and, at the start and the end,
+     * before {@link #showingProperty() showing}: to read the new step, listen to
+     * {@code currentStep} or handle {@link RXTourEvent#STEP_SHOWN}.
      *
      * @return the read-only current index property
      */
