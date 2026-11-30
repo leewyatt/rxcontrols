@@ -92,6 +92,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     // ==================== Constants ====================
 
     private static final PseudoClass SELECTED_PSEUDO_CLASS = PseudoClass.getPseudoClass("selected");
+    private static final PseudoClass DEFAULT_PSEUDO_CLASS = PseudoClass.getPseudoClass("default");
     // Between the cut-out and the arrow tip, and between the card and the
     // edges of the tour.
     private static final double GAP = 4.0;
@@ -953,6 +954,16 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
 
     // ==================== Step View ====================
 
+    // Drawn as the theme draws a default button, which the primary action of a
+    // card is. It is not one: a default button takes Enter as a scene-wide
+    // shortcut, which would replace the page's own default button.
+    private static final class PrimaryButton extends Button {
+
+        private PrimaryButton() {
+            pseudoClassStateChanged(DEFAULT_PSEUDO_CLASS, true);
+        }
+    }
+
     // A dot for a step; the current step's is :selected.
     private static final class Indicator extends Region {
 
@@ -979,7 +990,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         private final ScrollPane body = new ScrollPane();
         private final HBox indicators = new HBox();
         private final Button previousButton = new Button();
-        private final Button nextButton = new Button();
+        private final Button nextButton = new PrimaryButton();
         private final HBox footer;
         private final BooleanProperty last = new SimpleBooleanProperty(this, "last");
         private final InvalidationListener contentListener = observable -> syncContent();

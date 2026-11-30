@@ -169,6 +169,9 @@ public class RXTourSkinTest {
             assertFalse(has(dots.get(1), "selected"));
             assertFalse(view.lookup(".previous-button").isVisible(), "no previous button on the first step");
             assertEquals("Close", view.lookup(".close-button").getAccessibleText());
+            Button next = (Button) view.lookup(".next-button");
+            assertTrue(has(next, "default"), "drawn as the theme's default button");
+            assertFalse(next.isDefaultButton(), "without taking Enter from the page's own");
         });
     }
 

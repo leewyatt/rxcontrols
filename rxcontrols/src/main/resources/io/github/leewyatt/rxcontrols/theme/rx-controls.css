@@ -6319,6 +6319,7 @@
 }
 
 .rx-tour .step > .header > .title {
+    -fx-font-size: 1.077em;
     -fx-font-weight: bold;
     -fx-text-fill: -rx-on-surface;
     -fx-wrap-text: true;
@@ -6328,6 +6329,10 @@
     -fx-background-color: transparent;
     -fx-background-radius: 999;
     -fx-padding: 4;
+}
+
+.rx-tour .step > .header > .close-button:hover {
+    -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0.06) 46%);
 }
 
 .rx-tour .step > .header > .close-button > .icon {
@@ -6452,6 +6457,13 @@
     -fx-border-radius: 6, 5;
 }
 
+.rx-tour .step > .header > .close-button:focused {
+    -fx-border-color: -fx-faint-focus-color, -fx-focus-color;
+    -fx-border-width: 1.2, 1.2;
+    -fx-border-insets: -2.4, -1.2;
+    -fx-border-radius: 999, 999;
+}
+
 .rx-list-view:focused,
 .rx-tile-view:focused,
 .rx-masonry-view:focused,
@@ -6574,6 +6586,14 @@
     -fx-border-width: 1px;
     -fx-border-insets: -1px;
     -fx-border-radius: 5px;
+}
+
+.rx-theme-atlantafx .rx-tour .step > .header > .close-button:focused,
+.rx-theme-atlantafx.rx-tour .step > .header > .close-button:focused {
+    -fx-border-color: -rx-focus;
+    -fx-border-width: 1px;
+    -fx-border-insets: -1px;
+    -fx-border-radius: 999px;
 }
 
 .rx-theme-atlantafx .rx-cascader-view:focused,
