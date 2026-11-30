@@ -430,6 +430,24 @@ public class MorphCardTest {
         });
     }
 
+    @Test
+    public void inARightToLeftParentTheArrowStillPointsAtTheTip() throws Exception {
+        onFx(() -> {
+            MorphCard card = cardInLayer();
+            Pane layer = (Pane) card.getParent();
+            layer.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            Region content = sized(400.0, 100.0);
+            Dimension2D size = card.measure(content);
+            // Bounds and tip in the parent's own coordinates, as a caller computes them.
+            card.show(content, new Rectangle2D(100.0, 50.0, size.getWidth(), size.getHeight()),
+                    new Point2D(150.0, 42.0), false);
+            layout(card);
+            Region arrow = arrowOf(card);
+            double arrowCenter = card.localToParent(arrow.getBoundsInParent()).getCenterX();
+            assertEquals(150.0, arrowCenter, 0.5, "the arrow is where the tip is, in the parent");
+        });
+    }
+
     // ==================== Helpers ====================
 
     private MorphCard cardInLayer() {

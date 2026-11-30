@@ -6261,9 +6261,10 @@
     -fx-background-radius: 4;
 }
 
+/* A tint rather than a surface color, so the hover shows on whatever the bar sits on. */
 .rx-navigation-menu > .container > .item:hover,
 .rx-navigation-menu > .container > .item:showing {
-    -fx-background-color: -rx-surface-step;
+    -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0.06) 46%);
 }
 
 .rx-navigation-menu > .container > .item:disabled {
@@ -6358,6 +6359,14 @@
 }
 
 .rx-line-button:focused {
+    -fx-border-width: 1.2, 1.2;
+    -fx-border-insets: -2.4, -1.2;
+    -fx-border-radius: 6, 5;
+}
+
+/* A navigation item has no resting border either: the ring sits just outside it. */
+.rx-navigation-menu > .container > .item:focused {
+    -fx-border-color: -fx-faint-focus-color, -fx-focus-color;
     -fx-border-width: 1.2, 1.2;
     -fx-border-insets: -2.4, -1.2;
     -fx-border-radius: 6, 5;
@@ -6477,6 +6486,14 @@
 .rx-theme-atlantafx .rx-line-button:focused,
 .rx-theme-atlantafx.rx-line-button:focused {
     -fx-border-color: null;
+}
+
+.rx-theme-atlantafx .rx-navigation-menu > .container > .item:focused,
+.rx-theme-atlantafx.rx-navigation-menu > .container > .item:focused {
+    -fx-border-color: -rx-focus;
+    -fx-border-width: 1px;
+    -fx-border-insets: -1px;
+    -fx-border-radius: 5px;
 }
 
 .rx-theme-atlantafx .rx-cascader-view:focused,

@@ -33,10 +33,11 @@ import java.util.Objects;
  *
  * <p>The card knows nothing about what it is anchored to. The caller computes
  * the card's bounds and the point the arrow points at, both in the coordinates
- * of the card's parent, and passes them in; {@link #measure(Node)} and
- * {@link #arrowDepth(Side)} give it what it needs for that computation. The
- * card measures content only while it is in a scene, so the caller adds it to
- * its parent first.</p>
+ * of the card's parent, and passes them in; the card keeps its parent's
+ * orientation, so a right-to-left parent does not mirror it against those
+ * coordinates. {@link #measure(Node)} and {@link #arrowDepth(Side)} give it
+ * what it needs for that computation. The card measures content only while it
+ * is in a scene, so the caller adds it to its parent first.</p>
  *
  * <p>The card is unmanaged and changes its own position and size on every frame
  * of a change. Its parent should be a layout root, such as an unmanaged layer:
@@ -113,8 +114,6 @@ public final class MorphCard extends Region {
         setManaged(false);
         // The empty parts (the shadow) let the mouse through.
         setPickOnBounds(false);
-        // Geometry is physical; the content takes its own orientation.
-        setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
         clip.setManaged(false);
         viewport.setClip(clip);
         viewport.getStyleClass().add("viewport");
@@ -156,7 +155,7 @@ public final class MorphCard extends Region {
 
     /**
      * Sets the orientation of the content wrappers; the content follows it.
-     * The card itself stays left-to-right.
+     * The card itself keeps its parent's orientation.
      *
      * @param value the orientation of the content
      */
