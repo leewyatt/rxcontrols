@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.NavigationPanelLayer;
 import io.github.leewyatt.rxcontrols.internal.RXBurstLayer;
 import io.github.leewyatt.rxcontrols.internal.RXDialogLayer;
 import io.github.leewyatt.rxcontrols.internal.RXResources;
@@ -69,6 +70,7 @@ public class RXOverlayPane extends Region {
 
     private Node currentContent;
     private boolean updatingContent;
+    private NavigationPanelLayer navigationLayer;
     private RXSnackbarHost snackbarHost;
     private RXDialogLayer dialogLayer;
     private RXBurstLayer burstLayer;
@@ -281,6 +283,16 @@ public class RXOverlayPane extends Region {
         return snackbarHost;
     }
 
+    NavigationPanelLayer ensureNavigationLayer() {
+        if (navigationLayer == null) {
+            navigationLayer = new NavigationPanelLayer();
+            Node above = snackbarHost != null ? snackbarHost : dialogLayer != null ? dialogLayer : burstLayer;
+            ObservableList<Node> children = getChildren();
+            addOverlay(navigationLayer, above == null ? children.size() : children.indexOf(above));
+        }
+        return navigationLayer;
+    }
+
     RXDialogLayer ensureDialogLayer() {
         if (dialogLayer == null) {
             dialogLayer = new RXDialogLayer();
@@ -384,6 +396,7 @@ public class RXOverlayPane extends Region {
                     Math.max(0.0, width - left - snappedRightInset()),
                     Math.max(0.0, height - top - snappedBottomInset()));
         }
+        fill(navigationLayer, width, height);
         fill(snackbarHost, width, height);
         fill(dialogLayer, width, height);
         fill(burstLayer, width, height);
