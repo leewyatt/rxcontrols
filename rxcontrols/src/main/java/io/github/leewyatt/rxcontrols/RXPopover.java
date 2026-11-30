@@ -233,13 +233,6 @@ public class RXPopover {
     private final ChangeListener<Node> anchorFocusListener = (obs, oldOwner, newOwner) ->
             onAnchorWindowFocusMoved(oldOwner, newOwner);
     private final EventHandler<MouseEvent> anchorWindowPressFilter = event -> onAnchorWindowPressed();
-    private final ChangeListener<Boolean> windowShowingListener = (obs, wasShowing, nowShowing) -> {
-        if (nowShowing) {
-            windowPending = false;
-        } else {
-            onWindowHidden();
-        }
-    };
 
     private final EventHandler<MouseEvent> hoverEnteredHandler = this::onHoverAnchorEntered;
     private final EventHandler<MouseEvent> hoverExitedHandler = this::onHoverAnchorExited;
@@ -261,10 +254,6 @@ public class RXPopover {
     private boolean steppedBack;
     // The screen point the popover points at, or null when it points at its anchor.
     private Point2D point;
-    // Opened while the window was still hiding from the last close: the support
-    // opens the window once that is over. A close before then hides no window and
-    // comes through the support's hidden callback.
-    private boolean windowPending;
 
     // ==================== Constructors ====================
 
@@ -283,11 +272,7 @@ public class RXPopover {
         support.setHideOnEscape(false);
         support.setArrowVisible(isArrowVisible());
         support.hoverProperty().addListener((obs, wasOver, nowOver) -> onPopupHoverChanged(nowOver));
-        support.setOnHidden(() -> {
-            if (windowPending) {
-                onWindowHidden();
-            }
-        });
+        support.setOnHidden(this::onSupportHidden);
         card().addEventFilter(MouseEvent.MOUSE_PRESSED, cardPressFilter);
         applyPlacement();
     }
@@ -929,14 +914,12 @@ public class RXPopover {
                     : sceneDispatcher.dispatchEvent(event, tail));
             popupScene.addEventFilter(KeyEvent.KEY_PRESSED, unchangedFieldEscapeFilter);
             popupScene.addEventHandler(KeyEvent.KEY_PRESSED, escapeHandler);
-            popupScene.getWindow().showingProperty().addListener(windowShowingListener);
         }
         newAnchor.disabledProperty().addListener(anchorDisabledListener);
         anchorScene = newAnchor.getScene();
         anchorScene.addEventFilter(KeyEvent.ANY, leakedKeyFilter);
         anchorScene.focusOwnerProperty().addListener(anchorFocusListener);
         anchorScene.addEventFilter(MouseEvent.MOUSE_PRESSED, anchorWindowPressFilter);
-        windowPending = !popupScene.getWindow().isShowing();
         hoverOpened = onHover;
         steppedBack = false;
         showing.set(true);
@@ -990,16 +973,13 @@ public class RXPopover {
         support.hide();
     }
 
-    // Every close path (hide, Escape, outside press, anchor gone) ends here: from
-    // the window's showing listener once the window has hidden, or from the
-    // support's hidden callback for an opening whose window never opened. An
+    // Every close path (hide, Escape, outside press, anchor gone) ends here. An
     // onHidden or showing listener can open the popover again from here; the
     // support opens the window once JavaFX has finished hiding it.
-    private void onWindowHidden() {
+    private void onSupportHidden() {
         if (!showing.get()) {
             return;
         }
-        windowPending = false;
         Node closedAnchor = anchor;
         CloseReason pending = pendingReason;
         pendingReason = null;
