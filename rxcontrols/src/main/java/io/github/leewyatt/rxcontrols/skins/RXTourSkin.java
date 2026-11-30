@@ -19,6 +19,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Dimension2D;
@@ -29,10 +30,22 @@ import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ComboBoxBase;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextInputControl;
+import javafx.scene.control.TreeTableView;
+import javafx.scene.control.TreeView;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -64,6 +77,13 @@ import java.util.Objects;
  * frame is drawn. The cut-out is the card's linked rectangle, so it moves on
  * the same frames as the card. While the tour runs, the same pulse callback
  * follows the target when it moves, resizes or disappears.</p>
+ *
+ * <p>While the tour runs, a key filter on the scene keeps Tab in the card
+ * (and the target of an interactive step), turns Left and Right into step
+ * requests, and turns Escape into an end request; a key handler on the scene
+ * uses up the Enter that nothing else has used. Each step moves the focus
+ * into the card, and the end gives it back to where it was when the tour
+ * started.</p>
  */
 public class RXTourSkin extends RXSkinBase<RXTour> {
 
@@ -121,8 +141,12 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     private boolean pendingAnimated;
     private RXTourStep watchedStep;
     private Scene sessionScene;
+    // Where the focus was when the tour started; it goes back there at the end.
+    private Node focusBefore;
 
     private final Runnable postLayoutListener = this::onPostLayout;
+    private final EventHandler<KeyEvent> keyFilter = this::onKeyPressed;
+    private final EventHandler<KeyEvent> enterHandler = this::onEnterPressed;
     private final InvalidationListener stepGeometryListener = observable -> markPendingShow(animated());
     private final ChangeListener<Boolean> treeShowingListener = (obs, was, now) -> {
         if (was && !now) {
@@ -230,10 +254,13 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         RXTour tour = getSkinnable();
         if (tour.isShowing()) {
             startSession();
+            focusBefore = sessionScene == null ? null : sessionScene.getFocusOwner();
             watchStep(tour.getCurrentStep());
             markPendingShow(animated());
         } else {
+            Scene scene = sessionScene;
             endSession();
+            restoreFocus(scene);
         }
     }
 
@@ -320,9 +347,13 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         shownSize = card.measure(view);
         Placement placement = placementFor(step, shownTarget);
         card.show(view, placement.bounds(), placement.tip(), placement.hole(), animate);
+        StepView previous = shownView;
         shownView = view;
         holeShown.set(true);
         updateShield();
+        if (view != previous) {
+            focusStep(view, step);
+        }
         // The pass of this pulse is over: the card lays out its arrow and its
         // contents now, or they would be drawn where they were.
         card.layout();
@@ -498,9 +529,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         if (tour == null) {
             return;
         }
-        RXTourStep step = tour.getCurrentStep();
-        boolean interactive = tour.isTargetInteractive() || (step != null && step.getAdvanceOn() != null);
-        shield.setMouseTransparent(sessionScene == null || interactive);
+        shield.setMouseTransparent(sessionScene == null || interactive(tour.getCurrentStep()));
     }
 
     private void onScrimClicked(MouseEvent event) {
@@ -522,6 +551,11 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         }
         sessionScene = scene;
         scene.addPostLayoutPulseListener(postLayoutListener);
+        // A filter: the focused control would use Tab, the arrow keys and
+        // Escape itself before a handler saw them.
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
+        // A handler: only an Enter that nothing has used is taken.
+        scene.addEventHandler(KeyEvent.KEY_PRESSED, enterHandler);
         scrim.setMouseTransparent(false);
         updateShield();
     }
@@ -529,12 +563,193 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     private void endSession() {
         if (sessionScene != null) {
             sessionScene.removePostLayoutPulseListener(postLayoutListener);
+            sessionScene.removeEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
+            sessionScene.removeEventHandler(KeyEvent.KEY_PRESSED, enterHandler);
             sessionScene = null;
         }
         pendingShow = false;
         watchStep(null);
         scrim.setMouseTransparent(true);
         shield.setMouseTransparent(true);
+    }
+
+    // ==================== Keys ====================
+
+    private void onKeyPressed(KeyEvent event) {
+        RXTour tour = getSkinnable();
+        if (!tour.isShowing()) {
+            return;
+        }
+        KeyCode code = event.getCode();
+        if (code == KeyCode.TAB) {
+            event.consume();
+            cycleFocus(event.isShiftDown());
+        } else if (code == KeyCode.ESCAPE) {
+            if (tour.isCloseOnEsc() && !hasShortcutModifier(event)) {
+                event.consume();
+                TourAccess.requestEnd(tour, RXTour.EndReason.ESC);
+            }
+        } else if (code.isArrowKey() && !hasShortcutModifier(event)) {
+            onArrowKey(event);
+        }
+    }
+
+    // In the card, the arrow keys would move the focus along, possibly below
+    // the scrim: they are used up there, and Left and Right ask for a step.
+    // A control that uses the arrow keys itself keeps them, and so does the
+    // target.
+    private void onArrowKey(KeyEvent event) {
+        RXTour tour = getSkinnable();
+        Scene scene = tour.getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        if (shownView == null || !isInside(owner, card) || usesArrowKeys(owner)) {
+            return;
+        }
+        event.consume();
+        KeyCode code = event.getCode();
+        boolean left = code == KeyCode.LEFT || code == KeyCode.KP_LEFT;
+        boolean right = code == KeyCode.RIGHT || code == KeyCode.KP_RIGHT;
+        if (!tour.isKeyboardNavigation() || (!left && !right)) {
+            return;
+        }
+        boolean forward = right != (tour.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT);
+        int index = tour.getCurrentIndex();
+        if (!forward) {
+            if (index > 0) {
+                TourAccess.requestStep(tour, index - 1);
+            }
+            return;
+        }
+        RXTourStep step = tour.getCurrentStep();
+        if (step != null && step.getAdvanceOn() != null) {
+            return;
+        }
+        if (index >= tour.getSteps().size() - 1) {
+            TourAccess.requestEnd(tour, RXTour.EndReason.FINISHED);
+        } else {
+            TourAccess.requestStep(tour, index + 1);
+        }
+    }
+
+    // A default button below the scrim would take an Enter that nothing has
+    // used, as the scene's shortcut for it.
+    private void onEnterPressed(KeyEvent event) {
+        if (event.getCode() == KeyCode.ENTER && !hasShortcutModifier(event) && getSkinnable().isShowing()) {
+            event.consume();
+        }
+    }
+
+    private boolean usesArrowKeys(Node owner) {
+        for (Node node = owner; node != null && node != card; node = node.getParent()) {
+            boolean ownBody = shownView != null && node == shownView.body;
+            if (!ownBody && (node instanceof TextInputControl || node instanceof Slider || node instanceof ListView
+                    || node instanceof TableView || node instanceof TreeView || node instanceof TreeTableView
+                    || node instanceof ComboBoxBase || node instanceof ChoiceBox || node instanceof Spinner
+                    || node instanceof ScrollPane)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasShortcutModifier(KeyEvent event) {
+        return event.isControlDown() || event.isAltDown() || event.isMetaDown() || event.isShortcutDown();
+    }
+
+    // ==================== Focus ====================
+
+    // Tab goes around the step's view, then the target of an interactive step.
+    // From the view itself, which has the focus on a step that waits for the
+    // target, Tab goes to the target first.
+    private void cycleFocus(boolean backward) {
+        RXTour tour = getSkinnable();
+        Scene scene = tour.getScene();
+        if (shownView == null || scene == null) {
+            return;
+        }
+        Node owner = scene.getFocusOwner();
+        RXTourStep step = tour.getCurrentStep();
+        List<Node> inTarget = new ArrayList<>();
+        Node target = targetOf(step);
+        if (target != null && target.getScene() == scene && interactive(step)) {
+            collectFocusable(target, inTarget);
+        }
+        if (owner == shownView && !backward && !inTarget.isEmpty()) {
+            inTarget.get(0).requestFocus();
+            return;
+        }
+        List<Node> focusables = new ArrayList<>();
+        collectFocusable(shownView, focusables);
+        focusables.addAll(inTarget);
+        if (focusables.isEmpty()) {
+            return;
+        }
+        int index = focusables.indexOf(owner);
+        int next;
+        if (backward) {
+            next = index <= 0 ? focusables.size() - 1 : index - 1;
+        } else {
+            next = index < 0 || index >= focusables.size() - 1 ? 0 : index + 1;
+        }
+        focusables.get(next).requestFocus();
+    }
+
+    private static void collectFocusable(Node node, List<Node> out) {
+        if (node == null || !node.isVisible() || node.isDisabled()) {
+            return;
+        }
+        if (node.isFocusTraversable()) {
+            out.add(node);
+        }
+        if (node instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                collectFocusable(child, out);
+            }
+        }
+    }
+
+    // Each step takes the focus into the card: its primary button, or the
+    // view itself on a step that waits for the target. A focus in the target
+    // of an interactive step, where the application has just put it, stays.
+    private void focusStep(StepView view, RXTourStep step) {
+        Scene scene = getSkinnable().getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        Node target = targetOf(step);
+        if (target != null && interactive(step) && isInside(owner, target)) {
+            return;
+        }
+        if ((step != null && step.getAdvanceOn() != null) || !view.nextButton.isVisible()) {
+            view.requestFocus();
+        } else {
+            view.nextButton.requestFocus();
+        }
+    }
+
+    // Only a focus still in the card, or lost, goes back: one the user or the
+    // application has moved elsewhere stays.
+    private void restoreFocus(Scene scene) {
+        Node before = focusBefore;
+        focusBefore = null;
+        if (scene == null || before == null || before.getScene() != scene || before.isDisabled()) {
+            return;
+        }
+        Node owner = scene.getFocusOwner();
+        if (owner == null || isInside(owner, card)) {
+            before.requestFocus();
+        }
+    }
+
+    private boolean interactive(RXTourStep step) {
+        return getSkinnable().isTargetInteractive() || (step != null && step.getAdvanceOn() != null);
+    }
+
+    private static boolean isInside(Node node, Node ancestor) {
+        for (Node n = node; n != null; n = n.getParent()) {
+            if (n == ancestor) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ==================== Exit ====================

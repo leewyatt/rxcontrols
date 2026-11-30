@@ -1,0 +1,461 @@
+package io.github.leewyatt.rxcontrols;
+
+import io.github.leewyatt.rxcontrols.event.RXTourEvent;
+import io.github.leewyatt.rxcontrols.internal.popup.MorphCard;
+import javafx.application.Platform;
+import javafx.event.Event;
+import javafx.event.EventHandler;
+import javafx.event.EventType;
+import javafx.geometry.NodeOrientation;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Pane;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Tests for the keyboard and focus of a running {@link RXTour}: the focus each
+ * step puts into the card, Tab around the card and an interactive target, the
+ * arrow keys (from the card only, swapped right-to-left), Escape, the Enter
+ * that nothing uses, the focus given back at the end, and keys left alone
+ * once the tour ends.
+ */
+public class RXTourKeyboardTest {
+
+    private Stage stage;
+    private Scene scene;
+    private Pane page;
+    private Button starter;
+    private Button first;
+    private TextField field;
+    private Button third;
+    private Button defaultButton;
+    private final AtomicInteger defaultFired = new AtomicInteger();
+    private RXTour tour;
+    private final List<String> events = new ArrayList<>();
+
+    @BeforeAll
+    public static void startToolkit() throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        try {
+            Platform.startup(latch::countDown);
+        } catch (IllegalStateException alreadyRunning) {
+            latch.countDown();
+        }
+        if (!latch.await(5, TimeUnit.SECONDS)) {
+            throw new AssertionError("JavaFX toolkit did not start");
+        }
+        Platform.setImplicitExit(false);
+    }
+
+    @AfterEach
+    public void hideStage() throws Exception {
+        onFx(() -> {
+            if (stage != null) {
+                stage.hide();
+                stage = null;
+            }
+        });
+    }
+
+    // ==================== Focus ====================
+
+    @Test
+    public void eachStepPutsTheFocusOnItsPrimaryButton() throws Exception {
+        start();
+        onFx(() -> assertSame(nextButton(), scene.getFocusOwner()));
+        showAndWait(() -> tour.next());
+        onFx(() -> {
+            assertSame(nextButton(), scene.getFocusOwner(), "the new view's button");
+            assertTrue(isInside(scene.getFocusOwner(), shownView()));
+        });
+    }
+
+    @Test
+    public void aFocusAlreadyInTheNextInteractiveTargetStays() throws Exception {
+        start();
+        showAndWait(() -> {
+            field.requestFocus();
+            tour.next();
+        });
+        onFx(() -> assertSame(field, scene.getFocusOwner()));
+    }
+
+    @Test
+    public void theEndGivesTheFocusBackOnlyFromTheCard() throws Exception {
+        start();
+        onFx(() -> {
+            assertTrue(isInside(scene.getFocusOwner(), card()));
+            tour.end();
+            assertSame(starter, scene.getFocusOwner(), "back where it was");
+        });
+        start();
+        onFx(() -> {
+            first.requestFocus();
+            tour.end();
+            assertSame(first, scene.getFocusOwner(), "a focus moved to the target stays");
+        });
+    }
+
+    // ==================== Tab ====================
+
+    @Test
+    public void tabCyclesThroughTheViewAndAnInteractiveTarget() throws Exception {
+        start();
+        onFx(() -> {
+            Node close = shownView().lookup(".close-button");
+            assertTrue(key(KeyCode.TAB));
+            assertSame(first, scene.getFocusOwner(), "the target after the card");
+            assertTrue(key(KeyCode.TAB));
+            assertSame(close, scene.getFocusOwner(), "around to the start");
+            assertTrue(key(KeyCode.TAB));
+            assertSame(nextButton(), scene.getFocusOwner());
+            assertTrue(shiftTab());
+            assertSame(close, scene.getFocusOwner());
+            assertTrue(shiftTab());
+            assertSame(first, scene.getFocusOwner(), "backwards around");
+
+            tour.setTargetInteractive(false);
+            nextButton().requestFocus();
+            assertTrue(key(KeyCode.TAB));
+            assertSame(close, scene.getFocusOwner(), "without the target");
+        });
+    }
+
+    @Test
+    public void tabFromAFocusOutsideGoesToTheEnds() throws Exception {
+        start();
+        onFx(() -> {
+            third.requestFocus();
+            assertTrue(key(KeyCode.TAB));
+            assertSame(shownView().lookup(".close-button"), scene.getFocusOwner());
+            third.requestFocus();
+            assertTrue(shiftTab());
+            assertSame(first, scene.getFocusOwner());
+        });
+    }
+
+    // ==================== Arrow keys ====================
+
+    @Test
+    public void leftAndRightAskForTheStepsFromTheCard() throws Exception {
+        start();
+        onFx(() -> {
+            events.clear();
+            assertTrue(key(KeyCode.LEFT), "used up on the first step");
+            assertTrue(key(KeyCode.UP), "used up, nothing else");
+            assertEquals(0, tour.getCurrentIndex());
+            assertTrue(key(KeyCode.RIGHT));
+            assertEquals(1, tour.getCurrentIndex());
+            assertEquals(List.of("STEP_CHANGE_REQUEST 0>1", "STEP_SHOWN 0>1"), events);
+        });
+        waitUntil(() -> isInside(scene.getFocusOwner(), shownView()) && tour.getCurrentIndex() == 1
+                && shownView().lookup(".previous-button").isVisible());
+        onFx(() -> {
+            nextButton().requestFocus();
+            assertTrue(key(KeyCode.LEFT));
+            assertEquals(0, tour.getCurrentIndex());
+            tour.setKeyboardNavigation(false);
+            assertTrue(key(KeyCode.RIGHT), "used up even without navigation");
+            assertEquals(0, tour.getCurrentIndex());
+        });
+    }
+
+    @Test
+    public void theArrowKeysAreSwappedRightToLeftAndFinishOnTheLastStep() throws Exception {
+        start();
+        onFx(() -> {
+            tour.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            assertTrue(key(KeyCode.LEFT));
+            assertEquals(1, tour.getCurrentIndex(), "left is forward right-to-left");
+        });
+        showAndWait(() -> tour.goTo(2));
+        onFx(() -> {
+            events.clear();
+            nextButton().requestFocus();
+            assertTrue(key(KeyCode.LEFT));
+            assertEquals(List.of("END_REQUEST 2>-1 FINISHED", "ENDED 2>-1 FINISHED"), events);
+        });
+    }
+
+    @Test
+    public void theArrowKeysOfATargetOrATextFieldAreLeftAlone() throws Exception {
+        start();
+        onFx(() -> {
+            first.requestFocus();
+            key(KeyCode.RIGHT);
+            assertEquals(0, tour.getCurrentIndex(), "the target's own key");
+        });
+        showAndWait(() -> tour.next());
+        onFx(() -> {
+            field.requestFocus();
+            field.positionCaret(0);
+            key(KeyCode.RIGHT);
+            assertEquals(1, tour.getCurrentIndex());
+            assertEquals(1, field.getCaretPosition(), "the field moved its caret");
+        });
+    }
+
+    // ==================== Escape and Enter ====================
+
+    @Test
+    public void escapeEndsTheTourAlsoFromATextFieldWithAFormatter() throws Exception {
+        start();
+        showAndWait(() -> tour.next());
+        onFx(() -> {
+            field.requestFocus();
+            events.clear();
+            assertTrue(key(KeyCode.ESCAPE));
+            assertEquals(List.of("END_REQUEST 1>-1 ESC", "ENDED 1>-1 ESC"), events);
+        });
+        start();
+        onFx(() -> {
+            tour.setCloseOnEsc(false);
+            assertFalse(key(KeyCode.ESCAPE), "left to the focused node, and nothing uses it");
+            assertTrue(tour.isShowing());
+        });
+    }
+
+    @Test
+    public void anEnterThatNothingUsesNeverFiresTheDefaultButtonBelowTheScrim() throws Exception {
+        start();
+        onFx(() -> {
+            assertTrue(key(KeyCode.ENTER));
+            assertEquals(0, defaultFired.get());
+            shownView().requestFocus();
+            assertTrue(key(KeyCode.ENTER));
+            assertEquals(0, defaultFired.get());
+            tour.end();
+            starter.requestFocus();
+            key(KeyCode.ENTER);
+            assertEquals(1, defaultFired.get(), "the default button works again after the tour");
+        });
+    }
+
+    // The price of taking every unused Enter: a dialog's default button that
+    // an interactive step points at does not fire on Enter either.
+    @Test
+    public void anEnterInADialogFieldDoesNotFireTheDialogsDefaultButton() throws Exception {
+        AtomicReference<RXDialog<ButtonType>> dialogRef = new AtomicReference<>();
+        TextField dialogField = new TextField();
+        onFx(() -> {
+            setUp();
+            RXDialog<ButtonType> dialog = new RXDialog<>();
+            dialog.setAnimated(false);
+            dialog.setContent(dialogField);
+            dialog.getButtonTypes().setAll(ButtonType.OK);
+            dialog.show(starter);
+            dialogRef.set(dialog);
+            tour = new RXTour(new RXTourStep(dialogField, "Name", "Type a name."));
+            tour.setAnimated(false);
+            tour.start(starter);
+        });
+        waitUntil(() -> shownView() != null);
+        onFx(() -> {
+            dialogField.requestFocus();
+            assertTrue(key(KeyCode.ENTER));
+            assertTrue(dialogRef.get().isShowing(), "OK did not fire");
+            tour.end();
+            dialogField.requestFocus();
+            key(KeyCode.ENTER);
+            assertFalse(dialogRef.get().isShowing(), "it does once the tour has ended");
+        });
+    }
+
+    // ==================== After the end ====================
+
+    @Test
+    public void keysAreLeftAloneWhileTheTourFadesOutAndAfterItEnds() throws Exception {
+        start();
+        onFx(() -> tour.setAnimated(true));
+        onFx(() -> {
+            tour.end();
+            assertTrue(tour.getParent() != null, "fading out");
+            starter.requestFocus();
+            assertFalse(key(KeyCode.ESCAPE), "not taken while it fades out");
+        });
+        waitUntil(() -> tour.getParent() == null);
+        onFx(() -> {
+            assertFalse(key(KeyCode.ESCAPE), "nor after the end");
+            third.requestFocus();
+            key(KeyCode.TAB);
+            assertFalse(scene.getFocusOwner() == third, "Tab moves the focus as usual");
+        });
+    }
+
+    // ==================== Helpers ====================
+
+    private void setUp() {
+        starter = new Button("Start");
+        starter.relocate(20.0, 20.0);
+        first = new Button("First");
+        first.relocate(300.0, 120.0);
+        field = new TextField("text");
+        field.setTextFormatter(new TextFormatter<>(change -> change));
+        field.relocate(80.0, 300.0);
+        third = new Button("Third");
+        third.relocate(500.0, 400.0);
+        defaultButton = new Button("Default");
+        defaultButton.setDefaultButton(true);
+        defaultButton.setOnAction(event -> defaultFired.incrementAndGet());
+        defaultButton.relocate(20.0, 540.0);
+        page = new Pane(starter, first, field, third, defaultButton);
+        stage = new Stage();
+        scene = new Scene(new RXOverlayPane(page), 800.0, 600.0);
+        stage.setScene(scene);
+        stage.show();
+        page.applyCss();
+        page.layout();
+    }
+
+    // Starts the tour from the focused start button and waits for the pulse
+    // that shows the step.
+    private void start() throws Exception {
+        onFx(() -> {
+            if (stage == null) {
+                setUp();
+            }
+            if (tour == null) {
+                tour = new RXTour(
+                        new RXTourStep(first, "First", "The first button."),
+                        new RXTourStep(field, "Field", "A field."),
+                        new RXTourStep(third, "Third", "The third button."));
+                tour.setAnimated(false);
+                tour.addEventFilter(RXTourEvent.ANY, event -> events.add(event.getEventType().getName()
+                        .substring("RX_TOUR_".length()) + " " + event.getFromIndex() + ">" + event.getToIndex()
+                        + (event.getReason() == null ? "" : " " + event.getReason())));
+            }
+            starter.requestFocus();
+            tour.start(starter);
+        });
+        waitUntil(() -> shownView() != null && isInside(scene.getFocusOwner(), shownView()));
+    }
+
+    private void showAndWait(Runnable change) throws Exception {
+        AtomicBoolean shown = new AtomicBoolean();
+        onFx(() -> {
+            change.run();
+            scene.addPostLayoutPulseListener(new Runnable() {
+                @Override
+                public void run() {
+                    shown.set(true);
+                    scene.removePostLayoutPulseListener(this);
+                }
+            });
+            Platform.requestNextPulse();
+        });
+        waitUntil(shown::get);
+    }
+
+    private MorphCard card() {
+        for (Node child : tour.getChildrenUnmodifiable()) {
+            if (child instanceof MorphCard card) {
+                return card;
+            }
+        }
+        return null;
+    }
+
+    private Parent shownView() {
+        MorphCard card = tour == null ? null : card();
+        if (card == null) {
+            return null;
+        }
+        for (Node slot : card.lookupAll(".content")) {
+            if (!slot.isMouseTransparent() && !((Parent) slot).getChildrenUnmodifiable().isEmpty()) {
+                return (Parent) ((Parent) slot).getChildrenUnmodifiable().get(0);
+            }
+        }
+        return null;
+    }
+
+    private Node nextButton() {
+        return shownView().lookup(".next-button");
+    }
+
+    private static boolean isInside(Node node, Node ancestor) {
+        for (Node n = node; n != null; n = n.getParent()) {
+            if (n == ancestor) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean key(KeyCode code) {
+        return fire(KeyEvent.KEY_PRESSED, code, false);
+    }
+
+    private boolean shiftTab() {
+        return fire(KeyEvent.KEY_PRESSED, KeyCode.TAB, true);
+    }
+
+    // Fired at the focus owner, as the scene delivers keys. Returns whether
+    // something used it: a used key does not reach the window, the end of the
+    // dispatch chain.
+    private boolean fire(EventType<KeyEvent> type, KeyCode code, boolean shift) {
+        AtomicBoolean reached = new AtomicBoolean();
+        EventHandler<KeyEvent> probe = event -> reached.set(true);
+        stage.addEventHandler(type, probe);
+        Node target = scene.getFocusOwner() != null ? scene.getFocusOwner() : scene.getRoot();
+        Event.fireEvent(target, new KeyEvent(type, KeyEvent.CHAR_UNDEFINED, "", code, shift, false, false, false));
+        stage.removeEventHandler(type, probe);
+        return !reached.get();
+    }
+
+    private static void waitUntil(BooleanSupplier condition) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (System.nanoTime() < deadline) {
+            AtomicBoolean met = new AtomicBoolean();
+            onFx(() -> met.set(condition.getAsBoolean()));
+            if (met.get()) {
+                return;
+            }
+            Thread.sleep(16);
+        }
+        throw new AssertionError("condition not met in time");
+    }
+
+    private static void onFx(Runnable body) throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                body.run();
+            } catch (Throwable t) {
+                failure.set(t);
+            } finally {
+                latch.countDown();
+            }
+        });
+        if (!latch.await(20, TimeUnit.SECONDS)) {
+            throw new AssertionError("FX thread did not run the test body");
+        }
+        if (failure.get() != null) {
+            throw new AssertionError(failure.get());
+        }
+    }
+}
