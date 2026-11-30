@@ -278,6 +278,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             startSession();
             focusBefore = sessionScene == null ? null : sessionScene.getFocusOwner();
             countStep();
+            scrollIntoView(tour.getCurrentStep());
             watchStep(tour.getCurrentStep());
             markPendingShow(animated());
         } else {
@@ -289,8 +290,8 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
 
     private void onStepChanged() {
         RXTour tour = getSkinnable();
-        if (tour.isShowing()) {
-            countStep();
+        if (tour.isShowing() && countStep()) {
+            scrollIntoView(tour.getCurrentStep());
         }
         watchStep(tour.isShowing() ? tour.getCurrentStep() : null);
         if (tour.isShowing()) {
@@ -298,12 +299,15 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         }
     }
 
-    private void countStep() {
+    // Returns whether the run now shows another step.
+    private boolean countStep() {
         RXTourStep step = getSkinnable().getCurrentStep();
-        if (step != serialStep || !getSkinnable().isShowing()) {
-            serialStep = step;
-            stepSerial++;
+        if (step == serialStep) {
+            return false;
         }
+        serialStep = step;
+        stepSerial++;
+        return true;
     }
 
     // The views of steps that left the list give their content back; the
@@ -393,6 +397,46 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         pendingAnimated = pendingShow ? pendingAnimated && animate : animate;
         pendingShow = true;
         Platform.requestNextPulse();
+    }
+
+    // ==================== Scroll Into View ====================
+
+    // Entering a step scrolls every scroll pane around the target, from the
+    // inside out, so that the target is in its middle. A scroll pane moves its
+    // content as soon as its value changes, so the outer one already sees the
+    // target where the inner one has put it; the card is measured on the next
+    // pulse, after that.
+    private void scrollIntoView(RXTourStep step) {
+        Node target = targetOf(step);
+        if (!getSkinnable().isScrollIntoView() || target == null || target.getScene() == null) {
+            return;
+        }
+        for (Node node = target.getParent(); node != null; node = node.getParent()) {
+            if (node instanceof ScrollPane pane && pane.getContent() != null && isInside(target, pane.getContent())) {
+                center(pane, target);
+            }
+        }
+    }
+
+    private static void center(ScrollPane pane, Node target) {
+        Node content = pane.getContent();
+        Bounds viewport = pane.getViewportBounds();
+        Bounds area = content.getLayoutBounds();
+        Bounds bounds = content.sceneToLocal(target.localToScene(target.getLayoutBounds()));
+        double extraWidth = area.getWidth() - viewport.getWidth();
+        if (extraWidth > 0.0 && !pane.hvalueProperty().isBound()) {
+            double left = clamp(bounds.getCenterX() - area.getMinX() - viewport.getWidth() / 2.0, extraWidth);
+            pane.setHvalue(pane.getHmin() + (pane.getHmax() - pane.getHmin()) * left / extraWidth);
+        }
+        double extraHeight = area.getHeight() - viewport.getHeight();
+        if (extraHeight > 0.0 && !pane.vvalueProperty().isBound()) {
+            double top = clamp(bounds.getCenterY() - area.getMinY() - viewport.getHeight() / 2.0, extraHeight);
+            pane.setVvalue(pane.getVmin() + (pane.getVmax() - pane.getVmin()) * top / extraHeight);
+        }
+    }
+
+    private static double clamp(double value, double max) {
+        return Math.max(0.0, Math.min(value, max));
     }
 
     // ==================== Pulse ====================

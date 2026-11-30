@@ -22,10 +22,12 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.Path;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -424,6 +426,75 @@ public class RXTourSkinTest {
         onFx(() -> assertTrue(holeOf(tour).getWidth() > 0.0));
     }
 
+    // ==================== Scroll into view ====================
+
+    @Test
+    public void enteringAStepScrollsNestedScrollPanesToTheMiddleOfTheTarget() throws Exception {
+        AtomicReference<RXTour> tourRef = new AtomicReference<>();
+        AtomicReference<ScrollPane> outerRef = new AtomicReference<>();
+        AtomicReference<ScrollPane> innerRef = new AtomicReference<>();
+        AtomicReference<Button> deepRef = new AtomicReference<>();
+        onFx(() -> {
+            Button first = button("First", 600.0, 40.0);
+            Button deep = new Button("Deep");
+            ScrollPane inner = new ScrollPane(new VBox(new Region() {
+                {
+                    setPrefHeight(400.0);
+                }
+            }, deep, new Region() {
+                {
+                    setPrefHeight(400.0);
+                }
+            }));
+            inner.setPrefSize(200.0, 100.0);
+            VBox outerContent = new VBox(new Region() {
+                {
+                    setPrefHeight(600.0);
+                }
+            }, inner, new Region() {
+                {
+                    setPrefHeight(600.0);
+                }
+            });
+            ScrollPane outer = new ScrollPane(outerContent);
+            outer.setPrefSize(300.0, 250.0);
+            outer.relocate(20.0, 20.0);
+            page.getChildren().add(outer);
+            page.applyCss();
+            page.layout();
+            RXTour tour = new RXTour(new RXTourStep(first, "First", "Short."),
+                    new RXTourStep(deep, "Deep", "Deep in two scroll panes."));
+            tour.setAnimated(false);
+            tour.start(page);
+            tourRef.set(tour);
+            outerRef.set(outer);
+            innerRef.set(inner);
+            deepRef.set(deep);
+        });
+        RXTour tour = tourRef.get();
+        waitUntil(() -> shownView(tour) != null);
+        onFx(() -> {
+            assertEquals(0.0, outerRef.get().getVvalue(), EPS);
+            tour.setScrollIntoView(false);
+            tour.next();
+            assertEquals(0.0, outerRef.get().getVvalue(), EPS, "not scrolled when turned off");
+            assertEquals(0.0, innerRef.get().getVvalue(), EPS);
+            tour.previous();
+            tour.setScrollIntoView(true);
+            tour.next();
+        });
+        waitUntil(() -> shownView(tour) != null
+                && "Deep".equals(((Label) shownView(tour).lookup(".title")).getText()));
+        onFx(() -> {
+            Button deep = deepRef.get();
+            assertMiddle(innerRef.get(), deep);
+            assertMiddle(outerRef.get(), deep);
+            Bounds hole = holeOf(tour);
+            Bounds target = tour.sceneToLocal(deep.localToScene(deep.getLayoutBounds()));
+            assertEquals(target.getMinY() - PADDING, hole.getMinY(), EPS, "the cut-out is where the target is now");
+        });
+    }
+
     // ==================== Lifecycle ====================
 
     @Test
@@ -712,6 +783,12 @@ public class RXTourSkinTest {
             }
         }
         return null;
+    }
+
+    private static void assertMiddle(ScrollPane pane, Node target) {
+        Bounds viewport = pane.localToScene(pane.getLayoutBounds());
+        Bounds bounds = target.localToScene(target.getLayoutBounds());
+        assertEquals(viewport.getCenterY(), bounds.getCenterY(), 2.0, "in the middle of " + pane);
     }
 
     // The shield covers exactly the cut-out.
