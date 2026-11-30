@@ -25,13 +25,17 @@ import javafx.scene.control.Label;
 import javafx.scene.control.SkinBase;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
@@ -67,8 +71,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * the closing rules (outside press and scroll, actions in the panel, disabled
  * and removed items, a content set to null, leaving the scene), the open
  * trigger, touch, the open item as listeners see it, the missing pane, skin
- * disposal and replacement, following the item, and the panel's CSS in
- * Modena and AtlantaFX.
+ * disposal and replacement, following the item, a panel cut off at the edge
+ * of a local pane, and the panel's CSS in Modena and AtlantaFX.
  *
  * <p>Pointer events are fired the way the scene posts them, one per node,
  * aimed at the node itself. Most tests turn animation and the delays off.</p>
@@ -615,6 +619,40 @@ public class RXNavigationMenuSkinTest {
             Bounds item = nodeOf(menu.getItems().get(0)).localToScene(
                     nodeOf(menu.getItems().get(0)).getLayoutBounds());
             return item.getWidth() > 0.0 && Math.abs(card().getLayoutY() - (item.getMaxY() + 4.0 + 7.0)) < 0.5;
+        });
+    }
+
+    @Test
+    public void aPanelWiderThanALocalPaneIsCutOffAtItsEdge() throws Exception {
+        onFx(() -> {
+            Region wide = sized(480.0, 80.0);
+            wide.setStyle("-fx-background-color: red;");
+            RXNavigationMenuItem item = RXNavigationMenuItem.of("Wide", wide);
+            menu = new RXNavigationMenu(item);
+            menu.setAnimated(false);
+            pane = new RXOverlayPane(new VBox(menu));
+            pane.setMinWidth(220.0);
+            pane.setPrefWidth(220.0);
+            pane.setMaxWidth(220.0);
+            // Without a background, as most panes: one with a background
+            // paints over the panel, as it comes later.
+            Region neighbour = new Region();
+            HBox.setHgrow(neighbour, Priority.ALWAYS);
+            HBox root = new HBox(pane, neighbour);
+            stage = new Stage();
+            stage.setScene(new Scene(root, 760.0, 400.0));
+            stage.show();
+            root.applyCss();
+            root.layout();
+            menu.show(item);
+            Bounds panel = card().localToScene(card().getLayoutBounds());
+            assertTrue(panel.getMaxX() > 400.0, "the panel reaches past the pane");
+            WritableImage image = stage.getScene().snapshot(null);
+            int y = (int) panel.getCenterY();
+            Color inside = image.getPixelReader().getColor(100, y);
+            Color outside = image.getPixelReader().getColor(321, y);
+            assertTrue(inside.getRed() > 0.9 && inside.getGreen() < 0.1, "inside the pane: " + inside);
+            assertTrue(outside.getRed() > 0.9 && outside.getGreen() > 0.9, "beyond it: " + outside);
         });
     }
 

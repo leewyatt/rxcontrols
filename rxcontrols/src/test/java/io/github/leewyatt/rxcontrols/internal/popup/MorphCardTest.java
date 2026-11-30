@@ -41,7 +41,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link MorphCard} in a shown window: the geometry it is given and
- * the arrow on the edge facing the tip, measuring in the scene, the entrance
+ * the arrow on the edge facing the tip, measuring in the scene, a content
+ * taller than the card cut off at the bottom only, the entrance
  * of a first show, morphs that are interrupted (they go on from the current
  * frame and keep at most two contents), the ownership of a run against a
  * stopped timeline's late writes, changes without animation, content that
@@ -170,6 +171,22 @@ public class MorphCardTest {
             layout(card);
             assertEquals(52.0, card.getHeight(), EPS);
             assertEquals(50.0, ((Region) tall.getParent()).getHeight(), EPS, "the content gets the smaller height");
+        });
+    }
+
+    @Test
+    public void aContentThatCannotShrinkIsCutOffAtTheBottom() throws Exception {
+        onFx(() -> {
+            MorphCard card = cardInLayer();
+            Region tall = sized(200.0, 100.0);
+            tall.setMinHeight(Region.USE_PREF_SIZE);
+            Dimension2D size = card.measure(tall);
+            card.show(tall, new Rectangle2D(0.0, 0.0, size.getWidth(), 52.0), null, false);
+            layout(card);
+            Region slot = (Region) tall.getParent();
+            assertEquals(50.0, slot.getHeight(), EPS);
+            assertEquals(100.0, tall.getHeight(), EPS);
+            assertEquals(slot.snappedTopInset(), tall.getLayoutY(), EPS, "its top shows");
         });
     }
 

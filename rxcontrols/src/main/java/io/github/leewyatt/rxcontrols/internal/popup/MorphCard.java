@@ -12,6 +12,7 @@ import javafx.css.Styleable;
 import javafx.geometry.Dimension2D;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
+import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
 import javafx.scene.Node;
@@ -761,6 +762,9 @@ public final class MorphCard extends Region {
 
         private Slot() {
             getStyleClass().add("content");
+            // A content that cannot shrink to the room the card gets is cut
+            // off at the bottom, not at both ends.
+            setAlignment(Pos.TOP_LEFT);
             setOpacity(0.0);
             setMouseTransparent(true);
         }
