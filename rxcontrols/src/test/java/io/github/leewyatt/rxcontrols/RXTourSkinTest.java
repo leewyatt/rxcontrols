@@ -325,6 +325,32 @@ public class RXTourSkinTest {
         waitUntil(() -> Math.abs(card(tour).getWidth() - 360.0 - CARD_CHROME) < EPS);
     }
 
+    @Test
+    public void aShortPaneShrinksTheBodyAndKeepsTheButtonsInTheCard() throws Exception {
+        RXTour tour = startedTour(false);
+        onFx(() -> tour.getSteps().get(0).setDescription("A long description that wraps onto many lines. "
+                .repeat(8)));
+        waitUntil(() -> card(tour).getWidth() > 300.0);
+        onFx(() -> stage.setHeight(260.0));
+        waitUntil(() -> {
+            Region view = (Region) shownView(tour);
+            return view != null && card(tour).getHeight() < view.prefHeight(view.getWidth());
+        });
+        onFx(() -> {
+            MorphCard card = card(tour);
+            Region view = (Region) shownView(tour);
+            assertTrue(card.getLayoutY() >= 0.0 && card.getLayoutY() + card.getHeight() <= tour.getHeight(),
+                    "the card fits the pane");
+            Node next = view.lookup(".next-button");
+            Bounds inCard = card.sceneToLocal(next.localToScene(next.getLayoutBounds()));
+            assertTrue(inCard.getMinY() >= 0.0 && inCard.getMaxY() <= card.getHeight(),
+                    "the buttons stay in the card: " + inCard + " in " + card.getHeight());
+            ScrollPane body = (ScrollPane) view.lookup(".body");
+            Region description = (Region) body.getContent();
+            assertTrue(body.getHeight() < description.prefHeight(body.getWidth()), "the body scrolls");
+        });
+    }
+
     // ==================== In step with the card ====================
 
     @Test
