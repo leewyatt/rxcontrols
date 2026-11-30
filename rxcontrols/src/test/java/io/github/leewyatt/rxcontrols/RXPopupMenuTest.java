@@ -25,6 +25,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -619,6 +621,34 @@ public class RXPopupMenuTest {
             assertFalse(menu.isShowing(), "dispose hides");
             menu.show(anchor);
             assertFalse(menu.isShowing(), "a disposed menu ignores show");
+        });
+    }
+
+    /** A menu shown again from its onHidden handler is open and closes again as usual. */
+    @Test
+    @Tag("ui")
+    public void showingTheMenuAgainFromOnHiddenOpensIt() throws InterruptedException {
+        runOnFx(() -> {
+            Region anchor = shownAnchor();
+            RXPopupMenu menu = menuOf("A", "B");
+            List<String> events = new ArrayList<>();
+            menu.setOnShown(e -> events.add("SHOWN"));
+            menu.setOnHidden(e -> {
+                events.add("HIDDEN " + e.getReason());
+                if (events.size() == 2) {
+                    menu.show(anchor);
+                }
+            });
+            menu.show(anchor);
+            Window window = menu.getMenuList().getScene().getWindow();
+            menu.hide();
+            assertTrue(menu.isShowing());
+            assertTrue(window.isShowing());
+
+            menu.hide();
+            assertFalse(menu.isShowing());
+            assertFalse(window.isShowing());
+            assertEquals(List.of("SHOWN", "HIDDEN PROGRAMMATIC", "SHOWN", "HIDDEN PROGRAMMATIC"), events);
         });
     }
 
