@@ -203,13 +203,19 @@ public class MorphCardTest {
             assertEquals(202.0, card.getWidth(), EPS);
             Node slotB = b.getParent();
             assertEquals(0.0, slotB.getOpacity(), EPS);
-            assertEquals(40.0, slotB.getTranslateX(), EPS, "comes in from the side the card moves to");
+            assertEquals(150.0, slotB.getTranslateX(), EPS, "comes in from the side the card moves to, half its width");
             assertEquals(1.0, a.getParent().getOpacity(), EPS);
 
-            seek(timeline(card), 260.0);
+            seek(timeline(card), 80.0);
+            double fadingOut = a.getParent().getOpacity();
+            assertTrue(fadingOut > 0.0 && fadingOut < 1.0, "a is fading out: " + fadingOut);
+            assertEquals(1.0, fadingOut + slotB.getOpacity(), EPS, "the two cross-fade");
+
+            seek(timeline(card), 350.0);
             assertEquals(400.0, card.getLayoutX(), EPS);
             assertEquals(302.0, card.getWidth(), EPS);
-            assertEquals(-40.0, a.getParent().getTranslateX(), EPS, "the old content leaves the other way");
+            assertEquals(-100.0, a.getParent().getTranslateX(), EPS,
+                    "the old content leaves the other way, half its width");
             assertEquals(0.0, slotB.getTranslateX(), EPS);
             assertEquals(1.0, slotB.getOpacity(), EPS);
         });
@@ -224,8 +230,8 @@ public class MorphCardTest {
             Region c = sized(250.0, 120.0);
             showAt(card, a, 100.0, false);
             showAt(card, b, 400.0, true);
-            // Half way: a has faded out, b is coming in.
-            seek(timeline(card), 130.0);
+            // Half way: a has faded out, b is still sliding in.
+            seek(timeline(card), 175.0);
             assertEquals(0.0, a.getParent().getOpacity(), EPS);
             double xBefore = card.getLayoutX();
             showAt(card, c, 50.0, true);
@@ -255,7 +261,7 @@ public class MorphCardTest {
             assertSame(slotA, a.getParent(), "a stays in its wrapper");
             assertEquals(fade, slotA.getOpacity(), EPS, "and goes on from where it was");
             assertEquals(shift, slotA.getTranslateX(), EPS);
-            seek(timeline(card), 260.0);
+            seek(timeline(card), 350.0);
             assertEquals(1.0, slotA.getOpacity(), EPS);
             assertEquals(0.0, slotA.getTranslateX(), EPS);
         });
@@ -278,7 +284,7 @@ public class MorphCardTest {
             assertNotSame(Animation.Status.RUNNING, stale.getStatus());
 
             // The frame it was stopped in can still give it a pulse, up to its end.
-            seek(stale, 260.0);
+            seek(stale, 350.0);
             stale.getOnFinished().handle(null);
             stale.stop();
             assertNotNull(c.getParent(), "the new content stays");
@@ -399,7 +405,7 @@ public class MorphCardTest {
             Region d = sized(200.0, 100.0);
             showAt(card, a, 400.0, false);
             showAt(card, b, 100.0, true);
-            assertEquals(-40.0, b.getParent().getTranslateX(), EPS, "moving left comes in from the left");
+            assertEquals(-100.0, b.getParent().getTranslateX(), EPS, "moving left comes in from the left");
 
             // Without an arrow the card's center moves.
             card.hide(false, null);
@@ -425,7 +431,7 @@ public class MorphCardTest {
             Node slot = b.getParent();
             layout(card);
             assertEquals(NodeOrientation.RIGHT_TO_LEFT, b.getEffectiveNodeOrientation());
-            assertEquals(40.0, slot.getBoundsInParent().getMinX() - slot.getLayoutX(), EPS,
+            assertEquals(100.0, slot.getBoundsInParent().getMinX() - slot.getLayoutX(), EPS,
                     "the wrapper is shifted to the right on the screen");
         });
     }

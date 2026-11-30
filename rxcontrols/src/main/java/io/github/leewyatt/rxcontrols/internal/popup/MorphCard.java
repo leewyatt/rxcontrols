@@ -27,9 +27,9 @@ import java.util.Objects;
 /**
  * A popup card that lives in the scene and changes its content, position and
  * size in place: moving to another place and another content makes the card
- * slide and resize there while the old content fades out and the new one fades
- * and slides in, and the arrow follows. It draws the same card and arrow as the
- * popup windows ({@code .rx-popup}, {@code .rx-popup > .arrow}).
+ * slide and resize there while the old content slides and fades out and the new
+ * one slides and fades in, and the arrow follows. It draws the same card and
+ * arrow as the popup windows ({@code .rx-popup}, {@code .rx-popup > .arrow}).
  *
  * <p>The card knows nothing about what it is anchored to. The caller computes
  * the card's bounds and the point the arrow points at, both in the coordinates
@@ -55,16 +55,19 @@ public final class MorphCard extends Region {
 
     // ==================== Constants ====================
 
-    private static final Duration MORPH_DURATION = Duration.millis(260.0);
+    private static final Duration MORPH_DURATION = Duration.millis(350.0);
     private static final Duration RESIZE_DURATION = Duration.millis(160.0);
     private static final Duration OPEN_DURATION = Duration.millis(150.0);
     private static final Duration CLOSE_DURATION = Duration.millis(120.0);
     private static final Interpolator GEOMETRY_CURVE = Interpolator.SPLINE(0.22, 1.0, 0.36, 1.0);
-    // Within a morph, as fractions of its duration: the old content is gone by
-    // the first, the new one starts to come in at the second.
-    private static final double FADE_OUT_END = 1.0 / 3.0;
-    private static final double FADE_IN_START = 1.0 / 6.0;
-    private static final double SLIDE_DISTANCE = 40.0;
+    // The CSS "ease" curve.
+    private static final Interpolator FADE_CURVE = Interpolator.SPLINE(0.25, 0.1, 0.25, 1.0);
+    // Within a morph, as a fraction of its duration: the two contents
+    // cross-fade over the first half and slide over the whole of it. A slide
+    // far enough to see keeps them apart while both are visible.
+    private static final double FADE_END = 0.5;
+    // How far a content slides, as a fraction of its own size.
+    private static final double SLIDE_FRACTION = 0.5;
     // A move shorter than this is a cross-fade without a slide.
     private static final double MIN_SLIDE_MOVE = 1.0;
     private static final double OPEN_SHIFT = 6.0;
@@ -296,24 +299,24 @@ public final class MorphCard extends Region {
         // The slide follows the main axis of the tip's move.
         double dx = tip.getX() - tipX;
         double dy = tip.getY() - tipY;
-        double slideX = 0.0;
-        double slideY = 0.0;
+        double directionX = 0.0;
+        double directionY = 0.0;
         if (Math.max(Math.abs(dx), Math.abs(dy)) >= MIN_SLIDE_MOVE) {
             if (Math.abs(dx) >= Math.abs(dy)) {
-                slideX = Math.signum(dx) * SLIDE_DISTANCE;
+                directionX = Math.signum(dx);
             } else {
-                slideY = Math.signum(dy) * SLIDE_DISTANCE;
+                directionY = Math.signum(dy);
             }
         }
         if (fresh) {
-            slot.setTranslateX(slideX);
-            slot.setTranslateY(slideY);
+            slot.setTranslateX(directionX * SLIDE_FRACTION * slot.measuredWidth);
+            slot.setTranslateY(directionY * SLIDE_FRACTION * slot.fitHeight);
         }
         if (outgoing != null) {
-            outgoing.exitX = -slideX;
-            outgoing.exitY = -slideY;
+            outgoing.exitX = -directionX * SLIDE_FRACTION * outgoing.measuredWidth;
+            outgoing.exitY = -directionY * SLIDE_FRACTION * outgoing.fitHeight;
         }
-        startRun(MORPH_DURATION, bounds, tip, 1.0, FADE_OUT_END, null);
+        startRun(MORPH_DURATION, bounds, tip, 1.0, FADE_END, null);
     }
 
     /**
@@ -460,19 +463,16 @@ public final class MorphCard extends Region {
             double shift = GEOMETRY_CURVE.interpolate(0.0, 1.0, p);
             setTranslateX(lerp(fromShiftX, 0.0, shift));
             setTranslateY(lerp(fromShiftY, 0.0, shift));
+            double fade = FADE_CURVE.interpolate(0.0, 1.0, segment(p, 0.0, FADE_END));
             if (entering != null) {
-                double f = segment(p, FADE_IN_START, 1.0);
-                double g = GEOMETRY_CURVE.interpolate(0.0, 1.0, f);
-                entering.setOpacity(lerp(enterOpacity, 1.0, f));
-                entering.setTranslateX(lerp(enterX, 0.0, g));
-                entering.setTranslateY(lerp(enterY, 0.0, g));
+                entering.setOpacity(lerp(enterOpacity, 1.0, fade));
+                entering.setTranslateX(lerp(enterX, 0.0, shift));
+                entering.setTranslateY(lerp(enterY, 0.0, shift));
             }
             if (leaving != null) {
-                double f = segment(p, 0.0, FADE_OUT_END);
-                double g = GEOMETRY_CURVE.interpolate(0.0, 1.0, f);
-                leaving.setOpacity(lerp(leaveOpacity, 0.0, f));
-                leaving.setTranslateX(lerp(leaveX, leaving.exitX, g));
-                leaving.setTranslateY(lerp(leaveY, leaving.exitY, g));
+                leaving.setOpacity(lerp(leaveOpacity, 0.0, fade));
+                leaving.setTranslateX(lerp(leaveX, leaving.exitX, shift));
+                leaving.setTranslateY(lerp(leaveY, leaving.exitY, shift));
             }
         }
     }
