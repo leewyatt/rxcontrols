@@ -7,6 +7,7 @@ import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -84,8 +85,8 @@ public class RXSidebarFlyoutTest {
 
     /**
      * Activating a top-level group in MINI moves the rows of its child items
-     * into a flyout and focuses the first; Escape brings them back and returns
-     * focus to the group.
+     * into a flyout and focuses the first; Escape brings them back and leaves
+     * focus on the group.
      */
     @Test
     public void activatingAGroupOpensItsFlyout() throws Exception {
@@ -106,8 +107,6 @@ public class RXSidebarFlyoutTest {
             Region card = (Region) pageRow.getScene().getRoot().lookup(".rx-popup");
             assertNotNull(card.getBackground());
 
-            // Focus in the window behind is somewhere else by now.
-            SidebarTestSupport.node(sidebar, "item", "Other").requestFocus();
             press(pageRow, KeyCode.ESCAPE);
             assertSame(sidebar.getScene(), pageRow.getScene());
             assertFalse(hasPseudoClass(outerRow, "showing"));
@@ -315,7 +314,7 @@ public class RXSidebarFlyoutTest {
     }
 
     /**
-     * Escape closes a flyout opened with the pointer, which holds no focus,
+     * Escape closes a flyout opened with the pointer, which holds no keys,
      * and is consumed there.
      */
     @Test
@@ -326,7 +325,7 @@ public class RXSidebarFlyoutTest {
             SidebarTestSupport.click(outerRow);
             Scene flyoutScene = pageRow.getScene();
             assertNotSame(sidebar.getScene(), flyoutScene);
-            assertNull(flyoutScene.getFocusOwner());
+            assertParked(flyoutScene);
             boolean[] passedOn = new boolean[1];
             flyoutScene.getWindow().addEventHandler(KeyEvent.KEY_PRESSED, event -> passedOn[0] = true);
 
@@ -373,7 +372,7 @@ public class RXSidebarFlyoutTest {
 
             SidebarTestSupport.click(outerRow);
             assertNotSame(sidebar.getScene(), pageRow.getScene());
-            assertNull(pageRow.getScene().getFocusOwner());
+            assertParked(pageRow.getScene());
 
             SidebarTestSupport.click(secondRow);
             assertSame(sidebar.getScene(), pageRow.getScene());
@@ -461,7 +460,58 @@ public class RXSidebarFlyoutTest {
         });
     }
 
+    /**
+     * A control an item shows in its row does not take the focus of a flyout
+     * opened with the pointer, also once JavaFX has settled the focus of the
+     * flyout's window.
+     */
+    @Test
+    public void aFlyoutOpenedWithThePointerLeavesAControlInARowUnfocused() throws Exception {
+        runOnFx(() -> {
+            show();
+            page.setTrailing(new Button("Edit"));
+            sidebar.setFlyoutTrigger(FlyoutTrigger.CLICK);
+            SidebarTestSupport.click(outerRow);
+            assertNotSame(sidebar.getScene(), pageRow.getScene());
+            Platform.requestNextPulse();
+        });
+        Thread.sleep(3 * HOVER_DELAY_MILLIS);
+        runOnFx(() -> assertParked(pageRow.getScene()));
+    }
+
+    /**
+     * Moving the focus of the sidebar's window to another node closes a flyout
+     * that holds the keys and leaves the focus there; a flyout opened with the
+     * pointer holds none and stays open until one of its rows takes the focus.
+     */
+    @Test
+    public void movingTheFocusOfTheWindowClosesAFlyoutThatHoldsTheKeys() throws Exception {
+        runOnFx(() -> {
+            show();
+            Region other = SidebarTestSupport.node(sidebar, "item", "Other");
+            openOuter();
+            other.requestFocus();
+            assertSame(sidebar.getScene(), pageRow.getScene());
+            assertSame(other, sidebar.getScene().getFocusOwner());
+
+            sidebar.setFlyoutTrigger(FlyoutTrigger.CLICK);
+            SidebarTestSupport.click(outerRow);
+            other.requestFocus();
+            assertNotSame(sidebar.getScene(), pageRow.getScene());
+
+            // A press on one of its rows focuses the row first, and the keys go to it.
+            pageRow.requestFocus();
+            sidebar.getScene().getRoot().requestFocus();
+            assertSame(sidebar.getScene(), pageRow.getScene());
+        });
+    }
+
     // ==================== Helpers ====================
+
+    // The flyout's focus rests on the root of its scene, outside the rows.
+    private static void assertParked(Scene flyoutScene) {
+        assertSame(flyoutScene.getRoot(), flyoutScene.getFocusOwner());
+    }
 
     private static void hover(Node target, EventType<MouseEvent> type) {
         target.fireEvent(new MouseEvent(type, 5, 5, 5, 5, MouseButton.NONE, 0,

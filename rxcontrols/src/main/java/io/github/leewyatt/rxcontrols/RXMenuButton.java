@@ -46,7 +46,8 @@ import java.util.List;
  *
  * <p>The {@link #showingProperty() showing} flag is the single truth the skin
  * observes to open / close the popup; the popup's own close paths (Escape, an
- * item activation, an outside click) pull this flag back to {@code false}.
+ * item activation, an outside click, the focus of the window moving to another
+ * node) pull this flag back to {@code false}.
  */
 public class RXMenuButton extends ButtonBase {
 

@@ -3,14 +3,20 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.RXPopupMenu.CloseReason;
 import io.github.leewyatt.rxcontrols.event.RXMenuEvent;
 import javafx.application.Platform;
+import javafx.event.Event;
+import javafx.event.EventType;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -616,6 +622,65 @@ public class RXPopupMenuTest {
         });
     }
 
+    // ==================== Focus and keys ====================
+
+    /**
+     * Moving the focus of the invoker's window to another node closes the menu as
+     * OUTSIDE and leaves the focus there; the invoker taking the focus does not.
+     */
+    @Test
+    @Tag("ui")
+    public void movingTheFocusOfTheWindowElsewhereClosesTheMenuAsOutside() throws InterruptedException {
+        runOnFx(() -> {
+            Button invoker = new Button("Menu");
+            TextField field = new TextField();
+            shownWith(invoker, field);
+            RXPopupMenu menu = menuOf("A", "B");
+            AtomicReference<CloseReason> reason = new AtomicReference<>();
+            menu.setOnHidden(e -> reason.set(e.getReason()));
+
+            field.requestFocus();
+            menu.show(invoker);
+            invoker.requestFocus();
+            assertTrue(menu.isShowing(), "the invoker taking the focus is not leaving");
+
+            field.requestFocus();
+            assertFalse(menu.isShowing());
+            assertSame(CloseReason.OUTSIDE, reason.get());
+            assertSame(field, field.getScene().getFocusOwner());
+        });
+    }
+
+    /**
+     * A letter that moves to an item and a Space that fires a keep-open item stay
+     * out of the text area the menu belongs to.
+     */
+    @Test
+    @Tag("ui")
+    public void keysTheMenuUsesStayOutOfTheTextAreaItBelongsTo() throws InterruptedException {
+        TextArea area = new TextArea();
+        RXPopupMenu menu = menuOf("Copy", "Paste");
+        RXMenuItem wrap = RXMenuItem.of("Wrap");
+        wrap.setKeepOpen(true);
+        AtomicInteger wrapped = new AtomicInteger();
+        wrap.setOnAction(e -> wrapped.incrementAndGet());
+        menu.getItems().add(wrap);
+        runOnFx(() -> {
+            shownWith(area);
+            area.requestFocus();
+            menu.show(area);
+        });
+        // The menu focuses its first item on the next turn of the event loop.
+        runOnFx(() -> {
+            type(area.getScene(), KeyCode.W, "w");
+            type(area.getScene(), KeyCode.SPACE, " ");
+            assertEquals(1, wrapped.get(), "w moved to Wrap and Space fired it");
+            assertTrue(menu.isShowing());
+            assertEquals("", area.getText());
+            menu.hide();
+        });
+    }
+
     // ==================== Layout ====================
 
     /** A menu of short labels hugs its text, as a Modena context menu, and lines up with the anchor's trailing edge. */
@@ -662,6 +727,27 @@ public class RXPopupMenuTest {
         root.applyCss();
         root.layout();
         return anchor;
+    }
+
+    private void shownWith(Node... nodes) {
+        stage = new Stage();
+        stage.setScene(new Scene(new VBox(nodes), 220, 160));
+        stage.show();
+        stage.getScene().getRoot().applyCss();
+        stage.getScene().getRoot().layout();
+    }
+
+    // Press, typed and release at the focus owner, as a focused window delivers a
+    // key; the popup window is offered each of them first.
+    private static void type(Scene scene, KeyCode code, String text) {
+        Node target = scene.getFocusOwner();
+        deliver(target, KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, text, code);
+        deliver(target, KeyEvent.KEY_TYPED, text, "", KeyCode.UNDEFINED);
+        deliver(target, KeyEvent.KEY_RELEASED, KeyEvent.CHAR_UNDEFINED, text, code);
+    }
+
+    private static void deliver(Node target, EventType<KeyEvent> type, String character, String text, KeyCode code) {
+        Event.fireEvent(target, new KeyEvent(type, character, text, code, false, false, false, false));
     }
 
     private static void fireKey(Region target, KeyCode code) {
