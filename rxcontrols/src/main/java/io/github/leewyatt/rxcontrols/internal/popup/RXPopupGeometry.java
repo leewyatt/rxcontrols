@@ -16,7 +16,7 @@ import javafx.geometry.Side;
  * (the max-height cap along the primary axis) is decided last and is independent
  * of the cross-axis shift, so the two never interact.
  */
-final class RXPopupGeometry {
+public final class RXPopupGeometry {
 
     /** Sentinel matching {@code Region.USE_COMPUTED_SIZE}: apply no height cap. */
     static final double USE_COMPUTED_SIZE = -1.0;
@@ -27,25 +27,25 @@ final class RXPopupGeometry {
     /**
      * Resolved popup geometry in screen coordinates.
      */
-    static final class Result {
+    public static final class Result {
 
-        final double anchorX;
-        final double anchorY;
-        final double width;
-        final double height;
-        final double maxHeight;
+        public final double anchorX;
+        public final double anchorY;
+        public final double width;
+        public final double height;
+        public final double maxHeight;
         /**
          * Whether the popup resolved to the "after" side of the anchor along its
          * primary axis (below for the vertical family, right for the side family) —
          * i.e. the flip decision, which consumers need for direction-aware visuals
          * such as the entrance-animation pivot.
          */
-        final boolean after;
+        public final boolean after;
         /**
          * The side of the anchor the popup resolved to, in screen terms (RTL does
          * not mirror it). The popup edge facing the anchor is the opposite side.
          */
-        final Side side;
+        public final Side side;
         /**
          * Transform origin for a grow entrance, in the popup's own local
          * coordinates: the anchor reference point projected onto the popup and
@@ -54,8 +54,8 @@ final class RXPopupGeometry {
          * trigger; when the popup is clamped or point-anchored it degrades to the
          * closest legal point, which may sit inside the popup rather than on an edge.
          */
-        final double pivotX;
-        final double pivotY;
+        public final double pivotX;
+        public final double pivotY;
 
         Result(double anchorX, double anchorY, double width, double height, double maxHeight,
                boolean after, Side side, double pivotX, double pivotY) {
@@ -98,12 +98,12 @@ final class RXPopupGeometry {
      * @param scaleY     vertical render scale used to snap the anchor point to a device pixel
      * @return resolved geometry
      */
-    static Result resolve(double anchorX, double anchorY, double anchorW, double anchorH,
-                          double naturalW, double naturalH,
-                          double screenMinX, double screenMinY, double screenMaxX, double screenMaxY,
-                          RXPlacement placement, RXPopupWidthMode widthMode,
-                          double offsetX, double offsetY, boolean rtl,
-                          double scaleX, double scaleY) {
+    public static Result resolve(double anchorX, double anchorY, double anchorW, double anchorH,
+                                 double naturalW, double naturalH,
+                                 double screenMinX, double screenMinY, double screenMaxX, double screenMaxY,
+                                 RXPlacement placement, RXPopupWidthMode widthMode,
+                                 double offsetX, double offsetY, boolean rtl,
+                                 double scaleX, double scaleY) {
         double width = resolveWidth(widthMode, anchorW, naturalW);
         if (placement.isVertical()) {
             return resolveVertical(anchorX, anchorY, anchorW, anchorH, width, naturalH,
@@ -130,8 +130,8 @@ final class RXPopupGeometry {
      * @param inset        smallest distance from the arrow center to either end of the edge
      * @return the arrow center, measured from the popup start
      */
-    static double arrowCenter(double anchorStart, double anchorExtent, double popupStart, double popupExtent,
-                              double inset) {
+    public static double arrowCenter(double anchorStart, double anchorExtent, double popupStart,
+                                     double popupExtent, double inset) {
         if (2.0 * inset >= popupExtent) {
             return popupExtent / 2.0;
         }

@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.NavigationPanelLayer;
 import io.github.leewyatt.rxcontrols.internal.RXBurstLayer;
 import io.github.leewyatt.rxcontrols.internal.RXDialogLayer;
 import io.github.leewyatt.rxcontrols.internal.RXResources;
@@ -25,9 +26,10 @@ import java.util.Set;
 
 /**
  * A pane that shows its content with the overlays of {@link RXDialog},
- * {@link RXSnackbars} and {@link RXBursts} on top of it. Those three show
- * inside the nearest {@code RXOverlayPane} above the node they are given, so
- * an application wraps its scene root once:
+ * {@link RXSnackbars}, {@link RXBursts} and the panels of
+ * {@link RXNavigationMenu} on top of it. These show inside the nearest
+ * {@code RXOverlayPane} above the node they are given, so an application
+ * wraps its scene root once:
  *
  * <pre>{@code
  * stage.setScene(new Scene(new RXOverlayPane(root)));
@@ -38,10 +40,11 @@ import java.util.Set;
  * resizable, such as a {@code Group}, keeps its size and position. The pane
  * measures like its content and, for a node that is not resizable, reaches
  * the far edge of its layout bounds. The overlays cover the whole pane, above
- * the content and in a fixed order: snackbars, then dialogs, then bursts.
- * Each is created the first time it is used. They are not public children of
- * the pane; a page is replaced with {@link #setContent(Node)}, which leaves
- * open dialogs and snackbars as they are.</p>
+ * the content and in a fixed order: navigation menu panels, then snackbars,
+ * then dialogs, then bursts. Each is created the first time it is used. They
+ * are not public children of the pane; a page is replaced with
+ * {@link #setContent(Node)}, which leaves open dialogs and snackbars as they
+ * are.</p>
  *
  * <p>A pane can sit anywhere in a scene, and panes can be nested: a pane
  * around a part of the window keeps what is requested from inside it within
@@ -50,8 +53,8 @@ import java.util.Set;
  * {@link #findOutermost(Node)}. The search starts at the node itself and
  * follows its parents. It continues from the root of a sub-scene at the
  * {@code SubScene} node, and from a popup window (a context menu, a combo box
- * list) at the node the popup was shown for; a burst is the exception and
- * stays in the window of its node.</p>
+ * list) at the node the popup was shown for; a burst and a navigation menu's
+ * panel are the exceptions and stay in the window of their node.</p>
  *
  * <p>The pane does nothing when its content is replaced or when it leaves its
  * scene. A dialog that is open stays open and is there again when the pane is
@@ -69,6 +72,7 @@ public class RXOverlayPane extends Region {
 
     private Node currentContent;
     private boolean updatingContent;
+    private NavigationPanelLayer navigationLayer;
     private RXSnackbarHost snackbarHost;
     private RXDialogLayer dialogLayer;
     private RXBurstLayer burstLayer;
@@ -281,6 +285,16 @@ public class RXOverlayPane extends Region {
         return snackbarHost;
     }
 
+    NavigationPanelLayer ensureNavigationLayer() {
+        if (navigationLayer == null) {
+            navigationLayer = new NavigationPanelLayer();
+            Node above = snackbarHost != null ? snackbarHost : dialogLayer != null ? dialogLayer : burstLayer;
+            ObservableList<Node> children = getChildren();
+            addOverlay(navigationLayer, above == null ? children.size() : children.indexOf(above));
+        }
+        return navigationLayer;
+    }
+
     RXDialogLayer ensureDialogLayer() {
         if (dialogLayer == null) {
             dialogLayer = new RXDialogLayer();
@@ -384,6 +398,7 @@ public class RXOverlayPane extends Region {
                     Math.max(0.0, width - left - snappedRightInset()),
                     Math.max(0.0, height - top - snappedBottomInset()));
         }
+        fill(navigationLayer, width, height);
         fill(snackbarHost, width, height);
         fill(dialogLayer, width, height);
         fill(burstLayer, width, height);

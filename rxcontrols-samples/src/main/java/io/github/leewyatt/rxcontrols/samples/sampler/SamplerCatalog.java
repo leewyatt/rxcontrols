@@ -82,6 +82,7 @@ import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedProgressBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedStepIndicator;
 import io.github.leewyatt.rxcontrols.RXSelectionBox;
+import io.github.leewyatt.rxcontrols.RXNavigationMenu;
 import io.github.leewyatt.rxcontrols.RXSidebar;
 import io.github.leewyatt.rxcontrols.RXSkeleton;
 import io.github.leewyatt.rxcontrols.RXSlider;
@@ -192,6 +193,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXSeekBarDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSegmentedControlDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSegmentedProgressBarDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSegmentedStepIndicatorDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXNavigationMenuDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSidebarDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSkeletonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSliderDemo;
@@ -295,6 +297,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSegmentedControlSam
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSegmentedProgressBarSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSegmentedStepIndicatorSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSelectionBoxSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXNavigationMenuSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSidebarSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSkeletonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSliderSamples;
@@ -409,6 +412,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXSegmentedControlShowcase
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSegmentedProgressBarShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSegmentedStepIndicatorShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSelectionBoxShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXNavigationMenuShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSidebarShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSkeletonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSliderShowcase;
@@ -680,6 +684,8 @@ final class SamplerCatalog {
         c = SamplerCategory.NAVIGATION;
         list.add(single(c, RXSidebar.class, RXSidebarShowcase::new, RXSidebarDemo.class)
                 .withSamples(RXSidebarSamples::create));
+        list.add(single(c, RXNavigationMenu.class, RXNavigationMenuShowcase::new, RXNavigationMenuDemo.class)
+                .withSamples(RXNavigationMenuSamples::create));
         list.add(single(c, RXTabPane.class, RXTabPaneShowcase::new, RXTabPaneDemo.class)
                 .withSamples(RXTabPaneSamples::create));
         list.add(single(c, RXBreadcrumbBar.class, RXBreadcrumbBarShowcase::new, RXBreadcrumbBarDemo.class)

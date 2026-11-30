@@ -3,7 +3,6 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.internal.RXResources;
 import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
-import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -20,7 +19,6 @@ import javafx.beans.property.ReadOnlyDoubleWrapper;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
-import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableBooleanProperty;
 import javafx.css.SimpleStyleableObjectProperty;
 import javafx.css.Styleable;
@@ -39,9 +37,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.PopupControl;
 import javafx.scene.control.Skin;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.Background;
-import javafx.scene.layout.BackgroundFill;
-import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Screen;
@@ -966,19 +961,9 @@ public final class RXPopupSupport {
      * entering the cascade at author origin — an author-origin copy would override
      * colors the application set in code on controls inside the popup.
      *
-     * <p>It also lays out the optional arrow. The arrow is styled pointing up, as on
-     * the card's top edge: its width is the base along the edge and its height the
-     * depth. CSS rotates it about its center for the other edges, so the placement
-     * here moves the rotated box, not the styled one, onto the edge. The base sits
-     * on the inner side of the card's padding (the card's edge band), so the
-     * arrow's fill covers that stretch of the outline and its stroke joins it.
+     * <p>It also carries the optional arrow, laid out by {@link PopupArrow}.
      */
     private static final class PopupShell extends StackPane {
-
-        private static final PseudoClass ARROW_TOP = PseudoClass.getPseudoClass("arrow-top");
-        private static final PseudoClass ARROW_BOTTOM = PseudoClass.getPseudoClass("arrow-bottom");
-        private static final PseudoClass ARROW_LEFT = PseudoClass.getPseudoClass("arrow-left");
-        private static final PseudoClass ARROW_RIGHT = PseudoClass.getPseudoClass("arrow-right");
 
         // Created on first use: popups without an arrow never get the node.
         private Region arrow;
@@ -1062,9 +1047,7 @@ public final class RXPopupSupport {
         }
 
         private Region createArrow() {
-            arrow = RXSizing.lockToPrefSize(new Region());
-            arrow.getStyleClass().add("arrow");
-            arrow.setManaged(false);
+            arrow = PopupArrow.create();
             return arrow;
         }
 
@@ -1082,17 +1065,14 @@ public final class RXPopupSupport {
 
         // How far the arrow stands out of the card on the given edge.
         private double arrowDepth(Side edge) {
-            return Math.max(0.0, snapSizeY(arrow.prefHeight(-1)) - edgeBand(edge));
+            return PopupArrow.depth(this, arrow, edge);
         }
 
         private void aimArrow(Side edge, double anchorStart, double anchorExtent) {
             arrowEdge = edge;
             arrowAnchorStart = anchorStart;
             arrowAnchorExtent = anchorExtent;
-            pseudoClassStateChanged(ARROW_TOP, edge == Side.TOP);
-            pseudoClassStateChanged(ARROW_BOTTOM, edge == Side.BOTTOM);
-            pseudoClassStateChanged(ARROW_LEFT, edge == Side.LEFT);
-            pseudoClassStateChanged(ARROW_RIGHT, edge == Side.RIGHT);
+            PopupArrow.aim(this, edge);
             requestLayout();
         }
 
@@ -1100,87 +1080,8 @@ public final class RXPopupSupport {
         protected void layoutChildren() {
             super.layoutChildren();
             if (isArrowShown() && arrowEdge != null) {
-                layoutArrow();
+                PopupArrow.layout(this, arrow, arrowEdge, arrowAnchorStart, arrowAnchorExtent);
             }
-        }
-
-        private void layoutArrow() {
-            double base = snapSizeX(arrow.prefWidth(-1));
-            double depth = snapSizeY(arrow.prefHeight(-1));
-            arrow.resize(base, depth);
-            Side edge = arrowEdge;
-            boolean across = edge == Side.TOP || edge == Side.BOTTOM;
-            double length = across ? getWidth() : getHeight();
-            double center = RXPopupGeometry.arrowCenter(arrowAnchorStart, arrowAnchorExtent, 0.0, length,
-                    cornerRadius(edge) + base / 2.0);
-            center = across ? snapPositionX(center) : snapPositionY(center);
-            double band = edgeBand(edge);
-            switch (edge) {
-                case TOP:
-                    arrow.relocate(center - base / 2.0, band - depth);
-                    break;
-                case BOTTOM:
-                    arrow.relocate(center - base / 2.0, getHeight() - band);
-                    break;
-                case LEFT:
-                    arrow.relocate(band - (depth + base) / 2.0, center - depth / 2.0);
-                    break;
-                case RIGHT:
-                default:
-                    arrow.relocate(getWidth() - band + (depth - base) / 2.0, center - depth / 2.0);
-                    break;
-            }
-        }
-
-        // The card's padding on that edge, rounded up to whole device pixels: the
-        // outline is drawn unsnapped, so at a fractional scale it partly covers one
-        // more row of pixels, which the arrow's fill has to cover too.
-        private double edgeBand(Side edge) {
-            switch (edge) {
-                case TOP:
-                    return snapSizeY(getInsets().getTop());
-                case BOTTOM:
-                    return snapSizeY(getInsets().getBottom());
-                case LEFT:
-                    return snapSizeX(getInsets().getLeft());
-                case RIGHT:
-                default:
-                    return snapSizeX(getInsets().getRight());
-            }
-        }
-
-        // The larger corner radius at the two ends of the edge, over every
-        // background layer. Percentage radii make an elliptical card with no
-        // straight stretch for the arrow, so they are read as pixels.
-        private double cornerRadius(Side edge) {
-            Background background = getBackground();
-            double radius = 0.0;
-            if (background == null) {
-                return radius;
-            }
-            for (BackgroundFill fill : background.getFills()) {
-                CornerRadii r = fill.getRadii();
-                switch (edge) {
-                    case TOP:
-                        radius = Math.max(radius,
-                                Math.max(r.getTopLeftHorizontalRadius(), r.getTopRightHorizontalRadius()));
-                        break;
-                    case BOTTOM:
-                        radius = Math.max(radius,
-                                Math.max(r.getBottomLeftHorizontalRadius(), r.getBottomRightHorizontalRadius()));
-                        break;
-                    case LEFT:
-                        radius = Math.max(radius,
-                                Math.max(r.getTopLeftVerticalRadius(), r.getBottomLeftVerticalRadius()));
-                        break;
-                    case RIGHT:
-                    default:
-                        radius = Math.max(radius,
-                                Math.max(r.getTopRightVerticalRadius(), r.getBottomRightVerticalRadius()));
-                        break;
-                }
-            }
-            return radius;
         }
     }
 

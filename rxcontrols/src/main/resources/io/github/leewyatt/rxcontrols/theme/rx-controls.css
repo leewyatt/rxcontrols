@@ -24,7 +24,7 @@
 .rx-masonry-pane, .rx-masonry-view, .rx-month-picker, .rx-month-range-picker, .rx-month-range-view, .rx-month-view,
 .rx-material-decimal-field, .rx-material-double-field, .rx-material-integer-field,
 .rx-material-long-field, .rx-material-text-field, .rx-material-password-field,
-.rx-overlay-pane, .rx-password-field, .rx-placeholder, .rx-popup, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
+.rx-navigation-menu, .rx-overlay-pane, .rx-password-field, .rx-placeholder, .rx-popup, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
 .rx-radio-button, .rx-radio-toggle-button, .rx-rating,
 .rx-reaction-button, .rx-ribbon-badge, .rx-ripple-pane, .rx-row, .rx-seek-bar, .rx-segmented-control,
 .rx-segmented-progress-bar, .rx-segmented-step-indicator, .rx-selection-box, .rx-sidebar, .rx-snackbar-host, .rx-speed-dial,
@@ -223,6 +223,8 @@
 .rx-theme-atlantafx.rx-material-text-field,
 .rx-theme-atlantafx .rx-material-password-field,
 .rx-theme-atlantafx.rx-material-password-field,
+.rx-theme-atlantafx .rx-navigation-menu,
+.rx-theme-atlantafx.rx-navigation-menu,
 .rx-theme-atlantafx .rx-overlay-pane,
 .rx-theme-atlantafx.rx-overlay-pane,
 .rx-theme-atlantafx .rx-password-field,
@@ -6242,6 +6244,54 @@
 
 /*******************************************************************************
  *                                                                             *
+ * RXNavigationMenu                                                            *
+ *                                                                             *
+ ******************************************************************************/
+.rx-navigation-menu > .container {
+    -fx-spacing: 4;
+    -fx-alignment: center-left;
+    -fx-fill-height: false;
+}
+
+.rx-navigation-menu > .container > .item {
+    -fx-padding: 0.5em 0.833em;
+    -fx-spacing: 6;
+    -fx-alignment: center;
+    -fx-background-color: transparent;
+    -fx-background-radius: 4;
+}
+
+/* A tint rather than a surface color, so the hover shows on whatever the bar sits on. */
+.rx-navigation-menu > .container > .item:hover,
+.rx-navigation-menu > .container > .item:showing {
+    -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0.06) 46%);
+}
+
+.rx-navigation-menu > .container > .item:disabled {
+    -fx-opacity: 0.4;
+}
+
+.rx-navigation-menu > .container > .item > .label {
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-navigation-menu > .container > .item > .arrow {
+    -fx-pref-width: 8px;
+    -fx-pref-height: 5px;
+    -fx-shape: "M0 0 L8 0 L4 5 Z";
+    -fx-background-color: -rx-on-surface-secondary;
+}
+
+.rx-navigation-menu > .container > .item:showing > .arrow {
+    -fx-rotate: 180;
+}
+
+.rx-navigation-menu > .panel > .viewport > .content {
+    -fx-padding: 12;
+}
+
+/*******************************************************************************
+ *                                                                             *
  * Focus rings                                                                 *
  *                                                                             *
  * One recipe per kind, layer for layer Modena's own: fields (.text-input),    *
@@ -6309,6 +6359,14 @@
 }
 
 .rx-line-button:focused {
+    -fx-border-width: 1.2, 1.2;
+    -fx-border-insets: -2.4, -1.2;
+    -fx-border-radius: 6, 5;
+}
+
+/* A navigation item has no resting border either: the ring sits just outside it. */
+.rx-navigation-menu > .container > .item:focused {
+    -fx-border-color: -fx-faint-focus-color, -fx-focus-color;
     -fx-border-width: 1.2, 1.2;
     -fx-border-insets: -2.4, -1.2;
     -fx-border-radius: 6, 5;
@@ -6428,6 +6486,14 @@
 .rx-theme-atlantafx .rx-line-button:focused,
 .rx-theme-atlantafx.rx-line-button:focused {
     -fx-border-color: null;
+}
+
+.rx-theme-atlantafx .rx-navigation-menu > .container > .item:focused,
+.rx-theme-atlantafx.rx-navigation-menu > .container > .item:focused {
+    -fx-border-color: -rx-focus;
+    -fx-border-width: 1px;
+    -fx-border-insets: -1px;
+    -fx-border-radius: 5px;
 }
 
 .rx-theme-atlantafx .rx-cascader-view:focused,

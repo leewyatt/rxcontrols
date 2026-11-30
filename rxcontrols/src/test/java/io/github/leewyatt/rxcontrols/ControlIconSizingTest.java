@@ -80,6 +80,7 @@ public class ControlIconSizingTest {
         cases.put(".arrow", RXMenuButton::new);
         cases.put(".reaction-icon", RXReactionButton::new);
         cases.put(".default-icon", RXAvatar::new);
+        cases.put(".item > .arrow", () -> new RXNavigationMenu(RXNavigationMenuItem.of("Products", new Label("x"))));
         runOnFx(() -> cases.forEach((selector, factory) -> {
             Node control = factory.get();
             layOut(new StackPane(control));
@@ -133,6 +134,32 @@ public class ControlIconSizingTest {
                 checks.forEach(check -> assertLocked(check, "RXSelectionBox popup check"));
             } finally {
                 box.hide();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void navigationMenuPanelArrowIsLocked() throws Exception {
+        runOnFx(() -> {
+            RXNavigationMenuItem item = RXNavigationMenuItem.of("Products", new Label("panel"));
+            RXNavigationMenu menu = new RXNavigationMenu(item);
+            menu.setAnimated(false);
+            RXOverlayPane pane = new RXOverlayPane(new StackPane(menu));
+            Stage stage = new Stage();
+            try {
+                stage.setScene(new Scene(pane, 400, 300));
+                stage.show();
+                pane.applyCss();
+                pane.layout();
+                menu.show(item);
+                pane.applyCss();
+                pane.layout();
+                Node arrow = pane.lookup(".panel > .arrow");
+                assertNotNull(arrow, "panel arrow not found");
+                assertLocked(arrow, "RXNavigationMenu panel arrow");
+            } finally {
+                menu.hide();
                 stage.hide();
             }
         });

@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
+import io.github.leewyatt.rxcontrols.internal.NavigationPanelLayer;
 import io.github.leewyatt.rxcontrols.internal.RXDialogLayer;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
@@ -39,6 +40,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -58,13 +60,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for {@link RXOverlayPane}: the order and size of its overlays, the
- * content slot, how the pane measures and lays out its content, the lookup
- * from a node (nested panes, sub-scenes, popup windows), what dialogs,
- * snackbars and bursts do without a pane, a pane that leaves its scene and
- * returns while dialogs are open or closing, several panes in one scene,
- * where focus goes when a dialog closes, and FXML. The four popup tests are
- * tagged {@code "ui"}: they show windows.
+ * Tests for {@link RXOverlayPane}: the order and size of its overlays (the
+ * navigation layer in every creation order), the content slot, how the pane
+ * measures and lays out its content, the lookup from a node (nested panes,
+ * sub-scenes, popup windows), what dialogs, snackbars and bursts do without
+ * a pane, a pane that leaves its scene and returns while dialogs are open or
+ * closing, several panes in one scene, where focus goes when a dialog
+ * closes, and FXML. The four popup tests are tagged {@code "ui"}: they show
+ * windows.
  */
 public class RXOverlayPaneTest {
 
@@ -105,6 +108,47 @@ public class RXOverlayPaneTest {
             RXSnackbarHost host = pane.getOrCreateSnackbarHost();
             assertSame(host, pane.getOrCreateSnackbarHost(), "one host per pane");
             assertSame(host, pane.getChildrenUnmodifiable().get(1));
+        });
+    }
+
+    @Test
+    public void theNavigationLayerStaysBetweenTheContentAndTheOtherOverlaysInEveryCreationOrder() throws Exception {
+        onFx(() -> {
+            List<String> expected = List.of("StackPane", "NavigationPanelLayer", "RXSnackbarHost", "RXDialogLayer",
+                    "RXBurstLayer");
+            List<List<Integer>> orders = new ArrayList<>();
+            permute(new ArrayList<>(List.of(0, 1, 2, 3)), 0, orders);
+            for (List<Integer> order : orders) {
+                RXOverlayPane pane = new RXOverlayPane(new StackPane(new Button("owner")));
+                new Scene(pane, 400.0, 300.0);
+                for (int step : order) {
+                    switch (step) {
+                        case 0 -> pane.ensureNavigationLayer();
+                        case 1 -> pane.getOrCreateSnackbarHost();
+                        case 2 -> pane.ensureDialogLayer();
+                        default -> pane.ensureBurstLayer();
+                    }
+                }
+                assertEquals(expected, kinds(pane), "created in the order " + order);
+                assertSame(pane.ensureNavigationLayer(), pane.getChildrenUnmodifiable().get(1), "one layer per pane");
+            }
+        });
+    }
+
+    @Test
+    public void theNavigationLayerCoversThePaneAndLetsTheMouseThroughWhereItIsEmpty() throws Exception {
+        onFx(() -> {
+            RXOverlayPane pane = new RXOverlayPane(new StackPane(new Button("owner")));
+            pane.setPadding(new Insets(10.0));
+            new Scene(pane, 400.0, 300.0);
+            NavigationPanelLayer layer = pane.ensureNavigationLayer();
+            assertFalse(layer.isManaged(), "stays out of the pane's layout");
+            assertEquals(Double.NEGATIVE_INFINITY, layer.getViewOrder());
+            assertBounds(layer, 400.0, 300.0, "covers the pane, padding included, as soon as it is created");
+            pane.resize(500.0, 350.0);
+            pane.layout();
+            assertBounds(layer, 500.0, 350.0, "follows the pane's size");
+            assertFalse(layer.isPickOnBounds(), "empty parts let the mouse through");
         });
     }
 
@@ -1050,6 +1094,18 @@ public class RXOverlayPaneTest {
             }
         }
         return null;
+    }
+
+    private static void permute(List<Integer> items, int from, List<List<Integer>> out) {
+        if (from == items.size()) {
+            out.add(List.copyOf(items));
+            return;
+        }
+        for (int i = from; i < items.size(); i++) {
+            Collections.swap(items, from, i);
+            permute(items, from + 1, out);
+            Collections.swap(items, from, i);
+        }
     }
 
     private static List<String> kinds(Parent parent) {
