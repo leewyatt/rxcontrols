@@ -233,6 +233,11 @@ public class RXPopover {
     private final ChangeListener<Node> anchorFocusListener = (obs, oldOwner, newOwner) ->
             onAnchorWindowFocusMoved(oldOwner, newOwner);
     private final EventHandler<MouseEvent> anchorWindowPressFilter = event -> onAnchorWindowPressed();
+    private final ChangeListener<Boolean> windowShowingListener = (obs, wasShowing, nowShowing) -> {
+        if (!nowShowing) {
+            onWindowHidden();
+        }
+    };
 
     private final EventHandler<MouseEvent> hoverEnteredHandler = this::onHoverAnchorEntered;
     private final EventHandler<MouseEvent> hoverExitedHandler = this::onHoverAnchorExited;
@@ -272,7 +277,6 @@ public class RXPopover {
         support.setHideOnEscape(false);
         support.setArrowVisible(isArrowVisible());
         support.hoverProperty().addListener((obs, wasOver, nowOver) -> onPopupHoverChanged(nowOver));
-        support.setOnHidden(this::onSupportHidden);
         card().addEventFilter(MouseEvent.MOUSE_PRESSED, cardPressFilter);
         applyPlacement();
     }
@@ -854,7 +858,8 @@ public class RXPopover {
      * {@link RXPopoverEvent#getReason() reason} and the anchor it was open on.
      * {@link #isShowing()} is already {@code false} and {@link #getAnchor()}
      * {@code null}, unless a listener on {@link #showingProperty()} has opened the
-     * popover again.
+     * popover again. Opened again on another anchor from here, the popover can
+     * still close when the old anchor is later hidden.
      *
      * @return the on-hidden property
      */
@@ -914,6 +919,7 @@ public class RXPopover {
                     : sceneDispatcher.dispatchEvent(event, tail));
             popupScene.addEventFilter(KeyEvent.KEY_PRESSED, unchangedFieldEscapeFilter);
             popupScene.addEventHandler(KeyEvent.KEY_PRESSED, escapeHandler);
+            popupScene.getWindow().showingProperty().addListener(windowShowingListener);
         }
         newAnchor.disabledProperty().addListener(anchorDisabledListener);
         anchorScene = newAnchor.getScene();
@@ -973,10 +979,14 @@ public class RXPopover {
         support.hide();
     }
 
-    // Every close path (hide, Escape, outside press, anchor gone) ends here. An
-    // onHidden or showing listener can open the popover again from here; the
-    // support opens the window once JavaFX has finished hiding it.
-    private void onSupportHidden() {
+    // Every close path (hide, Escape, outside press, anchor gone) ends here. It
+    // runs once the window is fully hidden: WINDOW_HIDDEN, which drives the
+    // support's own hidden callback, comes before JavaFX releases the window's
+    // scene, and showing the window again from there breaks it. From here an
+    // onHidden or showing listener can open the popover again. JavaFX releases
+    // the closed anchor only after this returns, though: reopened on another
+    // anchor, the popover can still be closed when the old anchor is hidden.
+    private void onWindowHidden() {
         if (!showing.get()) {
             return;
         }
