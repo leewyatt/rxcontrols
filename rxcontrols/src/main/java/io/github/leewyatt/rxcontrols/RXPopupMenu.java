@@ -85,6 +85,7 @@ public class RXPopupMenu {
     private final RXPopupSupport support = new RXPopupSupport(menuList);
     private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing", false);
     private final EventHandler<KeyEvent> menuKeyFilter = this::onMenuKeyPressed;
+    private final EventHandler<KeyEvent> typedKeyHandler = this::onMenuKeyTyped;
     // Closes the way a press outside does (OUTSIDE), so the focus stays where it was moved.
     private final AnchorFocusWatch focusWatch = new AnchorFocusWatch(support::hide);
     // While shown, watch the invoker's (effective) disabled state so a "disabled
@@ -121,6 +122,7 @@ public class RXPopupMenu {
             item.fire();
         });
         menuList.addEventFilter(KeyEvent.KEY_PRESSED, menuKeyFilter);
+        menuList.addEventHandler(KeyEvent.KEY_TYPED, typedKeyHandler);
         // Let the CONTEXT_MENU surface report its popup showing state and owner to
         // assistive technology (mirrors the platform ContextMenuContent surface).
         menuList.setPopupAccessibility(showing::get, () -> invoker);
@@ -426,6 +428,18 @@ public class RXPopupMenu {
         }
     }
 
+    // A type-ahead letter or Space comes as a press, which the menu uses, and then
+    // as a typed character. The window behind the popup gets every key the popup
+    // leaves unconsumed, so a text field there, such as the owner of a context
+    // menu, would insert the character.
+    private void onMenuKeyTyped(KeyEvent event) {
+        String character = event.getCharacter();
+        if (!event.isShortcutDown() && !event.isAltDown() && !character.isEmpty()
+                && !Character.isISOControl(character.charAt(0))) {
+            event.consume();
+        }
+    }
+
     private void focusInitialSafe() {
         if (!showing.get()) {
             return;
@@ -465,6 +479,7 @@ public class RXPopupMenu {
         disposed = true;
         focusWatch.stop();
         menuList.removeEventFilter(KeyEvent.KEY_PRESSED, menuKeyFilter);
+        menuList.removeEventHandler(KeyEvent.KEY_TYPED, typedKeyHandler);
         menuList.setCommandActivator(null);
         // Clear the internal list so the skin tears down every per-item cell (its
         // listeners live on the shared RXMenuItem value objects, which the invoker
