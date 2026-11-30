@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXMenuEvent;
+import io.github.leewyatt.rxcontrols.internal.popup.AnchorFocusWatch;
 import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
 import io.github.leewyatt.rxcontrols.skins.RXMenuListSkin;
@@ -62,7 +63,11 @@ public class RXPopupMenu {
         ACTION,
         /** The Escape key was pressed. */
         ESCAPE,
-        /** Outside interaction auto-hid the menu while the invoker was still showing. */
+        /**
+         * Interaction outside the menu, such as a press, or a shortcut or the
+         * application moving the focus of the invoker's window to a node outside
+         * the invoker, closed the menu while the invoker was still showing.
+         */
         OUTSIDE,
         /** The Tab key was pressed. */
         TAB,
@@ -80,6 +85,8 @@ public class RXPopupMenu {
     private final RXPopupSupport support = new RXPopupSupport(menuList);
     private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing", false);
     private final EventHandler<KeyEvent> menuKeyFilter = this::onMenuKeyPressed;
+    // Closes the way a press outside does (OUTSIDE), so the focus stays where it was moved.
+    private final AnchorFocusWatch focusWatch = new AnchorFocusWatch(support::hide);
     // While shown, watch the invoker's (effective) disabled state so a "disabled
     // owner -> no menu" also closes a menu already open when the owner is disabled.
     private final InvalidationListener invokerDisabledListener = obs -> closeIfInvokerDisabled();
@@ -292,6 +299,8 @@ public class RXPopupMenu {
         menuList.notifyAccessibleAttributeChanged(AccessibleAttribute.VISIBLE);
         // Focus the initial item after the popup window realizes and takes focus.
         Platform.runLater(this::focusInitialSafe);
+        // Only once the opening is complete: a close from here on finds settled state.
+        focusWatch.watch(invoker);
         fire(getOnShown(), RXMenuEvent.MENU_SHOWN, null);
     }
 
@@ -337,6 +346,7 @@ public class RXPopupMenu {
     // Every hide path (explicit hide, outside auto-hide, owner detach) converges
     // here, so cleanup + focus-restore live in exactly one place.
     private void onSupportHidden() {
+        focusWatch.stop();
         boolean hadFocus = popupHadFocus;
         if (invoker != null) {
             invoker.disabledProperty().removeListener(invokerDisabledListener);
@@ -453,6 +463,7 @@ public class RXPopupMenu {
             return;
         }
         disposed = true;
+        focusWatch.stop();
         menuList.removeEventFilter(KeyEvent.KEY_PRESSED, menuKeyFilter);
         menuList.setCommandActivator(null);
         // Clear the internal list so the skin tears down every per-item cell (its

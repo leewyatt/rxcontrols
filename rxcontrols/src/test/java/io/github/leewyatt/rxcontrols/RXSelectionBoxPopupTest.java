@@ -47,8 +47,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Window-dependent popup behavior for {@link RXSelectionBox}: the display-click
  * toggle, keyboard cursor navigation and activation, the source-index bridge
- * (including duplicate items), single vs multiple activation semantics, and
- * search filtering of the popup list.
+ * (including duplicate items), single vs multiple activation semantics, search
+ * filtering of the popup list, and a close when the focus of the window moves
+ * to another node.
  *
  * <p>These need a real shown {@link Stage}: without a window the skin bounces
  * {@code show()} straight back to hidden, so the popup logic cannot be exercised
@@ -344,6 +345,35 @@ public class RXSelectionBoxPopupTest {
             // is orphaned. Observable via the main-scene focus owner.
             assertSame(box, box.getScene().getFocusOwner(),
                     "control reclaims focus when search is turned off mid-open");
+        });
+    }
+
+    @Test
+    public void movingTheFocusOfTheWindowElsewhereClosesThePopupAndLeavesTheFocusThere()
+            throws InterruptedException {
+        AtomicReference<RXSelectionBox<String>> boxRef = new AtomicReference<>();
+        AtomicReference<Button> siblingRef = new AtomicReference<>();
+        runOnFx(() -> {
+            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("apple", "banana"));
+            Button sibling = new Button("sibling");
+            stage = new Stage();
+            stage.setScene(new Scene(new StackPane(box, sibling), 320, 240));
+            stage.show();
+            box.applyCss();
+            box.layout();
+            box.requestFocus();
+            box.show();
+            boxRef.set(box);
+            siblingRef.set(sibling);
+        });
+        // The search field takes the focus on the next turn of the event loop.
+        runOnFx(() -> {
+            RXSelectionBox<String> box = boxRef.get();
+            assertSame(popupSearchField(), popupSearchField().getScene().getFocusOwner(), "precondition");
+            siblingRef.get().requestFocus();
+            assertFalse(box.isShowing());
+            assertNull(findPopup());
+            assertSame(siblingRef.get(), box.getScene().getFocusOwner());
         });
     }
 

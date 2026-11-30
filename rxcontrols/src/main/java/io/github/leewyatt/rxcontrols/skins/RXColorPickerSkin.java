@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.RXColorView;
 import io.github.leewyatt.rxcontrols.internal.color.ColorMath;
 import io.github.leewyatt.rxcontrols.internal.color.ColorSwatch;
 import io.github.leewyatt.rxcontrols.internal.color.ColorViewAccess;
+import io.github.leewyatt.rxcontrols.internal.popup.AnchorFocusWatch;
 import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
@@ -109,6 +110,7 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
     private final Node[] trailingNodes = {arrowButton, copyButton};
     private final RXColorView view = new RXColorView();
     private final RXPopupSupport popupSupport;
+    private final AnchorFocusWatch focusWatch = new AnchorFocusWatch(this::closeForFocusMove);
     // Created on activation: it registers handlers on the picker.
     private RippleDecoration ripple;
 
@@ -169,6 +171,7 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
         // consume the key, which would let an enclosing dialog's cancel button fire.
         popupSupport.setHideOnEscape(false);
         disposer.registerDisposeTask(popupSupport::dispose);
+        disposer.registerDisposeTask(focusWatch::stop);
 
         // Weak: setSkin drops a skin of the installed class without disposing it,
         // and nothing else may keep such a skin reachable from the picker.
@@ -454,6 +457,7 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
             }
             popupSupport.show(control);
             if (popupSupport.isShowing()) {
+                focusWatch.watch(control);
                 Platform.runLater(() -> {
                     if (!disposed && popupSupport.isShowing()) {
                         view.requestFocus();
@@ -485,6 +489,7 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
 
     /** Every close path ends here, through the popup window's hidden event. */
     private void onPopupHidden() {
+        focusWatch.stop();
         if (disposed) {
             return;
         }
@@ -496,6 +501,11 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
         }
         suppressReopen = true;
         Platform.runLater(() -> suppressReopen = false);
+    }
+
+    // Closes the way a press outside does, so the focus stays where it was moved.
+    private void closeForFocusMove() {
+        popupSupport.hide();
     }
 
     private void closeFromKeyboard() {

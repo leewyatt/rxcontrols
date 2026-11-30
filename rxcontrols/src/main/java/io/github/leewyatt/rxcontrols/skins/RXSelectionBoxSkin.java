@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.RXSelectionBox;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.RXListSelectionVisualMode;
 import io.github.leewyatt.rxcontrols.ScrollAlignment;
+import io.github.leewyatt.rxcontrols.internal.popup.AnchorFocusWatch;
 import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -124,6 +125,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     private final RXButton selectAllButton = new RXButton();
     private final StackPane footerHolder = new StackPane();
     private final RXPopupSupport popupSupport;
+    private final AnchorFocusWatch focusWatch = new AnchorFocusWatch(this::closeForFocusMove);
 
     // ==================== Data bridge ====================
 
@@ -146,6 +148,8 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
 
     private boolean suppressReopen;
     private boolean popupWasShowing;
+    /** Set while the popup closes because the focus of the control's window moved on. */
+    private boolean focusMovedAway;
 
     // ==================== Construction ====================
 
@@ -298,6 +302,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         disposer.registerEventHandler(popupList, MouseEvent.MOUSE_CLICKED, this::onListClicked);
 
         disposer.registerDisposeTask(popupSupport::dispose);
+        disposer.registerDisposeTask(focusWatch::stop);
         disposer.registerDisposeTask(this::disposeRipple);
         disposer.registerDisposeTask(() -> filtered.removeListener(weakFilteredListener));
         disposer.registerDisposeTask(this::detachItems);
@@ -647,6 +652,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
             prepareForShow();
             popupSupport.show(control);
             if (popupSupport.isShowing()) {
+                focusWatch.watch(control);
                 if (control.isSearchable()) {
                     // Move focus into the editable search field so it shows a caret and
                     // takes typed input directly. The popup window legitimately holds key
@@ -657,7 +663,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         } else {
             // If focus was inside the popup (search field), hand it back to the control
             // so keyboard interaction continues; an outside auto-hide leaves it alone.
-            boolean popupHadFocus = searchField.isFocused();
+            boolean popupHadFocus = searchField.isFocused() && !focusMovedAway;
             popupSupport.hide();
             // Only a real open -> closed transition clears the query; the initial sync at
             // skin installation must keep a search text the application set beforehand.
@@ -691,9 +697,22 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     }
 
     private void onPopupHidden() {
+        focusWatch.stop();
         getSkinnable().hide();
         suppressReopen = true;
         Platform.runLater(() -> suppressReopen = false);
+    }
+
+    // Closes the way a press outside does and leaves the focus where it was moved.
+    // The search field still reads as focused here: a popup window counts as
+    // unfocused only after its hidden event.
+    private void closeForFocusMove() {
+        focusMovedAway = true;
+        try {
+            popupSupport.hide();
+        } finally {
+            focusMovedAway = false;
+        }
     }
 
     // ==================== Mouse ====================

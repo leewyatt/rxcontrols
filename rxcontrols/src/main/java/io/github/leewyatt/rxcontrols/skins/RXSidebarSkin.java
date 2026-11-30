@@ -9,6 +9,7 @@ import io.github.leewyatt.rxcontrols.RXSidebarItem;
 import io.github.leewyatt.rxcontrols.RXSidebarItemBase;
 import io.github.leewyatt.rxcontrols.RXSidebarSeparator;
 import io.github.leewyatt.rxcontrols.internal.SidebarVisibility;
+import io.github.leewyatt.rxcontrols.internal.popup.AnchorFocusWatch;
 import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
@@ -128,6 +129,8 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
     private final List<Flyout> flyouts = new ArrayList<>();
     private final PauseTransition flyoutOpenTimer = new PauseTransition(FLYOUT_HOVER_DELAY);
     private final PauseTransition flyoutCloseTimer = new PauseTransition(FLYOUT_HOVER_DELAY);
+    // Watches the window of the first flyout's group while that flyout is open.
+    private final AnchorFocusWatch flyoutFocusWatch = new AnchorFocusWatch(this::onFlyoutFocusLeft);
     // The top-level group the open timer is running for.
     private RowView hoveredGroup;
 
@@ -697,6 +700,19 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         }
     }
 
+    // A shortcut or the application moved the focus of the sidebar's window to
+    // another node while the chain held the keys: the chain would go on taking
+    // them from that node. A chain opened with the pointer holds no keys and
+    // stays open.
+    private void onFlyoutFocusLeft() {
+        for (Flyout flyout : flyouts) {
+            if (flyout.holdsFocus()) {
+                closeFlyoutsFrom(0);
+                return;
+            }
+        }
+    }
+
     // Closes the flyout at the index and every one after it, deepest first:
     // the rows go back into the sidebar before their flyout goes away.
     private void closeFlyoutsFrom(int index) {
@@ -928,7 +944,19 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
             if (!closed) {
                 scene = panel.getScene();
                 scene.addEventHandler(KeyEvent.KEY_PRESSED, unclaimedKeyHandler);
+                if (owner.depth == 0) {
+                    flyoutFocusWatch.watch(owner.row);
+                }
             }
+        }
+
+        boolean holdsFocus() {
+            for (Node node = focusOwner(); node != null; node = node.getParent()) {
+                if (node == panel) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         // A flyout opened with the pointer holds no focus, so the key filter of
@@ -957,6 +985,9 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
                 return;
             }
             closed = true;
+            if (owner.depth == 0) {
+                flyoutFocusWatch.stop();
+            }
             List<Node> nodes = new ArrayList<>(box.getChildren());
             box.getChildren().clear();
             if (owner.flyout == this) {

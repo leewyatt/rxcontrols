@@ -5,12 +5,15 @@ import io.github.leewyatt.rxcontrols.event.RXMenuEvent;
 import javafx.application.Platform;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.AccessibleAttribute;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -616,6 +619,35 @@ public class RXPopupMenuTest {
         });
     }
 
+    // ==================== Focus and keys ====================
+
+    /**
+     * Moving the focus of the invoker's window to another node closes the menu as
+     * OUTSIDE and leaves the focus there; the invoker taking the focus does not.
+     */
+    @Test
+    @Tag("ui")
+    public void movingTheFocusOfTheWindowElsewhereClosesTheMenuAsOutside() throws InterruptedException {
+        runOnFx(() -> {
+            Button invoker = new Button("Menu");
+            TextField field = new TextField();
+            shownWith(invoker, field);
+            RXPopupMenu menu = menuOf("A", "B");
+            AtomicReference<CloseReason> reason = new AtomicReference<>();
+            menu.setOnHidden(e -> reason.set(e.getReason()));
+
+            field.requestFocus();
+            menu.show(invoker);
+            invoker.requestFocus();
+            assertTrue(menu.isShowing(), "the invoker taking the focus is not leaving");
+
+            field.requestFocus();
+            assertFalse(menu.isShowing());
+            assertSame(CloseReason.OUTSIDE, reason.get());
+            assertSame(field, field.getScene().getFocusOwner());
+        });
+    }
+
     // ==================== Layout ====================
 
     /** A menu of short labels hugs its text, as a Modena context menu, and lines up with the anchor's trailing edge. */
@@ -662,6 +694,14 @@ public class RXPopupMenuTest {
         root.applyCss();
         root.layout();
         return anchor;
+    }
+
+    private void shownWith(Node... nodes) {
+        stage = new Stage();
+        stage.setScene(new Scene(new VBox(nodes), 220, 160));
+        stage.show();
+        stage.getScene().getRoot().applyCss();
+        stage.getScene().getRoot().layout();
     }
 
     private static void fireKey(Region target, KeyCode code) {

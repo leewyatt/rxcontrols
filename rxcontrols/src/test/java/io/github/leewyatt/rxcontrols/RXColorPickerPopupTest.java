@@ -21,6 +21,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
@@ -40,13 +41,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests {@link RXColorPicker} with its real popup: opening and closing by
  * pointer and keyboard, live edits written to the picker with one action per
  * edit, value and format kept in step with the popup's view, a bound value
- * locking input, keys routed away from the picker and dialogs, Escape dropping
+ * locking input, keys routed away from the picker and dialogs, a close when the
+ * focus of the window moves to another node, Escape dropping
  * unfinished text, reopening from a window-side close, actions deferred past
  * the close, skin replacement, and the nested format menu.
  */
@@ -125,6 +128,29 @@ public class RXColorPickerPopupTest {
     private void relayout() {
         picker.getScene().getRoot().applyCss();
         picker.getScene().getRoot().layout();
+    }
+
+    // ==================== Focus ====================
+
+    @Test
+    public void movingTheFocusOfTheWindowElsewhereClosesThePopupAndLeavesTheFocusThere()
+            throws InterruptedException {
+        runOnFx(() -> {
+            picker = new RXColorPicker();
+            TextField field = new TextField();
+            StackPane root = new StackPane(new VBox(picker, field));
+            stage = new Stage();
+            stage.setScene(new Scene(root, 600, 700));
+            stage.show();
+            root.applyCss();
+            root.layout();
+
+            open();
+            field.requestFocus();
+            assertFalse(picker.isShowing());
+            assertNull(popup("rx-color-picker-popup"));
+            assertSame(field, field.getScene().getFocusOwner());
+        });
     }
 
     // ==================== Defaults ====================
