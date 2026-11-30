@@ -296,6 +296,52 @@ public class RXPopoverTest {
     }
 
     @Test
+    public void reopenedOnAnotherAnchorFromOnHiddenIgnoresTheOldAnchor() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = recorded(new RXPopover(new Label("text")));
+            popover.show(anchor);
+            AtomicInteger reopened = new AtomicInteger();
+            popover.setOnHidden(e -> {
+                log.add("HIDDEN " + idOf(e.getAnchor()) + " " + e.getReason());
+                if (reopened.getAndIncrement() == 0) {
+                    popover.show(other);
+                }
+            });
+            popover.hide();
+            anchor.setVisible(false);
+            assertTrue(popover.isShowing());
+            assertSame(other, popover.getAnchor());
+            assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC", "SHOWN other"), log);
+        });
+    }
+
+    @Test
+    public void closedAgainRightAfterReopeningFromOnHiddenIsClosed() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            RXPopover popover = recorded(new RXPopover(new Label("text")));
+            popover.show(anchor);
+            AtomicInteger reopened = new AtomicInteger();
+            popover.setOnHidden(e -> {
+                log.add("HIDDEN " + idOf(e.getAnchor()) + " " + e.getReason());
+                if (reopened.getAndIncrement() == 0) {
+                    popover.show(other);
+                    popover.hide();
+                }
+            });
+            popover.hide();
+            assertFalse(popover.isShowing());
+            assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC", "SHOWN other", "HIDDEN other PROGRAMMATIC"),
+                    log);
+            popover.show(anchor);
+            assertTrue(popover.isShowing());
+            key(KeyCode.ESCAPE);
+            assertFalse(popover.isShowing(), "the popover still works afterwards");
+        });
+    }
+
+    @Test
     public void onHiddenThatOpensElsewhereDuringASwitchWins() throws InterruptedException {
         runOnFx(() -> {
             showOwner();
