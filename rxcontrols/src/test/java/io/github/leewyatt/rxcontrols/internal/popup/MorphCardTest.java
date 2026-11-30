@@ -46,8 +46,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * of a first show, morphs that are interrupted (they go on from the current
  * frame and keep at most two contents), the ownership of a run against a
  * stopped timeline's late writes, changes without animation, content that
- * leaves the card or changes size, and the direction of the slide, also under
- * a right-to-left content.
+ * leaves the card or changes size, the direction of the slide, also under
+ * a right-to-left content, and the linked rectangle that moves with the card,
+ * also when its end is steered during a change.
  */
 public class MorphCardTest {
 
@@ -471,7 +472,184 @@ public class MorphCardTest {
         });
     }
 
+    // ==================== Linked rectangle ====================
+
+    @Test
+    public void theLinkedRectangleMovesOnTheSameFramesAndAtTheSameProgressAsTheCard() throws Exception {
+        onFx(() -> {
+            MorphCard card = cardInLayer();
+            AtomicReference<Rectangle2D> moved = new AtomicReference<>();
+            AtomicInteger calls = new AtomicInteger();
+            card.setOnLinkedMoved(rect -> {
+                moved.set(rect);
+                calls.incrementAndGet();
+            });
+            Region a = sized(200.0, 100.0);
+            Region b = sized(300.0, 150.0);
+            Rectangle2D from = new Rectangle2D(10.0, 20.0, 40.0, 30.0);
+            Rectangle2D to = new Rectangle2D(410.0, 220.0, 80.0, 50.0);
+            showLinked(card, a, 100.0, from, false);
+            assertEquals(from, moved.get(), "placed at once without animation");
+            assertEquals(1, calls.get());
+
+            showLinked(card, b, 400.0, to, true);
+            assertEquals(from, moved.get(), "starts from where it is");
+            for (double millis : new double[]{40.0, 120.0, 260.0}) {
+                seek(timeline(card), millis);
+                double g = (card.getLayoutX() - 100.0) / (400.0 - 100.0);
+                assertTrue(g > 0.0 && g < 1.0, "in the middle of the morph: " + g);
+                assertRect(lerp(from, to, g), moved.get(), "at " + millis + "ms");
+            }
+            seek(timeline(card), 350.0);
+            assertEquals(400.0, card.getLayoutX(), EPS);
+            assertRect(to, moved.get(), "arrives with the card");
+        });
+    }
+
+    @Test
+    public void anInterruptedChangeMovesTheLinkedRectangleOnFromItsCurrentValue() throws Exception {
+        onFx(() -> {
+            MorphCard card = cardInLayer();
+            AtomicReference<Rectangle2D> moved = new AtomicReference<>();
+            card.setOnLinkedMoved(moved::set);
+            Region a = sized(200.0, 100.0);
+            Region b = sized(300.0, 150.0);
+            Region c = sized(250.0, 120.0);
+            Rectangle2D first = new Rectangle2D(10.0, 20.0, 40.0, 30.0);
+            Rectangle2D second = new Rectangle2D(410.0, 220.0, 80.0, 50.0);
+            Rectangle2D third = new Rectangle2D(60.0, 300.0, 20.0, 20.0);
+            showLinked(card, a, 100.0, first, false);
+            showLinked(card, b, 400.0, second, true);
+            seek(timeline(card), 120.0);
+            Rectangle2D interrupted = moved.get();
+            double cardX = card.getLayoutX();
+
+            showLinked(card, c, 50.0, third, true);
+            assertRect(interrupted, moved.get(), "no jump when the new change starts");
+            seek(timeline(card), 100.0);
+            double g = (card.getLayoutX() - cardX) / (50.0 - cardX);
+            assertTrue(g > 0.0 && g < 1.0, "in the middle of the new morph: " + g);
+            assertRect(lerp(interrupted, third, g), moved.get(), "from the interrupted value");
+        });
+    }
+
+    @Test
+    public void placingMovesTheLinkedRectangleAtOnceAndEndsItsInterpolation() throws Exception {
+        onFx(() -> {
+            MorphCard card = cardInLayer();
+            AtomicReference<Rectangle2D> moved = new AtomicReference<>();
+            AtomicInteger calls = new AtomicInteger();
+            card.setOnLinkedMoved(rect -> {
+                moved.set(rect);
+                calls.incrementAndGet();
+            });
+            Region a = sized(200.0, 100.0);
+            Region b = sized(300.0, 150.0);
+            showLinked(card, a, 100.0, new Rectangle2D(10.0, 20.0, 40.0, 30.0), false);
+            showLinked(card, b, 400.0, new Rectangle2D(410.0, 220.0, 80.0, 50.0), true);
+            seek(timeline(card), 100.0);
+
+            Rectangle2D placed = new Rectangle2D(200.0, 200.0, 60.0, 60.0);
+            card.place(new Rectangle2D(250.0, 300.0, 302.0, 152.0), new Point2D(270.0, 292.0), placed);
+            assertEquals(placed, moved.get());
+            int callsAfterPlace = calls.get();
+            seek(timeline(card), 300.0);
+            assertEquals(placed, moved.get(), "the run no longer moves it");
+            assertEquals(callsAfterPlace, calls.get());
+            assertEquals(250.0, card.getLayoutX(), EPS);
+
+            // Hiding clears the rectangle without a call; the next show starts
+            // it again from where it is put.
+            card.hide(false, null);
+            assertEquals(callsAfterPlace, calls.get(), "not called when cleared");
+            showLinked(card, a, 100.0, placed, false);
+            assertEquals(callsAfterPlace + 1, calls.get(), "set again after a hide");
+        });
+    }
+
+    @Test
+    public void steeringKeepsTheProgressAndRewritesTheCurrentFrameTowardsTheNewEnd() throws Exception {
+        onFx(() -> {
+            MorphCard card = cardInLayer();
+            AtomicReference<Rectangle2D> moved = new AtomicReference<>();
+            card.setOnLinkedMoved(moved::set);
+            Region a = sized(200.0, 100.0);
+            Region b = sized(300.0, 150.0);
+            Rectangle2D from = new Rectangle2D(10.0, 20.0, 40.0, 30.0);
+            showLinked(card, a, 100.0, from, false);
+            showLinked(card, b, 400.0, new Rectangle2D(410.0, 220.0, 80.0, 50.0), true);
+            Timeline running = timeline(card);
+            seek(running, 100.0);
+            double g = (card.getLayoutX() - 100.0) / (400.0 - 100.0);
+
+            Rectangle2D steered = new Rectangle2D(500.0, 100.0, 70.0, 40.0);
+            card.steer(new Rectangle2D(600.0, 50.0, 302.0, 152.0), new Point2D(620.0, 42.0), steered);
+            assertSame(running, timeline(card), "the same run goes on");
+            assertEquals(100.0, running.getCurrentTime().toMillis(), EPS, "at the same progress");
+            assertEquals(100.0 + (600.0 - 100.0) * g, card.getLayoutX(), EPS, "rewritten at once");
+            assertRect(lerp(from, steered, g), moved.get(), "the linked rectangle too");
+            Node slotB = b.getParent();
+            double opacity = slotB.getOpacity();
+            assertTrue(opacity > 0.0 && opacity < 1.0, "the contents keep fading: " + opacity);
+
+            seek(running, 350.0);
+            assertEquals(600.0, card.getLayoutX(), EPS);
+            assertRect(steered, moved.get(), "ends at the new end");
+            assertTrue(has(card, "arrow-top"));
+            running.getOnFinished().handle(null);
+            running.stop();
+
+            // Without a change that moves the card, it is a place.
+            Rectangle2D placed = new Rectangle2D(30.0, 30.0, 10.0, 10.0);
+            card.steer(new Rectangle2D(150.0, 80.0, 302.0, 152.0), new Point2D(170.0, 72.0), placed);
+            assertNull(timeline(card));
+            assertEquals(150.0, card.getLayoutX(), EPS);
+            assertEquals(placed, moved.get());
+        });
+    }
+
+    @Test
+    public void withoutALinkedRectangleTheCallbackNeverRuns() throws Exception {
+        onFx(() -> {
+            MorphCard card = cardInLayer();
+            AtomicInteger calls = new AtomicInteger();
+            card.setOnLinkedMoved(rect -> calls.incrementAndGet());
+            Region a = sized(200.0, 100.0);
+            Region b = sized(300.0, 150.0);
+            showAt(card, a, 100.0, true);
+            seek(timeline(card), 150.0);
+            showAt(card, b, 400.0, true);
+            seek(timeline(card), 175.0);
+            card.place(new Rectangle2D(250.0, 50.0, 302.0, 152.0), new Point2D(270.0, 42.0));
+            seek(timeline(card), 350.0);
+            card.hide(true, null);
+            seek(timeline(card), 120.0);
+            assertEquals(0, calls.get());
+        });
+    }
+
     // ==================== Helpers ====================
+
+    private static void showLinked(MorphCard card, Region content, double x, Rectangle2D linked, boolean animated) {
+        Dimension2D size = card.measure(content);
+        card.show(content, new Rectangle2D(x, 50.0, size.getWidth(), size.getHeight()),
+                new Point2D(x + 20.0, 42.0), linked, animated);
+    }
+
+    private static Rectangle2D lerp(Rectangle2D from, Rectangle2D to, double f) {
+        return new Rectangle2D(from.getMinX() + (to.getMinX() - from.getMinX()) * f,
+                from.getMinY() + (to.getMinY() - from.getMinY()) * f,
+                from.getWidth() + (to.getWidth() - from.getWidth()) * f,
+                from.getHeight() + (to.getHeight() - from.getHeight()) * f);
+    }
+
+    private static void assertRect(Rectangle2D expected, Rectangle2D actual, String message) {
+        assertNotNull(actual, message);
+        assertEquals(expected.getMinX(), actual.getMinX(), EPS, message + " (x)");
+        assertEquals(expected.getMinY(), actual.getMinY(), EPS, message + " (y)");
+        assertEquals(expected.getWidth(), actual.getWidth(), EPS, message + " (width)");
+        assertEquals(expected.getHeight(), actual.getHeight(), EPS, message + " (height)");
+    }
 
     private MorphCard cardInLayer() {
         if (stage == null) {

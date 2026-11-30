@@ -24,6 +24,7 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 
 /**
  * A popup card that lives in the scene and changes its content, position and
@@ -51,6 +52,14 @@ import java.util.Objects;
  * is taken out of its wrapper when it is no longer shown, unless the
  * application has moved it elsewhere in the meantime, which the card leaves
  * alone.</p>
+ *
+ * <p>A caller can give the card a linked rectangle: a second rectangle that
+ * moves with the card but is not drawn by it. On every frame the card writes,
+ * it also moves the linked rectangle from where it is towards its own target,
+ * at the same progress and on the same curve, and tells the caller through
+ * {@link #setOnLinkedMoved(Consumer)}. Something the caller draws from it
+ * therefore moves on the same frames as the card, and an interrupted change
+ * goes on from the current value of both.</p>
  */
 public final class MorphCard extends Region {
 
@@ -97,6 +106,10 @@ public final class MorphCard extends Region {
     private double frameHeight;
     private double tipX;
     private double tipY;
+    // A rectangle that moves with the card, written on the same frames and on
+    // the same curve, but not drawn by it. Null when the caller passes none.
+    private Rectangle2D linked;
+    private Consumer<Rectangle2D> onLinkedMoved;
 
     // The running change; every run drives a progress of its own and writes
     // only while it is this one, because a stopped timeline can still get one
@@ -179,6 +192,16 @@ public final class MorphCard extends Region {
         onContentResized = action;
     }
 
+    /**
+     * Sets what runs when the linked rectangle moves, on the frame the card
+     * moves on. It does not run when the rectangle is cleared.
+     *
+     * @param action the action, or {@code null}
+     */
+    public void setOnLinkedMoved(Consumer<Rectangle2D> action) {
+        onLinkedMoved = action;
+    }
+
     // ==================== Measuring ====================
 
     /**
@@ -236,6 +259,23 @@ public final class MorphCard extends Region {
      * @param animated whether to animate; otherwise the change is immediate
      */
     public void show(Node content, Rectangle2D bounds, Point2D arrowTip, boolean animated) {
+        show(content, bounds, arrowTip, null, animated);
+    }
+
+    /**
+     * Shows the content as {@link #show(Node, Rectangle2D, Point2D, boolean)}
+     * does, and moves the linked rectangle with the card: it goes on from where
+     * it is and arrives with the card. Where the card is placed at once, so is
+     * the rectangle.
+     *
+     * @param content      the content to show
+     * @param bounds       the card's layout bounds, without arrow and shadow
+     * @param arrowTip     where the arrow points, or {@code null} for no arrow
+     * @param linkedBounds where the linked rectangle goes, or {@code null} for none
+     * @param animated     whether to animate; otherwise the change is immediate
+     */
+    public void show(Node content, Rectangle2D bounds, Point2D arrowTip, Rectangle2D linkedBounds,
+                     boolean animated) {
         Objects.requireNonNull(content, "content");
         Objects.requireNonNull(bounds, "bounds");
         boolean wasHiding = hiding;
@@ -270,31 +310,30 @@ public final class MorphCard extends Region {
         fitSlot(slot, bounds.getHeight());
         // Without an arrow the tip is the card's center: the slide of a later
         // morph follows the move of the one or the other.
-        Point2D tip = arrowTip != null ? arrowTip
-                : new Point2D(bounds.getMinX() + bounds.getWidth() / 2.0, bounds.getMinY() + bounds.getHeight() / 2.0);
+        Point2D tip = tipOrCenter(bounds, arrowTip);
 
         if (!animated) {
             stopRun();
-            settle(bounds, tip);
+            settle(bounds, tip, linkedBounds);
             return;
         }
         if (wasEmpty) {
             stopRun();
-            setFrame(bounds, tip);
+            setFrame(bounds, tip, linkedBounds);
             slot.setOpacity(1.0);
             slot.setTranslateX(0.0);
             slot.setTranslateY(0.0);
             setOpacity(0.0);
             setTranslateX(arrowEdge == Side.LEFT ? -OPEN_SHIFT : arrowEdge == Side.RIGHT ? OPEN_SHIFT : 0.0);
             setTranslateY(arrowEdge == Side.TOP ? -OPEN_SHIFT : arrowEdge == Side.BOTTOM ? OPEN_SHIFT : 0.0);
-            startRun(OPEN_DURATION, null, null, 1.0, 1.0, null);
+            startRun(OPEN_DURATION, null, null, null, 1.0, 1.0, null);
             return;
         }
         if (sameContent) {
-            if (!wasHiding && run == null && outgoing == null && isAt(bounds, tip)) {
+            if (!wasHiding && run == null && outgoing == null && isAt(bounds, tip, linkedBounds)) {
                 return;
             }
-            startRun(wasHiding ? OPEN_DURATION : RESIZE_DURATION, bounds, tip, 1.0, 1.0, null);
+            startRun(wasHiding ? OPEN_DURATION : RESIZE_DURATION, bounds, tip, linkedBounds, 1.0, 1.0, null);
             return;
         }
         // The slide follows the main axis of the tip's move.
@@ -317,7 +356,7 @@ public final class MorphCard extends Region {
             outgoing.exitX = -directionX * SLIDE_FRACTION * outgoing.measuredWidth;
             outgoing.exitY = -directionY * SLIDE_FRACTION * outgoing.fitHeight;
         }
-        startRun(MORPH_DURATION, bounds, tip, 1.0, FADE_END, null);
+        startRun(MORPH_DURATION, bounds, tip, linkedBounds, 1.0, FADE_END, null);
     }
 
     /**
@@ -329,6 +368,18 @@ public final class MorphCard extends Region {
      * @param arrowTip where the arrow points, or {@code null} for no arrow
      */
     public void place(Rectangle2D bounds, Point2D arrowTip) {
+        place(bounds, arrowTip, null);
+    }
+
+    /**
+     * Moves the card and the linked rectangle at once, as
+     * {@link #place(Rectangle2D, Point2D)} does.
+     *
+     * @param bounds       the card's layout bounds, without arrow and shadow
+     * @param arrowTip     where the arrow points, or {@code null} for no arrow
+     * @param linkedBounds where the linked rectangle goes, or {@code null} for none
+     */
+    public void place(Rectangle2D bounds, Point2D arrowTip, Rectangle2D linkedBounds) {
         Objects.requireNonNull(bounds, "bounds");
         if (shownContent == null) {
             return;
@@ -340,8 +391,35 @@ public final class MorphCard extends Region {
         if (current != null) {
             fitSlot(current, bounds.getHeight());
         }
-        setFrame(bounds, arrowTip != null ? arrowTip
-                : new Point2D(bounds.getMinX() + bounds.getWidth() / 2.0, bounds.getMinY() + bounds.getHeight() / 2.0));
+        setFrame(bounds, tipOrCenter(bounds, arrowTip), linkedBounds);
+    }
+
+    /**
+     * Changes where the card is going. While a change moves the card, it now
+     * ends at the given bounds, in the time and on the curve it has left, and
+     * the current frame is written again at once; otherwise the card goes
+     * there at once, as with {@link #place(Rectangle2D, Point2D, Rectangle2D)}.
+     *
+     * @param bounds       the card's layout bounds, without arrow and shadow
+     * @param arrowTip     where the arrow points, or {@code null} for no arrow
+     * @param linkedBounds where the linked rectangle goes, or {@code null} for none
+     */
+    public void steer(Rectangle2D bounds, Point2D arrowTip, Rectangle2D linkedBounds) {
+        Objects.requireNonNull(bounds, "bounds");
+        if (run == null || run.target == null) {
+            place(bounds, arrowTip, linkedBounds);
+            return;
+        }
+        aim(bounds, arrowTip);
+        if (current != null) {
+            fitSlot(current, bounds.getHeight());
+        }
+        Point2D tip = tipOrCenter(bounds, arrowTip);
+        run.target = bounds;
+        run.toTipX = tip.getX();
+        run.toTipY = tip.getY();
+        run.toLinked = linkedBounds;
+        run.apply(run.progress.get());
     }
 
     /**
@@ -363,7 +441,7 @@ public final class MorphCard extends Region {
             return;
         }
         hiding = true;
-        startRun(CLOSE_DURATION, null, null, 0.0, 1.0, this::finishHide);
+        startRun(CLOSE_DURATION, null, null, null, 0.0, 1.0, this::finishHide);
     }
 
     private void finishHide() {
@@ -438,6 +516,8 @@ public final class MorphCard extends Region {
         private double fromTipY;
         private double toTipX;
         private double toTipY;
+        private Rectangle2D fromLinked;
+        private Rectangle2D toLinked;
         private double fromOpacity;
         private double toOpacity;
         private double opacityEnd;
@@ -458,7 +538,7 @@ public final class MorphCard extends Region {
                 double g = GEOMETRY_CURVE.interpolate(0.0, 1.0, p);
                 setFrame(lerp(fromX, target.getMinX(), g), lerp(fromY, target.getMinY(), g),
                         lerp(fromWidth, target.getWidth(), g), lerp(fromHeight, target.getHeight(), g),
-                        lerp(fromTipX, toTipX, g), lerp(fromTipY, toTipY, g));
+                        lerp(fromTipX, toTipX, g), lerp(fromTipY, toTipY, g), lerp(fromLinked, toLinked, g));
             }
             setOpacity(lerp(fromOpacity, toOpacity, segment(p, 0.0, opacityEnd)));
             double shift = GEOMETRY_CURVE.interpolate(0.0, 1.0, p);
@@ -481,8 +561,8 @@ public final class MorphCard extends Region {
     // Starts a change from the current frame: the card, the shown content and
     // a content fading out all go on from where they are, so an interrupted
     // change never jumps.
-    private void startRun(Duration duration, Rectangle2D target, Point2D tip, double toOpacity, double opacityEnd,
-                          Runnable onFinished) {
+    private void startRun(Duration duration, Rectangle2D target, Point2D tip, Rectangle2D linkedTarget,
+                          double toOpacity, double opacityEnd, Runnable onFinished) {
         stopRun();
         Run next = new Run();
         next.target = target;
@@ -496,6 +576,8 @@ public final class MorphCard extends Region {
             next.toTipX = tip.getX();
             next.toTipY = tip.getY();
         }
+        next.fromLinked = linked;
+        next.toLinked = linkedTarget;
         next.fromOpacity = getOpacity();
         next.toOpacity = toOpacity;
         next.opacityEnd = opacityEnd;
@@ -551,14 +633,15 @@ public final class MorphCard extends Region {
 
     // ==================== Helpers ====================
 
-    private boolean isAt(Rectangle2D bounds, Point2D tip) {
+    private boolean isAt(Rectangle2D bounds, Point2D tip, Rectangle2D linkedBounds) {
         return frameX == bounds.getMinX() && frameY == bounds.getMinY() && frameWidth == bounds.getWidth()
                 && frameHeight == bounds.getHeight() && tipX == tip.getX() && tipY == tip.getY()
+                && Objects.equals(linked, linkedBounds)
                 && getOpacity() == 1.0 && getTranslateX() == 0.0 && getTranslateY() == 0.0;
     }
 
     // The final state of a show, written at once.
-    private void settle(Rectangle2D bounds, Point2D tip) {
+    private void settle(Rectangle2D bounds, Point2D tip, Rectangle2D linkedBounds) {
         releaseOutgoing();
         current.setOpacity(1.0);
         current.setTranslateX(0.0);
@@ -566,7 +649,7 @@ public final class MorphCard extends Region {
         setOpacity(1.0);
         setTranslateX(0.0);
         setTranslateY(0.0);
-        setFrame(bounds, tip);
+        setFrame(bounds, tip, linkedBounds);
     }
 
     // Finds or makes the wrapper for the content. A new one starts invisible.
@@ -618,6 +701,7 @@ public final class MorphCard extends Region {
         current = null;
         outgoing = null;
         shownContent = null;
+        linked = null;
         setTranslateX(0.0);
         setTranslateY(0.0);
     }
@@ -651,11 +735,13 @@ public final class MorphCard extends Region {
         }
     }
 
-    private void setFrame(Rectangle2D bounds, Point2D tip) {
-        setFrame(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight(), tip.getX(), tip.getY());
+    private void setFrame(Rectangle2D bounds, Point2D tip, Rectangle2D linkedBounds) {
+        setFrame(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight(), tip.getX(), tip.getY(),
+                linkedBounds);
     }
 
-    private void setFrame(double x, double y, double width, double height, double arrowTipX, double arrowTipY) {
+    private void setFrame(double x, double y, double width, double height, double arrowTipX, double arrowTipY,
+                          Rectangle2D linkedBounds) {
         frameX = x;
         frameY = y;
         frameWidth = width;
@@ -666,6 +752,25 @@ public final class MorphCard extends Region {
         relocate(x, y);
         // The arrow sits relative to the card: a move alone shifts it too.
         requestLayout();
+        if (!Objects.equals(linked, linkedBounds)) {
+            linked = linkedBounds;
+            if (linkedBounds != null && onLinkedMoved != null) {
+                onLinkedMoved.accept(linkedBounds);
+            }
+        }
+    }
+
+    private static Point2D tipOrCenter(Rectangle2D bounds, Point2D arrowTip) {
+        return arrowTip != null ? arrowTip
+                : new Point2D(bounds.getMinX() + bounds.getWidth() / 2.0, bounds.getMinY() + bounds.getHeight() / 2.0);
+    }
+
+    private static Rectangle2D lerp(Rectangle2D from, Rectangle2D to, double f) {
+        if (from == null || to == null) {
+            return to;
+        }
+        return new Rectangle2D(lerp(from.getMinX(), to.getMinX(), f), lerp(from.getMinY(), to.getMinY(), f),
+                lerp(from.getWidth(), to.getWidth(), f), lerp(from.getHeight(), to.getHeight(), f));
     }
 
     private double horizontalChrome() {
