@@ -689,6 +689,9 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
             // The rows take their in-flyout form before the popup measures them.
             refreshAll();
             flyout.show();
+            if (!focusFirst) {
+                flyout.parkFocus();
+            }
         }
         // Showing fails without a showing window; the flyout has then already
         // been closed again.
@@ -950,6 +953,17 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
             }
         }
 
+        // JavaFX focuses the first focusable node of a popup scene without a
+        // focus owner, such as a control an item shows in its row. Every key
+        // typed in the sidebar's window would then reach it first, and the
+        // flyout's navigation keys would apply. The scene's root, outside the
+        // panel, uses no keys.
+        void parkFocus() {
+            if (!closed) {
+                scene.getRoot().requestFocus();
+            }
+        }
+
         boolean holdsFocus() {
             for (Node node = focusOwner(); node != null; node = node.getParent()) {
                 if (node == panel) {
@@ -959,10 +973,10 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
             return false;
         }
 
-        // A flyout opened with the pointer holds no focus, so the key filter of
-        // its panel never runs and Escape arrives at the popup's scene. Left
-        // unconsumed it would close the chain and then go on to the window
-        // behind, where it may cancel a dialog.
+        // A flyout opened with the pointer holds no focus in its panel, so the
+        // key filter of the panel never runs and Escape arrives at the popup's
+        // scene. Left unconsumed it would close the chain and then go on to the
+        // window behind, where it may cancel a dialog.
         private void onUnclaimedKeyPressed(KeyEvent event) {
             if (event.getCode() == KeyCode.ESCAPE) {
                 closeFlyoutsFrom(0);
