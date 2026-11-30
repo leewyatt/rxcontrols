@@ -94,9 +94,9 @@ public class RXNavigationMenuShowcase extends RXShowcaseApplication {
                 "Tutorials", "Learn step by step",
                 "Blog", "News and stories",
                 "Community", "Ask and share ideas")));
-        RXNavigationMenuItem pricing = RXNavigationMenuItem.of("Pricing");
         RXNavigationMenuItem account = RXNavigationMenuItem.of("Account", withPanelStyles(accountForm()));
-        menu.getItems().setAll(products, resources, pricing, account);
+        RXNavigationMenuItem pricing = RXNavigationMenuItem.of("Pricing");
+        menu.getItems().setAll(products, resources, account, pricing);
 
         header = new HBox(menu);
         header.setAlignment(Pos.CENTER_LEFT);
