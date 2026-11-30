@@ -114,7 +114,11 @@ import java.util.Objects;
  * ({@link #closeOnEscProperty() closeOnEsc}), also from a text field in the
  * target, and other shortcuts work as usual. While the focus is in the
  * target, the arrow keys are the target's; as with a modal dialog, they may
- * move the focus to a node below the scrim.
+ * move the focus to a node below the scrim. Each step puts the focus on its
+ * Next or Finish button, or on the card itself on a step that waits for its
+ * target. When code moves the focus out of the card and the target, such as
+ * a dialog that an interactive step opened giving the focus back to the
+ * button below the scrim as it closes, the tour brings it back to the card.
  *
  * <p>The tour uses up every Enter that the focused node leaves unused, so that
  * Enter never fires a default button below the scrim. A default button in an

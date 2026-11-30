@@ -19,7 +19,9 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
+import javafx.event.Event;
 import javafx.event.EventHandler;
+import javafx.event.EventType;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Dimension2D;
@@ -141,13 +143,33 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     private boolean pendingAnimated;
     private RXTourStep watchedStep;
     private Scene sessionScene;
+
+    // The current step's advanceOn handler sits on its target. The serial
+    // grows with every step the run shows, so an event that has been
+    // overtaken by a step change does not move the tour once more.
+    private Node hookedTarget;
+    private EventType<? extends Event> hookedType;
+    private RXTourStep serialStep;
+    private long stepSerial;
+    private boolean advancePending;
     // Where the focus was when the tour started; it goes back there at the end.
     private Node focusBefore;
 
     private final Runnable postLayoutListener = this::onPostLayout;
     private final EventHandler<KeyEvent> keyFilter = this::onKeyPressed;
     private final EventHandler<KeyEvent> enterHandler = this::onEnterPressed;
-    private final InvalidationListener stepGeometryListener = observable -> markPendingShow(animated());
+    private final InvalidationListener stepPlacementListener = observable -> markPendingShow(animated());
+    private final InvalidationListener stepTargetListener = observable -> {
+        hookAdvance();
+        markPendingShow(animated());
+    };
+    private final InvalidationListener stepAdvanceListener = observable -> {
+        hookAdvance();
+        updateShield();
+        markPendingShow(animated());
+    };
+    private final EventHandler<Event> advanceHandler = this::onAdvanceEvent;
+    private final ChangeListener<Node> focusListener = (obs, oldOwner, newOwner) -> onFocusMoved(oldOwner, newOwner);
     private final ChangeListener<Boolean> treeShowingListener = (obs, was, now) -> {
         if (was && !now) {
             TourAccess.endDetached(getSkinnable());
@@ -255,6 +277,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         if (tour.isShowing()) {
             startSession();
             focusBefore = sessionScene == null ? null : sessionScene.getFocusOwner();
+            countStep();
             watchStep(tour.getCurrentStep());
             markPendingShow(animated());
         } else {
@@ -266,9 +289,20 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
 
     private void onStepChanged() {
         RXTour tour = getSkinnable();
+        if (tour.isShowing()) {
+            countStep();
+        }
         watchStep(tour.isShowing() ? tour.getCurrentStep() : null);
         if (tour.isShowing()) {
             markPendingShow(animated());
+        }
+    }
+
+    private void countStep() {
+        RXTourStep step = getSkinnable().getCurrentStep();
+        if (step != serialStep || !getSkinnable().isShowing()) {
+            serialStep = step;
+            stepSerial++;
         }
     }
 
@@ -295,15 +329,61 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             return;
         }
         if (watchedStep != null) {
-            watchedStep.targetProperty().removeListener(stepGeometryListener);
-            watchedStep.placementProperty().removeListener(stepGeometryListener);
+            watchedStep.targetProperty().removeListener(stepTargetListener);
+            watchedStep.placementProperty().removeListener(stepPlacementListener);
+            watchedStep.advanceOnProperty().removeListener(stepAdvanceListener);
         }
         watchedStep = step;
         if (step != null) {
-            step.targetProperty().addListener(stepGeometryListener);
-            step.placementProperty().addListener(stepGeometryListener);
+            step.targetProperty().addListener(stepTargetListener);
+            step.placementProperty().addListener(stepPlacementListener);
+            step.advanceOnProperty().addListener(stepAdvanceListener);
         }
+        hookAdvance();
         updateShield();
+    }
+
+    // ==================== Advance On ====================
+
+    private void hookAdvance() {
+        RXTourStep step = watchedStep;
+        Node target = sessionScene == null || step == null ? null : step.getTarget();
+        EventType<? extends Event> type = target == null ? null : step.getAdvanceOn();
+        if (target == hookedTarget && type == hookedType) {
+            return;
+        }
+        if (hookedTarget != null) {
+            hookedTarget.removeEventHandler(hookedType, advanceHandler);
+        }
+        hookedTarget = type == null ? null : target;
+        hookedType = type;
+        if (hookedTarget != null) {
+            hookedTarget.addEventHandler(type, advanceHandler);
+        }
+    }
+
+    // A handler added to the target runs before the application's own, such
+    // as onAction: the tour moves on once the event has been delivered.
+    private void onAdvanceEvent(Event event) {
+        RXTour tour = getSkinnable();
+        if (advancePending || tour == null || !tour.isShowing()) {
+            return;
+        }
+        advancePending = true;
+        RXTourStep step = tour.getCurrentStep();
+        long serial = stepSerial;
+        Platform.runLater(() -> {
+            advancePending = false;
+            if (disposed || !tour.isShowing() || tour.getCurrentStep() != step || stepSerial != serial) {
+                return;
+            }
+            int index = tour.getCurrentIndex();
+            if (index >= tour.getSteps().size() - 1) {
+                TourAccess.requestEnd(tour, RXTour.EndReason.FINISHED);
+            } else {
+                TourAccess.requestStep(tour, index + 1);
+            }
+        });
     }
 
     private void markPendingShow(boolean animate) {
@@ -556,6 +636,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         scene.addEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
         // A handler: only an Enter that nothing has used is taken.
         scene.addEventHandler(KeyEvent.KEY_PRESSED, enterHandler);
+        scene.focusOwnerProperty().addListener(focusListener);
         scrim.setMouseTransparent(false);
         updateShield();
     }
@@ -565,8 +646,10 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             sessionScene.removePostLayoutPulseListener(postLayoutListener);
             sessionScene.removeEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
             sessionScene.removeEventHandler(KeyEvent.KEY_PRESSED, enterHandler);
+            sessionScene.focusOwnerProperty().removeListener(focusListener);
             sessionScene = null;
         }
+        serialStep = null;
         pendingShow = false;
         watchStep(null);
         scrim.setMouseTransparent(true);
@@ -737,6 +820,35 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         if (owner == null || isInside(owner, card)) {
             before.requestFocus();
         }
+    }
+
+    // The application moved the focus out of the card and the target, for
+    // example a dialog that an interactive step opened gave it back to the
+    // button below the scrim as it closed. Looked at again after the events
+    // in progress, which may still change the step; still outside, the focus
+    // goes back to the step's own.
+    private void onFocusMoved(Node oldOwner, Node newOwner) {
+        if (oldOwner != null && newOwner != null && !focusAllowed(newOwner)) {
+            Platform.runLater(this::guardFocus);
+        }
+    }
+
+    private void guardFocus() {
+        RXTour tour = getSkinnable();
+        if (disposed || tour == null || !tour.isShowing() || sessionScene == null || shownView == null) {
+            return;
+        }
+        Node owner = sessionScene.getFocusOwner();
+        if (owner != null && !focusAllowed(owner)) {
+            focusStep(shownView, tour.getCurrentStep());
+        }
+    }
+
+    private boolean focusAllowed(Node node) {
+        RXTour tour = getSkinnable();
+        RXTourStep step = tour.getCurrentStep();
+        Node target = targetOf(step);
+        return isInside(node, tour) || (target != null && interactive(step) && isInside(node, target));
     }
 
     private boolean interactive(RXTourStep step) {
@@ -926,6 +1038,10 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             boolean first = index == 0;
             previousButton.setVisible(!first);
             previousButton.setManaged(!first);
+            // A step that waits for its target moves on by that alone.
+            boolean waits = step != null && step.getAdvanceOn() != null;
+            nextButton.setVisible(!waits);
+            nextButton.setManaged(!waits);
             List<Node> dots = indicators.getChildren();
             while (dots.size() > count) {
                 dots.remove(dots.size() - 1);

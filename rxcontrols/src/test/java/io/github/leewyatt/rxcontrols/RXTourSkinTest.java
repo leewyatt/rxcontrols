@@ -11,6 +11,7 @@ import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
@@ -220,6 +221,19 @@ public class RXTourSkinTest {
             tour.setTargetInteractive(false);
             Node shield = tour.lookup(".shield");
             assertSame(shield, pick(inHole), "the shield over a target that cannot be used");
+        });
+    }
+
+    @Test
+    public void theTargetOfAStepThatWaitsForItCanAlwaysBeUsed() throws Exception {
+        RXTour tour = startedTour(false);
+        onFx(() -> {
+            Button target = (Button) tour.getSteps().get(0).getTarget();
+            Point2D inHole = target.localToScene(5.0, 5.0);
+            tour.setTargetInteractive(false);
+            assertSame(tour.lookup(".shield"), pick(inHole));
+            tour.getSteps().get(0).setAdvanceOn(ActionEvent.ACTION);
+            assertTrue(isInside(pick(inHole), target), "usable for its event: " + pick(inHole));
         });
     }
 

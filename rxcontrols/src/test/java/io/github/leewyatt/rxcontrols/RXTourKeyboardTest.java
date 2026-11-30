@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXTourEvent;
 import io.github.leewyatt.rxcontrols.internal.popup.MorphCard;
 import javafx.application.Platform;
+import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
@@ -40,8 +41,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Tests for the keyboard and focus of a running {@link RXTour}: the focus each
  * step puts into the card, Tab around the card and an interactive target, the
  * arrow keys (from the card only, swapped right-to-left), Escape, the Enter
- * that nothing uses, the focus given back at the end, and keys left alone
- * once the tour ends.
+ * that nothing uses, the focus given back at the end, keys left alone once
+ * the tour ends, steps that wait for an event of their target, and the focus
+ * brought back to the card when a dialog of an interactive step closes.
  */
 public class RXTourKeyboardTest {
 
@@ -285,6 +287,134 @@ public class RXTourKeyboardTest {
         });
     }
 
+    // ==================== Advance on ====================
+
+    @Test
+    public void aStepThatWaitsMovesOnAfterTheApplicationsOwnHandler() throws Exception {
+        List<String> order = new ArrayList<>();
+        onFx(() -> {
+            setUp();
+            first.setOnAction(event -> order.add("action at " + tour.getCurrentIndex()));
+        });
+        startWaiting();
+        onFx(() -> {
+            tour.addEventFilter(RXTourEvent.STEP_CHANGE_REQUEST, event -> order.add("request"));
+            first.fire();
+            assertEquals(List.of("action at 0"), order, "not before the event is delivered");
+            assertEquals(0, tour.getCurrentIndex());
+        });
+        waitUntil(() -> tour.getCurrentIndex() == 1);
+        assertEquals(List.of("action at 0", "request"), order);
+    }
+
+    @Test
+    public void anEventTheApplicationAlreadyMovedOnForDoesNotMoveTheTourTwice() throws Exception {
+        onFx(() -> {
+            setUp();
+            first.setOnAction(event -> tour.next());
+        });
+        startWaiting();
+        onFx(() -> {
+            first.fire();
+            assertEquals(1, tour.getCurrentIndex(), "the application moved on");
+        });
+        flushFx();
+        onFx(() -> assertEquals(1, tour.getCurrentIndex(), "and the event does not move it again"));
+
+        onFx(() -> {
+            tour.end();
+            first.setOnAction(null);
+        });
+        startWaiting();
+        onFx(() -> {
+            first.fire();
+            first.fire();
+        });
+        flushFx();
+        onFx(() -> assertEquals(1, tour.getCurrentIndex(), "two clicks, one step"));
+    }
+
+    @Test
+    public void aWaitingLastStepFinishesTheTour() throws Exception {
+        onFx(() -> {
+            setUp();
+            tour = new RXTour(new RXTourStep(first, "First", "Click it."));
+            tour.getSteps().get(0).setAdvanceOn(ActionEvent.ACTION);
+            tour.setAnimated(false);
+            recordEvents();
+            tour.start(starter);
+        });
+        waitUntil(() -> shownView() != null);
+        onFx(() -> {
+            events.clear();
+            first.fire();
+        });
+        waitUntil(() -> !tour.isShowing());
+        assertEquals(List.of("END_REQUEST 0>-1 FINISHED", "ENDED 0>-1 FINISHED"), events);
+    }
+
+    @Test
+    public void aStepThatWaitsHasNoNextButtonFocusesItsViewAndTabGoesToTheTarget() throws Exception {
+        onFx(this::setUp);
+        startWaiting();
+        onFx(() -> {
+            assertFalse(nextButton().isVisible(), "only the target moves it on");
+            assertSame(shownView(), scene.getFocusOwner(), "the view itself, not the close button");
+            assertTrue(key(KeyCode.RIGHT), "used up");
+            assertEquals(0, tour.getCurrentIndex(), "but it does not move on");
+            tour.setTargetInteractive(false);
+            assertTrue(key(KeyCode.TAB));
+            assertSame(first, scene.getFocusOwner(), "the target first, usable whatever targetInteractive");
+        });
+    }
+
+    // Open a dialog from an interactive step, point the next step at its
+    // field, close it: the dialog gives the focus back to the button below
+    // the scrim, and the tour brings it back to the card.
+    @Test
+    public void afterAnInteractiveStepsDialogClosesTheFocusComesBackToTheCard() throws Exception {
+        TextField dialogField = new TextField();
+        AtomicReference<RXDialog<ButtonType>> dialogRef = new AtomicReference<>();
+        onFx(() -> {
+            setUp();
+            RXDialog<ButtonType> dialog = new RXDialog<>();
+            dialog.setAnimated(false);
+            dialog.setContent(dialogField);
+            dialog.getButtonTypes().setAll(ButtonType.OK);
+            dialogRef.set(dialog);
+            // The dialog focuses its first button; the application puts the
+            // focus in the field it wants filled in.
+            first.setOnAction(event -> {
+                dialog.show(first);
+                dialogField.requestFocus();
+            });
+            tour = new RXTour(
+                    new RXTourStep(first, "Settings", "Open the settings."),
+                    new RXTourStep(dialogField, "Name", "Type a name."),
+                    new RXTourStep(third, "Third", "The third button."));
+            tour.getSteps().get(0).setAdvanceOn(ActionEvent.ACTION);
+            tour.setAnimated(false);
+            tour.start(starter);
+        });
+        waitUntil(() -> shownView() != null);
+        onFx(() -> {
+            // A click focuses the button before it fires.
+            first.requestFocus();
+            first.fire();
+            assertSame(dialogField, scene.getFocusOwner(), "in the dialog");
+        });
+        waitUntil(() -> tour.getCurrentIndex() == 1 && shownView() != null
+                && shownView().lookup(".next-button").isVisible());
+        flushFx();
+        onFx(() -> {
+            assertSame(dialogField, scene.getFocusOwner(), "the focus in the new step's target stays");
+            dialogRef.get().close();
+            assertFalse(dialogRef.get().isShowing());
+        });
+        waitUntil(() -> isInside(scene.getFocusOwner(), card()));
+        onFx(() -> assertSame(nextButton(), scene.getFocusOwner()));
+    }
+
     // ==================== After the end ====================
 
     @Test
@@ -331,6 +461,36 @@ public class RXTourKeyboardTest {
         page.layout();
     }
 
+    // Starts a tour whose first step waits for an action of its target.
+    private void startWaiting() throws Exception {
+        onFx(() -> {
+            tour = new RXTour(
+                    new RXTourStep(first, "First", "Click it."),
+                    new RXTourStep(field, "Field", "A field."),
+                    new RXTourStep(third, "Third", "The third button."));
+            tour.getSteps().get(0).setAdvanceOn(ActionEvent.ACTION);
+            tour.setAnimated(false);
+            recordEvents();
+            starter.requestFocus();
+            tour.start(starter);
+        });
+        waitUntil(() -> shownView() != null && scene.getFocusOwner() == shownView());
+    }
+
+    private void recordEvents() {
+        tour.addEventFilter(RXTourEvent.ANY, event -> events.add(event.getEventType().getName()
+                .substring("RX_TOUR_".length()) + " " + event.getFromIndex() + ">" + event.getToIndex()
+                + (event.getReason() == null ? "" : " " + event.getReason())));
+    }
+
+    // Lets what the FX thread has queued run.
+    private static void flushFx() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            onFx(() -> {
+            });
+        }
+    }
+
     // Starts the tour from the focused start button and waits for the pulse
     // that shows the step.
     private void start() throws Exception {
@@ -344,9 +504,7 @@ public class RXTourKeyboardTest {
                         new RXTourStep(field, "Field", "A field."),
                         new RXTourStep(third, "Third", "The third button."));
                 tour.setAnimated(false);
-                tour.addEventFilter(RXTourEvent.ANY, event -> events.add(event.getEventType().getName()
-                        .substring("RX_TOUR_".length()) + " " + event.getFromIndex() + ">" + event.getToIndex()
-                        + (event.getReason() == null ? "" : " " + event.getReason())));
+                recordEvents();
             }
             starter.requestFocus();
             tour.start(starter);
