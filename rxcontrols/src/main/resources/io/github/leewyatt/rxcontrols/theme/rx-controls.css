@@ -6250,6 +6250,7 @@
 .rx-navigation-menu > .container {
     -fx-spacing: 4;
     -fx-alignment: center-left;
+    -fx-fill-height: false;
 }
 
 .rx-navigation-menu > .container > .item {

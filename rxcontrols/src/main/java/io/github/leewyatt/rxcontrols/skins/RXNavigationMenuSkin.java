@@ -1,17 +1,47 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXNavigationMenu;
+import io.github.leewyatt.rxcontrols.RXNavigationMenu.OpenTrigger;
 import io.github.leewyatt.rxcontrols.RXNavigationMenuItem;
+import io.github.leewyatt.rxcontrols.RXOverlayPane;
+import io.github.leewyatt.rxcontrols.RXPlacement;
+import io.github.leewyatt.rxcontrols.internal.NavigationMenuAccess;
+import io.github.leewyatt.rxcontrols.internal.NavigationPanelLayer;
+import io.github.leewyatt.rxcontrols.internal.popup.MorphCard;
+import io.github.leewyatt.rxcontrols.internal.popup.RXPopupGeometry;
+import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import javafx.animation.Animation;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
+import javafx.event.EventHandler;
+import javafx.geometry.Bounds;
+import javafx.geometry.Dimension2D;
+import javafx.geometry.NodeOrientation;
+import javafx.geometry.Point2D;
+import javafx.geometry.Rectangle2D;
+import javafx.geometry.Side;
+import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.scene.transform.Transform;
+import javafx.stage.Window;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -22,7 +52,13 @@ import java.util.Set;
 
 /**
  * Default skin of {@link RXNavigationMenu}: a row of item nodes in a
- * {@code .container} box.
+ * {@code .container} box, and one {@code .panel} card that shows in the
+ * navigation layer of the overlay pane above the menu while an item is open.
+ *
+ * <p>The skin keeps the opening state: closed, waiting to open on hover, open
+ * on hover, open on a click (or the keyboard, or {@code show}), and fading
+ * out. It writes the menu's {@code activeItem} as the panel opens, moves and
+ * closes, and follows {@code show} and {@code hide} through it.</p>
  */
 public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
 
@@ -30,14 +66,70 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
 
     private static final String ITEM_STYLE_CLASS = "item";
     private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
+    // Between the item and the arrow tip, and between the panel and the
+    // edges of the overlay pane.
+    private static final double GAP = 4.0;
+    private static final double EDGE_MARGIN = 8.0;
+    // Entering an item this soon after a panel has closed opens it at once.
+    private static final long REOPEN_WINDOW_NANOS = 300_000_000L;
 
     // ==================== Internal State ====================
 
     private final HBox container = new HBox();
+    private final MorphCard card = new MorphCard();
     private final Map<RXNavigationMenuItem, ItemNode> itemNodes = new IdentityHashMap<>();
+    private final PauseTransition openTimer = new PauseTransition();
+    private final PauseTransition closeTimer = new PauseTransition();
     private final InvalidationListener skinListener = observable -> activate();
     private boolean activated;
     private boolean disposed;
+
+    // The item waiting for the open delay, the open item (activeItem as this
+    // skin set it), and the item whose content the card shows, also while it
+    // fades out.
+    private RXNavigationMenuItem pendingItem;
+    private RXNavigationMenuItem openItem;
+    private RXNavigationMenuItem shownItem;
+    private boolean hoverOpened;
+    private boolean closing;
+    private long closedAt;
+    private boolean everClosed;
+
+    // The item under the real pointer, and the one a click or Escape closed
+    // under it, which hover does not open again until the pointer leaves it.
+    private RXNavigationMenuItem hoveredItem;
+    private RXNavigationMenuItem suppressedItem;
+    private double pointerSceneX = Double.NaN;
+    private double pointerSceneY = Double.NaN;
+
+    // The panel's size and arrow depth at the last measure; following the item
+    // reuses them.
+    private Dimension2D shownSize;
+    private double shownArrowDepth;
+
+    private NavigationPanelLayer layer;
+    private ItemNode followedNode;
+    private Scene sessionScene;
+    private Window sessionWindow;
+    private boolean firstHostCheckDone;
+    private Scene watchedScene;
+    private Window watchedWindow;
+
+    // Handlers that change their target while the menu is used, added and
+    // removed in pairs.
+    private final EventHandler<MouseEvent> scenePressFilter = this::onScenePressed;
+    private final EventHandler<ScrollEvent> sceneScrollFilter = this::onSceneScrolled;
+    private final ChangeListener<Boolean> windowFocusListener = (obs, was, focused) -> {
+        if (!focused) {
+            endNow();
+        }
+    };
+    private final ChangeListener<Bounds> followedBoundsListener = (obs, oldValue, newValue) -> reposition();
+    private final ChangeListener<Transform> menuTransformListener = (obs, oldValue, newValue) -> reposition();
+    private final ChangeListener<Bounds> layerBoundsListener = (obs, oldValue, newValue) -> reposition();
+    private final InvalidationListener sceneWatch = observable -> watchFirstHostCheck();
+    private final InvalidationListener windowWatch = observable -> watchFirstHostCheck();
+    private final InvalidationListener showingWatch = observable -> watchFirstHostCheck();
 
     // ==================== Constructors ====================
 
@@ -50,6 +142,8 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
     public RXNavigationMenuSkin(RXNavigationMenu control) {
         super(control);
         container.getStyleClass().add("container");
+        card.getStyleClass().add("panel");
+        card.setStyleOwner(control);
         // Weak: setSkin drops a skin of the installed class without disposing
         // it, and nothing else may keep such a skin reachable from the menu.
         WeakInvalidationListener weakSkinListener = new WeakInvalidationListener(skinListener);
@@ -73,10 +167,48 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         getChildren().add(container);
         syncItems();
         disposer.registerListener(menu.getItems(), this::syncItems);
-        disposer.registerListener(menu.activeItemProperty(), (obs, oldItem, newItem) -> {
-            refreshShowing(oldItem);
-            refreshShowing(newItem);
+        disposer.registerListener(menu.activeItemProperty(), (obs, oldItem, newItem) -> onActiveItemChanged(oldItem));
+        disposer.registerListener(NavigationMenuAccess.showRequestsOf(menu), this::onShowRequested);
+        disposer.registerListener(menu.openTriggerProperty(), this::onOpenTriggerChanged);
+        // Off the CSS pass that may have changed it: placing the panel applies CSS.
+        disposer.registerListener(menu.arrowVisibleProperty(), () -> Platform.runLater(this::refreshArrow));
+        disposer.registerListener(menu.disabledProperty(), () -> {
+            if (menu.isDisabled()) {
+                endNow();
+            }
         });
+        disposer.registerListener(controlTreeShowingProperty(), () -> {
+            if (!controlTreeShowingProperty().get()) {
+                endNow();
+            }
+        });
+        disposer.registerListener(menu.hoverProperty(), this::checkHoverZone);
+        disposer.registerEventFilter(menu, MouseEvent.MOUSE_MOVED, this::trackPointer);
+        disposer.registerListener(card.hoverProperty(), this::checkHoverZone);
+        disposer.registerEventFilter(card, MouseEvent.MOUSE_PRESSED, event -> engage());
+        disposer.registerEventHandler(card, ActionEvent.ACTION, this::onPanelAction);
+        card.setOnContentResized(this::onContentResized);
+        disposer.registerDisposeTask(() -> card.setOnContentResized(null));
+        menu.sceneProperty().addListener(sceneWatch);
+        disposer.registerDisposeTask(() -> menu.sceneProperty().removeListener(sceneWatch));
+        watchFirstHostCheck();
+        // An open item set before this skin, by show() or while the previous
+        // skin was replaced: open it as show() would, once the CSS pass that
+        // may have installed this skin is over.
+        if (menu.getActiveItem() != null) {
+            Platform.runLater(this::reopenActiveItem);
+        }
+    }
+
+    private void reopenActiveItem() {
+        RXNavigationMenu menu = getSkinnable();
+        if (disposed || menu == null || openItem != null) {
+            return;
+        }
+        RXNavigationMenuItem item = menu.getActiveItem();
+        if (item != null && !open(item, false, false)) {
+            writeActiveItem(null);
+        }
     }
 
     // ==================== Layout ====================
@@ -107,6 +239,13 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
             }
         }
         for (RXNavigationMenuItem item : gone) {
+            closeItemNow(item);
+            if (item == hoveredItem) {
+                hoveredItem = null;
+            }
+            if (item == suppressedItem) {
+                suppressedItem = null;
+            }
             itemNodes.remove(item).release();
         }
         List<Node> ordered = new ArrayList<>(wanted.size());
@@ -118,11 +257,589 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         }
     }
 
+    private void onItemDisableChanged(RXNavigationMenuItem item) {
+        if (item.isDisable()) {
+            closeItemNow(item);
+        }
+    }
+
+    // A content set to null closes the panel at once; another content morphs
+    // the open panel to it.
+    private void onItemContentChanged(RXNavigationMenuItem item) {
+        if (item.getContent() == null) {
+            closeItemNow(item);
+        } else if (item == openItem && !closing) {
+            showPanel(item, menuAnimated());
+        }
+    }
+
+    private void closeItemNow(RXNavigationMenuItem item) {
+        if (item == openItem || item == shownItem) {
+            endNow();
+        }
+        if (item == pendingItem) {
+            cancelPending();
+        }
+    }
+
+    // ==================== Opening ====================
+
+    // Opens the panel for the item, or moves the open panel to it. Returns
+    // false when it cannot open.
+    private boolean open(RXNavigationMenuItem item, boolean byHover, boolean animate) {
+        RXNavigationMenu menu = getSkinnable();
+        ItemNode node = itemNodes.get(item);
+        if (disposed || node == null || item.getContent() == null || item.isDisable() || menu.isDisabled()
+                || !canShowPanel()) {
+            return false;
+        }
+        RXOverlayPane host = NavigationMenuAccess.hostOf(menu);
+        if (host == null) {
+            NavigationMenuAccess.warnNoHost(menu);
+            return false;
+        }
+        cancelPending();
+        closeTimer.stop();
+        startSession();
+        NavigationPanelLayer target = NavigationMenuAccess.layerOf(host);
+        if (card.getParent() != target) {
+            detachCard();
+            layer = target;
+            layer.getChildren().add(card);
+            layer.layoutBoundsProperty().addListener(layerBoundsListener);
+        }
+        openItem = item;
+        shownItem = item;
+        hoverOpened = byHover;
+        closing = false;
+        follow(node);
+        card.setContentOrientation(menu.getEffectiveNodeOrientation());
+        showPanel(item, animate);
+        // Runs the application's listeners: a listener that opens another item
+        // or closes the panel has done so by the time this returns.
+        writeActiveItem(item);
+        return true;
+    }
+
+    // Measures the item's content and shows it at its place.
+    private void showPanel(RXNavigationMenuItem item, boolean animate) {
+        ItemNode node = itemNodes.get(item);
+        if (node == null || layer == null) {
+            return;
+        }
+        shownSize = card.measure(item.getContent());
+        shownArrowDepth = getSkinnable().isArrowVisible() ? card.arrowDepth(Side.TOP) : 0.0;
+        Placement placement = placementFor(node);
+        card.show(item.getContent(), placement.bounds(), placement.tip(), animate);
+    }
+
+    private void onActiveItemChanged(RXNavigationMenuItem oldItem) {
+        refreshShowing(oldItem);
+        RXNavigationMenu menu = getSkinnable();
+        if (disposed || menu == null) {
+            return;
+        }
+        RXNavigationMenuItem now = menu.getActiveItem();
+        refreshShowing(now);
+        if (now == openItem) {
+            return;
+        }
+        // Set from outside: show() or hide().
+        if (now == null) {
+            close(true, false);
+        } else if (!open(now, false, menuAnimated())) {
+            writeActiveItem(openItem);
+        }
+    }
+
+    // show() on the open item: it now stays open when the pointer leaves.
+    private void onShowRequested() {
+        if (openItem != null && openItem == getSkinnable().getActiveItem()) {
+            engage();
+        }
+    }
+
+    private void onOpenTriggerChanged() {
+        if (trigger() == OpenTrigger.CLICK) {
+            cancelPending();
+            engage();
+        }
+    }
+
+    // An opening on hover becomes one on a click: leaving no longer closes it.
+    private void engage() {
+        if (openItem != null && hoverOpened) {
+            hoverOpened = false;
+            closeTimer.stop();
+        }
+    }
+
+    // Enter, Space and assistive technology on an item with a panel: open it
+    // as a click, or close it when it is open on a click already.
+    private void toggle(RXNavigationMenuItem item) {
+        if (item == openItem && !hoverOpened) {
+            close(true, true);
+        } else {
+            open(item, false, menuAnimated());
+        }
+    }
+
+    // ==================== Closing ====================
+
+    // Closes the open panel; with suppress, hover does not open the item under
+    // the pointer again until the pointer leaves it.
+    private void close(boolean animate, boolean suppress) {
+        if (openItem == null) {
+            return;
+        }
+        cancelPending();
+        closeTimer.stop();
+        closedAt = System.nanoTime();
+        everClosed = true;
+        if (suppress) {
+            suppressedItem = hoveredItem;
+        }
+        ItemNode node = itemNodes.get(openItem);
+        unfollow();
+        openItem = null;
+        hoverOpened = false;
+        boolean fade = animate && menuAnimated();
+        closing = fade;
+        returnFocus(node);
+        card.hide(fade, this::onPanelHidden);
+        writeActiveItem(null);
+    }
+
+    // Closes at once, also a panel that is fading out, and stops waiting.
+    private void endNow() {
+        cancelPending();
+        if (openItem != null) {
+            close(false, false);
+        } else if (closing) {
+            card.hide(false, this::onPanelHidden);
+        }
+    }
+
+    private void onPanelHidden() {
+        closing = false;
+        shownItem = null;
+        shownSize = null;
+        detachCard();
+        endSessionIfIdle();
+    }
+
+    // The content leaves the scene with the panel; a focus inside it goes back
+    // to the item first, so JavaFX does not move it somewhere else.
+    private void returnFocus(ItemNode node) {
+        Scene scene = getSkinnable().getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        if (node != null && isInside(owner, card)) {
+            node.requestFocus();
+        }
+    }
+
+    private void detachCard() {
+        if (layer != null) {
+            layer.layoutBoundsProperty().removeListener(layerBoundsListener);
+            layer.getChildren().remove(card);
+            layer = null;
+        }
+    }
+
+    private void cancelPending() {
+        openTimer.stop();
+        if (pendingItem != null) {
+            pendingItem = null;
+            endSessionIfIdle();
+        }
+    }
+
+    // ==================== Hover ====================
+
+    private void onItemEntered(ItemNode node, MouseEvent event) {
+        // A touch also sends mouse events; a tap is not a hover.
+        if (event.isSynthesized()) {
+            return;
+        }
+        RXNavigationMenuItem item = node.item;
+        hoveredItem = item;
+        if (!node.hasPanel()) {
+            checkHoverZone();
+            return;
+        }
+        if (openItem != null) {
+            if (item != openItem) {
+                open(item, hoverOpened, menuAnimated());
+            } else {
+                closeTimer.stop();
+            }
+            return;
+        }
+        Duration delay = getSkinnable().getOpenDelay();
+        if (trigger() != OpenTrigger.HOVER || item == suppressedItem || (delay != null && delay.isIndefinite())) {
+            return;
+        }
+        if (everClosed && System.nanoTime() - closedAt < REOPEN_WINDOW_NANOS) {
+            open(item, true, menuAnimated());
+            return;
+        }
+        pendingItem = item;
+        startSession();
+        schedule(openTimer, delay, RXNavigationMenu.DEFAULT_OPEN_DELAY, this::onOpenDelayElapsed);
+    }
+
+    private void onItemExited(ItemNode node) {
+        RXNavigationMenuItem item = node.item;
+        if (hoveredItem == item) {
+            hoveredItem = null;
+        }
+        if (suppressedItem == item) {
+            suppressedItem = null;
+        }
+        if (pendingItem == item) {
+            cancelPending();
+        }
+        checkHoverZone();
+    }
+
+    private void trackPointer(MouseEvent event) {
+        pointerSceneX = event.getSceneX();
+        pointerSceneY = event.getSceneY();
+        checkHoverZone();
+    }
+
+    private void onOpenDelayElapsed() {
+        RXNavigationMenuItem item = pendingItem;
+        pendingItem = null;
+        if (item != null && item == hoveredItem && openItem == null) {
+            open(item, true, menuAnimated());
+        }
+        endSessionIfIdle();
+    }
+
+    // Starts the close delay when the pointer has left the hover zone, from
+    // the first time it left; stops it when the pointer is back.
+    private void checkHoverZone() {
+        if (openItem == null || !hoverOpened) {
+            return;
+        }
+        if (inHoverZone()) {
+            closeTimer.stop();
+        } else if (closeTimer.getStatus() != Animation.Status.RUNNING) {
+            schedule(closeTimer, getSkinnable().getCloseDelay(), RXNavigationMenu.DEFAULT_CLOSE_DELAY,
+                    this::onCloseDelayElapsed);
+        }
+    }
+
+    private void onCloseDelayElapsed() {
+        if (openItem != null && hoverOpened && !inHoverZone()) {
+            close(true, false);
+        }
+    }
+
+    // The panel, and the bar except its links and disabled items. A disabled
+    // node is never picked, so the pointer over one shows only as the bar's
+    // hover, and its position tells the two apart.
+    private boolean inHoverZone() {
+        if (card.isHover()) {
+            return true;
+        }
+        if (!getSkinnable().isHover()) {
+            return false;
+        }
+        for (ItemNode node : itemNodes.values()) {
+            if (!node.hasPanel() && node.isHover()) {
+                return false;
+            }
+            if (node.isDisable() && node.containsScenePoint(pointerSceneX, pointerSceneY)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // ==================== Pointer presses ====================
+
+    private void onItemPressed(ItemNode node, MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        node.requestFocus();
+        if (!node.hasPanel()) {
+            cancelPending();
+            close(true, false);
+            return;
+        }
+        toggle(node.item);
+    }
+
+    private void onItemClicked(ItemNode node, MouseEvent event) {
+        if (event.getButton() == MouseButton.PRIMARY && !node.hasPanel()) {
+            fireAction(node.item);
+        }
+    }
+
+    private void fireAction(RXNavigationMenuItem item) {
+        EventHandler<ActionEvent> handler = item.getOnAction();
+        if (handler != null) {
+            handler.handle(new ActionEvent(item, getSkinnable()));
+        }
+    }
+
+    private void onScenePressed(MouseEvent event) {
+        if (openItem == null && pendingItem == null) {
+            return;
+        }
+        Node target = event.getTarget() instanceof Node node ? node : null;
+        if (isInside(target, getSkinnable()) || isInside(target, card)) {
+            return;
+        }
+        cancelPending();
+        close(true, false);
+    }
+
+    private void onSceneScrolled(ScrollEvent event) {
+        if (openItem == null && pendingItem == null) {
+            return;
+        }
+        Node target = event.getTarget() instanceof Node node ? node : null;
+        if (isInside(target, card)) {
+            return;
+        }
+        cancelPending();
+        close(true, false);
+    }
+
+    private void onPanelAction(ActionEvent event) {
+        if (openItem != null && getSkinnable().isHideOnAction()
+                && (event.getTarget() instanceof Button || event.getTarget() instanceof Hyperlink)) {
+            close(true, true);
+        }
+    }
+
+    // ==================== Geometry ====================
+
+    private record Placement(Rectangle2D bounds, Point2D tip) {
+    }
+
+    // Centered below the item, kept inside the overlay pane, above the item
+    // when there is room only there. The gap ends at the arrow's tip.
+    private Placement placementFor(ItemNode node) {
+        RXNavigationMenu menu = getSkinnable();
+        Bounds anchor = layer.sceneToLocal(node.localToScene(node.getLayoutBounds()));
+        Bounds area = layer.getLayoutBounds();
+        boolean arrow = menu.isArrowVisible();
+        Window window = menu.getScene() == null ? null : menu.getScene().getWindow();
+        double scaleX = window == null ? 1.0 : window.getRenderScaleX();
+        double scaleY = window == null ? 1.0 : window.getRenderScaleY();
+        RXPopupGeometry.Result result = RXPopupGeometry.resolve(
+                anchor.getMinX(), anchor.getMinY(), anchor.getWidth(), anchor.getHeight(),
+                shownSize.getWidth(), shownSize.getHeight(),
+                area.getMinX() + EDGE_MARGIN, area.getMinY() + EDGE_MARGIN,
+                area.getMaxX() - EDGE_MARGIN, area.getMaxY() - EDGE_MARGIN,
+                RXPlacement.BOTTOM, RXPopupWidthMode.PREF_CONTENT,
+                0.0, GAP + (arrow ? shownArrowDepth : 0.0),
+                menu.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT, scaleX, scaleY);
+        Rectangle2D bounds = new Rectangle2D(result.anchorX, result.anchorY, result.width, result.height);
+        Point2D tip = null;
+        if (arrow) {
+            double centerX = anchor.getMinX() + anchor.getWidth() / 2.0;
+            tip = new Point2D(centerX, result.after ? anchor.getMaxY() + GAP : anchor.getMinY() - GAP);
+        }
+        return new Placement(bounds, tip);
+    }
+
+    // The item moved or resized, the menu moved, or the pane resized: the
+    // panel goes straight to its new place.
+    private void reposition() {
+        if (openItem == null || closing || shownSize == null || layer == null) {
+            return;
+        }
+        ItemNode node = itemNodes.get(openItem);
+        if (node != null) {
+            Placement placement = placementFor(node);
+            card.place(placement.bounds(), placement.tip());
+        }
+    }
+
+    private void refreshArrow() {
+        if (disposed || openItem == null || closing || layer == null) {
+            return;
+        }
+        shownArrowDepth = getSkinnable().isArrowVisible() ? card.arrowDepth(Side.TOP) : 0.0;
+        reposition();
+    }
+
+    private void onContentResized() {
+        if (!disposed && openItem != null && !closing) {
+            showPanel(openItem, menuAnimated());
+        }
+    }
+
+    // Lazy properties notify only while valid; a change listener reads the
+    // new value every time, so it keeps notifying.
+    private void follow(ItemNode node) {
+        if (followedNode == node) {
+            return;
+        }
+        unfollow();
+        followedNode = node;
+        node.boundsInParentProperty().addListener(followedBoundsListener);
+        getSkinnable().localToSceneTransformProperty().addListener(menuTransformListener);
+    }
+
+    private void unfollow() {
+        if (followedNode != null) {
+            followedNode.boundsInParentProperty().removeListener(followedBoundsListener);
+            followedNode = null;
+            getSkinnable().localToSceneTransformProperty().removeListener(menuTransformListener);
+        }
+    }
+
+    // ==================== Session ====================
+
+    // The scene and window handlers live from leaving the closed state until
+    // the panel is fully closed again.
+    private void startSession() {
+        if (sessionScene != null) {
+            return;
+        }
+        Scene scene = getSkinnable().getScene();
+        if (scene == null) {
+            return;
+        }
+        sessionScene = scene;
+        scene.addEventFilter(MouseEvent.MOUSE_PRESSED, scenePressFilter);
+        scene.addEventFilter(ScrollEvent.SCROLL, sceneScrollFilter);
+        sessionWindow = scene.getWindow();
+        if (sessionWindow != null) {
+            sessionWindow.focusedProperty().addListener(windowFocusListener);
+        }
+    }
+
+    private void endSessionIfIdle() {
+        if (openItem == null && pendingItem == null && !closing) {
+            endSession();
+        }
+    }
+
+    private void endSession() {
+        if (sessionScene != null) {
+            sessionScene.removeEventFilter(MouseEvent.MOUSE_PRESSED, scenePressFilter);
+            sessionScene.removeEventFilter(ScrollEvent.SCROLL, sceneScrollFilter);
+            sessionScene = null;
+        }
+        if (sessionWindow != null) {
+            sessionWindow.focusedProperty().removeListener(windowFocusListener);
+            sessionWindow = null;
+        }
+    }
+
+    // ==================== Host check ====================
+
+    // Once the menu is in a scene whose window shows, it checks for an
+    // overlay pane once, to warn early.
+    private void watchFirstHostCheck() {
+        RXNavigationMenu menu = getSkinnable();
+        if (firstHostCheckDone || disposed || menu == null) {
+            unwatchFirstHostCheck();
+            return;
+        }
+        Scene scene = menu.getScene();
+        if (watchedScene != scene) {
+            if (watchedScene != null) {
+                watchedScene.windowProperty().removeListener(windowWatch);
+            }
+            watchedScene = scene;
+            if (scene != null) {
+                scene.windowProperty().addListener(windowWatch);
+            }
+        }
+        Window window = scene == null ? null : scene.getWindow();
+        if (watchedWindow != window) {
+            if (watchedWindow != null) {
+                watchedWindow.showingProperty().removeListener(showingWatch);
+            }
+            watchedWindow = window;
+            if (window != null) {
+                window.showingProperty().addListener(showingWatch);
+            }
+        }
+        if (window != null && window.isShowing()) {
+            firstHostCheckDone = true;
+            unwatchFirstHostCheck();
+            if (NavigationMenuAccess.hostOf(menu) == null) {
+                NavigationMenuAccess.warnNoHost(menu);
+            }
+        }
+    }
+
+    private void unwatchFirstHostCheck() {
+        if (watchedScene != null) {
+            watchedScene.windowProperty().removeListener(windowWatch);
+            watchedScene = null;
+        }
+        if (watchedWindow != null) {
+            watchedWindow.showingProperty().removeListener(showingWatch);
+            watchedWindow = null;
+        }
+    }
+
+    // ==================== Helpers ====================
+
+    private OpenTrigger trigger() {
+        OpenTrigger value = getSkinnable().getOpenTrigger();
+        return value == null ? RXNavigationMenu.DEFAULT_OPEN_TRIGGER : value;
+    }
+
+    private boolean menuAnimated() {
+        return getSkinnable().isAnimated();
+    }
+
+    private boolean canShowPanel() {
+        Scene scene = getSkinnable().getScene();
+        Window window = scene == null ? null : scene.getWindow();
+        return window != null && window.isShowing() && controlTreeShowingProperty().get();
+    }
+
+    private void writeActiveItem(RXNavigationMenuItem item) {
+        RXNavigationMenu menu = getSkinnable();
+        if (menu != null && menu.getActiveItem() != item) {
+            NavigationMenuAccess.setActiveItem(menu, item);
+        }
+    }
+
     private void refreshShowing(RXNavigationMenuItem item) {
         ItemNode node = item == null ? null : itemNodes.get(item);
         if (node != null) {
             node.refreshShowing();
         }
+    }
+
+    private static boolean isInside(Node node, Node root) {
+        for (Node n = node; n != null; n = n.getParent()) {
+            if (n == root) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Runs the action after the delay: null or unknown means the default, zero
+    // or less runs it at once, and an indefinite delay never runs it.
+    private static void schedule(PauseTransition timer, Duration delay, Duration fallback, Runnable action) {
+        timer.stop();
+        Duration value = delay == null || delay.isUnknown() ? fallback : delay;
+        if (value.isIndefinite()) {
+            return;
+        }
+        if (value.lessThanOrEqualTo(Duration.ZERO)) {
+            action.run();
+            return;
+        }
+        timer.setDuration(value);
+        timer.setOnFinished(event -> action.run());
+        timer.playFromStart();
     }
 
     // ==================== Disposal ====================
@@ -133,12 +850,25 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
     @Override
     protected void disposeSkin() {
         disposed = true;
+        openTimer.stop();
+        closeTimer.stop();
+        pendingItem = null;
+        card.hide(false, null);
+        detachCard();
+        unfollow();
+        endSession();
+        unwatchFirstHostCheck();
+        openItem = null;
+        closing = false;
+        shownItem = null;
         for (ItemNode node : itemNodes.values()) {
             node.release();
         }
         itemNodes.clear();
         container.getChildren().clear();
         getChildren().remove(container);
+        // Runs the application's listeners; this skin no longer answers them.
+        writeActiveItem(null);
     }
 
     // ==================== Item node ====================
@@ -165,7 +895,11 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
             nodeDisposer.registerDisposeTask(() -> label.setGraphic(null));
             nodeDisposer.registerBinding(label.graphicProperty(), item.graphicProperty());
             nodeDisposer.registerBinding(disableProperty(), item.disableProperty());
-            nodeDisposer.registerListener(item.contentProperty(), this::refreshContent);
+            nodeDisposer.registerListener(item.contentProperty(), () -> {
+                refreshContent();
+                onItemContentChanged(item);
+            });
+            nodeDisposer.registerListener(item.disableProperty(), () -> onItemDisableChanged(item));
             nodeDisposer.registerListener(item.idProperty(), () -> setId(item.getId()));
             nodeDisposer.registerListener(item.styleProperty(),
                     () -> setStyle(item.getStyle() == null ? "" : item.getStyle()));
@@ -174,6 +908,10 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
                     () -> notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT));
             nodeDisposer.registerListener(item.textProperty(),
                     () -> notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT));
+            nodeDisposer.registerEventHandler(this, MouseEvent.MOUSE_ENTERED, event -> onItemEntered(this, event));
+            nodeDisposer.registerEventHandler(this, MouseEvent.MOUSE_EXITED, event -> onItemExited(this));
+            nodeDisposer.registerEventHandler(this, MouseEvent.MOUSE_PRESSED, event -> onItemPressed(this, event));
+            nodeDisposer.registerEventHandler(this, MouseEvent.MOUSE_CLICKED, event -> onItemClicked(this, event));
             setId(item.getId());
             setStyle(item.getStyle() == null ? "" : item.getStyle());
             refreshStyleClass();
@@ -183,6 +921,14 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
 
         private boolean hasPanel() {
             return item.getContent() != null;
+        }
+
+        private boolean containsScenePoint(double sceneX, double sceneY) {
+            if (Double.isNaN(sceneX) || Double.isNaN(sceneY)) {
+                return false;
+            }
+            Point2D local = sceneToLocal(sceneX, sceneY);
+            return local != null && getLayoutBounds().contains(local);
         }
 
         private void refreshContent() {
@@ -202,8 +948,8 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         }
 
         private void refreshShowing() {
-            boolean showing = getSkinnable() != null && getSkinnable().getActiveItem() == item;
-            pseudoClassStateChanged(SHOWING_PSEUDO_CLASS, showing);
+            RXNavigationMenu menu = getSkinnable();
+            pseudoClassStateChanged(SHOWING_PSEUDO_CLASS, menu != null && menu.getActiveItem() == item);
             notifyAccessibleAttributeChanged(AccessibleAttribute.EXPANDED);
         }
 
@@ -230,9 +976,21 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
                 case TEXT:
                     return item.getAccessibleText() != null ? item.getAccessibleText() : item.getText();
                 case EXPANDED:
-                    return hasPanel() && getSkinnable() != null && getSkinnable().getActiveItem() == item;
+                    RXNavigationMenu menu = getSkinnable();
+                    return hasPanel() && menu != null && menu.getActiveItem() == item;
                 default:
                     return super.queryAccessibleAttribute(attribute, parameters);
+            }
+        }
+
+        @Override
+        public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+            if (action != AccessibleAction.FIRE) {
+                super.executeAccessibleAction(action, parameters);
+            } else if (hasPanel()) {
+                toggle(item);
+            } else {
+                fireAction(item);
             }
         }
     }
