@@ -27,7 +27,7 @@ import java.util.Set;
 
 /**
  * A pane that shows its content with the overlays of {@link RXDialog},
- * {@link RXSnackbars}, {@link RXBursts} and the panels of
+ * {@link RXSnackbars}, {@link RXBursts}, {@link RXTour} and the panels of
  * {@link RXNavigationMenu} on top of it. These show inside the nearest
  * {@code RXOverlayPane} above the node they are given, so an application
  * wraps its scene root once:
@@ -42,8 +42,8 @@ import java.util.Set;
  * measures like its content and, for a node that is not resizable, reaches
  * the far edge of its layout bounds. The overlays cover the whole pane, above
  * the content and in a fixed order: navigation menu panels, then snackbars,
- * then dialogs, then bursts. Each is created the first time it is used. They
- * are not public children of the pane; a page is replaced with
+ * then dialogs, then a tour, then bursts. Each is created the first time it
+ * is used. They are not public children of the pane; a page is replaced with
  * {@link #setContent(Node)}, which leaves open dialogs and snackbars as they
  * are.</p>
  *

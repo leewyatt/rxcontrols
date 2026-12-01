@@ -165,6 +165,45 @@ public class ControlIconSizingTest {
         });
     }
 
+    @Test
+    public void tourCloseIconDotsAndCardArrowAreLocked() throws Exception {
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        AtomicReference<RXOverlayPane> paneRef = new AtomicReference<>();
+        try {
+            runOnFx(() -> {
+                Label target = new Label("target");
+                RXOverlayPane pane = new RXOverlayPane(new StackPane(target));
+                Stage stage = new Stage();
+                stage.setScene(new Scene(pane, 600, 400));
+                stage.show();
+                RXTour tour = new RXTour(new RXTourStep(target, "Title", "Text"), new RXTourStep());
+                tour.setAnimated(false);
+                tour.start(target);
+                stageRef.set(stage);
+                paneRef.set(pane);
+            });
+            // The card shows on the pulse after the start.
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            AtomicReference<Node> arrow = new AtomicReference<>();
+            while (arrow.get() == null && System.nanoTime() < deadline) {
+                Thread.sleep(16);
+                runOnFx(() -> arrow.set(paneRef.get().lookup(".rx-tour > .card > .arrow")));
+            }
+            runOnFx(() -> {
+                RXOverlayPane pane = paneRef.get();
+                assertLocked(arrow.get(), "RXTour card arrow");
+                assertLocked(pane.lookup(".close-button > .icon"), "RXTour close icon");
+                assertLocked(pane.lookup(".indicators > .indicator"), "RXTour step dot");
+            });
+        } finally {
+            runOnFx(() -> {
+                if (stageRef.get() != null) {
+                    stageRef.get().hide();
+                }
+            });
+        }
+    }
+
     // ==================== Helpers ====================
 
     private static void assertLocked(Node node, String where) {
