@@ -9,6 +9,7 @@ import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Theme;
 import io.github.leewyatt.rxcontrols.RXAvatar;
+import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXCalendarView;
 import io.github.leewyatt.rxcontrols.RXCascader;
 import io.github.leewyatt.rxcontrols.RXCascaderItem;
@@ -606,12 +607,12 @@ public class RXControlColorsTest {
         into.put("stroke", String.valueOf(wrapper.getBorder() != null && !wrapper.getBorder().getStrokes().isEmpty()));
     }
 
-    // ==================== Dialog card ====================
+    // ==================== Kanban board ====================
 
     /**
-     * The dialog card is a raised surface (the content surface on a light host, lighter than
-     * the window on a dark one), outlined only on a dark host, and casts a translucent black
-     * shadow, on default Modena, a dark application palette and under the bridge.
+     * A kanban card is a raised surface: the content surface on a light host, a step lighter
+     * than its column on a dark one, on default Modena, a dark application palette and under
+     * the bridge.
      *
      * @throws Exception if the FX action fails
      */
@@ -757,15 +758,29 @@ public class RXControlColorsTest {
         into.put(key + "Stroke", String.valueOf(region.getBorder() != null && !region.getBorder().getStrokes().isEmpty()));
     }
 
+    // ==================== Dialog card ====================
+
+    /**
+     * The dialog card is the content surface on a light host. A dark application palette lifts
+     * it above the window, over a black scrim, and its plain action button one step more; a
+     * dark AtlantaFX theme keeps AtlantaFX's own modal look, the window's darkest surface over a
+     * lightening scrim. The card is outlined only on a dark host, casts a translucent black
+     * shadow, and its default button keeps the theme's colors.
+     *
+     * @throws Exception if the FX action fails
+     */
     @Test
     public void dialogCardIsARaisedSurface() throws Exception {
-        assertDialogCard("default Modena", Application.STYLESHEET_MODENA, scene -> { }, false);
-        assertDialogCard("dark palette", Application.STYLESHEET_MODENA, RXControlColorsTest::darkPalette, true);
+        assertDialogCard("default Modena", Application.STYLESHEET_MODENA, scene -> { }, DialogLook.LIGHT);
+        assertDialogCard("dark palette", Application.STYLESHEET_MODENA, RXControlColorsTest::darkPalette,
+                DialogLook.LIFTED);
         assertDialogCard("Primer Light", new PrimerLight().getUserAgentStylesheet(), RXAtlantaFXThemeBridge::install,
-                false);
+                DialogLook.LIGHT);
         assertDialogCard("Primer Dark", new PrimerDark().getUserAgentStylesheet(), RXAtlantaFXThemeBridge::install,
-                true);
+                DialogLook.ATLANTAFX_DARK);
     }
+
+    private enum DialogLook { LIGHT, LIFTED, ATLANTAFX_DARK }
 
     @Test
     public void speedDialActionsStandOutFromTheSurface() throws Exception {
@@ -1438,17 +1453,32 @@ public class RXControlColorsTest {
     }
 
     private static void assertDialogCard(String host, String userAgentStylesheet, Consumer<Scene> themer,
-            boolean dark) throws Exception {
-        String surfaceExpression = dark ? "-rx-surface-variant" : "-fx-control-inner-background";
+            DialogLook look) throws Exception {
+        String surfaceExpression = switch (look) {
+            case LIGHT -> "-fx-control-inner-background";
+            case LIFTED -> "derive(-rx-surface-variant, 20%)";
+            case ATLANTAFX_DARK -> "-rx-surface";
+        };
+        String edgeExpression = switch (look) {
+            case LIGHT -> "-fx-control-inner-background";
+            case LIFTED -> "derive(-rx-surface-variant, 40%)";
+            case ATLANTAFX_DARK -> "-rx-outline";
+        };
         Map<String, String> expected = resolve(userAgentStylesheet, themer,
-                List.of(surfaceExpression, "-rx-surface", "-rx-outline"));
+                List.of(surfaceExpression, edgeExpression, "-rx-surface", "-rx-surface-variant"));
         Map<String, String> card = new LinkedHashMap<>();
         runOnFx(() -> {
             Application.setUserAgentStylesheet(userAgentStylesheet);
             Region owner = new Region();
-            Scene scene = new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
+            // The same two kinds of button on the window, as the theme draws them there.
+            RXButton plainOnWindow = new RXButton("Cancel");
+            RXButton defaultOnWindow = new RXButton("OK");
+            defaultOnWindow.setDefaultButton(true);
+            Scene scene = new Scene(new RXOverlayPane(new StackPane(owner, new VBox(plainOnWindow, defaultOnWindow))),
+                    400, 300);
             themer.accept(scene);
             RXDialog<ButtonType> dialog = new RXDialog<>();
+            dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
             dialog.setAnimated(false);
             dialog.show(owner);
             scene.getRoot().applyCss();
@@ -1461,17 +1491,33 @@ public class RXControlColorsTest {
             card.put("border", String.valueOf(dialogCard.getBorder() != null && !dialogCard.getBorder().getStrokes().isEmpty()));
             card.put("shadow", dialogCard.getEffect() instanceof DropShadow
                     ? ThemeColorSamples.hex(((DropShadow) dialogCard.getEffect()).getColor()) : "none");
+            for (Node node : dialog.lookupAll(".actions .button")) {
+                Button action = (Button) node;
+                String kind = action.isDefaultButton() ? "default" : "plain";
+                List<BackgroundFill> actionFills = action.getBackground().getFills();
+                card.put(kind, String.valueOf(actionFills));
+                card.put(kind + " body", String.valueOf(bodyLuminance(actionFills.get(actionFills.size() - 1).getFill())));
+            }
+            card.put("plain on window", String.valueOf(plainOnWindow.getBackground().getFills()));
+            card.put("default on window", String.valueOf(defaultOnWindow.getBackground().getFills()));
         });
         String surface = expected.get(surfaceExpression);
         assertEquals(surface, card.get("surface"), "dialog card surface under " + host);
-        if (dark) {
-            assertTrue(relativeLuminance(Color.web(surface)) > relativeLuminance(Color.web(expected.get("-rx-surface"))),
-                    "dialog card is lighter than the window under " + host);
+        if (look == DialogLook.LIFTED) {
+            assertTrue(relativeLuminance(Color.web(surface)) > relativeLuminance(Color.web(expected.get("-rx-surface-variant"))),
+                    "dialog card is lifted above the window's raised surface under " + host);
+            // The theme draws a plain button for the window's surface; on the lifted card it
+            // would read as a hole, so it is lifted one step more.
+            assertTrue(Double.parseDouble(card.get("plain body")) > relativeLuminance(Color.web(surface)),
+                    "plain action button is lighter than the card under " + host);
+        } else {
+            assertEquals(card.get("plain on window"), card.get("plain"), "plain action button as on the window under " + host);
         }
+        assertEquals(card.get("default on window"), card.get("default"), "default action button as on the window under " + host);
         // The edge is the lower layer showing around a 1px-inset surface: outlined on a dark
         // host, invisible (the surface color) on a light one, and never a border that would
         // change the card's size.
-        assertEquals(dark ? expected.get("-rx-outline") : surface, card.get("edge"), "dialog card edge under " + host);
+        assertEquals(expected.get(edgeExpression), card.get("edge"), "dialog card edge under " + host);
         assertEquals(String.valueOf(new Insets(1)), card.get("inset"), "dialog card surface inset under " + host);
         assertEquals("false", card.get("border"), "dialog card has no border under " + host);
         // An opaque light-gray theme shadow would read as a glow on the scrim.
@@ -2003,6 +2049,14 @@ public class RXControlColorsTest {
     }
 
     /** WCAG 2.1 relative luminance. */
+    // A gradient body (Modena's buttons) counts as the mean of its stops.
+    private static double bodyLuminance(Paint paint) {
+        if (paint instanceof LinearGradient gradient) {
+            return gradient.getStops().stream().mapToDouble(stop -> relativeLuminance(stop.getColor())).average().orElse(0.0);
+        }
+        return relativeLuminance((Color) paint);
+    }
+
     private static double relativeLuminance(Color color) {
         double[] channels = {color.getRed(), color.getGreen(), color.getBlue()};
         for (int i = 0; i < channels.length; i++) {

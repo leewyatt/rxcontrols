@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
@@ -141,13 +142,20 @@ public class RXBackdropTest {
 
             assertEquals(Duration.millis(80.0), backdrop.getFadeInDuration());
             assertEquals(Duration.millis(120.0), backdrop.getFadeOutDuration());
-            assertNotNull(backdrop.getBackground());
-            Color fill = (Color) backdrop.getBackground().getFills().get(0).getFill();
-            Color expectedFill = Color.rgb(0, 0, 0, 0.32);
-            assertEquals(expectedFill.getRed(), fill.getRed(), EPSILON);
-            assertEquals(expectedFill.getGreen(), fill.getGreen(), EPSILON);
-            assertEquals(expectedFill.getBlue(), fill.getBlue(), EPSILON);
-            assertEquals(expectedFill.getOpacity(), fill.getOpacity(), EPSILON);
+            assertScrim(Color.rgb(0, 0, 0, 0.32), backdrop);
+        });
+    }
+
+    /** Verifies a dark host gets a stronger black, so the content below still recedes. */
+    @Test
+    public void aDarkHostGetsAStrongerScrim() throws Exception {
+        runOnFx(() -> {
+            RXBackdrop backdrop = new RXBackdrop();
+            StackPane host = new StackPane(backdrop);
+            host.setStyle("-fx-background: #1e1f2b;");
+            attach(host);
+
+            assertScrim(Color.rgb(0, 0, 0, 0.6), backdrop);
         });
     }
 
@@ -237,10 +245,25 @@ public class RXBackdropTest {
     // ==================== Helpers ====================
 
     private static void attach(RXBackdrop backdrop) {
-        StackPane host = new StackPane(backdrop);
+        attach(new StackPane(backdrop));
+    }
+
+    private static void attach(StackPane host) {
+        // An application has Modena from its first control on. A scene with
+        // a backdrop alone has none, and the scrim keys on Modena's background.
+        Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
         new Scene(host, 320.0, 240.0);
         host.applyCss();
         host.layout();
+    }
+
+    private static void assertScrim(Color expected, RXBackdrop backdrop) {
+        assertNotNull(backdrop.getBackground());
+        Color fill = (Color) backdrop.getBackground().getFills().get(0).getFill();
+        assertEquals(expected.getRed(), fill.getRed(), EPSILON);
+        assertEquals(expected.getGreen(), fill.getGreen(), EPSILON);
+        assertEquals(expected.getBlue(), fill.getBlue(), EPSILON);
+        assertEquals(expected.getOpacity(), fill.getOpacity(), EPSILON);
     }
 
     private static void runOnFx(Runnable action) throws Exception {
