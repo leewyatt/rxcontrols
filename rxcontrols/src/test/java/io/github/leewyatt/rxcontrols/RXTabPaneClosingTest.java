@@ -122,7 +122,8 @@ public class RXTabPaneClosingTest {
             laidOut(pane);
 
             Button close = closeButton(pane, 0);
-            assertEquals(20.0, close.getWidth());
+            // 1.666667em: 20 px at a 12 px font, up to the pixel snapping of the layout.
+            assertEquals(1.666667 * close.getFont().getSize(), close.getWidth(), 1.0);
             assertEquals(close.getWidth(), close.getHeight());
         });
     }
