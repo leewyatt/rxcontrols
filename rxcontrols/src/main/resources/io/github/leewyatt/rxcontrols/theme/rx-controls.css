@@ -4641,9 +4641,13 @@
 }
 
 .rx-snackbar-host > .snackbar > .close-button {
+    -fx-pref-width: 26;
+    -fx-pref-height: 26;
     -fx-background-color: transparent;
+    -fx-background-insets: 0;
     -fx-background-radius: 50%;
     -fx-padding: 8;
+    -fx-effect: null;
     -fx-cursor: hand;
 }
 
