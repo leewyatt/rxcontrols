@@ -25,6 +25,8 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextFlow;
 import javafx.util.Duration;
 
 import java.util.List;
@@ -119,8 +121,8 @@ public final class RXTourSamples {
 
         RXTourStep welcome = new RXTourStep(null, "Welcome to RXControls", null);
         welcome.setContent(welcome());
-        RXTourStep make = new RXTourStep(create, "Create a project",
-                "This step has no Next button: click New project to go on.");
+        RXTourStep make = new RXTourStep(create, "Create a project", null);
+        make.setContent(clickToGoOn());
         make.setAdvanceOn(ActionEvent.ACTION);
         // The new project is the target of the next step once it is there.
         RXTourStep made = new RXTourStep(null, "Here it is", "New projects show up at the top of the list.");
@@ -213,6 +215,16 @@ public final class RXTourSamples {
                 text("to leave", "muted"));
         keys.setAlignment(Pos.CENTER_LEFT);
         return new VBox(10.0, intro, keys);
+    }
+
+    // A step that waits for a click has no Next button; its text marks the name of the
+    // button to click.
+    private static Node clickToGoOn() {
+        Text before = new Text("This step has no Next button: click ");
+        Text after = new Text(" to go on.");
+        before.getStyleClass().add("tour-text");
+        after.getStyleClass().add("tour-text");
+        return new TextFlow(before, text("New project", "tour-mark"), after);
     }
 
     private static Label key(String value) {
