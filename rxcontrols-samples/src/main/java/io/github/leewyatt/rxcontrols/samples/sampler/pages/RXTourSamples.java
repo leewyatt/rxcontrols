@@ -12,10 +12,12 @@ import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -30,7 +32,6 @@ import java.util.List;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.pill;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.plain;
-import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wideFrame;
@@ -47,10 +48,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped
 public final class RXTourSamples {
 
     private static final double FRAME_HEIGHT = 360.0;
-    // New projects push the oldest out of the list, so it fits the window.
-    private static final int MAX_PROJECTS = 4;
     private static final double TILE_SIZE = 34.0;
-    private static final double AVATAR_SIZE = 30.0;
     private static final Color VIOLET = Color.web("#8b5cf6");
     private static final Color PINK = Color.web("#ec4899");
 
@@ -83,15 +81,15 @@ public final class RXTourSamples {
         TextField search = new TextField();
         search.setPromptText("Search projects");
         search.setPrefWidth(220.0);
-        RXButton create = solid("New project", "violet");
-        create.setGraphic(icon("add-icon", "on-color", "field-icon"));
+        RXButton create = plain("New project");
+        create.setGraphic(icon("add-icon", "field-icon"));
         RXButton again = plain("Take the tour");
         again.setGraphic(icon("help-icon", "field-icon"));
         RXBorderBeam beam = new RXBorderBeam(again);
         beam.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        HBox brand = new HBox(8.0, icon("bolt-icon", "violet"), text("Northwind", "headline"));
+        HBox brand = new HBox(8.0, icon("bolt-icon", "violet"), text("RXControls", "headline"));
         brand.setAlignment(Pos.CENTER_LEFT);
-        HBox bar = new HBox(12.0, brand, search, spacer(), create, beam, avatar("AK", "teal"));
+        HBox bar = new HBox(12.0, brand, search, create, spacer(), beam);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("frame-bar");
 
@@ -105,7 +103,13 @@ public final class RXTourSamples {
         count.setText(total[0] + " active");
         HBox head = new HBox(10.0, text("Projects", "page-title"), count);
         head.setAlignment(Pos.BASELINE_LEFT);
-        VBox page = new VBox(12.0, head, projects);
+        // The list scrolls once it outgrows the window; a step whose target is
+        // scrolled away scrolls it back into view.
+        ScrollPane list = new ScrollPane(projects);
+        list.setFitToWidth(true);
+        list.getStyleClass().add("plain");
+        VBox.setVgrow(list, Priority.ALWAYS);
+        VBox page = new VBox(12.0, head, list);
         page.getStyleClass().add("page-area");
 
         BorderPane window = new BorderPane(page);
@@ -113,7 +117,7 @@ public final class RXTourSamples {
         window.setLeft(new HBox(sidebar, new Separator(Orientation.VERTICAL)));
         RXOverlayPane pane = new RXOverlayPane(window);
 
-        RXTourStep welcome = new RXTourStep(null, "Welcome to Northwind", null);
+        RXTourStep welcome = new RXTourStep(null, "Welcome to RXControls", null);
         welcome.setContent(welcome());
         RXTourStep make = new RXTourStep(create, "Create a project",
                 "This step has no Next button: click New project to go on.");
@@ -136,9 +140,6 @@ public final class RXTourSamples {
             HBox row = project("Untitled project", "Just now · no tasks yet", "star-icon", "violet", "New",
                     "violet");
             projects.getChildren().add(0, row);
-            if (projects.getChildren().size() > MAX_PROJECTS) {
-                projects.getChildren().remove(MAX_PROJECTS);
-            }
             count.setText(total[0] + " active");
             made.setTarget(row);
         });
@@ -147,8 +148,9 @@ public final class RXTourSamples {
         beam.setBeamFill(new LinearGradient(0.0, 0.0, 1.0, 0.0, true, CycleMethod.NO_CYCLE,
                 new Stop(0.0, VIOLET), new Stop(1.0, PINK)));
         beam.setBeamSize(40.0);
+        beam.setBeamCount(2);
         beam.setLineWidth(1.5);
-        beam.setCycleDuration(Duration.seconds(2.5));
+        beam.setCycleDuration(Duration.seconds(1.8));
         beam.activeProperty().bind(tour.showingProperty().not());
 
         // Shown once, the way an application shows its welcome tour: the first
@@ -217,13 +219,5 @@ public final class RXTourSamples {
         Label key = text(value, "pill");
         key.setMinWidth(Region.USE_PREF_SIZE);
         return key;
-    }
-
-    private static Label avatar(String initials, String color) {
-        Label avatar = text(initials, "avatar", color);
-        avatar.setAlignment(Pos.CENTER);
-        avatar.setMinSize(AVATAR_SIZE, AVATAR_SIZE);
-        avatar.setMaxSize(AVATAR_SIZE, AVATAR_SIZE);
-        return avatar;
     }
 }
