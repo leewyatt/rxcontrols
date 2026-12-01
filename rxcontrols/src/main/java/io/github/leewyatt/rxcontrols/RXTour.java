@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.internal.TourAccess;
 import io.github.leewyatt.rxcontrols.internal.TourLayer;
 import io.github.leewyatt.rxcontrols.skins.RXTourSkin;
 import javafx.beans.DefaultProperty;
+import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -25,6 +26,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
+import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.css.StyleableBooleanProperty;
 import javafx.css.StyleableDoubleProperty;
@@ -152,6 +154,14 @@ import java.util.Objects;
  * {@code .close-button}, {@code .body}, and {@code .footer} with
  * {@code .indicators > .indicator} ({@code :selected} on the current step's
  * dot), {@code .previous-button} and {@code .next-button}.
+ *
+ * <p>While the tour runs, the target of the current step has the
+ * {@code :tour-target} pseudo-class, so the application's stylesheet can mark
+ * it, for example {@code .text-field:tour-target { -fx-border-color: ...; }}.
+ * It moves to the new target when the step changes or the step's target is
+ * set, also holds while the target cannot be seen, and is gone as soon as the
+ * tour ends, before it fades out. The tour gives it no look of its own: the
+ * target belongs to the application, outside the tour's stylesheet.</p>
  */
 @DefaultProperty("steps")
 public class RXTour extends Control {
@@ -269,6 +279,9 @@ public class RXTour extends Control {
         // below the cut-out must still get the mouse.
         setPickOnBounds(false);
         steps.addListener(this::onStepsChanged);
+        // Added first, so the target is marked before any listener of the
+        // application hears of the new step.
+        currentStep.addListener(observable -> markTarget());
     }
 
     /**
@@ -419,6 +432,40 @@ public class RXTour extends Control {
      */
     public final RXTourStep getCurrentStep() {
         return currentStep.get();
+    }
+
+    // ==================== Target Pseudo-Class ====================
+
+    private static final PseudoClass TOUR_TARGET_PSEUDO_CLASS = PseudoClass.getPseudoClass("tour-target");
+
+    // The node that has :tour-target, and the step whose target it follows.
+    private Node markedTarget;
+    private RXTourStep markedStep;
+    private final InvalidationListener markedTargetListener = observable -> markTarget();
+
+    // Moves :tour-target to the target of the current step: the run sets the
+    // current step, and the step's target may change while it is current.
+    private void markTarget() {
+        RXTourStep step = getCurrentStep();
+        if (step != markedStep) {
+            if (markedStep != null) {
+                markedStep.targetProperty().removeListener(markedTargetListener);
+            }
+            markedStep = step;
+            if (step != null) {
+                step.targetProperty().addListener(markedTargetListener);
+            }
+        }
+        Node target = step == null ? null : step.getTarget();
+        if (target != markedTarget) {
+            if (markedTarget != null) {
+                markedTarget.pseudoClassStateChanged(TOUR_TARGET_PSEUDO_CLASS, false);
+            }
+            markedTarget = target;
+            if (target != null) {
+                target.pseudoClassStateChanged(TOUR_TARGET_PSEUDO_CLASS, true);
+            }
+        }
     }
 
     // ==================== Lifecycle ====================

@@ -7,7 +7,9 @@ import io.github.leewyatt.rxcontrols.internal.TourLayer;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.collections.SetChangeListener;
 import javafx.css.CssMetaData;
+import javafx.css.PseudoClass;
 import javafx.css.Styleable;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
@@ -23,6 +25,7 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -43,6 +46,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * back or throw.
  */
 public class RXTourTest {
+
+    private static final PseudoClass TOUR_TARGET = PseudoClass.getPseudoClass("tour-target");
 
     private Stage stage;
     private RXOverlayPane pane;
@@ -582,6 +587,138 @@ public class RXTourTest {
         List<String> events = new ArrayList<>();
         record(tour, "", events);
         return events;
+    }
+
+    // ==================== Target pseudo-class ====================
+
+    // A handler of STEP_SHOWN finds the new target marked already, and the old
+    // one cleared.
+    @Test
+    public void theTargetOfTheCurrentStepHasTheTourTargetPseudoClass() throws Exception {
+        onFx(() -> {
+            RXTour tour = threeSteps();
+            tour.setAnimated(false);
+            List<String> seen = new ArrayList<>();
+            tour.addEventHandler(RXTourEvent.STEP_SHOWN, event -> seen.add(marks()));
+            tour.start(first);
+            assertEquals("first", marks());
+            tour.next();
+            assertEquals("second", marks());
+            tour.goTo(2);
+            assertEquals("third", marks());
+            tour.previous();
+            assertEquals("second", marks());
+            assertEquals(List.of("first", "second", "third", "second"), seen);
+
+            tour.end();
+            assertEquals("", marks(), "gone with the end");
+            tour.start(first, 2);
+            assertEquals("third", marks(), "back with a new start");
+        });
+    }
+
+    @Test
+    public void aSharedTargetKeepsTheMarkAndAStepWithoutATargetHasNone() throws Exception {
+        onFx(() -> {
+            RXTour tour = threeSteps();
+            tour.setAnimated(false);
+            tour.getSteps().get(1).setTarget(first);
+            tour.getSteps().set(2, new RXTourStep(null, "Nowhere", null));
+            tour.getSteps().add(null);
+            int[] removals = new int[1];
+            first.getPseudoClassStates().addListener((SetChangeListener<PseudoClass>) change -> {
+                if (change.wasRemoved() && change.getElementRemoved() == TOUR_TARGET) {
+                    removals[0]++;
+                }
+            });
+            tour.start(first);
+            tour.next();
+            assertEquals("first", marks());
+            assertEquals(0, removals[0], "not taken off and put back between two steps on one target");
+            tour.next();
+            assertEquals("", marks(), "a step without a target");
+            tour.next();
+            assertEquals("", marks(), "an empty step");
+        });
+    }
+
+    @Test
+    public void aTargetSetOnTheCurrentStepTakesTheMark() throws Exception {
+        onFx(() -> {
+            RXTour tour = threeSteps();
+            tour.setAnimated(false);
+            tour.start(first);
+            RXTourStep current = tour.getCurrentStep();
+            current.setTarget(null);
+            assertEquals("", marks());
+            current.setTarget(second);
+            assertEquals("second", marks());
+            tour.getSteps().get(2).setTarget(first);
+            assertEquals("second", marks(), "another step's target changes nothing");
+
+            tour.goTo(2);
+            assertEquals("first", marks());
+            current.setTarget(third);
+            assertEquals("first", marks(), "a step that is no longer current changes nothing");
+        });
+    }
+
+    @Test
+    public void aVetoedRequestKeepsTheMarkAndTheEndTakesItBeforeTheFadeOut() throws Exception {
+        onFx(() -> {
+            RXTour tour = threeSteps();
+            tour.start(first);
+            AtomicReference<Runnable> exit = new AtomicReference<>();
+            // Stands in for the skin, which plays the fade-out.
+            TourAccess.setExitAnimator(tour, (animated, done) -> exit.set(done));
+            tour.setOnStepChangeRequest(event -> event.consume());
+            tour.setOnEndRequest(event -> event.consume());
+            TourAccess.requestStep(tour, 1);
+            TourAccess.requestEnd(tour, EndReason.CLOSE_BUTTON);
+            assertEquals("first", marks(), "vetoed requests change nothing");
+
+            tour.end();
+            assertTrue(tour.getParent() instanceof TourLayer, "fading out");
+            assertEquals("", marks(), "gone as the end starts");
+            exit.get().run();
+
+            tour.setAnimated(false);
+            tour.start(first, 1);
+            TourAccess.endDetached(tour);
+            assertEquals("", marks(), "gone when the pane leaves its window");
+        });
+    }
+
+    @Test
+    public void theMarkFollowsChangesOfTheStepListAndAnotherTourInThePane() throws Exception {
+        onFx(() -> {
+            RXTour tour = threeSteps();
+            tour.setAnimated(false);
+            tour.start(first, 1);
+            tour.getSteps().remove(1);
+            assertEquals("third", marks(), "the step now at its index");
+            tour.getSteps().clear();
+            assertEquals("", marks(), "no steps left");
+
+            RXTour one = threeSteps();
+            RXTour two = threeSteps();
+            one.start(first, 1);
+            two.start(first, 2);
+            assertEquals("third", marks(), "the second tour's target only");
+            one.start(first, 2);
+            assertEquals("third", marks(), "kept where both tours point at the same node");
+        });
+    }
+
+    // The buttons that have :tour-target, by name.
+    private String marks() {
+        List<String> names = new ArrayList<>();
+        for (Button button : List.of(first, second, third)) {
+            if (button.getPseudoClassStates().contains(TOUR_TARGET)) {
+                names.add(button.getText().toLowerCase(Locale.ROOT));
+            }
+        }
+        return String.join(" ", names);
     }
 
     // A filter: it logs each event before the handlers that may fire others.
