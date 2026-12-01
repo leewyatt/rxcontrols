@@ -180,6 +180,18 @@ public class RXTourSkinTest {
         });
     }
 
+    // Its hover fill and focus ring are round, so it is as tall as it is wide,
+    // although a button with no text is otherwise as tall as a line of text.
+    @Test
+    public void theCloseButtonIsAsTallAsItIsWide() throws Exception {
+        RXTour tour = startedTour(false);
+        onFx(() -> {
+            Region close = (Region) shownView(tour).lookup(".close-button");
+            assertTrue(close.getWidth() > 0.0);
+            assertEquals(close.getWidth(), close.getHeight(), EPS);
+        });
+    }
+
     // A light AtlantaFX theme's shadow color is an opaque light gray, a white haze
     // on the scrim, so the card casts a translucent black shadow instead.
     @Test

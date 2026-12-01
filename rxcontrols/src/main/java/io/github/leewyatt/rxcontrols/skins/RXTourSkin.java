@@ -1069,7 +1069,9 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
 
         private final RXTourStep step;
         private final Label title = new Label();
-        private final Button closeButton = new Button();
+        // Sized by the stylesheet: a button with no text is still as tall as a line
+        // of text, which would make its round hover fill an upright oval.
+        private final Button closeButton = RXSizing.lockToPrefSize(new Button());
         private final HBox header;
         private final Label description = new Label();
         private final ScrollPane body = new ScrollPane();

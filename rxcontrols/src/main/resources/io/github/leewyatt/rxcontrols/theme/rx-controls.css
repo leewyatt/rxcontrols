@@ -6439,6 +6439,8 @@
 }
 
 .rx-tour .step > .header > .close-button {
+    -fx-pref-width: 24;
+    -fx-pref-height: 24;
     -fx-background-color: transparent;
     -fx-background-radius: 999;
     -fx-padding: 4;
