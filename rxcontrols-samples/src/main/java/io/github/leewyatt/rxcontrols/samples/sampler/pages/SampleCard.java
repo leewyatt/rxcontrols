@@ -37,6 +37,7 @@ public final class SampleCard extends VBox {
     private final HBox links = new HBox(12.0);
     private Class<?> type;
     private String ribbon;
+    private boolean fillPageHeight;
 
     private SampleCard(Size size, String title, String text, Node... content) {
         this(size, title, text, flow(content));
@@ -173,6 +174,28 @@ public final class SampleCard extends VBox {
      */
     public String getRibbon() {
         return ribbon;
+    }
+
+    /**
+     * Lets the card take the height the page has to spare: it goes after the other cards,
+     * across the whole row, and reaches down to the bottom of the visible page. On a page
+     * too short for it, it keeps the height of its content and the page scrolls. Its content
+     * has to be able to grow to fill the stage. Only the first such card of a page does.
+     *
+     * @return this card
+     */
+    public SampleCard fillPageHeight() {
+        fillPageHeight = true;
+        return this;
+    }
+
+    /**
+     * Returns whether the card takes the page's spare height (see {@link #fillPageHeight()}).
+     *
+     * @return whether the card fills the page's height
+     */
+    public boolean isFillPageHeight() {
+        return fillPageHeight;
     }
 
     /**

@@ -29,12 +29,12 @@ import javafx.util.Duration;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.growingFrame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.pill;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
-import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wideFrame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped;
 
 /**
@@ -47,7 +47,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped
  */
 public final class RXTourSamples {
 
-    private static final double FRAME_HEIGHT = 360.0;
+    private static final double MIN_FRAME_HEIGHT = 360.0;
     private static final double TILE_SIZE = 34.0;
     private static final Color VIOLET = Color.web("#8b5cf6");
     private static final Color PINK = Color.web("#ec4899");
@@ -71,7 +71,7 @@ public final class RXTourSamples {
                 List.of(SampleCard.canvas("Welcome tour",
                         "Starts on its own the first time the page opens. The search field stays usable, the "
                                 + "Create step waits for a click on New project, and Take the tour shows it again.",
-                        workspace(life))),
+                        workspace(life)).fillPageHeight()),
                 NavKit.STYLESHEET);
     }
 
@@ -166,7 +166,7 @@ public final class RXTourSamples {
                 });
             }
         });
-        return wideFrame(FRAME_HEIGHT, pane);
+        return growingFrame(MIN_FRAME_HEIGHT, pane);
     }
 
     private static VBox sidebar() {

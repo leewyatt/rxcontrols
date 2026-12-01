@@ -8,7 +8,9 @@ import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -160,6 +162,45 @@ public class SamplerSmokeTest {
         }
         assertEquals(List.of(), failures);
         cssWarnings.forEach(message -> System.out.println("CSS warning: " + message));
+    }
+
+    /**
+     * A card that takes the page's spare height reaches the bottom of a tall page, and on a
+     * short page keeps the height of its content while the page scrolls.
+     */
+    @Test
+    public void aCardThatFillsThePageGrowsWithThePage() throws Exception {
+        SamplerEntry tour = SamplerCatalog.entries().stream()
+                .filter(entry -> "RXTour".equals(entry.name())).findFirst().orElseThrow();
+        double[] tall = laidOut(tour, 1400.0);
+        double[] small = laidOut(tour, 500.0);
+        // { viewport height, content height, card height, frame height }
+        assertEquals(tall[0], tall[1], 1.0, "the content reaches the bottom of a tall page");
+        assertTrue(small[1] > small[0], "a short page scrolls");
+        assertTrue(tall[2] > small[2], "the card grows with the page");
+        assertTrue(small[3] >= 360.0 - 0.5, "the workspace keeps its minimum height: " + small[3]);
+    }
+
+    private static double[] laidOut(SamplerEntry entry, double height) throws Exception {
+        double[] sizes = new double[4];
+        runOnFx(() -> {
+            SamplerPage page = new SamplerPage(entry);
+            StackPane root = new StackPane(page);
+            Scene scene = new Scene(root, 1200, height);
+            scene.getStylesheets().addAll(RXShowcaseApplication.shellStylesheet(),
+                    RXSampler.class.getResource("rx-sampler.css").toExternalForm());
+            root.applyCss();
+            root.layout();
+            root.layout();
+            ScrollPane examples = (ScrollPane) page.lookup(".examples-scroll");
+            sizes[0] = examples.getViewportBounds().getHeight();
+            sizes[1] = ((Region) examples.getContent()).getHeight();
+            sizes[2] = ((Region) page.lookup(".example-card")).getHeight();
+            sizes[3] = ((Region) page.lookup(".example-card .frame")).getHeight();
+            root.getChildren().clear();
+            page.dispose();
+        });
+        return sizes;
     }
 
     private static void mount(Node node) {

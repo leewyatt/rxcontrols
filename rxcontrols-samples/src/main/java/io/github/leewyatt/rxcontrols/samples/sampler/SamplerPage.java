@@ -187,14 +187,29 @@ final class SamplerPage extends BorderPane {
                 card.setLinks(cardLinks(card.getType()));
             }
         }
-        RXRow gallery = SampleGallery.create(samples.cards());
-        gallery.setMaxWidth(CONTENT_MAX_WIDTH);
-        VBox content = new VBox(gallery);
+        SampleCard filler = samples.cards().stream().filter(SampleCard::isFillPageHeight).findFirst().orElse(null);
+        List<SampleCard> grid = samples.cards().stream().filter(card -> card != filler).toList();
+        VBox content = new VBox(SampleGallery.GAP);
+        if (!grid.isEmpty()) {
+            RXRow gallery = SampleGallery.create(grid);
+            gallery.setMaxWidth(CONTENT_MAX_WIDTH);
+            content.getChildren().add(gallery);
+        }
         content.setAlignment(Pos.TOP_CENTER);
         content.getStyleClass().add("examples");
         ScrollPane scroll = new ScrollPane(content);
         scroll.setFitToWidth(true);
         scroll.getStyleClass().add("examples-scroll");
+        if (filler != null) {
+            // The content is stretched to the viewport, but never below its own height, so
+            // the spare height goes to the last card and a short page still scrolls.
+            Region cell = SampleGallery.cell(filler);
+            cell.setMaxWidth(CONTENT_MAX_WIDTH);
+            VBox.setVgrow(cell, Priority.ALWAYS);
+            content.getChildren().add(cell);
+            content.setMinHeight(Region.USE_PREF_SIZE);
+            scroll.setFitToHeight(true);
+        }
         return scroll;
     }
 
