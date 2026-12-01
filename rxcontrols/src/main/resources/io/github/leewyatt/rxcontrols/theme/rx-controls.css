@@ -2035,14 +2035,14 @@
 .rx-material-password-field .trailing-wrapper .clear-button,
 .rx-material-password-field .trailing-wrapper .reveal-button {
     -fx-background-color: transparent;
-    -fx-padding: 4px;
+    -fx-padding: 0.333333em; /* 4 */
     -fx-cursor: hand;
 }
 
 .rx-material-text-field .trailing-wrapper .clear-button > .graphic,
 .rx-material-password-field .trailing-wrapper .clear-button > .graphic {
-    -fx-pref-width: 9px;
-    -fx-pref-height: 9px;
+    -fx-pref-width: 0.75em; /* 9 */
+    -fx-pref-height: 0.75em; /* 9 */
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
 }
@@ -2056,8 +2056,8 @@
 .rx-material-password-field .trailing-wrapper .reveal-button > .graphic {
     /* 18px pref compensates the letterbox left by pinning the 24x24 design box
        (degenerate line anchors below) so the visible eye stays ~16px. */
-    -fx-pref-width: 18px;
-    -fx-pref-height: 18px;
+    -fx-pref-width: 1.5em; /* 18 */
+    -fx-pref-height: 1.5em; /* 18 */
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3zM0 0L0 0M24 24L24 24";
 }
@@ -2825,7 +2825,7 @@
 .rx-dialog > .dialog-card > .content-wrapper > .close-button {
     -fx-background-color: transparent;
     -fx-background-radius: 999;
-    -fx-padding: 6;
+    -fx-padding: 0.5em; /* 6 */
     -fx-cursor: hand;
 }
 
@@ -2839,8 +2839,8 @@
 }
 
 .rx-dialog > .dialog-card > .content-wrapper > .close-button > .icon {
-    -fx-pref-width: 12;
-    -fx-pref-height: 12;
+    -fx-pref-width: 1em; /* 12 */
+    -fx-pref-height: 1em; /* 12 */
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
 }
@@ -3629,11 +3629,11 @@
 }
 
 .rx-tab-pane > .header > .tab > .container > .close-button {
-    -fx-pref-width: 20px;
-    -fx-pref-height: 20px;
+    -fx-pref-width: 1.666667em; /* 20 */
+    -fx-pref-height: 1.666667em; /* 20 */
     -fx-background-color: transparent;
     -fx-background-radius: 50%;
-    -fx-padding: 3px;
+    -fx-padding: 0.25em; /* 3 */
 }
 
 .rx-tab-pane > .header > .tab > .container > .close-button > .ripple-layer > .state-overlay {
@@ -3642,8 +3642,8 @@
 }
 
 .rx-tab-pane > .header > .tab .close-button .graphic {
-    -fx-pref-width: 8px;
-    -fx-pref-height: 8px;
+    -fx-pref-width: 0.666667em; /* 8 */
+    -fx-pref-height: 0.666667em; /* 8 */
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M0,1 L1,0 L4,3 L7,0 L8,1 L5,4 L8,7 L7,8 L4,5 L1,8 L0,7 L3,4 Z";
 }
@@ -4640,12 +4640,12 @@
 }
 
 .rx-snackbar-host > .snackbar > .close-button {
-    -fx-pref-width: 26;
-    -fx-pref-height: 26;
+    -fx-pref-width: 2.166667em; /* 26 */
+    -fx-pref-height: 2.166667em; /* 26 */
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-background-radius: 50%;
-    -fx-padding: 8;
+    -fx-padding: 0.666667em; /* 8 */
     -fx-effect: null;
     -fx-cursor: hand;
 }
@@ -4659,8 +4659,8 @@
 }
 
 .rx-snackbar-host > .snackbar > .close-button > .icon {
-    -fx-pref-width: 10;
-    -fx-pref-height: 10;
+    -fx-pref-width: 0.833333em; /* 10 */
+    -fx-pref-height: 0.833333em; /* 10 */
     -fx-background-color: ladder(-rx-surface, rgba(0, 0, 0, 0.6) 45%, rgba(255, 255, 255, 0.7) 46%);
     -fx-shape: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
 }
@@ -5865,8 +5865,8 @@
 }
 
 .rx-titled-pane > .header > .row > .indicator-button > .indicator {
-    -fx-pref-width: 6px;
-    -fx-pref-height: 10px;
+    -fx-pref-width: 0.5em; /* 6 */
+    -fx-pref-height: 0.833333em; /* 10 */
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M1.41 0 L6.41 5 L1.41 10 L0 8.59 L3.59 5 L0 1.41 Z";
 }
@@ -6056,8 +6056,8 @@
 }
 
 .rx-color-view .format-button .arrow {
-    -fx-pref-width: 8px;
-    -fx-pref-height: 5px;
+    -fx-pref-width: 0.666667em; /* 8 */
+    -fx-pref-height: 0.416667em; /* 5 */
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M 0 0 L 8 0 L 4 5 Z";
 }
@@ -6442,11 +6442,11 @@
 }
 
 .rx-tour .step > .header > .close-button {
-    -fx-pref-width: 24;
-    -fx-pref-height: 24;
+    -fx-pref-width: 2em; /* 24 */
+    -fx-pref-height: 2em; /* 24 */
     -fx-background-color: transparent;
     -fx-background-radius: 999;
-    -fx-padding: 4;
+    -fx-padding: 0.333333em; /* 4 */
 }
 
 .rx-tour .step > .header > .close-button:hover {
@@ -6454,8 +6454,8 @@
 }
 
 .rx-tour .step > .header > .close-button > .icon {
-    -fx-pref-width: 10;
-    -fx-pref-height: 10;
+    -fx-pref-width: 0.833333em; /* 10 */
+    -fx-pref-height: 0.833333em; /* 10 */
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
 }

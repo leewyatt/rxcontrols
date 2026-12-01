@@ -8,12 +8,12 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
@@ -186,7 +186,7 @@ public class RXSnackbarBarContentTest {
     }
 
     // Lying in a row of the bar, a button with no text would be as tall as a line of
-    // text; the stylesheet keeps it round.
+    // text; the stylesheet keeps it round, at a size that follows the font.
     @Test
     public void closeIconIsAsTallAsItIsWide() throws Exception {
         runOnFx(() -> {
@@ -194,9 +194,11 @@ public class RXSnackbarBarContentTest {
             host.show(RXSnackbarRequest.builder("closable").showCloseIcon(true).build());
             host.applyCss();
             host.layout();
-            Region close = (Region) host.lookup(".close-button");
-            assertEquals(26.0, close.getWidth(), 0.01);
-            assertEquals(26.0, close.getHeight(), 0.01);
+            Button close = (Button) host.lookup(".close-button");
+            // 2.166667em: 26 px at a 12 px font, up to the pixel snapping of the layout.
+            double size = 2.166667 * close.getFont().getSize();
+            assertEquals(close.getWidth(), close.getHeight(), 0.01);
+            assertEquals(size, close.getWidth(), 1.0);
         });
     }
 
