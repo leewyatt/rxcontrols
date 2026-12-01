@@ -36,6 +36,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.SubScene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBoxBase;
@@ -82,12 +83,12 @@ import java.util.Objects;
  * the same frames as the card. While the tour runs, the same pulse callback
  * follows the target when it moves, resizes or disappears.</p>
  *
- * <p>While the tour runs, a key filter on the scene keeps Tab in the card
- * (and the target of an interactive step), turns Left and Right into step
- * requests, and turns Escape into an end request; a key handler on the scene
- * uses up the Enter that nothing else has used. Each step moves the focus
- * into the card, and the end gives it back to where it was when the tour
- * started.</p>
+ * <p>While the tour runs, a key filter on the scene takes the keys from the
+ * pane the tour covers: it keeps Tab in the card (and the target of an
+ * interactive step), turns Left and Right into step requests, and turns
+ * Escape into an end request; a key handler on that pane uses up the Enter
+ * that nothing else has used. Each step moves the focus into the card, and
+ * the end gives it back to where it was when the tour started.</p>
  */
 public class RXTourSkin extends RXSkinBase<RXTour> {
 
@@ -704,12 +705,15 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         sessionScene = scene;
         sessionHost = hostOf(getSkinnable());
         scene.addPostLayoutPulseListener(postLayoutListener);
+        // A filter on the scene: the focused control would use Tab, the arrow
+        // keys and Escape itself before a handler saw them, and a node around
+        // the pane, such as a dialog the pane is in, would close on Escape
+        // before a filter on the pane saw it.
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
         if (sessionHost != null) {
-            // A filter: the focused control would use Tab, the arrow keys and
-            // Escape itself before a handler saw them.
-            sessionHost.addEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
-            // A handler: only an Enter that nothing has used is taken, before
-            // it reaches the scene, which runs the default button's shortcut.
+            // A handler on the pane: only an Enter from the pane that nothing
+            // has used is taken, before it reaches the scene, which runs the
+            // default button's shortcut.
             sessionHost.addEventHandler(KeyEvent.KEY_PRESSED, enterHandler);
         }
         scene.focusOwnerProperty().addListener(focusListener);
@@ -720,11 +724,11 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     private void endSession() {
         if (sessionScene != null) {
             sessionScene.removePostLayoutPulseListener(postLayoutListener);
+            sessionScene.removeEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
             sessionScene.focusOwnerProperty().removeListener(focusListener);
             sessionScene = null;
         }
         if (sessionHost != null) {
-            sessionHost.removeEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
             sessionHost.removeEventHandler(KeyEvent.KEY_PRESSED, enterHandler);
             sessionHost = null;
         }
@@ -737,12 +741,16 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
 
     // ==================== Keys ====================
 
+    // Only the keys from the pane the tour covers: the rest of the window,
+    // also another pane with a tour of its own, keeps its keys.
     private void onKeyPressed(KeyEvent event) {
         RXTour tour = getSkinnable();
-        if (!tour.isShowing()) {
+        KeyCode code = event.getCode();
+        if (event.isConsumed() || !tour.isShowing()
+                || (code != KeyCode.TAB && code != KeyCode.ESCAPE && !code.isArrowKey())
+                || !(event.getTarget() instanceof Node node) || !isInside(node, sessionHost)) {
             return;
         }
-        KeyCode code = event.getCode();
         if (code == KeyCode.TAB) {
             event.consume();
             cycleFocus(event.isShiftDown());
@@ -751,7 +759,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
                 event.consume();
                 TourAccess.requestEnd(tour, RXTour.EndReason.ESC);
             }
-        } else if (code.isArrowKey() && !hasShortcutModifier(event)) {
+        } else if (!hasShortcutModifier(event)) {
             onArrowKey(event);
         }
     }
@@ -946,13 +954,44 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         return getSkinnable().isTargetInteractive() || (step != null && step.getAdvanceOn() != null);
     }
 
+    // Also through a SubScene: a node in it is in what holds the SubScene.
     private static boolean isInside(Node node, Node ancestor) {
-        for (Node n = node; n != null; n = n.getParent()) {
+        for (Node n = node; n != null; n = above(n)) {
             if (n == ancestor) {
                 return true;
             }
         }
         return false;
+    }
+
+    // The parent, or the SubScene node of a sub-scene root. JavaFX has no
+    // public link from that root to its SubScene, so the scene is searched
+    // for it; the root of the scene ends the walk without a search.
+    private static Node above(Node node) {
+        Parent parent = node.getParent();
+        if (parent != null) {
+            return parent;
+        }
+        Scene scene = node.getScene();
+        if (scene == null || scene.getRoot() == node) {
+            return null;
+        }
+        return subSceneOf(node, scene.getRoot());
+    }
+
+    private static SubScene subSceneOf(Node subSceneRoot, Parent from) {
+        for (Node child : from.getChildrenUnmodifiable()) {
+            SubScene found = null;
+            if (child instanceof SubScene subScene) {
+                found = subScene.getRoot() == subSceneRoot ? subScene : subSceneOf(subSceneRoot, subScene.getRoot());
+            } else if (child instanceof Parent parent) {
+                found = subSceneOf(subSceneRoot, parent);
+            }
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 
     // ==================== Exit ====================

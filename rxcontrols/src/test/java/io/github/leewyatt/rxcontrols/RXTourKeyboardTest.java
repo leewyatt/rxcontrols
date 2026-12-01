@@ -12,6 +12,7 @@ import javafx.geometry.NodeOrientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.SubScene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.TextField;
@@ -20,6 +21,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
@@ -482,6 +484,79 @@ public class RXTourKeyboardTest {
             assertEquals(1, defaultFired.get(), "the default button beside the pane works");
             key(KeyCode.TAB);
             assertSame(panes.after(), scene.getFocusOwner(), "Tab moves on beside the pane");
+        });
+    }
+
+    // A pane inside a dialog: the dialog has its own Escape and Tab, which the
+    // tour over the pane has to come before.
+    @Test
+    public void aTourOverAPaneInADialogTakesEscapeAndTabBeforeTheDialog() throws Exception {
+        TextField name = new TextField();
+        TextField mail = new TextField();
+        AtomicReference<RXDialog<ButtonType>> dialogRef = new AtomicReference<>();
+        onFx(() -> {
+            setUp();
+            RXOverlayPane form = new RXOverlayPane(new VBox(name, mail));
+            form.setPrefSize(320.0, 220.0);
+            RXDialog<ButtonType> dialog = new RXDialog<>();
+            dialog.setAnimated(false);
+            dialog.setContent(form);
+            dialog.getButtonTypes().setAll(ButtonType.OK, ButtonType.CANCEL);
+            dialog.show(starter);
+            dialogRef.set(dialog);
+            tour = new RXTour(
+                    new RXTourStep(name, "Name", "Type a name."),
+                    new RXTourStep(mail, "Mail", "Type a mail address."));
+            tour.setAnimated(false);
+            recordEvents();
+            tour.start(name);
+        });
+        waitUntil(() -> shownView() != null && scene.getFocusOwner() == nextButton());
+        onFx(() -> {
+            key(KeyCode.TAB);
+            assertSame(name, scene.getFocusOwner(), "the target after the card");
+            for (int i = 0; i < 4; i++) {
+                key(KeyCode.TAB);
+                Node owner = scene.getFocusOwner();
+                assertTrue(owner == name || isInside(owner, shownView()), "Tab stays in the card and the target");
+            }
+            events.clear();
+            assertTrue(key(KeyCode.ESCAPE));
+            assertEquals(List.of("END_REQUEST 0>-1 ESC", "ENDED 0>-1 ESC"), events);
+            assertTrue(dialogRef.get().isShowing(), "the dialog stays open");
+        });
+    }
+
+    // A SubScene in the pane is below the scrim as well, and in the target
+    // when the target holds it.
+    @Test
+    public void aSubSceneInThePaneIsBelowTheScrimOrInTheTarget() throws Exception {
+        Button inSubScene = new Button("In a sub-scene");
+        AtomicReference<Pane> editorRef = new AtomicReference<>();
+        onFx(() -> {
+            setUp();
+            Pane editor = new Pane(new SubScene(new StackPane(inSubScene), 160.0, 60.0));
+            editor.relocate(500.0, 200.0);
+            page.getChildren().add(editor);
+            editorRef.set(editor);
+            tour = new RXTour(
+                    new RXTourStep(first, "First", "The first button."),
+                    new RXTourStep(editor, "Editor", "Use the editor."));
+            tour.setAnimated(false);
+            tour.setTargetInteractive(true);
+            recordEvents();
+        });
+        start();
+        onFx(inSubScene::requestFocus);
+        waitUntil(() -> scene.getFocusOwner() == nextButton());
+        showAndWait(() -> tour.next());
+        onFx(inSubScene::requestFocus);
+        flushFx();
+        onFx(() -> {
+            assertSame(inSubScene, scene.getFocusOwner(), "in the target, the focus stays");
+            events.clear();
+            assertTrue(key(KeyCode.ESCAPE));
+            assertEquals(List.of("END_REQUEST 1>-1 ESC", "ENDED 1>-1 ESC"), events);
         });
     }
 

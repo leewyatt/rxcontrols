@@ -123,15 +123,17 @@ import java.util.Objects;
  * focus back to as it closes, the tour brings it back to the card. All of
  * this holds in the pane the tour covers: in the rest of the window, also in
  * another pane with a tour of its own, the focus and the keys work as
- * usual.
+ * usual. In its pane, the tour comes before the nodes around the pane:
+ * Escape in a pane inside a dialog ends the tour, and the dialog stays open.
  *
  * <p>The tour uses up every Enter that the focused node in its pane leaves
- * unused, so that Enter never fires a default button below the scrim. A
- * default button in an interactive target does not fire on Enter either:
- * Enter in a field of a dialog that an interactive step has opened does not
- * press the dialog's OK button. The user clicks it, or moves the focus to it
- * and presses Space (on Windows and Linux, Enter on a focused button works
- * too).</p>
+ * unused, so that an Enter from the pane never fires a default button below
+ * the scrim. An Enter from the rest of the window works as usual, also for a
+ * default button below the scrim. A default button in an interactive target
+ * does not fire on Enter either: Enter in a field of a dialog that an
+ * interactive step has opened does not press the dialog's OK button. The
+ * user clicks it, or moves the focus to it and presses Space (on Windows and
+ * Linux, Enter on a focused button works too).</p>
  *
  * <h2>Showing a tour once</h2>
  * The tour does not remember that it has been shown. Record that in an
