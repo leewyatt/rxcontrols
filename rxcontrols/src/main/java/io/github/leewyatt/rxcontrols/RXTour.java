@@ -93,6 +93,9 @@ import java.util.Objects;
  *       not scroll a {@code ListView} or {@code TableView} to a row: call their
  *       {@code scrollTo} in a {@link RXTourEvent#STEP_CHANGE_REQUEST} handler
  *       before setting the step's target to the row.</li>
+ *   <li>In a pane too small for the card, the title and the buttons keep
+ *       their size: the description gets less room and scrolls, and what
+ *       reaches past the edges of the pane is cut off.</li>
  * </ul>
  *
  * <h2>Requests and the tour's own methods</h2>
@@ -113,19 +116,22 @@ import java.util.Objects;
  * previous and the next step (swapped right-to-left), Escape ends the tour
  * ({@link #closeOnEscProperty() closeOnEsc}), also from a text field in the
  * target, and other shortcuts work as usual. While the focus is in the
- * target, the arrow keys are the target's; as with a modal dialog, they may
- * move the focus to a node below the scrim. Each step puts the focus on its
+ * target, the arrow keys are the target's. Each step puts the focus on its
  * Next or Finish button, or on the card itself on a step that waits for its
- * target. When code moves the focus out of the card and the target, such as
- * a dialog that an interactive step opened giving the focus back to the
- * button below the scrim as it closes, the tour brings it back to the card.
+ * target. When the focus moves to a node below the scrim, such as the button
+ * that opened a dialog of an interactive step, which the dialog gives the
+ * focus back to as it closes, the tour brings it back to the card. All of
+ * this holds in the pane the tour covers: in the rest of the window, also in
+ * another pane with a tour of its own, the focus and the keys work as
+ * usual.
  *
- * <p>The tour uses up every Enter that the focused node leaves unused, so that
- * Enter never fires a default button below the scrim. A default button in an
- * interactive target does not fire on Enter either: Enter in a field of a
- * dialog that an interactive step has opened does not press the dialog's OK
- * button. The user clicks it, or moves the focus to it and presses Space (on
- * Windows and Linux, Enter on a focused button works too).</p>
+ * <p>The tour uses up every Enter that the focused node in its pane leaves
+ * unused, so that Enter never fires a default button below the scrim. A
+ * default button in an interactive target does not fire on Enter either:
+ * Enter in a field of a dialog that an interactive step has opened does not
+ * press the dialog's OK button. The user clicks it, or moves the focus to it
+ * and presses Space (on Windows and Linux, Enter on a focused button works
+ * too).</p>
  *
  * <h2>Showing a tour once</h2>
  * The tour does not remember that it has been shown. Record that in an
@@ -714,10 +720,10 @@ public class RXTour extends Control {
     private final BooleanProperty closeOnEsc = new SimpleBooleanProperty(this, "closeOnEsc", DEFAULT_CLOSE_ON_ESC);
 
     /**
-     * Whether Escape asks to end the tour ({@link EndReason#ESC}), wherever
-     * the focus is, also in a text field of the target. Initial value is
-     * {@code true}. When {@code false}, the tour leaves Escape to the focused
-     * node.
+     * Whether Escape asks to end the tour ({@link EndReason#ESC}) while the
+     * focus is in the pane the tour covers, also in a text field of the
+     * target. Initial value is {@code true}. When {@code false}, the tour
+     * leaves Escape to the focused node.
      *
      * @return the close-on-Escape property
      */

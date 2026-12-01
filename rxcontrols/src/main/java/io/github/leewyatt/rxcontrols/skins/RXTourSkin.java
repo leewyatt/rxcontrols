@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.skins;
 
+import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.RXTour;
 import io.github.leewyatt.rxcontrols.RXTourStep;
@@ -145,6 +146,10 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     private boolean pendingAnimated;
     private RXTourStep watchedStep;
     private Scene sessionScene;
+    // The overlay pane the tour covers. The keys and the focus guard of the
+    // run stay within it: the rest of the window, and another pane there with
+    // a tour of its own, is not this tour's.
+    private Node sessionHost;
 
     // The current step's advanceOn handler sits on its target. The serial
     // grows with every step the run shows, so an event that has been
@@ -697,12 +702,16 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             return;
         }
         sessionScene = scene;
+        sessionHost = hostOf(getSkinnable());
         scene.addPostLayoutPulseListener(postLayoutListener);
-        // A filter: the focused control would use Tab, the arrow keys and
-        // Escape itself before a handler saw them.
-        scene.addEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
-        // A handler: only an Enter that nothing has used is taken.
-        scene.addEventHandler(KeyEvent.KEY_PRESSED, enterHandler);
+        if (sessionHost != null) {
+            // A filter: the focused control would use Tab, the arrow keys and
+            // Escape itself before a handler saw them.
+            sessionHost.addEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
+            // A handler: only an Enter that nothing has used is taken, before
+            // it reaches the scene, which runs the default button's shortcut.
+            sessionHost.addEventHandler(KeyEvent.KEY_PRESSED, enterHandler);
+        }
         scene.focusOwnerProperty().addListener(focusListener);
         scrim.setMouseTransparent(false);
         updateShield();
@@ -711,10 +720,13 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     private void endSession() {
         if (sessionScene != null) {
             sessionScene.removePostLayoutPulseListener(postLayoutListener);
-            sessionScene.removeEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
-            sessionScene.removeEventHandler(KeyEvent.KEY_PRESSED, enterHandler);
             sessionScene.focusOwnerProperty().removeListener(focusListener);
             sessionScene = null;
+        }
+        if (sessionHost != null) {
+            sessionHost.removeEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
+            sessionHost.removeEventHandler(KeyEvent.KEY_PRESSED, enterHandler);
+            sessionHost = null;
         }
         serialStep = null;
         pendingShow = false;
@@ -889,13 +901,13 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         }
     }
 
-    // The application moved the focus out of the card and the target, for
-    // example a dialog that an interactive step opened gave it back to the
-    // button below the scrim as it closed. Looked at again after the events
-    // in progress, which may still change the step; still outside, the focus
-    // goes back to the step's own.
+    // The focus moved below the scrim: for example a dialog that an
+    // interactive step opened gave it back to its button as it closed. Looked
+    // at again after the events in progress, which may still change the step;
+    // still below the scrim, the focus goes back to the step's own. A focus
+    // outside the pane the tour covers stays where it is.
     private void onFocusMoved(Node oldOwner, Node newOwner) {
-        if (oldOwner != null && newOwner != null && !focusAllowed(newOwner)) {
+        if (oldOwner != null && newOwner != null && belowScrim(newOwner)) {
             Platform.runLater(this::guardFocus);
         }
     }
@@ -906,16 +918,28 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             return;
         }
         Node owner = sessionScene.getFocusOwner();
-        if (owner != null && !focusAllowed(owner)) {
+        if (owner != null && belowScrim(owner)) {
             focusStep(shownView, tour.getCurrentStep());
         }
     }
 
-    private boolean focusAllowed(Node node) {
+    // In the pane the tour covers, but neither in the card nor in the target
+    // of an interactive step.
+    private boolean belowScrim(Node node) {
         RXTour tour = getSkinnable();
         RXTourStep step = tour.getCurrentStep();
         Node target = targetOf(step);
-        return isInside(node, tour) || (target != null && interactive(step) && isInside(node, target));
+        return isInside(node, sessionHost) && !isInside(node, tour)
+                && !(target != null && interactive(step) && isInside(node, target));
+    }
+
+    private static Node hostOf(RXTour tour) {
+        for (Parent parent = tour.getParent(); parent != null; parent = parent.getParent()) {
+            if (parent instanceof RXOverlayPane) {
+                return parent;
+            }
+        }
+        return null;
     }
 
     private boolean interactive(RXTourStep step) {

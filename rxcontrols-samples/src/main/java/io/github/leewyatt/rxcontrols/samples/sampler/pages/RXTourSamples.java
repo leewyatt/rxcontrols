@@ -33,7 +33,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wideFra
  */
 public final class RXTourSamples {
 
-    private static final double FRAME_HEIGHT = 260.0;
+    private static final double FRAME_HEIGHT = 320.0;
 
     private RXTourSamples() {
     }
