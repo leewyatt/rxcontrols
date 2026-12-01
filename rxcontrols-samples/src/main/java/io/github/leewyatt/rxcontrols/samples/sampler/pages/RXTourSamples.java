@@ -1,39 +1,58 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
+import io.github.leewyatt.rxcontrols.RXBorderBeam;
+import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXTour;
 import io.github.leewyatt.rxcontrols.RXTourStep;
-import io.github.leewyatt.rxcontrols.event.RXTourEvent;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
+import javafx.scene.control.Separator;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
+import javafx.util.Duration;
 
 import java.util.List;
 
-import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.frame;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.icon;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.pill;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.plain;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.solid;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wideFrame;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped;
 
 /**
- * The RXTour page: a short tour of a small window, a step that waits for the
- * user to click its target, and a tour shown only once. Each window is an
- * overlay pane of its own, so its tour covers only that window.
+ * The RXTour page: a project workspace whose welcome tour starts on its own the
+ * first time the page opens. The tour greets the user in the middle of the
+ * window, points at the sidebar and at a search field that stays usable, waits
+ * for a click on New project, shows the new project and ends at the button
+ * that starts it again. The workspace is an overlay pane of its own, so the
+ * tour covers only the workspace.
  */
 public final class RXTourSamples {
 
-    private static final double FRAME_HEIGHT = 320.0;
+    private static final double FRAME_HEIGHT = 360.0;
+    // New projects push the oldest out of the list, so it fits the window.
+    private static final int MAX_PROJECTS = 4;
+    private static final double TILE_SIZE = 34.0;
+    private static final double AVATAR_SIZE = 30.0;
+    private static final Color VIOLET = Color.web("#8b5cf6");
+    private static final Color PINK = Color.web("#ec4899");
 
     private RXTourSamples() {
     }
@@ -41,136 +60,170 @@ public final class RXTourSamples {
     /**
      * Builds the page content.
      *
+     * @param life the page lifecycle, which starts the tour the first time the page is shown
      * @return the content
      */
-    public static SampleContent create() {
+    public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 "A step-by-step guided tour: each step dims the window, leaves its target uncovered and shows "
                         + "a card next to it; the card and the highlight slide from step to step.",
                 List.of("Showing new users around a window, or what changed in a new version.",
                         "For a single hint next to a node use RXPopover; for content that needs an answer use "
                                 + "RXDialog."),
-                List.of(
-                        SampleCard.canvas("A short tour",
-                                "Four steps: a welcome in the middle, a tool bar button, a field, and a last word. "
-                                        + "Next, Previous, the arrow keys and Escape drive it.",
-                                shortTour()),
-                        SampleCard.large("A step that waits",
-                                "advanceOn = ActionEvent.ACTION: the step has no Next button and goes on once "
-                                        + "the user clicks Add.",
-                                waitingStep()),
-                        SampleCard.large("Show it once",
-                                "The tour does not remember that it was shown: record it in an ENDED handler, "
-                                        + "for example only when the reason is FINISHED.",
-                                showOnce())),
+                List.of(SampleCard.canvas("Welcome tour",
+                        "Starts on its own the first time the page opens. The search field stays usable, the "
+                                + "Create step waits for a click on New project, and Take the tour shows it again.",
+                        workspace(life))),
                 NavKit.STYLESHEET);
     }
 
-    // ==================== A short tour ====================
+    // ==================== Workspace ====================
 
-    private static Node shortTour() {
-        Button newButton = new Button("New");
-        Button save = new Button("Save");
-        Button start = new Button("Take the tour");
-        HBox bar = new HBox(8.0, newButton, save, spacer(), start);
+    private static Node workspace(SampleLifecycle life) {
+        TextField search = new TextField();
+        search.setPromptText("Search projects");
+        search.setPrefWidth(220.0);
+        RXButton create = solid("New project", "violet");
+        create.setGraphic(icon("add-icon", "on-color", "field-icon"));
+        RXButton again = plain("Take the tour");
+        again.setGraphic(icon("help-icon", "field-icon"));
+        RXBorderBeam beam = new RXBorderBeam(again);
+        beam.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        HBox brand = new HBox(8.0, icon("bolt-icon", "violet"), text("Northwind", "headline"));
+        brand.setAlignment(Pos.CENTER_LEFT);
+        HBox bar = new HBox(12.0, brand, search, spacer(), create, beam, avatar("AK", "teal"));
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("frame-bar");
-        bar.setPadding(new Insets(6.0, 12.0, 6.0, 12.0));
-        TextField name = new TextField("Untitled");
-        ListView<String> folders = new ListView<>(FXCollections.observableArrayList("Inbox", "Projects"));
-        folders.setPrefWidth(140.0);
-        VBox form = new VBox(6.0, text("Name", "muted"), name);
-        form.setPadding(new Insets(16.0));
-        BorderPane window = new BorderPane(form);
-        window.setTop(bar);
-        window.setLeft(folders);
 
-        RXTour tour = new RXTour(
-                new RXTourStep(null, "Welcome", "A short look at this window."),
-                new RXTourStep(newButton, "New", "Starts an empty document."),
-                new RXTourStep(name, "Name", "Every document has a name."),
-                new RXTourStep(null, "That's it", "Take the tour again from the tool bar."));
+        VBox sidebar = sidebar();
+        Label count = text("", "muted");
+        VBox projects = new VBox(4.0,
+                project("Website redesign", "Design · 12 tasks", "palette-icon", "pink", "On track", "teal"),
+                project("Mobile app", "Engineering · 30 tasks", "code-icon", "sky", "At risk", "amber"),
+                project("Spring campaign", "Marketing · 8 tasks", "chart-icon", "orange", "Planning", "sky"));
+        int[] total = {projects.getChildren().size()};
+        count.setText(total[0] + " active");
+        HBox head = new HBox(10.0, text("Projects", "page-title"), count);
+        head.setAlignment(Pos.BASELINE_LEFT);
+        VBox page = new VBox(12.0, head, projects);
+        page.getStyleClass().add("page-area");
+
+        BorderPane window = new BorderPane(page);
+        window.setTop(bar);
+        window.setLeft(new HBox(sidebar, new Separator(Orientation.VERTICAL)));
         RXOverlayPane pane = new RXOverlayPane(window);
-        start.setOnAction(event -> tour.start(pane));
+
+        RXTourStep welcome = new RXTourStep(null, "Welcome to Northwind", null);
+        welcome.setContent(welcome());
+        RXTourStep make = new RXTourStep(create, "Create a project",
+                "This step has no Next button: click New project to go on.");
+        make.setAdvanceOn(ActionEvent.ACTION);
+        // The new project is the target of the next step once it is there.
+        RXTourStep made = new RXTourStep(null, "Here it is", "New projects show up at the top of the list.");
+        RXTour tour = new RXTour(
+                welcome,
+                new RXTourStep(sidebar, "Find your way",
+                        "Projects, the calendar and the inbox are always one click away."),
+                new RXTourStep(search, "Search everything",
+                        "The highlighted field works while the tour runs: type a few letters."),
+                make,
+                made,
+                new RXTourStep(beam, "Come back any time",
+                        "This tour opened on its own the first time. Take the tour shows it again."));
+
+        create.setOnAction(event -> {
+            total[0]++;
+            HBox row = project("Untitled project", "Just now · no tasks yet", "star-icon", "violet", "New",
+                    "violet");
+            projects.getChildren().add(0, row);
+            if (projects.getChildren().size() > MAX_PROJECTS) {
+                projects.getChildren().remove(MAX_PROJECTS);
+            }
+            count.setText(total[0] + " active");
+            made.setTarget(row);
+        });
+        again.setOnAction(event -> tour.start(pane));
+
+        beam.setBeamFill(new LinearGradient(0.0, 0.0, 1.0, 0.0, true, CycleMethod.NO_CYCLE,
+                new Stop(0.0, VIOLET), new Stop(1.0, PINK)));
+        beam.setBeamSize(40.0);
+        beam.setLineWidth(1.5);
+        beam.setCycleDuration(Duration.seconds(2.5));
+        beam.activeProperty().bind(tour.showingProperty().not());
+
+        // Shown once, the way an application shows its welcome tour: the first
+        // time the page opens. The page is in its window by the next pulse.
+        boolean[] shown = new boolean[1];
+        life.whenShown(() -> {
+            if (!shown[0]) {
+                shown[0] = true;
+                Platform.runLater(() -> {
+                    if (pane.getScene() != null && !tour.isShowing()) {
+                        tour.start(pane);
+                    }
+                });
+            }
+        });
         return wideFrame(FRAME_HEIGHT, pane);
     }
 
-    // ==================== A step that waits ====================
-
-    private static Node waitingStep() {
-        ObservableList<String> items = FXCollections.observableArrayList("First task");
-        ListView<String> list = new ListView<>(items);
-        Button add = new Button("Add");
-        add.setOnAction(event -> items.add("Task " + (items.size() + 1)));
-        Button start = new Button("Start");
-        HBox bar = new HBox(8.0, add, spacer(), start);
-        bar.setAlignment(Pos.CENTER_LEFT);
-        bar.getStyleClass().add("frame-bar");
-        bar.setPadding(new Insets(6.0, 12.0, 6.0, 12.0));
-        BorderPane window = new BorderPane(list);
-        window.setTop(bar);
-
-        RXTourStep click = new RXTourStep(add, "Add a task", "Click Add to go on.");
-        click.setAdvanceOn(ActionEvent.ACTION);
-        RXTour tour = new RXTour(click, new RXTourStep(list, "There it is", "The new task is in the list."));
-        RXOverlayPane pane = new RXOverlayPane(window);
-        start.setOnAction(event -> tour.start(pane));
-        return frame(380.0, 220.0, pane);
+    private static VBox sidebar() {
+        VBox sidebar = new VBox(2.0);
+        sidebar.setPadding(new Insets(12.0, 8.0, 12.0, 8.0));
+        sidebar.setPrefWidth(170.0);
+        String[][] items = {{"Home", "home-icon"}, {"Projects", "folder-icon"}, {"Calendar", "calendar-icon"},
+                {"Inbox", "inbox-icon"}, {"Settings", "settings-icon"}};
+        for (String[] item : items) {
+            HBox row = new HBox(12.0, icon(item[1]), text(item[0], "copy"));
+            if ("Inbox".equals(item[0])) {
+                row.getChildren().addAll(spacer(), pill("3", "rose"));
+            }
+            row.setAlignment(Pos.CENTER_LEFT);
+            row.getStyleClass().addAll("menu-row", "clickable");
+            sidebar.getChildren().add(row);
+        }
+        return sidebar;
     }
 
-    // ==================== Show it once ====================
-
-    private static Node showOnce() {
-        Label code = text("tour.setOnEnded(event -> {\n"
-                + "    if (event.getReason() == RXTour.EndReason.FINISHED) {\n"
-                + "        Preferences.userNodeForPackage(App.class)\n"
-                + "                .putBoolean(\"tourShown\", true);\n"
-                + "    }\n"
-                + "});", "code");
-        Label state = text("Not shown yet", "muted");
-        boolean[] shown = new boolean[1];
-        Button open = new Button("Open the window");
-        Button reset = new Button("Forget");
-        HBox bar = new HBox(8.0, open, reset, state);
-        bar.setAlignment(Pos.CENTER_LEFT);
-        bar.getStyleClass().add("frame-bar");
-        bar.setPadding(new Insets(6.0, 12.0, 6.0, 12.0));
-        Label body = text("The tour starts when the window opens, until it has been finished once.", "muted");
-        body.setWrapText(true);
-        VBox content = new VBox(body);
-        content.setPadding(new Insets(16.0));
-        BorderPane window = new BorderPane(content);
-        window.setTop(bar);
-
-        RXTour tour = new RXTour(
-                new RXTourStep(open, "Hello", "Finish this tour and it does not come back."),
-                new RXTourStep(reset, "Forget", "Forget makes it come back."));
-        // In the sample the flag is kept in memory; an application stores it,
-        // as the code above does.
-        tour.addEventHandler(RXTourEvent.ENDED, event -> {
-            if (event.getReason() == RXTour.EndReason.FINISHED) {
-                shown[0] = true;
-                state.setText("Shown: the tour stays away");
-            }
-        });
-        RXOverlayPane pane = new RXOverlayPane(window);
-        open.setOnAction(event -> {
-            if (!shown[0]) {
-                tour.start(pane);
-            }
-        });
-        reset.setOnAction(event -> {
-            shown[0] = false;
-            state.setText("Not shown yet");
-        });
-        return new VBox(10.0, frame(380.0, 150.0, pane), code);
+    private static HBox project(String name, String detail, String iconClass, String color, String status,
+                                String statusColor) {
+        StackPane tile = new StackPane(icon(iconClass, "on-color", "field-icon"));
+        tile.getStyleClass().addAll("tile", color);
+        // The stylesheet sizes a tile for a gallery; a list row wants a small one.
+        tile.setMinSize(TILE_SIZE, TILE_SIZE);
+        tile.setMaxSize(TILE_SIZE, TILE_SIZE);
+        VBox text = new VBox(2.0, text(name, "copy-strong"), text(detail, "muted"));
+        HBox row = new HBox(12.0, tile, text, spacer(), pill(status, statusColor));
+        row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("list-row");
+        return row;
     }
 
-    // ==================== Helpers ====================
+    // The welcome step shows its own content instead of a description.
+    private static Node welcome() {
+        StackPane badge = new StackPane(icon("bolt-icon", "on-color"));
+        badge.getStyleClass().addAll("tile", "violet");
+        badge.setMinSize(TILE_SIZE, TILE_SIZE);
+        badge.setMaxSize(TILE_SIZE, TILE_SIZE);
+        HBox intro = new HBox(12.0, badge, wrapped("A one-minute look around your workspace.", "copy"));
+        intro.setAlignment(Pos.CENTER_LEFT);
+        HBox keys = new HBox(6.0, key("←"), key("→"), text("to move,", "muted"), key("Esc"),
+                text("to leave", "muted"));
+        keys.setAlignment(Pos.CENTER_LEFT);
+        return new VBox(10.0, intro, keys);
+    }
 
-    private static Region spacer() {
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        return spacer;
+    private static Label key(String value) {
+        Label key = text(value, "pill");
+        key.setMinWidth(Region.USE_PREF_SIZE);
+        return key;
+    }
+
+    private static Label avatar(String initials, String color) {
+        Label avatar = text(initials, "avatar", color);
+        avatar.setAlignment(Pos.CENTER);
+        avatar.setMinSize(AVATAR_SIZE, AVATAR_SIZE);
+        avatar.setMaxSize(AVATAR_SIZE, AVATAR_SIZE);
+        return avatar;
     }
 }

@@ -178,14 +178,22 @@
     <tr><td>-rx-highlight</td><td>Paint</td><td>ladder(#ffff00 | rgba(230, 162, 60, 0.4))</td><td>Keyword highlight background</td></tr>
     <tr><td>-rx-state-overlay-color</td><td>Paint</td><td>ladder(black | white)</td><td>Ripple / hover-overlay tint</td></tr>
     <tr><td>-rx-elevation-umbra-color</td><td>Paint</td><td>rgba(0, 0, 0, 0.2)</td><td>Shadow color (any background)</td></tr>
-    <tr><td>-rx-scrim</td><td>Paint</td><td>rgba(0, 0, 0, 0.32)</td><td>Modal scrim of RXBackdrop and of the RXDialog, RXDrawerPane and RXStatePane overlays (black on any host). Under the AtlantaFX bridge: white at 20% on a dark theme, black at 32% on a light one</td></tr>
+    <tr><td>-rx-scrim</td><td>Paint</td><td>ladder(rgba(0, 0, 0, 0.32) | rgba(0, 0, 0, 0.6))</td><td>Modal scrim of RXBackdrop, of the RXDialog, RXDrawerPane and RXStatePane overlays and of RXTour: black at 32% on a light host, at 60% on a dark one. Under the AtlantaFX bridge: AtlantaFX's own modal overlay, white at 20% on a dark theme and black at 32% on a light one, except for RXTour, which keeps black at 60% on a dark theme</td></tr>
     </tbody>
 </table>
-<p>Each scrim is an <code>RXBackdrop</code> that reads <code>-rx-scrim</code> itself, so set it on the
-   backdrop rather than on the control around it: <code>.rx-backdrop { -rx-scrim: ...; }</code> for every
-   scrim, or <code>.rx-dialog &gt; .scrim</code>, <code>.rx-drawer-pane &gt; .backdrop</code> or
-   <code>.rx-state-pane &gt; .backdrop</code> for one control. A value set on the dialog, drawer pane or
-   state pane itself does not reach its scrim.</p>
+<p>The scrim of a dialog, drawer pane or state pane is an <code>RXBackdrop</code> that reads
+   <code>-rx-scrim</code> itself, so set it on the backdrop rather than on the control around it:
+   <code>.rx-backdrop { -rx-scrim: ...; }</code> for all of them, or <code>.rx-dialog &gt; .scrim</code>,
+   <code>.rx-drawer-pane &gt; .backdrop</code> or <code>.rx-state-pane &gt; .backdrop</code> for one control.
+   A value set on the dialog, drawer pane or state pane itself does not reach its scrim. The scrim of a
+   tour is not a backdrop (it has a hole for the target) and takes the value of the tour:
+   <code>.rx-tour { -rx-scrim: ...; }</code>. So <code>.rx-backdrop, .rx-tour { -rx-scrim: ...; }</code>
+   sets every scrim. The tour dims everything but its target, so its scrim stays black on a dark
+   host: a lightening scrim would make the target the darkest part of the window. Over a black scrim
+   on a dark host the card is lifted well above the dimmed window, and the plain buttons on it (a
+   dialog's action buttons, the tour's Previous) one step more; a default button keeps the theme's
+   own colors. Under the AtlantaFX bridge a dialog looks as AtlantaFX's own modal dialogs do: on a
+   dark theme the scrim lightens the window and the card is the window's darkest surface, outlined.</p>
 <p>A few per-control colors that are literals on a light surface (seek bar and slider tracks, the
    wave indicator disc, the segmented control labels, the cascader prompt and separators) switch to
    the matching role token on a dark one in the same way. The snackbar is an inverse surface: a dark

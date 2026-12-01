@@ -3,6 +3,9 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXSnackbarEvent;
 import io.github.leewyatt.rxcontrols.RXSnackbarHost.DismissReason;
 import javafx.application.Platform;
+import javafx.event.EventType;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -10,6 +13,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
@@ -140,34 +144,59 @@ public class RXSnackbarBarContentTest {
             host.show(RXSnackbarRequest.builder("closable").showCloseIcon(true)
                     .onDismissed((request, reason) -> reasons.add(reason))
                     .build());
+            // The button handles keys and the mouse once it has its skin.
+            host.applyCss();
             Node close = host.lookup(".close-button");
             assertNotNull(close, "showCloseIcon renders the close node");
-            close.fireEvent(mouseClick());
+            close.fireEvent(mouse(MouseEvent.MOUSE_PRESSED));
+            assertTrue(reasons.isEmpty(), "a press only arms the button");
+            close.fireEvent(mouse(MouseEvent.MOUSE_RELEASED));
             assertEquals(List.of(DismissReason.CLOSE_ICON), reasons);
             assertFalse(host.isShowing());
         });
     }
 
+    // Space presses it as any JavaFX button: armed on press, fired on release (Enter
+    // too, except on macOS). Assistive technology presses it with its FIRE action.
     @Test
-    public void closeIconIsKeyboardActivatable() throws Exception {
+    public void closeIconIsKeyboardAndAssistiveTechnologyActivatable() throws Exception {
         runOnFx(() -> {
             RXSnackbarHost host = skinnedHost();
             List<DismissReason> reasons = new ArrayList<>();
             host.show(RXSnackbarRequest.builder("closable").showCloseIcon(true)
                     .onDismissed((request, reason) -> reasons.add(reason))
                     .build());
+            // The button handles keys and the mouse once it has its skin.
+            host.applyCss();
             Node close = host.lookup(".close-button");
             assertTrue(close.isFocusTraversable(), "the close icon is a Tab stop");
-            close.fireEvent(keyPress(KeyCode.ENTER));
+            assertEquals(AccessibleRole.BUTTON, close.getAccessibleRole());
+            close.fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.SPACE));
+            assertTrue(reasons.isEmpty(), "a press only arms the button");
+            close.fireEvent(key(KeyEvent.KEY_RELEASED, KeyCode.SPACE));
             assertEquals(List.of(DismissReason.CLOSE_ICON), reasons);
 
             reasons.clear();
             host.show(RXSnackbarRequest.builder("again").showCloseIcon(true)
                     .onDismissed((request, reason) -> reasons.add(reason))
                     .build());
-            Node closeAgain = host.lookup(".close-button");
-            closeAgain.fireEvent(keyPress(KeyCode.SPACE));
+            host.lookup(".close-button").executeAccessibleAction(AccessibleAction.FIRE);
             assertEquals(List.of(DismissReason.CLOSE_ICON), reasons);
+        });
+    }
+
+    // Lying in a row of the bar, a button with no text would be as tall as a line of
+    // text; the stylesheet keeps it round.
+    @Test
+    public void closeIconIsAsTallAsItIsWide() throws Exception {
+        runOnFx(() -> {
+            RXSnackbarHost host = skinnedHost();
+            host.show(RXSnackbarRequest.builder("closable").showCloseIcon(true).build());
+            host.applyCss();
+            host.layout();
+            Region close = (Region) host.lookup(".close-button");
+            assertEquals(26.0, close.getWidth(), 0.01);
+            assertEquals(26.0, close.getHeight(), 0.01);
         });
     }
 
@@ -277,7 +306,7 @@ public class RXSnackbarBarContentTest {
                     .onDismissed((request, reason) -> reasons.add(reason))
                     .build());
             // ESC bubbling from a focused descendant (the close icon) reaches the bar.
-            host.lookup(".close-button").fireEvent(keyPress(KeyCode.ESCAPE));
+            host.lookup(".close-button").fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.ESCAPE));
             assertEquals(List.of(DismissReason.PROGRAMMATIC), reasons);
         });
     }
@@ -304,14 +333,14 @@ public class RXSnackbarBarContentTest {
         return (RXSnackbarHost) current;
     }
 
-    private static MouseEvent mouseClick() {
-        return new MouseEvent(MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0,
+    private static MouseEvent mouse(EventType<MouseEvent> type) {
+        return new MouseEvent(type, 0, 0, 0, 0,
                 MouseButton.PRIMARY, 1, false, false, false, false, true, false, false,
                 false, false, false, null);
     }
 
-    private static KeyEvent keyPress(KeyCode code) {
-        return new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false);
+    private static KeyEvent key(EventType<KeyEvent> type, KeyCode code) {
+        return new KeyEvent(type, "", "", code, false, false, false, false);
     }
 
     private static void runOnFx(Runnable action) throws Exception {

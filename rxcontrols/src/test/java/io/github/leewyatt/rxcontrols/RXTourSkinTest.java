@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
 import io.github.leewyatt.rxcontrols.RXTour.EndReason;
 import io.github.leewyatt.rxcontrols.event.RXTourEvent;
@@ -23,11 +24,14 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.effect.DropShadow;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.Path;
 import javafx.stage.Stage;
 import javafx.util.Duration;
@@ -176,6 +180,42 @@ public class RXTourSkinTest {
         });
     }
 
+    // Its hover fill and focus ring are round, so it is as tall as it is wide,
+    // although a button with no text is otherwise as tall as a line of text.
+    @Test
+    public void theCloseButtonIsAsTallAsItIsWide() throws Exception {
+        RXTour tour = startedTour(false);
+        onFx(() -> {
+            Region close = (Region) shownView(tour).lookup(".close-button");
+            assertTrue(close.getWidth() > 0.0);
+            assertEquals(close.getWidth(), close.getHeight(), EPS);
+        });
+    }
+
+    // A light AtlantaFX theme's shadow color is an opaque light gray, a white haze
+    // on the scrim, so the card casts a translucent black shadow instead.
+    @Test
+    public void onALightAtlantaFXThemeTheTourCardCastsABlackShadow() throws Exception {
+        AtomicReference<RXTour> tourRef = new AtomicReference<>();
+        try {
+            onFx(() -> {
+                Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
+                RXTour tour = tourWithThreeSteps(true);
+                tour.setAnimated(false);
+                tour.start(page);
+                tourRef.set(tour);
+            });
+            waitUntil(() -> shownView(tourRef.get()) != null);
+            onFx(() -> {
+                Color shadow = ((DropShadow) card(tourRef.get()).getEffect()).getColor();
+                assertEquals(0.0, shadow.getRed() + shadow.getGreen() + shadow.getBlue(), EPS, "a black shadow");
+                assertEquals(0.3, shadow.getOpacity(), EPS, "at 30%");
+            });
+        } finally {
+            onFx(() -> Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA));
+        }
+    }
+
     @Test
     public void theTourResolvesItsTokensInBothThemes() throws Exception {
         List<String> modena = captureCssMessages(() -> {
@@ -206,6 +246,35 @@ public class RXTourSkinTest {
             onFx(() -> Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA));
         }
         assertTrue(unresolved(atlantafx).isEmpty(), "unresolved: " + unresolved(atlantafx));
+    }
+
+    // A dialog's scrim lightens a dark AtlantaFX theme, as AtlantaFX's own modal
+    // overlay does. The tour's stays black, so its target is the brightest part of
+    // the window, and its card is lifted above the theme's raised surface.
+    @Test
+    public void onADarkAtlantaFXThemeTheTourKeepsABlackScrimAndALiftedCard() throws Exception {
+        AtomicReference<RXTour> tourRef = new AtomicReference<>();
+        try {
+            onFx(() -> {
+                Application.setUserAgentStylesheet(new PrimerDark().getUserAgentStylesheet());
+                RXTour tour = tourWithThreeSteps(true);
+                tour.setAnimated(false);
+                tour.start(page);
+                tourRef.set(tour);
+            });
+            waitUntil(() -> shownView(tourRef.get()) != null);
+            onFx(() -> {
+                Color scrim = (Color) ((Path) tourRef.get().lookup(".scrim")).getFill();
+                assertEquals(0.0, scrim.getRed() + scrim.getGreen() + scrim.getBlue(), EPS, "a black scrim");
+                assertEquals(0.6, scrim.getOpacity(), EPS, "at 60%");
+                List<BackgroundFill> fills = card(tourRef.get()).getBackground().getFills();
+                Color fill = (Color) fills.get(fills.size() - 1).getFill();
+                assertTrue(fill.getBrightness() > Color.web("#161b22").getBrightness(),
+                        "the card is lighter than Primer Dark's raised surface: " + fill);
+            });
+        } finally {
+            onFx(() -> Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA));
+        }
     }
 
     // ==================== Picking ====================

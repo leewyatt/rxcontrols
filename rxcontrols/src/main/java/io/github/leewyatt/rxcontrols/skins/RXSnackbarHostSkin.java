@@ -17,20 +17,20 @@ import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
-import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.Duration;
@@ -235,31 +235,20 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         return button;
     }
 
-    // The close icon: a shape-backed Region in a transparent, pickable StackPane
-    // wrapper, pinned to its preferred size. Unlike the dialog's close (X) it is a
-    // focusable, button-like node — for a persistent bar with no action it is the
-    // keyboard user's only way out.
-    private StackPane createCloseButton() {
-        Region icon = new Region();
+    // The close icon: a Button, focusable and pressable from the keyboard and by
+    // assistive technology, unlike the dialog's close (X): for a persistent bar with
+    // no action it is the keyboard user's only way out. Sized by the stylesheet: a
+    // button with no text is still as tall as a line of text.
+    private Button createCloseButton() {
+        Region icon = RXSizing.lockToPrefSize(new Region());
         icon.getStyleClass().add("icon");
-        RXSizing.lockToPrefSize(icon);
         icon.setMouseTransparent(true);
-        StackPane button = new StackPane(icon);
+        Button button = RXSizing.lockToPrefSize(new Button());
         button.getStyleClass().add("close-button");
-        button.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        button.setFocusTraversable(true);
-        button.setAccessibleRole(AccessibleRole.BUTTON);
+        button.setGraphic(icon);
         button.setAccessibleText("Close");
-        button.setOnMouseClicked(event -> {
-            getSkinnable().requestDismiss(DismissReason.CLOSE_ICON);
-            event.consume();
-        });
-        button.setOnKeyPressed(event -> {
-            if (event.getCode() == KeyCode.ENTER || event.getCode() == KeyCode.SPACE) {
-                getSkinnable().requestDismiss(DismissReason.CLOSE_ICON);
-                event.consume();
-            }
-        });
+        button.addEventHandler(ActionEvent.ACTION,
+                event -> getSkinnable().requestDismiss(DismissReason.CLOSE_ICON));
         return button;
     }
 

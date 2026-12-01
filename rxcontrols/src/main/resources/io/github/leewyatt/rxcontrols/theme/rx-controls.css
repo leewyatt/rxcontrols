@@ -70,8 +70,10 @@
     -rx-highlight: ladder(-fx-background, rgba(230, 162, 60, 0.4) 45%, #ffff00 46%);
     /* interaction state overlay (ripple / hover tint) */
     -rx-state-overlay-color: ladder(-fx-background, white 45%, black 46%);
-    /* modal scrim (backdrop, dialog, drawer, state pane): Material's black at 32% on any host */
-    -rx-scrim: rgba(0, 0, 0, 0.32);
+    /* modal scrim (backdrop, dialog, drawer, state pane, tour): Material's black at 32%
+       on a light host. A dark host needs a stronger black for the content below to
+       visibly recede. */
+    -rx-scrim: ladder(-fx-background, rgba(0, 0, 0, 0.6) 45%, rgba(0, 0, 0, 0.32) 46%);
     /* elevation (RXShadows): JavaFX resolves only the color of a dropshadow(...)
        through looked-up tokens, so the umbra color is the only themeable knob and
        each consumer writes radius / spread / offset as literals. Reference scale
@@ -2689,6 +2691,88 @@
 
 /*******************************************************************************
  *                                                                             *
+ * Modal card (RXDialog, RXTour)                                               *
+ *                                                                             *
+ ******************************************************************************/
+
+/* A card over a black scrim on a dark host: a dialog on Modena, a tour on any theme.
+   The scrim takes the window close to black, so the card is lifted well above it,
+   and its plain buttons one step more: the theme draws them for the window's own
+   surface, where they would read as holes in the card. A light host keeps each
+   card's own colors. */
+.rx-dialog > .dialog-card,
+.rx-tour > .card {
+    -rx-modal-fill: derive(-rx-surface-variant, 20%);
+    -rx-modal-control: derive(-rx-surface-variant, 30%);
+    -rx-modal-outline: derive(-rx-surface-variant, 40%);
+}
+
+/* Modena draws a button from -fx-color. A default button keeps its own color. */
+.rx-tour .step > .footer > .previous-button,
+.rx-dialog > .dialog-card > .actions .button {
+    -fx-color: ladder(-rx-surface, -rx-modal-control 45%, -fx-base 46%);
+}
+
+.rx-tour .step > .footer > .previous-button:hover,
+.rx-dialog > .dialog-card > .actions .button:hover {
+    -fx-color: ladder(-rx-surface, -rx-modal-outline 45%, -fx-hover-base 46%);
+}
+
+.rx-tour .step > .footer > .previous-button:armed,
+.rx-dialog > .dialog-card > .actions .button:armed {
+    -fx-color: ladder(-rx-surface, -rx-modal-fill 45%, -fx-pressed-base 46%);
+}
+
+.rx-dialog > .dialog-card > .actions .button:default {
+    -fx-color: -fx-base;
+}
+
+.rx-dialog > .dialog-card > .actions .button:default:hover {
+    -fx-color: -fx-hover-base;
+}
+
+.rx-dialog > .dialog-card > .actions .button:default:armed {
+    -fx-color: -fx-pressed-base;
+}
+
+/* AtlantaFX draws a button from its tokens, one set per state. A theme may set its
+   own plain button colors, so a light host keeps the button's tokens. A dialog keeps
+   the theme's own modal look there (see RXDialog), so only the tour's button is
+   lifted. */
+.rx-theme-atlantafx .rx-tour .step > .footer > .previous-button,
+.rx-theme-atlantafx.rx-tour .step > .footer > .previous-button {
+    -fx-background-color: ladder(-rx-surface, -rx-modal-outline 45%, -color-button-border 46%),
+        ladder(-rx-surface, -rx-modal-control 45%, -color-button-bg 46%);
+}
+
+.rx-theme-atlantafx .rx-tour .step > .footer > .previous-button:hover,
+.rx-theme-atlantafx.rx-tour .step > .footer > .previous-button:hover {
+    -fx-background-color: ladder(-rx-surface, -rx-modal-outline 45%, -color-button-border-hover 46%),
+        ladder(-rx-surface, -rx-modal-outline 45%, -color-button-bg-hover 46%);
+}
+
+.rx-theme-atlantafx .rx-tour .step > .footer > .previous-button:focused,
+.rx-theme-atlantafx.rx-tour .step > .footer > .previous-button:focused {
+    -fx-background-color: -color-button-border-focused,
+        ladder(-rx-surface, -rx-modal-control 45%, -color-button-bg-focused 46%);
+}
+
+.rx-theme-atlantafx .rx-tour .step > .footer > .previous-button:hover:focused,
+.rx-theme-atlantafx.rx-tour .step > .footer > .previous-button:hover:focused {
+    -fx-background-color: -color-button-border-focused,
+        ladder(-rx-surface, -rx-modal-outline 45%, -color-button-bg-hover 46%);
+}
+
+.rx-theme-atlantafx .rx-tour .step > .footer > .previous-button:armed,
+.rx-theme-atlantafx.rx-tour .step > .footer > .previous-button:armed,
+.rx-theme-atlantafx .rx-tour .step > .footer > .previous-button:focused:armed,
+.rx-theme-atlantafx.rx-tour .step > .footer > .previous-button:focused:armed {
+    -fx-background-color: -color-button-border-pressed,
+        ladder(-rx-surface, -rx-modal-control 45%, -color-button-bg-pressed 46%);
+}
+
+/*******************************************************************************
+ *                                                                             *
  * RXDialog                                                                     *
  *                                                                             *
  ******************************************************************************/
@@ -2697,19 +2781,27 @@
     -fx-background-color: -rx-scrim;
 }
 
-/* A raised surface, as for the drawer. On a dark host a 1px outline (the lower
-   background layer, so the size stays) keeps the edge clear on any scrim. The shadow
-   is translucent black, not the elevation token: a theme's light-gray shadow reads as
-   a glow on the scrim. */
+/* A raised surface: the content surface on a light host, lifted well above the
+   window on a dark Modena one (see Modal card). On a dark host a 1px outline (the
+   lower background layer, so the size stays) keeps the edge clear. The shadow is translucent black,
+   not the elevation token: a theme's light-gray shadow reads as a glow on the
+   scrim. */
 .rx-dialog > .dialog-card {
-    -fx-background-color: ladder(-rx-surface, -rx-outline 45%, -fx-control-inner-background 46%),
-        ladder(-rx-surface, -rx-surface-variant 45%, -fx-control-inner-background 46%);
+    -fx-background-color: ladder(-rx-surface, -rx-modal-outline 45%, -fx-control-inner-background 46%),
+        ladder(-rx-surface, -rx-modal-fill 45%, -fx-control-inner-background 46%);
     -fx-background-insets: 0, 1;
     -fx-background-radius: 8, 7;
     /* The card's min/pref/max size (and the resize bounds) come from the dialog's
        -rx-card-* properties, which the skin binds onto this node; do not set -fx-*-width
        / -fx-*-height here (a bound property ignores them). */
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 16, 0.0, 0, 8);
+}
+
+/* AtlantaFX's own modal look: on a dark theme the scrim lightens the window, and the
+   card is the window's darkest surface, outlined. */
+.rx-theme-atlantafx .rx-dialog > .dialog-card,
+.rx-theme-atlantafx.rx-dialog > .dialog-card {
+    -fx-background-color: ladder(-rx-surface, -rx-outline 45%, -color-bg-default 46%), -color-bg-default;
 }
 
 .rx-dialog > .dialog-card > .actions {
@@ -2739,6 +2831,11 @@
 }
 
 .rx-dialog > .dialog-card > .content-wrapper > .close-button:hover {
+    -fx-background-color: ladder(-rx-surface, -rx-modal-control 45%, -rx-surface-variant 46%);
+}
+
+.rx-theme-atlantafx .rx-dialog > .dialog-card > .content-wrapper > .close-button:hover,
+.rx-theme-atlantafx.rx-dialog > .dialog-card > .content-wrapper > .close-button:hover {
     -fx-background-color: -rx-surface-variant;
 }
 
@@ -4544,9 +4641,13 @@
 }
 
 .rx-snackbar-host > .snackbar > .close-button {
+    -fx-pref-width: 26;
+    -fx-pref-height: 26;
     -fx-background-color: transparent;
+    -fx-background-insets: 0;
     -fx-background-radius: 50%;
     -fx-padding: 8;
+    -fx-effect: null;
     -fx-cursor: hand;
 }
 
@@ -6301,6 +6402,22 @@
     -fx-fill: -rx-scrim;
 }
 
+/* The tour leaves only its target undimmed, so the target is the brightest part of
+   the window. AtlantaFX's modal overlay lightens a dark theme, which would make the
+   target the darkest part instead, so the tour keeps a black scrim there. */
+.rx-theme-atlantafx .rx-tour,
+.rx-theme-atlantafx.rx-tour {
+    -rx-scrim: ladder(-color-bg-default, rgba(0, 0, 0, 0.6) 49%, rgba(0, 0, 0, 0.32) 50%);
+}
+
+/* Lifted on a dark host (see Modal card). The shadow is the dialog card's: a theme's
+   light-gray shadow reads as a white haze on the scrim. */
+.rx-tour > .card {
+    -rx-popup-outline: ladder(-rx-surface, -rx-modal-outline 45%, -rx-outline-variant 46%);
+    -rx-popup-fill: ladder(-rx-surface, -rx-modal-fill 45%, -fx-control-inner-background 46%);
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 16, 0.0, 0, 8);
+}
+
 .rx-tour > .shield {
     -fx-background-color: transparent;
 }
@@ -6326,6 +6443,8 @@
 }
 
 .rx-tour .step > .header > .close-button {
+    -fx-pref-width: 24;
+    -fx-pref-height: 24;
     -fx-background-color: transparent;
     -fx-background-radius: 999;
     -fx-padding: 4;
