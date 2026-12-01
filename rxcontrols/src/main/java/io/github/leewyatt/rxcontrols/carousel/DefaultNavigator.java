@@ -148,7 +148,7 @@ public class DefaultNavigator implements CarouselNavigator {
             prevArrow.getStyleClass().add("arrow");
             RXSizing.lockToPrefSize(prevArrow);
 
-            Button prevBtn = new Button();
+            Button prevBtn = RXSizing.lockToPrefSize(new Button());
             prevBtn.setGraphic(prevArrow);
             prevBtn.getStyleClass().add("prev-button");
             prevBtn.setOnAction(e -> {
@@ -161,7 +161,7 @@ public class DefaultNavigator implements CarouselNavigator {
             nextArrow.getStyleClass().add("arrow");
             RXSizing.lockToPrefSize(nextArrow);
 
-            Button nextBtn = new Button();
+            Button nextBtn = RXSizing.lockToPrefSize(new Button());
             nextBtn.setGraphic(nextArrow);
             nextBtn.getStyleClass().add("next-button");
             nextBtn.setOnAction(e -> {

@@ -1571,7 +1571,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
             closeGraphic.setMouseTransparent(true);
             RXSizing.lockToPrefSize(closeGraphic);
             closeButton.getStyleClass().add("close-button");
-            closeButton.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            RXSizing.lockToPrefSize(closeButton);
             closeButton.setGraphic(closeGraphic);
             closeButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
             // Not a keyboard focus stop (that would break the single-focus tablist);

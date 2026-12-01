@@ -1,8 +1,10 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.carousel.DefaultNavigator;
+import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -110,6 +113,37 @@ public class ControlIconSizingTest {
             assertEquals(2, carouselArrows.size(), "carousel arrows");
             carouselArrows.forEach(arrow -> assertLocked(arrow, "RXCarousel arrow"));
             compactArrows.forEach(arrow -> assertLocked(arrow, "DefaultNavigator compact arrow"));
+        });
+    }
+
+    // Icon-only buttons take their size from the style sheet and are locked to it in
+    // code, as the icons are: a button with no text would otherwise be as tall as a
+    // line of text.
+    @Test
+    public void tabCloseAndCompactNavigatorButtonsAreLocked() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            RXTabPane tabs = new RXTabPane(new RXTab("A", new Label("a")));
+            tabs.setTabClosingPolicy(RXTabPane.TabClosingPolicy.ALL_TABS);
+            layOut(new StackPane(tabs));
+            assertLocked(tabs.lookup(".close-button"), "RXTabPane close button");
+
+            RXCarousel carousel = new RXCarousel();
+            DefaultNavigator navigator = new DefaultNavigator();
+            navigator.setMaxDots(1);
+            carousel.setNavigator(navigator);
+            carousel.setPages(new Label("A"), new Label("B"), new Label("C"));
+            layOut(new StackPane(carousel));
+            for (String button : List.of(".prev-button", ".next-button")) {
+                String where = "DefaultNavigator compact " + button;
+                Region node = (Region) carousel.lookup(".carousel-navigator " + button);
+                assertLocked(node, where);
+                assertEquals(24.0, node.prefWidth(-1), EPSILON, where + " width");
+                assertEquals(24.0, node.prefHeight(-1), EPSILON, where + " height");
+                // Modena insets a button's first background by -1 at the bottom, which
+                // would draw the round fill a pixel taller than wide.
+                assertEquals(Insets.EMPTY, node.getBackground().getFills().get(0).getInsets(), where + " fill insets");
+            }
         });
     }
 
