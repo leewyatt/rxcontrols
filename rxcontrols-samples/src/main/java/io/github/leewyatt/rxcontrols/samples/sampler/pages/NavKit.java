@@ -108,6 +108,18 @@ final class NavKit {
     }
 
     /**
+     * A frame that fills a canvas card and grows with it, at least {@code minHeight} tall,
+     * for a card that takes the page's spare height.
+     */
+    static StackPane growingFrame(double minHeight, Node content) {
+        StackPane frame = new StackPane(clipped(content));
+        frame.getStyleClass().add("frame");
+        frame.setPrefHeight(minHeight);
+        frame.setMinHeight(minHeight);
+        return frame;
+    }
+
+    /**
      * A borderless area of a fixed size whose content sits at the top, so content that
      * grows and shrinks (an accordion opening) does not resize the card.
      */

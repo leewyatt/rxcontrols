@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
 import io.github.leewyatt.rxcontrols.layout.RXCol;
 import io.github.leewyatt.rxcontrols.layout.RXColSpec;
 import io.github.leewyatt.rxcontrols.layout.RXRow;
+import javafx.scene.layout.Region;
 
 import java.util.List;
 
@@ -23,7 +24,10 @@ public final class SampleGallery {
             .breakpoint(RXBreakpoint.MD, 820.0)
             .build();
 
-    private static final double GAP = 16.0;
+    /**
+     * The gap between cards, across and down.
+     */
+    public static final double GAP = 16.0;
 
     private SampleGallery() {
     }
@@ -42,8 +46,7 @@ public final class SampleGallery {
         row.setRowGap(GAP);
         row.setAlign(RXRow.Align.STRETCH);
         for (SampleCard card : cards) {
-            // The ribbon wraps the card, so it hangs over the card's own corner.
-            RXCol col = new RXCol(card.getRibbon() == null ? card : new RXRibbonBadge(card, card.getRibbon()));
+            RXCol col = new RXCol(cell(card));
             col.setXs(RXColSpec.of(24));
             switch (card.getSize()) {
                 case SMALL -> {
@@ -58,5 +61,17 @@ public final class SampleGallery {
             row.getChildren().add(col);
         }
         return row;
+    }
+
+    /**
+     * Returns the node that holds a card on the page: the card, or the ribbon badge
+     * around it.
+     *
+     * @param card the card
+     * @return the card or its ribbon badge
+     */
+    public static Region cell(SampleCard card) {
+        // The ribbon wraps the card, so it hangs over the card's own corner.
+        return card.getRibbon() == null ? card : new RXRibbonBadge(card, card.getRibbon());
     }
 }

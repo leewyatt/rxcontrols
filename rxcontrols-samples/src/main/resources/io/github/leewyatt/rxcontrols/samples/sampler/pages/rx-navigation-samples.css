@@ -899,3 +899,16 @@
 .menu-links > .link .description {
     -fx-text-fill: -rx-on-surface-secondary;
 }
+
+/* RXTour: a step that waits for a click marks the name of the button in its text. The
+   tour card resolves the -rx-* colors. */
+.example-card .tour-text {
+    -fx-fill: -rx-on-surface-secondary;
+}
+
+.example-card .tour-mark {
+    -fx-padding: 0 3px;
+    -fx-background-color: -rx-primary-bg;
+    -fx-background-radius: 3px;
+    -fx-text-fill: -rx-on-surface;
+}
