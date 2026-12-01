@@ -2576,12 +2576,11 @@
 
 .carousel-navigator > .compact-navigator > .prev-button,
 .carousel-navigator > .compact-navigator > .next-button {
+    -fx-pref-width: 24;
+    -fx-pref-height: 24;
     -fx-background-color: rgba(0, 0, 0, 0.3);
+    -fx-background-insets: 0;
     -fx-background-radius: 50;
-    -fx-min-width: 24;
-    -fx-min-height: 24;
-    -fx-max-width: 24;
-    -fx-max-height: 24;
     -fx-padding: 0;
     -fx-cursor: hand;
     -fx-content-display: graphic-only;
