@@ -912,3 +912,12 @@
     -fx-background-radius: 3px;
     -fx-text-fill: -rx-on-surface;
 }
+
+/* RXTour: the target of the current step, as an application marks it. Drawn outside
+   the control (insets -2 + width 2 = 0), so its layout does not move. */
+.example-card .button:tour-target {
+    -fx-border-color: -rx-primary;
+    -fx-border-width: 2px;
+    -fx-border-insets: -2px;
+    -fx-border-radius: 6px;
+}

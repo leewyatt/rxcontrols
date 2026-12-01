@@ -83,7 +83,8 @@ public class RXTourStep {
      * The node this step points at, or {@code null} for a step shown in the
      * middle of the pane, without an arrow. Initial value is {@code null}. A
      * change while the step is shown moves the card and the highlight to the
-     * new node.
+     * new node. While the step is shown, its target has the
+     * {@code :tour-target} pseudo-class (see {@link RXTour}).
      *
      * @return the target property
      */
