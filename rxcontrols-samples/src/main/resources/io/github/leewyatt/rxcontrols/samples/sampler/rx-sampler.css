@@ -49,17 +49,17 @@
     -fx-border-width: 0 1px 0 0;
 }
 
-.sampler-nav > .container > .header {
+.sampler-nav > .container > .header-slot {
     -fx-padding: 18px 14px 10px 14px;
 }
 
 /* Puts the middle of the logo on the middle of the rail, where the glyphs are. */
-.sampler-nav > .container > .header .brand {
+.sampler-nav > .container > .header-slot .brand {
     -fx-padding: 0 2px;
 }
 
 /* The rail is just wide enough for the toggle alone. */
-.sampler-nav:mini > .container > .header .brand {
+.sampler-nav:mini > .container > .header-slot .brand {
     -fx-padding: 0;
 }
 
@@ -83,11 +83,11 @@
     -fx-text-fill: -showcase-caption-color;
 }
 
-.sampler-nav > .container > .header .rx-text-field > .leading-wrapper {
+.sampler-nav > .container > .header-slot .rx-text-field > .leading-slot {
     -fx-padding: 0 0 0 10px;
 }
 
-.sampler-nav > .container > .header .rx-text-field > .trailing-wrapper {
+.sampler-nav > .container > .header-slot .rx-text-field > .trailing-slot {
     -fx-padding: 0 6px 0 0;
 }
 
@@ -98,7 +98,7 @@
     -fx-shape: "M9 1A7 7 0 1 1 8.99 1Z M9 3.5A4.5 4.5 0 1 0 9.01 3.5Z M13.6 15.4L15.4 13.6L21 19.2L19.2 21Z";
 }
 
-.sampler-nav > .container > .header .clear-button {
+.sampler-nav > .container > .header-slot .clear-button {
     -fx-background-color: transparent;
     -fx-padding: 3px;
     -fx-cursor: hand;
@@ -120,7 +120,7 @@
     -fx-background-color: -sampler-accent-text;
 }
 
-.sampler-nav .item > .trailing > .label {
+.sampler-nav .item > .trailing-slot > .label {
     -fx-font-size: 11px;
     -fx-min-width: 24px;
     -fx-alignment: center;
@@ -129,31 +129,31 @@
     -fx-background-radius: 999px;
 }
 
-.sampler-nav .item:child-selected > .trailing > .label {
+.sampler-nav .item:child-selected > .trailing-slot > .label {
     -fx-background-color: -sampler-accent-soft;
     -fx-text-fill: -sampler-accent-text;
 }
 
 /* The nav footer and the pager share one fixed height so their top borders line up. */
-.sampler-nav > .container > .footer,
+.sampler-nav > .container > .footer-slot,
 .pager {
     -fx-min-height: 35px;
     -fx-pref-height: 35px;
     -fx-max-height: 35px;
 }
 
-.sampler-nav > .container > .footer {
+.sampler-nav > .container > .footer-slot {
     -fx-padding: 0 18px;
     -fx-border-color: -fx-text-box-border;
     -fx-border-width: 1px 0 0 0;
 }
 
-.sampler-nav > .container > .footer .label {
+.sampler-nav > .container > .footer-slot .label {
     -fx-font-size: 11.5px;
     -fx-text-fill: -showcase-caption-color;
 }
 
-.sampler-nav > .container > .header .collapse-button {
+.sampler-nav > .container > .header-slot .collapse-button {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-background-radius: 6px;
@@ -163,15 +163,15 @@
     -fx-cursor: hand;
 }
 
-.sampler-nav > .container > .header .collapse-button:hover {
+.sampler-nav > .container > .header-slot .collapse-button:hover {
     -fx-background-color: -fx-hover-base;
 }
 
-.sampler-nav > .container > .header .collapse-button:focused {
+.sampler-nav > .container > .header-slot .collapse-button:focused {
     -fx-border-color: -fx-focus-color;
 }
 
-.sampler-nav > .container > .header .collapse-button > .menu-glyph {
+.sampler-nav > .container > .header-slot .collapse-button > .menu-glyph {
     -fx-pref-width: 16px;
     -fx-pref-height: 12px;
     -fx-shape: "M0 0H16V1.6H0ZM0 5.2H16V6.8H0ZM0 10.4H16V12H0Z";
@@ -545,20 +545,20 @@
  * Field slots in examples                                                     *
  *                                                                             *
  ******************************************************************************/
-.example-card .rx-text-field > .leading-wrapper,
-.example-card .rx-password-field > .leading-wrapper {
+.example-card .rx-text-field > .leading-slot,
+.example-card .rx-password-field > .leading-slot {
     -fx-padding: 0 0 0 8px;
 }
 
-.example-card .rx-text-field > .trailing-wrapper,
-.example-card .rx-password-field > .trailing-wrapper {
+.example-card .rx-text-field > .trailing-slot,
+.example-card .rx-password-field > .trailing-slot {
     -fx-padding: 0 7px 0 0;
 }
 
-.example-card .rx-text-field.leading-addon > .leading-wrapper,
-.example-card .rx-text-field.trailing-addon > .trailing-wrapper,
-.example-card .rx-password-field.leading-addon > .leading-wrapper,
-.example-card .rx-password-field.trailing-addon > .trailing-wrapper {
+.example-card .rx-text-field.leading-addon > .leading-slot,
+.example-card .rx-text-field.trailing-addon > .trailing-slot,
+.example-card .rx-password-field.leading-addon > .leading-slot,
+.example-card .rx-password-field.trailing-addon > .trailing-slot {
     -fx-padding: 0;
 }
 
@@ -612,27 +612,27 @@
     -fx-text-fill: -fx-text-base-color;
 }
 
-.example-card .rx-text-field > .leading-wrapper > .addon,
-.example-card .rx-password-field > .leading-wrapper > .addon {
+.example-card .rx-text-field > .leading-slot > .addon,
+.example-card .rx-password-field > .leading-slot > .addon {
     -fx-background-insets: 1px 0 1px 1px, 1px;
     -fx-background-radius: 3px 0 0 3px;
 }
 
-.example-card .rx-text-field > .trailing-wrapper > .addon,
-.example-card .rx-password-field > .trailing-wrapper > .addon {
+.example-card .rx-text-field > .trailing-slot > .addon,
+.example-card .rx-password-field > .trailing-slot > .addon {
     -fx-background-insets: 1px 1px 1px 0, 1px;
     -fx-background-radius: 0 3px 3px 0;
 }
 
-.example-card .rx-text-field > .trailing-wrapper > .addon.button {
+.example-card .rx-text-field > .trailing-slot > .addon.button {
     -fx-effect: null;
     -fx-cursor: hand;
 }
 
-.example-card .rx-text-field > .trailing-wrapper > .addon.button:hover {
+.example-card .rx-text-field > .trailing-slot > .addon.button:hover {
     -fx-background-color: -fx-text-box-border, derive(-fx-background, -5%);
 }
 
-.example-card .rx-text-field > .trailing-wrapper > .addon.button:pressed {
+.example-card .rx-text-field > .trailing-slot > .addon.button:pressed {
     -fx-background-color: -fx-text-box-border, derive(-fx-background, -10%);
 }

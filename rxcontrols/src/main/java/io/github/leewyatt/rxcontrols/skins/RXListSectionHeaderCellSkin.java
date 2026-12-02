@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.RXListSectionCell;
+import io.github.leewyatt.rxcontrols.RXListSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.geometry.HPos;
 import javafx.geometry.VPos;
@@ -9,9 +9,9 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 
 /**
- * Default skin for {@link RXListSectionCell}: the standard {@link CellSkinBase}
+ * Default skin for {@link RXListSectionHeaderCell}: the standard {@link CellSkinBase}
  * (Labeled text + graphic) plus, while the header is
- * {@link RXListSectionCell#isCollapsible() collapsible}, a leading disclosure arrow
+ * {@link RXListSectionHeaderCell#isCollapsible() collapsible}, a leading disclosure arrow
  * ({@code .disclosure > .arrow}) that shifts the label content right. The arrow is a
  * shape-backed {@link Region}; its look and its expanded / collapsed orientation are
  * CSS-driven through the cell's {@code :expanded} / {@code :collapsed}
@@ -19,7 +19,7 @@ import javafx.scene.layout.StackPane;
  * by the list view's skin — so it is mouse-transparent. An arrow hidden through CSS
  * ({@code visibility: hidden}) takes no width.
  */
-public class RXListSectionCellSkin extends CellSkinBase<RXListSectionCell> {
+public class RXListSectionHeaderCellSkin extends CellSkinBase<RXListSectionHeaderCell> {
 
     private final SkinDisposer disposer = new SkinDisposer();
     private final StackPane disclosure = new StackPane();
@@ -30,7 +30,7 @@ public class RXListSectionCellSkin extends CellSkinBase<RXListSectionCell> {
      *
      * @param cell the cell this skin is attached to
      */
-    public RXListSectionCellSkin(RXListSectionCell cell) {
+    public RXListSectionHeaderCellSkin(RXListSectionHeaderCell cell) {
         super(cell);
         Region arrow = new Region();
         arrow.getStyleClass().add("arrow");

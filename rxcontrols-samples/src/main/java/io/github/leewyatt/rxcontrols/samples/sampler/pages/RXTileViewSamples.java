@@ -9,7 +9,7 @@ import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.RXSlider;
 import io.github.leewyatt.rxcontrols.RXTileCell;
 import io.github.leewyatt.rxcontrols.RXTileSection;
-import io.github.leewyatt.rxcontrols.RXTileSectionCell;
+import io.github.leewyatt.rxcontrols.RXTileSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXTileView;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
@@ -232,7 +232,7 @@ public final class RXTileViewSamples {
         }
     }
 
-    private static final class AlbumHeader extends RXTileSectionCell {
+    private static final class AlbumHeader extends RXTileSectionHeaderCell {
 
         @Override
         protected void updateItem(RXTileSection section, boolean empty) {

@@ -78,13 +78,13 @@
    field's outer bounds; the addon-* classes tint them as attached blocks (inset
    1px so the field border stays visible). Colours use the -rx-* tokens so they
    follow the active theme. */
-.addon-leading > .leading-wrapper {
+.addon-leading > .leading-slot {
     -fx-background-color: -rx-outline-variant, -rx-surface-variant;
     -fx-background-insets: 1 0 1 1, 1 1 1 1;
     -fx-background-radius: 3 0 0 3, 3 0 0 3;
 }
 
-.addon-trailing > .trailing-wrapper {
+.addon-trailing > .trailing-slot {
     -fx-background-color: -rx-outline-variant, -rx-surface-variant;
     -fx-background-insets: 1 1 1 0, 1 1 1 1;
     -fx-background-radius: 0 3 3 0, 0 3 3 0;

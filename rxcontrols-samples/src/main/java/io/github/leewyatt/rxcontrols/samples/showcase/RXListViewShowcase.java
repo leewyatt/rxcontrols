@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListSection;
-import io.github.leewyatt.rxcontrols.RXListSectionCell;
+import io.github.leewyatt.rxcontrols.RXListSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXListSelectionVisualMode;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXListVisibleRange;
@@ -316,7 +316,7 @@ public class RXListViewShowcase extends RXShowcaseApplication {
     }
 
     /** A custom section header: the key plus the section's item count and state. */
-    private static final class CountingHeader extends RXListSectionCell {
+    private static final class CountingHeader extends RXListSectionHeaderCell {
         @Override
         protected void updateItem(RXListSection section, boolean empty) {
             super.updateItem(section, empty);

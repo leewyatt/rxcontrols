@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderGeometry;
 import io.github.leewyatt.rxcontrols.skins.RXSliderSkin;
 import javafx.application.Platform;
@@ -339,7 +339,7 @@ public class RXSliderTest {
     public void haloRespondsToHoverDragGateAndFill() throws Exception {
         runOnFx(() -> {
             RXSlider slider = scenedSlider(200.0, 30.0);
-            StateLayer halo = (StateLayer) slider.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) slider.lookup(".state-overlay");
             Region thumb = (Region) slider.lookup(".thumb");
 
             assertEquals(0.0, halo.getTargetOpacity(), EPSILON);
@@ -521,7 +521,7 @@ public class RXSliderTest {
             root.applyCss();
             layout(slider, 200.0, 30.0);
             slider.setAnimated(false);
-            StateLayer halo = (StateLayer) slider.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) slider.lookup(".state-overlay");
             Region indicator = (Region) slider.lookup(".value-indicator");
             Region thumb = (Region) slider.lookup(".thumb");
             double cx = thumb.getWidth() / 2.0;

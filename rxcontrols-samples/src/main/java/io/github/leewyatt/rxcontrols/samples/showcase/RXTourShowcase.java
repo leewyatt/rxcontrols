@@ -166,7 +166,7 @@ public class RXTourShowcase extends RXShowcaseApplication {
         dialogStep.setAdvanceOn(ActionEvent.ACTION);
         settingsButton.setOnAction(event -> {
             dialog.show(settingsButton);
-            dialogStep.setTarget(dialog.lookup(".dialog-card"));
+            dialogStep.setTarget(dialog.lookup(".rx-dialog > .panel"));
             dialogName.requestFocus();
         });
 

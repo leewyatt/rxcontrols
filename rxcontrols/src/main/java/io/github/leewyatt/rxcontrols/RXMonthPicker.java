@@ -17,7 +17,7 @@ import java.util.function.Predicate;
  * focus leaves the field.
  *
  * <p>See {@link RXPickerBase} for the commit, focus and constraint model. CSS: style
- * classes {@code rx-picker} and {@code rx-month-picker}; the popup hosts an
+ * classes {@code rx-picker-base} and {@code rx-month-picker}; the popup hosts an
  * {@code .rx-month-view}.
  */
 public class RXMonthPicker extends RXPickerBase<YearMonth> {

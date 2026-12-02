@@ -101,7 +101,7 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
 
     private RotateTransition spinner() {
         if (spinner == null) {
-            spinner = new RotateTransition(LOADING_SPINNER_CYCLE, loadingGlyph);
+            spinner = new RotateTransition(LOADING_SPINNER_CYCLE, loadingIcon);
             spinner.setByAngle(360.0);
             spinner.setInterpolator(Interpolator.LINEAR);
             spinner.setCycleCount(Animation.INDEFINITE);
@@ -111,7 +111,7 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
 
     /** Single source of truth: spin iff the glyph is visible and on a showing window. */
     private void updateSpinner() {
-        if (loadingGlyph.isVisible() && treeShowing.get()) {
+        if (loadingIcon.isVisible() && treeShowing.get()) {
             if (spinner().getStatus() != Animation.Status.RUNNING) {
                 // play() resumes a paused spinner from its current angle (no snap)
                 // and starts a fresh one from zero.
@@ -127,7 +127,7 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
     private void disposeSpinner() {
         if (spinner != null) {
             spinner.stop();
-            loadingGlyph.setRotate(0.0);
+            loadingIcon.setRotate(0.0);
             spinner = null;
         }
     }
@@ -147,11 +147,11 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
     private final RXCascaderView<T> view;
     private final HBox container = new HBox();
     private final CheckBox checkBox = new CheckBox();
-    private final Region selectedCheck = new Region();
+    private final Region check = new Region();
     private final StackPane content = new StackPane();
     private final Label textLabel = new Label();
     private final Region arrow = new Region();
-    private final Region loadingGlyph = new Region();
+    private final Region loadingIcon = new Region();
 
     /** True only when this cell is in a visible chain on a showing window. */
     private final ReadOnlyBooleanProperty treeShowing = RXTreeShowingProperty.of(this);
@@ -204,19 +204,19 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
         // Single-selection check marker: occupies a fixed left slot so all rows
         // align, shown only on the selected leaf. Mutually exclusive with the
         // multiple-mode check box on the same side.
-        selectedCheck.getStyleClass().add("selected-check");
-        RXSizing.lockToPrefSize(selectedCheck);
-        selectedCheck.setMouseTransparent(true);
+        check.getStyleClass().add("check");
+        RXSizing.lockToPrefSize(check);
+        check.setMouseTransparent(true);
         content.getStyleClass().add("content");
         arrow.getStyleClass().add("arrow");
         RXSizing.lockToPrefSize(arrow);
         arrow.setMouseTransparent(true);
-        loadingGlyph.getStyleClass().add("loading");
-        RXSizing.lockToPrefSize(loadingGlyph);
-        loadingGlyph.setMouseTransparent(true);
+        loadingIcon.getStyleClass().add("loading-icon");
+        RXSizing.lockToPrefSize(loadingIcon);
+        loadingIcon.setMouseTransparent(true);
         HBox.setHgrow(content, Priority.ALWAYS);
         content.setMaxWidth(Double.MAX_VALUE);
-        container.getChildren().setAll(checkBox, selectedCheck, content, loadingGlyph, arrow);
+        container.getChildren().setAll(checkBox, check, content, loadingIcon, arrow);
     }
 
     private void registerHandlers() {
@@ -501,12 +501,12 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
             checkBox.setSelected(false);
             checkBox.setIndeterminate(false);
             checkBox.setDisable(false);
-            selectedCheck.setVisible(false);
-            selectedCheck.setManaged(false);
+            check.setVisible(false);
+            check.setManaged(false);
             arrow.setVisible(false);
             arrow.setManaged(false);
-            loadingGlyph.setVisible(false);
-            loadingGlyph.setManaged(false);
+            loadingIcon.setVisible(false);
+            loadingIcon.setManaged(false);
             textLabel.setText(null);
             content.getChildren().clear();
             resetPseudoClasses();
@@ -593,14 +593,14 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
         // Single mode keeps the left slot reserved on every row (managed) and
         // reveals the mark only on the selected leaf, so rows stay aligned.
         boolean singleCheckSlot = !multiple;
-        selectedCheck.setManaged(singleCheckSlot);
-        selectedCheck.setVisible(singleCheckSlot && active);
+        check.setManaged(singleCheckSlot);
+        check.setVisible(singleCheckSlot && active);
         setDisable(disabled);
         boolean showArrow = !loading && !leaf;
         arrow.setVisible(showArrow);
         arrow.setManaged(showArrow);
-        loadingGlyph.setVisible(loading);
-        loadingGlyph.setManaged(loading);
+        loadingIcon.setVisible(loading);
+        loadingIcon.setManaged(loading);
 
         pseudoClassStateChanged(ACTIVE, active);
         pseudoClassStateChanged(IN_ACTIVE_PATH, inActivePath);

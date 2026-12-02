@@ -768,7 +768,7 @@ public class RXTransitionButtonTest {
         assertNotSame(ignored, button.getSkin());
         assertEquals(2, button.getChildrenUnmodifiable().size());
         assertSame(alternatePage, alternate.getParent());
-        assertEquals(1, button.lookupAll(".front").size());
+        assertEquals(1, button.lookupAll(".front-caption").size());
 
         button.setSkin(null);
 
@@ -1011,7 +1011,7 @@ public class RXTransitionButtonTest {
     }
 
     private static Node visibleFaceContent(RXTransitionButton button) {
-        StackPane content = assertInstanceOf(StackPane.class, button.lookup(".content-pane"));
+        StackPane content = assertInstanceOf(StackPane.class, button.lookup(".pages"));
         for (Node node : content.getChildren()) {
             if (node.isVisible() && node.getStyleClass().contains("page")) {
                 StackPane page = assertInstanceOf(StackPane.class, node);

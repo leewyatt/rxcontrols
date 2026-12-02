@@ -383,7 +383,7 @@ public class RXAtlantaFXThemeBridgeTest {
             RXAtlantaFXThemeBridge.install(scene);
             host.applyCss();
             host.layout();
-            List<Node> titles = new ArrayList<>(steps.lookupAll(".title"));
+            List<Node> titles = new ArrayList<>(steps.lookupAll(".rx-segmented-step-indicator > .title-slot"));
             fills.put("completed", ((Labeled) ((Parent) titles.get(0)).getChildrenUnmodifiable().get(0)).getTextFill());
             fills.put("upcoming", ((Labeled) ((Parent) titles.get(2)).getChildrenUnmodifiable().get(0)).getTextFill());
         });

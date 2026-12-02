@@ -195,11 +195,11 @@ public final class LineDecoration {
         bars.clear();
         lineLayer.getChildren().clear();
         for (int i = 0; i < count; i++) {
-            Region bar = new Region();
-            bar.getStyleClass().add("line");
-            bar.setManaged(false);
-            bar.setMouseTransparent(true);
-            bars.add(bar);
+            Region line = new Region();
+            line.getStyleClass().add("line");
+            line.setManaged(false);
+            line.setMouseTransparent(true);
+            bars.add(line);
         }
         lineLayer.getChildren().addAll(bars);
     }

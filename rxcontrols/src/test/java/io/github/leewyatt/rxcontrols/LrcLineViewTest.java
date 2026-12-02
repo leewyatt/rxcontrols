@@ -520,7 +520,7 @@ public class LrcLineViewTest {
     }
 
     private static StackPane contentPane(RXLrcLineView view) {
-        return assertInstanceOf(StackPane.class, view.lookup(".content-pane"));
+        return assertInstanceOf(StackPane.class, view.lookup(".pages"));
     }
 
     private static String visibleLineText(RXLrcLineView view) {

@@ -29,14 +29,14 @@ public class DefaultNavigator implements CarouselNavigator {
     private static final int DEFAULT_MAX_DOTS = 20;
 
     private int maxDots = DEFAULT_MAX_DOTS;
-    private StackPane container;
-    private HBox dotBox;
+    private StackPane navigator;
+    private HBox dotIndicator;
     private final List<Region> dots = new ArrayList<>();
     private int currentIndex = -1;
     private RXCarousel carousel;
 
     // Compact mode: [◄] label [►]
-    private HBox compactBox;
+    private HBox compactNavigator;
     private Label compactLabel;
     private boolean usingCompact;
 
@@ -63,19 +63,19 @@ public class DefaultNavigator implements CarouselNavigator {
     public Node createNode(RXCarousel carousel) {
         this.carousel = carousel;
 
-        dotBox = new HBox();
-        dotBox.getStyleClass().add("dot-indicator");
+        dotIndicator = new HBox();
+        dotIndicator.getStyleClass().add("dot-indicator");
 
-        container = new StackPane(dotBox);
-        container.getStyleClass().add("carousel-navigator");
-        container.setPickOnBounds(false);
+        navigator = new StackPane(dotIndicator);
+        navigator.getStyleClass().add("carousel-navigator");
+        navigator.setPickOnBounds(false);
 
-        return container;
+        return navigator;
     }
 
     @Override
     public void onPageChanged(int oldIndex, int newIndex, int pageCount) {
-        if (container == null) {
+        if (navigator == null) {
             return;
         }
 
@@ -106,10 +106,10 @@ public class DefaultNavigator implements CarouselNavigator {
     @Override
     public void dispose() {
         dots.clear();
-        dotBox = null;
-        compactBox = null;
+        dotIndicator = null;
+        compactNavigator = null;
         compactLabel = null;
-        container = null;
+        navigator = null;
         carousel = null;
         currentIndex = -1;
         usingCompact = false;
@@ -121,7 +121,7 @@ public class DefaultNavigator implements CarouselNavigator {
         }
 
         dots.clear();
-        dotBox.getChildren().clear();
+        dotIndicator.getChildren().clear();
         currentIndex = -1;
 
         for (int i = 0; i < pageCount; i++) {
@@ -134,24 +134,24 @@ public class DefaultNavigator implements CarouselNavigator {
                 }
             });
             dots.add(dot);
-            dotBox.getChildren().add(dot);
+            dotIndicator.getChildren().add(dot);
         }
     }
 
     private void switchToCompact() {
         usingCompact = true;
         dots.clear();
-        dotBox.getChildren().clear();
+        dotIndicator.getChildren().clear();
 
-        if (compactBox == null) {
-            Region prevArrow = new Region();
-            prevArrow.getStyleClass().add("arrow");
-            RXSizing.lockToPrefSize(prevArrow);
+        if (compactNavigator == null) {
+            Region previousArrow = new Region();
+            previousArrow.getStyleClass().add("arrow");
+            RXSizing.lockToPrefSize(previousArrow);
 
-            Button prevBtn = RXSizing.lockToPrefSize(new Button());
-            prevBtn.setGraphic(prevArrow);
-            prevBtn.getStyleClass().add("prev-button");
-            prevBtn.setOnAction(e -> {
+            Button previousButton = RXSizing.lockToPrefSize(new Button());
+            previousButton.setGraphic(previousArrow);
+            previousButton.getStyleClass().add("previous-button");
+            previousButton.setOnAction(e -> {
                 if (carousel != null) {
                     carousel.previous();
                 }
@@ -161,30 +161,29 @@ public class DefaultNavigator implements CarouselNavigator {
             nextArrow.getStyleClass().add("arrow");
             RXSizing.lockToPrefSize(nextArrow);
 
-            Button nextBtn = RXSizing.lockToPrefSize(new Button());
-            nextBtn.setGraphic(nextArrow);
-            nextBtn.getStyleClass().add("next-button");
-            nextBtn.setOnAction(e -> {
+            Button nextButton = RXSizing.lockToPrefSize(new Button());
+            nextButton.setGraphic(nextArrow);
+            nextButton.getStyleClass().add("next-button");
+            nextButton.setOnAction(e -> {
                 if (carousel != null) {
                     carousel.next();
                 }
             });
 
             compactLabel = new Label();
-            compactLabel.getStyleClass().add("fraction-label");
 
-            compactBox = new HBox(6, prevBtn, compactLabel, nextBtn);
-            compactBox.setAlignment(Pos.CENTER);
-            compactBox.getStyleClass().add("compact-navigator");
+            compactNavigator = new HBox(6, previousButton, compactLabel, nextButton);
+            compactNavigator.setAlignment(Pos.CENTER);
+            compactNavigator.getStyleClass().add("compact-navigator");
         }
-        container.getChildren().setAll(compactBox);
+        navigator.getChildren().setAll(compactNavigator);
     }
 
     private void switchBackToDots() {
         usingCompact = false;
         currentIndex = -1;
-        container.getChildren().setAll(dotBox);
-        dotBox.getChildren().clear();
+        navigator.getChildren().setAll(dotIndicator);
+        dotIndicator.getChildren().clear();
     }
 
     private void updateCompactLabel(int newIndex, int pageCount) {

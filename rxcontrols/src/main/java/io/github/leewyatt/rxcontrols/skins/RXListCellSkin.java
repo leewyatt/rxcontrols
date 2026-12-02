@@ -44,7 +44,7 @@ public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
 
     private final StackPane selectionSlot = new StackPane();
     private final CheckBox checkBox = new CheckBox();
-    private final Region checkmark = new Region();
+    private final Region check = new Region();
 
     // The effective visual mode depends on view.selectionVisualMode and the selection
     // model's selectionMode (AUTO resolution); both owners outlive this cell (the
@@ -80,9 +80,9 @@ public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
         checkBox.setFocusTraversable(false);
         checkBox.setMouseTransparent(true);
         checkBox.setAllowIndeterminate(false);
-        checkmark.getStyleClass().add("checkmark");
-        RXSizing.lockToPrefSize(checkmark);
-        checkmark.setMouseTransparent(true);
+        check.getStyleClass().add("check");
+        RXSizing.lockToPrefSize(check);
+        check.setMouseTransparent(true);
         disposer.registerBinding(checkBox.selectedProperty(), cell.selectedProperty());
 
         disposer.registerListener(cell.listViewProperty(), this::rebindView);
@@ -165,7 +165,7 @@ public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
             setSlotChild(null);
             selectionSlot.setVisible(false);
         } else {
-            setSlotChild(mode == RXListSelectionVisualMode.CHECKBOX ? checkBox : checkmark);
+            setSlotChild(mode == RXListSelectionVisualMode.CHECKBOX ? checkBox : check);
             selectionSlot.setVisible(true);
         }
     }

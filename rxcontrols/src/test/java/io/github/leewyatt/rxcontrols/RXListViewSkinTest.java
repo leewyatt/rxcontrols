@@ -999,7 +999,7 @@ public class RXListViewSkinTest {
             view.setFixedCellSize(20);
             view.setSectionHeaderHeight(30);
             pump(host(view, 300, 200));
-            List<RXListSectionCell> headers = sectionHeaders(view);
+            List<RXListSectionHeaderCell> headers = sectionHeaders(view);
             assertFalse(headers.isEmpty(), "the first section header is realized");
             assertTrue(headers.stream().anyMatch(h -> "0".equals(h.getText())),
                     "the default header renders the section key as text");
@@ -1076,7 +1076,7 @@ public class RXListViewSkinTest {
             view.setFixedCellSize(20);
             view.setSectionHeaderHeight(30);
             pump(host(view, 300, 200));
-            RXListSectionCell header = sectionHeaders(view).get(0);
+            RXListSectionHeaderCell header = sectionHeaders(view).get(0);
             press(header, false, false);
             assertTrue(view.getSelectionModel().getSelectedIndices().isEmpty(),
                     "a section header is not a selectable item");
@@ -1159,7 +1159,7 @@ public class RXListViewSkinTest {
     public void stickyHeaderShownByDefaultWhenGrouped() throws Exception {
         onFx(() -> {
             RXListView<Integer> view = groupedList(300, 200);
-            RXListSectionCell sticky = stickyHeader(view);
+            RXListSectionHeaderCell sticky = stickyHeader(view);
             assertNotNull(sticky, "sticky overlay exists by default (stickySectionHeader=true)");
             assertTrue(sticky.isVisible());
             assertEquals(0, sticky.getItem().sectionIndex(), "sticky shows the top section");
@@ -1181,7 +1181,7 @@ public class RXListViewSkinTest {
     public void stickyRestsAtTopThenPinsWhenScrolled() throws Exception {
         onFx(() -> {
             RXListView<Integer> view = groupedList(300, 200);
-            RXListSectionCell sticky = stickyHeader(view);
+            RXListSectionHeaderCell sticky = stickyHeader(view);
             assertFalse(hasPseudo(sticky, "pinned"), "not pinned while the section rests at the top");
             view.scrollBy(50);
             pump((StackPane) view.getParent());
@@ -1233,7 +1233,7 @@ public class RXListViewSkinTest {
             RXListView<Integer> view = groupedList(300, 200);
             view.setShowSectionHeaders(false);
             pump((StackPane) view.getParent());
-            RXListSectionCell sticky = stickyHeader(view);
+            RXListSectionHeaderCell sticky = stickyHeader(view);
             // The overlay node may persist but must be parked (not rendering a section).
             assertTrue(sticky == null || !sticky.isVisible() || sticky.getItem() == null,
                     "no sticky header is shown when headers are hidden");
@@ -1250,7 +1250,7 @@ public class RXListViewSkinTest {
             pump((StackPane) view.getParent());
             RXListCell<?> cell = cellByIndex(view, 50);
             assertNotNull(cell, "the target item is realized");
-            RXListSectionCell sticky = stickyHeader(view);
+            RXListSectionHeaderCell sticky = stickyHeader(view);
             assertNotNull(sticky);
             double stickyBottom = sticky.getLayoutY() + sticky.getHeight();
             assertTrue(cell.getLayoutY() >= stickyBottom - 0.5,
@@ -1859,7 +1859,7 @@ public class RXListViewSkinTest {
                     // A row scrolled to the top lands right below the pinned header.
                     view.scrollTo(12, ScrollAlignment.START);
                     pump(root);
-                    RXListSectionCell pinned = stickyHeader(view);
+                    RXListSectionHeaderCell pinned = stickyHeader(view);
                     // The rows sit in a content layer of the viewport, the sticky header on it.
                     double targetY = 0.0;
                     for (Node node = cellByIndex(view, 12); node != pinned.getParent(); node = node.getParent()) {
@@ -2100,10 +2100,10 @@ public class RXListViewSkinTest {
         return view;
     }
 
-    private static List<RXListSectionCell> sectionHeaders(RXListView<?> view) {
-        List<RXListSectionCell> result = new ArrayList<>();
-        for (Node node : view.lookupAll(".rx-list-section-header")) {
-            if (node instanceof RXListSectionCell header && header.getItem() != null) {
+    private static List<RXListSectionHeaderCell> sectionHeaders(RXListView<?> view) {
+        List<RXListSectionHeaderCell> result = new ArrayList<>();
+        for (Node node : view.lookupAll(".rx-list-section-header-cell")) {
+            if (node instanceof RXListSectionHeaderCell header && header.getItem() != null) {
                 result.add(header);
             }
         }
@@ -2121,19 +2121,19 @@ public class RXListViewSkinTest {
         return view;
     }
 
-    private static RXListSectionCell stickyHeader(RXListView<?> view) {
-        for (Node node : view.lookupAll(".rx-list-section-header.sticky")) {
-            if (node instanceof RXListSectionCell header) {
+    private static RXListSectionHeaderCell stickyHeader(RXListView<?> view) {
+        for (Node node : view.lookupAll(".rx-list-section-header-cell.sticky")) {
+            if (node instanceof RXListSectionHeaderCell header) {
                 return header;
             }
         }
         return null;
     }
 
-    private static List<RXListSectionCell> inFlowHeaders(RXListView<?> view) {
-        List<RXListSectionCell> result = new ArrayList<>();
-        for (Node node : view.lookupAll(".rx-list-section-header")) {
-            if (node instanceof RXListSectionCell header && header.getItem() != null
+    private static List<RXListSectionHeaderCell> inFlowHeaders(RXListView<?> view) {
+        List<RXListSectionHeaderCell> result = new ArrayList<>();
+        for (Node node : view.lookupAll(".rx-list-section-header-cell")) {
+            if (node instanceof RXListSectionHeaderCell header && header.getItem() != null
                     && !header.getStyleClass().contains("sticky")) {
                 result.add(header);
             }

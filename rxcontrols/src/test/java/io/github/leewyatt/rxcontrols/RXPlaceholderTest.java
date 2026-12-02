@@ -94,7 +94,7 @@ public class RXPlaceholderTest {
             Node title = slot(placeholder, ".title");
             Node description = slot(placeholder, ".description");
             Node actions = slot(placeholder, ".actions");
-            Node graphic = slot(placeholder, ".graphic");
+            Node graphic = slot(placeholder, ".graphic-slot");
             for (Node node : new Node[] {title, description, actions, graphic}) {
                 assertFalse(node.isVisible());
                 assertFalse(node.isManaged());
@@ -123,7 +123,7 @@ public class RXPlaceholderTest {
         runOnFx(() -> {
             RXPlaceholder placeholder = new RXPlaceholder();
             attach(placeholder);
-            Pane graphicSlot = (Pane) slot(placeholder, ".graphic");
+            Pane graphicSlot = (Pane) slot(placeholder, ".graphic-slot");
             assertTrue(graphicSlot.getChildren().isEmpty());
 
             Rectangle custom = new Rectangle(10.0, 10.0);
@@ -205,7 +205,7 @@ public class RXPlaceholderTest {
 
             assertTrue(placeholder.getHeight() >= placeholder.prefHeight(240.0) - 1.0e-6,
                     "the container allocated the wrap-aware height");
-            Node graphic = slot(placeholder, ".graphic");
+            Node graphic = slot(placeholder, ".graphic-slot");
             assertTrue(graphic.getLayoutBounds().getHeight() > 0.0, "graphic not crushed");
         });
     }

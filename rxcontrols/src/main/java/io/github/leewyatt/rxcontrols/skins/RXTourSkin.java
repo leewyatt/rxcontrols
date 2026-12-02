@@ -206,7 +206,6 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
                 holeTopLeft, new ClosePath());
         shield.getStyleClass().add("shield");
         shield.setManaged(false);
-        card.getStyleClass().add("card");
         // Weak: setSkin drops a skin of the installed class without disposing
         // it, and nothing else may keep such a skin reachable from the tour.
         WeakInvalidationListener weakSkinListener = new WeakInvalidationListener(skinListener);

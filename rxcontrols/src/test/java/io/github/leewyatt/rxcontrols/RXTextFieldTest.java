@@ -85,7 +85,7 @@ public class RXTextFieldTest {
             inScene(field);
             field.setTrailing(icon);
             field.setTrailing(null);
-            assertSame(field.lookup(".leading-wrapper"), icon.getParent());
+            assertSame(field.lookup(".leading-slot"), icon.getParent());
         });
     }
 
@@ -105,13 +105,13 @@ public class RXTextFieldTest {
             StackPane root = new StackPane(text, password, material, materialPassword);
             new Scene(root, 300, 200);
             root.applyCss();
-            for (Node wrapper : root.lookupAll(".leading-wrapper")) {
+            for (Node wrapper : root.lookupAll(".leading-slot")) {
                 assertSame(Cursor.DEFAULT, wrapper.getCursor(), wrapper.getParent().getStyleClass().toString());
             }
-            for (Node wrapper : root.lookupAll(".trailing-wrapper")) {
+            for (Node wrapper : root.lookupAll(".trailing-slot")) {
                 assertSame(Cursor.DEFAULT, wrapper.getCursor(), wrapper.getParent().getStyleClass().toString());
             }
-            assertEquals(4, root.lookupAll(".leading-wrapper").size());
+            assertEquals(4, root.lookupAll(".leading-slot").size());
         });
     }
 
@@ -140,7 +140,7 @@ public class RXTextFieldTest {
             field.setMaxWidth(200);
             inScene(field);
 
-            Region wrapper = (Region) field.lookup(".leading-wrapper");
+            Region wrapper = (Region) field.lookup(".leading-slot");
             assertEquals(200, field.getWidth(), 0.5);
             assertTrue(wrapper.getWidth() < field.getWidth(),
                     "the slot must fit inside the field, was " + wrapper.getWidth());
@@ -159,7 +159,7 @@ public class RXTextFieldTest {
             field.setLeading(icon);
             inScene(field);
 
-            Region wrapper = (Region) field.lookup(".leading-wrapper");
+            Region wrapper = (Region) field.lookup(".leading-slot");
             assertEquals(40, wrapper.getWidth(), 0.5, "a field with room keeps the slot at pref");
         });
     }
@@ -192,12 +192,12 @@ public class RXTextFieldTest {
             field.setLeading(new Region());
             field.setTrailing(new Region());
             inScene(field);
-            Node trailingWrapper = field.lookup(".trailing-wrapper");
+            Node trailingWrapper = field.lookup(".trailing-slot");
 
             field.setLeading(new Region());
             field.setLeading(null);
 
-            assertSame(trailingWrapper, field.lookup(".trailing-wrapper"));
+            assertSame(trailingWrapper, field.lookup(".trailing-slot"));
         });
     }
 

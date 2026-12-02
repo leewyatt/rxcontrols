@@ -170,7 +170,7 @@ public class RXCalendarViewTest {
         RXCalendarView view = newView(null);
         view.setMinDate(LocalDate.of(2026, 11, 1));
         view.setMaxDate(LocalDate.of(2026, 12, 31));
-        assertTrue(view.lookup(".prev-button").isDisabled());
+        assertTrue(view.lookup(".previous-button").isDisabled());
         assertFalse(view.lookup(".next-button").isDisabled());
         click(view.lookup(".next-button"));
         assertEquals(YearMonth.of(2026, 12), view.getDisplayedMonth());
@@ -314,7 +314,7 @@ public class RXCalendarViewTest {
         assertEquals(LocalDate.MAX, view.getValue());
         assertTrue(view.lookup(".next-button").isDisabled());
         YearMonth last = view.getDisplayedMonth();
-        click(view.lookup(".prev-button"));
+        click(view.lookup(".previous-button"));
         assertEquals(last.minusMonths(1), view.getDisplayedMonth());
     }
 

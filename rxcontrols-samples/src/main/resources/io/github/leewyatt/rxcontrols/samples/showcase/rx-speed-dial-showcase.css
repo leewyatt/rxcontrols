@@ -1,8 +1,8 @@
-.rx-speed-dial.main-fab-small > .rx-fab {
+.rx-speed-dial.main-fab-small > .rx-floating-action-button {
     -rx-fab-size: small;
 }
 
-.rx-speed-dial.main-fab-large > .rx-fab {
+.rx-speed-dial.main-fab-large > .rx-floating-action-button {
     -rx-fab-size: large;
 }
 

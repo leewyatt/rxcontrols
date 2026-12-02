@@ -30,11 +30,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for the data model, filtered-view stability, keyboard bridge, and list
- * height of {@link RXSuggestionPopup}. Only the height tests show a window (tagged
+ * height of {@link SuggestionPopup}. Only the height tests show a window (tagged
  * {@code "ui"}, so a headless CI can exclude them); the visual show / animation
  * paths are left to real-machine checks.
  */
-public class RXSuggestionPopupTest {
+public class SuggestionPopupTest {
 
     /**
      * Starts the JavaFX toolkit before constructing controls.
@@ -59,7 +59,7 @@ public class RXSuggestionPopupTest {
     @Test
     public void filteredReflectsSuggestionsAndPredicate() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setSuggestions(FXCollections.observableArrayList("apple", "banana", "berry"));
             assertEquals(3, popup.getFilteredSuggestions().size(), "all pass with no predicate");
             popup.setFilterPredicate(s -> s.startsWith("b"));
@@ -71,7 +71,7 @@ public class RXSuggestionPopupTest {
     @Test
     public void mutatingInitialSuggestionsListBeforeSetIsMirrored() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             // No setSuggestions() call: mutate the default live list directly. The
             // constructor observes the initial list, so this must still mirror.
             popup.getSuggestions().addAll("alpha", "beta");
@@ -83,7 +83,7 @@ public class RXSuggestionPopupTest {
     @Test
     public void nullSuggestionsTreatedAsEmpty() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setSuggestions(FXCollections.observableArrayList("a", "b"));
             popup.setSuggestions(null);
             assertEquals(0, popup.getFilteredSuggestions().size(), "null source is treated as empty");
@@ -93,7 +93,7 @@ public class RXSuggestionPopupTest {
     @Test
     public void filteredViewReferenceStableAcrossSourceSwap() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             ObservableList<String> before = popup.getFilteredSuggestions();
             popup.setSuggestions(FXCollections.observableArrayList("x", "y"));
             ObservableList<String> after = popup.getFilteredSuggestions();
@@ -105,7 +105,7 @@ public class RXSuggestionPopupTest {
     @Test
     public void filteredViewIsUnmodifiable() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             assertThrows(UnsupportedOperationException.class,
                     () -> popup.getFilteredSuggestions().add("nope"));
         });
@@ -114,7 +114,7 @@ public class RXSuggestionPopupTest {
     @Test
     public void sourceListMutationIsMirrored() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             ObservableList<String> source = FXCollections.observableArrayList("a");
             popup.setSuggestions(source);
             source.add("b");
@@ -125,7 +125,7 @@ public class RXSuggestionPopupTest {
     @Test
     public void moveHighlightSelectsClampsAndReturnsItem() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setSuggestions(FXCollections.observableArrayList("a", "b", "c"));
             assertNull(popup.highlightedItem(), "nothing highlighted initially");
             popup.moveHighlight(1);
@@ -144,7 +144,7 @@ public class RXSuggestionPopupTest {
     public void selectHighlightedFiresCallback() throws InterruptedException {
         AtomicReference<String> committed = new AtomicReference<>();
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setOnSuggestionSelected(committed::set);
             popup.setSuggestions(FXCollections.observableArrayList("a", "b"));
             popup.moveHighlight(1);
@@ -157,7 +157,7 @@ public class RXSuggestionPopupTest {
     @Test
     public void filterChangeResetsHighlight() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setSuggestions(FXCollections.observableArrayList("apple", "banana", "berry"));
             popup.moveHighlight(1);
             assertEquals("apple", popup.highlightedItem());
@@ -169,7 +169,7 @@ public class RXSuggestionPopupTest {
     @Test
     public void moveHighlightSkipsDisabledItems() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setSuggestions(FXCollections.observableArrayList("a", "b", "c", "d"));
             popup.setDisabledPredicate(s -> s.equals("b") || s.equals("c"));
 
@@ -188,7 +188,7 @@ public class RXSuggestionPopupTest {
     public void allDisabledYieldsNoHighlightNorCommit() throws InterruptedException {
         AtomicReference<String> committed = new AtomicReference<>();
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setOnSuggestionSelected(committed::set);
             popup.setSuggestions(FXCollections.observableArrayList("a", "b"));
             popup.setDisabledPredicate(s -> true);
@@ -203,7 +203,7 @@ public class RXSuggestionPopupTest {
     @Test
     public void nullDisabledPredicateSelectsEveryItem() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setSuggestions(FXCollections.observableArrayList("a", "b", "c"));
 
             popup.moveHighlight(1);
@@ -216,7 +216,7 @@ public class RXSuggestionPopupTest {
     @Test
     public void autoHighlightFirstHighlightsTopOnEachFilter() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setAutoHighlightFirst(true);
             popup.setSuggestions(FXCollections.observableArrayList("apple", "banana", "berry"));
             assertEquals("apple", popup.highlightedItem(), "first selectable row is highlighted on load");
@@ -228,7 +228,7 @@ public class RXSuggestionPopupTest {
     @Test
     public void autoHighlightFirstSkipsDisabledTop() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setAutoHighlightFirst(true);
             popup.setDisabledPredicate(s -> s.equals("a"));
             popup.setSuggestions(FXCollections.observableArrayList("a", "b", "c"));
@@ -239,7 +239,7 @@ public class RXSuggestionPopupTest {
     @Test
     public void disposeIsSafe() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setSuggestions(FXCollections.observableArrayList("a"));
             popup.dispose();
             popup.dispose();
@@ -251,7 +251,7 @@ public class RXSuggestionPopupTest {
     @Tag("ui")
     public void firstShowSizesTheListForItsCssPadding() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setSuggestions(FXCollections.observableArrayList("a", "b", "c"));
             Stage stage = shownStage(".rx-suggestion-popup .rx-list-view { -fx-padding: 10 0; }");
             try {
@@ -272,7 +272,7 @@ public class RXSuggestionPopupTest {
     @Tag("ui")
     public void listFollowsARowHeightSetInCss() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setSuggestions(FXCollections.observableArrayList("a", "b", "c"));
             Stage stage = shownStage(".rx-suggestion-popup .rx-list-view { -rx-fixed-cell-size: 40; }");
             try {
@@ -295,7 +295,7 @@ public class RXSuggestionPopupTest {
     @Tag("ui")
     public void listKeepsAHeightSetInCssWhileFiltering() throws InterruptedException {
         runOnFx(() -> {
-            RXSuggestionPopup<String> popup = new RXSuggestionPopup<>();
+            SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setSuggestions(FXCollections.observableArrayList("apple", "banana", "cherry"));
             Stage stage = shownStage(".rx-suggestion-popup .rx-list-view { -fx-pref-height: 150; }");
             try {

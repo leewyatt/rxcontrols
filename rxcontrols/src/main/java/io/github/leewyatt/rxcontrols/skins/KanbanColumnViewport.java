@@ -24,7 +24,7 @@ import java.util.Set;
 
 /**
  * Self-built virtualizing viewport for one kanban column: a single column of
- * uniform, fixed-height cards. It is the {@link RXVirtualViewportBase} family
+ * uniform, fixed-height cards. It is the {@link VirtualViewportBase} family
  * member for {@link RXKanbanView}, adding two DnD-aware hooks whose layout belongs
  * to the viewport (the skin cannot reach into the fill loop):
  *
@@ -55,7 +55,7 @@ import java.util.Set;
  *
  * @param <T> the card type
  */
-final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCardCell<T>> {
+final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardCell<T>> {
 
     private final RXKanbanView<T> control;
     private final RXKanbanColumn<T> column;
@@ -87,7 +87,7 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
         this.control = control;
         this.column = column;
         // The base already adds "viewport"; "content" scopes it as the column's card
-        // area for CSS (.rx-kanban-view > .columns > .column > .content).
+        // area for CSS (.rx-kanban-view > .columns > .column > .viewport).
         getStyleClass().add("content");
         // Each column's card area is an honest virtualized list to assistive tech; the
         // board root is the PARENT, the cards are LIST_ITEMs.
@@ -398,7 +398,7 @@ final class KanbanColumnViewport<T> extends RXVirtualViewportBase<T, RXKanbanCar
         }
         RXKanbanCardCell<T> created = createCell();
         cellPool.add(created);
-        contentLayer.getChildren().add(created);
+        content.getChildren().add(created);
         used.add(created);
         return created;
     }

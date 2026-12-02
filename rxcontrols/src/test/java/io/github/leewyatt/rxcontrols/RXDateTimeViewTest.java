@@ -63,7 +63,7 @@ public class RXDateTimeViewTest {
         click(dayCell(view, LocalDate.of(2026, 11, 21)));
         assertEquals(LocalDate.of(2026, 11, 21).atTime(15, 0), view.getValue());
         assertEquals(0, actions.get());
-        assertEquals("15:00", ((Label) view.lookup(".time-header")).getText());
+        assertEquals("15:00", ((Label) view.lookup(".rx-date-time-view > .content > .time-pane > .label")).getText());
     }
 
     /**

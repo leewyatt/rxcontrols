@@ -259,8 +259,8 @@ public class RXDialogTest {
             lower.show(owner);
             upper.show(owner);
 
-            Node lowerScrim = lower.lookup(".scrim");
-            Node upperScrim = upper.lookup(".scrim");
+            Node lowerScrim = lower.lookup(".rx-dialog > .rx-backdrop");
+            Node upperScrim = upper.lookup(".rx-dialog > .rx-backdrop");
             assertNotNull(lowerScrim, "the lower dialog has a scrim node");
             assertNotNull(upperScrim, "the upper dialog has a scrim node");
             assertTrue(lowerScrim instanceof RXBackdrop, "dialog scrim uses RXBackdrop");
@@ -295,7 +295,7 @@ public class RXDialogTest {
             upper.show(owner);
 
             // Right after show, before any animation frame, the stacked scrim is already full.
-            Node upperScrim = upper.lookup(".scrim");
+            Node upperScrim = upper.lookup(".rx-dialog > .rx-backdrop");
             assertNotNull(upperScrim, "the upper dialog has a scrim node");
             assertEquals(1.0, upperScrim.getOpacity(), 0.001,
                     "the stacked scrim starts full immediately (no fade-in flash)");
@@ -443,7 +443,7 @@ public class RXDialogTest {
     @Test
     public void actionsStyleResolvesThroughTheFlattenedCard() throws Exception {
         // Guards selector liveness after merging cardBody into the card: the action bar is now a
-        // direct child of .dialog-card, so .dialog-card > .actions (not > .card-body > .actions)
+        // direct child of .panel, so .panel > .actions (not > .card-body > .actions)
         // must still apply its padding. lookup finds the node by style class regardless, so only
         // the resolved padding proves the rule still matches.
         runOnFx(() -> {
@@ -458,7 +458,7 @@ public class RXDialogTest {
             Region actions = (Region) dialog.lookup(".actions");
             assertNotNull(actions, "the action bar exists");
             assertEquals(new Insets(8, 16, 16, 16), actions.getPadding(),
-                    "actions padding resolves through .dialog-card > .actions");
+                    "actions padding resolves through .panel > .actions");
             dialog.close();
         });
     }
@@ -1011,7 +1011,7 @@ public class RXDialogTest {
             // control paints no background, so the space outside the card never picks
             // and a non-modal dialog leaves the rest of the scene interactive.
             assertFalse(dialog.contains(2.0, 2.0), "empty overlay space clicks through");
-            Node scrim = dialog.lookup(".scrim");
+            Node scrim = dialog.lookup(".rx-dialog > .rx-backdrop");
             assertTrue(scrim.isMouseTransparent(), "the non-modal scrim does not block either");
 
             dialog.setModal(true);
@@ -1082,7 +1082,7 @@ public class RXDialogTest {
     }
 
     private static Region card(RXDialog<?> dialog) {
-        return (Region) dialog.lookup(".dialog-card");
+        return (Region) dialog.lookup(".rx-dialog > .panel");
     }
 
     // Fires a full press -> drag -> release on the card (local press point, scene-space delta),

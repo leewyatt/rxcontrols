@@ -90,7 +90,7 @@ import java.util.List;
  * }</pre>
  *
  * <p><b>CSS.</b> The root style class is {@code rx-badge}; the indicator is
- * {@code .rx-badge > .indicator}, the pulse ring {@code .rx-badge > .pulse} and
+ * {@code .rx-badge > .label}, the pulse ring {@code .rx-badge > .pulse} and
  * the pane holding the content {@code .rx-badge > .content-slot}. The colors
  * come from {@code -rx-badge-fill}, {@code -rx-badge-on-fill} and
  * {@code -rx-badge-ring} (an outline around the indicator, transparent unless
@@ -98,7 +98,7 @@ import java.util.List;
  * {@code danger} and {@code info} pick the fill; danger is the default. The
  * pseudo-classes are {@code :dot} and {@code :standalone}; the indicator has a
  * {@code :dot} of its own, which it keeps while a dot scales out. The indicator
- * is sized in {@code em}: {@code -fx-font-size} on {@code .rx-badge > .indicator}
+ * is sized in {@code em}: {@code -fx-font-size} on {@code .rx-badge > .label}
  * scales it, while on the badge itself it would scale the content as well.</p>
  *
  * <p><b>Accessibility.</b> A bare number does not say what is counted. Describe

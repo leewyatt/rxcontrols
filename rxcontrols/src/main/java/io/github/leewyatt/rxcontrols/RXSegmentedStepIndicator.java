@@ -414,7 +414,7 @@ public class RXSegmentedStepIndicator extends Control {
      * it again. To change a title later, update the node the factory returned
      * or set a new factory.
      *
-     * <p>Each title sits in a {@code .title} box exactly as wide as its segment,
+     * <p>Each title sits in a {@code .title-slot} box exactly as wide as its segment,
      * at the side given by {@link #titleSideProperty()}. The box carries the
      * segment's {@code :completed}, {@code :selected}, {@code :upcoming},
      * {@code :first}, and {@code :last} pseudo-classes and clips its content to

@@ -140,7 +140,7 @@ public class RXHoldButtonSkin extends RXSkinBase<RXHoldButton> {
         fillRegion.setManaged(false);
         fillLayer.getChildren().add(fillRegion);
 
-        initCaption(idleCaption, "caption");
+        initCaption(idleCaption, "idle-caption");
         initCaption(holdingCaption, "holding-caption");
         initCaption(completedCaption, "completed-caption");
         // Both captions stay managed, so the page is sized to the larger one.

@@ -73,7 +73,7 @@ public final class TimeColumns extends HBox {
      * Creates the column set.
      */
     public TimeColumns() {
-        getStyleClass().add("rx-time-columns");
+        getStyleClass().add("time-columns");
         rebuildColumns();
     }
 
@@ -293,7 +293,7 @@ public final class TimeColumns extends HBox {
         activeColumn = Math.min(activeColumn, visibleColumns.size() - 1);
         List<ScrollPane> panes = new ArrayList<>();
         for (Column column : visibleColumns) {
-            panes.add(column.scroll);
+            panes.add(column.timeColumn);
         }
         getChildren().setAll(panes);
     }
@@ -302,7 +302,7 @@ public final class TimeColumns extends HBox {
         LocalTime base = baseTime();
         for (int i = 0; i < visibleColumns.size(); i++) {
             Column column = visibleColumns.get(i);
-            column.scroll.pseudoClassStateChanged(PSEUDO_ACTIVE, cursorVisible && i == activeColumn);
+            column.timeColumn.pseudoClassStateChanged(PSEUDO_ACTIVE, cursorVisible && i == activeColumn);
             column.update(cursorVisible && i == activeColumn, base);
             column.scrollToSelection(animate);
         }
@@ -348,12 +348,12 @@ public final class TimeColumns extends HBox {
     private final class Column {
 
         private final Kind kind;
-        private final ScrollPane scroll = new ScrollPane();
-        private final VBox content = new VBox();
+        private final ScrollPane timeColumn = new ScrollPane();
+        private final VBox items = new VBox();
         private final List<Label> cells = new ArrayList<>();
         private final int[] itemValues;
         private final Region spacer = new Region();
-        private final ScrollPaneSmoothScrollable wheelTarget = new ScrollPaneSmoothScrollable(scroll);
+        private final ScrollPaneSmoothScrollable wheelTarget = new ScrollPaneSmoothScrollable(timeColumn);
         private final RXSmoothScrollEngine wheelScroll;
         private int itemCount;
         private int selectedIndex = -1;
@@ -363,49 +363,49 @@ public final class TimeColumns extends HBox {
         Column(Kind kind, int capacity) {
             this.kind = kind;
             this.itemValues = new int[capacity];
-            scroll.getStyleClass().addAll("time-column", kind.name().toLowerCase(Locale.ROOT) + "-column");
-            scroll.setFocusTraversable(false);
-            scroll.setFitToWidth(true);
-            scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-            scroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-            content.getStyleClass().add("items");
+            timeColumn.getStyleClass().addAll("time-column", kind.name().toLowerCase(Locale.ROOT) + "-column");
+            timeColumn.setFocusTraversable(false);
+            timeColumn.setFitToWidth(true);
+            timeColumn.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            timeColumn.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+            items.getStyleClass().add("items");
             for (int i = 0; i < capacity; i++) {
-                Label cell = new Label();
-                cell.getStyleClass().add("time-cell");
-                cell.setMaxWidth(Double.MAX_VALUE);
+                Label timeCell = new Label();
+                timeCell.getStyleClass().add("time-cell");
+                timeCell.setMaxWidth(Double.MAX_VALUE);
                 int index = i;
-                cell.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> onCellClicked(index, event));
-                cells.add(cell);
+                timeCell.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> onCellClicked(index, event));
+                cells.add(timeCell);
             }
-            content.getChildren().addAll(cells);
-            content.getChildren().add(spacer);
+            items.getChildren().addAll(cells);
+            items.getChildren().add(spacer);
             // The first click scrolls the picked item to the top, so the second click of a
             // double click lands on another item (or the spacer): confirm at column level.
-            content.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
+            items.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> {
                 if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {
                     onCommit.run();
                 }
             });
-            scroll.setContent(content);
+            timeColumn.setContent(items);
             wheelScroll = new RXSmoothScrollEngine(wheelTarget);
-            content.addEventHandler(MouseEvent.MOUSE_PRESSED, this::onPressed);
-            content.addEventHandler(ScrollEvent.SCROLL, this::onWheel);
+            items.addEventHandler(MouseEvent.MOUSE_PRESSED, this::onPressed);
+            items.addEventHandler(ScrollEvent.SCROLL, this::onWheel);
             // Scrolling to a picked item takes over from a wheel scroll still running.
-            scroll.vvalueProperty().addListener(observable -> {
+            timeColumn.vvalueProperty().addListener(observable -> {
                 if (!wheelTarget.isWritingScrollValue() && wheelScroll.isRunning()) {
                     wheelScroll.stop();
                     wheelScroll.snapToCurrentOffsets();
                 }
             });
             // The trailing spacer lets the last item scroll up to the top of the column.
-            scroll.viewportBoundsProperty().addListener((obs, oldBounds, bounds) -> {
+            timeColumn.viewportBoundsProperty().addListener((obs, oldBounds, bounds) -> {
                 double cellHeight = cells.get(0).prefHeight(-1);
                 spacer.setPrefHeight(Math.max(0.0, bounds.getHeight() - cellHeight));
                 if (scrollPending) {
                     scrollToSelection(false);
                 }
             });
-            content.heightProperty().addListener(observable -> {
+            items.heightProperty().addListener(observable -> {
                 if (scrollPending) {
                     scrollToSelection(false);
                 }
@@ -578,7 +578,7 @@ public final class TimeColumns extends HBox {
         }
 
         void scrollToSelection(boolean animate) {
-            double viewportHeight = scroll.getViewportBounds().getHeight();
+            double viewportHeight = timeColumn.getViewportBounds().getHeight();
             double cellHeight = cells.get(0).prefHeight(-1);
             if (selectedIndex < 0) {
                 scrollPending = false;
@@ -592,19 +592,19 @@ public final class TimeColumns extends HBox {
             // Computed from the uniform item height rather than from layout positions,
             // which lag one pulse behind a refresh that shows or hides items. The
             // trailing spacer is one viewport minus one item tall.
-            double pitch = cellHeight + content.getSpacing();
-            double insets = content.snappedTopInset() + content.snappedBottomInset();
+            double pitch = cellHeight + items.getSpacing();
+            double insets = items.snappedTopInset() + items.snappedBottomInset();
             double range = insets + itemCount * pitch - cellHeight;
-            double offset = content.snappedTopInset() + selectedIndex * pitch;
+            double offset = items.snappedTopInset() + selectedIndex * pitch;
             // AM / PM both fit in the column; scrolling would hide the other half.
             double target = range <= 0.0 || kind == Kind.MERIDIEM ? 0.0 : Math.min(1.0, offset / range);
             stopScroll();
             if (!animate) {
-                scroll.setVvalue(target);
+                timeColumn.setVvalue(target);
                 return;
             }
             scrollAnimation = new Timeline(new KeyFrame(SCROLL_DURATION,
-                    new KeyValue(scroll.vvalueProperty(), target, Interpolator.EASE_OUT)));
+                    new KeyValue(timeColumn.vvalueProperty(), target, Interpolator.EASE_OUT)));
             scrollAnimation.play();
         }
 

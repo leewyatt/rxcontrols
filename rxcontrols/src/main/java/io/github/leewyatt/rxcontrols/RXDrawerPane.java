@@ -623,7 +623,7 @@ public class RXDrawerPane extends Control {
      * Whether the dimmed, click-catching backdrop is shown
      * behind the open drawer. Only effective in {@link DrawerMode#OVERLAY} mode:
      * showing it makes the drawer modal; hiding it yields a non-modal overlay. The
-     * dim level is styled on {@code .backdrop} via {@code -fx-background-color}
+     * dim level is styled on {@code .rx-backdrop} via {@code -fx-background-color}
      * (e.g. {@code rgba(0,0,0,0.32)}), so there is no opacity property.
      *
      * @return the backdrop visible property

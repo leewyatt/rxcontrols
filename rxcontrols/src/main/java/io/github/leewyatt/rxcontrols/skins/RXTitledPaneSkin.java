@@ -143,10 +143,10 @@ public class RXTitledPaneSkin extends RXSkinBase<RXTitledPane> {
         indicatorButton.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         indicatorButton.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
-        titleSlot.getStyleClass().add("slot");
+        titleSlot.getStyleClass().add("title-slot");
         titleSlot.setAlignment(Pos.CENTER_LEFT);
 
-        trailingSlot.getStyleClass().add("trailing");
+        trailingSlot.getStyleClass().add("trailing-slot");
         trailingSlot.setAlignment(Pos.CENTER_RIGHT);
 
         row.getStyleClass().add("row");

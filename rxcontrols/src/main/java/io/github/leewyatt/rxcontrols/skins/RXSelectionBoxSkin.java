@@ -85,7 +85,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     // ==================== Display nodes ====================
 
     private final HBox display = new HBox();
-    private final StackPane graphicHolder = new StackPane();
+    private final StackPane graphicSlot = new StackPane();
     private final Label summaryLabel = new Label();
     private final StackPane arrowButton = new StackPane();
     private final Region arrow = new Region();
@@ -93,9 +93,9 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
 
     // ==================== Popup nodes ====================
 
-    private final VBox popupBody = new VBox();
+    private final VBox container = new VBox();
     private final RXTextField searchField = new RXTextField();
-    private final StackPane headerHolder = new StackPane();
+    private final StackPane headerSlot = new StackPane();
     // Sized when layout asks, as the native combo box list is, so the CSS padding,
     // border and row height in effect at that moment are what count.
     private final RXListView<T> popupList = new RXListView<>() {
@@ -120,10 +120,10 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
             return popupListPrefHeight(width);
         }
     };
-    private final HBox actionsBox = new HBox();
+    private final HBox actions = new HBox();
     private final RXButton clearButton = new RXButton();
     private final RXButton selectAllButton = new RXButton();
-    private final StackPane footerHolder = new StackPane();
+    private final StackPane footerSlot = new StackPane();
     private final RXPopupSupport popupSupport;
     private final AnchorFocusWatch focusWatch = new AnchorFocusWatch(this::closeForFocusMove);
 
@@ -170,7 +170,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         ripple.getLayer().setManaged(false);
         display.getChildren().add(0, ripple.getLayer());
 
-        popupSupport = new RXPopupSupport(popupBody);
+        popupSupport = new RXPopupSupport(container);
         popupSupport.setPopupStyleClass("rx-selection-box-popup");
         popupSupport.setOffset(0.0, POPUP_VERTICAL_GAP);
         // The popup's own Escape auto-hide leaves the key event unconsumed, so it would go
@@ -198,9 +198,8 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         display.getStyleClass().add("display");
         display.setAlignment(Pos.CENTER_LEFT);
 
-        graphicHolder.getStyleClass().add("graphic");
+        graphicSlot.getStyleClass().add("graphic-slot");
 
-        summaryLabel.getStyleClass().add("summary");
         summaryLabel.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(summaryLabel, Priority.ALWAYS);
 
@@ -211,24 +210,23 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         arrowButton.setMouseTransparent(true);
         arrowButton.getChildren().add(arrow);
 
-        display.getChildren().addAll(graphicHolder, summaryLabel, arrowButton);
+        display.getChildren().addAll(graphicSlot, summaryLabel, arrowButton);
     }
 
     private void buildPopup(RXSelectionBox<T> control) {
-        popupBody.getStyleClass().add("popup-content");
+        container.getStyleClass().add("container");
 
         Region searchIcon = new Region();
         searchIcon.getStyleClass().add("search-icon");
         RXSizing.lockToPrefSize(searchIcon);
         searchIcon.setMouseTransparent(true);
-        searchField.getStyleClass().add("search-field");
         searchField.setLeading(searchIcon);
         // Like the list, the search field should not widen the popup past the trigger:
         // the default twelve columns would.
         searchField.setPrefColumnCount(1);
 
-        headerHolder.getStyleClass().add("popup-header");
-        footerHolder.getStyleClass().add("popup-footer");
+        headerSlot.getStyleClass().add("header-slot");
+        footerSlot.getStyleClass().add("footer-slot");
 
         popupList.setFocusTraversable(false);
         popupList.setFixedCellSize(POPUP_CELL_SIZE);
@@ -242,10 +240,10 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         clearButton.setFocusTraversable(false);
         selectAllButton.getStyleClass().add("select-all-button");
         selectAllButton.setFocusTraversable(false);
-        actionsBox.getStyleClass().add("actions-box");
-        actionsBox.getChildren().addAll(clearButton, selectAllButton);
+        actions.getStyleClass().add("actions");
+        actions.getChildren().addAll(clearButton, selectAllButton);
 
-        popupBody.getChildren().addAll(searchField, headerHolder, popupList, actionsBox, footerHolder);
+        container.getChildren().addAll(searchField, headerSlot, popupList, actions, footerSlot);
     }
 
     // ==================== Listener wiring ====================
@@ -442,39 +440,39 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     private void updateGraphic() {
         Node graphic = getSkinnable().getGraphic();
         if (graphic == null) {
-            graphicHolder.getChildren().clear();
-            graphicHolder.setVisible(false);
-            graphicHolder.setManaged(false);
+            graphicSlot.getChildren().clear();
+            graphicSlot.setVisible(false);
+            graphicSlot.setManaged(false);
         } else {
-            graphicHolder.getChildren().setAll(graphic);
-            graphicHolder.setVisible(true);
-            graphicHolder.setManaged(true);
+            graphicSlot.getChildren().setAll(graphic);
+            graphicSlot.setVisible(true);
+            graphicSlot.setManaged(true);
         }
     }
 
     private void updateHeader() {
         Node header = getSkinnable().getPopupHeader();
         if (header == null) {
-            headerHolder.getChildren().clear();
-            headerHolder.setVisible(false);
-            headerHolder.setManaged(false);
+            headerSlot.getChildren().clear();
+            headerSlot.setVisible(false);
+            headerSlot.setManaged(false);
         } else {
-            headerHolder.getChildren().setAll(header);
-            headerHolder.setVisible(true);
-            headerHolder.setManaged(true);
+            headerSlot.getChildren().setAll(header);
+            headerSlot.setVisible(true);
+            headerSlot.setManaged(true);
         }
     }
 
     private void updateFooter() {
         Node footer = getSkinnable().getPopupFooter();
         if (footer == null) {
-            footerHolder.getChildren().clear();
-            footerHolder.setVisible(false);
-            footerHolder.setManaged(false);
+            footerSlot.getChildren().clear();
+            footerSlot.setVisible(false);
+            footerSlot.setManaged(false);
         } else {
-            footerHolder.getChildren().setAll(footer);
-            footerHolder.setVisible(true);
-            footerHolder.setManaged(true);
+            footerSlot.getChildren().setAll(footer);
+            footerSlot.setVisible(true);
+            footerSlot.setManaged(true);
         }
     }
 
@@ -485,7 +483,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         boolean showSelectAll = control.isShowSelectAllButton() && multiple;
         setVisibleManaged(clearButton, showClear);
         setVisibleManaged(selectAllButton, showSelectAll);
-        setVisibleManaged(actionsBox, showClear || showSelectAll);
+        setVisibleManaged(actions, showClear || showSelectAll);
     }
 
     /**
@@ -1003,29 +1001,29 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         private static final PseudoClass CELL_CHECKED = PseudoClass.getPseudoClass("checked");
         private static final PseudoClass CELL_MULTIPLE = PseudoClass.getPseudoClass("multiple");
 
-        private final RXSelectionBox<T> box;
+        private final RXSelectionBox<T> selectionBox;
         private final FilteredList<T> filtered;
-        private final StackPane indicator = new StackPane();
-        private final Region check = new Region();
+        private final StackPane box = new StackPane();
+        private final Region mark = new Region();
         private final InvalidationListener refresher = obs -> refreshIndicator();
 
-        SelectionCell(RXSelectionBox<T> box, FilteredList<T> filtered) {
-            this.box = box;
+        SelectionCell(RXSelectionBox<T> selectionBox, FilteredList<T> filtered) {
+            this.selectionBox = selectionBox;
             this.filtered = filtered;
 
-            check.getStyleClass().add("check");
-            RXSizing.lockToPrefSize(check);
-            check.setMouseTransparent(true);
-            indicator.getStyleClass().add("select-box");
-            indicator.setMouseTransparent(true);
-            indicator.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-            indicator.getChildren().add(check);
+            mark.getStyleClass().add("mark");
+            RXSizing.lockToPrefSize(mark);
+            mark.setMouseTransparent(true);
+            box.getStyleClass().add("box");
+            box.setMouseTransparent(true);
+            box.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            box.getChildren().add(mark);
 
-            MultipleSelectionModel<T> model = box.getSelectionModel();
+            MultipleSelectionModel<T> model = selectionBox.getSelectionModel();
             if (model != null) {
                 model.getSelectedIndices().addListener(new WeakInvalidationListener(refresher));
             }
-            box.selectionModeProperty().addListener(new WeakInvalidationListener(refresher));
+            selectionBox.selectionModeProperty().addListener(new WeakInvalidationListener(refresher));
         }
 
         @Override
@@ -1037,21 +1035,21 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
                 return;
             }
             setText(primaryText(item));
-            setGraphic(indicator);
+            setGraphic(box);
             refreshIndicator();
         }
 
         private void refreshIndicator() {
-            boolean multiple = box.getSelectionMode() == SelectionMode.MULTIPLE;
-            indicator.pseudoClassStateChanged(CELL_MULTIPLE, multiple);
+            boolean multiple = selectionBox.getSelectionMode() == SelectionMode.MULTIPLE;
+            box.pseudoClassStateChanged(CELL_MULTIPLE, multiple);
             boolean checked = false;
-            MultipleSelectionModel<T> model = box.getSelectionModel();
+            MultipleSelectionModel<T> model = selectionBox.getSelectionModel();
             int viewIndex = getIndex();
             if (model != null && viewIndex >= 0 && viewIndex < filtered.size()) {
                 int sourceIndex = filtered.getSourceIndex(viewIndex);
                 checked = sourceIndex >= 0 && model.isSelected(sourceIndex);
             }
-            indicator.pseudoClassStateChanged(CELL_CHECKED, checked);
+            box.pseudoClassStateChanged(CELL_CHECKED, checked);
         }
     }
 }

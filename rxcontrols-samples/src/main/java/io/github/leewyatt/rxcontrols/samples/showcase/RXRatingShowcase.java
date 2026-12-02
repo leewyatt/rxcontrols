@@ -96,7 +96,7 @@ public class RXRatingShowcase extends RXShowcaseApplication {
                 + "Hovering previews what a click would commit; only a click or a key commits and fires "
                 + "onAction. Click the current value again to clear it. The icon shapes other than "
                 + "the star and the heart come from this page's stylesheet; Faces gives each position "
-                + "its own shape through .item-1 to .item-5.");
+                + "its own shape through .item1 to .item5.");
         description.getStyleClass().add("description");
         description.setWrapText(true);
         description.setTextAlignment(TextAlignment.CENTER);

@@ -443,7 +443,7 @@ public class RXTimelineViewTest {
         for (Node item : items) {
             assertTrue(((Region) item.lookup(".content")).getHeight() >= 60.0,
                     "each half must fit the tallest content at the preferred height");
-            assertTrue(((Region) item.lookup(".opposite")).getHeight() >= 60.0,
+            assertTrue(((Region) item.lookup(".opposite-slot")).getHeight() >= 60.0,
                     "the opposite half matches the content half");
         }
         assertEquals(dotCenterY((Region) items.get(0).lookup(".dot")),
@@ -463,7 +463,7 @@ public class RXTimelineViewTest {
 
         Region row = (Region) itemNodes(view).get(0);
         Region content = (Region) row.lookup(".content");
-        Region opposite = (Region) row.lookup(".opposite");
+        Region opposite = (Region) row.lookup(".opposite-slot");
         Region axis = (Region) row.lookup(".axis");
         assertEquals(content.getWidth(), opposite.getWidth(), 1.0, "halves stay equal below the preferred width");
         assertTrue(content.getBoundsInParent().getMaxX() <= axis.getBoundsInParent().getMinX() + 1.0,
@@ -473,7 +473,7 @@ public class RXTimelineViewTest {
 
         view.setPosition(Position.LEFT);
         root.layout();
-        assertNull(row.lookup(".opposite"), "the opposite half leaves the row");
+        assertNull(row.lookup(".opposite-slot"), "the opposite half leaves the row");
         assertEquals(row.getWidth() - axis.getWidth() - ((RXBox) row).getSpacing(), content.getWidth(), 1.0,
                 "content takes the rest of the row again");
     }
@@ -561,11 +561,11 @@ public class RXTimelineViewTest {
         RXBox oddRow = (RXBox) itemNodes(view).get(1);
         // The opposite node lands on the half opposite the content, mirrored by parity.
         assertTrue(evenRow.getChildrenUnmodifiable().get(0).getStyleClass().contains("content"));
-        assertTrue(evenRow.getChildrenUnmodifiable().get(2).getStyleClass().contains("opposite"));
-        assertTrue(oddRow.getChildrenUnmodifiable().get(0).getStyleClass().contains("opposite"));
+        assertTrue(evenRow.getChildrenUnmodifiable().get(2).getStyleClass().contains("opposite-slot"));
+        assertTrue(oddRow.getChildrenUnmodifiable().get(0).getStyleClass().contains("opposite-slot"));
         assertTrue(oddRow.getChildrenUnmodifiable().get(2).getStyleClass().contains("content"));
-        assertSame(stamp0, ((Parent) evenRow.lookup(".opposite")).getChildrenUnmodifiable().get(0));
-        assertSame(stamp1, ((Parent) oddRow.lookup(".opposite")).getChildrenUnmodifiable().get(0));
+        assertSame(stamp0, ((Parent) evenRow.lookup(".opposite-slot")).getChildrenUnmodifiable().get(0));
+        assertSame(stamp1, ((Parent) oddRow.lookup(".opposite-slot")).getChildrenUnmodifiable().get(0));
     }
 
     @Test
@@ -576,7 +576,7 @@ public class RXTimelineViewTest {
         showInScene(view);
 
         RXBox row = (RXBox) itemNodes(view).get(0);
-        Parent holder = (Parent) row.lookup(".opposite");
+        Parent holder = (Parent) row.lookup(".opposite-slot");
         assertNotNull(holder);
         // showOppositeContent on but no node yet: the column is reserved but empty.
         assertTrue(holder.getChildrenUnmodifiable().isEmpty());
@@ -605,7 +605,7 @@ public class RXTimelineViewTest {
         view.setShowOppositeContent(true);
         showInScene(view);
 
-        Parent oldHolder = (Parent) itemNodes(view).get(0).lookup(".opposite");
+        Parent oldHolder = (Parent) itemNodes(view).get(0).lookup(".opposite-slot");
         assertSame(stamp, oldHolder.getChildrenUnmodifiable().get(0));
 
         // A full rebuild discards the old ItemNode; its dispose() releases the opposite
@@ -614,7 +614,7 @@ public class RXTimelineViewTest {
         view.getParent().applyCss();
         view.getParent().layout();
 
-        Parent newHolder = (Parent) itemNodes(view).get(0).lookup(".opposite");
+        Parent newHolder = (Parent) itemNodes(view).get(0).lookup(".opposite-slot");
         assertSame(stamp, newHolder.getChildrenUnmodifiable().get(0));
         assertTrue(oldHolder.getChildrenUnmodifiable().isEmpty());
     }
@@ -636,7 +636,7 @@ public class RXTimelineViewTest {
         showInScene(view);
 
         assertEquals(Orientation.HORIZONTAL, view.getContentBias());
-        RXBox items = (RXBox) view.lookup(".items");
+        RXBox items = (RXBox) view.lookup(".rx-timeline-view > .rx-box");
         assertEquals(Orientation.VERTICAL, items.getOrientation());
         // Each item box runs perpendicular to the timeline (horizontal: axis | content).
         RXBox firstItem = (RXBox) itemNodes(view).get(0);
@@ -651,7 +651,7 @@ public class RXTimelineViewTest {
 
         // Horizontal timelines do not wrap by width.
         assertNull(view.getContentBias());
-        RXBox items = (RXBox) view.lookup(".items");
+        RXBox items = (RXBox) view.lookup(".rx-timeline-view > .rx-box");
         assertEquals(Orientation.HORIZONTAL, items.getOrientation());
         RXBox firstItem = (RXBox) itemNodes(view).get(0);
         assertEquals(Orientation.VERTICAL, firstItem.getOrientation());
@@ -663,7 +663,7 @@ public class RXTimelineViewTest {
         view.setOrientation(null);
         showInScene(view);
 
-        RXBox items = (RXBox) view.lookup(".items");
+        RXBox items = (RXBox) view.lookup(".rx-timeline-view > .rx-box");
         assertEquals(Orientation.VERTICAL, items.getOrientation());
         assertEquals(Orientation.HORIZONTAL, view.getContentBias());
     }
@@ -786,7 +786,7 @@ public class RXTimelineViewTest {
         showInScene(view);
 
         Node placeholderRegion = view.lookup(".placeholder");
-        Node items = view.lookup(".items");
+        Node items = view.lookup(".rx-timeline-view > .rx-box");
         assertNotNull(placeholderRegion);
         assertNotNull(items);
         assertTrue(placeholderRegion.isVisible());
@@ -1071,7 +1071,7 @@ public class RXTimelineViewTest {
         assertEquals(3, row.getChildrenUnmodifiable().size());
         assertTrue(row.getChildrenUnmodifiable().get(0).getStyleClass().contains("content"));
         assertTrue(row.getChildrenUnmodifiable().get(1).getStyleClass().contains("axis"));
-        assertTrue(row.getChildrenUnmodifiable().get(2).getStyleClass().contains("opposite"));
+        assertTrue(row.getChildrenUnmodifiable().get(2).getStyleClass().contains("opposite-slot"));
         assertTrue(row.getPseudoClassStates().contains(RIGHT));
     }
 
@@ -1195,7 +1195,7 @@ public class RXTimelineViewTest {
     }
 
     private static List<Node> itemNodes(RXTimelineView view) {
-        Parent itemsBox = (Parent) view.lookup(".items");
+        Parent itemsBox = (Parent) view.lookup(".rx-timeline-view > .rx-box");
         assertNotNull(itemsBox);
         return List.copyOf(itemsBox.getChildrenUnmodifiable());
     }

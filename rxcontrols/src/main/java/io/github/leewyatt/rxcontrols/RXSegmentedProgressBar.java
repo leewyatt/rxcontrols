@@ -38,7 +38,7 @@ import java.util.List;
  * <p>Visual structure (driven by the default skin):
  * <ul>
  *   <li>{@code .track} — the unfilled region behind each segment</li>
- *   <li>{@code .segment-fill} — the filled region on top of each track</li>
+ *   <li>{@code .fill} — the filled region on top of each track</li>
  * </ul>
  *
  * <p>Control pseudo-classes (in addition to {@code :determinate} /
@@ -49,8 +49,8 @@ import java.util.List;
  *
  * <p>Child-region pseudo-classes:
  * <ul>
- *   <li>{@code :first} — set on the first {@code .track} and {@code .segment-fill}</li>
- *   <li>{@code :last} — set on the last {@code .track} and {@code .segment-fill}</li>
+ *   <li>{@code :first} — set on the first {@code .track} and {@code .fill}</li>
+ *   <li>{@code :last} — set on the last {@code .track} and {@code .fill}</li>
  * </ul>
  *
  * <p>In indeterminate mode a fixed-width highlight band sweeps across the row,

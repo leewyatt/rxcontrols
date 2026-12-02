@@ -162,7 +162,7 @@ public class RXHoldButtonTest {
     public void captionsAreThreeUnlabeledNodesWithOnlyTheIdleOneShowing() {
         RXHoldButton button = laidOut(new RXHoldButton("Hold"));
 
-        Label idle = caption(button, ".caption");
+        Label idle = caption(button, ".idle-caption");
         Label holding = caption(button, ".holding-caption");
         Label completed = caption(button, ".completed-caption");
         for (Label caption : List.of(idle, holding, completed)) {
@@ -286,7 +286,7 @@ public class RXHoldButtonTest {
 
         assertTrue(withDefaults.prefWidth(-1) > iconOnly.prefWidth(-1),
                 "the default texts widen a button that keeps them");
-        Region idle = caption(iconOnly, ".caption");
+        Region idle = caption(iconOnly, ".idle-caption");
         assertEquals(iconOnly.snappedLeftInset() + idle.prefWidth(-1) + iconOnly.snappedRightInset(),
                 iconOnly.prefWidth(-1), 0.01);
         iconOnly.getSkin().dispose();
@@ -1062,7 +1062,7 @@ public class RXHoldButtonTest {
             RXHoldButton button = ref.get();
             assertTrue(button.getPseudoClassStates().contains(COMPLETED));
             assertFalse(caption(button, ".completed-caption").getParent().isVisible());
-            assertTrue(caption(button, ".caption").isVisible());
+            assertTrue(caption(button, ".idle-caption").isVisible());
             mouse(button, MouseEvent.MOUSE_RELEASED, MouseButton.PRIMARY);
             assertFalse(button.getPseudoClassStates().contains(COMPLETED));
             mouse(button, MouseEvent.MOUSE_PRESSED, MouseButton.PRIMARY);
@@ -1094,7 +1094,7 @@ public class RXHoldButtonTest {
             // A reset mid-swap ends it, then swaps back to the idle face.
             button.resetFeedback();
             assertFalse(button.getPseudoClassStates().contains(COMPLETED));
-            assertTrue(caption(button, ".caption").isVisible());
+            assertTrue(caption(button, ".idle-caption").isVisible());
             assertEquals(1, recording.jumpToEndCalls);
             assertEquals(2, recording.contexts.size());
             assertSame(outgoing, recording.contexts.get(1).getNextPage());
@@ -1404,7 +1404,7 @@ public class RXHoldButtonTest {
             buttons[face.ordinal()] = laidOut(button);
         }
         RXHoldButton reference = buttons[0];
-        Label idle = caption(reference, ".caption");
+        Label idle = caption(reference, ".idle-caption");
         assertEquals(reference.snappedLeftInset() + reference.snapSizeX(idle.prefWidth(-1))
                 + reference.snappedRightInset(), reference.prefWidth(-1), 0.01);
         assertEquals(reference.snappedTopInset() + reference.snapSizeY(idle.prefHeight(-1))
@@ -1471,7 +1471,7 @@ public class RXHoldButtonTest {
     private static void assertCompletedFace(RXHoldButton button, boolean completed) {
         assertEquals(completed, button.getPseudoClassStates().contains(COMPLETED));
         assertEquals(completed, caption(button, ".completed-caption").getParent().isVisible());
-        assertEquals(!completed, caption(button, ".caption").getParent().isVisible());
+        assertEquals(!completed, caption(button, ".idle-caption").getParent().isVisible());
     }
 
     private static RXHoldButton holdButton() {
@@ -1485,7 +1485,7 @@ public class RXHoldButtonTest {
     private static void assertHolding(RXHoldButton button, boolean holding) {
         assertEquals(holding, button.getPseudoClassStates().contains(HOLDING));
         assertEquals(holding, caption(button, ".holding-caption").isVisible());
-        assertEquals(!holding, caption(button, ".caption").isVisible());
+        assertEquals(!holding, caption(button, ".idle-caption").isVisible());
     }
 
     private static void mouse(RXHoldButton button, EventType<MouseEvent> type, MouseButton which) {

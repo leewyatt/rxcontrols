@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.skins.RXRadioButtonSkin;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
 import javafx.animation.Interpolator;
@@ -507,7 +507,7 @@ public class RXRadioButtonTest {
     public void haloPaintsUnmanagedSizedToTouchTarget() throws Exception {
         runOnFx(() -> {
             RXRadioButton control = attach(new RXRadioButton("OK"));
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             Region ring = ring(control);
             assertNotNull(halo);
             assertFalse(halo.isManaged(), "unmanaged, so it never inflates layout bounds");
@@ -534,7 +534,7 @@ public class RXRadioButtonTest {
     public void pressHaloScopedToRingAndGatedByDisabled() throws Exception {
         runOnFx(() -> {
             RXRadioButton control = attach(new RXRadioButton("Credit card"));
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             Region ring = ring(control);
             assertEquals(0.0, halo.getTargetOpacity(), EPSILON);
 
@@ -560,12 +560,12 @@ public class RXRadioButtonTest {
     public void ringPressRaisesPressedHaloAndExitDropsIt() throws Exception {
         runOnFx(() -> {
             RXRadioButton control = attach(new RXRadioButton("OK"));
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             Region ring = ring(control);
             assertEquals(0.0, halo.getTargetOpacity(), EPSILON);
 
             ring.fireEvent(mouse(ring, MouseEvent.MOUSE_PRESSED, 9.0, 9.0, true));
-            assertEquals(StateLayer.DEFAULT_PRESSED_OPACITY, halo.getTargetOpacity(), EPSILON,
+            assertEquals(StateOverlay.DEFAULT_PRESSED_OPACITY, halo.getTargetOpacity(), EPSILON,
                     "a primary press on the ring raises the pressed tier");
 
             ring.fireEvent(mouse(ring, MouseEvent.MOUSE_EXITED, -5.0, 9.0, false));
@@ -626,7 +626,7 @@ public class RXRadioButtonTest {
         runOnFx(() -> {
             RXRadioButton control = attach(new RXRadioButton("OK"));
             RippleLayer ripple = (RippleLayer) control.lookup(".ripple-layer");
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             Region ring = ring(control);
             assertNotNull(ripple);
             assertNotNull(halo);
@@ -654,13 +654,13 @@ public class RXRadioButtonTest {
         runOnFx(() -> {
             RXRadioButton control = attach(new RXRadioButton("OK"));
             RippleLayer ripple = (RippleLayer) control.lookup(".ripple-layer");
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             assertEquals(0, rippleInkCount(ripple), "no ink at rest");
             assertEquals(0.0, halo.getTargetOpacity(), EPSILON);
 
             control.fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.SPACE));
             assertEquals(1, rippleInkCount(ripple), "a SPACE press creates one centred ink");
-            assertEquals(StateLayer.DEFAULT_PRESSED_OPACITY, halo.getTargetOpacity(), EPSILON,
+            assertEquals(StateOverlay.DEFAULT_PRESSED_OPACITY, halo.getTargetOpacity(), EPSILON,
                     "keyboard activation deepens the halo to the pressed tier");
 
             control.fireEvent(key(KeyEvent.KEY_RELEASED, KeyCode.SPACE));

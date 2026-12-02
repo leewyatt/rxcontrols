@@ -318,7 +318,7 @@ public class RXTransitionPaneTest {
             assertEquals(1, slow.contexts.size());
             Node outgoing = slow.contexts.get(0).getCurrentPage();
             assertSame(b, pageContent(outgoing));
-            assertSame(pane.lookup(".content-pane"), outgoing.getParent());
+            assertSame(pane.lookup(".pages"), outgoing.getParent());
             assertSame(c, pageContent(slow.contexts.get(0).getNextPage()));
         } finally {
             pane.getSkin().dispose();
@@ -433,7 +433,7 @@ public class RXTransitionPaneTest {
     }
 
     private static Node visibleContent(RXTransitionPane pane) {
-        StackPane content = assertInstanceOf(StackPane.class, pane.lookup(".content-pane"));
+        StackPane content = assertInstanceOf(StackPane.class, pane.lookup(".pages"));
         for (Node node : content.getChildren()) {
             if (node.isVisible() && node.getStyleClass().contains("page")) {
                 StackPane page = assertInstanceOf(StackPane.class, node);

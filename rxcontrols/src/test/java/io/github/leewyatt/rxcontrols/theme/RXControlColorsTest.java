@@ -807,7 +807,7 @@ public class RXControlColorsTest {
             Scene scene = new Scene(root, 300, 300);
             themer.accept(scene);
             root.applyCss();
-            Region button = (Region) dial.lookup(".actions > .action > .rx-fab");
+            Region button = (Region) dial.lookup(".actions > .action > .rx-floating-action-button");
             List<BackgroundFill> fills = button.getBackground().getFills();
             action.put("layers", String.valueOf(fills.size()));
             if (fills.get(0).getFill() instanceof LinearGradient ring) {
@@ -860,7 +860,7 @@ public class RXControlColorsTest {
                 new PopupContent("picker", () -> styled(new StackPane(), "container"), "rx-date-picker",
                         "rx-picker-popup"),
                 new PopupContent("cascader", RXCascaderView::new, "rx-cascader", "rx-cascader-popup"),
-                new PopupContent("selection box", () -> styled(new VBox(), "popup-content"), "rx-selection-box",
+                new PopupContent("selection box", () -> styled(new VBox(), "container"), "rx-selection-box",
                         "rx-selection-box-popup"),
                 new PopupContent("suggestions", RXListView::new, "rx-auto-complete-field", "rx-suggestion-popup"),
                 new PopupContent("menu", RXMenuList::new, "rx-menu-button", "rx-menu-popup"),
@@ -873,7 +873,7 @@ public class RXControlColorsTest {
                 Region content = popup.content().get();
                 // The popup shell's place: under the popup window (its style class) and,
                 // through the window, under the owner.
-                StackPane shell = styled(new StackPane(content), "rx-popup");
+                StackPane shell = styled(new StackPane(content), "rx-popup-card");
                 StackPane window = new StackPane(shell);
                 if (popup.popupClass() != null) {
                     window.getStyleClass().add(popup.popupClass());
@@ -934,7 +934,7 @@ public class RXControlColorsTest {
                 // Stand-ins for the hosted view: the style class makes them its token root.
                 Region inlineProbe = probe("-rx-surface-step");
                 Region popupProbe = probe("-rx-surface-step");
-                StackPane shell = styled(new StackPane(styled(new StackPane(popupProbe), view)), "rx-popup");
+                StackPane shell = styled(new StackPane(styled(new StackPane(popupProbe), view)), "rx-popup-card");
                 StackPane inline = styled(new StackPane(inlineProbe), view);
                 Scene scene = new Scene(new StackPane(inline, shell), 400, 400);
                 scene.getStylesheets().add(new RXColorView().getUserAgentStylesheet());
@@ -992,7 +992,7 @@ public class RXControlColorsTest {
                 Region shell = null;
                 for (Window window : Window.getWindows()) {
                     if (window instanceof PopupWindow && window.isShowing()) {
-                        shell = (Region) window.getScene().getRoot().lookup(".rx-popup");
+                        shell = (Region) window.getScene().getRoot().lookup(".rx-popup-card");
                     }
                 }
                 assertNotNull(shell, "the popup shell is showing");
@@ -1482,7 +1482,7 @@ public class RXControlColorsTest {
             dialog.setAnimated(false);
             dialog.show(owner);
             scene.getRoot().applyCss();
-            Region dialogCard = (Region) dialog.lookup(".dialog-card");
+            Region dialogCard = (Region) dialog.lookup(".rx-dialog > .panel");
             List<BackgroundFill> fills = dialogCard.getBackground().getFills();
             BackgroundFill surface = fills.get(fills.size() - 1);
             card.put("surface", ThemeColorSamples.hex(surface.getFill()));

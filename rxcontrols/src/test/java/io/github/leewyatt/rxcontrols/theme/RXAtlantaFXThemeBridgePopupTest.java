@@ -186,7 +186,7 @@ public class RXAtlantaFXThemeBridgePopupTest {
         if (popup.getScene() == null || popup.getScene().getRoot() == null) {
             return null;
         }
-        Region card = (Region) popup.getScene().getRoot().lookup(".rx-popup");
+        Region card = (Region) popup.getScene().getRoot().lookup(".rx-popup-card");
         if (card == null || card.getBackground() == null || card.getBackground().getFills().isEmpty()) {
             return null;
         }

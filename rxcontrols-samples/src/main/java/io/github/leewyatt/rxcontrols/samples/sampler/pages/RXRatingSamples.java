@@ -58,7 +58,7 @@ public final class RXRatingSamples {
                                 "A read-only rating draws 3.7 as it is: 70% of the fourth star.",
                                 product()),
                         SampleCard.large("A face for each score",
-                                "Each position carries a style class, .item-1 to .item-5, so a stylesheet gives every score its own icon.",
+                                "Each position carries a style class, .item1 to .item5, so a stylesheet gives every score its own icon.",
                                 faces()),
                         SampleCard.large("Whole, half and any step",
                                 "The step limits what the pointer picks; with ANY it is the exact place in the star. Click your rating again to clear it.",
@@ -88,7 +88,7 @@ public final class RXRatingSamples {
             Double now = rating.getValue();
             if (now != null) {
                 int score = now.intValue();
-                RXBursts.play(rating.lookup(".item-" + score),
+                RXBursts.play(rating.lookup(".rx-rating > .item" + score),
                         score >= rating.getMax() ? TOP_BURST : starBurst(score));
             }
         });

@@ -76,8 +76,8 @@ public class RXDialogContent extends RXDialogContentBase {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
 
         container.getStyleClass().add("container");
-        titleLabel.getStyleClass().add("title-text");
-        contentLabel.getStyleClass().add("content-text");
+        titleLabel.getStyleClass().add("title-label");
+        contentLabel.getStyleClass().add("content-label");
         contentLabel.setWrapText(true);
         heading.getStyleClass().add("heading");
         heading.setAlignment(Pos.CENTER_LEFT);
@@ -117,7 +117,7 @@ public class RXDialogContent extends RXDialogContentBase {
     /**
      * An optional graphic for the title. It is rendered as the title label's graphic, so its
      * position relative to the text is the label's content display — leading by default; set
-     * {@code -fx-content-display: right / top / bottom} on {@code .title-text} to move it after /
+     * {@code -fx-content-display: right / top / bottom} on {@code .title-label} to move it after /
      * above / below the title. A custom {@link #headerProperty() header} node replaces the title
      * label, so the graphic is not shown then. May be {@code null}.
      *

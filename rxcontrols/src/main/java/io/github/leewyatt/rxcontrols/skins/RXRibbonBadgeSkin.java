@@ -44,7 +44,6 @@ public class RXRibbonBadgeSkin extends RXSkinBase<RXRibbonBadge> {
         fold.setMouseTransparent(true);
 
         ribbon = new Label();
-        ribbon.getStyleClass().add("ribbon");
         ribbon.setMouseTransparent(true);
         disposer.registerBinding(ribbon.textProperty(), control.textProperty());
 

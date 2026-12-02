@@ -54,7 +54,7 @@ import java.util.List;
  * property, which accepts any {@link PageAnimation} implementation. The skin
  * shows each page node inside a page node of its own (style class
  * {@code page}, reached from a stylesheet as
- * {@code .rx-carousel > .content-pane > .page}); animations move, fade and
+ * {@code .rx-carousel > .pages > .page}); animations move, fade and
  * hide that wrapper, so a page keeps its own opacity, transforms, effect and
  * visibility.</p>
  *

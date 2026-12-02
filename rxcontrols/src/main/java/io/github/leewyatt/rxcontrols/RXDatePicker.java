@@ -27,8 +27,8 @@ import java.util.function.Predicate;
  * Page Up / Page Down move the calendar's keyboard cursor, after which Left / Right /
  * Home / End and Enter work on the calendar too.
  *
- * <p>CSS: style classes {@code rx-picker} and {@code rx-date-picker}; children
- * {@code .leading-wrapper}, {@code .text-field} and {@code .suffix}
+ * <p>CSS: style classes {@code rx-picker-base} and {@code rx-date-picker}; children
+ * {@code .leading-slot}, {@code .text-field} and {@code .suffix}
  * ({@code .icon}, {@code .clear-button}); the popup has style class
  * {@code rx-picker-popup} and hosts an {@code .rx-calendar-view} plus a
  * {@code .footer}. Pseudo-classes: {@code :focused}, {@code :showing},

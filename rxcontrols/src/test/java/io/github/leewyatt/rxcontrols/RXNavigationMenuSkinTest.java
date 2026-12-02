@@ -683,10 +683,10 @@ public class RXNavigationMenuSkinTest {
             showMenu();
             menu.getStyleClass().add("my-nav");
             stage.getScene().getStylesheets().add("data:text/css,"
-                    + ".my-nav > .panel > .viewport > .content { -fx-padding: 24; }");
+                    + ".my-nav > .morph-card > .viewport > .content-wrapper { -fx-padding: 24; }");
             menu.show(products);
             Region card = card();
-            assertTrue(card.getStyleClass().containsAll(List.of("rx-popup", "panel")));
+            assertTrue(card.getStyleClass().contains("morph-card"));
             Region slot = (Region) contentOf().getParent();
             assertEquals(24.0, slot.getPadding().getTop(), 1e-9, "a rule through the menu's style class");
             assertEquals(300.0 + 48.0 + 2.0, card.getWidth(), 1e-9);
@@ -801,7 +801,7 @@ public class RXNavigationMenuSkinTest {
             return null;
         }
         return (Region) ((Parent) layer).getChildrenUnmodifiable().stream()
-                .filter(n -> n.getStyleClass().contains("panel"))
+                .filter(n -> n.getStyleClass().contains("morph-card"))
                 .findFirst().orElse(null);
     }
 
@@ -814,7 +814,7 @@ public class RXNavigationMenuSkinTest {
         if (card == null) {
             return null;
         }
-        for (Node slot : card.lookupAll(".content")) {
+        for (Node slot : card.lookupAll(".content-wrapper")) {
             if (slot.getOpacity() > 0.0 && !((Parent) slot).getChildrenUnmodifiable().isEmpty()) {
                 return ((Parent) slot).getChildrenUnmodifiable().get(0);
             }

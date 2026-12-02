@@ -33,7 +33,7 @@ import javafx.scene.control.Skin;
  *
  * <p><b>CSS.</b> The root style class is {@code rx-placeholder}. The skin
  * arranges the slots in a centered vertical box: {@code .rx-placeholder >
- * .content} holds {@code .graphic} (the graphic slot, holding the
+ * .content} holds {@code .graphic-slot} (the graphic slot, holding the
  * {@link #graphicProperty() graphic} node), {@code .title}, {@code .description}
  * (whose text run is {@code .text}), and {@code .actions}. Each slot carries the
  * {@code :filled} pseudo-class while it shows something.</p>

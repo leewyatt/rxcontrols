@@ -157,12 +157,12 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
         int count = Math.max(0, getSkinnable().getMax());
         while (items.size() > count) {
             Item removed = items.remove(items.size() - 1);
-            getChildren().remove(removed.node);
+            getChildren().remove(removed.root);
         }
         while (items.size() < count) {
             Item added = new Item(items.size() + 1);
             items.add(added);
-            getChildren().add(added.node);
+            getChildren().add(added.root);
         }
         updateTarget();
         updateFill();
@@ -188,7 +188,7 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
         Double hover = getSkinnable().getHoverValue();
         int target = hover == null ? -1 : (int) Math.ceil(hover) - 1;
         for (int i = 0; i < items.size(); i++) {
-            items.get(i).node.pseudoClassStateChanged(TARGET, i == target);
+            items.get(i).root.pseudoClassStateChanged(TARGET, i == target);
         }
     }
 
@@ -358,8 +358,8 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
     private double valueAt(double x) {
         int index = items.size() - 1;
         for (int i = 0; i < items.size() - 1; i++) {
-            Node current = items.get(i).node;
-            Node next = items.get(i + 1).node;
+            Node current = items.get(i).root;
+            Node next = items.get(i + 1).root;
             double boundary = (current.getLayoutX() + current.getLayoutBounds().getWidth() + next.getLayoutX()) / 2.0;
             if (x <= boundary) {
                 index = i;
@@ -372,7 +372,7 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
         }
         Item item = items.get(index);
         double iconWidth = item.iconWidth();
-        double iconLeft = item.node.getLayoutX() + (item.node.getLayoutBounds().getWidth() - iconWidth) / 2.0;
+        double iconLeft = item.root.getLayoutX() + (item.root.getLayoutBounds().getWidth() - iconWidth) / 2.0;
         if (step == RXRating.Step.HALF) {
             return x <= iconLeft + iconWidth * HALF_STEP ? index + HALF_STEP : index + WHOLE_STEP;
         }
@@ -482,7 +482,7 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
     private double itemWidth() {
         double width = 0.0;
         for (Item item : items) {
-            width = Math.max(width, snapSizeX(item.node.prefWidth(-1)));
+            width = Math.max(width, snapSizeX(item.root.prefWidth(-1)));
         }
         return width;
     }
@@ -490,7 +490,7 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
     private double itemHeight() {
         double height = 0.0;
         for (Item item : items) {
-            height = Math.max(height, snapSizeY(item.node.prefHeight(-1)));
+            height = Math.max(height, snapSizeY(item.root.prefHeight(-1)));
         }
         return height;
     }
@@ -507,7 +507,7 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
         double pitch = itemWidth + gap();
         double top = snapPositionY(y + (h - itemHeight) / 2.0);
         for (int i = 0; i < items.size(); i++) {
-            items.get(i).node.resizeRelocate(snapPositionX(x + i * pitch), top, itemWidth, itemHeight);
+            items.get(i).root.resizeRelocate(snapPositionX(x + i * pitch), top, itemWidth, itemHeight);
         }
         // The clips follow the icon size, which CSS may have changed.
         updateFill();
@@ -568,7 +568,7 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
         clearedValue = null;
         // SkinBase leaves its nodes in the control; the next skin must not find them.
         for (Item item : items) {
-            getChildren().remove(item.node);
+            getChildren().remove(item.root);
         }
         setHoverValue(null);
     }
@@ -640,13 +640,13 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
         private final Region empty = new Region();
         private final Region filled = new Region();
         private final Rectangle clip = new Rectangle();
-        private final StackPane node = new StackPane(empty, filled);
+        private final StackPane root = new StackPane(empty, filled);
 
         private Item(int number) {
             // The numbered class lets a stylesheet give each position its own icon.
-            node.getStyleClass().addAll("item", "item-" + number);
+            root.getStyleClass().addAll("item", "item" + number);
             // The rating itself takes every pointer event, in the gaps as on the icons.
-            node.setMouseTransparent(true);
+            root.setMouseTransparent(true);
             empty.getStyleClass().add("empty");
             RXSizing.lockToPrefSize(empty);
             filled.getStyleClass().add("filled");
@@ -655,14 +655,14 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
         }
 
         private double iconWidth() {
-            return node.snapSizeX(filled.prefWidth(-1));
+            return root.snapSizeX(filled.prefWidth(-1));
         }
 
         /** Shows the given part of the filled shape, measured from the icon's start. */
         private void fill(double fraction) {
             filled.setVisible(fraction > 0.0);
             double width = iconWidth();
-            double height = node.snapSizeY(filled.prefHeight(-1));
+            double height = root.snapSizeY(filled.prefHeight(-1));
             clip.setX(-CLIP_MARGIN);
             clip.setY(-CLIP_MARGIN);
             clip.setHeight(height + 2.0 * CLIP_MARGIN);

@@ -211,7 +211,7 @@ public class RXDrawerPaneTest {
             Node middle = pane.getChildrenUnmodifiable().get(1);
             Node top = pane.getChildrenUnmodifiable().get(2);
             assertTrue(middle instanceof RXBackdrop, "backdrop is the middle layer");
-            assertTrue(middle.getStyleClass().contains("backdrop"), "backdrop has the local style class");
+            assertTrue(middle.getStyleClass().contains("rx-backdrop"), "backdrop keeps its own style class");
             assertTrue(top.getStyleClass().contains("drawer-wrapper"), "drawer wrapper is the top layer");
         });
     }

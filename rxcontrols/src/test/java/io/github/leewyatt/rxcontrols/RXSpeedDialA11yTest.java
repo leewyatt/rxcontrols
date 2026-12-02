@@ -383,7 +383,7 @@ public class RXSpeedDialA11yTest {
     }
 
     private static RXFloatingActionButton mainFab(RXSpeedDial dial) {
-        return dial.lookupAll(".rx-fab").stream()
+        return dial.lookupAll(".rx-floating-action-button").stream()
                 .filter(RXFloatingActionButton.class::isInstance)
                 .map(RXFloatingActionButton.class::cast)
                 .filter(fab -> fab.getSize() == RXFloatingActionButton.Size.STANDARD)

@@ -42,7 +42,7 @@ import java.util.List;
  * not a control, so the {@code -rx-*} tokens are not declared on it; the
  * stylesheets map the color straight to each theme's accent.</p>
  */
-public final class RXBurstLayer extends StackPane {
+public final class BurstLayer extends StackPane {
 
     private static final String STYLE_CLASS = "rx-burst-layer";
     // Bursts beyond this many at once cancel the oldest.
@@ -64,7 +64,7 @@ public final class RXBurstLayer extends StackPane {
     /**
      * Creates an empty layer.
      */
-    public RXBurstLayer() {
+    public BurstLayer() {
         getStyleClass().add(STYLE_CLASS);
         setMouseTransparent(true);
         Rectangle clip = new Rectangle();
@@ -188,7 +188,7 @@ public final class RXBurstLayer extends StackPane {
 
         @Override
         public Object getBean() {
-            return RXBurstLayer.this;
+            return BurstLayer.this;
         }
 
         @Override
@@ -208,16 +208,16 @@ public final class RXBurstLayer extends StackPane {
 
     private static final class StyleableProperties {
 
-        private static final CssMetaData<RXBurstLayer, Paint> BURST_COLOR =
+        private static final CssMetaData<BurstLayer, Paint> BURST_COLOR =
                 new CssMetaData<>("-rx-burst-color", PaintConverter.getInstance()) {
                     @Override
-                    public boolean isSettable(RXBurstLayer layer) {
+                    public boolean isSettable(BurstLayer layer) {
                         return !layer.burstColor.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Paint> getStyleableProperty(RXBurstLayer layer) {
+                    public StyleableProperty<Paint> getStyleableProperty(BurstLayer layer) {
                         return (StyleableProperty<Paint>) layer.burstColor;
                     }
                 };

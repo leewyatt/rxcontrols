@@ -53,7 +53,7 @@ import java.util.Locale;
  */
 public abstract class RXPickerBase<T> extends Control {
 
-    private static final String DEFAULT_STYLE_CLASS = "rx-picker";
+    private static final String DEFAULT_STYLE_CLASS = "rx-picker-base";
     private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
     private static final PseudoClass EDITABLE_PSEUDO_CLASS = PseudoClass.getPseudoClass("editable");
     private static final PseudoClass HAS_LEADING_PSEUDO_CLASS = PseudoClass.getPseudoClass("has-leading");
@@ -268,7 +268,7 @@ public abstract class RXPickerBase<T> extends Control {
 
     /**
      * A decorative node, such as an icon, shown before the text field(s) in a
-     * {@code .leading-wrapper} child; {@code null} (the initial value) shows none. The
+     * {@code .leading-slot} child; {@code null} (the initial value) shows none. The
      * slot is not meant for interactive nodes: a press on it focuses the field and
      * opens the popup, like a press on the field. A resizable node is stretched to the
      * picker's height; limit its maximum size to keep its shape. The

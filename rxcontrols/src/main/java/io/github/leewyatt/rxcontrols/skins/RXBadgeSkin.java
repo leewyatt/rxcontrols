@@ -82,7 +82,6 @@ public class RXBadgeSkin extends RXSkinBase<RXBadge> {
         pulse.setOpacity(0.0);
 
         indicator = new Label();
-        indicator.getStyleClass().add("indicator");
         indicator.setMouseTransparent(true);
         indicator.setVisible(control.isIndicatorShowing());
         syncIndicatorLook();

@@ -104,7 +104,7 @@ public class RXOverlayPaneTest {
             RXBursts.play(owner, LONG);
             dialog().show(owner);
             RXSnackbars.show(owner, "saved");
-            assertEquals(List.of("StackPane", "RXSnackbarHost", "RXDialogLayer", "RXBurstLayer"), kinds(pane));
+            assertEquals(List.of("StackPane", "RXSnackbarHost", "RXDialogLayer", "BurstLayer"), kinds(pane));
 
             RXSnackbarHost host = pane.getOrCreateSnackbarHost();
             assertSame(host, pane.getOrCreateSnackbarHost(), "one host per pane");
@@ -116,7 +116,7 @@ public class RXOverlayPaneTest {
     public void theNavigationLayerStaysBetweenTheContentAndTheOtherOverlaysInEveryCreationOrder() throws Exception {
         onFx(() -> {
             List<String> expected = List.of("StackPane", "NavigationPanelLayer", "RXSnackbarHost", "RXDialogLayer",
-                    "RXBurstLayer");
+                    "BurstLayer");
             List<List<Integer>> orders = new ArrayList<>();
             permute(new ArrayList<>(List.of(0, 1, 2, 3)), 0, orders);
             for (List<Integer> order : orders) {
@@ -157,7 +157,7 @@ public class RXOverlayPaneTest {
     public void everyOverlayKeepsItsRankInEveryCreationOrder() throws Exception {
         onFx(() -> {
             List<String> expected = List.of("StackPane", "NavigationPanelLayer", "RXSnackbarHost", "RXDialogLayer",
-                    "TourLayer", "RXBurstLayer");
+                    "TourLayer", "BurstLayer");
             List<List<Integer>> orders = new ArrayList<>();
             permute(new ArrayList<>(List.of(0, 1, 2, 3, 4)), 0, orders);
             assertEquals(120, orders.size());
@@ -221,7 +221,7 @@ public class RXOverlayPaneTest {
             pane.ensureBurstLayer();
             content.toFront();
             pane.ensureTourLayer();
-            assertEquals(List.of("RXDialogLayer", "TourLayer", "RXBurstLayer", "StackPane"), kinds(pane));
+            assertEquals(List.of("RXDialogLayer", "TourLayer", "BurstLayer", "StackPane"), kinds(pane));
         });
     }
 
@@ -244,7 +244,7 @@ public class RXOverlayPaneTest {
             RXBursts.play(burstOwner, LONG);
             burstContent.toFront();
             RXSnackbars.show(burstOwner, "saved");
-            assertEquals(List.of("RXSnackbarHost", "RXBurstLayer", "StackPane"), kinds(burstPane),
+            assertEquals(List.of("RXSnackbarHost", "BurstLayer", "StackPane"), kinds(burstPane),
                     "and below the bursts when no dialog was shown");
         });
     }

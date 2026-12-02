@@ -36,7 +36,7 @@ import java.util.function.Predicate;
  *
  * @param <T> suggestion item type
  */
-public final class RXSuggestionPopup<T> {
+public final class SuggestionPopup<T> {
 
     // ==================== Constants ====================
 
@@ -75,7 +75,7 @@ public final class RXSuggestionPopup<T> {
     /**
      * Creates an empty suggestion popup.
      */
-    public RXSuggestionPopup() {
+    public SuggestionPopup() {
         // Focus stays on the host editor; the list is a passive highlight surface.
         listView.setFocusTraversable(false);
         listView.setItems(filtered);

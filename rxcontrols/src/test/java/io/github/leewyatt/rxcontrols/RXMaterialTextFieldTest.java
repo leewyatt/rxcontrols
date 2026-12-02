@@ -525,7 +525,7 @@ public class RXMaterialTextFieldTest {
                     "the label node must be resized below its pref so Label ellipsizes");
             // The default field reserves a right wrapper (clear affordance); the
             // clamp must stop short of it, not merely inside the control edge.
-            Region trailingWrapper = (Region) field.lookup(".trailing-wrapper");
+            Region trailingWrapper = (Region) field.lookup(".trailing-slot");
             assertNotNull(trailingWrapper, "default field reserves a right wrapper");
             assertTrue(label.getBoundsInParent().getMaxX()
                             <= trailingWrapper.getBoundsInParent().getMinX() + 1.0,
@@ -1073,7 +1073,7 @@ public class RXMaterialTextFieldTest {
             RXMaterialTextField field = new RXMaterialTextField();
             field.setLabelText("Name");
             inScene(field, 320, 120);
-            Region trailingWrapper = (Region) field.lookup(".trailing-wrapper");
+            Region trailingWrapper = (Region) field.lookup(".trailing-slot");
             assertNotNull(trailingWrapper, "active clear button must reserve a right wrapper");
             double emptyWidth = trailingWrapper.getWidth();
             assertTrue(emptyWidth > 0.0, "the clear button reserves space while active");

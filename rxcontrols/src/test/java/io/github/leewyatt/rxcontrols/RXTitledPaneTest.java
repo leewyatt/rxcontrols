@@ -138,7 +138,7 @@ public class RXTitledPaneTest {
             RXTitledPane pane = new RXTitledPane("Title");
             pane.setGraphic(graphic);
             show(pane);
-            Node slot = pane.lookup(".slot");
+            Node slot = pane.lookup(".title-slot");
             assertNotNull(slot);
             assertNotNull(graphic.getParent());
 
@@ -255,8 +255,8 @@ public class RXTitledPaneTest {
             Parent row = (Parent) pane.lookup(".row");
             List<Node> parts = row.getChildrenUnmodifiable();
             assertEquals(3, parts.size());
-            assertTrue(parts.get(0).getStyleClass().contains("slot"));
-            assertTrue(parts.get(1).getStyleClass().contains("trailing"));
+            assertTrue(parts.get(0).getStyleClass().contains("title-slot"));
+            assertTrue(parts.get(1).getStyleClass().contains("trailing-slot"));
             assertTrue(parts.get(2).getStyleClass().contains("indicator-button"));
             assertTrue(parts.get(2).getBoundsInParent().getMinX() >= parts.get(1).getBoundsInParent().getMaxX());
         });
@@ -269,7 +269,7 @@ public class RXTitledPaneTest {
             pane.setAnimated(false);
             pane.setToggleTrigger(ToggleTrigger.INDICATOR);
             show(pane);
-            Node label = pane.lookup(".slot > .label");
+            Node label = pane.lookup(".title-slot > .label");
             Node indicatorButton = pane.lookup(".indicator-button");
             assertTrue(pane.getPseudoClassStates().stream().anyMatch(p -> p.getPseudoClassName().equals("indicator-trigger")));
 

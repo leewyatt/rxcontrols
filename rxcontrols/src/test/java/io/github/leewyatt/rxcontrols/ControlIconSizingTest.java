@@ -73,8 +73,8 @@ public class ControlIconSizingTest {
         Map<String, Supplier<Node>> cases = new LinkedHashMap<>();
         cases.put(".box > .mark", RXCheckBox::new);
         cases.put(".suffix > .icon", RXDatePicker::new);
-        cases.put(".clear-button > .graphic", RXMaterialTextField::new);
-        cases.put(".reveal-button > .graphic", RXMaterialPasswordField::new);
+        cases.put(".clear-button > .icon", RXMaterialTextField::new);
+        cases.put(".reveal-button > .icon", RXMaterialPasswordField::new);
         cases.put(".indicator-button > .indicator", RXTitledPane::new);
         cases.put(".thumb > .icon", RXSwitchButton::new);
         cases.put(".item > .empty", RXRating::new);
@@ -103,7 +103,7 @@ public class ControlIconSizingTest {
             carousel.setNavigator(navigator);
             carousel.setPages(new Label("A"), new Label("B"), new Label("C"));
             layOut(new StackPane(carousel));
-            Set<Node> carouselArrows = new LinkedHashSet<>(carousel.lookupAll(".prev-button > .arrow"));
+            Set<Node> carouselArrows = new LinkedHashSet<>(carousel.lookupAll(".previous-button > .arrow"));
             carouselArrows.addAll(carousel.lookupAll(".next-button > .arrow"));
             Node compact = carousel.lookup(".carousel-navigator");
             assertNotNull(compact, "navigator not found");
@@ -134,7 +134,7 @@ public class ControlIconSizingTest {
             carousel.setNavigator(navigator);
             carousel.setPages(new Label("A"), new Label("B"), new Label("C"));
             layOut(new StackPane(carousel));
-            for (String button : List.of(".prev-button", ".next-button")) {
+            for (String button : List.of(".previous-button", ".next-button")) {
                 String where = "DefaultNavigator compact " + button;
                 Region node = (Region) carousel.lookup(".carousel-navigator " + button);
                 assertLocked(node, where);
@@ -163,7 +163,7 @@ public class ControlIconSizingTest {
                 Parent root = popup.getScene().getRoot();
                 root.applyCss();
                 root.layout();
-                Set<Node> checks = root.lookupAll(".select-box > .check");
+                Set<Node> checks = root.lookupAll(".rx-list-cell > .box > .mark");
                 assertFalse(checks.isEmpty(), "popup checks not found");
                 checks.forEach(check -> assertLocked(check, "RXSelectionBox popup check"));
             } finally {
@@ -189,7 +189,7 @@ public class ControlIconSizingTest {
                 menu.show(item);
                 pane.applyCss();
                 pane.layout();
-                Node arrow = pane.lookup(".panel > .arrow");
+                Node arrow = pane.lookup(".rx-navigation-menu > .morph-card > .arrow");
                 assertNotNull(arrow, "panel arrow not found");
                 assertLocked(arrow, "RXNavigationMenu panel arrow");
             } finally {
@@ -221,7 +221,7 @@ public class ControlIconSizingTest {
             AtomicReference<Node> arrow = new AtomicReference<>();
             while (arrow.get() == null && System.nanoTime() < deadline) {
                 Thread.sleep(16);
-                runOnFx(() -> arrow.set(paneRef.get().lookup(".rx-tour > .card > .arrow")));
+                runOnFx(() -> arrow.set(paneRef.get().lookup(".rx-tour > .morph-card > .arrow")));
             }
             runOnFx(() -> {
                 RXOverlayPane pane = paneRef.get();

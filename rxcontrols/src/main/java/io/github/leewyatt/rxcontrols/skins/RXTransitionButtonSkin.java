@@ -53,7 +53,7 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
     // ==================== Nodes ====================
 
     private final TransitionPages pages = new TransitionPages("page", true);
-    private final Label frontLabel = new Label();
+    private final Label frontCaption = new Label();
     // Created on activation: the decoration registers handlers and listeners
     // on the button as soon as it is constructed.
     private RippleDecoration ripple;
@@ -83,8 +83,8 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
         // Front face: an internal label mirroring the button's Labeled API.
         // mnemonicParsing is deliberately not mirrored: the label would render
         // the mnemonic affordance without firing the button.
-        frontLabel.setMnemonicParsing(false);
-        frontLabel.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        frontCaption.setMnemonicParsing(false);
+        frontCaption.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         // setAll drops the built-in .label class. Its text fill and font are
         // bound to the button, so .label rules cannot style it anyway, and the
         // class does harm: .label:disabled dims it a second time inside the
@@ -92,8 +92,8 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
         // the alternate page. The bound text fill leaves no cached -fx-text-fill
         // in that shared entry, so once the button is focused the alternate
         // label's text fill resets to black.
-        frontLabel.getStyleClass().setAll("front");
-        pages.getPageA().getChildren().add(frontLabel);
+        frontCaption.getStyleClass().setAll("front-caption");
+        pages.getPageA().getChildren().add(frontCaption);
 
         // Weak: setSkin drops a skin of the installed class without disposing
         // it, and nothing else may keep such a skin reachable from the button.
@@ -128,7 +128,7 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
         // button and must not keep this skin's nodes reachable.
         disposer.registerDisposeTask(() -> {
             pages.getPageB().getChildren().clear();
-            frontLabel.setGraphic(null);
+            frontCaption.setGraphic(null);
         });
         bindFrontLabel(button);
         setPageContent(pages.getPageB(), button.getAlternateContent());
@@ -144,22 +144,22 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
     }
 
     private void bindFrontLabel(RXTransitionButton button) {
-        disposer.registerBinding(frontLabel.textProperty(), button.textProperty());
-        disposer.registerBinding(frontLabel.graphicProperty(), button.graphicProperty());
-        disposer.registerBinding(frontLabel.fontProperty(), button.fontProperty());
-        disposer.registerBinding(frontLabel.textFillProperty(), button.textFillProperty());
-        disposer.registerBinding(frontLabel.ellipsisStringProperty(), button.ellipsisStringProperty());
-        disposer.registerBinding(frontLabel.contentDisplayProperty(), button.contentDisplayProperty());
-        disposer.registerBinding(frontLabel.graphicTextGapProperty(), button.graphicTextGapProperty());
-        disposer.registerBinding(frontLabel.alignmentProperty(), button.alignmentProperty());
-        disposer.registerBinding(frontLabel.textAlignmentProperty(), button.textAlignmentProperty());
-        disposer.registerBinding(frontLabel.textOverrunProperty(), button.textOverrunProperty());
-        disposer.registerBinding(frontLabel.wrapTextProperty(), button.wrapTextProperty());
-        disposer.registerBinding(frontLabel.underlineProperty(), button.underlineProperty());
-        disposer.registerBinding(frontLabel.lineSpacingProperty(), button.lineSpacingProperty());
+        disposer.registerBinding(frontCaption.textProperty(), button.textProperty());
+        disposer.registerBinding(frontCaption.graphicProperty(), button.graphicProperty());
+        disposer.registerBinding(frontCaption.fontProperty(), button.fontProperty());
+        disposer.registerBinding(frontCaption.textFillProperty(), button.textFillProperty());
+        disposer.registerBinding(frontCaption.ellipsisStringProperty(), button.ellipsisStringProperty());
+        disposer.registerBinding(frontCaption.contentDisplayProperty(), button.contentDisplayProperty());
+        disposer.registerBinding(frontCaption.graphicTextGapProperty(), button.graphicTextGapProperty());
+        disposer.registerBinding(frontCaption.alignmentProperty(), button.alignmentProperty());
+        disposer.registerBinding(frontCaption.textAlignmentProperty(), button.textAlignmentProperty());
+        disposer.registerBinding(frontCaption.textOverrunProperty(), button.textOverrunProperty());
+        disposer.registerBinding(frontCaption.wrapTextProperty(), button.wrapTextProperty());
+        disposer.registerBinding(frontCaption.underlineProperty(), button.underlineProperty());
+        disposer.registerBinding(frontCaption.lineSpacingProperty(), button.lineSpacingProperty());
         // labelPadding pads the front face's text and graphic, as it pads those
         // of a Button; the label's own labelPadding is settable from CSS only.
-        disposer.registerBinding(frontLabel.paddingProperty(), button.labelPaddingProperty());
+        disposer.registerBinding(frontCaption.paddingProperty(), button.labelPaddingProperty());
     }
 
     private void wireFaces(RXTransitionButton button) {

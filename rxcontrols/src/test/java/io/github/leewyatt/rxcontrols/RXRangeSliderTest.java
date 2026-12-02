@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.skins.RXRangeSliderSkin;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
@@ -1587,10 +1587,10 @@ public class RXRangeSliderTest {
     }
 
     /** Returns the halo centered on the given thumb. */
-    private static StateLayer haloOf(RXRangeSlider slider, Region thumb) {
+    private static StateOverlay haloOf(RXRangeSlider slider, Region thumb) {
         double center = thumb.getBoundsInParent().getCenterX();
         return slider.lookupAll(".state-overlay").stream()
-                .map(node -> (StateLayer) node)
+                .map(node -> (StateOverlay) node)
                 .min(Comparator.comparingDouble(halo -> Math.abs(halo.getBoundsInParent().getCenterX() - center)))
                 .orElseThrow();
     }

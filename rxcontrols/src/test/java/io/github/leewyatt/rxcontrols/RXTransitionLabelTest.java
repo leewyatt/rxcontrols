@@ -348,7 +348,7 @@ public class RXTransitionLabelTest {
             assertEquals(1, slow.contexts.size());
             Node outgoing = slow.contexts.get(0).getCurrentPage();
             assertEquals("B", pageText(outgoing));
-            assertSame(label.lookup(".content-pane"), outgoing.getParent());
+            assertSame(label.lookup(".pages"), outgoing.getParent());
             assertEquals("C", pageText(slow.contexts.get(0).getNextPage()));
         } finally {
             label.getSkin().dispose();
@@ -668,7 +668,7 @@ public class RXTransitionLabelTest {
     }
 
     private static String visibleText(RXTransitionLabel label) {
-        StackPane content = assertInstanceOf(StackPane.class, label.lookup(".content-pane"));
+        StackPane content = assertInstanceOf(StackPane.class, label.lookup(".pages"));
         String shown = null;
         for (Node node : content.getChildren()) {
             if (node.isVisible() && node.getStyleClass().contains("page")) {

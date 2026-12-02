@@ -104,20 +104,20 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
 
     // ==================== Container tree ====================
 
-    private final VBox root = new VBox();
+    private final VBox container = new VBox();
     private final StackPane headerSlot = new StackPane();
-    private final VBox topBox = new VBox();
-    private final ScrollPane mainScroll = new ScrollPane();
-    private final VBox mainBox = new VBox();
-    // Takes the place of mainBox in the scroll pane while it is on display.
-    private final StackPane placeholderSlot = new StackPane();
+    private final VBox topSection = new VBox();
+    private final ScrollPane content = new ScrollPane();
+    private final VBox mainSection = new VBox();
+    // Takes the place of mainSection in the scroll pane while it is on display.
+    private final StackPane placeholderRegion = new StackPane();
     // What the items' visible flags and the filter leave on display. Rebuilt
     // when the filter, the tree or a visible flag changes, not on every refresh.
     private Set<RXSidebarItemBase> shownItems = Set.of();
     // Whether shownItems was computed under a filter. Kept with it rather than
     // read off the control, so the two cannot disagree.
     private boolean filtering;
-    private final VBox bottomBox = new VBox();
+    private final VBox bottomSection = new VBox();
     private final StackPane footerSlot = new StackPane();
     // Set on the container only while the width is in transition; see wipeExtra().
     private final Rectangle wipeClip = new Rectangle();
@@ -201,31 +201,31 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
     public RXSidebarSkin(RXSidebar control) {
         super(control);
 
-        root.getStyleClass().add("container");
-        headerSlot.getStyleClass().add("header");
-        topBox.getStyleClass().addAll("section", "top");
-        mainScroll.getStyleClass().add("content");
-        mainBox.getStyleClass().add("section");
-        placeholderSlot.getStyleClass().add("placeholder");
-        bottomBox.getStyleClass().addAll("section", "bottom");
-        footerSlot.getStyleClass().add("footer");
+        container.getStyleClass().add("container");
+        headerSlot.getStyleClass().add("header-slot");
+        topSection.getStyleClass().addAll("section", "top");
+        content.getStyleClass().add("content");
+        mainSection.getStyleClass().add("section");
+        placeholderRegion.getStyleClass().add("placeholder");
+        bottomSection.getStyleClass().addAll("section", "bottom");
+        footerSlot.getStyleClass().add("footer-slot");
 
-        mainScroll.setContent(mainBox);
-        mainScroll.setFitToWidth(true);
-        mainScroll.setHbarPolicy(ScrollBarPolicy.NEVER);
-        mainScroll.setVbarPolicy(ScrollBarPolicy.AS_NEEDED);
-        mainScroll.setFocusTraversable(false);
-        VBox.setVgrow(mainScroll, Priority.ALWAYS);
+        content.setContent(mainSection);
+        content.setFitToWidth(true);
+        content.setHbarPolicy(ScrollBarPolicy.NEVER);
+        content.setVbarPolicy(ScrollBarPolicy.AS_NEEDED);
+        content.setFocusTraversable(false);
+        VBox.setVgrow(content, Priority.ALWAYS);
         // A VBox short of room shrinks every child towards its minimum. Only
         // the scrolling list may give way; the bands around it keep their height.
-        for (Region fixed : List.of(headerSlot, topBox, bottomBox, footerSlot)) {
+        for (Region fixed : List.of(headerSlot, topSection, bottomSection, footerSlot)) {
             fixed.setMinHeight(Region.USE_PREF_SIZE);
         }
 
-        root.getChildren().addAll(headerSlot, topBox, mainScroll, bottomBox, footerSlot);
+        container.getChildren().addAll(headerSlot, topSection, content, bottomSection, footerSlot);
         // setAll (not add): a replacing skin's constructor takes ownership of the
         // children, clearing any nodes left by a prior skin.
-        getChildren().setAll(root);
+        getChildren().setAll(container);
 
         updateHeader();
         updateFooter();
@@ -258,7 +258,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         // A capturing FILTER on root, not a bubbling handler: a ScrollPane consumes
         // arrow keys for scrolling on the way up, so a bubbling handler above it
         // would never see them.
-        disposer.registerEventFilter(root, KeyEvent.KEY_PRESSED, this::onKeyPressed);
+        disposer.registerEventFilter(container, KeyEvent.KEY_PRESSED, this::onKeyPressed);
 
         boolean expanded = committedMode() == Mode.EXPANDED;
         expansionFraction.set(expanded ? 1.0 : 0.0);
@@ -300,7 +300,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
     }
 
     private void updatePlaceholder() {
-        swapSlot(placeholderSlot, getSkinnable().getPlaceholder());
+        swapSlot(placeholderRegion, getSkinnable().getPlaceholder());
         showPlaceholderIfEmpty();
     }
 
@@ -310,9 +310,9 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         RXSidebar control = getSkinnable();
         boolean empty = filtering && control.getPlaceholder() != null && !compactRows
                 && !hasShown(control.getItems());
-        Node content = empty ? placeholderSlot : mainBox;
-        if (mainScroll.getContent() != content) {
-            mainScroll.setContent(content);
+        Node shown = empty ? placeholderRegion : mainSection;
+        if (content.getContent() != shown) {
+            content.setContent(shown);
         }
     }
 
@@ -351,9 +351,9 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
                 break;
             }
         }
-        syncList(control.getTopItems(), topBox.getChildren(), 0);
-        syncList(control.getItems(), mainBox.getChildren(), 0);
-        syncList(control.getBottomItems(), bottomBox.getChildren(), 0);
+        syncList(control.getTopItems(), topSection.getChildren(), 0);
+        syncList(control.getItems(), mainSection.getChildren(), 0);
+        syncList(control.getBottomItems(), bottomSection.getChildren(), 0);
 
         Iterator<ItemView<?>> iterator = views.values().iterator();
         while (iterator.hasNext()) {
@@ -442,8 +442,8 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         }
         // A pinned band with nothing on display takes no room, so the gap
         // its style sheet padding puts next to the list goes with it.
-        setShown(topBox, hasShown(getSkinnable().getTopItems()));
-        setShown(bottomBox, hasShown(getSkinnable().getBottomItems()));
+        setShown(topSection, hasShown(getSkinnable().getTopItems()));
+        setShown(bottomSection, hasShown(getSkinnable().getBottomItems()));
         showPlaceholderIfEmpty();
         refreshTabStop();
     }
@@ -588,7 +588,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
 
     private void revealAfterLayout() {
         RowView view = revealTarget;
-        if (view != null && isOnDisplayIn(view.row, mainBox)) {
+        if (view != null && isOnDisplayIn(view.row, mainSection)) {
             scrollIntoView(view.row);
         }
         if (animation == null && runningGroupAnimations == 0) {
@@ -618,7 +618,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
 
     // The minimal scroll: only when the row sits above or below the viewport.
     private void scrollIntoView(Node row) {
-        scrollIntoView(mainScroll, mainBox, row);
+        scrollIntoView(content, mainSection, row);
     }
 
     private static void scrollIntoView(ScrollPane scroll, Region content, Node row) {
@@ -641,8 +641,8 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         view.row.requestFocus();
         Flyout host = hostOf(view);
         if (host != null) {
-            scrollIntoView(host.scroll, host.box, view.row);
-        } else if (isOnDisplayIn(view.row, mainBox)) {
+            scrollIntoView(host.content, host.section, view.row);
+        } else if (isOnDisplayIn(view.row, mainSection)) {
             scrollIntoView(view.row);
         }
     }
@@ -896,8 +896,8 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
 
         private final RowView owner;
         private final VBox panel = new VBox();
-        private final VBox box = new VBox();
-        private final ScrollPane scroll = new ScrollPane(box);
+        private final VBox section = new VBox();
+        private final ScrollPane content = new ScrollPane(section);
         private final Label title = new Label();
         private final RXPopupSupport popup = new RXPopupSupport(panel);
         private final EventHandler<KeyEvent> keyFilter = event -> onFlyoutKeyPressed(this, event);
@@ -918,18 +918,18 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
                 title.setMaxWidth(Double.MAX_VALUE);
                 panel.getChildren().add(title);
             }
-            box.getStyleClass().add("section");
-            scroll.getStyleClass().add("content");
-            scroll.setFitToWidth(true);
-            scroll.setHbarPolicy(ScrollBarPolicy.NEVER);
-            scroll.setFocusTraversable(false);
-            panel.getChildren().add(scroll);
+            section.getStyleClass().add("section");
+            content.getStyleClass().add("content");
+            content.setFitToWidth(true);
+            content.setHbarPolicy(ScrollBarPolicy.NEVER);
+            content.setFocusTraversable(false);
+            panel.getChildren().add(content);
         }
 
         void takeRows() {
             List<Node> nodes = new ArrayList<>(owner.pane.box.getChildren());
             owner.pane.box.getChildren().clear();
-            box.getChildren().setAll(nodes);
+            section.getChildren().setAll(nodes);
             owner.flyout = this;
         }
 
@@ -1002,8 +1002,8 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
             if (owner.depth == 0) {
                 flyoutFocusWatch.stop();
             }
-            List<Node> nodes = new ArrayList<>(box.getChildren());
-            box.getChildren().clear();
+            List<Node> nodes = new ArrayList<>(section.getChildren());
+            section.getChildren().clear();
             if (owner.flyout == this) {
                 owner.flyout = null;
                 if (owner.pane != null) {
@@ -1342,9 +1342,9 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         if (wipeExtra() > 0.0) {
             wipeClip.setWidth(contentWidth);
             wipeClip.setHeight(contentHeight);
-            root.setClip(wipeClip);
+            container.setClip(wipeClip);
         } else {
-            root.setClip(null);
+            container.setClip(null);
         }
     }
 
@@ -1370,12 +1370,12 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         // let go of the caller's nodes.
         headerSlot.getChildren().clear();
         footerSlot.getChildren().clear();
-        placeholderSlot.getChildren().clear();
-        root.setClip(null);
+        placeholderRegion.getChildren().clear();
+        container.setClip(null);
         // Pair the constructor's getChildren().setAll(root): remove our root so a
         // setSkin(null) (no replacing skin to clear it) leaves no stale node
         // behind. Listeners/event filters are released by the disposer.
-        getChildren().remove(root);
+        getChildren().remove(container);
     }
 
     // ==================== Item views ====================
@@ -1428,22 +1428,22 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
 
     private final class SeparatorView extends ItemView<RXSidebarSeparator> {
 
-        private final Region line = new Region();
+        private final Region separator = new Region();
 
         SeparatorView(RXSidebarSeparator item) {
             super(item);
-            bindIdentity(line, "separator");
-            VBox.setMargin(line, ROW_MARGIN);
+            bindIdentity(separator, "separator");
+            VBox.setMargin(separator, ROW_MARGIN);
         }
 
         @Override
         void collectNodes(List<Node> nodes) {
-            nodes.add(line);
+            nodes.add(separator);
         }
 
         @Override
         void refresh(Set<RXSidebarItem> selectionPath) {
-            setShown(line, isShown(item));
+            setShown(separator, isShown(item));
         }
 
         @Override
@@ -1456,22 +1456,22 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         private final Row caption = new Row(null);
         // Stands in for the caption in MINI, where there is no room for its
         // text.
-        private final Region line = new Region();
+        private final Region separator = new Region();
 
         CaptionView(RXSidebarCaption item) {
             super(item);
             bindIdentity(caption, "caption");
             caption.setMouseTransparent(true);
             itemDisposer.registerBinding(caption.label.textProperty(), item.textProperty());
-            line.getStyleClass().add("separator");
+            separator.getStyleClass().add("separator");
             VBox.setMargin(caption, ROW_MARGIN);
-            VBox.setMargin(line, ROW_MARGIN);
+            VBox.setMargin(separator, ROW_MARGIN);
         }
 
         @Override
         void collectNodes(List<Node> nodes) {
             nodes.add(caption);
-            nodes.add(line);
+            nodes.add(separator);
         }
 
         @Override
@@ -1482,7 +1482,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
             // by the height difference after the motion has stopped.
             boolean asLine = committedMode() == Mode.MINI && depth == 0;
             setShown(caption, shown && !asLine);
-            setShown(line, shown && asLine);
+            setShown(separator, shown && asLine);
             caption.depth = depth;
             caption.inFlyout = isInFlyout(item);
         }
@@ -1601,7 +1601,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
 
         // Where the rows of the child items currently are.
         private ObservableList<Node> childNodes() {
-            return flyout != null ? flyout.box.getChildren() : pane.box.getChildren();
+            return flyout != null ? flyout.section.getChildren() : pane.box.getChildren();
         }
 
         @Override
@@ -1733,7 +1733,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         Row(RowView view) {
             this.view = view;
             label.setMinWidth(0.0);
-            trailingSlot.getStyleClass().add("trailing");
+            trailingSlot.getStyleClass().add("trailing-slot");
             disclosure.getStyleClass().add("disclosure");
             Region arrow = new Region();
             arrow.getStyleClass().add("arrow");
@@ -1986,7 +1986,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
             // Focus can enter the rows while they are still folding away.
             if (!open && isInside(focusOwner(), this)) {
                 groupRow.requestFocus();
-                if (isOnDisplayIn(groupRow, mainBox)) {
+                if (isOnDisplayIn(groupRow, mainSection)) {
                     scrollIntoView(groupRow);
                 }
             }

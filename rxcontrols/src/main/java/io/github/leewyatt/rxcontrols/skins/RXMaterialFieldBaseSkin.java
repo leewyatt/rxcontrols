@@ -83,7 +83,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     private static final String ACCENT_LINE_CLASS = "accent-line";
     private static final String SUPPORTING_CLASS = "supporting";
     private static final String CLEAR_BUTTON_CLASS = "clear-button";
-    private static final String GRAPHIC_CLASS = "graphic";
+    private static final String ICON_CLASS = "icon";
 
     // ==================== Observed control state ====================
 
@@ -120,8 +120,8 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     // Internal trailing container = [userTrailing] [clearButton]; fed to the base
     // as the effective-trailing node so user and built-in affordances coexist.
     private final HBox builtinTrailing = new HBox();
-    private final Region clearGraphic = new Region();
-    private final StackPane clearButton = new StackPane(clearGraphic);
+    private final Region clearIcon = new Region();
+    private final StackPane clearButton = new StackPane(clearIcon);
     // Reused for the clear-button fade; its duration is set per play (effectiveDuration).
     private final FadeTransition clearFade = new FadeTransition(Duration.ONE, clearButton);
     /** Last applied clear-button opacity target; guards fade restarts to the boundary only. */
@@ -278,9 +278,9 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         // its pref. The trailing
         // container is laid out by the base (via the effectiveTrailing relay), not
         // added to getChildren() here.
-        clearGraphic.getStyleClass().add(GRAPHIC_CLASS);
-        RXSizing.lockToPrefSize(clearGraphic);
-        clearGraphic.setMouseTransparent(true);
+        clearIcon.getStyleClass().add(ICON_CLASS);
+        RXSizing.lockToPrefSize(clearIcon);
+        clearIcon.setMouseTransparent(true);
         clearButton.getStyleClass().add(CLEAR_BUTTON_CLASS);
         clearButton.setOpacity(0.0);
         builtinTrailing.setAlignment(Pos.CENTER);

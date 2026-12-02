@@ -76,7 +76,7 @@ public class RXCarouselPagesTest {
 
             Parent wrapper = pages.get(0).getParent();
             assertTrue(wrapper.getStyleClass().contains("page"));
-            assertSame(carousel.lookup(".content-pane"), wrapper.getParent());
+            assertSame(carousel.lookup(".pages"), wrapper.getParent());
             assertEquals(1, events.size());
             assertSame(pages.get(0), events.get(0).getPage());
         });
@@ -605,7 +605,7 @@ public class RXCarouselPagesTest {
 
     private static List<String> shownPages(RXCarousel carousel) {
         List<String> shown = new ArrayList<>();
-        for (Node wrapper : ((Parent) carousel.lookup(".content-pane")).getChildrenUnmodifiable()) {
+        for (Node wrapper : ((Parent) carousel.lookup(".pages")).getChildrenUnmodifiable()) {
             if (wrapper.isVisible()) {
                 for (Node node : ((Parent) wrapper).getChildrenUnmodifiable()) {
                     shown.add(((Label) node).getText());

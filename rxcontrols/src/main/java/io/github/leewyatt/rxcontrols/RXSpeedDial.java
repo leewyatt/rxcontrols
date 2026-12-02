@@ -44,7 +44,7 @@ import java.util.List;
  * secondary actions live on an unmanaged layer and may overflow the control
  * bounds without changing parent layout. The main FAB size can be styled with
  * {@code -rx-fab-size} by targeting the direct child
- * {@code .rx-speed-dial > .rx-fab}.</p>
+ * {@code .rx-speed-dial > .rx-floating-action-button}.</p>
  */
 @DefaultProperty("actions")
 public class RXSpeedDial extends Control {

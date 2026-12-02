@@ -28,8 +28,8 @@ import java.util.function.Predicate;
  * the same date can belong to a different week.
  *
  * <p>See {@link RXPickerBase} for the commit, focus and constraint model, and
- * {@link RXDatePicker} for the keys. CSS: style classes {@code rx-picker} and
- * {@code rx-week-picker}; children {@code .leading-wrapper}, {@code .text-field}
+ * {@link RXDatePicker} for the keys. CSS: style classes {@code rx-picker-base} and
+ * {@code rx-week-picker}; children {@code .leading-slot}, {@code .text-field}
  * and {@code .suffix} ({@code .icon}, {@code .clear-button}); the popup has style
  * class {@code rx-picker-popup} and hosts an {@code .rx-week-view}. Pseudo-classes:
  * {@code :focused}, {@code :showing}, {@code :editable}, {@code :has-leading},

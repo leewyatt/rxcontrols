@@ -3,7 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXIndexedSelectionModel;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListSection;
-import io.github.leewyatt.rxcontrols.RXListSectionCell;
+import io.github.leewyatt.rxcontrols.RXListSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXListSelectionVisualMode;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXListVisibleRange;
@@ -1393,7 +1393,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
             control.requestFocus();
         }
         repairCursor();
-        RXListSectionCell header = viewport.headerAt(event.getTarget());
+        RXListSectionHeaderCell header = viewport.headerAt(event.getTarget());
         if (header != null) {
             onHeaderPressed(header);
             return;
@@ -1412,7 +1412,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // keyboard cursor on it; the selection stays. Like TitledPane and the TreeCell
     // disclosure arrow, a double-click toggles twice. Nodes inside a custom header
     // that consume their press never get here.
-    private void onHeaderPressed(RXListSectionCell header) {
+    private void onHeaderPressed(RXListSectionHeaderCell header) {
         if (!headersNavigable()) {
             return;
         }

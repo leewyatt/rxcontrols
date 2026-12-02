@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.skins.RXListSectionCellSkin;
+import io.github.leewyatt.rxcontrols.skins.RXListSectionHeaderCellSkin;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
@@ -37,7 +37,7 @@ import javafx.scene.control.Skin;
  * pushed by the list view before {@link #updateItem(RXListSection, boolean)} runs, so
  * a custom header can read them while rendering.
  */
-public class RXListSectionCell extends Cell<RXListSection> {
+public class RXListSectionHeaderCell extends Cell<RXListSection> {
 
     private static final PseudoClass EXPANDED_PSEUDO_CLASS = PseudoClass.getPseudoClass("expanded");
     private static final PseudoClass COLLAPSED_PSEUDO_CLASS = PseudoClass.getPseudoClass("collapsed");
@@ -49,8 +49,8 @@ public class RXListSectionCell extends Cell<RXListSection> {
     /**
      * Creates an empty section-header cell.
      */
-    public RXListSectionCell() {
-        getStyleClass().add("rx-list-section-header");
+    public RXListSectionHeaderCell() {
+        getStyleClass().add("rx-list-section-header-cell");
     }
 
     /**
@@ -81,7 +81,7 @@ public class RXListSectionCell extends Cell<RXListSection> {
 
     @Override
     protected Skin<?> createDefaultSkin() {
-        return new RXListSectionCellSkin(this);
+        return new RXListSectionHeaderCellSkin(this);
     }
 
     // ==================== List View ====================

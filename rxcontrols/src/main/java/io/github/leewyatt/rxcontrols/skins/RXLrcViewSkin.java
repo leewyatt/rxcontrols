@@ -905,7 +905,6 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
         private LineNode(LrcLine line) {
             this.line = line;
             getStyleClass().add("line");
-            text.getStyleClass().add("text");
             text.setText(line.text());
             text.setWrapText(true);
             getChildren().add(text);

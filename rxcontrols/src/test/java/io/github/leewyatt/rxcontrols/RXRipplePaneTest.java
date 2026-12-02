@@ -3,7 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -1119,14 +1119,14 @@ public class RXRipplePaneTest {
     }
 
     /**
-     * Verifies a {@link StateLayer.ClipMode#CIRCLE} overlay rounds a Java-set
+     * Verifies a {@link StateOverlay.ClipMode#CIRCLE} overlay rounds a Java-set
      * fill (it is never clipped, so the round shape must come from the fill), while
      * the default unclipped/facade mode keeps square corners.
      */
     @Test
     public void circleClipModeRoundsTheJavaSetFill() {
-        StateLayer halo = new StateLayer();
-        halo.setClipMode(StateLayer.ClipMode.CIRCLE, null);
+        StateOverlay halo = new StateOverlay();
+        halo.setClipMode(StateOverlay.ClipMode.CIRCLE, null);
         halo.setFill(Color.RED);
 
         BackgroundFill circleFill = halo.getBackground().getFills().get(0);
@@ -1135,7 +1135,7 @@ public class RXRipplePaneTest {
                 "CIRCLE fill uses percentage radii");
         assertClose(0.5, circleFill.getRadii().getTopLeftHorizontalRadius(), "CIRCLE fill is 50% round");
 
-        StateLayer flat = new StateLayer();
+        StateOverlay flat = new StateOverlay();
         flat.setFill(Color.RED);
         assertEquals(CornerRadii.EMPTY, flat.getBackground().getFills().get(0).getRadii());
     }

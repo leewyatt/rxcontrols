@@ -188,8 +188,8 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
 
     private final Circle clipCircle = new Circle();
     private final Group waveLayer = new Group();
-    private final Path frontWavePath = new Path();
-    private final Path backWavePath = new Path();
+    private final Path frontWave = new Path();
+    private final Path backWave = new Path();
     private final Path waterClipPath = new Path();
     private final Label progressLabel = new Label();
     private final Label progressLabelBelow = new Label();
@@ -270,15 +270,15 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
     // ==================== Init ====================
 
     private void initNodes(RXWaveProgressIndicator control) {
-        backWavePath.getStyleClass().add("back-wave");
-        backWavePath.setStroke(null);
-        backWavePath.setManaged(false);
+        backWave.getStyleClass().add("back-wave");
+        backWave.setStroke(null);
+        backWave.setManaged(false);
 
-        frontWavePath.getStyleClass().add("front-wave");
-        frontWavePath.setStroke(null);
-        frontWavePath.setManaged(false);
+        frontWave.getStyleClass().add("front-wave");
+        frontWave.setStroke(null);
+        frontWave.setManaged(false);
 
-        waveLayer.getChildren().setAll(backWavePath, frontWavePath);
+        waveLayer.getChildren().setAll(backWave, frontWave);
         waveLayer.setManaged(false);
         waveLayer.setClip(clipCircle);
         disposer.registerDisposeTask(() -> waveLayer.setClip(null));
@@ -325,8 +325,8 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
         waveContainer.setManaged(false);
         waveContainer.getChildren().setAll(waveLayer, progressLabel, belowGroup);
 
-        disposer.registerBinding(frontWavePath.fillProperty(), control.frontWaveFillProperty());
-        disposer.registerBinding(backWavePath.fillProperty(), control.backWaveFillProperty());
+        disposer.registerBinding(frontWave.fillProperty(), control.frontWaveFillProperty());
+        disposer.registerBinding(backWave.fillProperty(), control.backWaveFillProperty());
 
         getChildren().setAll(waveContainer);
     }
@@ -591,8 +591,8 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
     private void ensureWaveGeometry() {
         double radius = cachedWaterRadius;
         if (radius <= 0.0) {
-            frontWavePath.getElements().clear();
-            backWavePath.getElements().clear();
+            frontWave.getElements().clear();
+            backWave.getElements().clear();
             waterClipPath.getElements().clear();
             frontNodes = null;
             backNodes = null;
@@ -605,8 +605,8 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
                 (int) Math.ceil((radius * 2.0) / WAVE_SAMPLE_STEP) + 1);
         if (n != wavePointCount) {
             sampleX = new double[n];
-            frontNodes = buildLayerNodes(frontWavePath, n);
-            backNodes = buildLayerNodes(backWavePath, n);
+            frontNodes = buildLayerNodes(frontWave, n);
+            backNodes = buildLayerNodes(backWave, n);
             waterClipNodes = buildLayerNodes(waterClipPath, n);
             wavePointCount = n;
         }

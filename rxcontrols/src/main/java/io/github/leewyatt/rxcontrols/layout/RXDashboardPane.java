@@ -237,7 +237,7 @@ public class RXDashboardPane extends Region {
     // Where a card a gesture let go showed, for the next pass to glide it from.
     private final Map<RXDashboardCard, Point2D> pendingShown = new IdentityHashMap<>();
     // Marks the area a dragged or resized card lands on. Unmanaged, so showing it requests no layout.
-    private final Region placeholder = new Region();
+    private final Region dropPlaceholder = new Region();
 
     private record BaseEntry(Placement placement, int columns) {
     }
@@ -268,12 +268,12 @@ public class RXDashboardPane extends Region {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         pseudoClassStateChanged(EDITABLE_PSEUDO_CLASS, true);
         layout.set(RXDashboardLayout.builder(effectiveColumns).build());
-        placeholder.getStyleClass().add("placeholder");
-        placeholder.setManaged(false);
-        placeholder.setMouseTransparent(true);
-        placeholder.setVisible(false);
-        placeholder.setViewOrder(1.0);
-        getChildren().add(placeholder);
+        dropPlaceholder.getStyleClass().add("drop-placeholder");
+        dropPlaceholder.setManaged(false);
+        dropPlaceholder.setMouseTransparent(true);
+        dropPlaceholder.setVisible(false);
+        dropPlaceholder.setViewOrder(1.0);
+        getChildren().add(dropPlaceholder);
         gesture = new DashboardGesture(this);
         cards.addListener((ListChangeListener<RXDashboardCard>) change -> reconcile());
         // Region re-lays out nothing when the render scale or snapToPixel changes; the grid lines would keep the old
@@ -1417,7 +1417,7 @@ public class RXDashboardPane extends Region {
             return byRow != 0 ? byRow : Integer.compare(a.placement.column(), b.placement.column());
         });
         List<Node> children = new ArrayList<>(sorted.size() + 1);
-        children.add(placeholder);
+        children.add(dropPlaceholder);
         children.addAll(sorted);
         if (!getChildren().equals(children)) {
             getChildren().setAll(children);
@@ -2139,9 +2139,9 @@ public class RXDashboardPane extends Region {
 
     private void layoutPlaceholder() {
         Placement target = gesture.landing();
-        placeholder.setVisible(target != null);
+        dropPlaceholder.setVisible(target != null);
         if (target != null) {
-            placeholder.resizeRelocate(grid.columnX(target.column()), grid.rowY(target.row()),
+            dropPlaceholder.resizeRelocate(grid.columnX(target.column()), grid.rowY(target.row()),
                     grid.spanWidth(target.column(), target.columnSpan()),
                     grid.spanHeight(target.row(), target.rowSpan()));
         }

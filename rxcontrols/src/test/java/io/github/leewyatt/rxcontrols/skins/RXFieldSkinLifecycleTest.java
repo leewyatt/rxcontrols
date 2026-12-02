@@ -84,13 +84,13 @@ public class RXFieldSkinLifecycleTest {
             field.setSkin(skin);
 
             assertInstanceOf(StackPane.class, left.getParent());
-            assertTrue(((StackPane) left.getParent()).getStyleClass().contains("leading-wrapper"));
+            assertTrue(((StackPane) left.getParent()).getStyleClass().contains("leading-slot"));
             assertInstanceOf(StackPane.class, right.getParent());
-            assertTrue(((StackPane) right.getParent()).getStyleClass().contains("trailing-wrapper"));
+            assertTrue(((StackPane) right.getParent()).getStyleClass().contains("trailing-slot"));
 
             skin.dispose();
 
-            // releaseWrapper cleared the wrappers, detaching the user nodes.
+            // releaseSlot cleared the slots, detaching the user nodes.
             assertNull(left.getParent());
             assertNull(right.getParent());
         });
@@ -121,7 +121,7 @@ public class RXFieldSkinLifecycleTest {
             assertNotSame(oldWrapper, left.getParent(),
                     "a real swap must build a new wrapper");
             long wrapperCount = field.getChildrenUnmodifiable().stream()
-                    .filter(n -> n.getStyleClass().contains("leading-wrapper"))
+                    .filter(n -> n.getStyleClass().contains("leading-slot"))
                     .count();
             assertEquals(1, wrapperCount, "no ghost wrapper from the old skin may remain");
 
@@ -131,7 +131,7 @@ public class RXFieldSkinLifecycleTest {
             assertNull(left.getParent());
             // A leaked old-skin listener would resurrect a ghost wrapper here.
             long wrappersAfterSetLeft = field.getChildrenUnmodifiable().stream()
-                    .filter(n -> n.getStyleClass().contains("leading-wrapper"))
+                    .filter(n -> n.getStyleClass().contains("leading-slot"))
                     .count();
             assertEquals(1, wrappersAfterSetLeft,
                     "old-skin listeners must stay dead after dispose");
@@ -162,7 +162,7 @@ public class RXFieldSkinLifecycleTest {
             field.setLeading(null);
             field.setLeading(left);
             assertEquals(1, field.getChildrenUnmodifiable().stream()
-                    .filter(n -> n.getStyleClass().contains("leading-wrapper"))
+                    .filter(n -> n.getStyleClass().contains("leading-slot"))
                     .count());
         });
     }

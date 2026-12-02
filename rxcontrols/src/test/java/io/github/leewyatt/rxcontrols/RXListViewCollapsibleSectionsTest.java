@@ -308,7 +308,7 @@ public class RXListViewCollapsibleSectionsTest {
                 pump(root);
                 view.scrollTo(35, ScrollAlignment.START);
                 pump(root);
-                RXListSectionCell sticky = stickyHeader(view);
+                RXListSectionHeaderCell sticky = stickyHeader(view);
                 assertEquals(1, sticky.getItem().sectionIndex());
                 assertTrue(hasPseudo(sticky, "pinned"), "precondition: section 1 is pinned");
                 view.setSectionExpanded(1, false);
@@ -419,7 +419,7 @@ public class RXListViewCollapsibleSectionsTest {
             // header (at y = 20) pushes it up.
             view.scrollBy(240);
             pump(root);
-            RXListSectionCell sticky = stickyHeader(view);
+            RXListSectionHeaderCell sticky = stickyHeader(view);
             assertEquals(1, view.getVisibleSection().sectionIndex());
             assertEquals(1, sticky.getItem().sectionIndex());
             assertEquals(-10.0, sticky.getLayoutY(), 0.5);
@@ -451,9 +451,9 @@ public class RXListViewCollapsibleSectionsTest {
         return view;
     }
 
-    private static RXListSectionCell stickyHeader(RXListView<?> view) {
-        for (Node node : view.lookupAll(".rx-list-section-header.sticky")) {
-            if (node instanceof RXListSectionCell header) {
+    private static RXListSectionHeaderCell stickyHeader(RXListView<?> view) {
+        for (Node node : view.lookupAll(".rx-list-section-header-cell.sticky")) {
+            if (node instanceof RXListSectionHeaderCell header) {
                 return header;
             }
         }

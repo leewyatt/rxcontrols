@@ -261,7 +261,7 @@ public class RXCarouselTest {
         RXCarousel carousel = createLaidOutCarousel(3);
         carousel.setAnimationDuration(Duration.ZERO);
         Node next = carousel.lookup(".next-button");
-        Node previous = carousel.lookup(".prev-button");
+        Node previous = carousel.lookup(".previous-button");
 
         try {
             Event.fireEvent(next, click(next, MouseButton.SECONDARY));

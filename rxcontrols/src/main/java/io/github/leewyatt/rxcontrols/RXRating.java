@@ -69,7 +69,7 @@ import java.util.List;
  * {@code :previewing}. Each icon is an {@code .item} holding an {@code .empty} and a
  * {@code .filled} shape region; the item a click would land on has {@code :target}.
  * Each item also carries its position, counted from one like the values, as
- * {@code .item-1}, {@code .item-2} and so on, so every position can have its own icon.
+ * {@code .item1}, {@code .item2} and so on, so every position can have its own icon.
  * {@code -rx-rating-color} and {@code -rx-rating-empty-color} set the colors,
  * {@code -fx-shape} and {@code -fx-pref-width} / {@code -fx-pref-height} on the two
  * regions set the icon and its size, and {@code -rx-gap} the space between icons. The

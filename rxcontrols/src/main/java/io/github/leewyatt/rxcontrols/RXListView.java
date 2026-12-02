@@ -734,7 +734,7 @@ public class RXListView<T> extends Control {
         sectionKeyFactory.set(value);
     }
 
-    private final ObjectProperty<Callback<RXListView<T>, RXListSectionCell>> sectionHeaderFactory =
+    private final ObjectProperty<Callback<RXListView<T>, RXListSectionHeaderCell>> sectionHeaderFactory =
             new SimpleObjectProperty<>(this, "sectionHeaderFactory");
 
     /**
@@ -747,7 +747,7 @@ public class RXListView<T> extends Control {
      *
      * @return the section-header-factory property
      */
-    public final ObjectProperty<Callback<RXListView<T>, RXListSectionCell>> sectionHeaderFactoryProperty() {
+    public final ObjectProperty<Callback<RXListView<T>, RXListSectionHeaderCell>> sectionHeaderFactoryProperty() {
         return sectionHeaderFactory;
     }
 
@@ -756,7 +756,7 @@ public class RXListView<T> extends Control {
      *
      * @return the section header factory, or {@code null} for the default
      */
-    public final Callback<RXListView<T>, RXListSectionCell> getSectionHeaderFactory() {
+    public final Callback<RXListView<T>, RXListSectionHeaderCell> getSectionHeaderFactory() {
         return sectionHeaderFactory.get();
     }
 
@@ -765,7 +765,7 @@ public class RXListView<T> extends Control {
      *
      * @param value the section header factory, or {@code null} for the default
      */
-    public final void setSectionHeaderFactory(Callback<RXListView<T>, RXListSectionCell> value) {
+    public final void setSectionHeaderFactory(Callback<RXListView<T>, RXListSectionHeaderCell> value) {
         sectionHeaderFactory.set(value);
     }
 

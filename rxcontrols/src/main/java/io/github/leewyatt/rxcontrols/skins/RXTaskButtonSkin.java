@@ -61,7 +61,7 @@ public class RXTaskButtonSkin extends RXSkinBase<RXTaskButton> {
     private final IndicatorFace succeededFace;
     private final IndicatorFace failedFace;
     private final FeedbackFaces faces;
-    private final RingIndicator ring = new RingIndicator();
+    private final RingIndicator ringIndicator = new RingIndicator();
     private final ObjectBinding<Background> shapeBackground;
     private final RippleDecoration ripple;
     private final ArmedRippleTrigger rippleTrigger;
@@ -114,7 +114,7 @@ public class RXTaskButtonSkin extends RXSkinBase<RXTaskButton> {
         // Bound, not styled: a style sheet cannot color the ring, the check
         // or the cross, they always match the text. Only the stop mark of the
         // ring takes its color from the style sheet.
-        disposer.registerBinding(ring.paintProperty(), button.textFillProperty());
+        disposer.registerBinding(ringIndicator.paintProperty(), button.textFillProperty());
         shapeBackground = Bindings.createObjectBinding(() -> {
             Paint fill = button.getTextFill();
             return fill == null ? null : new Background(new BackgroundFill(fill, null, null));
@@ -123,13 +123,13 @@ public class RXTaskButtonSkin extends RXSkinBase<RXTaskButton> {
         disposer.registerBinding(shapeOf(succeededFace).backgroundProperty(), shapeBackground);
         disposer.registerBinding(shapeOf(failedFace).backgroundProperty(), shapeBackground);
 
-        disposer.registerDisposeTask(ring::dispose);
+        disposer.registerDisposeTask(ringIndicator::dispose);
         // The stop mark shows exactly while a click would cancel, not while
         // the button is merely cancellable. It belongs to the ring: a custom
         // indicator gets none.
-        disposer.registerBinding(ring.stopMarkVisibleProperty(), TaskButtonAccess.cancelReadyOf(button));
-        ring.setProgress(button.getProgress());
-        disposer.registerListener(button.progressProperty(), () -> ring.setProgress(button.getProgress()));
+        disposer.registerBinding(ringIndicator.stopMarkVisibleProperty(), TaskButtonAccess.cancelReadyOf(button));
+        ringIndicator.setProgress(button.getProgress());
+        disposer.registerListener(button.progressProperty(), () -> ringIndicator.setProgress(button.getProgress()));
         updatePendingIndicator();
         disposer.registerListener(button.pendingIndicatorProperty(), this::updatePendingIndicator);
 
@@ -171,7 +171,7 @@ public class RXTaskButtonSkin extends RXSkinBase<RXTaskButton> {
             return;
         }
         Node custom = button.getPendingIndicator();
-        pendingFace.setIndicator(custom == null ? ring : custom);
+        pendingFace.setIndicator(custom == null ? ringIndicator : custom);
     }
 
     // ==================== Faces ====================

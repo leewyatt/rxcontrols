@@ -168,9 +168,9 @@ final class ThemeColorSamples {
         samples.put("segmented.indicator", background(segmented.lookup(".indicator")));
 
         samples.put("backdrop", background(backdrop));
-        samples.put("dialog.scrim", background(dialog.lookup(".scrim")));
-        samples.put("drawer.scrim", background(drawerPane.lookup(".backdrop")));
-        samples.put("state-pane.scrim", background(statePane.lookup(".backdrop")));
+        samples.put("dialog.scrim", background(dialog.lookup(".rx-dialog > .rx-backdrop")));
+        samples.put("drawer.scrim", background(drawerPane.lookup(".rx-drawer-pane > .rx-backdrop")));
+        samples.put("state-pane.scrim", background(statePane.lookup(".rx-state-pane > .rx-backdrop")));
         samples.put("seek.track", background(seekBar.lookup(".track")));
         samples.put("seek.secondary", background(seekBar.lookup(".secondary-bar")));
         samples.put("seek.hover", background(seekBar.lookup(".hover-bar")));
@@ -200,14 +200,14 @@ final class ThemeColorSamples {
 
         samples.put("snackbar.bar", background(plainHost.lookup(".snackbar")));
         samples.put("snackbar.message", text(plainHost.lookup(".snackbar > .message")));
-        samples.put("snackbar.action", text(plainHost.lookup(".snackbar > .action")));
+        samples.put("snackbar.action", text(plainHost.lookup(".snackbar > .action-button")));
         samples.put("snackbar.close-icon", background(plainHost.lookup(".close-button > .icon")));
         samples.put("snackbar.info.bar", background(severityHost.lookup(".snackbar")));
         samples.put("snackbar.info.message", text(severityHost.lookup(".snackbar > .message")));
         samples.put("snackbar.info.close-icon", background(severityHost.lookup(".close-button > .icon")));
 
         samples.put("progress-bar.track", background(progressBar.lookup(".track")));
-        samples.put("progress-bar.completed", background(completedProgressBar.lookup(".segment-fill")));
+        samples.put("progress-bar.completed", background(completedProgressBar.lookup(".fill")));
         samples.put("step-indicator.track", background(steps.lookup(".track")));
         samples.put("carousel-navigator.track", background(navigatorSteps.lookup(".track")));
         samples.put("digit.lit", hex(digit.getLitFill()));

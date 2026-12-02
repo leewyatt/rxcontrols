@@ -29,12 +29,12 @@
     -fx-padding: 12px;
 }
 
-.lrc-demo .rx-lrc-view > .viewport > .content > .line > .text {
+.lrc-demo .rx-lrc-view > .viewport > .content > .line > .label {
     -fx-font-size: 14px;
     -fx-text-fill: #59636f;
 }
 
-.lrc-demo .rx-lrc-view > .viewport > .content > .line:current > .text {
+.lrc-demo .rx-lrc-view > .viewport > .content > .line:current > .label {
     -fx-text-fill: #087f5b;
 }
 

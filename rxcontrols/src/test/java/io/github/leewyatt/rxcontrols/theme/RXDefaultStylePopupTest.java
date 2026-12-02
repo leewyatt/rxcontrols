@@ -112,7 +112,7 @@ public class RXDefaultStylePopupTest {
             assertNotNull(popup, "popup should be present");
             popup.getScene().getRoot().applyCss();
             popup.getScene().getRoot().layout();
-            Region card = (Region) popup.getScene().getRoot().lookup(".rx-popup");
+            Region card = (Region) popup.getScene().getRoot().lookup(".rx-popup-card");
             assertNotNull(card, "popup card around the cascader view");
             List<BackgroundFill> fills = card.getBackground().getFills();
             background.set(ThemeColorSamples.hex(fills.get(fills.size() - 1).getFill()));

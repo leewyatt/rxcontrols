@@ -137,7 +137,7 @@ public class RXTileViewTest {
         RXTileView<String> view = new RXTileView<>();
         Callback<RXTileView<String>, RXTileCell<String>> cellFactory = v -> new RXTileCell<>();
         Callback<String, Object> keyFactory = s -> s.substring(0, 1);
-        Callback<RXTileView<String>, RXTileSectionCell> headerFactory = v -> new RXTileSectionCell();
+        Callback<RXTileView<String>, RXTileSectionHeaderCell> headerFactory = v -> new RXTileSectionHeaderCell();
         view.setCellFactory(cellFactory);
         view.setSectionKeyFactory(keyFactory);
         view.setSectionHeaderFactory(headerFactory);
@@ -601,8 +601,8 @@ public class RXTileViewTest {
 
     @Test
     public void sectionCellDefaultsAndUpdate() {
-        RXTileSectionCell cell = new RXTileSectionCell();
-        assertTrue(cell.getStyleClass().contains("rx-tile-section-header"));
+        RXTileSectionHeaderCell cell = new RXTileSectionHeaderCell();
+        assertTrue(cell.getStyleClass().contains("rx-tile-section-header-cell"));
         assertTrue(cell.isEmpty());
 
         RXTileSection section = new RXTileSection("2024", 0, 0, 5);

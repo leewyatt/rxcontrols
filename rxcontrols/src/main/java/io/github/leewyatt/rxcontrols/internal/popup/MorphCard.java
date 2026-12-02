@@ -31,7 +31,8 @@ import java.util.function.Consumer;
  * size in place: moving to another place and another content makes the card
  * slide and resize there while the old content slides and fades out and the new
  * one slides and fades in, and the arrow follows. It draws the same card and
- * arrow as the popup windows ({@code .rx-popup}, {@code .rx-popup > .arrow}).
+ * arrow as the popup windows: the theme lists {@code .rx-tour > .morph-card} and
+ * {@code .rx-navigation-menu > .morph-card} next to {@code .rx-popup-card}.
  *
  * <p>The card knows nothing about what it is anchored to. The caller computes
  * the card's bounds and the point the arrow points at, both in the coordinates
@@ -84,17 +85,17 @@ public final class MorphCard extends Region {
 
     // ==================== Internal State ====================
 
-    private final Slot slotA = new Slot();
-    private final Slot slotB = new Slot();
-    private final Viewport viewport = new Viewport(slotA, slotB);
+    private final ContentWrapper wrapperA = new ContentWrapper();
+    private final ContentWrapper wrapperB = new ContentWrapper();
+    private final Viewport viewport = new Viewport(wrapperA, wrapperB);
     private final Rectangle clip = new Rectangle();
     // Created on first use: a card without an arrow never gets the node.
     private Region arrow;
     private Side arrowEdge;
 
-    // The slot of the content shown last, and the one fading out of a morph.
-    private Slot current;
-    private Slot outgoing;
+    // The wrapper of the content shown last, and the one fading out of a morph.
+    private ContentWrapper current;
+    private ContentWrapper outgoing;
     private Node shownContent;
     private boolean hiding;
     private Runnable hideAction;
@@ -126,8 +127,9 @@ public final class MorphCard extends Region {
      * Creates an empty card.
      */
     public MorphCard() {
-        // Also a token root: the card resolves its colors wherever it is.
-        getStyleClass().add("rx-popup");
+        // Styled only under its hosts; its looked-up colors come from the host, or
+        // from the style owner when the card lives in another layer.
+        getStyleClass().add("morph-card");
         setManaged(false);
         // The empty parts (the shadow) let the mouse through.
         setPickOnBounds(false);
@@ -160,7 +162,7 @@ public final class MorphCard extends Region {
 
     /**
      * Sets what the card takes its styles from, as if it were its parent:
-     * selectors such as {@code .owner > .rx-popup} match it, and it inherits
+     * selectors such as {@code .owner > .morph-card} match it, and it inherits
      * fonts and looked-up colors from there. Style sheets are still taken from
      * the parent in the scene graph.
      *
@@ -177,8 +179,8 @@ public final class MorphCard extends Region {
      * @param value the orientation of the content
      */
     public void setContentOrientation(NodeOrientation value) {
-        slotA.setNodeOrientation(value);
-        slotB.setNodeOrientation(value);
+        wrapperA.setNodeOrientation(value);
+        wrapperB.setNodeOrientation(value);
     }
 
     /**
@@ -217,15 +219,15 @@ public final class MorphCard extends Region {
      */
     public Dimension2D measure(Node content) {
         Objects.requireNonNull(content, "content");
-        Slot slot = prepare(content);
+        ContentWrapper wrapper = prepare(content);
         applyCss();
-        double width = bounded(slot.minWidth(-1), slot.prefWidth(-1), slot.maxWidth(-1));
-        double height = bounded(slot.minHeight(width), slot.prefHeight(width), slot.maxHeight(width));
-        slot.measuredWidth = width;
-        slot.measuredHeight = height;
-        slot.reportedWidth = width;
-        slot.reportedHeight = height;
-        slot.measured = true;
+        double width = bounded(wrapper.minWidth(-1), wrapper.prefWidth(-1), wrapper.maxWidth(-1));
+        double height = bounded(wrapper.minHeight(width), wrapper.prefHeight(width), wrapper.maxHeight(width));
+        wrapper.measuredWidth = width;
+        wrapper.measuredHeight = height;
+        wrapper.reportedWidth = width;
+        wrapper.reportedHeight = height;
+        wrapper.measured = true;
         return new Dimension2D(snapSizeX(width + horizontalChrome()), snapSizeY(height + verticalChrome()));
     }
 
@@ -283,31 +285,31 @@ public final class MorphCard extends Region {
         boolean sameContent = content == shownContent;
         hiding = false;
         hideAction = null;
-        Slot previous = current;
-        Slot slot = prepare(content);
-        if (!slot.measured) {
+        ContentWrapper previous = current;
+        ContentWrapper wrapper = prepare(content);
+        if (!wrapper.measured) {
             measure(content);
         }
-        boolean fresh = slot.fresh;
+        boolean fresh = wrapper.fresh;
         if (!sameContent) {
-            Slot leaving = null;
-            if (previous != null && previous != slot && previous.isOccupied()) {
+            ContentWrapper leaving = null;
+            if (previous != null && previous != wrapper && previous.isOccupied()) {
                 leaving = previous;
-            } else if (outgoing != null && outgoing != slot && outgoing.isOccupied()) {
+            } else if (outgoing != null && outgoing != wrapper && outgoing.isOccupied()) {
                 leaving = outgoing;
             }
             outgoing = leaving;
-        } else if (outgoing == slot) {
+        } else if (outgoing == wrapper) {
             outgoing = null;
         }
-        current = slot;
+        current = wrapper;
         shownContent = content;
-        slot.setMouseTransparent(false);
+        wrapper.setMouseTransparent(false);
         if (outgoing != null) {
             outgoing.setMouseTransparent(true);
         }
         aim(bounds, arrowTip);
-        fitSlot(slot, bounds.getHeight());
+        fitWrapper(wrapper, bounds.getHeight());
         // Without an arrow the tip is the card's center: the slide of a later
         // morph follows the move of the one or the other.
         Point2D tip = tipOrCenter(bounds, arrowTip);
@@ -320,9 +322,9 @@ public final class MorphCard extends Region {
         if (wasEmpty) {
             stopRun();
             setFrame(bounds, tip, linkedBounds);
-            slot.setOpacity(1.0);
-            slot.setTranslateX(0.0);
-            slot.setTranslateY(0.0);
+            wrapper.setOpacity(1.0);
+            wrapper.setTranslateX(0.0);
+            wrapper.setTranslateY(0.0);
             setOpacity(0.0);
             setTranslateX(arrowEdge == Side.LEFT ? -OPEN_SHIFT : arrowEdge == Side.RIGHT ? OPEN_SHIFT : 0.0);
             setTranslateY(arrowEdge == Side.TOP ? -OPEN_SHIFT : arrowEdge == Side.BOTTOM ? OPEN_SHIFT : 0.0);
@@ -349,8 +351,8 @@ public final class MorphCard extends Region {
             }
         }
         if (fresh) {
-            slot.setTranslateX(directionX * SLIDE_FRACTION * slot.measuredWidth);
-            slot.setTranslateY(directionY * SLIDE_FRACTION * slot.fitHeight);
+            wrapper.setTranslateX(directionX * SLIDE_FRACTION * wrapper.measuredWidth);
+            wrapper.setTranslateY(directionY * SLIDE_FRACTION * wrapper.fitHeight);
         }
         if (outgoing != null) {
             outgoing.exitX = -directionX * SLIDE_FRACTION * outgoing.measuredWidth;
@@ -389,7 +391,7 @@ public final class MorphCard extends Region {
         }
         aim(bounds, arrowTip);
         if (current != null) {
-            fitSlot(current, bounds.getHeight());
+            fitWrapper(current, bounds.getHeight());
         }
         setFrame(bounds, tipOrCenter(bounds, arrowTip), linkedBounds);
     }
@@ -412,7 +414,7 @@ public final class MorphCard extends Region {
         }
         aim(bounds, arrowTip);
         if (current != null) {
-            fitSlot(current, bounds.getHeight());
+            fitWrapper(current, bounds.getHeight());
         }
         Point2D tip = tipOrCenter(bounds, arrowTip);
         run.target = bounds;
@@ -480,22 +482,22 @@ public final class MorphCard extends Region {
     // in the middle of its own layout could loop, so the caller hears of it
     // after the pass, and once per new size.
     private void checkContentSize() {
-        Slot slot = current;
+        ContentWrapper wrapper = current;
         Node content = shownContent;
-        if (slot == null || hiding || onContentResized == null || !slot.holds(content)) {
+        if (wrapper == null || hiding || onContentResized == null || !wrapper.holds(content)) {
             return;
         }
-        double width = bounded(slot.minWidth(-1), slot.prefWidth(-1), slot.maxWidth(-1));
-        double height = bounded(slot.minHeight(width), slot.prefHeight(width), slot.maxHeight(width));
-        boolean changed = width != slot.measuredWidth || height != slot.measuredHeight;
-        boolean reported = width == slot.reportedWidth && height == slot.reportedHeight;
+        double width = bounded(wrapper.minWidth(-1), wrapper.prefWidth(-1), wrapper.maxWidth(-1));
+        double height = bounded(wrapper.minHeight(width), wrapper.prefHeight(width), wrapper.maxHeight(width));
+        boolean changed = width != wrapper.measuredWidth || height != wrapper.measuredHeight;
+        boolean reported = width == wrapper.reportedWidth && height == wrapper.reportedHeight;
         if (!changed || reported) {
             return;
         }
-        slot.reportedWidth = width;
-        slot.reportedHeight = height;
+        wrapper.reportedWidth = width;
+        wrapper.reportedHeight = height;
         Platform.runLater(() -> {
-            if (current == slot && shownContent == content && !hiding && slot.holds(content)
+            if (current == wrapper && shownContent == content && !hiding && wrapper.holds(content)
                     && onContentResized != null) {
                 onContentResized.run();
             }
@@ -523,11 +525,11 @@ public final class MorphCard extends Region {
         private double opacityEnd;
         private double fromShiftX;
         private double fromShiftY;
-        private Slot entering;
+        private ContentWrapper entering;
         private double enterOpacity;
         private double enterX;
         private double enterY;
-        private Slot leaving;
+        private ContentWrapper leaving;
         private double leaveOpacity;
         private double leaveX;
         private double leaveY;
@@ -653,27 +655,27 @@ public final class MorphCard extends Region {
     }
 
     // Finds or makes the wrapper for the content. A new one starts invisible.
-    private Slot prepare(Node content) {
-        if (slotA.holds(content)) {
-            return slotA;
+    private ContentWrapper prepare(Node content) {
+        if (wrapperA.holds(content)) {
+            return wrapperA;
         }
-        if (slotB.holds(content)) {
-            return slotB;
+        if (wrapperB.holds(content)) {
+            return wrapperB;
         }
-        Slot free;
-        if (!slotA.isOccupied() && slotA != current) {
-            free = slotA;
-        } else if (!slotB.isOccupied() && slotB != current) {
-            free = slotB;
-        } else if (!slotA.isOccupied()) {
-            free = slotA;
-        } else if (!slotB.isOccupied()) {
-            free = slotB;
+        ContentWrapper free;
+        if (!wrapperA.isOccupied() && wrapperA != current) {
+            free = wrapperA;
+        } else if (!wrapperB.isOccupied() && wrapperB != current) {
+            free = wrapperB;
+        } else if (!wrapperA.isOccupied()) {
+            free = wrapperA;
+        } else if (!wrapperB.isOccupied()) {
+            free = wrapperB;
         } else {
             // Both in use: the less visible one goes now, the other stays to
             // fade out.
-            free = slotA.getOpacity() >= slotB.getOpacity() ? slotB : slotA;
-            Slot kept = free == slotA ? slotB : slotA;
+            free = wrapperA.getOpacity() >= wrapperB.getOpacity() ? wrapperB : wrapperA;
+            ContentWrapper kept = free == wrapperA ? wrapperB : wrapperA;
             if (free == current) {
                 current = kept;
             }
@@ -696,8 +698,8 @@ public final class MorphCard extends Region {
     }
 
     private void release() {
-        slotA.clear();
-        slotB.clear();
+        wrapperA.clear();
+        wrapperB.clear();
         current = null;
         outgoing = null;
         shownContent = null;
@@ -708,10 +710,10 @@ public final class MorphCard extends Region {
 
     // The content is laid out at its measured size, capped to the room the
     // card gets, and keeps that size while the card changes around it.
-    private void fitSlot(Slot slot, double cardHeight) {
+    private void fitWrapper(ContentWrapper wrapper, double cardHeight) {
         double room = Math.max(0.0, cardHeight - verticalChrome());
-        slot.fitHeight = Math.min(slot.measuredHeight, room);
-        slot.fresh = false;
+        wrapper.fitHeight = Math.min(wrapper.measuredHeight, room);
+        wrapper.fresh = false;
         viewport.requestLayout();
     }
 
@@ -834,7 +836,7 @@ public final class MorphCard extends Region {
     // the size of the viewport: the card resizing never lays the content out.
     private static final class Viewport extends Region {
 
-        private Viewport(Slot first, Slot second) {
+        private Viewport(ContentWrapper first, ContentWrapper second) {
             getChildren().addAll(first, second);
         }
 
@@ -843,14 +845,14 @@ public final class MorphCard extends Region {
             double left = snappedLeftInset();
             double top = snappedTopInset();
             for (Node child : getChildren()) {
-                if (child instanceof Slot slot) {
-                    slot.resizeRelocate(left, top, slot.measuredWidth, slot.fitHeight);
+                if (child instanceof ContentWrapper wrapper) {
+                    wrapper.resizeRelocate(left, top, wrapper.measuredWidth, wrapper.fitHeight);
                 }
             }
         }
     }
 
-    private static final class Slot extends StackPane {
+    private static final class ContentWrapper extends StackPane {
 
         private Node content;
         private boolean measured;
@@ -865,8 +867,8 @@ public final class MorphCard extends Region {
         private double exitX;
         private double exitY;
 
-        private Slot() {
-            getStyleClass().add("content");
+        private ContentWrapper() {
+            getStyleClass().add("content-wrapper");
             // A content that cannot shrink to the room the card gets is cut
             // off at the bottom, not at both ends.
             setAlignment(Pos.TOP_LEFT);

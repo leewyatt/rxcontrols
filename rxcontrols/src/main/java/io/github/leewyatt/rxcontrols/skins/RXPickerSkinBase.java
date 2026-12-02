@@ -58,11 +58,11 @@ abstract class RXPickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase
 
     // ==================== Nodes ====================
 
-    private final StackPane leadingWrapper = new StackPane();
+    private final StackPane leadingSlot = new StackPane();
     private final StackPane suffix = new StackPane();
     private final Region icon = new Region();
     private final StackPane clearButton = new StackPane();
-    private final VBox popupContent = new VBox();
+    private final VBox container = new VBox();
     private final HBox footer = new HBox();
     private final RXPopupSupport popupSupport;
 
@@ -99,9 +99,9 @@ abstract class RXPickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase
      */
     protected RXPickerSkinBase(C control) {
         super(control);
-        popupContent.getStyleClass().add("container");
+        container.getStyleClass().add("container");
         footer.getStyleClass().add("footer");
-        popupSupport = new RXPopupSupport(popupContent);
+        popupSupport = new RXPopupSupport(container);
         popupSupport.setPopupStyleClass("rx-picker-popup");
         popupSupport.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
         popupSupport.setOffset(0.0, POPUP_GAP);
@@ -112,16 +112,16 @@ abstract class RXPickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase
         popupSupport.setOnHidden(this::onPopupHidden);
         disposer.registerDisposeTask(popupSupport::dispose);
 
-        leadingWrapper.getStyleClass().add("leading-wrapper");
+        leadingSlot.getStyleClass().add("leading-slot");
         icon.getStyleClass().add("icon");
         RXSizing.lockToPrefSize(icon);
         icon.setMouseTransparent(true);
-        Region clearGraphic = new Region();
-        clearGraphic.getStyleClass().add("graphic");
-        RXSizing.lockToPrefSize(clearGraphic);
-        clearGraphic.setMouseTransparent(true);
+        Region clearIcon = new Region();
+        clearIcon.getStyleClass().add("icon");
+        RXSizing.lockToPrefSize(clearIcon);
+        clearIcon.setMouseTransparent(true);
         clearButton.getStyleClass().add("clear-button");
-        clearButton.getChildren().add(clearGraphic);
+        clearButton.getChildren().add(clearIcon);
         clearButton.setMouseTransparent(true);
         suffix.getStyleClass().add("suffix");
         suffix.getChildren().addAll(icon, clearButton);
@@ -139,7 +139,7 @@ abstract class RXPickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase
         C control = getSkinnable();
         this.view = selectionView;
         selectionView.setFocusTraversable(false);
-        popupContent.getChildren().add(selectionView);
+        container.getChildren().add(selectionView);
         if (footerButtons.length > 0) {
             Region spacer = new Region();
             HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -149,7 +149,7 @@ abstract class RXPickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase
                 }
                 footer.getChildren().add(button);
             }
-            popupContent.getChildren().add(footer);
+            container.getChildren().add(footer);
         }
         for (Node node : fieldRow) {
             layoutNodes.add(node);
@@ -162,12 +162,12 @@ abstract class RXPickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase
             }
         }
         getChildren().setAll(layoutNodes);
-        getChildren().addAll(leadingWrapper, suffix);
+        getChildren().addAll(leadingSlot, suffix);
         // Remove only this skin's nodes: a replacement skin has already added its own.
         disposer.registerDisposeTask(() -> {
             getChildren().removeAll(layoutNodes);
-            getChildren().removeAll(leadingWrapper, suffix);
-            leadingWrapper.getChildren().clear();
+            getChildren().removeAll(leadingSlot, suffix);
+            leadingSlot.getChildren().clear();
         });
 
         disposer.registerEventHandler(suffix, MouseEvent.MOUSE_PRESSED, this::handleSuffixPressed);
@@ -835,17 +835,17 @@ abstract class RXPickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase
     private void updateLeading() {
         Node leading = getSkinnable().getLeading();
         if (leading == null) {
-            leadingWrapper.getChildren().clear();
+            leadingSlot.getChildren().clear();
         } else {
-            leadingWrapper.getChildren().setAll(leading);
+            leadingSlot.getChildren().setAll(leading);
         }
-        leadingWrapper.setVisible(leading != null);
-        leadingWrapper.setManaged(leading != null);
+        leadingSlot.setVisible(leading != null);
+        leadingSlot.setManaged(leading != null);
     }
 
     /** The width the leading slot takes: none while it is empty. */
     private double leadingWidth(double height) {
-        return leadingWrapper.isManaged() ? leadingWrapper.prefWidth(height) : 0.0;
+        return leadingSlot.isManaged() ? leadingSlot.prefWidth(height) : 0.0;
     }
 
     // ==================== Suffix ====================
@@ -902,8 +902,8 @@ abstract class RXPickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase
             }
         }
         double growWidth = growCount == 0 ? 0.0 : Math.max(0.0, (w - fixed) / growCount);
-        if (leadingWrapper.isManaged()) {
-            layoutInArea(leadingWrapper, x, y, leadingWidth, h, 0.0, HPos.CENTER, VPos.CENTER);
+        if (leadingSlot.isManaged()) {
+            layoutInArea(leadingSlot, x, y, leadingWidth, h, 0.0, HPos.CENTER, VPos.CENTER);
         }
         double cursorX = x + leadingWidth;
         for (Node node : layoutNodes) {
@@ -938,8 +938,8 @@ abstract class RXPickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         double height = suffix.prefHeight(-1);
-        if (leadingWrapper.isManaged()) {
-            height = Math.max(height, leadingWrapper.prefHeight(-1));
+        if (leadingSlot.isManaged()) {
+            height = Math.max(height, leadingSlot.prefHeight(-1));
         }
         for (Node node : layoutNodes) {
             height = Math.max(height, node.prefHeight(-1));

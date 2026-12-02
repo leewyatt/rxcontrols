@@ -161,16 +161,16 @@ public class RXColorPickerPopupTest {
             show(new RXColorPicker());
             assertEquals(Color.WHITE, picker.getValue());
             assertEquals("#FFFFFF", picker.queryAccessibleAttribute(AccessibleAttribute.TEXT));
-            assertFalse(picker.lookup(".text").isVisible());
+            assertFalse(picker.lookup(".rx-color-picker > .display > .label").isVisible());
             picker.setShowText(true);
             picker.setValue(Color.rgb(22, 119, 255, 128 / 255.0));
-            assertEquals("#1677FF80", ((Label) picker.lookup(".text")).getText());
+            assertEquals("#1677FF80", ((Label) picker.lookup(".rx-color-picker > .display > .label")).getText());
             picker.setFormat(RXColorFormat.RGB);
-            assertEquals("rgba(22, 119, 255, 0.5)", ((Label) picker.lookup(".text")).getText());
+            assertEquals("rgba(22, 119, 255, 0.5)", ((Label) picker.lookup(".rx-color-picker > .display > .label")).getText());
             picker.setPromptText("No color");
             picker.setValue(null);
             assertTrue(hasPseudoClass(picker, "empty"));
-            assertEquals("No color", ((Label) picker.lookup(".text")).getText());
+            assertEquals("No color", ((Label) picker.lookup(".rx-color-picker > .display > .label")).getText());
             assertEquals("No color", picker.queryAccessibleAttribute(AccessibleAttribute.TEXT));
         });
     }
@@ -277,7 +277,7 @@ public class RXColorPickerPopupTest {
             relayout();
             Region arrowButton = (Region) picker.lookup(".arrow-button");
             Node arrow = arrowButton.lookup(".arrow");
-            Node copy = picker.lookup(".copy-button");
+            Node copy = picker.lookup(".rx-color-picker > .rx-copy-button");
             double end = picker.getWidth() - picker.snappedRightInset();
             assertTrue(picker.isArrowVisible());
             assertTrue(arrowButton.isVisible() && arrowButton.isManaged());
@@ -310,7 +310,7 @@ public class RXColorPickerPopupTest {
     public void theCopyButtonCopiesTheFormatTextAndNeverActs() throws InterruptedException {
         runOnFx(() -> {
             show(new RXColorPicker(Color.rgb(22, 119, 255, 128 / 255.0)));
-            RXCopyButton button = (RXCopyButton) picker.lookup(".copy-button");
+            RXCopyButton button = (RXCopyButton) picker.lookup(".rx-color-picker > .rx-copy-button");
             assertFalse(button.isVisible());
             assertFalse(button.isManaged());
             double hiddenWidth = picker.prefWidth(-1);
@@ -351,7 +351,7 @@ public class RXColorPickerPopupTest {
             show(new RXColorPicker());
             picker.setCopyButtonVisible(true);
             picker.getParent().layout();
-            click(picker.lookup(".copy-button"));
+            click(picker.lookup(".rx-color-picker > .rx-copy-button"));
             assertFalse(picker.isShowing());
             click(picker);
             assertTrue(picker.isShowing());
@@ -390,9 +390,9 @@ public class RXColorPickerPopupTest {
                 picker.getParent().applyCss();
                 picker.getParent().layout();
                 Region swatch = (Region) picker.lookup(".display > .swatch");
-                Region button = (Region) picker.lookup(".copy-button");
+                Region button = (Region) picker.lookup(".rx-color-picker > .rx-copy-button");
                 Region icon = (Region) button.lookup(".copy-face > .indicator");
-                Region text = (Region) picker.lookup(".display > .text");
+                Region text = (Region) picker.lookup(".rx-color-picker > .display > .label");
                 assertEquals(text.prefHeight(-1), swatch.getHeight(), 1.0, "the swatch is a line of text at " + fontSize);
                 assertEquals(swatch.getHeight(), button.getHeight(), 0.0, "the copy button matches the swatch at " + fontSize);
                 assertEquals(fontSize * 14.0 / 13.0, icon.prefWidth(-1), 0.5, "the icon follows the font at " + fontSize);
@@ -425,7 +425,7 @@ public class RXColorPickerPopupTest {
             RippleLayer layer = (RippleLayer) picker.getChildrenUnmodifiable().get(0);
             int idle = layer.getChildrenUnmodifiable().size();
 
-            mouse((Region) picker.lookup(".copy-button"), MouseEvent.MOUSE_PRESSED, 0.5, 0.5);
+            mouse((Region) picker.lookup(".rx-color-picker > .rx-copy-button"), MouseEvent.MOUSE_PRESSED, 0.5, 0.5);
             assertEquals(idle, layer.getChildrenUnmodifiable().size(), "the copy button has its own feedback");
 
             mouse((Region) picker.lookup(".display"), MouseEvent.MOUSE_PRESSED, 0.5, 0.5);

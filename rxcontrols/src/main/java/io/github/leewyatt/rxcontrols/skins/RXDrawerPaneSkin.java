@@ -91,7 +91,6 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
 
         drawerWrapper.getStyleClass().add("drawer-wrapper");
         drawerWrapper.setPickOnBounds(false);
-        backdrop.getStyleClass().add("backdrop");
 
         // The drawer wrapper is the last-resort focus target when modal and nothing
         // inside is focusable.

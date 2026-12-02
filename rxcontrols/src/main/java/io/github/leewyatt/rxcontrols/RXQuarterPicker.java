@@ -16,7 +16,7 @@ import java.util.function.Predicate;
  * focus leaves the field.
  *
  * <p>See {@link RXPickerBase} for the commit, focus and constraint model. CSS: style
- * classes {@code rx-picker} and {@code rx-quarter-picker}; the popup hosts an
+ * classes {@code rx-picker-base} and {@code rx-quarter-picker}; the popup hosts an
  * {@code .rx-quarter-view}.
  */
 public class RXQuarterPicker extends RXPickerBase<RXYearQuarter> {

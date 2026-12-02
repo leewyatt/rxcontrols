@@ -72,7 +72,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class RXTourSkinTest {
 
     private static final double EPS = 0.01;
-    // .rx-popup: 1px padding; .rx-tour > .card > .viewport > .content: 12px.
+    // .rx-tour > .morph-card: 1px padding; > .viewport > .content-wrapper: 12px.
     private static final double CARD_CHROME = 2.0 + 24.0;
     private static final double PADDING = 6.0;
     private static final double GAP = 4.0;
@@ -156,7 +156,7 @@ public class RXTourSkinTest {
         onFx(() -> {
             List<String> kinds = tour.getChildrenUnmodifiable().stream()
                     .map(child -> String.join(" ", child.getStyleClass())).toList();
-            assertEquals(List.of("scrim", "shield", "rx-popup card"), kinds);
+            assertEquals(List.of("scrim", "shield", "morph-card"), kinds);
             for (Node child : tour.getChildrenUnmodifiable()) {
                 assertFalse(child.isManaged(), "moves without asking the tour for a layout");
             }
@@ -924,7 +924,7 @@ public class RXTourSkinTest {
         if (card == null) {
             return null;
         }
-        for (Node slot : card.lookupAll(".content")) {
+        for (Node slot : card.lookupAll(".content-wrapper")) {
             if (!slot.isMouseTransparent() && !((Parent) slot).getChildrenUnmodifiable().isEmpty()) {
                 return ((Parent) slot).getChildrenUnmodifiable().get(0);
             }

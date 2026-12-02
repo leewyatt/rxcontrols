@@ -144,10 +144,8 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
         display.setAlignment(Pos.CENTER_LEFT);
         swatch.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         swatch.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        text.getStyleClass().add("text");
         text.setMinWidth(Region.USE_PREF_SIZE);
         display.getChildren().addAll(swatch, text);
-        copyButton.getStyleClass().add("copy-button");
         // Square and as tall as the swatch: an empty caption would otherwise make it a
         // line of text high but only an icon wide.
         copyButton.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);

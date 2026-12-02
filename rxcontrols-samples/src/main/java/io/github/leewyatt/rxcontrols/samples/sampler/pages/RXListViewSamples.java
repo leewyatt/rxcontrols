@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListSection;
-import io.github.leewyatt.rxcontrols.RXListSectionCell;
+import io.github.leewyatt.rxcontrols.RXListSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXListSelectionVisualMode;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXMenuButton;
@@ -210,7 +210,7 @@ public final class RXListViewSamples {
         }
     }
 
-    private static final class LetterHeader extends RXListSectionCell {
+    private static final class LetterHeader extends RXListSectionHeaderCell {
 
         private final Label letter = text("", "letter");
         private final Label count = text("", "note");

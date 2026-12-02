@@ -433,7 +433,7 @@ public class RXChipInputTest {
             input.setMaxRows(2);
             double capped = input.prefHeight(80.0);
             assertTrue(capped < uncapped, "maxRows caps the height");
-            assertNotNull(input.lookup(".chip-scroll-pane"), "the content is wrapped in a scroll pane");
+            assertNotNull(input.lookup(".rx-chip-input > .scroll-pane"), "the content is wrapped in a scroll pane");
         });
     }
 

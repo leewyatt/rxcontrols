@@ -6,7 +6,7 @@ import io.github.leewyatt.rxcontrols.event.RXChipEvent;
 import io.github.leewyatt.rxcontrols.internal.chip.ChipEditor;
 import io.github.leewyatt.rxcontrols.internal.chip.ChipFlowLayout;
 import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
-import io.github.leewyatt.rxcontrols.internal.popup.RXSuggestionPopup;
+import io.github.leewyatt.rxcontrols.internal.popup.SuggestionPopup;
 import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
@@ -50,16 +50,15 @@ import java.util.function.Predicate;
 public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
 
     private static final String CONTENT_STYLE_CLASS = "content";
-    private static final String SCROLL_STYLE_CLASS = "chip-scroll-pane";
     private static final Duration FILTER_DEBOUNCE = Duration.millis(150);
     private static final double POPUP_GAP = 4.0;
     // Named after the pseudo-class JavaFX 19 sets on its own; JavaFX 17 has none.
     private static final PseudoClass FOCUS_WITHIN = PseudoClass.getPseudoClass("focus-within");
 
     private final ChipEditor editor;
-    private final ChipFlowLayout flowLayout;
+    private final ChipFlowLayout content;
     private final List<RXChip> chipNodes = new ArrayList<>();
-    private final RXSuggestionPopup<T> popup = new RXSuggestionPopup<>();
+    private final SuggestionPopup<T> popup = new SuggestionPopup<>();
     private final PauseTransition filterDebounce = new PauseTransition(FILTER_DEBOUNCE);
 
     // Direction hint for the refocus after a keyboard chip removal: +1 (Delete) focuses
@@ -89,8 +88,8 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         super(control);
 
         editor = new ChipEditor(control::getEditorMinWidth);
-        flowLayout = new ChipFlowLayout(editor, control::getEditorMinWidth, control::getHgap, control::getVgap);
-        flowLayout.getStyleClass().add(CONTENT_STYLE_CLASS);
+        content = new ChipFlowLayout(editor, control::getEditorMinWidth, control::getHgap, control::getVgap);
+        content.getStyleClass().add(CONTENT_STYLE_CLASS);
 
         // Editor <-> control wiring.
         editor.textProperty().bindBidirectional(control.editorTextProperty());
@@ -122,11 +121,11 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         disposer.registerDisposeTask(() -> control.getChips().removeListener(chipsListener));
 
         disposer.registerListener(control.maxRowsProperty(), this::updateContentStructure);
-        disposer.registerListener(control.editorMinWidthProperty(), flowLayout::requestLayout);
-        disposer.registerListener(control.hgapProperty(), flowLayout::requestLayout);
-        disposer.registerListener(control.vgapProperty(), flowLayout::requestLayout);
+        disposer.registerListener(control.editorMinWidthProperty(), content::requestLayout);
+        disposer.registerListener(control.hgapProperty(), content::requestLayout);
+        disposer.registerListener(control.vgapProperty(), content::requestLayout);
 
-        // Suggestion popup wiring (reuses the shared RXSuggestionPopup).
+        // Suggestion popup wiring (reuses the shared SuggestionPopup).
         popup.setSuggestions(control.getSuggestions());
         popup.setConverter(control.getConverter());
         popup.setCellFactory(control.getSuggestionCellFactory());
@@ -234,7 +233,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         for (T item : getSkinnable().getChips()) {
             chipNodes.add(createChipNode(item));
         }
-        flowLayout.setChipNodes(chipNodes);
+        content.setChipNodes(chipNodes);
     }
 
     private void onChipsChanged(ListChangeListener.Change<? extends T> change) {
@@ -269,7 +268,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
                 }
             }
         }
-        flowLayout.setChipNodes(chipNodes);
+        content.setChipNodes(chipNodes);
         RXChipInput<T> control = getSkinnable();
         for (RXChipEvent event : removedEvents) {
             control.fireEvent(event);
@@ -731,12 +730,11 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
                 scrollPane.setFitToWidth(true);
                 scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
                 scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-                scrollPane.getStyleClass().add(SCROLL_STYLE_CLASS);
             }
-            scrollPane.setContent(flowLayout);
+            scrollPane.setContent(content);
             currentContent = scrollPane;
         } else {
-            currentContent = flowLayout;
+            currentContent = content;
         }
         getChildren().add(currentContent);
         getSkinnable().requestLayout();
@@ -753,13 +751,13 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
-        return leftInset + flowLayout.minWidth(-1) + rightInset;
+        return leftInset + content.minWidth(-1) + rightInset;
     }
 
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        return leftInset + flowLayout.prefWidth(-1) + rightInset;
+        return leftInset + content.prefWidth(-1) + rightInset;
     }
 
     @Override
@@ -784,7 +782,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     }
 
     private double cappedContentHeight(double innerWidth, boolean min) {
-        double natural = min ? flowLayout.minHeight(innerWidth) : flowLayout.prefHeight(innerWidth);
+        double natural = min ? content.minHeight(innerWidth) : content.prefHeight(innerWidth);
         int maxRows = getSkinnable().getMaxRows();
         if (maxRows > 0) {
             return Math.min(natural, maxRowsHeight(maxRows));
@@ -793,13 +791,13 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     }
 
     private double maxRowsHeight(int maxRows) {
-        double rowHeight = flowLayout.singleRowHeight();
+        double rowHeight = content.singleRowHeight();
         if (rowHeight <= 0) {
             rowHeight = editor.prefHeight(-1);
         }
-        Insets flowInsets = flowLayout.getInsets();
+        Insets flowInsets = content.getInsets();
         return flowInsets.getTop() + flowInsets.getBottom()
-                + maxRows * rowHeight + Math.max(0, maxRows - 1) * flowLayout.rowGap();
+                + maxRows * rowHeight + Math.max(0, maxRows - 1) * content.rowGap();
     }
 
     private static double innerWidth(double width, double leftInset, double rightInset) {

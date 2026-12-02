@@ -224,9 +224,9 @@ public class RXSelectionBoxPopupTest {
             box.show();
             PopupControl popup = findPopup();
             assertNotNull(popup, "popup should exist");
-            Node content = popup.getScene().getRoot().lookup(".popup-content");
+            Node content = popup.getScene().getRoot().lookup(".rx-popup-card > .container");
             assertTrue(content instanceof Region, "popup content should be a Region");
-            Region card = (Region) popup.getScene().getRoot().lookup(".rx-popup");
+            Region card = (Region) popup.getScene().getRoot().lookup(".rx-popup-card");
             card.applyCss();
             assertNotNull(card.getBackground(), "the popup shell draws the card background and edge");
             assertNotNull(card.getEffect(), "the popup shell draws the elevation shadow");
@@ -764,7 +764,7 @@ public class RXSelectionBoxPopupTest {
         }
         popup.getScene().getRoot().applyCss();
         popup.getScene().getRoot().layout();
-        return (TextInputControl) popup.getScene().getRoot().lookup(".search-field");
+        return (TextInputControl) popup.getScene().getRoot().lookup(".rx-popup-card > .container > .rx-text-field");
     }
 
     private static RXListView<?> popupList() {
@@ -782,7 +782,7 @@ public class RXSelectionBoxPopupTest {
         assertNotNull(popup, "the popup is not showing");
         popup.getScene().getRoot().applyCss();
         popup.getScene().getRoot().layout();
-        return (Region) popup.getScene().getRoot().lookup(".popup-content");
+        return (Region) popup.getScene().getRoot().lookup(".rx-popup-card > .container");
     }
 
     private static PopupControl findPopup() {

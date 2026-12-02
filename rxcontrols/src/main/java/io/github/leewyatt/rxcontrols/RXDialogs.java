@@ -163,7 +163,6 @@ public final class RXDialogs {
      */
     public static CompletableFuture<String> input(Node owner, String title, String message, String initialText) {
         TextField field = new TextField(initialText == null ? "" : initialText);
-        field.getStyleClass().add("dialog-input");
 
         RXDialogContent content = new RXDialogContent();
         content.setHeaderText(title);
@@ -206,7 +205,6 @@ public final class RXDialogs {
         ComboBox<T> combo = new ComboBox<>(FXCollections.observableArrayList(choices));
         combo.setValue(defaultChoice);
         combo.setMaxWidth(Double.MAX_VALUE);
-        combo.getStyleClass().add("dialog-choice");
 
         RXDialogContent content = new RXDialogContent();
         content.setHeaderText(title);
@@ -256,17 +254,17 @@ public final class RXDialogs {
      * @return a handle whose {@link Busy#close()} dismisses the dialog
      */
     public static Busy busy(Node owner, String message) {
-        VBox box = new VBox(14.0, new RXBarSpinner());
-        box.getStyleClass().add("busy-content");
-        box.setAlignment(Pos.CENTER);
+        VBox busyContent = new VBox(14.0, new RXBarSpinner());
+        busyContent.getStyleClass().add("busy-content");
+        busyContent.setAlignment(Pos.CENTER);
         if (message != null && !message.isEmpty()) {
             Label label = new Label(message);
             label.setWrapText(true);
-            box.getChildren().add(label);
+            busyContent.getChildren().add(label);
         }
 
         RXDialog<Void> dialog = new RXDialog<>();
-        dialog.setContent(box);
+        dialog.setContent(busyContent);
         dialog.setCloseOnEsc(false);
         dialog.setCloseOnScrimClick(false);
         dialog.show(owner);

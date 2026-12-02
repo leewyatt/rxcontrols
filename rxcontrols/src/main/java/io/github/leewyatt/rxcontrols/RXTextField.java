@@ -42,7 +42,7 @@ import java.util.List;
  * for interactive side nodes such as a clear button. The default leading and
  * trailing wrappers have no background, so the physical overlap with the
  * control's border is invisible unless the caller explicitly styles
- * {@code .leading-wrapper} / {@code .trailing-wrapper}.
+ * {@code .leading-slot} / {@code .trailing-slot}.
  * <p>
  * <b>Padding semantics.</b>
  *
@@ -63,7 +63,7 @@ import java.util.List;
  *       so the text is not clipped (i.e. enlarging {@code textPadding.top} /
  *       {@code .bottom} will increase the control's preferred height
  *       accordingly).</li>
- *   <li>{@code .leading-wrapper} / {@code .trailing-wrapper} accept their own
+ *   <li>{@code .leading-slot} / {@code .trailing-slot} accept their own
  *       {@code -fx-padding} (StackPane API) for internal breathing around
  *       the child node. This is independent of {@code -rx-text-padding} —
  *       wrapper-internal padding only changes the wrapper's preferred width,

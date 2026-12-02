@@ -72,7 +72,6 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
     public RXTimelineViewSkin(RXTimelineView control) {
         super(control);
 
-        itemsBox.getStyleClass().add("items");
         itemsBox.setFillCrossAxis(true);
         itemsBox.setSpacing(0.0);
         placeholderRegion.getStyleClass().add("placeholder");
@@ -419,14 +418,14 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         // Hosts the optional opposite-side content; also reserves the opposite half
         // (empty) whenever the axis is centered (ALTERNATE, or showOppositeContent),
         // so the axis stays aligned across rows even when this item has none.
-        private final StackPane oppositeHolder = new StackPane();
+        private final StackPane oppositeSlot = new StackPane();
         private final Label title = new Label();
         private final Label description = new Label();
         private final Label timestamp = new Label();
         // Set by applyPosition: whether the row is centered and which halves flank the axis.
         private boolean centered;
         private Region leadingHalf = content;
-        private Region trailingHalf = oppositeHolder;
+        private Region trailingHalf = oppositeSlot;
 
         private final ChangeListener<Node> contentListener =
                 (observable, oldValue, newValue) -> updateContent(newValue);
@@ -454,7 +453,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             connector.getStyleClass().add("connector");
             dot.getStyleClass().add("dot");
             content.getStyleClass().add("content");
-            oppositeHolder.getStyleClass().add("opposite");
+            oppositeSlot.getStyleClass().add("opposite-slot");
             title.getStyleClass().add("title");
             description.getStyleClass().add("description");
             timestamp.getStyleClass().add("timestamp");
@@ -511,9 +510,9 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             // Opposite content is only hosted when the view-wide switch is on; otherwise
             // the holder stays empty (and unused), so a per-item node never shows alone.
             if (oppositeContent != null && control.isShowOppositeContent()) {
-                oppositeHolder.getChildren().setAll(oppositeContent);
+                oppositeSlot.getChildren().setAll(oppositeContent);
             } else {
-                oppositeHolder.getChildren().clear();
+                oppositeSlot.getChildren().clear();
             }
         }
 
@@ -610,7 +609,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
                     ? new Insets(0.0, 0.0, gap, 0.0)
                     : new Insets(0.0, gap, 0.0, 0.0);
             content.setPadding(gapPadding);
-            oppositeHolder.setPadding(gapPadding);
+            oppositeSlot.setPadding(gapPadding);
         }
 
         // The connector lies in the gap between this item's dot and the next item's
@@ -729,8 +728,8 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             }
 
             this.centered = centered;
-            leadingHalf = contentBeforeAxis ? content : oppositeHolder;
-            trailingHalf = contentBeforeAxis ? oppositeHolder : content;
+            leadingHalf = contentBeforeAxis ? content : oppositeSlot;
+            trailingHalf = contentBeforeAxis ? oppositeSlot : content;
             if (centered) {
                 getChildren().setAll(leadingHalf, axis, trailingHalf);
             } else if (contentBeforeAxis) {
@@ -744,7 +743,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             // Content hugs the axis; the opposite holder hugs it from the other side.
             if (vertical) {
                 content.setAlignment(contentBeforeAxis ? Pos.TOP_RIGHT : Pos.TOP_LEFT);
-                oppositeHolder.setAlignment(contentBeforeAxis ? Pos.TOP_LEFT : Pos.TOP_RIGHT);
+                oppositeSlot.setAlignment(contentBeforeAxis ? Pos.TOP_LEFT : Pos.TOP_RIGHT);
                 Pos labelAlignment = contentBeforeAxis ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT;
                 TextAlignment textAlignment = contentBeforeAxis ? TextAlignment.RIGHT : TextAlignment.LEFT;
                 for (Label label : new Label[]{title, description, timestamp}) {
@@ -753,7 +752,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
                 }
             } else {
                 content.setAlignment(contentBeforeAxis ? Pos.BOTTOM_LEFT : Pos.TOP_LEFT);
-                oppositeHolder.setAlignment(contentBeforeAxis ? Pos.TOP_LEFT : Pos.BOTTOM_LEFT);
+                oppositeSlot.setAlignment(contentBeforeAxis ? Pos.TOP_LEFT : Pos.BOTTOM_LEFT);
                 for (Label label : new Label[]{title, description, timestamp}) {
                     label.setAlignment(Pos.CENTER_LEFT);
                     label.setTextAlignment(TextAlignment.LEFT);
@@ -848,8 +847,8 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             double axisMain = minimum ? mainMin(axis, inner) : mainPref(axis, inner);
             // The opposite side holds short metadata such as a time, kept whole.
             double halves = minimum
-                    ? 2.0 * Math.max(mainMin(content, inner), mainPref(oppositeHolder, inner))
-                    : 2.0 * Math.max(mainPref(content, inner), mainPref(oppositeHolder, inner));
+                    ? 2.0 * Math.max(mainMin(content, inner), mainPref(oppositeSlot, inner))
+                    : 2.0 * Math.max(mainPref(content, inner), mainPref(oppositeSlot, inner));
             double size = mainInsets() + axisMain + 2.0 * mainSpacing() + halves;
             return isVertical() ? snapSizeX(size) : snapSizeY(size);
         }
@@ -861,7 +860,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             double half = halfMain(rowMain);
             double axisMain = mainPref(axis);
             double cross = Math.max(crossSize(axis, axisMain, minimum),
-                    Math.max(crossSize(content, half, minimum), crossSize(oppositeHolder, half, minimum)));
+                    Math.max(crossSize(content, half, minimum), crossSize(oppositeSlot, half, minimum)));
             return crossInsets() + cross;
         }
 
@@ -923,7 +922,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             // by the next ItemNode and are not retained by this discarded node.
             dot.getChildren().clear();
             content.getChildren().clear();
-            oppositeHolder.getChildren().clear();
+            oppositeSlot.getChildren().clear();
         }
     }
 }

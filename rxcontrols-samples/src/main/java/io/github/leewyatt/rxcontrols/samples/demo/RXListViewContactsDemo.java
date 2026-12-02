@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.demo;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListSection;
-import io.github.leewyatt.rxcontrols.RXListSectionCell;
+import io.github.leewyatt.rxcontrols.RXListSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXListSelectionVisualMode;
 import io.github.leewyatt.rxcontrols.RXListView;
 import javafx.application.Application;
@@ -231,7 +231,7 @@ public class RXListViewContactsDemo extends Application {
         }
     }
 
-    private static final class ContactSectionHeader extends RXListSectionCell {
+    private static final class ContactSectionHeader extends RXListSectionHeaderCell {
 
         private final Label letter = new Label();
         private final Label count = new Label();

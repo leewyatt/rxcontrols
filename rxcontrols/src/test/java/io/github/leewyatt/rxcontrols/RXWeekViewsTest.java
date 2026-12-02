@@ -142,7 +142,7 @@ public class RXWeekViewsTest {
         RXWeekView view = show(new RXWeekView());
         hover(day(view, LocalDate.of(2026, 11, 18)));
         click(view.lookup(".next-button"));
-        click(view.lookup(".prev-button"));
+        click(view.lookup(".previous-button"));
         assertRow(view, LocalDate.of(2026, 11, 16), "week-hover", false);
     }
 

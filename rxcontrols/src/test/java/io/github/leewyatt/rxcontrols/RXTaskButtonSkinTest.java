@@ -96,7 +96,7 @@ public class RXTaskButtonSkinTest {
             assertEquals(2, button.getChildrenUnmodifiable().size());
             assertInstanceOf(RippleLayer.class, button.getChildrenUnmodifiable().get(0));
             Node contentPane = button.getChildrenUnmodifiable().get(1);
-            assertTrue(contentPane.getStyleClass().contains("content-pane"));
+            assertTrue(contentPane.getStyleClass().contains("pages"));
             for (String selector : FACES) {
                 Region face = face(button, selector);
                 assertTrue(face.getParent().getStyleClass().contains("page"), selector);

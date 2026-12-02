@@ -29,7 +29,7 @@ import java.util.function.Predicate;
  * the steps only shape what the popup columns offer.
  *
  * <p>See {@link RXPickerBase} for the commit, focus and constraint model. CSS: style
- * classes {@code rx-picker} and {@code rx-time-picker}; the popup hosts an
+ * classes {@code rx-picker-base} and {@code rx-time-picker}; the popup hosts an
  * {@code .rx-time-view} and a {@code .footer} with {@code .now-button} and
  * {@code .ok-button}.
  */

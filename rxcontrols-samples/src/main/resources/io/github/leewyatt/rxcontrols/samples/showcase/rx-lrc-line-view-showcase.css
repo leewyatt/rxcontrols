@@ -15,7 +15,7 @@
     -fx-padding: 12px;
 }
 
-.lrc-line-preview .showcase-lrc-line-view > .content-pane > .line > .label {
+.lrc-line-preview .showcase-lrc-line-view > .pages > .line > .label {
     -fx-font-size: 18px;
 }
 

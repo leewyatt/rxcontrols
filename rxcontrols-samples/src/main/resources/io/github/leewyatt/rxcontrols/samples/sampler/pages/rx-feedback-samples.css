@@ -786,7 +786,7 @@
  * RXPopover                                                                   *
  *                                                                             *
  ******************************************************************************/
-.arrow-pin > .rx-popup > .arrow {
+.arrow-pin > .rx-popup-card > .arrow {
     -fx-pref-width: 14px;
     -fx-pref-height: 16px;
     -fx-scale-shape: false;
@@ -794,7 +794,7 @@
     -fx-shape: "M0 16 C4 16 5.5 14 5.5 11.5 L5.5 8.74 A4.5 4.5 0 1 1 8.5 8.74 L8.5 11.5 C8.5 14 10 16 14 16";
 }
 
-.arrow-thought > .rx-popup > .arrow {
+.arrow-thought > .rx-popup-card > .arrow {
     -fx-pref-width: 22px;
     -fx-pref-height: 26px;
     -fx-scale-shape: false;

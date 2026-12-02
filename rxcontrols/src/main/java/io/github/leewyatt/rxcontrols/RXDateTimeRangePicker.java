@@ -40,7 +40,7 @@ import java.util.function.Predicate;
  * local date-times without a time zone.
  *
  * <p>See {@link RXPickerBase} for the commit, focus and constraint model. CSS: style
- * classes {@code rx-picker} and {@code rx-date-time-range-picker}; the popup hosts an
+ * classes {@code rx-picker-base} and {@code rx-date-time-range-picker}; the popup hosts an
  * {@code .rx-date-time-view} and a {@code .footer} with an {@code .ok-button}.
  */
 public class RXDateTimeRangePicker extends RXPickerBase<RXDateTimeRange> {

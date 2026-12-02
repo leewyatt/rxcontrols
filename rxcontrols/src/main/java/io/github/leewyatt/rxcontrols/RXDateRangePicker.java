@@ -30,7 +30,7 @@ import java.util.function.Predicate;
  * {@code null}; a single empty field is not a value and is reverted.
  *
  * <p>See {@link RXPickerBase} for the commit, focus and constraint model. CSS: style
- * classes {@code rx-picker} and {@code rx-date-range-picker}; children are two
+ * classes {@code rx-picker-base} and {@code rx-date-range-picker}; children are two
  * {@code .text-field}s (the focused one {@code :active}, underlined by an
  * {@code .active-bar}) around a {@code .separator};
  * the popup hosts an {@code .rx-date-range-view}.

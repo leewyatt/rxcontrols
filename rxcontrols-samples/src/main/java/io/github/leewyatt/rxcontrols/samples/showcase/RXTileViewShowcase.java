@@ -4,7 +4,7 @@ import io.github.leewyatt.rxcontrols.ItemsJustify;
 import io.github.leewyatt.rxcontrols.ScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXTileCell;
 import io.github.leewyatt.rxcontrols.RXTileSection;
-import io.github.leewyatt.rxcontrols.RXTileSectionCell;
+import io.github.leewyatt.rxcontrols.RXTileSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXTileView;
 import io.github.leewyatt.rxcontrols.RXTileVisibleRange;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
@@ -395,7 +395,7 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
     /**
      * A section header that shows the group key and its item count.
      */
-    private static final class SectionHeader extends RXTileSectionCell {
+    private static final class SectionHeader extends RXTileSectionHeaderCell {
 
         @Override
         protected void updateItem(RXTileSection section, boolean empty) {

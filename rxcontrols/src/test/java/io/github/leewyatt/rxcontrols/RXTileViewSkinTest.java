@@ -1199,9 +1199,9 @@ public class RXTileViewSkinTest {
             root.resize(400, 300);
             pump(root);
 
-            List<RXTileSectionCell> shown = headers(view);
+            List<RXTileSectionHeaderCell> shown = headers(view);
             assertTrue(shown.size() >= 2, "several section headers are in view");
-            for (RXTileSectionCell header : shown) {
+            for (RXTileSectionHeaderCell header : shown) {
                 assertEquals(32.3, header.getHeight(), 1e-9, "header height is not snapped");
                 double headerTop = header.getLayoutY();
                 double headerBottom = headerTop + header.getHeight();
@@ -1608,11 +1608,11 @@ public class RXTileViewSkinTest {
             RXTileView<String> view = grouped4();
             StackPane root = host(view, 400, 600);
             pump(root);
-            List<Node> before = new ArrayList<>(view.lookupAll(".rx-tile-section-header"));
+            List<Node> before = new ArrayList<>(view.lookupAll(".rx-tile-section-header-cell"));
             assertFalse(before.isEmpty());
-            view.setSectionHeaderFactory(v -> new RXTileSectionCell());
+            view.setSectionHeaderFactory(v -> new RXTileSectionHeaderCell());
             pump(root);
-            List<Node> after = new ArrayList<>(view.lookupAll(".rx-tile-section-header"));
+            List<Node> after = new ArrayList<>(view.lookupAll(".rx-tile-section-header-cell"));
             assertTrue(after.stream().noneMatch(before::contains),
                     "a header-factory change recreates the header pool");
         });
@@ -1648,7 +1648,7 @@ public class RXTileViewSkinTest {
             pump(root);
             assertNotNull(view.getVisibleSection());
             assertEquals("s5", view.getVisibleSection().key(), "the requested section is at the top");
-            RXTileSectionCell header = headers(view).stream()
+            RXTileSectionHeaderCell header = headers(view).stream()
                     .filter(cell -> "s5".equals(cell.getItem().key()))
                     .findFirst()
                     .orElse(null);
@@ -1670,14 +1670,14 @@ public class RXTileViewSkinTest {
 
             view.scrollToSection("s10", ScrollAlignment.CENTER);
             pump(root);
-            RXTileSectionCell centered = headerByKey(view, "s10");
+            RXTileSectionHeaderCell centered = headerByKey(view, "s10");
             assertNotNull(centered);
             assertEquals(80.0, centered.getLayoutY(), 1.0,
                     "CENTER puts the 40px header in the middle of the 200px viewport");
 
             view.scrollToSection("s10", ScrollAlignment.END);
             pump(root);
-            RXTileSectionCell ended = headerByKey(view, "s10");
+            RXTileSectionHeaderCell ended = headerByKey(view, "s10");
             assertNotNull(ended);
             assertEquals(160.0, ended.getLayoutY(), 1.0,
                     "END puts the 40px header at the bottom of the 200px viewport");
@@ -1854,7 +1854,7 @@ public class RXTileViewSkinTest {
             pump(host(view, 400, 600));
             assertEquals(1, view.getSections().size());
             assertNull(view.getSections().get(0).key());
-            List<RXTileSectionCell> headers = headers(view);
+            List<RXTileSectionHeaderCell> headers = headers(view);
             assertEquals(1, headers.size());
             assertEquals("", headers.get(0).getText(), "a null section key renders as empty text");
         });
@@ -3386,7 +3386,7 @@ public class RXTileViewSkinTest {
             pump(root);
 
             boolean headerGliding = false;
-            for (RXTileSectionCell header : headers(view)) {
+            for (RXTileSectionHeaderCell header : headers(view)) {
                 if (Math.abs(header.getTranslateY()) > 0.5 && Math.abs(header.getTranslateX()) < 0.5) {
                     headerGliding = true;
                     break;
@@ -3526,7 +3526,7 @@ public class RXTileViewSkinTest {
             view.setMaxColumns(3); // headers glide vertically on the reflow
             pump(root);
             boolean headerGliding = false;
-            for (RXTileSectionCell header : poolHeaders(view)) {
+            for (RXTileSectionHeaderCell header : poolHeaders(view)) {
                 if (Math.abs(header.getTranslateY()) > 0.5) {
                     headerGliding = true;
                     break;
@@ -3536,7 +3536,7 @@ public class RXTileViewSkinTest {
 
             view.scrollTo(200); // deep jump rebinds the header pool
             pump(root);
-            for (RXTileSectionCell header : poolHeaders(view)) {
+            for (RXTileSectionHeaderCell header : poolHeaders(view)) {
                 if (header.isVisible()) {
                     assertEquals(0.0,
                             Math.abs(header.getTranslateX()) + Math.abs(header.getTranslateY()), 0.5,
@@ -3599,8 +3599,8 @@ public class RXTileViewSkinTest {
             view.scrollToSectionIndex(15);
             pump(root);
 
-            Map<RXTileSectionCell, Object> sectionBefore = new IdentityHashMap<>();
-            for (RXTileSectionCell header : poolHeaders(view)) {
+            Map<RXTileSectionHeaderCell, Object> sectionBefore = new IdentityHashMap<>();
+            for (RXTileSectionHeaderCell header : poolHeaders(view)) {
                 if (header.isVisible()) {
                     sectionBefore.put(header, header.getItem());
                 }
@@ -3609,7 +3609,7 @@ public class RXTileViewSkinTest {
 
             view.setMaxColumns(3); // reflow stretches sections; the header set shifts
             pump(root);
-            for (RXTileSectionCell header : poolHeaders(view)) {
+            for (RXTileSectionHeaderCell header : poolHeaders(view)) {
                 if (!header.isVisible()) {
                     continue;
                 }
@@ -3719,7 +3719,7 @@ public class RXTileViewSkinTest {
             RXTileView<String> view = grouped4();
             view.setStickySectionHeader(false);
             pump(host(view, 400, 600));
-            assertNull(view.lookup(".rx-tile-section-header.sticky"),
+            assertNull(view.lookup(".rx-tile-section-header-cell.sticky"),
                     "while disabled the sticky adds no node");
         });
     }
@@ -3730,7 +3730,7 @@ public class RXTileViewSkinTest {
             RXTileView<String> view = grouped4();
             view.setStickySectionHeader(true);
             pump(host(view, 400, 600));
-            RXTileSectionCell sticky = stickyHeader(view);
+            RXTileSectionHeaderCell sticky = stickyHeader(view);
             assertNotNull(sticky, "enabling sticky realizes one pinned header");
             assertTrue(sticky.isVisible());
             assertNotNull(sticky.getItem());
@@ -3745,9 +3745,9 @@ public class RXTileViewSkinTest {
             RXTileView<String> view = grouped4();
             view.setStickySectionHeader(true);
             pump(host(view, 400, 600));
-            RXTileSectionCell sticky = stickyHeader(view);
+            RXTileSectionHeaderCell sticky = stickyHeader(view);
             assertEquals("a", sticky.getItem().key());
-            List<RXTileSectionCell> inflow = poolHeaders(view);
+            List<RXTileSectionHeaderCell> inflow = poolHeaders(view);
             assertTrue(inflow.stream().noneMatch(h -> "a".equals(h.getItem().key())),
                     "the top section's in-flow header is suppressed; only the sticky shows it");
             assertTrue(inflow.stream().anyMatch(h -> "b".equals(h.getItem().key())),
@@ -3765,7 +3765,7 @@ public class RXTileViewSkinTest {
             Node viewport = view.lookup(".viewport");
             fireWheel(viewport, -30); // scroll down 30px
             pump(root);
-            RXTileSectionCell sticky = stickyHeader(view);
+            RXTileSectionHeaderCell sticky = stickyHeader(view);
             assertEquals("s0", sticky.getItem().key(), "top section is still s0 at scrollY=30");
             // s1 header top=40, nextY=10 < stickyH=20 -> pushed up by 10
             assertEquals(-10.0, sticky.getLayoutY(), 1.0, "the arriving header pushes the sticky up");
@@ -3783,7 +3783,7 @@ public class RXTileViewSkinTest {
             Node viewport = view.lookup(".viewport");
             fireWheel(viewport, -40); // scrollY=40 == s1 top
             pump(root);
-            RXTileSectionCell sticky = stickyHeader(view);
+            RXTileSectionHeaderCell sticky = stickyHeader(view);
             assertEquals("s1", sticky.getItem().key(), "crossing the boundary hands off to s1");
             assertEquals(0.0, sticky.getLayoutY(), 1.0, "the new sticky rests at the top");
         });
@@ -3796,7 +3796,7 @@ public class RXTileViewSkinTest {
             view.setSmoothScrolling(false);
             StackPane root = host(view, 400, 60);
             pump(root);
-            RXTileSectionCell sticky = stickyHeader(view);
+            RXTileSectionHeaderCell sticky = stickyHeader(view);
             assertFalse(isPinned(sticky), "at rest (section top) the sticky is not elevated");
             Node viewport = view.lookup(".viewport");
             fireWheel(viewport, -10); // scrollY=10, content scrolled under s0 header
@@ -3825,7 +3825,7 @@ public class RXTileViewSkinTest {
             pump(root);
             RXTileCell<?> cell = cellByIndex(view, 20);
             assertNotNull(cell, "the target item is realized");
-            RXTileSectionCell sticky = stickyHeader(view);
+            RXTileSectionHeaderCell sticky = stickyHeader(view);
             assertNotNull(sticky);
             double stickyBottom = sticky.getLayoutY() + sticky.getHeight();
             assertTrue(cell.getLayoutY() >= stickyBottom - 0.5,
@@ -3840,7 +3840,7 @@ public class RXTileViewSkinTest {
             view.setStickySectionHeader(false);
             StackPane root = host(view, 400, 600);
             pump(root);
-            assertNull(view.lookup(".rx-tile-section-header.sticky"));
+            assertNull(view.lookup(".rx-tile-section-header-cell.sticky"));
             view.setStickySectionHeader(true);
             pump(root);
             assertNotNull(stickyHeader(view), "enabling at runtime adds the sticky");
@@ -3857,7 +3857,7 @@ public class RXTileViewSkinTest {
             assertNotNull(stickyHeader(view));
             view.setStickySectionHeader(false);
             pump(root);
-            assertNull(view.lookup(".rx-tile-section-header.sticky"),
+            assertNull(view.lookup(".rx-tile-section-header-cell.sticky"),
                     "disabling removes the sticky node entirely");
         });
     }
@@ -3869,11 +3869,11 @@ public class RXTileViewSkinTest {
             view.setStickySectionHeader(true);
             StackPane root = host(view, 400, 600);
             pump(root);
-            RXTileSectionCell before = stickyHeader(view);
+            RXTileSectionHeaderCell before = stickyHeader(view);
             assertNotNull(before);
-            view.setSectionHeaderFactory(v -> new RXTileSectionCell());
+            view.setSectionHeaderFactory(v -> new RXTileSectionHeaderCell());
             pump(root);
-            RXTileSectionCell after = stickyHeader(view);
+            RXTileSectionHeaderCell after = stickyHeader(view);
             assertNotNull(after);
             assertNotSame(before, after, "a header-factory change recreates the sticky");
             assertTrue(after.getStyleClass().contains("sticky"));
@@ -3905,7 +3905,7 @@ public class RXTileViewSkinTest {
             view.setStickySectionHeader(true);
             view.setShowSectionHeaders(false);
             pump(host(view, 400, 600));
-            Node node = view.lookup(".rx-tile-section-header.sticky");
+            Node node = view.lookup(".rx-tile-section-header-cell.sticky");
             assertNotNull(node, "enabled -> node exists");
             assertFalse(node.isVisible(), "headers hidden -> sticky parked (not shown)");
         });
@@ -3917,7 +3917,7 @@ public class RXTileViewSkinTest {
             RXTileView<String> view = new RXTileView<>(items(20));
             view.setStickySectionHeader(true); // no sectionKeyFactory -> flat
             pump(host(view, 400, 300));
-            Node node = view.lookup(".rx-tile-section-header.sticky");
+            Node node = view.lookup(".rx-tile-section-header-cell.sticky");
             assertNotNull(node);
             assertFalse(node.isVisible(), "flat view -> sticky parked");
         });
@@ -3935,7 +3935,7 @@ public class RXTileViewSkinTest {
             view.setSmoothScrolling(false);
             StackPane root = host(view, 400, 100);
             pump(root);
-            RXTileSectionCell sticky = stickyHeader(view);
+            RXTileSectionHeaderCell sticky = stickyHeader(view);
             assertNotNull(sticky);
             assertEquals("s0", sticky.getItem().key());
             Node viewport = view.lookup(".viewport");
@@ -4008,14 +4008,14 @@ public class RXTileViewSkinTest {
                 root.resize(520, 700);
                 pump(root);
                 if (!sticky) {
-                    RXTileSectionCell header = headerByKey(view, "s0");
+                    RXTileSectionHeaderCell header = headerByKey(view, "s0");
                     assertEquals(225.0, header.getHeight() * 1.75, 1e-6, "the height of the header in device pixels");
                     assertEquals(yInViewport(header) + header.getHeight(), yInViewport(cellByIndex(view, 0)), 1e-9,
                             "the first row starts where the header ends");
                 } else {
                     view.scrollTo(12, ScrollAlignment.START);
                     pump(root);
-                    RXTileSectionCell pinned = stickyHeader(view);
+                    RXTileSectionHeaderCell pinned = stickyHeader(view);
                     assertEquals(225.0, pinned.getHeight() * 1.75, 1e-6, "the height of the sticky header");
                     assertEquals(yInViewport(pinned) + pinned.getHeight(), yInViewport(cellByIndex(view, 12)), 1e-9,
                             "the row scrolled to starts where the sticky header ends");
@@ -4048,15 +4048,15 @@ public class RXTileViewSkinTest {
         return view;
     }
 
-    private static RXTileSectionCell stickyHeader(RXTileView<?> view) {
-        Node node = view.lookup(".rx-tile-section-header.sticky");
-        return node instanceof RXTileSectionCell sticky ? sticky : null;
+    private static RXTileSectionHeaderCell stickyHeader(RXTileView<?> view) {
+        Node node = view.lookup(".rx-tile-section-header-cell.sticky");
+        return node instanceof RXTileSectionHeaderCell sticky ? sticky : null;
     }
 
-    private static List<RXTileSectionCell> poolHeaders(RXTileView<?> view) {
-        List<RXTileSectionCell> result = new ArrayList<>();
-        for (Node node : view.lookupAll(".rx-tile-section-header")) {
-            if (node instanceof RXTileSectionCell header && !header.isEmpty()
+    private static List<RXTileSectionHeaderCell> poolHeaders(RXTileView<?> view) {
+        List<RXTileSectionHeaderCell> result = new ArrayList<>();
+        for (Node node : view.lookupAll(".rx-tile-section-header-cell")) {
+            if (node instanceof RXTileSectionHeaderCell header && !header.isEmpty()
                     && !header.getStyleClass().contains("sticky")) {
                 result.add(header);
             }
@@ -4064,7 +4064,7 @@ public class RXTileViewSkinTest {
         return result;
     }
 
-    private static boolean isPinned(RXTileSectionCell sticky) {
+    private static boolean isPinned(RXTileSectionHeaderCell sticky) {
         return sticky != null && sticky.getPseudoClassStates().stream()
                 .anyMatch(pc -> pc.getPseudoClassName().equals("pinned"));
     }
@@ -4133,17 +4133,17 @@ public class RXTileViewSkinTest {
         return view;
     }
 
-    private static List<RXTileSectionCell> headers(RXTileView<?> view) {
-        List<RXTileSectionCell> result = new ArrayList<>();
-        for (Node node : view.lookupAll(".rx-tile-section-header")) {
-            if (node instanceof RXTileSectionCell header && !header.isEmpty()) {
+    private static List<RXTileSectionHeaderCell> headers(RXTileView<?> view) {
+        List<RXTileSectionHeaderCell> result = new ArrayList<>();
+        for (Node node : view.lookupAll(".rx-tile-section-header-cell")) {
+            if (node instanceof RXTileSectionHeaderCell header && !header.isEmpty()) {
                 result.add(header);
             }
         }
         return result;
     }
 
-    private static RXTileSectionCell headerByKey(RXTileView<?> view, Object key) {
+    private static RXTileSectionHeaderCell headerByKey(RXTileView<?> view, Object key) {
         return headers(view).stream()
                 .filter(header -> header.getItem() != null && key.equals(header.getItem().key()))
                 .findFirst()

@@ -4,7 +4,7 @@ import io.github.leewyatt.rxcontrols.ItemsJustify;
 import io.github.leewyatt.rxcontrols.ScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXTileCell;
 import io.github.leewyatt.rxcontrols.RXTileSection;
-import io.github.leewyatt.rxcontrols.RXTileSectionCell;
+import io.github.leewyatt.rxcontrols.RXTileSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXTileView;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import io.github.leewyatt.rxcontrols.SmoothScrollMode;
@@ -25,7 +25,7 @@ import java.util.Set;
 
 /**
  * Self-built virtualizing viewport for {@link RXTileViewSkin}. On top of the
- * {@link RXVirtualViewportBase} shell it adds a multi-column tile layout
+ * {@link VirtualViewportBase} shell it adds a multi-column tile layout
  * ({@link ItemsJustify} distribution), an independent section-header pool with a
  * pinned sticky header, and a reorder glide on column-count changes.
  *
@@ -43,7 +43,7 @@ import java.util.Set;
  *
  * @param <T> the item type
  */
-final class RXTileViewport<T> extends RXVirtualViewportBase<T, RXTileCell<T>> {
+final class RXTileViewport<T> extends VirtualViewportBase<T, RXTileCell<T>> {
 
     // Sub-pixel threshold for the sticky header's :pinned state: it only elevates
     // once content has actually scrolled under it, not when a section rests at the top.
@@ -53,17 +53,17 @@ final class RXTileViewport<T> extends RXVirtualViewportBase<T, RXTileCell<T>> {
 
     private final RXTileView<T> control;
 
-    private final List<RXTileSectionCell> headerPool = new ArrayList<>();
+    private final List<RXTileSectionHeaderCell> headerPool = new ArrayList<>();
     // The single pinned section header (sticky subheader). Created lazily only when
     // enabled, removed when disabled, recreated on a header-factory change. It lives
     // in the overlay layer (above content + marquee, below the scroll bar), so it
     // never joins the recycling pool or the reorder glide.
-    private RXTileSectionCell stickyHeader;
+    private RXTileSectionHeaderCell stickyHeader;
     // Cells / headers mid-glide are pinned here: the reorder fallback allocation
     // skips them and a same-item re-placement keeps the glide, while a rebind to
     // a different item or a park cancels the glide first.
     private final Set<RXTileCell<T>> animating = new HashSet<>();
-    private final Set<RXTileSectionCell> animatingHeaders = new HashSet<>();
+    private final Set<RXTileSectionHeaderCell> animatingHeaders = new HashSet<>();
     private final ViewportReorderAnimator reorderAnimator = new ViewportReorderAnimator(this::animationEnabled);
     // True for the duration of one fillVisibleRows when a column-count change should
     // glide cells/headers from their old positions to the new ones.
@@ -327,7 +327,7 @@ final class RXTileViewport<T> extends RXVirtualViewportBase<T, RXTileCell<T>> {
      */
     void recreateHeaders() {
         snapAllGlides();
-        contentLayer.getChildren().removeAll(headerPool);
+        content.getChildren().removeAll(headerPool);
         headerPool.clear();
         // Drop the sticky too; the next layout rebuilds it with the new factory.
         if (stickyHeader != null) {
@@ -342,7 +342,7 @@ final class RXTileViewport<T> extends RXVirtualViewportBase<T, RXTileCell<T>> {
         // Snap glides before the base removes cells, so no Timeline points at a
         // detached node; then drop the header pool and sticky overlay.
         snapAllGlides();
-        contentLayer.getChildren().removeAll(headerPool);
+        content.getChildren().removeAll(headerPool);
         headerPool.clear();
         if (stickyHeader != null) {
             getChildren().remove(stickyHeader);
@@ -433,8 +433,8 @@ final class RXTileViewport<T> extends RXVirtualViewportBase<T, RXTileCell<T>> {
         // slot is not a stable identity.
         Map<Integer, RXTileCell<T>> priorItemToCell = null;
         Set<RXTileCell<T>> usedThisPass = null;
-        Map<Integer, RXTileSectionCell> priorSectionToHeader = null;
-        Set<RXTileSectionCell> usedHeaders = null;
+        Map<Integer, RXTileSectionHeaderCell> priorSectionToHeader = null;
+        Set<RXTileSectionHeaderCell> usedHeaders = null;
         if (reorderPass) {
             priorItemToCell = new HashMap<>();
             for (RXTileCell<T> cell : cellPool) {
@@ -444,7 +444,7 @@ final class RXTileViewport<T> extends RXVirtualViewportBase<T, RXTileCell<T>> {
             }
             usedThisPass = new HashSet<>();
             priorSectionToHeader = new HashMap<>();
-            for (RXTileSectionCell header : headerPool) {
+            for (RXTileSectionHeaderCell header : headerPool) {
                 if (header.getItem() != null) {
                     priorSectionToHeader.put(header.getItem().sectionIndex(), header);
                 }
@@ -465,9 +465,9 @@ final class RXTileViewport<T> extends RXVirtualViewportBase<T, RXTileCell<T>> {
                 if (stickyActive && info.section().sectionIndex() == topSection.sectionIndex()) {
                     continue;
                 }
-                RXTileSectionCell priorHeader = reorderPass
+                RXTileSectionHeaderCell priorHeader = reorderPass
                         ? priorSectionToHeader.get(info.section().sectionIndex()) : null;
-                RXTileSectionCell header = reorderPass
+                RXTileSectionHeaderCell header = reorderPass
                         ? acquireHeaderForSection(priorHeader, usedHeaders)
                         : acquireHeader(headerCursor++);
                 // Rebinding a gliding header to a different section invalidates its
@@ -678,7 +678,7 @@ final class RXTileViewport<T> extends RXVirtualViewportBase<T, RXTileCell<T>> {
         }
         RXTileCell<T> created = createCell();
         cellPool.add(created);
-        contentLayer.getChildren().add(created);
+        content.getChildren().add(created);
         used.add(created);
         return created;
     }
@@ -774,11 +774,11 @@ final class RXTileViewport<T> extends RXVirtualViewportBase<T, RXTileCell<T>> {
 
     // Non-reorder passes bind headers by visible slot order; the cheap sequential
     // pool is fine there because placement is direct (no motion to misattribute).
-    private RXTileSectionCell acquireHeader(int slotIndex) {
+    private RXTileSectionHeaderCell acquireHeader(int slotIndex) {
         while (headerPool.size() <= slotIndex) {
-            RXTileSectionCell header = createHeader();
+            RXTileSectionHeaderCell header = createHeader();
             headerPool.add(header);
-            contentLayer.getChildren().add(header);
+            content.getChildren().add(header);
         }
         return headerPool.get(slotIndex);
     }
@@ -787,21 +787,21 @@ final class RXTileViewport<T> extends RXVirtualViewportBase<T, RXTileCell<T>> {
     // SAME node glides to its new slot. The fallback only takes free headers that
     // rendered nothing last pass (a bound one is some other section's carry-over;
     // stealing it would strip that section's glide), else it grows the pool.
-    private RXTileSectionCell acquireHeaderForSection(RXTileSectionCell prior, Set<RXTileSectionCell> used) {
+    private RXTileSectionHeaderCell acquireHeaderForSection(RXTileSectionHeaderCell prior, Set<RXTileSectionHeaderCell> used) {
         if (prior != null && !used.contains(prior)) {
             used.add(prior);
             return prior;
         }
-        for (RXTileSectionCell candidate : headerPool) {
+        for (RXTileSectionHeaderCell candidate : headerPool) {
             if (candidate.getItem() == null && !used.contains(candidate)
                     && !animatingHeaders.contains(candidate)) {
                 used.add(candidate);
                 return candidate;
             }
         }
-        RXTileSectionCell created = createHeader();
+        RXTileSectionHeaderCell created = createHeader();
         headerPool.add(created);
-        contentLayer.getChildren().add(created);
+        content.getChildren().add(created);
         used.add(created);
         return created;
     }
@@ -811,7 +811,7 @@ final class RXTileViewport<T> extends RXVirtualViewportBase<T, RXTileCell<T>> {
     // header on a reorder pass pops in at its slot (translate cleared). A
     // non-reorder pass places directly and never touches translate, so an
     // in-flight glide keeps running.
-    private void placeHeader(RXTileSectionCell header, double y, double width, double height, boolean glide) {
+    private void placeHeader(RXTileSectionHeaderCell header, double y, double width, double height, boolean glide) {
         if (glide) {
             double oldVisualY = header.getLayoutY() + header.getTranslateY();
             header.resizeRelocate(snapPositionX(0.0), y, width, height);
@@ -838,15 +838,15 @@ final class RXTileViewport<T> extends RXVirtualViewportBase<T, RXTileCell<T>> {
         }
     }
 
-    private void parkUnusedHeaders(Set<RXTileSectionCell> used) {
-        for (RXTileSectionCell header : headerPool) {
+    private void parkUnusedHeaders(Set<RXTileSectionHeaderCell> used) {
+        for (RXTileSectionHeaderCell header : headerPool) {
             if (!used.contains(header)) {
                 parkHeader(header);
             }
         }
     }
 
-    private void parkHeader(RXTileSectionCell header) {
+    private void parkHeader(RXTileSectionHeaderCell header) {
         // A gliding header the pass no longer shows must not stay visible on
         // a stale section; cancel its glide so it parks normally.
         if (animatingHeaders.remove(header)) {
@@ -860,15 +860,15 @@ final class RXTileViewport<T> extends RXVirtualViewportBase<T, RXTileCell<T>> {
         }
     }
 
-    private RXTileSectionCell createHeader() {
-        Callback<RXTileView<T>, RXTileSectionCell> factory = control.getSectionHeaderFactory();
-        RXTileSectionCell header = factory != null ? factory.call(control) : createDefaultHeader();
+    private RXTileSectionHeaderCell createHeader() {
+        Callback<RXTileView<T>, RXTileSectionHeaderCell> factory = control.getSectionHeaderFactory();
+        RXTileSectionHeaderCell header = factory != null ? factory.call(control) : createDefaultHeader();
         header.setManaged(false);
         return header;
     }
 
-    private RXTileSectionCell createDefaultHeader() {
-        return new RXTileSectionCell() {
+    private RXTileSectionHeaderCell createDefaultHeader() {
+        return new RXTileSectionHeaderCell() {
             @Override
             protected void updateItem(RXTileSection section, boolean empty) {
                 super.updateItem(section, empty);

@@ -36,8 +36,8 @@ import java.util.function.Predicate;
  * calendar.
  *
  * <p>CSS: style class {@code rx-date-time-view}; a {@code .rx-calendar-panel} beside a
- * {@code .time-pane} holding a {@code .time-header} label and the
- * {@code .rx-time-columns}.
+ * {@code .time-pane} holding a {@code .label} and the
+ * {@code .time-columns}.
  */
 public class RXDateTimeView extends RXTemporalViewBase<LocalDateTime> {
 

@@ -47,7 +47,7 @@ import java.util.Objects;
  * @param <T> the item type
  * @param <C> the realized cell type, an {@link IndexedCell} of {@code T}
  */
-abstract class RXVirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
+abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
 
     // ==================== Constants ====================
 
@@ -60,7 +60,7 @@ abstract class RXVirtualViewportBase<T, C extends IndexedCell<T>> extends Region
     // ==================== Shell nodes ====================
 
     private final ScrollBar vbar = new ScrollBar();
-    protected final Pane contentLayer = new Pane();
+    protected final Pane content = new Pane();
     private final Rectangle viewportClip = new Rectangle();
     private final Rectangle contentClip = new Rectangle();
 
@@ -109,21 +109,21 @@ abstract class RXVirtualViewportBase<T, C extends IndexedCell<T>> extends Region
 
     // ==================== Constructor ====================
 
-    protected RXVirtualViewportBase() {
+    protected VirtualViewportBase() {
         getStyleClass().add("viewport");
         setPickOnBounds(true);
         setClip(viewportClip);
 
-        contentLayer.getStyleClass().add("content");
-        contentLayer.setManaged(false);
-        contentLayer.setPickOnBounds(true);
-        contentLayer.setClip(contentClip);
+        content.getStyleClass().add("content");
+        content.setManaged(false);
+        content.setPickOnBounds(true);
+        content.setClip(contentClip);
 
         vbar.setOrientation(Orientation.VERTICAL);
         vbar.setManaged(false);
         vbar.setVisible(false);
         vbar.setMin(0.0);
-        getChildren().addAll(contentLayer, vbar);
+        getChildren().addAll(content, vbar);
 
         scrollBarValueListener = (obs, oldValue, newValue) -> onScrollBarValue();
         scrollHandler = this::onScroll;
@@ -279,7 +279,7 @@ abstract class RXVirtualViewportBase<T, C extends IndexedCell<T>> extends Region
      * with in-flight glides override to snap them first.
      */
     protected void recreateCells() {
-        contentLayer.getChildren().removeAll(cellPool);
+        content.getChildren().removeAll(cellPool);
         cellPool.clear();
         requestLayout();
     }
@@ -294,9 +294,9 @@ abstract class RXVirtualViewportBase<T, C extends IndexedCell<T>> extends Region
         vbar.valueProperty().removeListener(scrollBarValueListener);
         removeEventHandler(ScrollEvent.SCROLL, scrollHandler);
         removeEventFilter(MouseEvent.MOUSE_PRESSED, pressFilter);
-        contentLayer.getChildren().removeAll(cellPool);
+        content.getChildren().removeAll(cellPool);
         cellPool.clear();
-        contentLayer.setClip(null);
+        content.setClip(null);
         setClip(null);
     }
 
@@ -570,7 +570,7 @@ abstract class RXVirtualViewportBase<T, C extends IndexedCell<T>> extends Region
      * @param height the content height
      */
     protected final void layoutContentLayer(double width, double height) {
-        contentLayer.resizeRelocate(0.0, 0.0, width, height);
+        content.resizeRelocate(0.0, 0.0, width, height);
         contentClip.setX(0.0);
         contentClip.setY(0.0);
         contentClip.setWidth(width);
@@ -748,7 +748,7 @@ abstract class RXVirtualViewportBase<T, C extends IndexedCell<T>> extends Region
         while (cellPool.size() <= slotIndex) {
             C cell = createCell();
             cellPool.add(cell);
-            contentLayer.getChildren().add(cell);
+            content.getChildren().add(cell);
         }
         return cellPool.get(slotIndex);
     }

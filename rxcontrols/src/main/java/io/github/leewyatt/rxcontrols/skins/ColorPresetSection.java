@@ -70,15 +70,15 @@ final class ColorPresetSection extends ScrollPane {
     // ==================== Nodes ====================
 
     private final Host host;
-    private final VBox groupsBox = new VBox();
+    private final VBox groups = new VBox();
     private final Map<RXColorPresetGroup, GroupNode> cache = new IdentityHashMap<>();
     private final List<GroupNode> shown = new ArrayList<>();
 
     ColorPresetSection(Host host) {
         this.host = host;
-        groupsBox.getStyleClass().add("groups");
-        getStyleClass().add("presets");
-        setContent(groupsBox);
+        groups.getStyleClass().add("groups");
+        getStyleClass().add("preset-section");
+        setContent(groups);
         setFitToWidth(true);
         setHbarPolicy(ScrollBarPolicy.NEVER);
         setVbarPolicy(ScrollBarPolicy.AS_NEEDED);
@@ -110,9 +110,9 @@ final class ColorPresetSection extends ScrollPane {
     void install(SkinDisposer disposer, ObservableList<RXColorPresetGroup> presets) {
         // Filters: a labeled group sits in a titled pane, and a skinned control
         // consumes the mouse events that reach it, so they never bubble up here.
-        disposer.registerEventFilter(groupsBox, MouseEvent.MOUSE_PRESSED, this::onPressed);
-        disposer.registerEventFilter(groupsBox, MouseEvent.MOUSE_CLICKED, this::onClicked);
-        disposer.registerEventHandler(groupsBox, KeyEvent.KEY_PRESSED, this::onKey);
+        disposer.registerEventFilter(groups, MouseEvent.MOUSE_PRESSED, this::onPressed);
+        disposer.registerEventFilter(groups, MouseEvent.MOUSE_CLICKED, this::onClicked);
+        disposer.registerEventHandler(groups, KeyEvent.KEY_PRESSED, this::onKey);
         // A listener removed while the list is notifying still gets that notification,
         // so an earlier list listener that replaced the skin would reach this one after dispose.
         disposer.registerListener(presets, () -> {
@@ -121,7 +121,7 @@ final class ColorPresetSection extends ScrollPane {
             }
         });
         disposer.registerDisposeTask(() -> {
-            groupsBox.getChildren().clear();
+            groups.getChildren().clear();
             cache.clear();
             shown.clear();
         });
@@ -150,7 +150,7 @@ final class ColorPresetSection extends ScrollPane {
         for (GroupNode node : shown) {
             roots.add(node.root);
         }
-        groupsBox.getChildren().setAll(roots);
+        groups.getChildren().setAll(roots);
         boolean any = !shown.isEmpty();
         setVisible(any);
         setManaged(any);
@@ -164,7 +164,7 @@ final class ColorPresetSection extends ScrollPane {
         Color value = host.value();
         boolean ignoreOpacity = !host.alphaEnabled();
         for (GroupNode node : shown) {
-            for (ColorSwatch swatch : node.swatches) {
+            for (ColorSwatch swatch : node.swatchList) {
                 swatch.markSelected(ColorMath.sameOnGrid(swatch.getColor(), value, ignoreOpacity));
             }
         }
@@ -177,7 +177,7 @@ final class ColorPresetSection extends ScrollPane {
         if (node != null && event.getButton() == MouseButton.PRIMARY && swatchOf(event.getTarget()) != null) {
             // Focus first: a field being edited finishes before the pick.
             node.pointerFocus = true;
-            node.grid.requestFocus();
+            node.swatches.requestFocus();
         }
     }
 
@@ -188,20 +188,20 @@ final class ColorPresetSection extends ScrollPane {
             return;
         }
         event.consume();
-        node.moveCursor(node.swatches.indexOf(swatch), false);
+        node.moveCursor(node.swatchList.indexOf(swatch), false);
         host.pick(swatch.getColor());
     }
 
     private void onKey(KeyEvent event) {
         GroupNode node = groupOf(event.getTarget());
-        if (node == null || event.getTarget() != node.grid || node.swatches.isEmpty()) {
+        if (node == null || event.getTarget() != node.swatches || node.swatchList.isEmpty()) {
             return;
         }
-        int last = node.swatches.size() - 1;
+        int last = node.swatchList.size() - 1;
         int current = node.cursor >= 0 ? node.cursor : node.initialIndex();
         int columns = node.columns();
         // The flow is mirrored right to left, so the arrows follow what the user sees.
-        int forward = node.grid.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT ? -1 : 1;
+        int forward = node.swatches.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT ? -1 : 1;
         int next;
         switch (event.getCode()) {
             case LEFT:
@@ -228,7 +228,7 @@ final class ColorPresetSection extends ScrollPane {
             case SPACE:
                 event.consume();
                 if (node.cursor >= 0) {
-                    host.pick(node.swatches.get(node.cursor).getColor());
+                    host.pick(node.swatchList.get(node.cursor).getColor());
                 }
                 return;
             default:
@@ -241,17 +241,17 @@ final class ColorPresetSection extends ScrollPane {
         }
         node.pointerFocus = false;
         node.moveCursor(Math.max(0, Math.min(last, next)), true);
-        reveal(node.swatches.get(node.cursor));
+        reveal(node.swatchList.get(node.cursor));
     }
 
     /** Scrolls the section, if it must, so that the swatch is in view. */
     private void reveal(Node swatch) {
         double viewportHeight = getViewportBounds().getHeight();
-        double scrollable = groupsBox.getLayoutBounds().getHeight() - viewportHeight;
+        double scrollable = groups.getLayoutBounds().getHeight() - viewportHeight;
         if (scrollable <= 0.0 || swatch.getScene() == null) {
             return;
         }
-        Bounds bounds = groupsBox.sceneToLocal(swatch.localToScene(swatch.getLayoutBounds()));
+        Bounds bounds = groups.sceneToLocal(swatch.localToScene(swatch.getLayoutBounds()));
         double range = getVmax() - getVmin();
         double top = (getVvalue() - getVmin()) / range * scrollable;
         double target = top;
@@ -267,9 +267,9 @@ final class ColorPresetSection extends ScrollPane {
 
     private GroupNode groupOf(Object target) {
         Node node = target instanceof Node ? (Node) target : null;
-        while (node != null && node != groupsBox) {
+        while (node != null && node != groups) {
             for (GroupNode group : shown) {
-                if (group.grid == node) {
+                if (group.swatches == node) {
                     return group;
                 }
             }
@@ -293,18 +293,18 @@ final class ColorPresetSection extends ScrollPane {
 
     private final class GroupNode {
 
-        private final FlowPane grid = new FlowPane();
+        private final FlowPane swatches = new FlowPane();
         private final Node root;
-        private final List<ColorSwatch> swatches = new ArrayList<>();
+        private final List<ColorSwatch> swatchList = new ArrayList<>();
         /** The keyboard cursor index, or -1 for none; it may be set and hidden. */
         private int cursor = -1;
         /** Whether the focus came from a press on a swatch, with no key pressed since. */
         private boolean pointerFocus;
 
         private GroupNode(RXColorPresetGroup group) {
-            grid.getStyleClass().add("swatches");
-            grid.setFocusTraversable(true);
-            grid.setAccessibleRole(AccessibleRole.LIST_VIEW);
+            swatches.getStyleClass().add("swatches");
+            swatches.setFocusTraversable(true);
+            swatches.setAccessibleRole(AccessibleRole.LIST_VIEW);
             for (Color color : group.colors()) {
                 ColorSwatch swatch = new ColorSwatch("preset");
                 swatch.setPrefSize(SWATCH_SIZE, SWATCH_SIZE);
@@ -316,17 +316,17 @@ final class ColorPresetSection extends ScrollPane {
                 RXSizing.lockToPrefSize(check);
                 swatch.addDecoration(check);
                 swatch.showColor(color);
-                swatches.add(swatch);
+                swatchList.add(swatch);
             }
-            grid.getChildren().addAll(swatches);
-            grid.focusedProperty().addListener(observable -> {
-                if (grid.isFocused()) {
+            swatches.getChildren().addAll(swatchList);
+            swatches.focusedProperty().addListener(observable -> {
+                if (swatches.isFocused()) {
                     // A click picks what it shows; focus from the keyboard or code needs
                     // to show where it is, and Enter / Space then pick at once.
                     if (!pointerFocus) {
                         moveCursor(cursor >= 0 ? cursor : initialIndex(), true);
                         if (cursor >= 0) {
-                            reveal(swatches.get(cursor));
+                            reveal(swatchList.get(cursor));
                         }
                     }
                 } else {
@@ -341,48 +341,48 @@ final class ColorPresetSection extends ScrollPane {
             });
             String label = group.label();
             if (label == null || label.isBlank()) {
-                grid.getStyleClass().add("group");
-                grid.setAccessibleText("Preset colors");
-                root = grid;
+                swatches.getStyleClass().add("group");
+                swatches.setAccessibleText("Preset colors");
+                root = swatches;
             } else {
-                RXTitledPane pane = new RXTitledPane(label, grid);
+                RXTitledPane pane = new RXTitledPane(label, swatches);
                 pane.getStyleClass().add("group");
                 pane.setExpanded(group.defaultExpanded());
-                grid.setAccessibleText(label);
+                swatches.setAccessibleText(label);
                 root = pane;
             }
         }
 
         /** Where the cursor starts: the first selected swatch, else the first one; -1 when empty. */
         private int initialIndex() {
-            for (int i = 0; i < swatches.size(); i++) {
-                if (swatches.get(i).isSelected()) {
+            for (int i = 0; i < swatchList.size(); i++) {
+                if (swatchList.get(i).isSelected()) {
                     return i;
                 }
             }
-            return swatches.isEmpty() ? -1 : 0;
+            return swatchList.isEmpty() ? -1 : 0;
         }
 
         private boolean isFocusOwner() {
-            Scene scene = grid.getScene();
-            return scene != null && scene.getFocusOwner() == grid;
+            Scene scene = swatches.getScene();
+            return scene != null && scene.getFocusOwner() == swatches;
         }
 
         private void moveCursor(int index, boolean visible) {
-            for (int i = 0; i < swatches.size(); i++) {
-                swatches.get(i).pseudoClassStateChanged(CURSOR, visible && i == index);
+            for (int i = 0; i < swatchList.size(); i++) {
+                swatchList.get(i).pseudoClassStateChanged(CURSOR, visible && i == index);
             }
             cursor = index;
         }
 
         /** Swatches per row: those laid out on the first row's line. */
         private int columns() {
-            if (swatches.isEmpty()) {
+            if (swatchList.isEmpty()) {
                 return 1;
             }
-            double firstY = swatches.get(0).getLayoutY();
+            double firstY = swatchList.get(0).getLayoutY();
             int count = 0;
-            for (ColorSwatch swatch : swatches) {
+            for (ColorSwatch swatch : swatchList) {
                 if (swatch.getLayoutY() != firstY) {
                     break;
                 }
