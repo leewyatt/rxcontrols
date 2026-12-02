@@ -53,7 +53,7 @@ import java.util.List;
  *
  * <p>A single scalar {@link #progress} in {@code [0, 1]} drives every transition
  * through {@link #applyPose(double)} — {@code CENTER} scales + fades, the four
- * {@code SLIDE_*} variants translate by the card's own size + fade. The animation
+ * edge origins translate by the card's own size + fade. The animation
  * uses one superseded {@link Timeline} (stop-and-replace) like
  * {@code RXDrawerPaneSkin}, so a mid-flight reversal resumes smoothly from the
  * current progress. The card is never clipped (that would crop its elevation
