@@ -44,7 +44,7 @@ import java.util.logging.Logger;
  * accent color: Modena's {@code -fx-accent}, or AtlantaFX's accent with the
  * AtlantaFX bridge installed. A stylesheet changes that default through the
  * overlay's style class, e.g.
- * {@code .root .rx-burst-layer { -rx-burst-color: #ff5d73; }} (the
+ * {@code .root .burst-layer { -rx-burst-color: #ff5d73; }} (the
  * {@code .root} prefix outranks the AtlantaFX bridge's own mapping).</p>
  *
  * <p>Call these methods on the JavaFX application thread. A node that is

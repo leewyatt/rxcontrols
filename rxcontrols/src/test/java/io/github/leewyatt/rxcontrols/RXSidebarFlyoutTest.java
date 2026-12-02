@@ -104,7 +104,7 @@ public class RXSidebarFlyoutTest {
             assertEquals(pageRow.snappedLeftInset(), SidebarTestSupport.label(pageRow).getLayoutX(), 0.5);
             // The sidebar's row rules and color tokens reach into the flyout.
             assertTrue(pageRow.getPadding().getTop() > 0.0);
-            Region card = (Region) pageRow.getScene().getRoot().lookup(".rx-popup-card");
+            Region card = (Region) pageRow.getScene().getRoot().lookup(".popup-card");
             assertNotNull(card.getBackground());
 
             press(pageRow, KeyCode.ESCAPE);

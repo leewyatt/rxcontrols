@@ -328,7 +328,7 @@ public class RXBurstsTest {
     }
 
     private static Parent burstLayer(Scene scene) {
-        Node layer = scene.getRoot().lookup(".rx-burst-layer");
+        Node layer = scene.getRoot().lookup(".burst-layer");
         return layer == null ? null : (Parent) layer;
     }
 

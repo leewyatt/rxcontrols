@@ -486,7 +486,7 @@ public class RXPopoverTest {
 
     @Test
     public void anArrowResizedByCssWhileOpenIsLaidOutAgain() throws Exception {
-        String sheet = stylesheet(".big-arrow > .rx-popup-card > .arrow { -fx-pref-width: 24px; -fx-pref-height: 12px; }");
+        String sheet = stylesheet(".big-arrow > .popup-card > .arrow { -fx-pref-width: 24px; -fx-pref-height: 12px; }");
         runOnFx(() -> {
             showOwner();
             ownerScene.getStylesheets().add(sheet);
@@ -1341,7 +1341,7 @@ public class RXPopoverTest {
 
     @Test
     public void movingToAnotherAnchorShowsTheCardThereWithoutFadingIn() throws Exception {
-        String sheet = stylesheet(".rx-popup-card { -rx-animated: true; }");
+        String sheet = stylesheet(".popup-card { -rx-animated: true; }");
         runOnFx(() -> {
             showOwner();
             ownerScene.getStylesheets().add(sheet);
@@ -1358,7 +1358,7 @@ public class RXPopoverTest {
 
     @Test
     public void movingToAnotherAnchorFromAnAnimationLeavesTheCardOpaque() throws Exception {
-        String sheet = stylesheet(".rx-popup-card { -rx-animated: true; -rx-animation-duration: 800ms; }");
+        String sheet = stylesheet(".popup-card { -rx-animated: true; -rx-animation-duration: 800ms; }");
         AtomicReference<Window> windowRef = new AtomicReference<>();
         CountDownLatch moved = new CountDownLatch(1);
         runOnFx(() -> {
@@ -1667,7 +1667,7 @@ public class RXPopoverTest {
 
     @Test
     public void theClipFollowsTheCardCorners() throws Exception {
-        String sheet = stylesheet(".round > .rx-popup-card { -fx-background-radius: 10, 9; }");
+        String sheet = stylesheet(".round > .popup-card { -fx-background-radius: 10, 9; }");
         runOnFx(() -> {
             showOwner();
             ownerScene.getStylesheets().add(sheet);
@@ -1691,8 +1691,8 @@ public class RXPopoverTest {
 
     @Test
     public void oneCardCanBeClearedForCustomDrawing() throws Exception {
-        String sheet = stylesheet(".my-popover > .rx-popup-card { -fx-background-color: null; -fx-padding: 0;"
-                + " -fx-effect: null; }\n.my-popover > .rx-popup-card > .container { -fx-padding: 0; }");
+        String sheet = stylesheet(".my-popover > .popup-card { -fx-background-color: null; -fx-padding: 0;"
+                + " -fx-effect: null; }\n.my-popover > .popup-card > .container { -fx-padding: 0; }");
         runOnFx(() -> {
             showOwner();
             ownerScene.getStylesheets().add(sheet);

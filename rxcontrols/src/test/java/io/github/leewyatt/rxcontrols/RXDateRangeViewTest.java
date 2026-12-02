@@ -286,7 +286,7 @@ public class RXDateRangeViewTest {
         DateCell middle = dayCell(view, LocalDate.of(2026, 11, 12));
         pointer(view.lookup(".day-grid"), MouseEvent.MOUSE_EXITED_TARGET);
         assertTrue(hasPseudoClass(middle, "in-range"));
-        pointer(view.lookup(".rx-calendar-panel"), MouseEvent.MOUSE_EXITED_TARGET);
+        pointer(view.lookup(".calendar-panel"), MouseEvent.MOUSE_EXITED_TARGET);
         assertFalse(hasPseudoClass(middle, "in-range"));
         assertTrue(hasPseudoClass(dayCell(view, LocalDate.of(2026, 11, 10)), "range-start"));
     }
@@ -302,7 +302,7 @@ public class RXDateRangeViewTest {
         press(view, KeyCode.RIGHT);
         press(view, KeyCode.RIGHT);
         pointer(dayCell(view, LocalDate.of(2026, 11, 20)), MouseEvent.MOUSE_ENTERED);
-        pointer(view.lookup(".rx-calendar-panel"), MouseEvent.MOUSE_EXITED_TARGET);
+        pointer(view.lookup(".calendar-panel"), MouseEvent.MOUSE_EXITED_TARGET);
         assertTrue(hasPseudoClass(dayCell(view, LocalDate.of(2026, 11, 12)), "in-range"));
         assertFalse(hasPseudoClass(dayCell(view, LocalDate.of(2026, 11, 14)), "in-range"));
     }

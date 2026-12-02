@@ -100,7 +100,7 @@ public class RXBurstsAtlantaFXTest {
 
     @SuppressWarnings("unchecked")
     private static Paint burstColor(Scene scene) {
-        Node layer = scene.getRoot().lookup(".rx-burst-layer");
+        Node layer = scene.getRoot().lookup(".burst-layer");
         assertNotNull(layer, "burst overlay");
         CssMetaData<Styleable, Paint> metaData = (CssMetaData<Styleable, Paint>) ((Parent) layer).getCssMetaData()
                 .stream()

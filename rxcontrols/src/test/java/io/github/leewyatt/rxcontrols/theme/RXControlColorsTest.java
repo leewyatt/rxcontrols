@@ -873,7 +873,7 @@ public class RXControlColorsTest {
                 Region content = popup.content().get();
                 // The popup shell's place: under the popup window (its style class) and,
                 // through the window, under the owner.
-                StackPane shell = styled(new StackPane(content), "rx-popup-card");
+                StackPane shell = styled(new StackPane(content), "popup-card");
                 StackPane window = new StackPane(shell);
                 if (popup.popupClass() != null) {
                     window.getStyleClass().add(popup.popupClass());
@@ -934,7 +934,7 @@ public class RXControlColorsTest {
                 // Stand-ins for the hosted view: the style class makes them its token root.
                 Region inlineProbe = probe("-rx-surface-step");
                 Region popupProbe = probe("-rx-surface-step");
-                StackPane shell = styled(new StackPane(styled(new StackPane(popupProbe), view)), "rx-popup-card");
+                StackPane shell = styled(new StackPane(styled(new StackPane(popupProbe), view)), "popup-card");
                 StackPane inline = styled(new StackPane(inlineProbe), view);
                 Scene scene = new Scene(new StackPane(inline, shell), 400, 400);
                 scene.getStylesheets().add(new RXColorView().getUserAgentStylesheet());
@@ -992,7 +992,7 @@ public class RXControlColorsTest {
                 Region shell = null;
                 for (Window window : Window.getWindows()) {
                     if (window instanceof PopupWindow && window.isShowing()) {
-                        shell = (Region) window.getScene().getRoot().lookup(".rx-popup-card");
+                        shell = (Region) window.getScene().getRoot().lookup(".popup-card");
                     }
                 }
                 assertNotNull(shell, "the popup shell is showing");

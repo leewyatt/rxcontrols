@@ -74,7 +74,7 @@ import java.util.List;
  * A press on the picker plays a ripple, styled with
  * {@code -rx-ripple-fill}, {@code -rx-ripple-opacity}, {@code -rx-ripple-enabled}
  * and {@code -rx-ripple-state-overlay-enabled}. The popup has style class {@code rx-color-picker-popup} and
- * hosts an {@code .rx-color-view} on the card every popup shares ({@code .rx-popup-card});
+ * hosts an {@code .rx-color-view} on the card every popup shares ({@code .popup-card});
  * style the view with {@code .rx-color-picker-popup .rx-color-view}. Use the picker on the JavaFX
  * Application Thread.
  */

@@ -32,7 +32,7 @@ import java.util.function.Consumer;
  * slide and resize there while the old content slides and fades out and the new
  * one slides and fades in, and the arrow follows. It draws the same card and
  * arrow as the popup windows: the theme lists {@code .rx-tour > .morph-card} and
- * {@code .rx-navigation-menu > .morph-card} next to {@code .rx-popup-card}.
+ * {@code .rx-navigation-menu > .morph-card} next to {@code .popup-card}.
  *
  * <p>The card knows nothing about what it is anchored to. The caller computes
  * the card's bounds and the point the arrow points at, both in the coordinates
