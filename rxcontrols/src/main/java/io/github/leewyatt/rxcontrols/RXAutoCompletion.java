@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXAutoCompleteEvent;
 import io.github.leewyatt.rxcontrols.internal.popup.AutoCompletionSupport;
-import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -173,7 +173,7 @@ public final class RXAutoCompletion<T> {
     private final TextField field;
     private final ObservableList<T> suggestions;
     private final AutoCompletionSupport<T> support;
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     // A disposed handle must never attach anything to the field again (a later
     // setOnAutoCompleted would otherwise add a handler nothing ever removes).

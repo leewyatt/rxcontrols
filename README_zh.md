@@ -357,13 +357,13 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar 会抛 `
 
 ### 核心模型、配置与支持类型
 
-- 动画和显示配置：`AnimationTrigger`、`DisplayMode`、`ImageFit`、`ItemsJustify`、`RXPlacement`、`RXSliderIndicatorDisplay`、`RXSliderIndicatorPosition`。
-- 滚动配置：`ScrollAlignment`、`ScrollAxis`、`ScrollBoundaryPolicy`、`SmoothScrollMode`、`RXSmoothScrollOptions`、`RXSmoothScrollSupport`、`RXSmoothScroller`。
-- Dialog 配置和 facade：`DialogActionsLayout`、`DialogTransition`、`RXDialogAware`、`RXDialogs`。
+- 动画和显示配置：`RXAnimationTrigger`、`RXImageFit`、`RXItemsJustify`、`RXPlacement`、`RXSliderIndicatorDisplay`、`RXSliderIndicatorPosition`。
+- 滚动配置：`RXScrollAlignment`、`RXScrollAxis`、`RXScrollBoundaryPolicy`、`RXSmoothScrollMode`、`RXSmoothScrollOptions`、`RXSmoothScrollSupport`、`RXSmoothScroller`。
+- Dialog 配置和 facade：`RXDialogAware`、`RXDialogs`。
 - 日期时间值：`RXDateRange`、`RXDateTimeRange`、`RXMonthRange`、`RXQuarterRange`、`RXTimeRange`、`RXYearQuarter`、`RXYearRange`。
-- 虚拟视图支持：`CellHeightContext`、`CellHeightProvider`、`RXIndexedSelectionModel`、`RXListSelectionVisualMode`、`RXListSection`、`RXListVisibleRange`、`RXMasonryVisibleBounds`、`RXTileSection`、`RXTileVisibleRange`。
+- 虚拟视图支持：`RXIndexedSelectionModel`、`RXListSection`、`RXTileSection`。
 - Cascader 模型：`RXCascaderItem`、`RXCascaderPath`。
-- Kanban 模型：`RXKanbanColumn`、`RXKanbanCardDropContext`。
+- Kanban 模型：`RXKanbanColumn`。
 - 菜单模型：`RXMenuItem`、`RXMenuHeader`、`RXMenuSeparator`。
 - SegmentedControl 模型：`RXSegmentedItem`。
 - Sidebar 模型：`RXSidebarItemBase`、`RXSidebarItem`、`RXSidebarCaption`、`RXSidebarSeparator`。
@@ -484,7 +484,7 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar 会抛 `
 
 包 `io.github.leewyatt.rxcontrols.skins` 导出默认 Skin，应用可以在确有需要时继承或替换：
 
-- 基础设施与基类：`RXSkinBase`、`SkinDisposer`、`RXFieldBaseSkin`、`RXMaterialFieldBaseSkin`。
+- 基础设施与基类：`RXSkinBase`、`RXSkinDisposer`、`RXFieldBaseSkin`、`RXMaterialFieldBaseSkin`。
 - 通用控件：`RXAccordionSkin`、`RXAudioSpectrumSkin`、`RXAvatarSkin`、`RXBadgeSkin`、`RXBarSpinnerSkin`、`RXBorderBeamSkin`、`RXBreadcrumbBarSkin`、`RXCarouselSkin`、`RXCircularProgressIndicatorSkin`、`RXDialogSkin`、`RXDigitSkin`、`RXDotPulseSkin`、`RXDrawerPaneSkin`、`RXDualPaneSkin`、`RXPlaceholderSkin`、`RXRibbonBadgeSkin`、`RXSkeletonSkin`、`RXSnackbarHostSkin`、`RXStatePaneSkin`、`RXTimelineViewSkin`、`RXTitledPaneSkin`。
 - 按钮与选择：`RXButtonSkin`、`RXCheckBoxSkin`、`RXChipSkin`、`RXChipInputSkin`、`RXChipSetSkin`、`RXCopyButtonSkin`、`RXFillButtonSkin`、`RXFillLabelSkin`、`RXFloatingActionButtonSkin`、`RXHoldButtonSkin`、`RXLineButtonSkin`、`RXLineLabelSkin`、`RXMenuButtonSkin`、`RXMenuListSkin`、`RXRadioButtonSkin`、`RXReactionButtonSkin`、`RXSegmentedControlSkin`、`RXSelectionBoxSkin`、`RXSidebarSkin`、`RXSpeedDialSkin`、`RXSwitchButtonSkin`、`RXTabPaneSkin`、`RXTaskButtonSkin`、`RXToggleButtonSkin`、`RXTransitionButtonSkin`、`RXTransitionLabelSkin`。
 - 文本和数字字段：`RXAutoCompleteFieldSkin`、`RXMaterialPasswordFieldSkin`、`RXMaterialTextFieldSkin`、`RXPasswordFieldSkin`、`RXTextFieldSkin`。

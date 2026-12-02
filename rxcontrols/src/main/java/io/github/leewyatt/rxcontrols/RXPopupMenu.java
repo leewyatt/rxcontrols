@@ -2,8 +2,8 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXMenuEvent;
 import io.github.leewyatt.rxcontrols.internal.popup.AnchorFocusWatch;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
 import io.github.leewyatt.rxcontrols.skins.RXMenuListSkin;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
 import javafx.application.Platform;
@@ -31,7 +31,7 @@ import javafx.scene.input.KeyEvent;
  * callbacks.
  *
  * <p>This is a plain composition object — <b>not</b> a {@code Control} / {@code Node}
- * / {@code EventTarget}. It holds one internal {@link RXPopupSupport} (borrowing
+ * / {@code EventTarget}. It holds one internal {@link PopupSupport} (borrowing
  * its flip / shift / collision / multi-screen / HiDPI / RTL positioning) and one
  * {@link RXMenuList} (the keyboard / focus / rendering content). Lifecycle
  * callbacks are invoked directly, not dispatched through an event chain.
@@ -82,7 +82,7 @@ public class RXPopupMenu {
     // ==================== State ====================
 
     private final RXMenuList menuList = new RXMenuList();
-    private final RXPopupSupport support = new RXPopupSupport(menuList);
+    private final PopupSupport support = new PopupSupport(menuList);
     private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing", false);
     private final EventHandler<KeyEvent> menuKeyFilter = this::onMenuKeyPressed;
     private final EventHandler<KeyEvent> typedKeyHandler = this::onMenuKeyTyped;
@@ -105,7 +105,7 @@ public class RXPopupMenu {
      */
     public RXPopupMenu() {
         support.setPlacement(RXPlacement.BOTTOM_START);
-        support.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
+        support.setWidthMode(PopupWidthMode.PREF_CONTENT);
         support.setPopupStyleClass("rx-menu-popup");
         support.setOffset(getOffsetX(), getOffsetY());
         // Escape is handled precisely by this menu (with a CloseReason), not by the
@@ -385,7 +385,7 @@ public class RXPopupMenu {
     }
 
     // Reassign the current invoker, moving the disabled-owner watch off the previous
-    // one. RXPopupSupport can rebind to a new anchor while showing (a suppressed hide
+    // one. PopupSupport can rebind to a new anchor while showing (a suppressed hide
     // + re-show, no onSupportHidden), so a re-show onto a different owner without an
     // intervening close must not strand the prior owner's listener.
     private void setInvoker(Node anchor) {

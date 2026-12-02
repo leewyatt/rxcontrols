@@ -5,10 +5,9 @@ import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXSelectionBox;
 import io.github.leewyatt.rxcontrols.RXTextField;
-import io.github.leewyatt.rxcontrols.RXListSelectionVisualMode;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.internal.popup.AnchorFocusWatch;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.application.Platform;
@@ -124,7 +123,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     private final RXButton clearButton = new RXButton();
     private final RXButton selectAllButton = new RXButton();
     private final StackPane footerSlot = new StackPane();
-    private final RXPopupSupport popupSupport;
+    private final PopupSupport popupSupport;
     private final AnchorFocusWatch focusWatch = new AnchorFocusWatch(this::closeForFocusMove);
 
     // ==================== Data bridge ====================
@@ -170,7 +169,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         ripple.getLayer().setManaged(false);
         display.getChildren().add(0, ripple.getLayer());
 
-        popupSupport = new RXPopupSupport(container);
+        popupSupport = new PopupSupport(container);
         popupSupport.setPopupStyleClass("rx-selection-box-popup");
         popupSupport.setOffset(0.0, POPUP_VERTICAL_GAP);
         // The popup's own Escape auto-hide leaves the key event unconsumed, so it would go
@@ -232,7 +231,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         popupList.setFixedCellSize(POPUP_CELL_SIZE);
         popupList.setItems(filtered);
         popupList.setSelectionMode(SelectionMode.SINGLE);
-        popupList.setSelectionVisualMode(RXListSelectionVisualMode.ROW);
+        popupList.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
         popupList.setCellFactory(view -> new SelectionCell<>(control, filtered));
         VBox.setVgrow(popupList, Priority.ALWAYS);
 
@@ -688,7 +687,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         int viewIndex = sourceIndex < 0 ? -1 : filtered.getViewIndex(sourceIndex);
         if (viewIndex >= 0) {
             cursor.select(viewIndex);
-            popupList.scrollTo(viewIndex, ScrollAlignment.CENTER);
+            popupList.scrollTo(viewIndex, RXScrollAlignment.CENTER);
         } else {
             cursor.clearSelection();
         }

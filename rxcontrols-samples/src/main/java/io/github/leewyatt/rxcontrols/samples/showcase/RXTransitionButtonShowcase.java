@@ -16,7 +16,7 @@ import io.github.leewyatt.rxcontrols.animation.page.AnimSqueeze;
 import io.github.leewyatt.rxcontrols.animation.page.AnimWhipPan;
 import io.github.leewyatt.rxcontrols.animation.page.AnimZoom;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
-import io.github.leewyatt.rxcontrols.AnimationTrigger;
+import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.binding.Bindings;
@@ -142,8 +142,8 @@ public class RXTransitionButtonShowcase extends RXShowcaseApplication {
     // ==================== Sections ====================
 
     private Node buildTriggerGrid() {
-        ComboBox<AnimationTrigger> triggerBox = new ComboBox<>();
-        triggerBox.getItems().setAll(AnimationTrigger.values());
+        ComboBox<RXAnimationTrigger> triggerBox = new ComboBox<>();
+        triggerBox.getItems().setAll(RXAnimationTrigger.values());
         triggerBox.setValue(RXAnimatedButton.DEFAULT_ANIMATION_TRIGGER);
         triggerBox.setMaxWidth(Double.MAX_VALUE);
         navButton.animationTriggerProperty().bind(triggerBox.valueProperty());

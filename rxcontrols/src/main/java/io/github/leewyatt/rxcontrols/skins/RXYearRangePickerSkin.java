@@ -16,7 +16,7 @@ import java.util.function.Predicate;
  * and a popup {@link RXYearRangeView}.
  */
 public class RXYearRangePickerSkin
-        extends RXPeriodRangePickerSkinBase<Year, RXYearRange, RXYearRangePicker, RXYearRangeView> {
+        extends PeriodRangePickerSkinBase<Year, RXYearRange, RXYearRangePicker, RXYearRangeView> {
 
     /**
      * Creates the skin for the given picker.

@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.SidebarVisibility;
 import io.github.leewyatt.rxcontrols.skins.RXSidebarSkin;
 
@@ -170,7 +170,7 @@ public class RXSidebar extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Item Lists ====================

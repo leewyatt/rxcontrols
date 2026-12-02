@@ -4,12 +4,10 @@ import io.github.leewyatt.rxcontrols.RXIndexedSelectionModel;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListSection;
 import io.github.leewyatt.rxcontrols.RXListSectionHeaderCell;
-import io.github.leewyatt.rxcontrols.RXListSelectionVisualMode;
 import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.RXListVisibleRange;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.event.RXListViewActionEvent;
-import io.github.leewyatt.rxcontrols.internal.RXIndexedSelectionMutationGuard;
+import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.value.ChangeListener;
@@ -35,8 +33,8 @@ import java.util.Set;
 
 /**
  * Skin for {@link RXListView}. It assembles the self-built virtualizing
- * {@link RXListViewport}, builds the single-column fixed-height
- * {@link RXListRowPlan} and shares it with the viewport, drives the placeholder
+ * {@link ListViewport}, builds the single-column fixed-height
+ * {@link ListRowPlan} and shares it with the viewport, drives the placeholder
  * and the {@code :empty} state, consumes pending scroll requests, publishes the
  * read-only {@code rowCount} / {@code visibleRange} metrics after every pass, and
  * carries the keyboard (including type-ahead) and mouse selection behavior. With
@@ -73,7 +71,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // map (mirrors ListView's CellBehaviorBase anchor) so it needs no new API.
     private static final String ANCHOR_KEY = "rx-list-view-selection-anchor";
 
-    private final RXListViewport<T> viewport;
+    private final ListViewport<T> viewport;
     private final StackPane placeholderRegion;
 
     // Persistent variable-height (measure-on-scroll) state; unused on the fixed path. A
@@ -102,7 +100,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     private final ListChangeListener<T> itemsContentListener = this::onItemsContentChanged;
     private ObservableList<T> observedItems;
 
-    private final RXIndexedFocusModel<T> focusModel;
+    private final IndexedFocusModel<T> focusModel;
     private MultipleSelectionModel<T> observedSelectionModel;
     private final ListChangeListener<Integer> selectionListener = change -> onSelectionChanged();
     private final ChangeListener<Number> selectedIndexListener = (obs, oldIndex, newIndex) -> syncFocusSelectionLead();
@@ -119,7 +117,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // collapsed-state change (the key set or the collapsibleSections switch).
     private int rowPlanRevision;
     private RowPlanKey cachedRowPlanKey;
-    private RXListRowPlan cachedRowPlan;
+    private ListRowPlan cachedRowPlan;
 
     private record RowPlanKey(int revision, boolean showHeaders, double headerHeight,
                               double rowHeight, int itemCount, double sectionSpacing) {
@@ -127,7 +125,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     // The plan installed by the most recent layout pass — the geometry the current
     // scroll offset refers to until the next pass replaces it.
-    private RXListRowPlan currentPlan;
+    private ListRowPlan currentPlan;
 
     // Set by a collapsed-state change; the next layout pass anchors the view across it
     // (see anchorReflow).
@@ -150,7 +148,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     public RXListViewSkin(RXListView<T> control) {
         super(control);
 
-        viewport = new RXListViewport<>(control);
+        viewport = new ListViewport<>(control);
         // This skin plans the rows and the viewport places them; both must snap, or not
         // snap, alike, so the viewport follows the control's setting.
         disposer.registerBinding(viewport.snapToPixelProperty(), control.snapToPixelProperty());
@@ -161,7 +159,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         placeholderRegion.setVisible(false);
         getChildren().add(placeholderRegion);
 
-        focusModel = new RXIndexedFocusModel<>(control.itemsProperty(), control::getSelectionModel);
+        focusModel = new IndexedFocusModel<>(control.itemsProperty(), control::getSelectionModel);
         viewport.setFocusModel(focusModel);
         viewport.setHeightSink(this::recordMeasuredHeight);
         // Mirror the keyboard cursor into the control's read-only focusedIndex;
@@ -434,7 +432,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // The section holding the item, by binary search over the live sections; -1 when
     // flat or out of range.
     private int sectionIndexOfItem(int itemIndex) {
-        return RXListRowPlan.findSectionOfItem(getSkinnable().getSections(), itemIndex);
+        return ListRowPlan.findSectionOfItem(getSkinnable().getSections(), itemIndex);
     }
 
     private void toggleSection(int sectionIndex) {
@@ -458,7 +456,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // occurrence among same-key runs, so a filter applied in the same pulse that
     // renumbers the sections still finds it; when S is gone the offset is left alone.
     private void anchorReflow() {
-        RXListRowPlan oldPlan = currentPlan;
+        ListRowPlan oldPlan = currentPlan;
         reflowAnchorPending = false;
         if (oldPlan == null || oldPlan.sectionCount() == 0 || oldPlan.totalVisualRows() == 0) {
             updateRowPlan();
@@ -472,7 +470,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         boolean wasCollapsed = oldPlan.sectionCollapsed(oldIndex);
 
         updateRowPlan();
-        RXListRowPlan plan = currentPlan;
+        ListRowPlan plan = currentPlan;
         int index = sectionWithKey(plan, key, occurrence);
         if (index < 0) {
             return;
@@ -485,7 +483,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     }
 
     // How many sections before sectionIndex share its key.
-    private static int keyOccurrence(RXListRowPlan plan, int sectionIndex) {
+    private static int keyOccurrence(ListRowPlan plan, int sectionIndex) {
         Object key = plan.section(sectionIndex).key();
         int occurrence = 0;
         for (int s = 0; s < sectionIndex; s++) {
@@ -497,7 +495,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     }
 
     // The index of the occurrence-th section with the given key, or -1.
-    private static int sectionWithKey(RXListRowPlan plan, Object key, int occurrence) {
+    private static int sectionWithKey(ListRowPlan plan, Object key, int occurrence) {
         int seen = 0;
         for (int s = 0; s < plan.sectionCount(); s++) {
             if (Objects.equals(plan.section(s).key(), key) && seen++ == occurrence) {
@@ -508,7 +506,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     }
 
     // The content-space height a section occupies, up to the next section's top.
-    private static double sectionExtent(RXListRowPlan plan, int sectionIndex) {
+    private static double sectionExtent(ListRowPlan plan, int sectionIndex) {
         double end = sectionIndex + 1 < plan.sectionCount()
                 ? plan.sectionTop(sectionIndex + 1) : plan.contentHeight();
         return end - plan.sectionTop(sectionIndex);
@@ -533,7 +531,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     private void updateRowPlan() {
         RXListView<T> control = getSkinnable();
-        RXListRowPlan plan = buildPlan();
+        ListRowPlan plan = buildPlan();
         // Visual rows (data rows plus shown section-header rows), matching the
         // tile view's rowCount so the family metric reads the same everywhere.
         if (control.getRowCount() != plan.totalVisualRows()) {
@@ -547,7 +545,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // count (width-independent), so a single cached slot keyed on those reuses it across
     // scroll passes and rebuilds only when something it depends on changes. Variable mode
     // reads mutable per-item heights, so it bypasses the cache (see buildVariablePlan).
-    private RXListRowPlan buildPlan() {
+    private ListRowPlan buildPlan() {
         RXListView<T> control = getSkinnable();
         if (isVariableHeight(control)) {
             return buildVariablePlan(control);
@@ -558,7 +556,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         if (key.equals(cachedRowPlanKey)) {
             return cachedRowPlan;
         }
-        RXListRowPlan plan = RXListRowPlan.fixed(control.getSections(), control.isShowSectionHeaders(),
+        ListRowPlan plan = ListRowPlan.fixed(control.getSections(), control.isShowSectionHeaders(),
                 key.headerHeight(), key.rowHeight(), key.itemCount(), key.sectionSpacing(),
                 collapsedFlags(control));
         cachedRowPlanKey = key;
@@ -585,7 +583,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // rebuilt fresh each pass because those heights are mutable — the converge loop relies
     // on rebuilding from the just-updated cache, and a pure scroll pays the O(items)
     // prefix-sum rebuild that variable rows inherently cost (opt-in via fixedCellSize <= 0).
-    private RXListRowPlan buildVariablePlan(RXListView<T> control) {
+    private ListRowPlan buildVariablePlan(RXListView<T> control) {
         int count = itemCount();
         // Unsnapped like a measured height: each is snapped once below, and snapped twice
         // JavaFX can ceil a height a device pixel further than a measured row's.
@@ -595,14 +593,14 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         for (int i = 0; i < count; i++) {
             heights[i] = snapSizeY(heightCache.heightAt(i, estimated));
         }
-        return RXListRowPlan.variable(control.getSections(), control.isShowSectionHeaders(),
+        return ListRowPlan.variable(control.getSections(), control.isShowSectionHeaders(),
                 snapSizeY(sectionHeaderHeightOrDefault(control)), heights,
                 snapSizeY(sectionSpacingOrZero(control.getSectionSpacing())), collapsedFlags(control));
     }
 
-    private RXListSelectionVisualMode effectiveSelectionVisualMode() {
+    private RXListView.SelectionVisualMode effectiveSelectionVisualMode() {
         RXListView<T> control = getSkinnable();
-        return RXListSelectionVisualMode.resolve(control.getSelectionVisualMode(), control.getSelectionMode());
+        return RXListView.SelectionVisualMode.resolve(control.getSelectionVisualMode(), control.getSelectionMode());
     }
 
     // A visual-mode change re-renders the (derived) cell selection indicators and
@@ -614,10 +612,10 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     private void updateControlPseudoClasses() {
         RXListView<T> control = getSkinnable();
-        RXListSelectionVisualMode mode = effectiveSelectionVisualMode();
-        control.pseudoClassStateChanged(SELECTION_ROW_PSEUDO_CLASS, mode == RXListSelectionVisualMode.ROW);
-        control.pseudoClassStateChanged(SELECTION_CHECKMARK_PSEUDO_CLASS, mode == RXListSelectionVisualMode.CHECKMARK);
-        control.pseudoClassStateChanged(SELECTION_CHECKBOX_PSEUDO_CLASS, mode == RXListSelectionVisualMode.CHECKBOX);
+        RXListView.SelectionVisualMode mode = effectiveSelectionVisualMode();
+        control.pseudoClassStateChanged(SELECTION_ROW_PSEUDO_CLASS, mode == RXListView.SelectionVisualMode.ROW);
+        control.pseudoClassStateChanged(SELECTION_CHECKMARK_PSEUDO_CLASS, mode == RXListView.SelectionVisualMode.CHECKMARK);
+        control.pseudoClassStateChanged(SELECTION_CHECKBOX_PSEUDO_CLASS, mode == RXListView.SelectionVisualMode.CHECKBOX);
     }
 
     // ==================== Visible range ====================
@@ -626,20 +624,20 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         RXListView<T> control = getSkinnable();
         int firstIndex = viewport.getVisibleFirstIndex();
         int lastIndex = viewport.getVisibleLastIndex();
-        RXListRowPlan plan = currentPlan;
+        ListRowPlan plan = currentPlan;
         int firstRow = plan == null ? -1 : plan.dataRowOfItem(firstIndex);
         int lastRow = plan == null ? -1 : plan.dataRowOfItem(lastIndex);
         if (firstIndex < 0 || lastIndex < 0 || firstRow < 0 || lastRow < 0) {
-            setVisibleRangeIfChanged(control, RXListVisibleRange.EMPTY);
+            setVisibleRangeIfChanged(control, RXListView.VisibleRange.EMPTY);
             return;
         }
         // Rows are the shown data rows: contiguous even when a collapsed section's
         // hidden items lie between the item bounds.
-        setVisibleRangeIfChanged(control, new RXListVisibleRange(firstIndex, lastIndex,
+        setVisibleRangeIfChanged(control, new RXListView.VisibleRange(firstIndex, lastIndex,
                 firstRow, lastRow, lastRow - firstRow + 1));
     }
 
-    private void setVisibleRangeIfChanged(RXListView<T> control, RXListVisibleRange range) {
+    private void setVisibleRangeIfChanged(RXListView<T> control, RXListView.VisibleRange range) {
         if (!range.equals(control.getVisibleRange())) {
             control.setVisibleRange(range);
         }
@@ -732,7 +730,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         if (cursorSection >= 0) {
             applied = viewport.scrollToSectionHeader(cursorSection);
         } else if (focus >= 0 && focus < itemCount()) {
-            applied = viewport.scrollToIndex(focus, ScrollAlignment.NEAREST);
+            applied = viewport.scrollToIndex(focus, RXScrollAlignment.NEAREST);
         } else {
             applied = true;
         }
@@ -899,7 +897,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     }
 
     private void syncFocusSelectionLead() {
-        if (!RXIndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
+        if (!IndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
             focusModel.syncSelectionLeadState();
         }
     }
@@ -1039,7 +1037,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // shown items — so hidden items are skipped by construction. Returns whether the
     // key was handled.
     private boolean handleRowKey(KeyEvent event, boolean shift, boolean shortcut) {
-        RXListRowPlan plan = structurePlan();
+        ListRowPlan plan = structurePlan();
         if (plan.totalVisualRows() == 0) {
             return false;
         }
@@ -1067,15 +1065,15 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // The row structure of the current state (sections, header flag, collapsed keys)
     // with unit heights: the navigation only needs row order, never pixel geometry,
     // and building it is O(sections) — it does not wait for the next layout pass.
-    private RXListRowPlan structurePlan() {
+    private ListRowPlan structurePlan() {
         RXListView<T> control = getSkinnable();
-        return RXListRowPlan.fixed(control.getSections(), control.isShowSectionHeaders(), 1.0, 1.0,
+        return ListRowPlan.fixed(control.getSections(), control.isShowSectionHeaders(), 1.0, 1.0,
                 itemCount(), 0.0, collapsedFlags(control));
     }
 
     // The cursor's visual row, or -1 when there is no cursor. A focused item that is
     // hidden (not yet repaired) counts as its section's header.
-    private int cursorRow(RXListRowPlan plan) {
+    private int cursorRow(ListRowPlan plan) {
         if (cursorSection >= 0) {
             return plan.visualRowOfSection(cursorSection);
         }
@@ -1089,7 +1087,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     // The first (forward) or last shown item's row; the first / last header row when
     // every section is collapsed. Also the first step when there is no cursor yet.
-    private static int edgeRow(RXListRowPlan plan, boolean forward) {
+    private static int edgeRow(ListRowPlan plan, boolean forward) {
         int dataRows = plan.dataRowCount();
         if (dataRows > 0) {
             return plan.visualRowOfItem(plan.itemOfDataRow(forward ? 0 : dataRows - 1));
@@ -1097,7 +1095,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         return forward ? 0 : plan.totalVisualRows() - 1;
     }
 
-    private void rowStep(RXListRowPlan plan, int direction, boolean shift, boolean shortcut) {
+    private void rowStep(ListRowPlan plan, int direction, boolean shift, boolean shortcut) {
         int row = cursorRow(plan);
         if (row < 0) {
             moveToRow(plan, edgeRow(plan, direction > 0), shift, shortcut);
@@ -1111,7 +1109,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     // The row-wise "sink then page" of page(): first to the realized window's edge
     // row, then by the window's height in rows. Headers count as rows here.
-    private void rowPage(RXListRowPlan plan, int direction, boolean shift, boolean shortcut) {
+    private void rowPage(ListRowPlan plan, int direction, boolean shift, boolean shortcut) {
         int row = cursorRow(plan);
         if (row < 0) {
             moveToRow(plan, edgeRow(plan, direction > 0), shift, shortcut);
@@ -1138,8 +1136,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         }
     }
 
-    private void moveToRow(RXListRowPlan plan, int row, boolean shift, boolean shortcut) {
-        RXListRowPlan.RowInfo info = plan.rowInfo(row);
+    private void moveToRow(ListRowPlan plan, int row, boolean shift, boolean shortcut) {
+        ListRowPlan.RowInfo info = plan.rowInfo(row);
         if (info.header()) {
             moveToHeader(info.section().sectionIndex());
         } else {
@@ -1212,7 +1210,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
             moveTo(direction > 0 ? 0 : itemCount - 1, shift, shortcut);
             return;
         }
-        RXListVisibleRange range = getSkinnable().getVisibleRange();
+        RXListView.VisibleRange range = getSkinnable().getVisibleRange();
         int visibleRows = range.isEmpty() ? 1 : Math.max(1, range.lastIndex() - range.firstIndex() + 1);
         int pageStep = Math.max(1, visibleRows - 1);
         int target;
@@ -1437,8 +1435,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         if (sm == null || sm.getSelectionMode() != SelectionMode.MULTIPLE) {
             return false;
         }
-        RXListSelectionVisualMode mode = effectiveSelectionVisualMode();
-        return mode == RXListSelectionVisualMode.CHECKBOX || mode == RXListSelectionVisualMode.CHECKMARK;
+        RXListView.SelectionVisualMode mode = effectiveSelectionVisualMode();
+        return mode == RXListView.SelectionVisualMode.CHECKBOX || mode == RXListView.SelectionVisualMode.CHECKMARK;
     }
 
     // Pointer selection: any press first updates focus. Ctrl toggles just that row

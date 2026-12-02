@@ -3,7 +3,6 @@ package io.github.leewyatt.rxcontrols.samples.demo;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListSection;
 import io.github.leewyatt.rxcontrols.RXListSectionHeaderCell;
-import io.github.leewyatt.rxcontrols.RXListSelectionVisualMode;
 import io.github.leewyatt.rxcontrols.RXListView;
 import javafx.application.Application;
 import javafx.collections.FXCollections;
@@ -59,7 +58,7 @@ public class RXListViewContactsDemo extends Application {
         list.setSectionHeaderHeight(34.0);
         list.setSectionSpacing(6.0);
         list.setStickySectionHeader(true);
-        list.setSelectionVisualMode(RXListSelectionVisualMode.ROW);
+        list.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
         list.setSectionKeyFactory(Contact::section);
         list.setCellFactory(view -> new ContactCell());
         list.setSectionHeaderFactory(view -> new ContactSectionHeader());

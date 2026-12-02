@@ -13,7 +13,7 @@ import java.util.List;
  * Default skin for {@link RXTimePicker}: one text field and a popup
  * {@link RXTimeView} with Now and OK buttons.
  */
-public class RXTimePickerSkin extends RXConfirmPickerSkinBase<LocalTime, RXTimePicker, RXTimeView> {
+public class RXTimePickerSkin extends ConfirmPickerSkinBase<LocalTime, RXTimePicker, RXTimeView> {
 
     private static final int FIELD_COLUMNS = 8;
 

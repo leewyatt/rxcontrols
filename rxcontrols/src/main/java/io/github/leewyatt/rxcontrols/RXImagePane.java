@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.FittedImageView;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -49,7 +49,7 @@ public class RXImagePane extends Region {
     /**
      * Default image fitting mode.
      */
-    private static final ImageFit DEFAULT_IMAGE_FIT = ImageFit.COVER;
+    private static final RXImageFit DEFAULT_IMAGE_FIT = RXImageFit.COVER;
 
     /**
      * Default image allocation insets.
@@ -113,7 +113,7 @@ public class RXImagePane extends Region {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Overlay Children ====================
@@ -216,7 +216,7 @@ public class RXImagePane extends Region {
 
     // ==================== Image Fit ====================
 
-    private final ObjectProperty<ImageFit> imageFit =
+    private final ObjectProperty<RXImageFit> imageFit =
             new StyleableObjectProperty<>(DEFAULT_IMAGE_FIT) {
                 @Override
                 protected void invalidated() {
@@ -224,7 +224,7 @@ public class RXImagePane extends Region {
                 }
 
                 @Override
-                public CssMetaData<? extends Styleable, ImageFit> getCssMetaData() {
+                public CssMetaData<? extends Styleable, RXImageFit> getCssMetaData() {
                     return StyleableProperties.IMAGE_FIT;
                 }
 
@@ -245,7 +245,7 @@ public class RXImagePane extends Region {
      *
      * @return the image fit property
      */
-    public final ObjectProperty<ImageFit> imageFitProperty() {
+    public final ObjectProperty<RXImageFit> imageFitProperty() {
         return imageFit;
     }
 
@@ -254,7 +254,7 @@ public class RXImagePane extends Region {
      *
      * @return the image fitting mode
      */
-    public final ImageFit getImageFit() {
+    public final RXImageFit getImageFit() {
         return imageFit.get();
     }
 
@@ -263,7 +263,7 @@ public class RXImagePane extends Region {
      *
      * @param value the image fitting mode
      */
-    public final void setImageFit(ImageFit value) {
+    public final void setImageFit(RXImageFit value) {
         imageFit.set(value);
     }
 
@@ -469,8 +469,8 @@ public class RXImagePane extends Region {
 
     // ==================== Helpers ====================
 
-    private ImageFit imageFitOrDefault() {
-        ImageFit value = getImageFit();
+    private RXImageFit imageFitOrDefault() {
+        RXImageFit value = getImageFit();
         return value == null ? DEFAULT_IMAGE_FIT : value;
     }
 
@@ -499,9 +499,9 @@ public class RXImagePane extends Region {
 
     private static class StyleableProperties {
 
-        private static final CssMetaData<RXImagePane, ImageFit> IMAGE_FIT =
+        private static final CssMetaData<RXImagePane, RXImageFit> IMAGE_FIT =
                 new CssMetaData<>("-rx-image-fit",
-                        new EnumConverter<>(ImageFit.class), DEFAULT_IMAGE_FIT) {
+                        new EnumConverter<>(RXImageFit.class), DEFAULT_IMAGE_FIT) {
                     @Override
                     public boolean isSettable(RXImagePane control) {
                         return !control.imageFit.isBound();
@@ -509,8 +509,8 @@ public class RXImagePane extends Region {
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<ImageFit> getStyleableProperty(RXImagePane control) {
-                        return (StyleableProperty<ImageFit>) control.imageFitProperty();
+                    public StyleableProperty<RXImageFit> getStyleableProperty(RXImagePane control) {
+                        return (StyleableProperty<RXImageFit>) control.imageFitProperty();
                     }
                 };
 

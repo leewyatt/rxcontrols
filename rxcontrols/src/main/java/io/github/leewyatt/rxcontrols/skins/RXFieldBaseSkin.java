@@ -99,7 +99,7 @@ public class RXFieldBaseSkin extends TextFieldSkin {
      * tears down through this base class's {@link #dispose()} in LIFO order
      * (subclass-registered tasks first, then base, then {@code super}).
      */
-    protected final SkinDisposer disposer = new SkinDisposer();
+    protected final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private final TextField control;
     private final ObservableValue<Node> effectiveLeading;
@@ -526,6 +526,6 @@ public class RXFieldBaseSkin extends TextFieldSkin {
     public void dispose() {
         // Runs all registered cleanup (this skin's and any subclass's) in LIFO
         // order, then lets TextFieldSkin tear down its own nodes.
-        SkinDisposer.disposeInOrder(disposer::dispose, super::dispose);
+        RXSkinDisposer.disposeInOrder(disposer::dispose, super::dispose);
     }
 }

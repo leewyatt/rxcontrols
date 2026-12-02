@@ -24,7 +24,7 @@ import java.util.List;
  * Default skin for {@link RXDateRangePicker}: start and end fields around a separator,
  * and a popup {@link RXDateRangeView}.
  */
-public class RXDateRangePickerSkin extends RXPickerSkinBase<RXDateRange, RXDateRangePicker> {
+public class RXDateRangePickerSkin extends PickerSkinBase<RXDateRange, RXDateRangePicker> {
 
     private static final int FIELD_COLUMNS = 8;
 

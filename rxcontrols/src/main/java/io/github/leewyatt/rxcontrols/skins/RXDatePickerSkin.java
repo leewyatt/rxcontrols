@@ -16,7 +16,7 @@ import java.util.List;
  * Default skin for {@link RXDatePicker}: one text field and a popup
  * {@link RXCalendarView} with an optional Today button.
  */
-public class RXDatePickerSkin extends RXPickerSkinBase<LocalDate, RXDatePicker> {
+public class RXDatePickerSkin extends PickerSkinBase<LocalDate, RXDatePicker> {
 
     private static final int FIELD_COLUMNS = 10;
 

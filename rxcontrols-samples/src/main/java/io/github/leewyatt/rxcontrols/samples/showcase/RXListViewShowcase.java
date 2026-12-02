@@ -3,11 +3,9 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListSection;
 import io.github.leewyatt.rxcontrols.RXListSectionHeaderCell;
-import io.github.leewyatt.rxcontrols.RXListSelectionVisualMode;
 import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.RXListVisibleRange;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
@@ -122,8 +120,8 @@ public class RXListViewShowcase extends RXShowcaseApplication {
         mode.setValue(list.getSelectionMode());
         mode.valueProperty().addListener((obs, old, value) -> list.setSelectionMode(value));
 
-        ChoiceBox<RXListSelectionVisualMode> visual = new ChoiceBox<>(
-                FXCollections.observableArrayList(RXListSelectionVisualMode.values()));
+        ChoiceBox<RXListView.SelectionVisualMode> visual = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXListView.SelectionVisualMode.values()));
         visual.setValue(list.getSelectionVisualMode());
         visual.valueProperty().addListener((obs, old, value) -> list.setSelectionVisualMode(value));
 
@@ -284,8 +282,8 @@ public class RXListViewShowcase extends RXShowcaseApplication {
         enabled.setSelected(list.isSmoothScrolling());
         enabled.selectedProperty().addListener((obs, old, value) -> list.setSmoothScrolling(value));
 
-        ChoiceBox<SmoothScrollMode> mode = new ChoiceBox<>(
-                FXCollections.observableArrayList(SmoothScrollMode.values()));
+        ChoiceBox<RXSmoothScrollMode> mode = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXSmoothScrollMode.values()));
         mode.setValue(list.getSmoothScrollMode());
         mode.valueProperty().addListener((obs, old, value) -> list.setSmoothScrollMode(value));
 
@@ -300,7 +298,7 @@ public class RXListViewShowcase extends RXShowcaseApplication {
 
     private void scrollToSection(String text) {
         try {
-            list.scrollToSection(Integer.parseInt(text.trim()), ScrollAlignment.START);
+            list.scrollToSection(Integer.parseInt(text.trim()), RXScrollAlignment.START);
         } catch (NumberFormatException ignored) {
             // Leave an unparseable key alone rather than disrupting the view.
         }
@@ -334,9 +332,9 @@ public class RXListViewShowcase extends RXShowcaseApplication {
     private Node scrollGrid() {
         TextField index = new TextField("5000");
         index.setPrefColumnCount(6);
-        ChoiceBox<ScrollAlignment> alignment = new ChoiceBox<>(
-                FXCollections.observableArrayList(ScrollAlignment.values()));
-        alignment.setValue(ScrollAlignment.NEAREST);
+        ChoiceBox<RXScrollAlignment> alignment = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXScrollAlignment.values()));
+        alignment.setValue(RXScrollAlignment.NEAREST);
         Button goItem = new Button("Scroll to item");
         goItem.setOnAction(e -> scrollToItem(index.getText(), alignment.getValue()));
         HBox itemBox = new HBox(8.0, index, alignment, goItem);
@@ -352,7 +350,7 @@ public class RXListViewShowcase extends RXShowcaseApplication {
         return createGrid(row(itemBox), row(byBox));
     }
 
-    private void scrollToItem(String text, ScrollAlignment alignment) {
+    private void scrollToItem(String text, RXScrollAlignment alignment) {
         try {
             list.scrollTo(Integer.parseInt(text.trim()), alignment);
         } catch (NumberFormatException ignored) {
@@ -375,7 +373,7 @@ public class RXListViewShowcase extends RXShowcaseApplication {
                 row("Selected", selected));
     }
 
-    private static String describe(RXListVisibleRange range) {
+    private static String describe(RXListView.VisibleRange range) {
         if (range == null || range.isEmpty()) {
             return "—";
         }

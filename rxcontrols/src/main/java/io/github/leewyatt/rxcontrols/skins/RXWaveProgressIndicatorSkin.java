@@ -833,7 +833,7 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
     @Override
     protected void disposeSkin() {
         // The frame timer and the two timelines are not managed by the embedded
-        // SkinDisposer; stop them explicitly. Listeners, bindings, clip and
+        // RXSkinDisposer; stop them explicitly. Listeners, bindings, clip and
         // treeShowing teardown are handled by the base disposer.
         stopProgressTween();
         stopWaveTimer();

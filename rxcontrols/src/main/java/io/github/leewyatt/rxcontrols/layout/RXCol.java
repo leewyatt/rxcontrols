@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.layout;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 
 import javafx.beans.property.BooleanProperty;
@@ -112,7 +112,7 @@ public class RXCol extends StackPane {
 
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Span ====================

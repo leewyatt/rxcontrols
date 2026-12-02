@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.ripple;
 
 import io.github.leewyatt.rxcontrols.event.RXAnimationEvent;
-import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import io.github.leewyatt.rxcontrols.utils.RXMouse;
 import javafx.geometry.Point2D;
 import javafx.scene.control.ButtonBase;
@@ -64,7 +64,7 @@ public final class ArmedRippleTrigger {
      *
      * @param disposer the skin disposer that owns the registrations
      */
-    public void installPointerTracking(SkinDisposer disposer) {
+    public void installPointerTracking(RXSkinDisposer disposer) {
         disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, this::recordPointerPress);
         disposer.registerEventFilter(control, MouseEvent.MOUSE_RELEASED,
                 event -> pointerCoordsFresh = false);
@@ -101,7 +101,7 @@ public final class ArmedRippleTrigger {
      *
      * @param disposer the skin disposer that owns the registration
      */
-    public void installPlayRipple(SkinDisposer disposer) {
+    public void installPlayRipple(RXSkinDisposer disposer) {
         disposer.registerEventHandler(control, RXAnimationEvent.PLAY_RIPPLE, event -> {
             // Reject events bubbling up from a nested ripple host.
             if (event.getTarget() != control) {

@@ -35,7 +35,7 @@ import java.util.List;
 /**
  * Shared Material decoration skin for {@code RXMaterialTextField} /
  * {@code RXMaterialPasswordField}. Builds on {@link RXFieldBaseSkin} (slot
- * layout, effective text-padding, hit-test correction, {@link SkinDisposer})
+ * layout, effective text-padding, hit-test correction, {@link RXSkinDisposer})
  * and adds the floating label, the bottom activation lines, the supporting
  * (helper / error) row, and a built-in clear affordance composed into the
  * trailing slot.

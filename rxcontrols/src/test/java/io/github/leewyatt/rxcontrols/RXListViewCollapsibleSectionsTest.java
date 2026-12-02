@@ -285,7 +285,7 @@ public class RXListViewCollapsibleSectionsTest {
                 view.setCollapsibleSections(true);
                 StackPane root = host(view);
                 pump(root);
-                view.scrollTo(25, ScrollAlignment.START);
+                view.scrollTo(25, RXScrollAlignment.START);
                 pump(root);
                 int before = view.getVisibleRange().firstIndex();
                 assertEquals(1, view.getVisibleSection().sectionIndex(), "precondition: inside section 1");
@@ -306,7 +306,7 @@ public class RXListViewCollapsibleSectionsTest {
                 view.setCollapsibleSections(true);
                 StackPane root = host(view);
                 pump(root);
-                view.scrollTo(35, ScrollAlignment.START);
+                view.scrollTo(35, RXScrollAlignment.START);
                 pump(root);
                 RXListSectionHeaderCell sticky = stickyHeader(view);
                 assertEquals(1, sticky.getItem().sectionIndex());
@@ -333,7 +333,7 @@ public class RXListViewCollapsibleSectionsTest {
                 view.setCollapsibleSections(true);
                 StackPane root = host(view);
                 pump(root);
-                view.scrollTo(25, ScrollAlignment.START);
+                view.scrollTo(25, RXScrollAlignment.START);
                 pump(root);
                 assertEquals(1, view.getVisibleSection().key(), "precondition: key 1 at the top");
                 if (filterFirst) {
@@ -361,7 +361,7 @@ public class RXListViewCollapsibleSectionsTest {
             view.setSectionExpanded(0, false);
             StackPane root = host(view);
             pump(root);
-            view.scrollTo(25, ScrollAlignment.START);
+            view.scrollTo(25, RXScrollAlignment.START);
             pump(root);
             assertEquals(25, view.getVisibleRange().firstIndex(), "precondition: headers hidden, item 25 on top");
             view.setShowSectionHeaders(true);
@@ -380,7 +380,7 @@ public class RXListViewCollapsibleSectionsTest {
             view.setCollapsibleSections(true);
             StackPane root = host(view);
             pump(root);
-            view.scrollTo(45, ScrollAlignment.START);
+            view.scrollTo(45, RXScrollAlignment.START);
             pump(root);
             int before = view.getVisibleRange().firstIndex();
             view.setSectionExpanded(0, false);
@@ -398,7 +398,7 @@ public class RXListViewCollapsibleSectionsTest {
             view.setCollapsibleSections(true);
             StackPane root = host(view);
             pump(root);
-            view.scrollTo(55, ScrollAlignment.START);
+            view.scrollTo(55, RXScrollAlignment.START);
             view.setSectionExpanded(5, false);
             pump(root);
             assertEquals(5, view.getVisibleSection().sectionIndex());

@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.test;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.collections.FXCollections;
@@ -95,9 +95,9 @@ public class ListScrollSpeedComparison extends Application {
         mode.valueProperty().addListener((obs, old, value) -> {
             rxList.setSmoothScrolling(value != Mode.OFF);
             if (value == Mode.MOMENTUM) {
-                rxList.setSmoothScrollMode(SmoothScrollMode.MOMENTUM);
+                rxList.setSmoothScrollMode(RXSmoothScrollMode.MOMENTUM);
             } else if (value == Mode.TARGET) {
-                rxList.setSmoothScrollMode(SmoothScrollMode.TARGET);
+                rxList.setSmoothScrollMode(RXSmoothScrollMode.TARGET);
             }
         });
         mode.setValue(Mode.MOMENTUM);

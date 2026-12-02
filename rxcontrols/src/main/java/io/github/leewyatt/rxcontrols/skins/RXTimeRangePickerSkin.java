@@ -18,7 +18,7 @@ import java.util.List;
  * time; confirming it moves on to the other endpoint or commits the range.
  */
 public class RXTimeRangePickerSkin
-        extends RXStepwiseRangePickerSkinBase<LocalTime, RXTimeRange, RXTimeRangePicker, RXTimeView> {
+        extends StepwiseRangePickerSkinBase<LocalTime, RXTimeRange, RXTimeRangePicker, RXTimeView> {
 
     private static final int FIELD_COLUMNS = 8;
 

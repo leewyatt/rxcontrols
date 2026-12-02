@@ -84,7 +84,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             RXListView<Integer> view = collapsible(100);
             StackPane root = host(view);
             pump(root);
-            view.scrollTo(35, ScrollAlignment.START);
+            view.scrollTo(35, RXScrollAlignment.START);
             pump(root);
             RXListSectionHeaderCell sticky = stickyHeader(view);
             assertEquals(3, sticky.getItem().sectionIndex());
@@ -555,7 +555,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             pump(root);
             assertNotNull(cellByIndex(view, 55));
             view.setSectionExpanded(6, false);
-            view.scrollTo(Integer.valueOf(65), ScrollAlignment.START);
+            view.scrollTo(Integer.valueOf(65), RXScrollAlignment.START);
             assertTrue(view.isSectionExpanded(6), "the item overload follows the same rule");
         });
     }
@@ -573,7 +573,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             pump(root);
             // header 0 [0,30), items 0..2, header 1 [90,120) collapsed, header 2
             // [120,150), items 6, 7 and item 8 cut by the 200px bottom edge.
-            RXListVisibleRange range = view.getVisibleRange();
+            RXListView.VisibleRange range = view.getVisibleRange();
             assertEquals(0, range.firstIndex());
             assertEquals(8, range.lastIndex());
             assertEquals(0, range.firstRow());
@@ -600,7 +600,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             });
             StackPane root = host(view);
             pump(root);
-            view.scrollTo(35, ScrollAlignment.START);
+            view.scrollTo(35, RXScrollAlignment.START);
             pump(root);
             assertEquals("3 open", stickyHeader(view).getText());
             press(stickyHeader(view), false, false);
@@ -710,7 +710,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             RXListView<Integer> view = collapsible(100);
             StackPane root = host(view);
             pump(root);
-            view.scrollTo(35, ScrollAlignment.START);
+            view.scrollTo(35, RXScrollAlignment.START);
             pump(root);
             press(cellByIndex(view, 35), false, false);
             key(view, KeyCode.LEFT, false, false);
@@ -731,11 +731,11 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             pump(root);
             press(cellByIndex(view, 0), false, false);
             key(view, KeyCode.DOWN, false, false);
-            view.scrollTo(80, ScrollAlignment.START);
+            view.scrollTo(80, RXScrollAlignment.START);
             pump(root);
             assertEquals(8, view.getVisibleSection().sectionIndex(), "scrollTo after the key wins");
 
-            view.scrollTo(30, ScrollAlignment.START);
+            view.scrollTo(30, RXScrollAlignment.START);
             key(view, KeyCode.DOWN, false, false);
             pump(root);
             assertEquals(0, view.getVisibleSection().sectionIndex(),

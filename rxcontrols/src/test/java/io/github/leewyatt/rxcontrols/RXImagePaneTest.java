@@ -78,7 +78,7 @@ public class RXImagePaneTest {
         RXImagePane pane = new RXImagePane();
 
         pane.setImage(image);
-        pane.setImageFit(ImageFit.CONTAIN);
+        pane.setImageFit(RXImageFit.CONTAIN);
         pane.setImageInsets(new Insets(10.0, 20.0, 30.0, 40.0));
         pane.setImageRadius(9.0);
 
@@ -106,7 +106,7 @@ public class RXImagePaneTest {
         WritableImage image = new WritableImage(200, 100);
         RXImagePane pane = new RXImagePane();
         pane.setImage(image);
-        pane.setImageFit(ImageFit.STRETCH);
+        pane.setImageFit(RXImageFit.STRETCH);
 
         pane.setImageFit(null);
 

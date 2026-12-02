@@ -40,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * FX integration tests for {@link RXFieldBaseSkin} and its subclasses, covering
  * the construct → populate slots → skin-replacement → dispose lifecycle. These
- * lock in the shared {@link SkinDisposer} cleanup: side-node wrappers are
+ * lock in the shared {@link RXSkinDisposer} cleanup: side-node wrappers are
  * released on dispose, skin replacement re-parents side nodes without leaking,
  * and the password skin tears down its extra resources cleanly.
  */

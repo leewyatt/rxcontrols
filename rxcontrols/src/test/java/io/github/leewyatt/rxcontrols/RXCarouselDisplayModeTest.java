@@ -53,8 +53,8 @@ public class RXCarouselDisplayModeTest {
         RXCarousel[] carousel = new RXCarousel[1];
         onFx(() -> {
             carousel[0] = showingCarousel(3);
-            carousel[0].setArrowDisplayMode(DisplayMode.AUTO);
-            carousel[0].setNavigatorDisplayMode(DisplayMode.AUTO);
+            carousel[0].setArrowDisplayMode(RXCarousel.DisplayMode.AUTO);
+            carousel[0].setNavigatorDisplayMode(RXCarousel.DisplayMode.AUTO);
             Event.fireEvent(carousel[0], mouse(MouseEvent.MOUSE_ENTERED));
         });
         Thread.sleep(400L);
@@ -64,8 +64,8 @@ public class RXCarouselDisplayModeTest {
                     assertTrue(node.isVisible());
                 }
                 Event.fireEvent(carousel[0], mouse(MouseEvent.MOUSE_EXITED));
-                carousel[0].setArrowDisplayMode(DisplayMode.SHOW);
-                carousel[0].setNavigatorDisplayMode(DisplayMode.SHOW);
+                carousel[0].setArrowDisplayMode(RXCarousel.DisplayMode.SHOW);
+                carousel[0].setNavigatorDisplayMode(RXCarousel.DisplayMode.SHOW);
             });
             Thread.sleep(400L);
             onFx(() -> assertEquals(List.of(1.0, 1.0, 1.0), shownOpacities(carousel[0])));

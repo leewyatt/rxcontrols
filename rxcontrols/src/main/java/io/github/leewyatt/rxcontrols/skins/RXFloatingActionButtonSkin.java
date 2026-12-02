@@ -15,7 +15,7 @@ public class RXFloatingActionButtonSkin extends RXButtonSkin {
     private static final double STANDARD_DIAMETER = 56.0;
     private static final double LARGE_DIAMETER = 96.0;
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     /**
      * Creates the FAB skin.
@@ -66,6 +66,6 @@ public class RXFloatingActionButtonSkin extends RXButtonSkin {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(disposer::dispose, super::dispose);
+        RXSkinDisposer.disposeInOrder(disposer::dispose, super::dispose);
     }
 }

@@ -10,7 +10,7 @@ import java.util.function.Predicate;
 /**
  * Default skin for {@link RXYearRangeView}.
  */
-public class RXYearRangeViewSkin extends RXPeriodRangeViewSkinBase<Year, RXYearRange, RXYearRangeView> {
+public class RXYearRangeViewSkin extends PeriodRangeViewSkinBase<Year, RXYearRange, RXYearRangeView> {
 
     /**
      * Creates the skin for the given view.

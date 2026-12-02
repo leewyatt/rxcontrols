@@ -12,7 +12,7 @@ import java.util.function.Predicate;
 /**
  * Default skin for {@link RXYearPicker}: one text field and a popup {@link RXYearView}.
  */
-public class RXYearPickerSkin extends RXPeriodPickerSkinBase<Year, RXYearPicker, RXYearView> {
+public class RXYearPickerSkin extends PeriodPickerSkinBase<Year, RXYearPicker, RXYearView> {
 
     /**
      * Creates the skin for the given picker.

@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXListViewActionEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXListViewSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
@@ -119,7 +119,7 @@ public class RXListView<T> extends Control {
     private static final boolean DEFAULT_COLLAPSIBLE_SECTIONS = false;
 
     private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
-    private static final SmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
+    private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
 
     // ==================== Constructors ====================
 
@@ -173,7 +173,113 @@ public class RXListView<T> extends Control {
 
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    // ==================== Nested Types ====================
+
+    /**
+     * How an {@link RXListView} renders its selection. This is purely the visual
+     * affordance — there is a single selection state (the
+     * {@link RXListView#selectionModelProperty() selectionModel}); every mode shows
+     * that same state, so switching modes never loses or duplicates it. The
+     * cardinality (single / multiple) lives on the selection model, independent of
+     * this axis.
+     *
+     * <ul>
+     *   <li>{@link #ROW} — full-row highlight (plain list look).</li>
+     *   <li>{@link #CHECKMARK} — a lightweight leading tick on each selected row.</li>
+     *   <li>{@link #CHECKBOX} — a leading checkbox reflecting the selected state;
+     *       clicking a row toggles it (the checkbox is a display-only indicator).</li>
+     *   <li>{@link #AUTO} — derives from the cardinality.</li>
+     * </ul>
+     */
+    public enum SelectionVisualMode {
+
+        /** Derived: {@code SINGLE} resolves to {@link #ROW}, {@code MULTIPLE} to {@link #CHECKBOX}. */
+        AUTO,
+
+        /** Full-row highlight of the selected rows. */
+        ROW,
+
+        /** A lightweight leading checkmark on each selected row. */
+        CHECKMARK,
+
+        /** A leading checkbox per row, checked when the row is selected; row click toggles selection. */
+        CHECKBOX;
+
+        /**
+         * Resolves the effective visual mode from a configured mode and the current
+         * cardinality: {@code null} or {@link #AUTO} derives from {@code selectionMode}
+         * ({@code MULTIPLE} → {@link #CHECKBOX}, otherwise {@link #ROW}); any explicit
+         * mode (including {@link #CHECKBOX} under single selection) is honored as-is.
+         *
+         * @param configured    the configured visual mode, or {@code null}
+         * @param selectionMode the current selection cardinality, or {@code null}
+         * @return the resolved, concrete visual mode (never {@code AUTO})
+         */
+        public static SelectionVisualMode resolve(SelectionVisualMode configured, SelectionMode selectionMode) {
+            SelectionVisualMode mode = configured == null ? AUTO : configured;
+            if (mode == AUTO) {
+                mode = selectionMode == SelectionMode.MULTIPLE ? CHECKBOX : ROW;
+            }
+            return mode;
+        }
+    }
+
+    /**
+     * Immutable snapshot of the item and row range currently realized in a
+     * {@link RXListView} viewport, published through
+     * {@link RXListView#visibleRangeProperty()} when the realized range changes.
+     *
+     * <p>Item indices are inclusive and refer to item positions in
+     * {@link RXListView#getItems()}. They are the <em>bounds</em> of the visible items:
+     * when a collapsed section (see {@link RXListView#collapsibleSectionsProperty()}) lies
+     * on screen between two visible items, its hidden items fall inside the bounds
+     * without being visible. Rows are the shown data rows — one per visible item,
+     * skipping section headers and the items of collapsed sections — numbered
+     * contiguously, so {@code lastRow - firstRow + 1 == visibleRowCount}. With nothing
+     * collapsed a row number equals the item index. {@link #EMPTY} represents "no item
+     * row in the window" (no items, not yet laid out, or only section headers in view —
+     * for example every section collapsed) and reports {@link #isEmpty()} {@code true}
+     * with a {@link #size()} of {@code 0}.
+     *
+     * <p>This object is immutable and replaced when the realized range changes, so a
+     * listener always sees a consistent pair of bounds and never a torn read.
+     *
+     * @param firstIndex      index of the first visible item, or {@code -1} when empty
+     * @param lastIndex       index of the last visible item, or {@code -1} when empty
+     * @param firstRow        shown data-row number of the first visible item, or
+     *                        {@code -1} when empty
+     * @param lastRow         shown data-row number of the last visible item, or
+     *                        {@code -1} when empty
+     * @param visibleRowCount number of visible items (shown data rows) in the realized window
+     */
+    public record VisibleRange(int firstIndex, int lastIndex,
+                               int firstRow, int lastRow, int visibleRowCount) {
+
+        /** The empty range: nothing visible. */
+        public static final VisibleRange EMPTY = new VisibleRange(-1, -1, -1, -1, 0);
+
+        /**
+         * Whether the range contains no items.
+         *
+         * @return {@code true} if nothing is visible
+         */
+        public boolean isEmpty() {
+            return firstIndex < 0;
+        }
+
+        /**
+         * Number of visible items in the range — {@link #visibleRowCount()}. Items hidden
+         * in a collapsed section between the bounds are not counted; with nothing
+         * collapsed this equals {@code lastIndex - firstIndex + 1}.
+         *
+         * @return the visible item count, or {@code 0} when empty
+         */
+        public int size() {
+            return isEmpty() ? 0 : visibleRowCount;
+        }
     }
 
     // ==================== Items ====================
@@ -364,22 +470,22 @@ public class RXListView<T> extends Control {
 
     // ==================== Selection Visual Mode ====================
 
-    private final ObjectProperty<RXListSelectionVisualMode> selectionVisualMode =
-            new SimpleObjectProperty<>(this, "selectionVisualMode", RXListSelectionVisualMode.AUTO);
+    private final ObjectProperty<SelectionVisualMode> selectionVisualMode =
+            new SimpleObjectProperty<>(this, "selectionVisualMode", SelectionVisualMode.AUTO);
 
     /**
      * The visual affordance used to express selection (the "how it looks" axis,
      * orthogonal to the cardinality on the selection model). {@code AUTO} (the
      * default) derives from the cardinality: single selection looks like
-     * {@link RXListSelectionVisualMode#ROW ROW}, multiple like
-     * {@link RXListSelectionVisualMode#CHECKBOX CHECKBOX}. A {@code null} value is
+     * {@link SelectionVisualMode#ROW ROW}, multiple like
+     * {@link SelectionVisualMode#CHECKBOX CHECKBOX}. A {@code null} value is
      * treated as {@code AUTO}. Not styleable: switching to {@code CHECKBOX} changes
      * which model the checked state is written to (a data-semantics change), which a
      * theme must not make.
      *
      * @return the selection-visual-mode property
      */
-    public final ObjectProperty<RXListSelectionVisualMode> selectionVisualModeProperty() {
+    public final ObjectProperty<SelectionVisualMode> selectionVisualModeProperty() {
         return selectionVisualMode;
     }
 
@@ -388,7 +494,7 @@ public class RXListView<T> extends Control {
      *
      * @return the selection visual mode, possibly {@code null}
      */
-    public final RXListSelectionVisualMode getSelectionVisualMode() {
+    public final SelectionVisualMode getSelectionVisualMode() {
         return selectionVisualMode.get();
     }
 
@@ -397,7 +503,7 @@ public class RXListView<T> extends Control {
      *
      * @param value the selection visual mode, or {@code null} for {@code AUTO}
      */
-    public final void setSelectionVisualMode(RXListSelectionVisualMode value) {
+    public final void setSelectionVisualMode(SelectionVisualMode value) {
         selectionVisualMode.set(value);
     }
 
@@ -531,7 +637,7 @@ public class RXListView<T> extends Control {
 
     // ==================== Smooth Scroll Mode ====================
 
-    private final ObjectProperty<SmoothScrollMode> smoothScrollMode =
+    private final ObjectProperty<RXSmoothScrollMode> smoothScrollMode =
             new SimpleObjectProperty<>(this, "smoothScrollMode", DEFAULT_SMOOTH_SCROLL_MODE);
 
     /**
@@ -540,7 +646,7 @@ public class RXListView<T> extends Control {
      *
      * @return the smooth-scroll mode property
      */
-    public final ObjectProperty<SmoothScrollMode> smoothScrollModeProperty() {
+    public final ObjectProperty<RXSmoothScrollMode> smoothScrollModeProperty() {
         return smoothScrollMode;
     }
 
@@ -549,7 +655,7 @@ public class RXListView<T> extends Control {
      *
      * @return the smooth scroll mode, possibly {@code null}
      */
-    public final SmoothScrollMode getSmoothScrollMode() {
+    public final RXSmoothScrollMode getSmoothScrollMode() {
         return smoothScrollMode.get();
     }
 
@@ -558,7 +664,7 @@ public class RXListView<T> extends Control {
      *
      * @param value the mode, or {@code null} for the default
      */
-    public final void setSmoothScrollMode(SmoothScrollMode value) {
+    public final void setSmoothScrollMode(RXSmoothScrollMode value) {
         smoothScrollMode.set(value);
     }
 
@@ -1223,18 +1329,18 @@ public class RXListView<T> extends Control {
 
     // ==================== Visible Range (read-only) ====================
 
-    private final ReadOnlyObjectWrapper<RXListVisibleRange> visibleRange =
-            new ReadOnlyObjectWrapper<>(this, "visibleRange", RXListVisibleRange.EMPTY);
+    private final ReadOnlyObjectWrapper<VisibleRange> visibleRange =
+            new ReadOnlyObjectWrapper<>(this, "visibleRange", VisibleRange.EMPTY);
 
     /**
      * The item / row range currently realized in the viewport, refreshed when the
      * realized range changes. Immutable snapshots keep listeners from seeing torn
      * reads. With collapsed sections the item bounds may enclose hidden items; see
-     * {@link RXListVisibleRange} for what each field counts.
+     * {@link VisibleRange} for what each field counts.
      *
      * @return the read-only visible-range property
      */
-    public final ReadOnlyObjectProperty<RXListVisibleRange> visibleRangeProperty() {
+    public final ReadOnlyObjectProperty<VisibleRange> visibleRangeProperty() {
         return visibleRange.getReadOnlyProperty();
     }
 
@@ -1243,7 +1349,7 @@ public class RXListView<T> extends Control {
      *
      * @return the visible range, never {@code null}
      */
-    public final RXListVisibleRange getVisibleRange() {
+    public final VisibleRange getVisibleRange() {
         return visibleRange.get();
     }
 
@@ -1251,10 +1357,10 @@ public class RXListView<T> extends Control {
      * Updates the visible range. Intended for skins / behaviors.
      *
      * @param value the visible range; {@code null} is coerced to
-     *              {@link RXListVisibleRange#EMPTY}
+     *              {@link VisibleRange#EMPTY}
      */
-    public final void setVisibleRange(RXListVisibleRange value) {
-        visibleRange.set(value == null ? RXListVisibleRange.EMPTY : value);
+    public final void setVisibleRange(VisibleRange value) {
+        visibleRange.set(value == null ? VisibleRange.EMPTY : value);
     }
 
     // ==================== Scrolling ====================
@@ -1266,19 +1372,19 @@ public class RXListView<T> extends Control {
     // >= 0 : the pending request targets this section (takes priority over the index).
     private int pendingScrollSectionIndex = -1;
     private double pendingScrollDelta;
-    private ScrollAlignment pendingScrollAlignment = ScrollAlignment.NEAREST;
+    private RXScrollAlignment pendingScrollAlignment = RXScrollAlignment.NEAREST;
 
     /**
      * Scrolls the minimum distance needed to make the item at {@code index}
-     * visible ({@link ScrollAlignment#NEAREST}); does nothing if it is already
-     * fully visible. Pass {@link ScrollAlignment#START} to pin the row to the top.
+     * visible ({@link RXScrollAlignment#NEAREST}); does nothing if it is already
+     * fully visible. Pass {@link RXScrollAlignment#START} to pin the row to the top.
      * An item hidden in a collapsed section is revealed by expanding its section
-     * first (see {@link #scrollTo(int, ScrollAlignment)}).
+     * first (see {@link #scrollTo(int, RXScrollAlignment)}).
      *
      * @param index the item index; out-of-range values are clamped during layout
      */
     public final void scrollTo(int index) {
-        scrollTo(index, ScrollAlignment.NEAREST);
+        scrollTo(index, RXScrollAlignment.NEAREST);
     }
 
     /**
@@ -1296,30 +1402,30 @@ public class RXListView<T> extends Control {
      *
      * @param index     the item index; out-of-range values are clamped during layout
      * @param alignment where the target row should land; {@code null} is treated
-     *                  as {@link ScrollAlignment#NEAREST}, matching the
+     *                  as {@link RXScrollAlignment#NEAREST}, matching the
      *                  single-argument overload
      */
-    public final void scrollTo(int index, ScrollAlignment alignment) {
+    public final void scrollTo(int index, RXScrollAlignment alignment) {
         revealItem(index);
         pendingScroll = true;
         // Clamp negatives at entry: -1 is the relative-delta sentinel, not a target.
         pendingScrollIndex = Math.max(0, index);
         pendingScrollSectionIndex = -1;
         pendingScrollDelta = 0.0;
-        pendingScrollAlignment = alignment == null ? ScrollAlignment.NEAREST : alignment;
+        pendingScrollAlignment = alignment == null ? RXScrollAlignment.NEAREST : alignment;
         requestLayout();
     }
 
     /**
      * Scrolls the minimum distance needed to make the given item visible
-     * ({@link ScrollAlignment#NEAREST}). Does nothing if the item is not in the
+     * ({@link RXScrollAlignment#NEAREST}). Does nothing if the item is not in the
      * list or already fully visible. An item hidden in a collapsed section is
      * revealed by expanding its section first.
      *
      * @param item the item to scroll to
      */
     public final void scrollTo(T item) {
-        scrollTo(item, ScrollAlignment.NEAREST);
+        scrollTo(item, RXScrollAlignment.NEAREST);
     }
 
     /**
@@ -1330,10 +1436,10 @@ public class RXListView<T> extends Control {
      *
      * @param item      the item to scroll to
      * @param alignment where the target row should land; {@code null} is treated
-     *                  as {@link ScrollAlignment#NEAREST}, matching the
+     *                  as {@link RXScrollAlignment#NEAREST}, matching the
      *                  single-argument overload
      */
-    public final void scrollTo(T item, ScrollAlignment alignment) {
+    public final void scrollTo(T item, RXScrollAlignment alignment) {
         ObservableList<T> list = getItems();
         if (list == null) {
             return;
@@ -1346,7 +1452,7 @@ public class RXListView<T> extends Control {
 
     /**
      * Scrolls so the first section with the given key is visible
-     * ({@link ScrollAlignment#START}). Does nothing if no section matches or the
+     * ({@link RXScrollAlignment#START}). Does nothing if no section matches or the
      * view is flat. A collapsed section is not expanded — its header is the
      * target, and it is always shown.
      *
@@ -1354,7 +1460,7 @@ public class RXListView<T> extends Control {
      *                   {@link Objects#equals(Object, Object)}
      */
     public final void scrollToSection(Object sectionKey) {
-        scrollToSection(sectionKey, ScrollAlignment.START);
+        scrollToSection(sectionKey, RXScrollAlignment.START);
     }
 
     /**
@@ -1364,9 +1470,9 @@ public class RXListView<T> extends Control {
      * @param sectionKey the section key to scroll to, matched by
      *                   {@link Objects#equals(Object, Object)}
      * @param alignment  where the target should land; {@code null} is treated as
-     *                   {@link ScrollAlignment#START}
+     *                   {@link RXScrollAlignment#START}
      */
-    public final void scrollToSection(Object sectionKey, ScrollAlignment alignment) {
+    public final void scrollToSection(Object sectionKey, RXScrollAlignment alignment) {
         for (RXListSection section : getSections()) {
             if (Objects.equals(section.key(), sectionKey)) {
                 requestSectionScroll(section, alignment);
@@ -1377,13 +1483,13 @@ public class RXListView<T> extends Control {
 
     /**
      * Scrolls so the section at the given index (handling duplicate keys) is
-     * visible ({@link ScrollAlignment#START}). Does nothing if the index is out of
+     * visible ({@link RXScrollAlignment#START}). Does nothing if the index is out of
      * range. A collapsed section is not expanded.
      *
      * @param sectionIndex the section index in {@link #getSections()}
      */
     public final void scrollToSectionIndex(int sectionIndex) {
-        scrollToSectionIndex(sectionIndex, ScrollAlignment.START);
+        scrollToSectionIndex(sectionIndex, RXScrollAlignment.START);
     }
 
     /**
@@ -1392,9 +1498,9 @@ public class RXListView<T> extends Control {
      *
      * @param sectionIndex the section index in {@link #getSections()}
      * @param alignment    where the target should land; {@code null} is treated as
-     *                     {@link ScrollAlignment#START}
+     *                     {@link RXScrollAlignment#START}
      */
-    public final void scrollToSectionIndex(int sectionIndex, ScrollAlignment alignment) {
+    public final void scrollToSectionIndex(int sectionIndex, RXScrollAlignment alignment) {
         List<RXListSection> list = getSections();
         if (sectionIndex >= 0 && sectionIndex < list.size()) {
             requestSectionScroll(list.get(sectionIndex), alignment);
@@ -1426,12 +1532,12 @@ public class RXListView<T> extends Control {
         setSectionExpanded(all.get(found).key(), true);
     }
 
-    private void requestSectionScroll(RXListSection section, ScrollAlignment alignment) {
+    private void requestSectionScroll(RXListSection section, RXScrollAlignment alignment) {
         pendingScroll = true;
         pendingScrollIndex = section.firstItemIndex();
         pendingScrollSectionIndex = section.sectionIndex();
         pendingScrollDelta = 0.0;
-        pendingScrollAlignment = alignment == null ? ScrollAlignment.START : alignment;
+        pendingScrollAlignment = alignment == null ? RXScrollAlignment.START : alignment;
         requestLayout();
     }
 
@@ -1503,7 +1609,7 @@ public class RXListView<T> extends Control {
      *
      * @return the pending scroll alignment, never {@code null}
      */
-    public final ScrollAlignment getPendingScrollAlignment() {
+    public final RXScrollAlignment getPendingScrollAlignment() {
         return pendingScrollAlignment;
     }
 

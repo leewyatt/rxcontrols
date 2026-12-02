@@ -139,7 +139,7 @@ public class RXFillLabelTest {
         runOnFx(() -> {
             RXFillLabel label = withSkin(new RXFillLabel("Tag"));
             label.setAnimationDuration(Duration.ZERO);
-            label.setAnimationTrigger(AnimationTrigger.PRESSED);
+            label.setAnimationTrigger(RXAnimationTrigger.PRESSED);
             layout(label, 100.0, 30.0);
             Pane content = fillContent(label);
 
@@ -179,7 +179,7 @@ public class RXFillLabelTest {
             root.applyCss();
 
             assertSame(FillAnimation.CIRCLE, label.getFillAnimation());
-            assertSame(AnimationTrigger.PRESSED, label.getAnimationTrigger());
+            assertSame(RXAnimationTrigger.PRESSED, label.getAnimationTrigger());
             assertEquals(Duration.millis(80.0), label.getAnimationDuration());
             assertEquals(new Insets(2.0), label.getFillInsets());
             assertEquals(new CornerRadii(10.0, 10.0, 4.0, 4.0, false), label.getFillCornerRadius());

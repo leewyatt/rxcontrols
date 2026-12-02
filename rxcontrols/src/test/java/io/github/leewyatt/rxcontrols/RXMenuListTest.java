@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXMenuListSkin;
 import javafx.application.Platform;
 import javafx.css.CssMetaData;
@@ -54,7 +54,7 @@ public class RXMenuListTest {
     public void skeleton() {
         RXMenuList list = new RXMenuList();
         assertTrue(list.getStyleClass().contains("rx-menu-list"));
-        assertEquals(RXResources.USER_AGENT_STYLESHEET, list.getUserAgentStylesheet());
+        assertEquals(Resources.USER_AGENT_STYLESHEET, list.getUserAgentStylesheet());
         assertSame(AccessibleRole.CONTEXT_MENU, list.getAccessibleRole());
         assertTrue(list.createDefaultSkin() instanceof RXMenuListSkin);
     }

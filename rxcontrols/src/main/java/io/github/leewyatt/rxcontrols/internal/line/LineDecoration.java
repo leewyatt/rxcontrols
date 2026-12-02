@@ -1,9 +1,9 @@
 package io.github.leewyatt.rxcontrols.internal.line;
 
 import io.github.leewyatt.rxcontrols.animation.line.LineAnimation;
-import io.github.leewyatt.rxcontrols.AnimationTrigger;
+import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.internal.DecorationProgress;
-import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -51,7 +51,7 @@ public final class LineDecoration {
     private final DoubleProperty thickness;
     private final DoubleProperty gap;
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
     private final DecorationProgress progress;
     private final Pane lineLayer = new Pane();
     private final List<Region> bars = new ArrayList<>();
@@ -71,7 +71,7 @@ public final class LineDecoration {
      */
     public LineDecoration(Control host,
                           ObjectProperty<LineAnimation> animation,
-                          ObjectProperty<AnimationTrigger> trigger,
+                          ObjectProperty<RXAnimationTrigger> trigger,
                           ObjectProperty<Duration> duration,
                           DoubleProperty thickness,
                           DoubleProperty gap) {

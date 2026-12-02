@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Node;
@@ -367,7 +367,7 @@ public class RxControlsThemeBaselineTest {
     }
 
     private static String readCss() {
-        try (InputStream in = RXResources.class.getResourceAsStream(CSS_RESOURCE)) {
+        try (InputStream in = Resources.class.getResourceAsStream(CSS_RESOURCE)) {
             assertNotNull(in, "rx-controls.css not found on classpath");
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         } catch (IOException error) {

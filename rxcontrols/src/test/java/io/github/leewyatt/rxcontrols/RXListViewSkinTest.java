@@ -125,7 +125,7 @@ public class RXListViewSkinTest {
             RXListView<String> view = items(1000);
             view.setFixedCellSize(20);
             pump(host(view, 300, 200));
-            RXListVisibleRange range = view.getVisibleRange();
+            RXListView.VisibleRange range = view.getVisibleRange();
             assertFalse(range.isEmpty());
             assertEquals(0, range.firstIndex());
             // 200px / 20px ≈ 10 rows visible (partial row included).
@@ -141,9 +141,9 @@ public class RXListViewSkinTest {
             view.setFixedCellSize(20);
             StackPane root = host(view, 300, 200);
             pump(root);
-            view.scrollTo(500, ScrollAlignment.START);
+            view.scrollTo(500, RXScrollAlignment.START);
             pump(root);
-            RXListVisibleRange range = view.getVisibleRange();
+            RXListView.VisibleRange range = view.getVisibleRange();
             assertEquals(500, range.firstIndex(), "scrollTo START brings the item to the top");
             assertNotNull(cellByIndex(view, 500));
             assertNull(cellByIndex(view, 0), "the top items are no longer realized");
@@ -180,7 +180,7 @@ public class RXListViewSkinTest {
             pump(root);
             view.scrollTo(999_999);
             pump(root);
-            RXListVisibleRange range = view.getVisibleRange();
+            RXListView.VisibleRange range = view.getVisibleRange();
             assertFalse(range.isEmpty());
             assertEquals(999_999, range.lastIndex(), "last item reachable with no precision loss");
         });
@@ -207,7 +207,7 @@ public class RXListViewSkinTest {
         onFx(() -> {
             RXListView<String> view = items(50);
             view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListSelectionVisualMode.ROW);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
             StackPane root = host(view, 300, 400);
             pump(root);
             press(cellByIndex(view, 2), false, false);
@@ -225,7 +225,7 @@ public class RXListViewSkinTest {
         onFx(() -> {
             RXListView<String> view = items(50);
             view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListSelectionVisualMode.ROW);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
             StackPane root = host(view, 300, 400);
             pump(root);
             press(cellByIndex(view, 2), false, false);
@@ -246,7 +246,7 @@ public class RXListViewSkinTest {
             }
             RXListView<String> view = new RXListView<>(data);
             view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListSelectionVisualMode.ROW);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
             StackPane root = host(view, 300, 600);
             pump(root);
             press(cellByIndex(view, 2), false, false); // focus=2, anchor stored
@@ -266,7 +266,7 @@ public class RXListViewSkinTest {
         onFx(() -> {
             RXListView<String> view = items(50);
             view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListSelectionVisualMode.ROW);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
             StackPane root = host(view, 300, 400);
             pump(root);
             press(cellByIndex(view, 2), false, false);
@@ -324,7 +324,7 @@ public class RXListViewSkinTest {
         onFx(() -> {
             RXListView<String> view = items(50);
             view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListSelectionVisualMode.ROW);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
             StackPane root = host(view, 300, 400);
             pump(root);
             press(cellByIndex(view, 3), false, false);
@@ -346,7 +346,7 @@ public class RXListViewSkinTest {
             }
             RXListView<String> view = new RXListView<>(data);
             view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListSelectionVisualMode.ROW);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
             StackPane root = host(view, 300, 600);
             pump(root);
             press(cellByIndex(view, 2), false, false); // focus=2, anchor stored
@@ -364,7 +364,7 @@ public class RXListViewSkinTest {
         onFx(() -> {
             RXListView<String> view = items(10);
             view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListSelectionVisualMode.ROW);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
             StackPane root = host(view, 300, 400);
             pump(root);
             key(view, KeyCode.A, false, true);
@@ -377,7 +377,7 @@ public class RXListViewSkinTest {
         onFx(() -> {
             RXListView<String> view = items(10);
             view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListSelectionVisualMode.ROW);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
             StackPane root = host(view, 300, 400);
             pump(root);
             key(view, KeyCode.DOWN, false, false);
@@ -419,7 +419,7 @@ public class RXListViewSkinTest {
         onFx(() -> {
             RXListView<String> view = items(10);
             view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListSelectionVisualMode.ROW); // arrows select (not checkbox-accumulate)
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW); // arrows select (not checkbox-accumulate)
             StackPane root = host(view, 300, 400);
             pump(root);
             key(view, KeyCode.DOWN, false, false); // select + focus 0
@@ -679,7 +679,7 @@ public class RXListViewSkinTest {
     public void singleCheckboxIsAllowed() throws Exception {
         onFx(() -> {
             RXListView<String> view = items(10); // SINGLE
-            view.setSelectionVisualMode(RXListSelectionVisualMode.CHECKBOX);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.CHECKBOX);
             pump(host(view, 300, 400));
             assertTrue(hasPseudo(view, "selection-checkbox"), "CHECKBOX is honored under single selection (no downgrade)");
             assertNotNull(cellByIndex(view, 0).lookup(".check-box"), "checkbox rendered in single CHECKBOX mode");
@@ -696,7 +696,7 @@ public class RXListViewSkinTest {
             double rowWidth = ((Region) cellByIndex(view, 0).lookup(".rx-list-cell > .selection-indicator")).prefWidth(-1);
             assertTrue(rowWidth < 1.0, "ROW mode collapses the leading selection indicator (was " + rowWidth + ")");
             // A checkbox mode reinstates the reserved gutter (text edge shifts right).
-            view.setSelectionVisualMode(RXListSelectionVisualMode.CHECKBOX);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.CHECKBOX);
             pump(root);
             double boxWidth = ((Region) cellByIndex(view, 0).lookup(".rx-list-cell > .selection-indicator")).prefWidth(-1);
             assertTrue(boxWidth > rowWidth + 5.0,
@@ -811,7 +811,7 @@ public class RXListViewSkinTest {
     public void emptyTextCheckboxRowStillFitsItsIndicator() throws Exception {
         onFx(() -> {
             RXListView<String> view = new RXListView<>(FXCollections.observableArrayList(""));
-            view.setSelectionVisualMode(RXListSelectionVisualMode.CHECKBOX);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.CHECKBOX);
             view.setFixedCellSize(0); // variable height: rows size to their measured pref
             pump(host(view, 300, 400));
             RXListCell<?> cell = cellByIndex(view, 0);
@@ -901,7 +901,7 @@ public class RXListViewSkinTest {
         onFx(() -> {
             RXListView<String> view = items(10);
             view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListSelectionVisualMode.CHECKMARK);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.CHECKMARK);
             pump(host(view, 300, 400));
             press(cellByIndex(view, 2), false, false);
             press(cellByIndex(view, 5), false, false);
@@ -942,10 +942,10 @@ public class RXListViewSkinTest {
             view.getSelectionModel().select(5);
             assertEquals(List.of(3, 5), new ArrayList<>(view.getSelectionModel().getSelectedIndices()));
             // The whole point of the unified model: switching visual mode never loses state.
-            view.setSelectionVisualMode(RXListSelectionVisualMode.CHECKMARK);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.CHECKMARK);
             pump(root);
             assertEquals(List.of(3, 5), new ArrayList<>(view.getSelectionModel().getSelectedIndices()));
-            view.setSelectionVisualMode(RXListSelectionVisualMode.ROW);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
             pump(root);
             assertEquals(List.of(3, 5), new ArrayList<>(view.getSelectionModel().getSelectedIndices()));
             assertTrue(cellByIndex(view, 3).isSelected() && cellByIndex(view, 5).isSelected());
@@ -1045,7 +1045,7 @@ public class RXListViewSkinTest {
             view.setSectionHeaderHeight(30);
             StackPane root = host(view, 300, 200);
             pump(root);
-            view.scrollToSection(3, ScrollAlignment.START);
+            view.scrollToSection(3, RXScrollAlignment.START);
             pump(root);
             assertEquals(30, view.getVisibleRange().firstIndex(),
                     "section 3 starts at item 30, which lands at the top");
@@ -1061,7 +1061,7 @@ public class RXListViewSkinTest {
             StackPane root = host(view, 300, 200);
             pump(root);
             // Section index 2 is the SECOND 'A' run (items 40..59), not the first.
-            view.scrollToSectionIndex(2, ScrollAlignment.START);
+            view.scrollToSectionIndex(2, RXScrollAlignment.START);
             pump(root);
             assertEquals(2, view.getVisibleSection().sectionIndex());
             assertEquals(40, view.getVisibleRange().firstIndex());
@@ -1120,7 +1120,7 @@ public class RXListViewSkinTest {
             pump(root);
             assertEquals(4, view.getSections().size());
             // The rebuilt plan knows the new section geometry: section 3 starts at item 30.
-            view.scrollToSectionIndex(3, ScrollAlignment.START);
+            view.scrollToSectionIndex(3, RXScrollAlignment.START);
             pump(root);
             assertEquals(3, view.getVisibleSection().sectionIndex());
             assertEquals(30, view.getVisibleRange().firstIndex());
@@ -1246,7 +1246,7 @@ public class RXListViewSkinTest {
             RXListView<Integer> view = groupedList(300, 200);
             // START would land item 50 at y=0 — under the pinned header — without the
             // sticky inset; it must instead land at/just below the sticky's bottom.
-            view.scrollTo(50, ScrollAlignment.START);
+            view.scrollTo(50, RXScrollAlignment.START);
             pump((StackPane) view.getParent());
             RXListCell<?> cell = cellByIndex(view, 50);
             assertNotNull(cell, "the target item is realized");
@@ -1263,7 +1263,7 @@ public class RXListViewSkinTest {
         onFx(() -> {
             RXListView<Integer> view = groupedList(300, 200);
             view.setStickySectionHeader(false);
-            view.scrollTo(50, ScrollAlignment.START);
+            view.scrollTo(50, RXScrollAlignment.START);
             pump((StackPane) view.getParent());
             RXListCell<?> cell = cellByIndex(view, 50);
             assertNotNull(cell);
@@ -1334,7 +1334,7 @@ public class RXListViewSkinTest {
             RXListView<Integer> view = variableHeightView(2_000);
             StackPane root = host(view, 300, 420);
             pumpUntilStable(root, 60);
-            view.scrollTo(900, ScrollAlignment.START);
+            view.scrollTo(900, RXScrollAlignment.START);
             pumpUntilStable(root, 80);
             RXListCell<?> target = cellByIndex(view, 900);
             assertNotNull(target, "scrollTo realizes the deep target in variable mode");
@@ -1355,7 +1355,7 @@ public class RXListViewSkinTest {
             RXListView<Integer> view = variableHeightView(2_000);
             StackPane root = host(view, 300, 420);
             pumpUntilStable(root, 60);
-            view.scrollTo(900, ScrollAlignment.START);
+            view.scrollTo(900, RXScrollAlignment.START);
             pumpUntilStable(root, 80);
             RXListCell<?> target = cellByIndex(view, 900);
             assertNotNull(target);
@@ -1384,9 +1384,9 @@ public class RXListViewSkinTest {
             // Jump deep past never-realized rows, then scroll back up into rows that were
             // never measured: the anchor pin + measure-on-reveal must size them to their
             // content, not leave them stranded at the 48px estimate.
-            view.scrollTo(900, ScrollAlignment.START);
+            view.scrollTo(900, RXScrollAlignment.START);
             pumpUntilStable(root, 80);
-            view.scrollTo(890, ScrollAlignment.START);
+            view.scrollTo(890, RXScrollAlignment.START);
             pumpUntilStable(root, 80);
             RXListCell<?> revealed = cellByIndex(view, 892);
             assertNotNull(revealed, "row 892 is realized after scrolling up to it");
@@ -1534,7 +1534,7 @@ public class RXListViewSkinTest {
             view.setFixedCellSize(20);
             StackPane root = host(view, 300, 400);
             pump(root);
-            view.scrollTo(250, ScrollAlignment.END);
+            view.scrollTo(250, RXScrollAlignment.END);
             pump(root);
             RXListCell<?> cell = cellByIndex(view, 250);
             assertNotNull(cell);
@@ -1550,7 +1550,7 @@ public class RXListViewSkinTest {
             view.setFixedCellSize(20);
             StackPane root = host(view, 300, 400);
             pump(root);
-            view.scrollTo(250, ScrollAlignment.CENTER);
+            view.scrollTo(250, RXScrollAlignment.CENTER);
             pump(root);
             RXListCell<?> cell = cellByIndex(view, 250);
             assertNotNull(cell);
@@ -1567,13 +1567,13 @@ public class RXListViewSkinTest {
             StackPane root = host(view, 300, 400);
             pump(root);
             // Explicit Integer so this binds scrollTo(T, ...), not scrollTo(int, ...).
-            view.scrollTo(Integer.valueOf(300), ScrollAlignment.START);
+            view.scrollTo(Integer.valueOf(300), RXScrollAlignment.START);
             pump(root);
             RXListCell<?> cell = cellByIndex(view, 300);
             assertNotNull(cell, "scrollTo(item) resolves the value to its index and realizes it");
             assertTrue(Math.abs(cell.getLayoutY()) <= 2.0, "the resolved item lands at the top");
             // A value not in the list is a no-op (and must not throw).
-            view.scrollTo(Integer.valueOf(99_999), ScrollAlignment.START);
+            view.scrollTo(Integer.valueOf(99_999), RXScrollAlignment.START);
             pump(root);
         });
     }
@@ -1857,7 +1857,7 @@ public class RXListViewSkinTest {
                     pump(root);
                     assertEquals(225.0, stickyHeader(view).getHeight() * 1.75, 1e-6, "the height of the sticky header");
                     // A row scrolled to the top lands right below the pinned header.
-                    view.scrollTo(12, ScrollAlignment.START);
+                    view.scrollTo(12, RXScrollAlignment.START);
                     pump(root);
                     RXListSectionHeaderCell pinned = stickyHeader(view);
                     // The rows sit in a content layer of the viewport, the sticky header on it.

@@ -1,6 +1,5 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.DisplayMode;
 import io.github.leewyatt.rxcontrols.RXCarousel;
 import io.github.leewyatt.rxcontrols.animation.page.AnimNone;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
@@ -1327,7 +1326,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     // ==================== Navigation Arrows ====================
 
     private void updateArrowVisibility(RXCarousel carousel) {
-        DisplayMode mode = carousel.getArrowDisplayMode();
+        RXCarousel.DisplayMode mode = carousel.getArrowDisplayMode();
         switch (mode) {
             case SHOW:
                 previousButton.setVisible(true);
@@ -1420,7 +1419,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         if (navigatorNode == null) {
             return;
         }
-        DisplayMode mode = carousel.getNavigatorDisplayMode();
+        RXCarousel.DisplayMode mode = carousel.getNavigatorDisplayMode();
         switch (mode) {
             case SHOW:
                 navigatorNode.setVisible(true);
@@ -1477,13 +1476,13 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         }
 
         // Fade in arrows (AUTO mode)
-        if (carousel.getArrowDisplayMode() == DisplayMode.AUTO) {
+        if (carousel.getArrowDisplayMode() == RXCarousel.DisplayMode.AUTO) {
             prevButtonFade = playFade(previousButton, 1, prevButtonFade);
             nextButtonFade = playFade(nextButton, 1, nextButtonFade);
         }
 
         // Fade in navigator (AUTO mode)
-        if (carousel.getNavigatorDisplayMode() == DisplayMode.AUTO && navigatorNode != null) {
+        if (carousel.getNavigatorDisplayMode() == RXCarousel.DisplayMode.AUTO && navigatorNode != null) {
             navigatorFade = playFade(navigatorNode, 1, navigatorFade);
         }
     }
@@ -1498,13 +1497,13 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         }
 
         // Fade out arrows (AUTO mode)
-        if (carousel.getArrowDisplayMode() == DisplayMode.AUTO) {
+        if (carousel.getArrowDisplayMode() == RXCarousel.DisplayMode.AUTO) {
             prevButtonFade = playFade(previousButton, 0, prevButtonFade);
             nextButtonFade = playFade(nextButton, 0, nextButtonFade);
         }
 
         // Fade out navigator (AUTO mode)
-        if (carousel.getNavigatorDisplayMode() == DisplayMode.AUTO && navigatorNode != null) {
+        if (carousel.getNavigatorDisplayMode() == RXCarousel.DisplayMode.AUTO && navigatorNode != null) {
             navigatorFade = playFade(navigatorNode, 0, navigatorFade);
         }
     }

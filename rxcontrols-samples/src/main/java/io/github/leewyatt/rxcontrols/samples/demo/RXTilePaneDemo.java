@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.layout.RXTilePane;
 import javafx.application.Application;
 import javafx.geometry.VPos;
@@ -31,7 +31,7 @@ public class RXTilePaneDemo extends Application {
         tiles.setHgap(14);
         tiles.setVgap(14);
         tiles.setStyle("-fx-padding: 10px; -fx-background-color: #c2cce0ab;");
-        tiles.setItemsJustify(ItemsJustify.CENTER);
+        tiles.setItemsJustify(RXItemsJustify.CENTER);
         tiles.setContentVAlignment(VPos.CENTER);
         for (int i = 0; i < CARD_COUNT; i++) {
             tiles.getChildren().add(card(i));

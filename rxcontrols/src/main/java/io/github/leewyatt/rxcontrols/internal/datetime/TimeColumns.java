@@ -1,11 +1,11 @@
 package io.github.leewyatt.rxcontrols.internal.datetime;
 
 import io.github.leewyatt.rxcontrols.RXSmoothScrollOptions;
-import io.github.leewyatt.rxcontrols.ScrollAxis;
-import io.github.leewyatt.rxcontrols.ScrollBoundaryPolicy;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXScrollAxis;
+import io.github.leewyatt.rxcontrols.RXScrollBoundaryPolicy;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.internal.datetime.TimeConstraints.Unit;
-import io.github.leewyatt.rxcontrols.internal.smooth.RXSmoothScrollEngine;
+import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollEngine;
 import io.github.leewyatt.rxcontrols.internal.smooth.ScrollPaneSmoothScrollable;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
@@ -354,7 +354,7 @@ public final class TimeColumns extends HBox {
         private final int[] itemValues;
         private final Region spacer = new Region();
         private final ScrollPaneSmoothScrollable wheelTarget = new ScrollPaneSmoothScrollable(timeColumn);
-        private final RXSmoothScrollEngine wheelScroll;
+        private final SmoothScrollEngine wheelScroll;
         private int itemCount;
         private int selectedIndex = -1;
         private Timeline scrollAnimation;
@@ -387,7 +387,7 @@ public final class TimeColumns extends HBox {
                 }
             });
             timeColumn.setContent(items);
-            wheelScroll = new RXSmoothScrollEngine(wheelTarget);
+            wheelScroll = new SmoothScrollEngine(wheelTarget);
             items.addEventHandler(MouseEvent.MOUSE_PRESSED, this::onPressed);
             items.addEventHandler(ScrollEvent.SCROLL, this::onWheel);
             // Scrolling to a picked item takes over from a wheel scroll still running.
@@ -419,9 +419,9 @@ public final class TimeColumns extends HBox {
                 stopScroll();
                 return;
             }
-            boolean used = wheelScroll.handleScroll(event, ScrollAxis.VERTICAL, RXSmoothScrollOptions.DEFAULT_DURATION,
+            boolean used = wheelScroll.handleScroll(event, RXScrollAxis.VERTICAL, RXSmoothScrollOptions.DEFAULT_DURATION,
                     RXSmoothScrollOptions.DEFAULT_INTERPOLATOR, wheelMultiplier,
-                    SmoothScrollMode.MOMENTUM, ScrollBoundaryPolicy.CHAIN, false, false, true, false);
+                    RXSmoothScrollMode.MOMENTUM, RXScrollBoundaryPolicy.CHAIN, false, false, true, false);
             if (used) {
                 // The wheel takes over from a scroll to the selection still running.
                 stopScroll();

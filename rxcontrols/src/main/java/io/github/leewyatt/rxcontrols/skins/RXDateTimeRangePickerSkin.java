@@ -22,7 +22,7 @@ import java.util.function.Predicate;
  * endpoint at a time; confirming it moves on to the other endpoint or commits the range.
  */
 public class RXDateTimeRangePickerSkin
-        extends RXStepwiseRangePickerSkinBase<LocalDateTime, RXDateTimeRange, RXDateTimeRangePicker, RXDateTimeView> {
+        extends StepwiseRangePickerSkinBase<LocalDateTime, RXDateTimeRange, RXDateTimeRangePicker, RXDateTimeView> {
 
     private static final int FIELD_COLUMNS = 13;
 

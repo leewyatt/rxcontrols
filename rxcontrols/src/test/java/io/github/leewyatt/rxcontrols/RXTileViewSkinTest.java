@@ -232,7 +232,7 @@ public class RXTileViewSkinTest {
             pump(root);
             view.scrollTo(999_999);
             pump(root);
-            RXTileVisibleRange range = view.getVisibleRange();
+            RXTileView.VisibleRange range = view.getVisibleRange();
             assertFalse(range.isEmpty());
             assertEquals(999_999, range.lastIndex(), "the last item is reachable with no precision loss");
             assertTrue(range.firstIndex() > 999_000, "scrolled to the very end");
@@ -291,7 +291,7 @@ public class RXTileViewSkinTest {
             RXTileView<String> view = tiles(7);
             view.setMaxColumns(3);
             pump(host(view, 400, 600));
-            RXTileVisibleRange range = view.getVisibleRange();
+            RXTileView.VisibleRange range = view.getVisibleRange();
             assertEquals(0, range.firstIndex());
             assertEquals(6, range.lastIndex(), "tail clamps to itemCount-1, not lastRow*cols+cols-1");
             assertEquals(7, range.size());
@@ -382,7 +382,7 @@ public class RXTileViewSkinTest {
             view.setHgap(0);
             view.setVgap(0);
             view.setMaxColumns(4);
-            view.setItemsJustify(ItemsJustify.START);
+            view.setItemsJustify(RXItemsJustify.START);
             StackPane root = host(view, 80, 220);
             pump(root);
 
@@ -421,7 +421,7 @@ public class RXTileViewSkinTest {
             view.setHgap(0);
             view.setVgap(0);
             view.setMaxColumns(4);
-            view.setItemsJustify(ItemsJustify.STRETCH);
+            view.setItemsJustify(RXItemsJustify.STRETCH);
             StackPane root = host(view, 80, 220);
             pump(root);
 
@@ -452,7 +452,7 @@ public class RXTileViewSkinTest {
             view.setPrefTileHeight(70);
             view.setHgap(0);
             view.setVgap(0);
-            view.setItemsJustify(ItemsJustify.START);
+            view.setItemsJustify(RXItemsJustify.START);
             StackPane root = host(view, 160, 220);
             pump(root);
 
@@ -495,7 +495,7 @@ public class RXTileViewSkinTest {
             // emergency-shrunk column: the single cell fills the full content width.
             view.setHgap(24);
             view.setVgap(0);
-            view.setItemsJustify(ItemsJustify.START);
+            view.setItemsJustify(RXItemsJustify.START);
             StackPane root = host(view, 140, 220);
             pump(root);
 
@@ -539,7 +539,7 @@ public class RXTileViewSkinTest {
             view.scrollTo("Item 300");
             pump(root);
             assertFalse(view.hasPendingScroll());
-            RXTileVisibleRange range = view.getVisibleRange();
+            RXTileView.VisibleRange range = view.getVisibleRange();
             assertTrue(range.firstIndex() <= 300 && 300 <= range.lastIndex(),
                     "the requested item is in the visible range");
         });
@@ -596,13 +596,13 @@ public class RXTileViewSkinTest {
             StackPane root = host(view, 400, 300);
             pump(root);
 
-            view.scrollTo(2, ScrollAlignment.NEAREST);
+            view.scrollTo(2, RXScrollAlignment.NEAREST);
             pump(root);
             assertEquals(0, view.getVisibleRange().firstIndex(), "an already-visible target does not move");
 
-            view.scrollTo(100, ScrollAlignment.NEAREST);
+            view.scrollTo(100, RXScrollAlignment.NEAREST);
             pump(root);
-            RXTileVisibleRange range = view.getVisibleRange();
+            RXTileView.VisibleRange range = view.getVisibleRange();
             assertTrue(range.firstIndex() <= 100 && 100 <= range.lastIndex(),
                     "an off-screen NEAREST target scrolls just enough to reveal it");
         });
@@ -619,14 +619,14 @@ public class RXTileViewSkinTest {
             StackPane root = host(view, 122, 202); // 1px chrome leaves 200px viewport height.
             pump(root);
 
-            view.scrollTo(50, ScrollAlignment.CENTER);
+            view.scrollTo(50, RXScrollAlignment.CENTER);
             pump(root);
             RXTileCell<?> centered = cellByIndex(view, 50);
             assertNotNull(centered);
             assertEquals(90.0, centered.getLayoutY(), 1.0,
                     "CENTER puts the 20px row in the middle of the 200px viewport");
 
-            view.scrollTo(50, ScrollAlignment.END);
+            view.scrollTo(50, RXScrollAlignment.END);
             pump(root);
             RXTileCell<?> ended = cellByIndex(view, 50);
             assertNotNull(ended);
@@ -693,14 +693,14 @@ public class RXTileViewSkinTest {
             view.setMaxColumns(4);
             StackPane root = host(view, 400, 300);
             pump(root);
-            view.scrollTo(40, ScrollAlignment.START); // pin to top (the default is NEAREST)
+            view.scrollTo(40, RXScrollAlignment.START); // pin to top (the default is NEAREST)
             pump(root);
             assertEquals(40, view.getVisibleRange().firstIndex());
 
             // Reflow to 6 columns: the previously-top item must stay visible.
             view.setMaxColumns(6);
             pump(root);
-            RXTileVisibleRange range = view.getVisibleRange();
+            RXTileView.VisibleRange range = view.getVisibleRange();
             assertTrue(range.firstIndex() <= 40 && 40 <= range.lastIndex(),
                     "the resize anchor keeps the top item visible across a reflow (was " + range + ")");
         });
@@ -720,7 +720,7 @@ public class RXTileViewSkinTest {
 
             items.remove(5, items.size());
             pump(root);
-            RXTileVisibleRange range = view.getVisibleRange();
+            RXTileView.VisibleRange range = view.getVisibleRange();
             assertFalse(range.isEmpty(), "the viewport is not left blank after a shrink");
             assertEquals(0, range.firstIndex(), "scroll clamped back to the top for the smaller list");
         });
@@ -799,7 +799,7 @@ public class RXTileViewSkinTest {
             view.setPrefTileWidth(90);
             view.setMaxColumns(3);
             view.setHgap(10);
-            view.setItemsJustify(ItemsJustify.STRETCH);
+            view.setItemsJustify(RXItemsJustify.STRETCH);
             pump(host(view, 320, 300));
             List<RXTileCell<?>> cells = rowCells(view, 0);
             assertEquals(3, cells.size());
@@ -818,17 +818,17 @@ public class RXTileViewSkinTest {
             view.setPrefTileWidth(100);
             view.setHgap(0);
 
-            view.setItemsJustify(ItemsJustify.START);
+            view.setItemsJustify(RXItemsJustify.START);
             StackPane root = host(view, 400, 300);
             pump(root);
             double startX = rowCells(view, 0).get(0).getLayoutX();
             assertEquals(0.0, startX, 1.0, "START hugs the leading edge");
 
-            view.setItemsJustify(ItemsJustify.CENTER);
+            view.setItemsJustify(RXItemsJustify.CENTER);
             pump(root);
             double centerX = rowCells(view, 0).get(0).getLayoutX();
 
-            view.setItemsJustify(ItemsJustify.END);
+            view.setItemsJustify(RXItemsJustify.END);
             pump(root);
             double endX = rowCells(view, 0).get(0).getLayoutX();
 
@@ -848,7 +848,7 @@ public class RXTileViewSkinTest {
             RXTileView<String> view = tiles(3);
             view.setPrefTileWidth(100);
             view.setHgap(0);
-            view.setItemsJustify(ItemsJustify.CENTER);
+            view.setItemsJustify(RXItemsJustify.CENTER);
             StackPane root = host(view, 820, 300);
             pump(root);
 
@@ -858,7 +858,7 @@ public class RXTileViewSkinTest {
             double centerX = firstCellX(view);
             assertEquals(260.0, centerX, 2.0, "CENTER centers the actual cells");
 
-            view.setItemsJustify(ItemsJustify.END);
+            view.setItemsJustify(RXItemsJustify.END);
             pump(root);
             assertEquals(2.0 * centerX, firstCellX(view), 2.0, "END slack is twice the CENTER slack");
         });
@@ -878,7 +878,7 @@ public class RXTileViewSkinTest {
             // (the view's chrome leaves less than 400). Absolute values pin each
             // divisor. Each cell x is snapped on its own (no accumulated rounding), so
             // an edge is within half a pixel of exact and a gap within one pixel.
-            view.setItemsJustify(ItemsJustify.SPACE_BETWEEN);
+            view.setItemsJustify(RXItemsJustify.SPACE_BETWEEN);
             pump(root);
             double slack = ((Rectangle) view.lookup(".viewport > .content").getClip()).getWidth()
                     - (4 * 60.0 + 3 * 10.0);
@@ -887,14 +887,14 @@ public class RXTileViewSkinTest {
             assertEquals(0.0, betweenEdge, 0.5, "SPACE_BETWEEN keeps the edges flush");
             assertEquals(10.0 + slack / 3.0, betweenGap, 1.0, "between gap = hgap + S/(N-1)");
 
-            view.setItemsJustify(ItemsJustify.SPACE_AROUND);
+            view.setItemsJustify(RXItemsJustify.SPACE_AROUND);
             pump(root);
             double aroundEdge = firstCellX(view);
             double aroundGap = firstGap(view);
             assertEquals(slack / 8.0, aroundEdge, 0.5, "AROUND edge = S/(2N)");
             assertEquals(10.0 + slack / 4.0, aroundGap, 1.0, "AROUND gap = hgap + S/N");
 
-            view.setItemsJustify(ItemsJustify.SPACE_EVENLY);
+            view.setItemsJustify(RXItemsJustify.SPACE_EVENLY);
             pump(root);
             double evenlyEdge = firstCellX(view);
             double evenlyGap = firstGap(view);
@@ -913,7 +913,7 @@ public class RXTileViewSkinTest {
             view.setPadding(new Insets(0.0, 0.6, 0.0, 0.6));
             view.setPrefTileWidth(60);
             view.setHgap(0);
-            view.setItemsJustify(ItemsJustify.STRETCH);
+            view.setItemsJustify(RXItemsJustify.STRETCH);
             StackPane root = new StackPane(view);
             Stage stage = new Stage();
             stage.setScene(new Scene(root, 400, 400));
@@ -1246,8 +1246,8 @@ public class RXTileViewSkinTest {
             view.setPrefTileWidth(60);
             view.setHgap(10);
             StackPane root = host(view, 400, 400);
-            for (ItemsJustify mode : List.of(ItemsJustify.STRETCH, ItemsJustify.CENTER, ItemsJustify.END,
-                    ItemsJustify.SPACE_BETWEEN, ItemsJustify.SPACE_AROUND, ItemsJustify.SPACE_EVENLY)) {
+            for (RXItemsJustify mode : List.of(RXItemsJustify.STRETCH, RXItemsJustify.CENTER, RXItemsJustify.END,
+                    RXItemsJustify.SPACE_BETWEEN, RXItemsJustify.SPACE_AROUND, RXItemsJustify.SPACE_EVENLY)) {
                 view.setItemsJustify(mode);
                 // Most widths leave a fractional cell width or justify gap that must not
                 // round the last column past the clipped content area.
@@ -1267,7 +1267,7 @@ public class RXTileViewSkinTest {
                     double clipRight = clip.getX() + clip.getWidth();
                     assertTrue(edge <= clipRight + 1e-9, mode + " at width " + width
                             + ": last cell edge " + edge + " > clip " + clipRight);
-                    if (mode == ItemsJustify.STRETCH) {
+                    if (mode == RXItemsJustify.STRETCH) {
                         // An uncapped stretch fills the row edge to edge.
                         assertEquals(0.0, row.get(0).getLayoutX(), 1e-9, "STRETCH first cell x at width " + width);
                         assertTrue(edge >= clipRight - 1.0, "STRETCH fills the row at width " + width
@@ -1285,7 +1285,7 @@ public class RXTileViewSkinTest {
             view.setMaxColumns(2);
             view.setPrefTileWidth(60);
             view.setHgap(10);
-            view.setItemsJustify(ItemsJustify.STRETCH);
+            view.setItemsJustify(RXItemsJustify.STRETCH);
             StackPane root = host(view, 400, 400);
             pump(root);
 
@@ -1378,7 +1378,7 @@ public class RXTileViewSkinTest {
             assertTrue(view.getVisibleRange().firstIndex() > 20, "scrolled well down first");
 
             // Target a row above the window: NEAREST scrolls UP just enough.
-            view.scrollTo(10, ScrollAlignment.NEAREST);
+            view.scrollTo(10, RXScrollAlignment.NEAREST);
             pump(root);
             assertEquals(10, view.getVisibleRange().firstIndex(),
                     "NEAREST scrolls backwards to land the target at the top edge");
@@ -1436,7 +1436,7 @@ public class RXTileViewSkinTest {
             view.setMaxColumns(3);
             view.setPrefTileWidth(100);
             view.setHgap(0);
-            view.setItemsJustify(ItemsJustify.CENTER);
+            view.setItemsJustify(RXItemsJustify.CENTER);
             pump(host(view, 400, 600));
             double fullRowX = rowCells(view, 0).get(0).getLayoutX();
             double shortRowX = rowCells(view, 2).get(0).getLayoutX();
@@ -1502,7 +1502,7 @@ public class RXTileViewSkinTest {
             pump(root);
             view.scrollTo(150);
             pump(root);
-            RXTileVisibleRange before = view.getVisibleRange();
+            RXTileView.VisibleRange before = view.getVisibleRange();
             assertTrue(before.firstIndex() <= 150 && 150 <= before.lastIndex());
 
             view.resize(400, 0);
@@ -1512,7 +1512,7 @@ public class RXTileViewSkinTest {
             view.resize(400, 300);
             view.layout();
             pump(root);
-            RXTileVisibleRange after = view.getVisibleRange();
+            RXTileView.VisibleRange after = view.getVisibleRange();
             assertTrue(after.firstIndex() <= 150 && 150 <= after.lastIndex(),
                     "restoring a non-empty view after zero height keeps the previous scroll position");
         });
@@ -1539,7 +1539,7 @@ public class RXTileViewSkinTest {
             pump(host(view, 400, 600));
             // each section: 1 header row + 1 data row -> 4 visual rows
             assertEquals(4, view.getRowCount(), "rowCount counts header rows");
-            RXTileVisibleRange range = view.getVisibleRange();
+            RXTileView.VisibleRange range = view.getVisibleRange();
             assertEquals(0, range.firstIndex());
             assertEquals(3, range.lastIndex());
             assertEquals(0, range.firstRow(), "visibleRange rows exclude header rows");
@@ -1668,14 +1668,14 @@ public class RXTileViewSkinTest {
             StackPane root = host(view, 220, 202); // 1px chrome leaves 200px viewport height.
             pump(root);
 
-            view.scrollToSection("s10", ScrollAlignment.CENTER);
+            view.scrollToSection("s10", RXScrollAlignment.CENTER);
             pump(root);
             RXTileSectionHeaderCell centered = headerByKey(view, "s10");
             assertNotNull(centered);
             assertEquals(80.0, centered.getLayoutY(), 1.0,
                     "CENTER puts the 40px header in the middle of the 200px viewport");
 
-            view.scrollToSection("s10", ScrollAlignment.END);
+            view.scrollToSection("s10", RXScrollAlignment.END);
             pump(root);
             RXTileSectionHeaderCell ended = headerByKey(view, "s10");
             assertNotNull(ended);
@@ -1716,7 +1716,7 @@ public class RXTileViewSkinTest {
             StackPane root = host(view, 400, 250);
             pump(root);
             assertEquals("s0", view.getVisibleSection().key(), "starts at the first section");
-            view.scrollTo(36, ScrollAlignment.START); // item in section s9 (9 * 4), pinned to top
+            view.scrollTo(36, RXScrollAlignment.START); // item in section s9 (9 * 4), pinned to top
             pump(root);
             assertEquals("s9", view.getVisibleSection().key(), "tracks to the scrolled section");
         });
@@ -1734,7 +1734,7 @@ public class RXTileViewSkinTest {
             pump(root);
             view.scrollTo(100); // deep item; many section headers precede it
             pump(root);
-            RXTileVisibleRange range = view.getVisibleRange();
+            RXTileView.VisibleRange range = view.getVisibleRange();
             assertTrue(range.firstIndex() <= 100 && 100 <= range.lastIndex(),
                     "the item is visible despite the preceding header heights");
         });
@@ -2579,7 +2579,7 @@ public class RXTileViewSkinTest {
             pump(root);
             fireKey(view, KeyCode.END, false, false); // focus last; should scroll in
             pump(root);
-            RXTileVisibleRange range = view.getVisibleRange();
+            RXTileView.VisibleRange range = view.getVisibleRange();
             assertEquals(399, view.getSelectionModel().getSelectedIndex());
             assertTrue(range.firstIndex() <= 399 && 399 <= range.lastIndex(),
                     "the focused item is scrolled into view");
@@ -2759,7 +2759,7 @@ public class RXTileViewSkinTest {
 
             fireMousePressed(cellByIndex(view, 0), false, false); // focus + select 0
             pump(root);
-            RXTileVisibleRange before = view.getVisibleRange();
+            RXTileView.VisibleRange before = view.getVisibleRange();
 
             // First PageDown: ListView-style "sink" — the selection drops to the bottom
             // visible row in the current column; it does not leap a whole page off-screen.
@@ -3465,7 +3465,7 @@ public class RXTileViewSkinTest {
     }
 
     private static void assertNoStaleVisibleCells(RXTileView<?> view, String phase) {
-        RXTileVisibleRange range = view.getVisibleRange();
+        RXTileView.VisibleRange range = view.getVisibleRange();
         for (Node node : view.lookupAll(".rx-tile-cell")) {
             RXTileCell<?> cell = (RXTileCell<?>) node;
             if (!cell.isVisible() || cell.getIndex() < 0) {
@@ -3560,7 +3560,7 @@ public class RXTileViewSkinTest {
             view.setSmoothScrolling(false);
             StackPane root = host(view, 400, 300);
             pump(root);
-            view.scrollTo(300, ScrollAlignment.START);
+            view.scrollTo(300, RXScrollAlignment.START);
             pump(root);
             assertTrue(view.getVisibleRange().firstIndex() >= 200, "setup: scrolled deep");
 
@@ -3570,7 +3570,7 @@ public class RXTileViewSkinTest {
             view.getItems().remove(20, 400);
             pump(root);
 
-            RXTileVisibleRange range = view.getVisibleRange();
+            RXTileView.VisibleRange range = view.getVisibleRange();
             assertFalse(range.isEmpty(), "the shrunken list still publishes a range");
             assertTrue(range.lastIndex() < 20, "the range is clamped into the shrunken list");
             assertNoStaleVisibleCells(view, "column change + shrink in one pass");
@@ -3821,7 +3821,7 @@ public class RXTileViewSkinTest {
             pump(root);
             // Item 20 (s5#0) START would land at y=0 under the pinned header without the
             // sticky inset; it must instead land at/just below the sticky's bottom.
-            view.scrollTo(20, ScrollAlignment.START);
+            view.scrollTo(20, RXScrollAlignment.START);
             pump(root);
             RXTileCell<?> cell = cellByIndex(view, 20);
             assertNotNull(cell, "the target item is realized");
@@ -4013,7 +4013,7 @@ public class RXTileViewSkinTest {
                     assertEquals(yInViewport(header) + header.getHeight(), yInViewport(cellByIndex(view, 0)), 1e-9,
                             "the first row starts where the header ends");
                 } else {
-                    view.scrollTo(12, ScrollAlignment.START);
+                    view.scrollTo(12, RXScrollAlignment.START);
                     pump(root);
                     RXTileSectionHeaderCell pinned = stickyHeader(view);
                     assertEquals(225.0, pinned.getHeight() * 1.75, 1e-6, "the height of the sticky header");

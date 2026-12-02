@@ -564,7 +564,7 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
         // funnel through one disposer; detach() is a single dispose(). The cell
         // (not a Skin) owns the disposer because the cell is what holds references
         // onto the user-owned item.
-        private final SkinDisposer disposer = new SkinDisposer();
+        private final RXSkinDisposer disposer = new RXSkinDisposer();
         private final EventHandler<MouseEvent> pressHandler = event -> {
             onCellPressed(this);
             event.consume();

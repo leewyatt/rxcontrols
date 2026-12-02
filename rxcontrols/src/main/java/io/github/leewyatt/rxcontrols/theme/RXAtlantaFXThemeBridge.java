@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.theme;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.utils.RXStyles;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ObservableMap;
@@ -95,7 +95,7 @@ public final class RXAtlantaFXThemeBridge {
      * @return the bridge stylesheet URL
      */
     public static String getStylesheet() {
-        return RXResources.ATLANTAFX_BRIDGE_STYLESHEET;
+        return Resources.ATLANTAFX_BRIDGE_STYLESHEET;
     }
 
     /**

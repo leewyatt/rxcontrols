@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.popup;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import javafx.animation.Animation;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
@@ -662,7 +662,7 @@ public class MorphCardTest {
             Pane host = new Pane() {
                 @Override
                 public String getUserAgentStylesheet() {
-                    return RXResources.USER_AGENT_STYLESHEET;
+                    return Resources.USER_AGENT_STYLESHEET;
                 }
             };
             host.getStyleClass().add("rx-tour");

@@ -1,8 +1,8 @@
 package io.github.leewyatt.rxcontrols.layout;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.internal.PixelGrid;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Interpolator;
@@ -62,7 +62,7 @@ import java.util.Objects;
  * itemsJustify}; the row block is positioned vertically by
  * {@link #contentVAlignmentProperty() contentVAlignment}. Non-stretch rows keep
  * their nominal tile width while space permits, while
- * {@link ItemsJustify#STRETCH} grows tiles to fill spare row width. If a single
+ * {@link RXItemsJustify#STRETCH} grows tiles to fill spare row width. If a single
  * nominal-width tile is wider than the available row width, all modes shrink the
  * tile width for that pass so the row remains horizontally bounded. During
  * actual layout the tile height is likewise limited to the available content
@@ -89,7 +89,7 @@ public class RXTilePane extends Pane {
     private static final double DEFAULT_VGAP = 10.0;
     private static final double DEFAULT_MAX_TILE_WIDTH = 0.0;
     private static final int DEFAULT_MAX_COLUMNS = 0;
-    private static final ItemsJustify DEFAULT_ITEMS_JUSTIFY = ItemsJustify.START;
+    private static final RXItemsJustify DEFAULT_ITEMS_JUSTIFY = RXItemsJustify.START;
     private static final VPos DEFAULT_CONTENT_V_ALIGNMENT = VPos.TOP;
     private static final Pos DEFAULT_TILE_ALIGNMENT = Pos.CENTER;
     private static final boolean DEFAULT_ANIMATED = true;
@@ -263,7 +263,7 @@ public class RXTilePane extends Pane {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Preferred Tile Width ====================
@@ -351,7 +351,7 @@ public class RXTilePane extends Pane {
      * {@link Region#USE_COMPUTED_SIZE} resolves the height from the largest
      * preferred area of the managed children; a child whose height depends on its
      * width is measured at the width its tile is laid out with, so the tile height can
-     * change with that width (a squeezed single column or {@link ItemsJustify#STRETCH}).
+     * change with that width (a squeezed single column or {@link RXItemsJustify#STRETCH}).
      * A positive value fixes the nominal
      * tile height and does not let child min / pref heights expand the tile. A
      * non-positive or non-finite value is accepted and resolved from children at
@@ -408,7 +408,7 @@ public class RXTilePane extends Pane {
     /**
      * Upper bound for the tile slot width used only when
      * {@link #itemsJustifyProperty() itemsJustify} is
-     * {@link ItemsJustify#STRETCH}. It is useful for wide containers where stretch
+     * {@link RXItemsJustify#STRETCH}. It is useful for wide containers where stretch
      * should fill spare width up to a readable track size, then center the capped
      * row block instead of making every tile extremely wide.
      *
@@ -425,7 +425,7 @@ public class RXTilePane extends Pane {
     }
 
     /**
-     * Returns the maximum tile width used in {@link ItemsJustify#STRETCH} mode.
+     * Returns the maximum tile width used in {@link RXItemsJustify#STRETCH} mode.
      *
      * @return the maximum tile width, or {@code 0} for unbounded
      */
@@ -434,7 +434,7 @@ public class RXTilePane extends Pane {
     }
 
     /**
-     * Sets the maximum tile width used in {@link ItemsJustify#STRETCH} mode.
+     * Sets the maximum tile width used in {@link RXItemsJustify#STRETCH} mode.
      *
      * @param value a positive cap, or {@code 0} (or any non-positive value) for
      *              unbounded
@@ -666,7 +666,7 @@ public class RXTilePane extends Pane {
 
     // ==================== Items Justify ====================
 
-    private final ObjectProperty<ItemsJustify> itemsJustify =
+    private final ObjectProperty<RXItemsJustify> itemsJustify =
             new StyleableObjectProperty<>(DEFAULT_ITEMS_JUSTIFY) {
                 @Override
                 protected void invalidated() {
@@ -674,7 +674,7 @@ public class RXTilePane extends Pane {
                 }
 
                 @Override
-                public CssMetaData<RXTilePane, ItemsJustify> getCssMetaData() {
+                public CssMetaData<RXTilePane, RXItemsJustify> getCssMetaData() {
                     return StyleableProperties.ITEMS_JUSTIFY;
                 }
 
@@ -693,14 +693,14 @@ public class RXTilePane extends Pane {
      * How a row uses its spare horizontal width: position the nominal-width block
      * ({@code START} / {@code CENTER} / {@code END}), grow the gaps
      * ({@code SPACE_BETWEEN} / {@code SPACE_AROUND} / {@code SPACE_EVENLY}) or
-     * grow the tiles ({@link ItemsJustify#STRETCH}, capped by
+     * grow the tiles ({@link RXItemsJustify#STRETCH}, capped by
      * {@link #maxTileWidthProperty() maxTileWidth}). A {@code null} value is
-     * treated as {@link ItemsJustify#START}. When the row has spare width, only
+     * treated as {@link RXItemsJustify#START}. When the row has spare width, only
      * {@code STRETCH} grows tiles.
      *
      * @return the items-justify property
      */
-    public final ObjectProperty<ItemsJustify> itemsJustifyProperty() {
+    public final ObjectProperty<RXItemsJustify> itemsJustifyProperty() {
         return itemsJustify;
     }
 
@@ -709,7 +709,7 @@ public class RXTilePane extends Pane {
      *
      * @return the items justification
      */
-    public final ItemsJustify getItemsJustify() {
+    public final RXItemsJustify getItemsJustify() {
         return itemsJustify.get();
     }
 
@@ -718,7 +718,7 @@ public class RXTilePane extends Pane {
      *
      * @param value the justification, or {@code null} for the default
      */
-    public final void setItemsJustify(ItemsJustify value) {
+    public final void setItemsJustify(RXItemsJustify value) {
         itemsJustify.set(value);
     }
 
@@ -1318,13 +1318,13 @@ public class RXTilePane extends Pane {
     // Lays out a row of justifyColumns tiles within rowWidth, a width on the pixel grid.
     // Shared by layoutChildren and computePrefHeight, so a preferred height is measured
     // with the tiles the layout makes at that width.
-    private RowLayout rowLayout(double rowWidth, int justifyColumns, ItemsJustify mode,
+    private RowLayout rowLayout(double rowWidth, int justifyColumns, RXItemsJustify mode,
                                 double nominalTileWidth, double hgapValue) {
         double preferredRowWidth = justifyColumns * nominalTileWidth + (justifyColumns - 1) * hgapValue;
         if (justifyColumns == 1 && preferredRowWidth > rowWidth) {
             return new RowLayout(Math.max(0.0, rowWidth), hgapValue, 0.0);
         }
-        if (mode == ItemsJustify.STRETCH) {
+        if (mode == RXItemsJustify.STRETCH) {
             double ideal = (rowWidth - (justifyColumns - 1) * hgapValue) / justifyColumns;
             double cap = maxTileWidthOrUnbounded();
             double effectiveCap = cap > 0.0 ? Math.max(snapSizeX(cap), nominalTileWidth) : 0.0;
@@ -1730,8 +1730,8 @@ public class RXTilePane extends Pane {
         return Math.max(vgap, -tileHeight);
     }
 
-    private static ItemsJustify justifyOrDefault(ItemsJustify value) {
-        return value == null ? ItemsJustify.START : value;
+    private static RXItemsJustify justifyOrDefault(RXItemsJustify value) {
+        return value == null ? RXItemsJustify.START : value;
     }
 
     private static VPos contentVAlignmentOrDefault(VPos value) {
@@ -1861,9 +1861,9 @@ public class RXTilePane extends Pane {
                     }
                 };
 
-        private static final CssMetaData<RXTilePane, ItemsJustify> ITEMS_JUSTIFY =
+        private static final CssMetaData<RXTilePane, RXItemsJustify> ITEMS_JUSTIFY =
                 new CssMetaData<>("-rx-items-justify",
-                        new EnumConverter<>(ItemsJustify.class), DEFAULT_ITEMS_JUSTIFY) {
+                        new EnumConverter<>(RXItemsJustify.class), DEFAULT_ITEMS_JUSTIFY) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
                         return !node.itemsJustify.isBound();
@@ -1871,8 +1871,8 @@ public class RXTilePane extends Pane {
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<ItemsJustify> getStyleableProperty(RXTilePane node) {
-                        return (StyleableProperty<ItemsJustify>) node.itemsJustifyProperty();
+                    public StyleableProperty<RXItemsJustify> getStyleableProperty(RXTilePane node) {
+                        return (StyleableProperty<RXItemsJustify>) node.itemsJustifyProperty();
                     }
                 };
 

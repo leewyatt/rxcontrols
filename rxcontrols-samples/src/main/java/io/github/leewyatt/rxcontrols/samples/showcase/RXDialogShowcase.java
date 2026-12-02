@@ -3,8 +3,6 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 import io.github.leewyatt.rxcontrols.RXDialog;
 import io.github.leewyatt.rxcontrols.RXDialogContent;
 import io.github.leewyatt.rxcontrols.RXDialogs;
-import io.github.leewyatt.rxcontrols.DialogActionsLayout;
-import io.github.leewyatt.rxcontrols.DialogTransition;
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.animation.KeyFrame;
@@ -188,7 +186,7 @@ public class RXDialogShowcase extends RXShowcaseApplication {
             RXDialogs.create(b).type(RXDialogs.Type.WARNING)
                     .title("Unsaved changes").message("Save your changes before closing?")
                     .buttons(ButtonType.CANCEL, discard, save)
-                    .actionsLayout(DialogActionsLayout.PLATFORM)
+                    .actionsLayout(RXDialog.ActionsLayout.PLATFORM)
                     .closeButton(true).draggable(true)
                     .show()
                     .thenAccept(result -> lastResult.set(
@@ -242,17 +240,17 @@ public class RXDialogShowcase extends RXShowcaseApplication {
     }
 
     private Node transitionGrid() {
-        ComboBox<DialogTransition> transition = new ComboBox<>(
-                FXCollections.observableArrayList(DialogTransition.values()));
-        transition.setValue(dialog.getTransition());
-        transition.valueProperty().addListener((obs, old, value) -> dialog.setTransition(value));
-        transition.setMaxWidth(Double.MAX_VALUE);
-        return createGrid(row("Style", transition));
+        ComboBox<RXDialog.TransitionOrigin> origin = new ComboBox<>(
+                FXCollections.observableArrayList(RXDialog.TransitionOrigin.values()));
+        origin.setValue(dialog.getTransitionOrigin());
+        origin.valueProperty().addListener((obs, old, value) -> dialog.setTransitionOrigin(value));
+        origin.setMaxWidth(Double.MAX_VALUE);
+        return createGrid(row("Origin", origin));
     }
 
     private Node actionsGrid() {
-        ComboBox<DialogActionsLayout> layout = new ComboBox<>(
-                FXCollections.observableArrayList(DialogActionsLayout.values()));
+        ComboBox<RXDialog.ActionsLayout> layout = new ComboBox<>(
+                FXCollections.observableArrayList(RXDialog.ActionsLayout.values()));
         layout.setValue(dialog.getActionsLayout());
         layout.valueProperty().addListener((obs, old, value) -> dialog.setActionsLayout(value));
         layout.setMaxWidth(Double.MAX_VALUE);

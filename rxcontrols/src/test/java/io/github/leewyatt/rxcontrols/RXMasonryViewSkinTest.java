@@ -453,7 +453,7 @@ public class RXMasonryViewSkinTest {
             // The record is published before the int properties, so a listener on
             // either int already sees the new consistent pair through the record.
             view.firstVisibleIndexProperty().addListener((obs, old, value) -> {
-                RXMasonryVisibleBounds bounds = view.getVisibleBounds();
+                RXMasonryView.VisibleBounds bounds = view.getVisibleBounds();
                 if (bounds.firstIndex() != value.intValue()) {
                     torn.add("record lags first=" + value + " bounds=" + bounds);
                 }
@@ -461,7 +461,7 @@ public class RXMasonryViewSkinTest {
             view.scrollBy(600.0);
             pump(root);
             assertTrue(torn.isEmpty(), torn.toString());
-            RXMasonryVisibleBounds bounds = view.getVisibleBounds();
+            RXMasonryView.VisibleBounds bounds = view.getVisibleBounds();
             assertFalse(bounds.isEmpty());
             assertEquals(view.getFirstVisibleIndex(), bounds.firstIndex());
             assertEquals(view.getLastVisibleIndex(), bounds.lastIndex());

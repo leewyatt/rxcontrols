@@ -4,7 +4,7 @@ import io.github.leewyatt.rxcontrols.RXAnimatedButton;
 import io.github.leewyatt.rxcontrols.RXTransitionButton;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
-import io.github.leewyatt.rxcontrols.AnimationTrigger;
+import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.event.RXAnimationEvent;
 import io.github.leewyatt.rxcontrols.internal.ripple.ArmedRippleTrigger;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
@@ -429,8 +429,8 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
         }
     }
 
-    private static AnimationTrigger triggerOrDefault(RXTransitionButton button) {
-        AnimationTrigger trigger = button.getAnimationTrigger();
+    private static RXAnimationTrigger triggerOrDefault(RXTransitionButton button) {
+        RXAnimationTrigger trigger = button.getAnimationTrigger();
         return trigger == null ? RXAnimatedButton.DEFAULT_ANIMATION_TRIGGER : trigger;
     }
 

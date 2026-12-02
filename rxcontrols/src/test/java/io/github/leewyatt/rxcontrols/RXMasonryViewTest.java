@@ -199,17 +199,17 @@ public class RXMasonryViewTest {
         RXMasonryView<String> view = new RXMasonryView<>();
         assertFalse(view.hasPendingScroll());
 
-        view.scrollTo(7, ScrollAlignment.CENTER);
+        view.scrollTo(7, RXScrollAlignment.CENTER);
         assertTrue(view.hasPendingScroll());
         assertEquals(7, view.getPendingScrollIndex());
-        assertSame(ScrollAlignment.CENTER, view.getPendingScrollAlignment());
+        assertSame(RXScrollAlignment.CENTER, view.getPendingScrollAlignment());
 
         view.clearPendingScroll();
         assertFalse(view.hasPendingScroll());
 
         // A null alignment falls back to NEAREST, matching the single-argument overload.
         view.scrollTo(2, null);
-        assertSame(ScrollAlignment.NEAREST, view.getPendingScrollAlignment());
+        assertSame(RXScrollAlignment.NEAREST, view.getPendingScrollAlignment());
     }
 
     @Test

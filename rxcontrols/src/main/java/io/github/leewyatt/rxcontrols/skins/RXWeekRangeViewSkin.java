@@ -15,7 +15,7 @@ import java.util.function.Predicate;
  * Default skin for {@link RXWeekRangeView}: linked month pages whose rows are picked as
  * whole weeks, with an anchor-then-end range selection and a live preview.
  */
-public class RXWeekRangeViewSkin extends RXPeriodRangeViewSkinBase<LocalDate, RXDateRange, RXWeekRangeView> {
+public class RXWeekRangeViewSkin extends PeriodRangeViewSkinBase<LocalDate, RXDateRange, RXWeekRangeView> {
 
     /**
      * Creates the skin for the given view.

@@ -51,7 +51,7 @@ final class FocusShownTracker {
      * @param node     the node that carries the pseudo-class
      * @param disposer the skin's disposer
      */
-    static void install(Node node, SkinDisposer disposer) {
+    static void install(Node node, RXSkinDisposer disposer) {
         FocusShownTracker tracker = new FocusShownTracker(node);
         if (node.getProperties().get(PROPERTY_KEY) instanceof FocusShownTracker previous) {
             tracker.pointerFocus = previous.pointerFocus;

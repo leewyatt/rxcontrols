@@ -146,7 +146,7 @@ public class RXLineLabelTest {
         runOnFx(() -> {
             RXLineLabel label = withSkin(new RXLineLabel("Link"));
             label.setAnimationDuration(Duration.ZERO);
-            label.setAnimationTrigger(AnimationTrigger.PRESSED);
+            label.setAnimationTrigger(RXAnimationTrigger.PRESSED);
             layout(label, 120.0, 40.0);
 
             label.fireEvent(mouse(label, MouseEvent.MOUSE_ENTERED, 10.0, 10.0, false));
@@ -175,7 +175,7 @@ public class RXLineLabelTest {
         runOnFx(() -> {
             RXLineLabel label = withSkin(new RXLineLabel("Link"));
             label.setAnimationDuration(Duration.ZERO);
-            label.setAnimationTrigger(AnimationTrigger.NONE);
+            label.setAnimationTrigger(RXAnimationTrigger.NONE);
             layout(label, 120.0, 40.0);
 
             label.fireEvent(mouse(label, MouseEvent.MOUSE_ENTERED, 10.0, 10.0, false));
@@ -183,12 +183,12 @@ public class RXLineLabelTest {
 
             assertFalse(isLineShowing(label));
 
-            label.setAnimationTrigger(AnimationTrigger.HOVER);
+            label.setAnimationTrigger(RXAnimationTrigger.HOVER);
             label.fireEvent(mouse(label, MouseEvent.MOUSE_ENTERED, 10.0, 10.0, false));
 
             assertTrue(isLineShowing(label));
 
-            label.setAnimationTrigger(AnimationTrigger.NONE);
+            label.setAnimationTrigger(RXAnimationTrigger.NONE);
 
             assertFalse(isLineShowing(label));
 
@@ -204,7 +204,7 @@ public class RXLineLabelTest {
 
             root.applyCss();
 
-            assertSame(AnimationTrigger.NONE, styled.getAnimationTrigger());
+            assertSame(RXAnimationTrigger.NONE, styled.getAnimationTrigger());
         });
     }
 
@@ -216,8 +216,8 @@ public class RXLineLabelTest {
      */
     @Test
     public void playAnimationPulsesOnceInNoneAndHoverModes() throws Exception {
-        assertPulseCompletes(AnimationTrigger.NONE, false);
-        assertPulseCompletes(AnimationTrigger.HOVER, false);
+        assertPulseCompletes(RXAnimationTrigger.NONE, false);
+        assertPulseCompletes(RXAnimationTrigger.HOVER, false);
     }
 
     /**
@@ -228,7 +228,7 @@ public class RXLineLabelTest {
      */
     @Test
     public void pulseCompletesDespiteHoverExitMidFlight() throws Exception {
-        assertPulseCompletes(AnimationTrigger.HOVER, true);
+        assertPulseCompletes(RXAnimationTrigger.HOVER, true);
     }
 
     /**
@@ -333,7 +333,7 @@ public class RXLineLabelTest {
             assertSame(LineAnimation.LEFT_RIGHT_CONVERGE, label.getLineAnimation());
             assertEquals(4.0, label.getLineThickness(), EPSILON);
             assertEquals(6.0, label.getLineGap(), EPSILON);
-            assertSame(AnimationTrigger.PRESSED, label.getAnimationTrigger());
+            assertSame(RXAnimationTrigger.PRESSED, label.getAnimationTrigger());
             assertEquals(Duration.millis(80.0), label.getAnimationDuration());
         });
     }
@@ -376,7 +376,7 @@ public class RXLineLabelTest {
      * again. With {@code exitMidFlight} a hover exit event is fired right
      * after the pulse starts; the gate must absorb it.
      */
-    private static void assertPulseCompletes(AnimationTrigger trigger,
+    private static void assertPulseCompletes(RXAnimationTrigger trigger,
                                              boolean exitMidFlight) throws Exception {
         CountDownLatch shown = new CountDownLatch(1);
         CountDownLatch fullExtent = new CountDownLatch(1);

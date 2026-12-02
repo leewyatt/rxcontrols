@@ -39,7 +39,7 @@ public class RXReactionButtonSkin extends RXToggleButtonSkin {
     private static final Duration DESELECT_POP_DURATION = Duration.millis(200.0);
     private static final Paint FALLBACK_BURST_COLOR = Color.web("#f56c6c");
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
     private final Canvas burstLayer = new Canvas();
     private final BurstPlayback burst =
             new BurstPlayback(burstLayer, this::reach, this::anchorSize, this::placeBurstLayer, () -> { });
@@ -126,7 +126,7 @@ public class RXReactionButtonSkin extends RXToggleButtonSkin {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::disposeBurst, disposer::dispose, super::dispose);
+        RXSkinDisposer.disposeInOrder(this::disposeBurst, disposer::dispose, super::dispose);
     }
 
     private void disposeBurst() {

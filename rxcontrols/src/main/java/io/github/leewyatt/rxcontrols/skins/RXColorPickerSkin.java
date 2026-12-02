@@ -8,8 +8,8 @@ import io.github.leewyatt.rxcontrols.internal.color.ColorMath;
 import io.github.leewyatt.rxcontrols.internal.color.ColorSwatch;
 import io.github.leewyatt.rxcontrols.internal.color.ColorViewAccess;
 import io.github.leewyatt.rxcontrols.internal.popup.AnchorFocusWatch;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.application.Platform;
@@ -109,7 +109,7 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
     /** The nodes after the display, outermost first. */
     private final Node[] trailingNodes = {arrowButton, copyButton};
     private final RXColorView view = new RXColorView();
-    private final RXPopupSupport popupSupport;
+    private final PopupSupport popupSupport;
     private final AnchorFocusWatch focusWatch = new AnchorFocusWatch(this::closeForFocusMove);
     // Created on activation: it registers handlers on the picker.
     private RippleDecoration ripple;
@@ -161,9 +161,9 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
         arrowButton.setMouseTransparent(true);
         arrowButton.getChildren().add(arrow);
 
-        popupSupport = new RXPopupSupport(view);
+        popupSupport = new PopupSupport(view);
         popupSupport.setPopupStyleClass("rx-color-picker-popup");
-        popupSupport.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
+        popupSupport.setWidthMode(PopupWidthMode.PREF_CONTENT);
         popupSupport.setOffset(0.0, POPUP_GAP);
         // The picker handles Escape itself: the popup's own Escape auto-hide does not
         // consume the key, which would let an enclosing dialog's cancel button fire.

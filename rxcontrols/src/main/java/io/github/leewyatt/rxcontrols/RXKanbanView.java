@@ -3,7 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXKanbanCardActionEvent;
 import io.github.leewyatt.rxcontrols.event.RXKanbanCardMovedEvent;
 import io.github.leewyatt.rxcontrols.event.RXKanbanColumnMovedEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXKanbanViewSkin;
 import javafx.animation.Interpolator;
 import javafx.beans.property.BooleanProperty;
@@ -79,12 +79,12 @@ public class RXKanbanView<T> extends Control {
     // value (min 0 = shrink to nothing, never scroll).
     private static final double DEFAULT_MIN_COLUMN_WIDTH = Region.USE_COMPUTED_SIZE;
     private static final double DEFAULT_MAX_COLUMN_WIDTH = Region.USE_COMPUTED_SIZE;
-    private static final ItemsJustify DEFAULT_COLUMNS_JUSTIFY = ItemsJustify.START;
+    private static final RXItemsJustify DEFAULT_COLUMNS_JUSTIFY = RXItemsJustify.START;
     private static final double DEFAULT_CARD_SPACING = 8.0;
     private static final double DEFAULT_PREF_CARD_HEIGHT = 96.0;
     private static final Insets DEFAULT_COLUMN_CONTENT_PADDING = new Insets(6.0);
     private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
-    private static final SmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
+    private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
     private static final boolean DEFAULT_ANIMATED = true;
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(200.0);
     private static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
@@ -119,7 +119,91 @@ public class RXKanbanView<T> extends Control {
 
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    // ==================== Nested Types ====================
+
+    /**
+     * Immutable value object passed to a kanban {@code dropValidator} while a card is
+     * dragged over a candidate drop position. It describes the tentative move so the
+     * validator can accept or reject it. {@code targetIndex} shares the coordinate
+     * system of {@link io.github.leewyatt.rxcontrols.event.RXKanbanCardMovedEvent#getToIndex()}
+     * — the target column index after the source removal.
+     *
+     * @param <T> the card type
+     */
+    public static final class CardDropContext<T> {
+
+        private final T card;
+        private final RXKanbanColumn<T> sourceColumn;
+        private final int sourceIndex;
+        private final RXKanbanColumn<T> targetColumn;
+        private final int targetIndex;
+
+        /**
+         * Creates a drop context.
+         *
+         * @param card         the card being dragged, possibly {@code null}
+         * @param sourceColumn the column the card started in
+         * @param sourceIndex  the card's index in the source column
+         * @param targetColumn the candidate target column
+         * @param targetIndex  the candidate target index (source-removed coordinate system)
+         */
+        public CardDropContext(T card, RXKanbanColumn<T> sourceColumn, int sourceIndex,
+                               RXKanbanColumn<T> targetColumn, int targetIndex) {
+            this.card = card;
+            this.sourceColumn = sourceColumn;
+            this.sourceIndex = sourceIndex;
+            this.targetColumn = targetColumn;
+            this.targetIndex = targetIndex;
+        }
+
+        /**
+         * Returns the card being dragged.
+         *
+         * @return the card, possibly {@code null}
+         */
+        public T getCard() {
+            return card;
+        }
+
+        /**
+         * Returns the column the card started in.
+         *
+         * @return the source column
+         */
+        public RXKanbanColumn<T> getSourceColumn() {
+            return sourceColumn;
+        }
+
+        /**
+         * Returns the card's index in the source column.
+         *
+         * @return the source index
+         */
+        public int getSourceIndex() {
+            return sourceIndex;
+        }
+
+        /**
+         * Returns the candidate target column.
+         *
+         * @return the target column
+         */
+        public RXKanbanColumn<T> getTargetColumn() {
+            return targetColumn;
+        }
+
+        /**
+         * Returns the candidate target index in the target column, in the coordinate
+         * system after the source removal.
+         *
+         * @return the target index
+         */
+        public int getTargetIndex() {
+            return targetIndex;
+        }
     }
 
     // ==================== Columns ====================
@@ -598,7 +682,7 @@ public class RXKanbanView<T> extends Control {
 
     // ==================== Drop Validator ====================
 
-    private final ObjectProperty<Callback<RXKanbanCardDropContext<T>, Boolean>> dropValidator =
+    private final ObjectProperty<Callback<CardDropContext<T>, Boolean>> dropValidator =
             new SimpleObjectProperty<>(this, "dropValidator");
 
     /**
@@ -609,7 +693,7 @@ public class RXKanbanView<T> extends Control {
      *
      * @return the drop-validator property
      */
-    public final ObjectProperty<Callback<RXKanbanCardDropContext<T>, Boolean>> dropValidatorProperty() {
+    public final ObjectProperty<Callback<CardDropContext<T>, Boolean>> dropValidatorProperty() {
         return dropValidator;
     }
 
@@ -618,7 +702,7 @@ public class RXKanbanView<T> extends Control {
      *
      * @return the drop validator, or {@code null}
      */
-    public final Callback<RXKanbanCardDropContext<T>, Boolean> getDropValidator() {
+    public final Callback<CardDropContext<T>, Boolean> getDropValidator() {
         return dropValidator.get();
     }
 
@@ -627,7 +711,7 @@ public class RXKanbanView<T> extends Control {
      *
      * @param value the drop validator, or {@code null} to allow every drop
      */
-    public final void setDropValidator(Callback<RXKanbanCardDropContext<T>, Boolean> value) {
+    public final void setDropValidator(Callback<CardDropContext<T>, Boolean> value) {
         dropValidator.set(value);
     }
 
@@ -945,7 +1029,7 @@ public class RXKanbanView<T> extends Control {
 
     /**
      * Upper bound a column grows to when {@link #columnsJustifyProperty()
-     * columnsJustify} is {@link ItemsJustify#STRETCH} and the board is wider than
+     * columnsJustify} is {@link RXItemsJustify#STRETCH} and the board is wider than
      * the columns need. A negative value — {@link Region#USE_COMPUTED_SIZE} (the
      * default) — means no cap: columns grow to fill all spare width. With a cap set,
      * once it is reached the filled block is centered. A cap below
@@ -960,7 +1044,7 @@ public class RXKanbanView<T> extends Control {
     }
 
     /**
-     * Returns the maximum column width used in {@link ItemsJustify#STRETCH} mode.
+     * Returns the maximum column width used in {@link RXItemsJustify#STRETCH} mode.
      *
      * @return the maximum column width
      */
@@ -969,7 +1053,7 @@ public class RXKanbanView<T> extends Control {
     }
 
     /**
-     * Sets the maximum column width used in {@link ItemsJustify#STRETCH} mode.
+     * Sets the maximum column width used in {@link RXItemsJustify#STRETCH} mode.
      *
      * @param value the maximum column width
      */
@@ -979,10 +1063,10 @@ public class RXKanbanView<T> extends Control {
 
     // ==================== Columns Justify ====================
 
-    private final ObjectProperty<ItemsJustify> columnsJustify =
+    private final ObjectProperty<RXItemsJustify> columnsJustify =
             new StyleableObjectProperty<>(DEFAULT_COLUMNS_JUSTIFY) {
                 @Override
-                public CssMetaData<RXKanbanView<?>, ItemsJustify> getCssMetaData() {
+                public CssMetaData<RXKanbanView<?>, RXItemsJustify> getCssMetaData() {
                     return StyleableProperties.COLUMNS_JUSTIFY;
                 }
 
@@ -1001,15 +1085,15 @@ public class RXKanbanView<T> extends Control {
      * How the board uses spare horizontal width when it is wider than the columns
      * need: position the block ({@code START} / {@code CENTER} / {@code END}), grow
      * the gaps between columns ({@code SPACE_BETWEEN} / {@code SPACE_AROUND} /
-     * {@code SPACE_EVENLY}) or grow the columns themselves ({@link ItemsJustify#STRETCH},
+     * {@code SPACE_EVENLY}) or grow the columns themselves ({@link RXItemsJustify#STRETCH},
      * capped by {@link #maxColumnWidthProperty() maxColumnWidth}). A {@code null}
-     * value is treated as {@link ItemsJustify#START}. This governs only the spare
+     * value is treated as {@link RXItemsJustify#START}. This governs only the spare
      * width; when the board is too narrow, columns shrink toward
      * {@link #minColumnWidthProperty() minColumnWidth} regardless of this value.
      *
      * @return the columns-justify property
      */
-    public final ObjectProperty<ItemsJustify> columnsJustifyProperty() {
+    public final ObjectProperty<RXItemsJustify> columnsJustifyProperty() {
         return columnsJustify;
     }
 
@@ -1018,7 +1102,7 @@ public class RXKanbanView<T> extends Control {
      *
      * @return the column justification, possibly {@code null}
      */
-    public final ItemsJustify getColumnsJustify() {
+    public final RXItemsJustify getColumnsJustify() {
         return columnsJustify.get();
     }
 
@@ -1027,7 +1111,7 @@ public class RXKanbanView<T> extends Control {
      *
      * @param value the column justification, or {@code null} for the default
      */
-    public final void setColumnsJustify(ItemsJustify value) {
+    public final void setColumnsJustify(RXItemsJustify value) {
         columnsJustify.set(value);
     }
 
@@ -1216,7 +1300,7 @@ public class RXKanbanView<T> extends Control {
 
     // ==================== Smooth Scroll Mode ====================
 
-    private final ObjectProperty<SmoothScrollMode> smoothScrollMode =
+    private final ObjectProperty<RXSmoothScrollMode> smoothScrollMode =
             new SimpleObjectProperty<>(this, "smoothScrollMode", DEFAULT_SMOOTH_SCROLL_MODE);
 
     /**
@@ -1225,7 +1309,7 @@ public class RXKanbanView<T> extends Control {
      *
      * @return the smooth-scroll mode property
      */
-    public final ObjectProperty<SmoothScrollMode> smoothScrollModeProperty() {
+    public final ObjectProperty<RXSmoothScrollMode> smoothScrollModeProperty() {
         return smoothScrollMode;
     }
 
@@ -1234,7 +1318,7 @@ public class RXKanbanView<T> extends Control {
      *
      * @return the smooth scroll mode, possibly {@code null}
      */
-    public final SmoothScrollMode getSmoothScrollMode() {
+    public final RXSmoothScrollMode getSmoothScrollMode() {
         return smoothScrollMode.get();
     }
 
@@ -1243,7 +1327,7 @@ public class RXKanbanView<T> extends Control {
      *
      * @param value the mode, or {@code null} for the default
      */
-    public final void setSmoothScrollMode(SmoothScrollMode value) {
+    public final void setSmoothScrollMode(RXSmoothScrollMode value) {
         smoothScrollMode.set(value);
     }
 
@@ -1473,9 +1557,9 @@ public class RXKanbanView<T> extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXKanbanView<?>, ItemsJustify> COLUMNS_JUSTIFY =
+        private static final CssMetaData<RXKanbanView<?>, RXItemsJustify> COLUMNS_JUSTIFY =
                 new CssMetaData<>("-rx-columns-justify",
-                        new EnumConverter<>(ItemsJustify.class), DEFAULT_COLUMNS_JUSTIFY) {
+                        new EnumConverter<>(RXItemsJustify.class), DEFAULT_COLUMNS_JUSTIFY) {
                     @Override
                     public boolean isSettable(RXKanbanView<?> n) {
                         return !n.columnsJustify.isBound();
@@ -1483,8 +1567,8 @@ public class RXKanbanView<T> extends Control {
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<ItemsJustify> getStyleableProperty(RXKanbanView<?> n) {
-                        return (StyleableProperty<ItemsJustify>) n.columnsJustifyProperty();
+                    public StyleableProperty<RXItemsJustify> getStyleableProperty(RXKanbanView<?> n) {
+                        return (StyleableProperty<RXItemsJustify>) n.columnsJustifyProperty();
                     }
                 };
 

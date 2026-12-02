@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.feedback;
 
-import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
 import javafx.application.Platform;
 import javafx.event.Event;
@@ -529,7 +529,7 @@ public class ClickBehaviorTest {
             button.setOnAction(event -> actions.incrementAndGet());
             button.setDefaultButton(true);
             Scene first = new Scene(new StackPane(button), 200.0, 100.0);
-            SkinDisposer disposer = new SkinDisposer();
+            RXSkinDisposer disposer = new RXSkinDisposer();
             new ClickBehavior(button, () -> "fire").install(disposer);
             Stage stage = new Stage();
             stage.setScene(first);
@@ -629,7 +629,7 @@ public class ClickBehaviorTest {
     private static final class Fixture {
 
         final BareButton button = new BareButton();
-        final SkinDisposer disposer = new SkinDisposer();
+        final RXSkinDisposer disposer = new RXSkinDisposer();
         final AtomicBoolean canArm = new AtomicBoolean(true);
         // What an activation does while it may arm; equal values, same effect.
         final AtomicReference<String> effect = new AtomicReference<>("start");

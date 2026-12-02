@@ -1,6 +1,5 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.DisplayMode;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXCarousel;
 import io.github.leewyatt.rxcontrols.RXImagePane;
@@ -587,7 +586,7 @@ public final class RXCarouselSamples {
                 {"Book together", "Split costs as you go; the app keeps the totals fair.", "card-icon", "teal"}};
         RXCarousel carousel = new RXCarousel();
         carousel.setCircular(false);
-        carousel.setArrowDisplayMode(DisplayMode.HIDE);
+        carousel.setArrowDisplayMode(RXCarousel.DisplayMode.HIDE);
         carousel.setAnimation(new AnimSlide());
         carousel.setPageCount(steps.length);
         carousel.getStyleClass().add("light");

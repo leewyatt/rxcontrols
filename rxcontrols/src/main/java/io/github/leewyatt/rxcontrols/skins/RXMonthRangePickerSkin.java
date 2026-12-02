@@ -16,7 +16,7 @@ import java.util.function.Predicate;
  * and a popup {@link RXMonthRangeView}.
  */
 public class RXMonthRangePickerSkin
-        extends RXPeriodRangePickerSkinBase<YearMonth, RXMonthRange, RXMonthRangePicker, RXMonthRangeView> {
+        extends PeriodRangePickerSkinBase<YearMonth, RXMonthRange, RXMonthRangePicker, RXMonthRangeView> {
 
     /**
      * Creates the skin for the given picker.

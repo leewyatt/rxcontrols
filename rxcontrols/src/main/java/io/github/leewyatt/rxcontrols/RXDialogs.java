@@ -316,7 +316,7 @@ public final class RXDialogs {
         private Boolean closeOnScrimClick;
         private Boolean draggable;
         private Boolean resizable;
-        private DialogActionsLayout actionsLayout;
+        private RXDialog.ActionsLayout actionsLayout;
         private Boolean closeButton;
         private ObservableValue<Boolean> validCondition;
 
@@ -437,13 +437,13 @@ public final class RXDialogs {
         }
 
         /**
-         * Sets the action-bar layout (for example {@link DialogActionsLayout#PLATFORM}
+         * Sets the action-bar layout (for example {@link RXDialog.ActionsLayout#PLATFORM}
          * to follow OS button ordering).
          *
          * @param value the actions layout
          * @return this builder
          */
-        public Builder actionsLayout(DialogActionsLayout value) {
+        public Builder actionsLayout(RXDialog.ActionsLayout value) {
             this.actionsLayout = value;
             return this;
         }

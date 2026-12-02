@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.RatingAccess;
 import io.github.leewyatt.rxcontrols.skins.RXRatingSkin;
 import javafx.beans.property.BooleanProperty;
@@ -136,7 +136,7 @@ public class RXRating extends Control {
     /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     @Override

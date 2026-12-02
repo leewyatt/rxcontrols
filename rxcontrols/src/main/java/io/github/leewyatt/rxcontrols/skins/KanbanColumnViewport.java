@@ -3,8 +3,8 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXKanbanCardCell;
 import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Interpolator;
 import javafx.collections.ListChangeListener;
@@ -198,7 +198,7 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
      * @param index     a card index
      * @param alignment where the target card should land
      */
-    void scrollToCard(int index, ScrollAlignment alignment) {
+    void scrollToCard(int index, RXScrollAlignment alignment) {
         double h = getHeight();
         int count = column.getCards().size();
         if (h <= 0.0 || index < 0 || index >= count) {
@@ -534,7 +534,7 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
     }
 
     @Override
-    protected SmoothScrollMode smoothScrollMode() {
+    protected RXSmoothScrollMode smoothScrollMode() {
         return control.getSmoothScrollMode();
     }
 
@@ -570,7 +570,7 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
     protected void recreateCells() {
         // Snap any in-flight settle glide before the pool is torn down, so no Timeline
         // is left tweening a cell removed from the scene (base contract for animated
-        // viewports; mirrors RXTileViewport / RXMasonryViewport).
+        // viewports; mirrors TileViewport / MasonryViewport).
         snapAllGlides();
         super.recreateCells();
     }

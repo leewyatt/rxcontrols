@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.feedback;
 
-import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import javafx.application.Platform;
 import javafx.beans.property.Property;
 import javafx.geometry.Pos;
@@ -52,7 +52,7 @@ public class CaptionBindingTest {
     public void captionFollowsTheButtonUntilDisposed() {
         Button button = new Button("Save");
         Label caption = new Label("Saving");
-        SkinDisposer disposer = new SkinDisposer();
+        RXSkinDisposer disposer = new RXSkinDisposer();
 
         CaptionBinding.bindAppearance(disposer, caption, button);
         Font font = Font.font(21.0);

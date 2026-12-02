@@ -203,7 +203,7 @@ public final class BurstLayer extends StackPane {
 
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     private static final class StyleableProperties {

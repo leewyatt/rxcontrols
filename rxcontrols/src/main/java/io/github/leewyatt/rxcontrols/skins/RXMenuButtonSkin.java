@@ -39,7 +39,7 @@ public class RXMenuButtonSkin extends LabeledSkinBase<RXMenuButton> {
     // Horizontal gap reserved between the label area and the trailing arrow.
     private static final double ARROW_LABEL_GAP = 8.0;
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
     private final RippleDecoration ripple;
     private final ArmedRippleTrigger rippleTrigger;
     private final Region arrow = new Region();
@@ -335,7 +335,7 @@ public class RXMenuButtonSkin extends LabeledSkinBase<RXMenuButton> {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::disposeParts, disposer::dispose, super::dispose);
+        RXSkinDisposer.disposeInOrder(this::disposeParts, disposer::dispose, super::dispose);
     }
 
     private void disposeParts() {

@@ -7,8 +7,8 @@ import io.github.leewyatt.rxcontrols.RXTourStep;
 import io.github.leewyatt.rxcontrols.internal.TargetTracker;
 import io.github.leewyatt.rxcontrols.internal.TourAccess;
 import io.github.leewyatt.rxcontrols.internal.popup.MorphCard;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupGeometry;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupGeometry;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
@@ -542,13 +542,13 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         Bounds area = tour.localToScene(tour.getLayoutBounds());
         RXPlacement placement = placementOf(step);
         boolean rtl = targetOf(step).getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
-        RXPopupGeometry.Result result = resolve(holeScene, area, placement, rtl);
+        PopupGeometry.Result result = resolve(holeScene, area, placement, rtl);
         // Each family only flips within itself. A card cut short above and
         // below a tall target, or covering a wide one from the side, goes to
         // the other family when that gives it more room.
         boolean vertical = placement.isVertical();
         if (vertical ? result.height < shownSize.getHeight() : overlaps(result, holeScene)) {
-            RXPopupGeometry.Result other = resolve(holeScene, area, vertical ? RXPlacement.RIGHT : RXPlacement.BOTTOM,
+            PopupGeometry.Result other = resolve(holeScene, area, vertical ? RXPlacement.RIGHT : RXPlacement.BOTTOM,
                     rtl);
             boolean roomier = vertical ? other.height > result.height : other.height >= result.height;
             if (roomier && !overlaps(other, holeScene)) {
@@ -575,23 +575,23 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         return new Placement(toRectangle(boundsLocal), tip, holeLocal);
     }
 
-    private RXPopupGeometry.Result resolve(Bounds hole, Bounds area, RXPlacement placement, boolean rtl) {
+    private PopupGeometry.Result resolve(Bounds hole, Bounds area, RXPlacement placement, boolean rtl) {
         RXTour tour = getSkinnable();
         boolean vertical = placement.isVertical();
         double depth = tour.isArrowVisible() ? card.arrowDepth(vertical ? Side.TOP : Side.LEFT) : 0.0;
         Window window = tour.getScene() == null ? null : tour.getScene().getWindow();
         double scaleX = window == null ? 1.0 : window.getRenderScaleX();
         double scaleY = window == null ? 1.0 : window.getRenderScaleY();
-        return RXPopupGeometry.resolve(
+        return PopupGeometry.resolve(
                 hole.getMinX(), hole.getMinY(), hole.getWidth(), hole.getHeight(),
                 shownSize.getWidth(), shownSize.getHeight(),
                 area.getMinX() + EDGE_MARGIN, area.getMinY() + EDGE_MARGIN,
                 area.getMaxX() - EDGE_MARGIN, area.getMaxY() - EDGE_MARGIN,
-                placement, RXPopupWidthMode.PREF_CONTENT,
+                placement, PopupWidthMode.PREF_CONTENT,
                 vertical ? 0.0 : GAP + depth, vertical ? GAP + depth : 0.0, rtl, scaleX, scaleY);
     }
 
-    private static boolean overlaps(RXPopupGeometry.Result result, Bounds hole) {
+    private static boolean overlaps(PopupGeometry.Result result, Bounds hole) {
         return result.anchorX < hole.getMaxX() && result.anchorX + result.width > hole.getMinX()
                 && result.anchorY < hole.getMaxY() && result.anchorY + result.height > hole.getMinY();
     }
@@ -599,7 +599,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     // Where the arrow points along the card's edge: the middle of the stretch
     // the cut-out and the card share.
     private static double along(double holeStart, double holeExtent, double cardStart, double cardExtent) {
-        return cardStart + RXPopupGeometry.arrowCenter(holeStart, holeExtent, cardStart, cardExtent, 0.0);
+        return cardStart + PopupGeometry.arrowCenter(holeStart, holeExtent, cardStart, cardExtent, 0.0);
     }
 
     private RXPlacement placementOf(RXTourStep step) {

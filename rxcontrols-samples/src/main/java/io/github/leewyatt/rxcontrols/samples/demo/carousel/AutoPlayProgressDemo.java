@@ -3,7 +3,6 @@ package io.github.leewyatt.rxcontrols.samples.demo.carousel;
 import io.github.leewyatt.rxcontrols.RXCarousel;
 import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXImagePane;
-import io.github.leewyatt.rxcontrols.DisplayMode;
 import io.github.leewyatt.rxcontrols.animation.page.AnimCheckerboard;
 import io.github.leewyatt.rxcontrols.animation.page.AnimDissolve;
 import io.github.leewyatt.rxcontrols.animation.page.AnimDomino;
@@ -43,7 +42,7 @@ public class AutoPlayProgressDemo extends Application {
         carousel.setAutoPlay(true);
         carousel.setAutoPlayInterval(INTERVAL);
         carousel.setHoverPause(false);
-        carousel.setArrowDisplayMode(DisplayMode.AUTO);
+        carousel.setArrowDisplayMode(RXCarousel.DisplayMode.AUTO);
 
         // Countdown indicator
         double totalSeconds = INTERVAL.toSeconds();

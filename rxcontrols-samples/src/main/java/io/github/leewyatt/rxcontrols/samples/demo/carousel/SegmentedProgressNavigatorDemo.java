@@ -4,7 +4,6 @@ import io.github.leewyatt.rxcontrols.RXCarousel;
 import io.github.leewyatt.rxcontrols.RXImageView;
 import io.github.leewyatt.rxcontrols.carousel.SegmentedProgressNavigator;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
-import io.github.leewyatt.rxcontrols.DisplayMode;
 import javafx.application.Application;
 import javafx.scene.PerspectiveCamera;
 import javafx.scene.Scene;
@@ -34,7 +33,7 @@ public class SegmentedProgressNavigatorDemo extends Application {
         carousel.setAutoPlay(true);
         carousel.setAutoPlayInterval(DISPLAY_INTERVAL);
         carousel.setHoverPause(false);
-        carousel.setArrowDisplayMode(DisplayMode.AUTO);
+        carousel.setArrowDisplayMode(RXCarousel.DisplayMode.AUTO);
 
         SegmentedProgressNavigator navigator = new SegmentedProgressNavigator();
         navigator.setHoverToJump(false);

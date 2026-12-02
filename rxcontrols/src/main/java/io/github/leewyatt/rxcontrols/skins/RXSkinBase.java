@@ -7,12 +7,12 @@ import javafx.scene.control.SkinBase;
 
 /**
  * Convenience base for skins that extend {@link SkinBase} directly. Embeds a
- * {@link SkinDisposer} and disposes it automatically before delegating to
+ * {@link RXSkinDisposer} and disposes it automatically before delegating to
  * {@code super.dispose()}. Subclasses override {@link #disposeSkin()} for
  * their own cleanup.
  *
  * <p>For skins that must extend a JavaFX subclass (e.g. {@code TextFieldSkin},
- * {@code PaginationSkin}), use {@link SkinDisposer} directly via composition
+ * {@code PaginationSkin}), use {@link RXSkinDisposer} directly via composition
  * — Java's single-inheritance rules out a shared abstract base in that case.
  *
  * @param <C> the control type
@@ -23,7 +23,7 @@ public abstract class RXSkinBase<C extends Control> extends SkinBase<C> {
      * Cleanup bag for resources {@code SkinBase} does not auto-manage
      * (binds, animations, transforms, custom listener objects).
      */
-    protected final SkinDisposer disposer = new SkinDisposer();
+    protected final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private RXTreeShowingProperty controlTreeShowing;
 
@@ -51,12 +51,12 @@ public abstract class RXSkinBase<C extends Control> extends SkinBase<C> {
     }
 
     /**
-     * Runs all registered cleanup tasks via {@link SkinDisposer#dispose()},
+     * Runs all registered cleanup tasks via {@link RXSkinDisposer#dispose()},
      * then delegates to {@link SkinBase#dispose()}.
      */
     @Override
     public final void dispose() {
-        SkinDisposer.disposeInOrder(this::disposeSkin, disposer::dispose, super::dispose);
+        RXSkinDisposer.disposeInOrder(this::disposeSkin, disposer::dispose, super::dispose);
     }
 
     /**

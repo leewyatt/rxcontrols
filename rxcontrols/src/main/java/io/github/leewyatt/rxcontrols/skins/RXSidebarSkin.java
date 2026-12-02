@@ -10,8 +10,8 @@ import io.github.leewyatt.rxcontrols.RXSidebarItemBase;
 import io.github.leewyatt.rxcontrols.RXSidebarSeparator;
 import io.github.leewyatt.rxcontrols.internal.SidebarVisibility;
 import io.github.leewyatt.rxcontrols.internal.popup.AnchorFocusWatch;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 
@@ -899,7 +899,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         private final VBox section = new VBox();
         private final ScrollPane content = new ScrollPane(section);
         private final Label title = new Label();
-        private final RXPopupSupport popup = new RXPopupSupport(panel);
+        private final PopupSupport popup = new PopupSupport(panel);
         private final EventHandler<KeyEvent> keyFilter = event -> onFlyoutKeyPressed(this, event);
         private final EventHandler<KeyEvent> unclaimedKeyHandler = this::onUnclaimedKeyPressed;
         // The popup's scene while unclaimedKeyHandler is attached to it.
@@ -940,7 +940,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
             panel.addEventHandler(MouseEvent.MOUSE_EXITED, exitedHandler);
             boolean rtl = owner.row.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
             popup.setPlacement(rtl ? RXPlacement.LEFT_START : RXPlacement.RIGHT_START);
-            popup.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
+            popup.setWidthMode(PopupWidthMode.PREF_CONTENT);
             popup.setOnHidden(this::onHidden);
             popup.show(owner.row);
             // Showing fails without a showing window, and closes the flyout.
@@ -1388,7 +1388,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
     private abstract class ItemView<T extends RXSidebarItemBase> {
 
         final T item;
-        final SkinDisposer itemDisposer = new SkinDisposer();
+        final RXSkinDisposer itemDisposer = new RXSkinDisposer();
         int depth;
 
         ItemView(T item) {

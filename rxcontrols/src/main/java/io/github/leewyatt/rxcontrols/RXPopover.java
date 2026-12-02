@@ -1,8 +1,8 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXPopoverEvent;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
 import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
@@ -221,7 +221,7 @@ public class RXPopover {
 
     private final StackPane container = new StackPane();
     private final Rectangle contentClip = new Rectangle();
-    private final RXPopupSupport support = new RXPopupSupport(container);
+    private final PopupSupport support = new PopupSupport(container);
 
     // ==================== State ====================
 
@@ -272,7 +272,7 @@ public class RXPopover {
         container.heightProperty().addListener(obs -> updateContentClip());
         card().backgroundProperty().addListener(obs -> updateContentClip());
         support.setPopupStyleClass("rx-popover");
-        support.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
+        support.setWidthMode(PopupWidthMode.PREF_CONTENT);
         // Escape gets a close reason here, after the content had its chance.
         support.setHideOnEscape(false);
         support.setArrowVisible(isArrowVisible());

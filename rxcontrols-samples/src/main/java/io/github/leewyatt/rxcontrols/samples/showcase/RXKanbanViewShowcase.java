@@ -1,9 +1,9 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.binding.Bindings;
@@ -66,7 +66,7 @@ public class RXKanbanViewShowcase extends RXShowcaseApplication {
         kanban.setColumnSpacing(16.0);
         kanban.setCardSpacing(10.0);
         kanban.setPrefCardHeight(78.0);
-        kanban.setColumnsJustify(ItemsJustify.CENTER);
+        kanban.setColumnsJustify(RXItemsJustify.CENTER);
         kanban.setColumnHeaderFactory(this::createColumnHeader);
 
         // Each column footer adds a card, so the settle glide and the WIP pill react.
@@ -169,7 +169,7 @@ public class RXKanbanViewShowcase extends RXShowcaseApplication {
         columnSpacing.valueProperty().addListener((o, ov, v) -> kanban.setColumnSpacing(v.doubleValue()));
         // Column justify governs the spare width; STRETCH grows columns to fill it (capped
         // by max column width), the SPACE_* modes spread the gaps.
-        ChoiceBox<ItemsJustify> justify = new ChoiceBox<>(FXCollections.observableArrayList(ItemsJustify.values()));
+        ChoiceBox<RXItemsJustify> justify = new ChoiceBox<>(FXCollections.observableArrayList(RXItemsJustify.values()));
         justify.setValue(kanban.getColumnsJustify());
         justify.valueProperty().addListener((o, ov, v) -> kanban.setColumnsJustify(v));
         // Min column width sets the shrink floor for a narrow board: the far-left end is
@@ -250,8 +250,8 @@ public class RXKanbanViewShowcase extends RXShowcaseApplication {
         enabled.setSelected(kanban.isSmoothScrolling());
         enabled.selectedProperty().addListener((o, ov, on) -> kanban.setSmoothScrolling(on));
 
-        ChoiceBox<SmoothScrollMode> mode = new ChoiceBox<>(
-                FXCollections.observableArrayList(SmoothScrollMode.values()));
+        ChoiceBox<RXSmoothScrollMode> mode = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXSmoothScrollMode.values()));
         mode.setValue(kanban.getSmoothScrollMode());
         mode.valueProperty().addListener((o, ov, value) -> kanban.setSmoothScrollMode(value));
 

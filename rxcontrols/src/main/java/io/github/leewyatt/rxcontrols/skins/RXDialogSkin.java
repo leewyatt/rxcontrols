@@ -1,8 +1,6 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXDialog.CloseReason;
-import io.github.leewyatt.rxcontrols.DialogActionsLayout;
-import io.github.leewyatt.rxcontrols.DialogTransition;
 import io.github.leewyatt.rxcontrols.RXBackdrop;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXDialog;
@@ -50,7 +48,7 @@ import java.util.List;
 
 /**
  * Skin for {@link RXDialog}. Stacks a full-bleed scrim under a content-sized,
- * centered card; the dialog control itself fills its {@code RXDialogLayer}, so the
+ * centered card; the dialog control itself fills its {@code DialogLayer}, so the
  * scrim covers the whole scene and the card floats at the centre.
  *
  * <p>A single scalar {@link #progress} in {@code [0, 1]} drives every transition
@@ -234,7 +232,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         disposer.registerListener(control.actionsLayoutProperty(), this::rebuildActions);
         disposer.registerListener(control.modalProperty(), this::onModalChanged);
         // Track stacking position so only the top-most dialog shows its scrim. The dialog's
-        // parent is the shared RXDialogLayer (a StackPane) whose last child is the top-most
+        // parent is the shared DialogLayer (a StackPane) whose last child is the top-most
         // dialog; observe the parent and its child list to follow that position.
         disposer.registerListener(control.parentProperty(),
                 (obs, oldParent, newParent) -> onParentChanged(newParent));
@@ -321,7 +319,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     // plain RXBox row in buttonTypes order, fully styled by CSS on .actions (alignment /
     // spacing / orientation); there is no per-layout geometry code on purpose.
     private Region buildActionsContainer(List<RXButton> buttons) {
-        if (actionsLayoutOrDefault() == DialogActionsLayout.PLATFORM) {
+        if (actionsLayoutOrDefault() == RXDialog.ActionsLayout.PLATFORM) {
             ButtonBar bar = new ButtonBar();
             bar.getButtons().setAll(buttons);
             return bar;
@@ -331,8 +329,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         return row;
     }
 
-    private DialogActionsLayout actionsLayoutOrDefault() {
-        DialogActionsLayout value = getSkinnable().getActionsLayout();
+    private RXDialog.ActionsLayout actionsLayoutOrDefault() {
+        RXDialog.ActionsLayout value = getSkinnable().getActionsLayout();
         return value == null ? RXDialog.DEFAULT_ACTIONS_LAYOUT : value;
     }
 
@@ -436,7 +434,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     /**
      * {@inheritDoc}
      *
-     * <p>Unbounded so the dialog's {@code RXDialogLayer} (a {@code StackPane})
+     * <p>Unbounded so the dialog's {@code DialogLayer} (a {@code StackPane})
      * stretches it to fill the layer, letting the scrim cover the whole scene.</p>
      */
     @Override
@@ -585,8 +583,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // even while a transition still has it visible: opacity alone does not block picking.
         scrim.setMouseTransparent(!scrimOn);
 
-        DialogTransition transition = transitionOrDefault();
-        if (transition == DialogTransition.CENTER) {
+        RXDialog.TransitionOrigin origin = transitionOriginOrDefault();
+        if (origin == RXDialog.TransitionOrigin.CENTER) {
             double scale = CLOSED_SCALE + (1.0 - CLOSED_SCALE) * p;
             panel.setScaleX(scale);
             panel.setScaleY(scale);
@@ -595,14 +593,14 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         } else {
             panel.setScaleX(1.0);
             panel.setScaleY(1.0);
-            double offset = (1.0 - p) * slideOffset(transition);
+            double offset = (1.0 - p) * slideOffset(origin);
             double tx = 0.0;
             double ty = 0.0;
-            switch (transition) {
-                case SLIDE_LEFT -> tx = -offset;
-                case SLIDE_RIGHT -> tx = offset;
-                case SLIDE_TOP -> ty = -offset;
-                case SLIDE_BOTTOM -> ty = offset;
+            switch (origin) {
+                case LEFT -> tx = -offset;
+                case RIGHT -> tx = offset;
+                case TOP -> ty = -offset;
+                case BOTTOM -> ty = offset;
                 default -> {
                     // CENTER handled above.
                 }
@@ -614,9 +612,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
 
     // The card's own size along the slide axis (decision 10: slide by the card, not
     // the whole scene). Uses the laid-out size when available, else the preferred size.
-    private double slideOffset(DialogTransition transition) {
-        boolean horizontal = transition == DialogTransition.SLIDE_LEFT
-                || transition == DialogTransition.SLIDE_RIGHT;
+    private double slideOffset(RXDialog.TransitionOrigin origin) {
+        boolean horizontal = origin == RXDialog.TransitionOrigin.LEFT
+                || origin == RXDialog.TransitionOrigin.RIGHT;
         if (horizontal) {
             return panel.getWidth() > 0 ? panel.getWidth() : panel.prefWidth(-1);
         }
@@ -861,9 +859,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         return value == null ? RXDialog.DEFAULT_ANIMATION_INTERPOLATOR : value;
     }
 
-    private DialogTransition transitionOrDefault() {
-        DialogTransition value = getSkinnable().getTransition();
-        return value == null ? RXDialog.DEFAULT_TRANSITION : value;
+    private RXDialog.TransitionOrigin transitionOriginOrDefault() {
+        RXDialog.TransitionOrigin value = getSkinnable().getTransitionOrigin();
+        return value == null ? RXDialog.DEFAULT_TRANSITION_ORIGIN : value;
     }
 
     private static double clamp01(double value) {

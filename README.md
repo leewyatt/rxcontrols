@@ -357,13 +357,13 @@ The component catalog above together with the sections below lists every public 
 
 ### Core models, configuration, and support types
 
-- Animation and display configuration: `AnimationTrigger`, `DisplayMode`, `ImageFit`, `ItemsJustify`, `RXPlacement`, `RXSliderIndicatorDisplay`, `RXSliderIndicatorPosition`.
-- Scrolling configuration: `ScrollAlignment`, `ScrollAxis`, `ScrollBoundaryPolicy`, `SmoothScrollMode`, `RXSmoothScrollOptions`, `RXSmoothScrollSupport`, `RXSmoothScroller`.
-- Dialog configuration and facade: `DialogActionsLayout`, `DialogTransition`, `RXDialogAware`, `RXDialogs`.
+- Animation and display configuration: `RXAnimationTrigger`, `RXImageFit`, `RXItemsJustify`, `RXPlacement`, `RXSliderIndicatorDisplay`, `RXSliderIndicatorPosition`.
+- Scrolling configuration: `RXScrollAlignment`, `RXScrollAxis`, `RXScrollBoundaryPolicy`, `RXSmoothScrollMode`, `RXSmoothScrollOptions`, `RXSmoothScrollSupport`, `RXSmoothScroller`.
+- Dialog configuration and facade: `RXDialogAware`, `RXDialogs`.
 - Date/time values: `RXDateRange`, `RXDateTimeRange`, `RXMonthRange`, `RXQuarterRange`, `RXTimeRange`, `RXYearQuarter`, `RXYearRange`.
-- Virtual-view support: `CellHeightContext`, `CellHeightProvider`, `RXIndexedSelectionModel`, `RXListSelectionVisualMode`, `RXListSection`, `RXListVisibleRange`, `RXMasonryVisibleBounds`, `RXTileSection`, `RXTileVisibleRange`.
+- Virtual-view support: `RXIndexedSelectionModel`, `RXListSection`, `RXTileSection`.
 - Cascader models: `RXCascaderItem`, `RXCascaderPath`.
-- Kanban models: `RXKanbanColumn`, `RXKanbanCardDropContext`.
+- Kanban models: `RXKanbanColumn`.
 - Menu models: `RXMenuItem`, `RXMenuHeader`, `RXMenuSeparator`.
 - Segmented-control model: `RXSegmentedItem`.
 - Sidebar models: `RXSidebarItemBase`, `RXSidebarItem`, `RXSidebarCaption`, `RXSidebarSeparator`.
@@ -484,7 +484,7 @@ Package `io.github.leewyatt.rxcontrols.event`:
 
 Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so applications can subclass or replace them when necessary:
 
-- Infrastructure and bases: `RXSkinBase`, `SkinDisposer`, `RXFieldBaseSkin`, `RXMaterialFieldBaseSkin`.
+- Infrastructure and bases: `RXSkinBase`, `RXSkinDisposer`, `RXFieldBaseSkin`, `RXMaterialFieldBaseSkin`.
 - General controls: `RXAccordionSkin`, `RXAudioSpectrumSkin`, `RXAvatarSkin`, `RXBadgeSkin`, `RXBarSpinnerSkin`, `RXBorderBeamSkin`, `RXBreadcrumbBarSkin`, `RXCarouselSkin`, `RXCircularProgressIndicatorSkin`, `RXDialogSkin`, `RXDigitSkin`, `RXDotPulseSkin`, `RXDrawerPaneSkin`, `RXDualPaneSkin`, `RXPlaceholderSkin`, `RXRibbonBadgeSkin`, `RXSkeletonSkin`, `RXSnackbarHostSkin`, `RXStatePaneSkin`, `RXTimelineViewSkin`, `RXTitledPaneSkin`.
 - Buttons and choices: `RXButtonSkin`, `RXCheckBoxSkin`, `RXChipSkin`, `RXChipInputSkin`, `RXChipSetSkin`, `RXCopyButtonSkin`, `RXFillButtonSkin`, `RXFillLabelSkin`, `RXFloatingActionButtonSkin`, `RXHoldButtonSkin`, `RXLineButtonSkin`, `RXLineLabelSkin`, `RXMenuButtonSkin`, `RXMenuListSkin`, `RXRadioButtonSkin`, `RXReactionButtonSkin`, `RXSegmentedControlSkin`, `RXSelectionBoxSkin`, `RXSidebarSkin`, `RXSpeedDialSkin`, `RXSwitchButtonSkin`, `RXTabPaneSkin`, `RXTaskButtonSkin`, `RXToggleButtonSkin`, `RXTransitionButtonSkin`, `RXTransitionLabelSkin`.
 - Text and number fields: `RXAutoCompleteFieldSkin`, `RXMaterialPasswordFieldSkin`, `RXMaterialTextFieldSkin`, `RXPasswordFieldSkin`, `RXTextFieldSkin`.

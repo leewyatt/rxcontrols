@@ -21,7 +21,7 @@ import javafx.scene.layout.StackPane;
  */
 public class RXListSectionHeaderCellSkin extends CellSkinBase<RXListSectionHeaderCell> {
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
     private final StackPane disclosure = new StackPane();
 
     /**
@@ -115,6 +115,6 @@ public class RXListSectionHeaderCellSkin extends CellSkinBase<RXListSectionHeade
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(disposer::dispose, () -> getChildren().remove(disclosure), super::dispose);
+        RXSkinDisposer.disposeInOrder(disposer::dispose, () -> getChildren().remove(disclosure), super::dispose);
     }
 }

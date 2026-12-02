@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.ImageFit;
+import io.github.leewyatt.rxcontrols.RXImageFit;
 import io.github.leewyatt.rxcontrols.RXAvatar;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXImageView;
@@ -207,7 +207,7 @@ public final class RXSkeletonSamples {
             RXSkeleton skeleton = new RXSkeleton();
             skeleton.setCornerRadius(10.0);
             RXImageView photo = new RXImageView();
-            photo.setImageFit(ImageFit.COVER);
+            photo.setImageFit(RXImageFit.COVER);
             photo.setImageRadius(10.0);
             photo.setImage(SampleImages.scenery(i + 1));
             RXSkeletonPane tile = new RXSkeletonPane(skeleton, photo, true);

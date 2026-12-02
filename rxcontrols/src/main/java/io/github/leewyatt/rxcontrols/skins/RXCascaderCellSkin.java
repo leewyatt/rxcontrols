@@ -22,7 +22,7 @@ import javafx.scene.input.MouseEvent;
 public class RXCascaderCellSkin<T> extends ListCellSkin<RXCascaderItem<T>> {
 
     private final RXCascaderCell<T> cell;
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
     private final RippleDecoration ripple;
 
     /**
@@ -87,7 +87,7 @@ public class RXCascaderCellSkin<T> extends ListCellSkin<RXCascaderItem<T>> {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::disposeRipple, disposer::dispose, super::dispose);
+        RXSkinDisposer.disposeInOrder(this::disposeRipple, disposer::dispose, super::dispose);
     }
 
     private void disposeRipple() {

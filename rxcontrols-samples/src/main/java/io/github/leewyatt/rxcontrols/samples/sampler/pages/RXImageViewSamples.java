@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.ImageFit;
+import io.github.leewyatt.rxcontrols.RXImageFit;
 import io.github.leewyatt.rxcontrols.RXImageView;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -43,9 +43,9 @@ public final class RXImageViewSamples {
                 List.of(
                         SampleCard.wide("Fit modes",
                                 "The same wide photo in three equal boxes: COVER crops, CONTAIN letterboxes and STRETCH distorts.",
-                                fit(ImageFit.COVER, "COVER (default)"),
-                                fit(ImageFit.CONTAIN, "CONTAIN"),
-                                fit(ImageFit.STRETCH, "STRETCH")),
+                                fit(RXImageFit.COVER, "COVER (default)"),
+                                fit(RXImageFit.CONTAIN, "CONTAIN"),
+                                fit(RXImageFit.STRETCH, "STRETCH")),
                         SampleCard.medium("Rounded corners",
                                 "imageRadius rounds the picture itself; half the size or more turns a square view into a circle.",
                                 rounded(0.0, "0"), rounded(12.0, "12"), rounded(34.0, "34")),
@@ -63,7 +63,7 @@ public final class RXImageViewSamples {
 
     // ==================== Fit modes ====================
 
-    private static Node fit(ImageFit fit, String caption) {
+    private static Node fit(RXImageFit fit, String caption) {
         RXImageView view = new RXImageView(scenery(1));
         view.setImageFit(fit);
         view.setPrefSize(150.0, 170.0);

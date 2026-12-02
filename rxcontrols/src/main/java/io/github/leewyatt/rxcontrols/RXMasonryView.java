@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXMasonryViewActionEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
 import io.github.leewyatt.rxcontrols.skins.RXMasonryViewSkin;
@@ -114,7 +114,7 @@ public class RXMasonryView<T> extends Control {
     private static final RXBreakpointProfile DEFAULT_BREAKPOINT_PROFILE = RXBreakpointProfile.ANT_DESIGN;
     private static final double DEFAULT_ESTIMATED_CELL_HEIGHT = 200.0;
     private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
-    private static final SmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
+    private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
     private static final boolean DEFAULT_ANIMATED = true;
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(200.0);
     private static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
@@ -168,7 +168,87 @@ public class RXMasonryView<T> extends Control {
 
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    // ==================== Nested Types ====================
+
+    /**
+     * Supplies the exact pixel height of each masonry cell, given its item and the
+     * effective width of its slot. This is the primary, precise height contract of
+     * {@link RXMasonryView}: when set, the view places every item without ever
+     * measuring a live cell, so scrolling, the scroll bar and hit-testing are exact and
+     * the layout never jumps. When {@code null}, the view seeds each item at the
+     * {@link RXMasonryView#estimatedCellHeightProperty() estimatedCellHeight} and then
+     * measures each realized cell, re-packing to converge on the real heights.
+     *
+     * @param <T> the item type
+     */
+    @FunctionalInterface
+    public interface CellHeightProvider<T> {
+
+        /**
+         * Returns the pixel height the cell for the given context should occupy.
+         *
+         * @param context the item, its index and its resolved slot width
+         * @return the cell height in pixels; non-finite or negative values are resolved
+         *         to the estimated cell height at layout time
+         */
+        double computeHeight(CellHeightContext<T> context);
+    }
+
+    /**
+     * Context handed to a {@link CellHeightProvider} so it can return the pixel height a
+     * masonry cell needs for its slot.
+     *
+     * <p>{@link #cellWidth()} is the width the item is laid out at, span-aware: it runs
+     * from the left edge of the item's first column to the right edge of its last, gaps
+     * included. The height is asked after the item's columns are chosen, so this width is
+     * exact. An image gallery typically returns {@code cellWidth() / aspectRatio}.</p>
+     *
+     * @param <T>         the item type
+     * @param item        the item whose height is requested, possibly {@code null}
+     * @param index       the item's index in the items list
+     * @param cellWidth   the width the item is laid out at, spanning its columns
+     * @param columnSpan  the number of columns the item spans, at least one
+     * @param trackWidth  the width of a single column track
+     * @param columnCount the resolved number of columns this layout pass
+     */
+    public record CellHeightContext<T>(T item, int index, double cellWidth, int columnSpan,
+                                       double trackWidth, int columnCount) {
+    }
+
+    /**
+     * Immutable snapshot of the visible index bounds of a {@link RXMasonryView}
+     * viewport, published through {@link RXMasonryView#visibleBoundsProperty()}
+     * when the realized bounds change.
+     *
+     * <p>Indices are inclusive positions in {@link RXMasonryView#getItems()}. The
+     * pair is a <em>bound</em>, not a contiguous range: because tall items in one
+     * column can span the viewport while shorter columns advance further, indices
+     * between {@link #firstIndex()} and {@link #lastIndex()} are not necessarily
+     * visible. {@link #EMPTY} represents "nothing visible" (no items, or not yet
+     * laid out).
+     *
+     * <p>This object is immutable and replaced when the bounds change, so a
+     * listener always sees a consistent pair and never a torn read.
+     *
+     * @param firstIndex index of the first visible item, or {@code -1} when empty
+     * @param lastIndex  index of the last visible item, or {@code -1} when empty
+     */
+    public record VisibleBounds(int firstIndex, int lastIndex) {
+
+        /** The empty bounds: nothing visible. */
+        public static final VisibleBounds EMPTY = new VisibleBounds(-1, -1);
+
+        /**
+         * Whether the bounds contain no items.
+         *
+         * @return {@code true} if nothing is visible
+         */
+        public boolean isEmpty() {
+            return firstIndex < 0;
+        }
     }
 
     // ==================== Items ====================
@@ -1041,7 +1121,7 @@ public class RXMasonryView<T> extends Control {
 
     // ==================== Smooth Scroll Mode ====================
 
-    private final ObjectProperty<SmoothScrollMode> smoothScrollMode =
+    private final ObjectProperty<RXSmoothScrollMode> smoothScrollMode =
             new SimpleObjectProperty<>(this, "smoothScrollMode", DEFAULT_SMOOTH_SCROLL_MODE);
 
     /**
@@ -1050,7 +1130,7 @@ public class RXMasonryView<T> extends Control {
      *
      * @return the smooth-scroll mode property
      */
-    public final ObjectProperty<SmoothScrollMode> smoothScrollModeProperty() {
+    public final ObjectProperty<RXSmoothScrollMode> smoothScrollModeProperty() {
         return smoothScrollMode;
     }
 
@@ -1059,7 +1139,7 @@ public class RXMasonryView<T> extends Control {
      *
      * @return the smooth scroll mode, possibly {@code null}
      */
-    public final SmoothScrollMode getSmoothScrollMode() {
+    public final RXSmoothScrollMode getSmoothScrollMode() {
         return smoothScrollMode.get();
     }
 
@@ -1068,7 +1148,7 @@ public class RXMasonryView<T> extends Control {
      *
      * @param value the mode, or {@code null} for the default
      */
-    public final void setSmoothScrollMode(SmoothScrollMode value) {
+    public final void setSmoothScrollMode(RXSmoothScrollMode value) {
         smoothScrollMode.set(value);
     }
 
@@ -1451,8 +1531,8 @@ public class RXMasonryView<T> extends Control {
 
     // ==================== Visible Index Bounds (read-only) ====================
 
-    private final ReadOnlyObjectWrapper<RXMasonryVisibleBounds> visibleBounds =
-            new ReadOnlyObjectWrapper<>(this, "visibleBounds", RXMasonryVisibleBounds.EMPTY);
+    private final ReadOnlyObjectWrapper<VisibleBounds> visibleBounds =
+            new ReadOnlyObjectWrapper<>(this, "visibleBounds", VisibleBounds.EMPTY);
 
     /**
      * Immutable snapshot of the visible index bounds, replaced as a whole when the
@@ -1460,11 +1540,11 @@ public class RXMasonryView<T> extends Control {
      * observing {@link #firstVisibleIndexProperty() firstVisibleIndex} and
      * {@link #lastVisibleIndexProperty() lastVisibleIndex} separately, where one
      * may briefly lag the other within a layout pass. Never {@code null};
-     * {@link RXMasonryVisibleBounds#EMPTY} when nothing is visible.
+     * {@link VisibleBounds#EMPTY} when nothing is visible.
      *
      * @return the read-only visible-bounds property
      */
-    public final ReadOnlyObjectProperty<RXMasonryVisibleBounds> visibleBoundsProperty() {
+    public final ReadOnlyObjectProperty<VisibleBounds> visibleBoundsProperty() {
         return visibleBounds.getReadOnlyProperty();
     }
 
@@ -1473,17 +1553,17 @@ public class RXMasonryView<T> extends Control {
      *
      * @return the visible bounds, never {@code null}
      */
-    public final RXMasonryVisibleBounds getVisibleBounds() {
+    public final VisibleBounds getVisibleBounds() {
         return visibleBounds.get();
     }
 
     /**
      * Publishes a new visible-bounds snapshot. Intended for skins / behaviors.
      *
-     * @param value the bounds; {@code null} is coerced to {@link RXMasonryVisibleBounds#EMPTY}
+     * @param value the bounds; {@code null} is coerced to {@link VisibleBounds#EMPTY}
      */
-    public final void setVisibleBounds(RXMasonryVisibleBounds value) {
-        visibleBounds.set(value == null ? RXMasonryVisibleBounds.EMPTY : value);
+    public final void setVisibleBounds(VisibleBounds value) {
+        visibleBounds.set(value == null ? VisibleBounds.EMPTY : value);
     }
 
     private final ReadOnlyIntegerWrapper firstVisibleIndex =
@@ -1562,17 +1642,17 @@ public class RXMasonryView<T> extends Control {
     // -1   : relative scroll by pendingScrollDelta pixels.
     private int pendingScrollIndex = -1;
     private double pendingScrollDelta;
-    private ScrollAlignment pendingScrollAlignment = ScrollAlignment.NEAREST;
+    private RXScrollAlignment pendingScrollAlignment = RXScrollAlignment.NEAREST;
 
     /**
      * Scrolls the minimum distance needed so the item at {@code index} is visible
-     * ({@link ScrollAlignment#NEAREST}); does nothing if it is already fully
-     * visible. Pass {@link ScrollAlignment#START} to pin the item to the top.
+     * ({@link RXScrollAlignment#NEAREST}); does nothing if it is already fully
+     * visible. Pass {@link RXScrollAlignment#START} to pin the item to the top.
      *
      * @param index the item index; out-of-range values are clamped during layout
      */
     public final void scrollTo(int index) {
-        scrollTo(index, ScrollAlignment.NEAREST);
+        scrollTo(index, RXScrollAlignment.NEAREST);
     }
 
     /**
@@ -1584,27 +1664,27 @@ public class RXMasonryView<T> extends Control {
      *
      * @param index     the item index; out-of-range values are clamped during layout
      * @param alignment where the target should land; {@code null} is treated as
-     *                  {@link ScrollAlignment#NEAREST}, matching the
+     *                  {@link RXScrollAlignment#NEAREST}, matching the
      *                  single-argument overload
      */
-    public final void scrollTo(int index, ScrollAlignment alignment) {
+    public final void scrollTo(int index, RXScrollAlignment alignment) {
         pendingScroll = true;
         // Clamp negatives at entry: -1 is the relative-delta sentinel, not a target.
         pendingScrollIndex = Math.max(0, index);
         pendingScrollDelta = 0.0;
-        pendingScrollAlignment = alignment == null ? ScrollAlignment.NEAREST : alignment;
+        pendingScrollAlignment = alignment == null ? RXScrollAlignment.NEAREST : alignment;
         requestLayout();
     }
 
     /**
      * Scrolls the minimum distance needed so the given item is visible
-     * ({@link ScrollAlignment#NEAREST}). Does nothing if the item is not in the
+     * ({@link RXScrollAlignment#NEAREST}). Does nothing if the item is not in the
      * list or already fully visible.
      *
      * @param item the item to scroll to
      */
     public final void scrollTo(T item) {
-        scrollTo(item, ScrollAlignment.NEAREST);
+        scrollTo(item, RXScrollAlignment.NEAREST);
     }
 
     /**
@@ -1613,10 +1693,10 @@ public class RXMasonryView<T> extends Control {
      *
      * @param item      the item to scroll to
      * @param alignment where the target should land; {@code null} is treated as
-     *                  {@link ScrollAlignment#NEAREST}, matching the
+     *                  {@link RXScrollAlignment#NEAREST}, matching the
      *                  single-argument overload
      */
-    public final void scrollTo(T item, ScrollAlignment alignment) {
+    public final void scrollTo(T item, RXScrollAlignment alignment) {
         ObservableList<T> list = getItems();
         if (list == null) {
             return;
@@ -1681,7 +1761,7 @@ public class RXMasonryView<T> extends Control {
      *
      * @return the pending scroll alignment, never {@code null}
      */
-    public final ScrollAlignment getPendingScrollAlignment() {
+    public final RXScrollAlignment getPendingScrollAlignment() {
         return pendingScrollAlignment;
     }
 
