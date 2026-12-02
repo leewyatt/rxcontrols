@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.ImageFit;
+import io.github.leewyatt.rxcontrols.RXImageFit;
 import io.github.leewyatt.rxcontrols.RXBackdrop;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXCheckBox;
@@ -158,7 +158,7 @@ public final class RXBackdropSamples {
         RXBackdrop backdrop = backdrop();
         backdrop.getStyleClass().add("dark");
         RXImageView large = new RXImageView();
-        large.setImageFit(ImageFit.CONTAIN);
+        large.setImageFit(RXImageFit.CONTAIN);
         large.setMouseTransparent(true);
         large.visibleProperty().bind(backdrop.showingProperty());
         StackPane.setMargin(large, new Insets(20.0));
@@ -170,7 +170,7 @@ public final class RXBackdropSamples {
         for (int i = 0; i < 4; i++) {
             Image image = SampleImages.scenery(i + 1);
             RXImageView thumb = new RXImageView(image);
-            thumb.setImageFit(ImageFit.COVER);
+            thumb.setImageFit(RXImageFit.COVER);
             thumb.setImageRadius(8.0);
             thumb.setPrefSize(150.0, 90.0);
             thumb.getStyleClass().addAll("clickable", "thumb");

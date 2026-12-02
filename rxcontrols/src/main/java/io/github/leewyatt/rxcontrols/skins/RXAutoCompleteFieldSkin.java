@@ -52,7 +52,7 @@ public class RXAutoCompleteFieldSkin extends RXTextFieldSkin {
         disposer.registerListener(support.popupShowingProperty(),
                 () -> control.setPopupShowing(support.isPopupShowing()));
         disposer.registerDisposeTask(support::dispose);
-        // RXPopupSupport.dispose() hides without flipping its logical showing state, so
+        // PopupSupport.dispose() hides without flipping its logical showing state, so
         // clear the mirrored control state explicitly, else :popup-showing stays stuck.
         disposer.registerDisposeTask(() -> control.setPopupShowing(false));
     }

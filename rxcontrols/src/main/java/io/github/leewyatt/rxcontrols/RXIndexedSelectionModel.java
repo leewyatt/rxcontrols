@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXIndexedSelectionMutationGuard;
+import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
@@ -382,7 +382,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
     }
 
     private void onItemsChanged(ListChangeListener.Change<? extends T> change) {
-        RXIndexedSelectionMutationGuard.enter(this);
+        IndexedSelectionMutationGuard.enter(this);
         try {
             boolean hadIndexedLead = getSelectedIndex() >= 0;
             ObservableList<T> items = getItems();
@@ -404,7 +404,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
             updateLeadAfterItemsChange(hadIndexedLead);
             syncSelectedItems();
         } finally {
-            RXIndexedSelectionMutationGuard.exit(this);
+            IndexedSelectionMutationGuard.exit(this);
         }
     }
 

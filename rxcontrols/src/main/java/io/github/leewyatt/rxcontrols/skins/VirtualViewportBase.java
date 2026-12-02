@@ -1,11 +1,11 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollOptions;
-import io.github.leewyatt.rxcontrols.ScrollAxis;
-import io.github.leewyatt.rxcontrols.ScrollBoundaryPolicy;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
-import io.github.leewyatt.rxcontrols.internal.smooth.RXSmoothScrollEngine;
+import io.github.leewyatt.rxcontrols.RXScrollAxis;
+import io.github.leewyatt.rxcontrols.RXScrollBoundaryPolicy;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
+import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollEngine;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
@@ -28,8 +28,8 @@ import java.util.Objects;
 
 /**
  * Shared shell for the self-built virtualizing viewports of the RxControls
- * scrolling-list family ({@code RXListViewport}, {@code RXTileViewport},
- * {@code RXMasonryViewport}). It owns everything that is geometry-independent:
+ * scrolling-list family ({@code ListViewport}, {@code TileViewport},
+ * {@code MasonryViewport}). It owns everything that is geometry-independent:
  * the content host {@link Pane}, a vertical {@link ScrollBar}, the viewport and
  * content clips, the reflow scroll offset (folded into each cell's layout
  * position, never {@code translateY}), the chrome insets, the data-cell reuse
@@ -78,7 +78,7 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
     // anchor pin for one pass after an explicit scroll).
     protected boolean explicitScrollPending;
     private boolean adjustingScrollBar;
-    private final RXSmoothScrollEngine smoothScrollEngine;
+    private final SmoothScrollEngine smoothScrollEngine;
 
     // ==================== Chrome insets ====================
 
@@ -92,7 +92,7 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
     // The skin's internal focus model; selection comes from the (control-typed)
     // control via the applyCellState hook. Both feed the per-cell :selected /
     // focus-ring state, re-applied on every (re)bind.
-    protected RXIndexedFocusModel<T> focusModel;
+    protected IndexedFocusModel<T> focusModel;
 
     // ==================== Published metrics ====================
 
@@ -129,7 +129,7 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
         scrollHandler = this::onScroll;
         vbar.valueProperty().addListener(scrollBarValueListener);
         addEventHandler(ScrollEvent.SCROLL, scrollHandler);
-        smoothScrollEngine = new RXSmoothScrollEngine(new VirtualViewportSmoothScrollable(this));
+        smoothScrollEngine = new SmoothScrollEngine(new VirtualViewportSmoothScrollable(this));
         pressFilter = event -> smoothScrollEngine.holdStill();
         addEventFilter(MouseEvent.MOUSE_PRESSED, pressFilter);
     }
@@ -366,7 +366,7 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
      *
      * @param focusModel the focus model
      */
-    final void setFocusModel(RXIndexedFocusModel<T> focusModel) {
+    final void setFocusModel(IndexedFocusModel<T> focusModel) {
         this.focusModel = focusModel;
     }
 
@@ -499,9 +499,9 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
     private void onScroll(ScrollEvent event) {
         // A touch drag follows the finger; only wheel and trackpad distances are scaled.
         double multiplier = event.isDirect() ? 1.0 : wheelMultiplier();
-        boolean consume = smoothScrollEngine.handleScroll(event, ScrollAxis.VERTICAL,
+        boolean consume = smoothScrollEngine.handleScroll(event, RXScrollAxis.VERTICAL,
                 RXSmoothScrollOptions.DEFAULT_DURATION, RXSmoothScrollOptions.DEFAULT_INTERPOLATOR,
-                multiplier, smoothScrollMode(), ScrollBoundaryPolicy.CHAIN,
+                multiplier, smoothScrollMode(), RXScrollBoundaryPolicy.CHAIN,
                 true, false, smoothScrollingEnabled() && !event.isDirect(), true);
         if (consume) {
             event.consume();
@@ -621,7 +621,7 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
      * @return the desired (unclamped) scroll offset
      */
     protected final double targetScrollFor(double targetTop, double targetHeight,
-                                           double viewportHeight, ScrollAlignment alignment) {
+                                           double viewportHeight, RXScrollAlignment alignment) {
         return targetScrollFor(targetTop, targetHeight, viewportHeight, 0.0, alignment);
     }
 
@@ -642,7 +642,7 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
      * @return the desired (unclamped) scroll offset
      */
     protected final double targetScrollFor(double targetTop, double targetHeight,
-                                           double viewportHeight, double topInset, ScrollAlignment alignment) {
+                                           double viewportHeight, double topInset, RXScrollAlignment alignment) {
         double targetBottom = targetTop + targetHeight;
         return switch (alignment) {
             case CENTER -> targetTop - topInset - (viewportHeight - topInset - targetHeight) / 2.0;
@@ -697,7 +697,7 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
      *
      * @return the smooth scroll mode
      */
-    protected SmoothScrollMode smoothScrollMode() {
+    protected RXSmoothScrollMode smoothScrollMode() {
         return RXSmoothScrollOptions.DEFAULT_MODE;
     }
 

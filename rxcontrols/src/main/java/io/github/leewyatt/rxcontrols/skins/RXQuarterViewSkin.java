@@ -12,7 +12,7 @@ import java.util.function.Predicate;
 /**
  * Default skin for {@link RXQuarterView}.
  */
-public class RXQuarterViewSkin extends RXPeriodViewSkinBase<RXYearQuarter, RXQuarterView> {
+public class RXQuarterViewSkin extends PeriodViewSkinBase<RXYearQuarter, RXQuarterView> {
 
     /**
      * Creates the skin for the given view.

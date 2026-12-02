@@ -953,7 +953,7 @@ public class RXKanbanViewSkinTest {
             horizontalWheel(columns, -180.0);
             assertEquals(0.0, horizontalScrollValue(board), 0.001,
                     "smooth horizontal scrolling does not jump in the same event turn");
-            board.setSmoothScrollMode(SmoothScrollMode.TARGET);
+            board.setSmoothScrollMode(RXSmoothScrollMode.TARGET);
 
             boardRef.set(board);
             rootRef.set(root);
@@ -1257,7 +1257,7 @@ public class RXKanbanViewSkinTest {
             RXKanbanView<String> board = threeColumnBoard();
             board.setPrefColumnWidth(200.0);
             board.setColumnSpacing(12.0);
-            board.setColumnsJustify(ItemsJustify.STRETCH);
+            board.setColumnsJustify(RXItemsJustify.STRETCH);
             board.setAnimated(false);
             pump(host(board, 900, 400));
             double content = contentWidth(board);
@@ -1278,7 +1278,7 @@ public class RXKanbanViewSkinTest {
             board.setPrefColumnWidth(200.0);
             board.setColumnSpacing(12.0);
             board.setMinColumnWidth(0.0);
-            board.setColumnsJustify(ItemsJustify.STRETCH);
+            board.setColumnsJustify(RXItemsJustify.STRETCH);
             board.setAnimated(false);
             // Stretched (wide) and shrunk-to-fit (narrow) boards: most widths leave a
             // fractional column width that must not round up past the columns clip.
@@ -1303,7 +1303,7 @@ public class RXKanbanViewSkinTest {
             RXKanbanView<String> board = threeColumnBoard();
             board.setPrefColumnWidth(100.0);
             board.setColumnSpacing(12.0);
-            board.setColumnsJustify(ItemsJustify.STRETCH);
+            board.setColumnsJustify(RXItemsJustify.STRETCH);
             board.setAnimated(false);
             board.setPadding(new Insets(0.0, 0.6, 0.0, 0.6));
             StackPane root = new StackPane(board);
@@ -1345,7 +1345,7 @@ public class RXKanbanViewSkinTest {
             board.get().setPrefColumnWidth(200.0);
             board.get().setColumnSpacing(12.0);
             board.get().setMinColumnWidth(0.0);
-            board.get().setColumnsJustify(ItemsJustify.STRETCH);
+            board.get().setColumnsJustify(RXItemsJustify.STRETCH);
             board.get().setColumnReorderEnabled(true);
             board.get().setAnimated(false);
             board.get().getColumns().get(1).setVisible(false);
@@ -1396,7 +1396,7 @@ public class RXKanbanViewSkinTest {
             board.get().setPrefColumnWidth(200.0);
             board.get().setColumnSpacing(40.0);   // a wide gap magnifies any order-dependent gap total
             board.get().setMinColumnWidth(0.0);
-            board.get().setColumnsJustify(ItemsJustify.STRETCH);
+            board.get().setColumnsJustify(RXItemsJustify.STRETCH);
             board.get().setColumnReorderEnabled(true);
             board.get().setAnimated(false);
             board.get().getColumns().get(1).setVisible(false);
@@ -1456,7 +1456,7 @@ public class RXKanbanViewSkinTest {
             board.get().setPrefColumnWidth(200.0);
             board.get().setColumnSpacing(12.0);
             board.get().setMinColumnWidth(minColumnWidth);
-            board.get().setColumnsJustify(ItemsJustify.STRETCH);
+            board.get().setColumnsJustify(RXItemsJustify.STRETCH);
             board.get().setAnimationDuration(Duration.millis(durationMillis));
             board.get().setAnimationInterpolator(Interpolator.LINEAR);
             StackPane root = host(board.get(), 300, 400);
@@ -1527,7 +1527,7 @@ public class RXKanbanViewSkinTest {
             RXKanbanView<String> board = threeColumnBoard();
             board.setPrefColumnWidth(200.0);
             board.setColumnSpacing(12.0);
-            board.setColumnsJustify(ItemsJustify.CENTER);
+            board.setColumnsJustify(RXItemsJustify.CENTER);
             board.setAnimated(false);
             pump(host(board, 900, 400));
             // Block width 3*200 + 2*12 = 624; the leftover is split before and after it.
@@ -1584,7 +1584,7 @@ public class RXKanbanViewSkinTest {
             RXKanbanView<String> board = threeColumnBoard();
             board.setPrefColumnWidth(200.0);
             board.setColumnSpacing(12.0);
-            board.setColumnsJustify(ItemsJustify.STRETCH);
+            board.setColumnsJustify(RXItemsJustify.STRETCH);
             board.setMaxColumnWidth(240.0);
             board.setAnimated(false);
             pump(host(board, 900, 400));
@@ -1601,7 +1601,7 @@ public class RXKanbanViewSkinTest {
     public void columnReorderCommitsUnderStretch() throws Exception {
         onFx(() -> {
             RXKanbanView<String> board = threeColumnBoard();
-            board.setColumnsJustify(ItemsJustify.STRETCH);
+            board.setColumnsJustify(RXItemsJustify.STRETCH);
             board.setColumnReorderEnabled(true);
             board.setAnimated(false);
             pump(host(board, 900, 400));
@@ -1649,7 +1649,7 @@ public class RXKanbanViewSkinTest {
             RXKanbanView<String> board = threeColumnBoard();
             board.setPrefColumnWidth(200.0);
             board.setColumnSpacing(12.0);
-            board.setColumnsJustify(ItemsJustify.END);
+            board.setColumnsJustify(RXItemsJustify.END);
             board.setAnimated(false);
             pump(host(board, 900, 400));
             double content = contentWidth(board);
@@ -1668,7 +1668,7 @@ public class RXKanbanViewSkinTest {
             RXKanbanView<String> board = threeColumnBoard();
             board.setPrefColumnWidth(200.0);
             board.setColumnSpacing(12.0);
-            board.setColumnsJustify(ItemsJustify.SPACE_BETWEEN);
+            board.setColumnsJustify(RXItemsJustify.SPACE_BETWEEN);
             board.setAnimated(false);
             pump(host(board, 900, 400));
             double content = contentWidth(board);
@@ -1690,7 +1690,7 @@ public class RXKanbanViewSkinTest {
             RXKanbanView<String> board = threeColumnBoard();
             board.setPrefColumnWidth(200.0);
             board.setColumnSpacing(12.0);
-            board.setColumnsJustify(ItemsJustify.SPACE_EVENLY);
+            board.setColumnsJustify(RXItemsJustify.SPACE_EVENLY);
             board.setAnimated(false);
             pump(host(board, 900, 400));
             double content = contentWidth(board);
@@ -1710,7 +1710,7 @@ public class RXKanbanViewSkinTest {
             RXKanbanView<String> board = threeColumnBoard();
             board.setPrefColumnWidth(200.0);
             board.setColumnSpacing(12.0);
-            board.setColumnsJustify(ItemsJustify.STRETCH);
+            board.setColumnsJustify(RXItemsJustify.STRETCH);
             board.setAnimated(false);
             RXKanbanColumn<String> c = board.getColumns().get(2);
             pump(host(board, 900, 400));
@@ -1732,7 +1732,7 @@ public class RXKanbanViewSkinTest {
             RXKanbanView<String> board = threeColumnBoard();
             board.setPrefColumnWidth(200.0);
             board.setColumnSpacing(12.0);
-            board.setColumnsJustify(ItemsJustify.STRETCH);
+            board.setColumnsJustify(RXItemsJustify.STRETCH);
             board.setAnimated(false);
             RXKanbanColumn<String> b = board.getColumns().get(1);
             pump(host(board, 900, 400));

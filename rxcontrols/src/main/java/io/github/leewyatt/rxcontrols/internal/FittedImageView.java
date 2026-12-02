@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal;
 
-import io.github.leewyatt.rxcontrols.ImageFit;
+import io.github.leewyatt.rxcontrols.RXImageFit;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.geometry.Rectangle2D;
@@ -12,7 +12,7 @@ import java.util.Objects;
 
 /**
  * The image view shared by image-based RXControls: an unmanaged
- * {@link ImageView} that its host fits into an area by an {@link ImageFit}, with
+ * {@link ImageView} that its host fits into an area by an {@link RXImageFit}, with
  * rounded corners, and that asks the host for a layout when its image changes,
  * finishes loading, changes size or fails.
  */
@@ -65,8 +65,8 @@ public final class FittedImageView extends ImageView {
      * @throws NullPointerException if {@code imageFit} is {@code null}
      */
     public void layoutIn(double x, double y, double width, double height,
-                         ImageFit imageFit, double imageRadius) {
-        ImageFit fit = Objects.requireNonNull(imageFit, "imageFit cannot be null");
+                         RXImageFit imageFit, double imageRadius) {
+        RXImageFit fit = Objects.requireNonNull(imageFit, "imageFit cannot be null");
         if (width <= 0.0 || height <= 0.0
                 || !Double.isFinite(width) || !Double.isFinite(height)) {
             reset();

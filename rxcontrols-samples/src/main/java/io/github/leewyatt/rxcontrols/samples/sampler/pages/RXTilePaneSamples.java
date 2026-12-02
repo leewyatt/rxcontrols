@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXCheckBox;
 import io.github.leewyatt.rxcontrols.RXMenuButton;
@@ -153,8 +153,8 @@ public final class RXTilePaneSamples {
         for (String[] item : items) {
             tiles.getChildren().add(product(item[0], item[1], item[2]));
         }
-        RXSegmentedControl<ItemsJustify> picker = picker(tiles::setItemsJustify,
-                ItemsJustify.START, ItemsJustify.CENTER, ItemsJustify.SPACE_EVENLY, ItemsJustify.STRETCH);
+        RXSegmentedControl<RXItemsJustify> picker = picker(tiles::setItemsJustify,
+                RXItemsJustify.START, RXItemsJustify.CENTER, RXItemsJustify.SPACE_EVENLY, RXItemsJustify.STRETCH);
         VBox box = new VBox(14.0, picker, tiles);
         box.setAlignment(Pos.TOP_CENTER);
         return box;
@@ -183,7 +183,7 @@ public final class RXTilePaneSamples {
         tiles.setPrefTileWidth(150.0);
         tiles.setPrefTileHeight(70.0);
         tiles.setMaxTileWidth(220.0);
-        tiles.setItemsJustify(ItemsJustify.STRETCH);
+        tiles.setItemsJustify(RXItemsJustify.STRETCH);
         for (String[] item : items) {
             Region stripe = new Region();
             stripe.getStyleClass().addAll("project-stripe", item[2]);

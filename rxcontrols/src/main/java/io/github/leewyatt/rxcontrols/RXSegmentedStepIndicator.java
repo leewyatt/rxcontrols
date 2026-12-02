@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXSegmentInteractionEvent;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXSegmentedStepIndicatorSkin;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.property.DoubleProperty;
@@ -133,7 +133,7 @@ public class RXSegmentedStepIndicator extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     private void updateEmptyPseudoClass() {

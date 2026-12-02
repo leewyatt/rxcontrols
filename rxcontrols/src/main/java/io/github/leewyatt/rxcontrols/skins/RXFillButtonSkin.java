@@ -54,7 +54,7 @@ public class RXFillButtonSkin extends RXButtonSkin {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::disposeFill, super::dispose);
+        RXSkinDisposer.disposeInOrder(this::disposeFill, super::dispose);
     }
 
     private void disposeFill() {

@@ -6,15 +6,15 @@ import io.github.leewyatt.rxcontrols.RXSmoothScrollOptions;
 import io.github.leewyatt.rxcontrols.RXTab;
 import io.github.leewyatt.rxcontrols.RXTabEvent;
 import io.github.leewyatt.rxcontrols.RXTabPane;
-import io.github.leewyatt.rxcontrols.ScrollAxis;
-import io.github.leewyatt.rxcontrols.ScrollBoundaryPolicy;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXScrollAxis;
+import io.github.leewyatt.rxcontrols.RXScrollBoundaryPolicy;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionContext;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.internal.PixelGrid;
-import io.github.leewyatt.rxcontrols.internal.smooth.RXSmoothScrollEngine;
-import io.github.leewyatt.rxcontrols.internal.smooth.RXSmoothScrollable;
+import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollEngine;
+import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollable;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.animation.Interpolator;
@@ -137,7 +137,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
      * target glide for the page buttons. The strip is single-axis, so its offset always
      * maps to the engine's horizontal axis regardless of side (see {@link StripScrollable}).
      */
-    private final RXSmoothScrollEngine scrollEngine = new RXSmoothScrollEngine(new StripScrollable());
+    private final SmoothScrollEngine scrollEngine = new SmoothScrollEngine(new StripScrollable());
 
     // ==================== Indicator animation state ====================
 
@@ -824,9 +824,9 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         // horizontal axis so momentum runs through one path for either side and gesture. The
         // engine negates the delta (down/right grows the offset) and honours OS inertia.
         boolean consumed = scrollEngine.handleScroll(asHorizontalScroll(event, delta),
-                ScrollAxis.HORIZONTAL, getSkinnable().getAnimationDuration(), SLIDE_EASING,
-                RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER, SmoothScrollMode.MOMENTUM,
-                ScrollBoundaryPolicy.CHAIN, false, false, shouldAnimate(), false);
+                RXScrollAxis.HORIZONTAL, getSkinnable().getAnimationDuration(), SLIDE_EASING,
+                RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER, RXSmoothScrollMode.MOMENTUM,
+                RXScrollBoundaryPolicy.CHAIN, false, false, shouldAnimate(), false);
         if (consumed) {
             event.consume();
         }
@@ -889,7 +889,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     }
 
     /** Primary-axis pixel-offset adapter over {@link #scrollOffset} for {@link #scrollEngine}. */
-    private final class StripScrollable implements RXSmoothScrollable {
+    private final class StripScrollable implements SmoothScrollable {
         @Override
         public Node eventNode() {
             return header;
@@ -1542,7 +1542,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         private final HBox container = new HBox();
         private final RXButton closeButton = new RXButton();
         private final Region closeIcon = new Region();
-        private final SkinDisposer cellDisposer = new SkinDisposer();
+        private final RXSkinDisposer cellDisposer = new RXSkinDisposer();
         private final EventHandler<MouseEvent> pressHandler;
 
         private List<String> appliedItemStyleClasses = new ArrayList<>();

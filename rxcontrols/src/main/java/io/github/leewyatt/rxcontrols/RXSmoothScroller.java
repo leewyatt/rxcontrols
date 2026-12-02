@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.smooth.RXSmoothScrollEngine;
+import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollEngine;
 import io.github.leewyatt.rxcontrols.internal.smooth.ScrollPaneSmoothScrollable;
 import javafx.animation.Interpolator;
 import javafx.beans.property.BooleanProperty;
@@ -29,7 +29,7 @@ public final class RXSmoothScroller implements AutoCloseable {
 
     private final ScrollPane scrollPane;
     private final ScrollPaneSmoothScrollable adapter;
-    private final RXSmoothScrollEngine engine;
+    private final SmoothScrollEngine engine;
 
     private final EventHandler<ScrollEvent> scrollHandler = this::onScroll;
     // A filter, so a press that the content consumes still stops the scroll.
@@ -54,7 +54,7 @@ public final class RXSmoothScroller implements AutoCloseable {
     RXSmoothScroller(ScrollPane scrollPane, RXSmoothScrollOptions options) {
         this.scrollPane = scrollPane;
         adapter = new ScrollPaneSmoothScrollable(scrollPane);
-        engine = new RXSmoothScrollEngine(adapter);
+        engine = new SmoothScrollEngine(adapter);
         sceneListener = (obs, oldScene, newScene) -> {
             if (newScene == null) {
                 engine.stop();
@@ -122,8 +122,8 @@ public final class RXSmoothScroller implements AutoCloseable {
 
     // ==================== Axis ====================
 
-    private final ObjectProperty<ScrollAxis> axis =
-            new SimpleObjectProperty<>(this, "axis", ScrollAxis.BOTH) {
+    private final ObjectProperty<RXScrollAxis> axis =
+            new SimpleObjectProperty<>(this, "axis", RXScrollAxis.BOTH) {
                 @Override
                 protected void invalidated() {
                     engine.stop();
@@ -133,11 +133,11 @@ public final class RXSmoothScroller implements AutoCloseable {
 
     /**
      * Axes that this scroller may drive. A {@code null} value is treated as
-     * {@link ScrollAxis#BOTH}.
+     * {@link RXScrollAxis#BOTH}.
      *
      * @return the axis property
      */
-    public ObjectProperty<ScrollAxis> axisProperty() {
+    public ObjectProperty<RXScrollAxis> axisProperty() {
         return axis;
     }
 
@@ -146,7 +146,7 @@ public final class RXSmoothScroller implements AutoCloseable {
      *
      * @return the enabled axes, possibly {@code null}
      */
-    public ScrollAxis getAxis() {
+    public RXScrollAxis getAxis() {
         return axis.get();
     }
 
@@ -155,7 +155,7 @@ public final class RXSmoothScroller implements AutoCloseable {
      *
      * @param value the axes, or {@code null} for the default
      */
-    public void setAxis(ScrollAxis value) {
+    public void setAxis(RXScrollAxis value) {
         axis.set(value);
     }
 
@@ -232,8 +232,8 @@ public final class RXSmoothScroller implements AutoCloseable {
 
     /**
      * Multiplier applied to pixel-normalized wheel deltas. At {@code 1} a wheel step
-     * scrolls as far as without smooth scrolling, in either {@link SmoothScrollMode}
-     * (with the exceptions described for {@link SmoothScrollMode#MOMENTUM});
+     * scrolls as far as without smooth scrolling, in either {@link RXSmoothScrollMode}
+     * (with the exceptions described for {@link RXSmoothScrollMode#MOMENTUM});
      * {@code 2} scrolls twice as far.
      *
      * @return the wheel multiplier property
@@ -262,7 +262,7 @@ public final class RXSmoothScroller implements AutoCloseable {
 
     // ==================== Mode ====================
 
-    private final ObjectProperty<SmoothScrollMode> mode =
+    private final ObjectProperty<RXSmoothScrollMode> mode =
             new SimpleObjectProperty<>(this, "mode", RXSmoothScrollOptions.DEFAULT_MODE) {
                 @Override
                 protected void invalidated() {
@@ -276,7 +276,7 @@ public final class RXSmoothScroller implements AutoCloseable {
      *
      * @return the smooth scroll mode property
      */
-    public ObjectProperty<SmoothScrollMode> modeProperty() {
+    public ObjectProperty<RXSmoothScrollMode> modeProperty() {
         return mode;
     }
 
@@ -285,7 +285,7 @@ public final class RXSmoothScroller implements AutoCloseable {
      *
      * @return the mode, possibly {@code null}
      */
-    public SmoothScrollMode getMode() {
+    public RXSmoothScrollMode getMode() {
         return mode.get();
     }
 
@@ -294,22 +294,22 @@ public final class RXSmoothScroller implements AutoCloseable {
      *
      * @param value the mode, or {@code null} for the default
      */
-    public void setMode(SmoothScrollMode value) {
+    public void setMode(RXSmoothScrollMode value) {
         mode.set(value);
     }
 
     // ==================== Boundary Policy ====================
 
-    private final ObjectProperty<ScrollBoundaryPolicy> boundaryPolicy =
-            new SimpleObjectProperty<>(this, "boundaryPolicy", ScrollBoundaryPolicy.CHAIN);
+    private final ObjectProperty<RXScrollBoundaryPolicy> boundaryPolicy =
+            new SimpleObjectProperty<>(this, "boundaryPolicy", RXScrollBoundaryPolicy.CHAIN);
 
     /**
      * Boundary policy used when wheel input reaches the scroll limits. A
-     * {@code null} value is treated as {@link ScrollBoundaryPolicy#CHAIN}.
+     * {@code null} value is treated as {@link RXScrollBoundaryPolicy#CHAIN}.
      *
      * @return the boundary policy property
      */
-    public ObjectProperty<ScrollBoundaryPolicy> boundaryPolicyProperty() {
+    public ObjectProperty<RXScrollBoundaryPolicy> boundaryPolicyProperty() {
         return boundaryPolicy;
     }
 
@@ -318,7 +318,7 @@ public final class RXSmoothScroller implements AutoCloseable {
      *
      * @return the boundary policy, possibly {@code null}
      */
-    public ScrollBoundaryPolicy getBoundaryPolicy() {
+    public RXScrollBoundaryPolicy getBoundaryPolicy() {
         return boundaryPolicy.get();
     }
 
@@ -327,7 +327,7 @@ public final class RXSmoothScroller implements AutoCloseable {
      *
      * @param value the boundary policy, or {@code null} for the default
      */
-    public void setBoundaryPolicy(ScrollBoundaryPolicy value) {
+    public void setBoundaryPolicy(RXScrollBoundaryPolicy value) {
         boundaryPolicy.set(value);
     }
 

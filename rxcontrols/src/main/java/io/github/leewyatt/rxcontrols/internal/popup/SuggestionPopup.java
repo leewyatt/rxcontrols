@@ -3,7 +3,7 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXPlacement;
-import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -23,7 +23,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * Anchored suggestion / autocomplete popup, built on {@link RXPopupSupport} and
+ * Anchored suggestion / autocomplete popup, built on {@link PopupSupport} and
  * an {@link RXListView} content body. Owns the suggestion data model (a swappable
  * source mirrored into a stable {@link FilteredList}), a keyboard-navigation
  * bridge driven by the host editor, and mouse selection. Content-selection semantics (how a chosen item is written back) stay
@@ -53,8 +53,8 @@ public final class SuggestionPopup<T> {
             return listPrefHeight();
         }
     };
-    private final RXPopupSupport support;
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final PopupSupport support;
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     // ==================== Config ====================
 
@@ -81,7 +81,7 @@ public final class SuggestionPopup<T> {
         listView.setItems(filtered);
         listView.setCellFactory(disabledAwareCellFactory());
 
-        support = new RXPopupSupport(listView);
+        support = new PopupSupport(listView);
         support.setPopupStyleClass(POPUP_STYLE_CLASS);
         // The popup's own Escape close does not consume the key, so it would go on
         // to a dialog's cancel button. Escape is left to the host editor's key
@@ -112,7 +112,7 @@ public final class SuggestionPopup<T> {
 
     /**
      * Rebinds the anchor without changing showing state (see
-     * {@link RXPopupSupport#setAnchor(Node)}).
+     * {@link PopupSupport#setAnchor(Node)}).
      *
      * @param anchor the new anchor node
      */
@@ -522,7 +522,7 @@ public final class SuggestionPopup<T> {
      *
      * @param mode the width mode
      */
-    public void setWidthMode(RXPopupWidthMode mode) {
+    public void setWidthMode(PopupWidthMode mode) {
         support.setWidthMode(mode);
     }
 

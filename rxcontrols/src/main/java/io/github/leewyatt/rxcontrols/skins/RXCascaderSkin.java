@@ -5,8 +5,8 @@ import io.github.leewyatt.rxcontrols.RXCascaderItem;
 import io.github.leewyatt.rxcontrols.RXCascaderView;
 import io.github.leewyatt.rxcontrols.RXCascaderPath;
 import io.github.leewyatt.rxcontrols.internal.CascaderText;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
@@ -66,7 +66,7 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
     private final RXCascaderView<T> view;
 
     /** Positioning + lifecycle for the popup shell hosting {@link #view}. */
-    private final RXPopupSupport popupSupport;
+    private final PopupSupport popupSupport;
 
     private boolean suppressReopen;
 
@@ -93,7 +93,7 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
     public RXCascaderSkin(RXCascader<T> control, RXCascaderView<T> view) {
         super(control);
         this.view = view;
-        this.popupSupport = new RXPopupSupport(view);
+        this.popupSupport = new PopupSupport(view);
         initializeNodes(control);
         initializePopupSupport();
         registerListeners(control);
@@ -134,10 +134,10 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
         // the trigger width, so it uses PREF_CONTENT rather than the default
         // anchor-width lower bound.
         popupSupport.setPopupStyleClass("rx-cascader-popup");
-        popupSupport.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
+        popupSupport.setWidthMode(PopupWidthMode.PREF_CONTENT);
         // Preserve the cascader's historical close semantics: the event that
         // auto-hides the popup is consumed (PopupWindow's own default), so it does
-        // not additionally act on whatever sits beneath the popup. RXPopupSupport
+        // not additionally act on whatever sits beneath the popup. PopupSupport
         // defaults this to false (combo-box style) for other consumers.
         popupSupport.setConsumeAutoHidingEvents(true);
         popupSupport.setOnHidden(this::onPopupHidden);

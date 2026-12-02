@@ -40,7 +40,7 @@ import java.util.Locale;
  * The axis is a {@link StackPane} holding a connector {@link Region} that spans
  * from the first dot's center to the last dot's center, with the dot pinned to
  * the leading edge. The skin owns control-level long-lived resources; each
- * {@code ItemNode} owns a private {@link SkinDisposer} for its per-item
+ * {@code ItemNode} owns a private {@link RXSkinDisposer} for its per-item
  * bindings, disposed and rebuilt on every list / reverse change.
  */
 public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
@@ -401,7 +401,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         private static final PseudoClass RIGHT_PSEUDO_CLASS = PseudoClass.getPseudoClass("right");
         private static final PseudoClass HOLLOW_PSEUDO_CLASS = PseudoClass.getPseudoClass("hollow");
 
-        private final SkinDisposer itemDisposer = new SkinDisposer();
+        private final RXSkinDisposer itemDisposer = new RXSkinDisposer();
         private final RXTimelineView control;
         private final RXTimelineItem item;
         private final int modelIndex;

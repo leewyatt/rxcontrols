@@ -5,7 +5,6 @@ import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.animation.page.*;
 import io.github.leewyatt.rxcontrols.carousel.DefaultNavigator;
 import io.github.leewyatt.rxcontrols.carousel.RXPageLifecycleEvent;
-import io.github.leewyatt.rxcontrols.DisplayMode;
 import io.github.leewyatt.rxcontrols.samples.support.PageAnimationPresets;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.animation.KeyFrame;
@@ -272,14 +271,14 @@ public class RXCarouselShowcase extends RXShowcaseApplication {
     }
 
     private Node createDisplaySection() {
-        ComboBox<DisplayMode> arrowCombo = new ComboBox<>();
-        arrowCombo.getItems().addAll(DisplayMode.values());
+        ComboBox<RXCarousel.DisplayMode> arrowCombo = new ComboBox<>();
+        arrowCombo.getItems().addAll(RXCarousel.DisplayMode.values());
         arrowCombo.setValue(carousel.getArrowDisplayMode());
         arrowCombo.setMaxWidth(Double.MAX_VALUE);
         arrowCombo.setOnAction(e -> carousel.setArrowDisplayMode(arrowCombo.getValue()));
 
-        ComboBox<DisplayMode> navCombo = new ComboBox<>();
-        navCombo.getItems().addAll(DisplayMode.values());
+        ComboBox<RXCarousel.DisplayMode> navCombo = new ComboBox<>();
+        navCombo.getItems().addAll(RXCarousel.DisplayMode.values());
         navCombo.setValue(carousel.getNavigatorDisplayMode());
         navCombo.setMaxWidth(Double.MAX_VALUE);
         navCombo.setOnAction(e -> carousel.setNavigatorDisplayMode(navCombo.getValue()));

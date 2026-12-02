@@ -15,7 +15,7 @@ import java.util.List;
 /**
  * Default skin for {@link RXWeekPicker}: one text field and a popup {@link RXWeekView}.
  */
-public class RXWeekPickerSkin extends RXPickerSkinBase<LocalDate, RXWeekPicker> {
+public class RXWeekPickerSkin extends PickerSkinBase<LocalDate, RXWeekPicker> {
 
     private static final int FIELD_COLUMNS = 10;
 

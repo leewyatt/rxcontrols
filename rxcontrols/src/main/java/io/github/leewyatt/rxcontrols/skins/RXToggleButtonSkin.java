@@ -19,7 +19,7 @@ import javafx.scene.control.skin.ToggleButtonSkin;
  */
 public class RXToggleButtonSkin extends ToggleButtonSkin {
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
     private final RippleDecoration ripple;
     private final ArmedRippleTrigger rippleTrigger;
 
@@ -71,7 +71,7 @@ public class RXToggleButtonSkin extends ToggleButtonSkin {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::disposeRipple, disposer::dispose, super::dispose);
+        RXSkinDisposer.disposeInOrder(this::disposeRipple, disposer::dispose, super::dispose);
     }
 
     // ==================== Ripple Trigger ====================

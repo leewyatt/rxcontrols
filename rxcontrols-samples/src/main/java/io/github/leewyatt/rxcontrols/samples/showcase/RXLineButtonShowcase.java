@@ -4,7 +4,7 @@ import io.github.leewyatt.rxcontrols.RXLineButton;
 import io.github.leewyatt.rxcontrols.animation.line.LineAnimSlide;
 import io.github.leewyatt.rxcontrols.animation.line.LineAnimation;
 import io.github.leewyatt.rxcontrols.animation.line.LineEdges;
-import io.github.leewyatt.rxcontrols.AnimationTrigger;
+import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.geometry.Pos;
@@ -139,8 +139,8 @@ public class RXLineButtonShowcase extends RXShowcaseApplication {
     }
 
     private Node buildAnimationGrid() {
-        ComboBox<AnimationTrigger> triggerBox = new ComboBox<>();
-        triggerBox.getItems().setAll(AnimationTrigger.values());
+        ComboBox<RXAnimationTrigger> triggerBox = new ComboBox<>();
+        triggerBox.getItems().setAll(RXAnimationTrigger.values());
         triggerBox.setValue(button.getAnimationTrigger());
         triggerBox.setMaxWidth(Double.MAX_VALUE);
         button.animationTriggerProperty().bind(triggerBox.valueProperty());

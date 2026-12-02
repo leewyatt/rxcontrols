@@ -59,7 +59,7 @@ public class RXLineButtonSkin extends RXButtonSkin {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::disposeLine, super::dispose);
+        RXSkinDisposer.disposeInOrder(this::disposeLine, super::dispose);
     }
 
     private void disposeLine() {

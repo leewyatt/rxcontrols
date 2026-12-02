@@ -10,7 +10,7 @@ import javafx.scene.control.ScrollPane;
  * {@code hvalue}/{@code vvalue}. As in {@code ScrollPaneSkin}, a scroll bar policy
  * only shows or hides a bar: an axis whose bar is never shown still scrolls.
  */
-public final class ScrollPaneSmoothScrollable implements RXSmoothScrollable {
+public final class ScrollPaneSmoothScrollable implements SmoothScrollable {
 
     // ==================== State ====================
 

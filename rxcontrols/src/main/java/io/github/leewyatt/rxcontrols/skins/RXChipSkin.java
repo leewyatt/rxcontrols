@@ -43,7 +43,7 @@ public class RXChipSkin extends LabeledSkinBase<RXChip> {
 
     // ==================== Fields ====================
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private final StackPane closeButton = new StackPane();
     private final Region closeIcon = new Region();
@@ -360,7 +360,7 @@ public class RXChipSkin extends LabeledSkinBase<RXChip> {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::disposeRipple, disposer::dispose, super::dispose);
+        RXSkinDisposer.disposeInOrder(this::disposeRipple, disposer::dispose, super::dispose);
     }
 
     private void disposeRipple() {

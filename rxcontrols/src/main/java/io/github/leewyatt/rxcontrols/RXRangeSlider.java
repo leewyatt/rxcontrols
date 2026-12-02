@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderGeometry;
 import io.github.leewyatt.rxcontrols.skins.RXRangeSliderSkin;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
@@ -151,7 +151,7 @@ public class RXRangeSlider extends Control {
     /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Min ====================

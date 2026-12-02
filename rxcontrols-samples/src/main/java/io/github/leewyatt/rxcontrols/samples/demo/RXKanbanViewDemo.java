@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
 import javafx.application.Application;
@@ -31,7 +31,7 @@ public class RXKanbanViewDemo extends Application {
                 column("DOING", "Kanban DnD", "Settle animation"),
                 column("DONE", "Column model", "Virtualized viewport", "Board scroll")));
 
-        board.setColumnsJustify(ItemsJustify.CENTER);
+        board.setColumnsJustify(RXItemsJustify.CENTER);
 
         BorderPane root = new BorderPane(board);
         root.setPadding(new Insets(8.0));

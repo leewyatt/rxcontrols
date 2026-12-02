@@ -348,7 +348,7 @@ public class RXLineButtonTest {
         runOnFx(() -> {
             RXLineButton button = withSkin(new RXLineButton("Line"));
             button.setAnimationDuration(Duration.ZERO);
-            button.setAnimationTrigger(AnimationTrigger.PRESSED);
+            button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
             layout(button, 200.0, 60.0);
 
             button.fireEvent(mouse(button, MouseEvent.MOUSE_ENTERED, 10.0, 10.0, false));
@@ -363,13 +363,13 @@ public class RXLineButtonTest {
 
             assertFalse(isLineShowing(button));
 
-            button.setAnimationTrigger(AnimationTrigger.HOVER);
+            button.setAnimationTrigger(RXAnimationTrigger.HOVER);
             button.fireEvent(mouse(button, MouseEvent.MOUSE_ENTERED, 10.0, 10.0, false));
 
             assertTrue(isLineShowing(button));
 
             // switching away from HOVER re-evaluates: not pressed -> hidden
-            button.setAnimationTrigger(AnimationTrigger.PRESSED);
+            button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
 
             assertFalse(isLineShowing(button));
         });
@@ -481,7 +481,7 @@ public class RXLineButtonTest {
             assertSame(LineAnimation.UNDERLINE_SLIDE_UP, button.getLineAnimation());
             assertEquals(4.0, button.getLineThickness(), EPSILON);
             assertEquals(6.0, button.getLineGap(), EPSILON);
-            assertSame(AnimationTrigger.PRESSED, button.getAnimationTrigger());
+            assertSame(RXAnimationTrigger.PRESSED, button.getAnimationTrigger());
             assertEquals(Duration.millis(80.0), button.getAnimationDuration());
         });
     }

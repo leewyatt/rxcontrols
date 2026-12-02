@@ -73,9 +73,9 @@ public class RXSmoothScrollSupportTest {
             pump(host(pane, 200.0, 200.0));
 
             RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane,
-                    RXSmoothScrollOptions.builder().mode(SmoothScrollMode.TARGET).build());
+                    RXSmoothScrollOptions.builder().mode(RXSmoothScrollMode.TARGET).build());
 
-            assertEquals(SmoothScrollMode.TARGET, scroller.getMode());
+            assertEquals(RXSmoothScrollMode.TARGET, scroller.getMode());
         });
     }
 
@@ -305,7 +305,7 @@ public class RXSmoothScrollSupportTest {
             RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane);
 
             pane.getContent().fireEvent(scroll(-120.0, 0.0, false));
-            scroller.setAxis(ScrollAxis.VERTICAL);
+            scroller.setAxis(RXScrollAxis.VERTICAL);
 
             paneRef.set(pane);
             rootRef.set(root);
@@ -481,7 +481,7 @@ public class RXSmoothScrollSupportTest {
             RXSmoothScrollSupport.install(pane,
                     RXSmoothScrollOptions.builder()
                             .duration(Duration.ZERO)
-                            .boundaryPolicy(ScrollBoundaryPolicy.CHAIN)
+                            .boundaryPolicy(RXScrollBoundaryPolicy.CHAIN)
                             .build());
             AtomicInteger bubbled = new AtomicInteger();
             root.addEventHandler(ScrollEvent.SCROLL, event -> bubbled.incrementAndGet());
@@ -516,7 +516,7 @@ public class RXSmoothScrollSupportTest {
             RXSmoothScrollOptions options = RXSmoothScrollOptions.builder()
                     .duration(Duration.ZERO)
                     .wheelMultiplier(4.0)
-                    .boundaryPolicy(ScrollBoundaryPolicy.CHAIN)
+                    .boundaryPolicy(RXScrollBoundaryPolicy.CHAIN)
                     .build();
             RXSmoothScrollSupport.install(inner, options);
             RXSmoothScrollSupport.install(outer, options);
@@ -548,7 +548,7 @@ public class RXSmoothScrollSupportTest {
             RXSmoothScrollSupport.install(pane,
                     RXSmoothScrollOptions.builder()
                             .duration(Duration.ZERO)
-                            .boundaryPolicy(ScrollBoundaryPolicy.CONTAIN)
+                            .boundaryPolicy(RXScrollBoundaryPolicy.CONTAIN)
                             .build());
             AtomicInteger bubbled = new AtomicInteger();
             root.addEventHandler(ScrollEvent.SCROLL, event -> bubbled.incrementAndGet());
@@ -569,7 +569,7 @@ public class RXSmoothScrollSupportTest {
             RXSmoothScrollSupport.install(pane,
                     RXSmoothScrollOptions.builder()
                             .duration(Duration.ZERO)
-                            .boundaryPolicy(ScrollBoundaryPolicy.CONTAIN)
+                            .boundaryPolicy(RXScrollBoundaryPolicy.CONTAIN)
                             .build());
             assertTrue(RXSmoothScrollSupport.uninstall(pane));
             assertFalse(RXSmoothScrollSupport.isInstalled(pane));

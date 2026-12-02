@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.layout.RXTilePane;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.animation.Interpolator;
@@ -125,8 +125,8 @@ public class RXTilePaneShowcase extends RXShowcaseApplication {
     }
 
     private Node layoutGrid() {
-        ChoiceBox<ItemsJustify> justify = new ChoiceBox<>(
-                FXCollections.observableArrayList(ItemsJustify.values()));
+        ChoiceBox<RXItemsJustify> justify = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXItemsJustify.values()));
         justify.setValue(tiles.getItemsJustify());
         justify.valueProperty().addListener((obs, old, value) -> tiles.setItemsJustify(value));
 

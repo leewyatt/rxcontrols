@@ -1,10 +1,10 @@
 package io.github.leewyatt.rxcontrols.internal.fill;
 
 import io.github.leewyatt.rxcontrols.animation.fill.FillAnimation;
-import io.github.leewyatt.rxcontrols.AnimationTrigger;
+import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.internal.BoundedClipSupport;
 import io.github.leewyatt.rxcontrols.internal.DecorationProgress;
-import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import javafx.beans.property.ObjectProperty;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
@@ -41,7 +41,7 @@ public final class FillDecoration {
     private final ObjectProperty<Insets> insets;
     private final ObjectProperty<CornerRadii> radius;
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
     private final DecorationProgress progress;
     private final Pane fillLayer = new Pane();
     private final Pane fillContent = new Pane();
@@ -63,7 +63,7 @@ public final class FillDecoration {
      */
     public FillDecoration(Control host,
                           ObjectProperty<FillAnimation> animation,
-                          ObjectProperty<AnimationTrigger> trigger,
+                          ObjectProperty<RXAnimationTrigger> trigger,
                           ObjectProperty<Duration> duration,
                           ObjectProperty<Insets> insets,
                           ObjectProperty<CornerRadii> radius) {

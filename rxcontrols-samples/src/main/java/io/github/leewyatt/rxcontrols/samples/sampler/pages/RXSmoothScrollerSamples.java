@@ -6,8 +6,8 @@ import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollOptions;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollSupport;
 import io.github.leewyatt.rxcontrols.RXSmoothScroller;
-import io.github.leewyatt.rxcontrols.ScrollAxis;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXScrollAxis;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.Choice;
 import javafx.geometry.Pos;
@@ -82,8 +82,8 @@ public final class RXSmoothScrollerSamples {
         RXCheckBox smooth = new RXCheckBox("Smooth");
         smooth.setSelected(scroller.isEnabled());
         smooth.selectedProperty().bindBidirectional(scroller.enabledProperty());
-        RXSegmentedControl<SmoothScrollMode> mode = picker(scroller::setMode,
-                SmoothScrollMode.MOMENTUM, SmoothScrollMode.TARGET);
+        RXSegmentedControl<RXSmoothScrollMode> mode = picker(scroller::setMode,
+                RXSmoothScrollMode.MOMENTUM, RXSmoothScrollMode.TARGET);
         RXMenuButton speed = menu("Speed", 1, scroller::setWheelMultiplier,
                 new Choice<>("0.65x", 0.65),
                 new Choice<>("1x", RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER),
@@ -137,7 +137,7 @@ public final class RXSmoothScrollerSamples {
         pane.setVbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
         pane.setPrefHeight(178.0);
         RXSmoothScrollSupport.install(pane, RXSmoothScrollOptions.builder()
-                .axis(ScrollAxis.HORIZONTAL)
+                .axis(RXScrollAxis.HORIZONTAL)
                 .wheelMultiplier(1.25)
                 .build());
 

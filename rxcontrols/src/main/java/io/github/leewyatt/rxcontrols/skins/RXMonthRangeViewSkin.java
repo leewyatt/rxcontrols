@@ -11,7 +11,7 @@ import java.util.function.Predicate;
 /**
  * Default skin for {@link RXMonthRangeView}.
  */
-public class RXMonthRangeViewSkin extends RXPeriodRangeViewSkinBase<YearMonth, RXMonthRange, RXMonthRangeView> {
+public class RXMonthRangeViewSkin extends PeriodRangeViewSkinBase<YearMonth, RXMonthRange, RXMonthRangeView> {
 
     /**
      * Creates the skin for the given view.

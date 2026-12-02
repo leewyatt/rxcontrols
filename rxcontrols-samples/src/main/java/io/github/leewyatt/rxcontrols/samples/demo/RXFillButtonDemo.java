@@ -22,7 +22,7 @@ public class RXFillButtonDemo extends Application {
         // Fill effect; CSS can also set -rx-fill-animation: top-to-bottom.
         button.setFillAnimation(FillAnimation.TOP_TO_BOTTOM);
         // Parameterized effects use constructors, for example setFillAnimation(new FillAnimZigzag(6)).
-        // The default trigger is HOVER; use setAnimationTrigger(AnimationTrigger.PRESSED) for press.
+        // The default trigger is HOVER; use setAnimationTrigger(RXAnimationTrigger.PRESSED) for press.
         // The default duration is 200ms; use setAnimationDuration(Duration.millis(300)) to override it.
 
         root.setCenter(button);

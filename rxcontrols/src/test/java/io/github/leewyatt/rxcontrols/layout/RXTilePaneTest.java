@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.layout;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
@@ -73,7 +73,7 @@ public class RXTilePaneTest {
         assertEquals(10.0, pane.getVgap(), EPSILON);
         assertEquals(0, pane.getMaxColumns());
         assertEquals(0.0, pane.getMaxTileWidth(), EPSILON);
-        assertSame(ItemsJustify.START, pane.getItemsJustify());
+        assertSame(RXItemsJustify.START, pane.getItemsJustify());
         assertSame(VPos.TOP, pane.getContentVAlignment());
         assertSame(Pos.CENTER, pane.getTileAlignment());
         assertTrue(pane.isAnimated(), "reorder animation is on by default");
@@ -164,7 +164,7 @@ public class RXTilePaneTest {
         pane.setPrefTileWidth(100);
         pane.setHgap(0);
         pane.setMaxColumns(2);
-        pane.setItemsJustify(ItemsJustify.END);
+        pane.setItemsJustify(RXItemsJustify.END);
         layout(pane, 400, 200); // 2 tiles of 100 -> slack 200, END pushes them right
         assertEquals(200.0, pane.getChildren().get(0).getLayoutX(), EPSILON);
     }
@@ -174,7 +174,7 @@ public class RXTilePaneTest {
         RXTilePane pane = filledPane(2);
         pane.setHgap(0);
         pane.setMaxColumns(2);
-        pane.setItemsJustify(ItemsJustify.STRETCH);
+        pane.setItemsJustify(RXItemsJustify.STRETCH);
         layout(pane, 400, 200); // 2 columns share 400 -> each 200 wide
         assertEquals(200.0, pane.getChildren().get(0).getLayoutBounds().getWidth(), EPSILON);
     }
@@ -188,21 +188,21 @@ public class RXTilePaneTest {
 
         // Fixture: N=4, prefTileWidth=60, hgap=10, row width 400,
         // so slack S = 400 - (4*60 + 3*10) = 130.
-        pane.setItemsJustify(ItemsJustify.SPACE_BETWEEN);
+        pane.setItemsJustify(RXItemsJustify.SPACE_BETWEEN);
         layout(pane, 400, 200);
         double betweenEdge = firstChildX(pane);
         double betweenGap = firstGap(pane);
         assertEquals(0.0, betweenEdge, EPSILON, "SPACE_BETWEEN keeps the edges flush");
         assertEquals(10.0 + 130.0 / 3.0, betweenGap, EPSILON, "between gap = hgap + S/(N-1)");
 
-        pane.setItemsJustify(ItemsJustify.SPACE_AROUND);
+        pane.setItemsJustify(RXItemsJustify.SPACE_AROUND);
         layout(pane, 400, 200);
         double aroundEdge = firstChildX(pane);
         double aroundGap = firstGap(pane);
         assertEquals(130.0 / 8.0, aroundEdge, EPSILON, "AROUND edge = S/(2N)");
         assertEquals(10.0 + 130.0 / 4.0, aroundGap, EPSILON, "AROUND gap = hgap + S/N");
 
-        pane.setItemsJustify(ItemsJustify.SPACE_EVENLY);
+        pane.setItemsJustify(RXItemsJustify.SPACE_EVENLY);
         layout(pane, 400, 200);
         double evenlyEdge = firstChildX(pane);
         double evenlyGap = firstGap(pane);
@@ -223,17 +223,17 @@ public class RXTilePaneTest {
         RXTilePane pane = filledPane(3);
         pane.setPrefTileWidth(100);
         pane.setHgap(0);
-        pane.setItemsJustify(ItemsJustify.CENTER);
+        pane.setItemsJustify(RXItemsJustify.CENTER);
 
         // 820 px resolves 8 columns; the 3-tile block (300) is centered at 260.
         layout(pane, 820, 200);
         assertEquals(260.0, firstChildX(pane), EPSILON, "CENTER centers the actual tiles");
 
-        pane.setItemsJustify(ItemsJustify.END);
+        pane.setItemsJustify(RXItemsJustify.END);
         pane.layout();
         assertEquals(520.0, firstChildX(pane), EPSILON, "END packs the actual tiles right");
 
-        pane.setItemsJustify(ItemsJustify.SPACE_BETWEEN);
+        pane.setItemsJustify(RXItemsJustify.SPACE_BETWEEN);
         pane.layout();
         // slack 520 over 2 inner gaps -> tiles at 0, 360, 720.
         assertEquals(0.0, pane.getChildren().get(0).getLayoutX(), EPSILON);
@@ -242,7 +242,7 @@ public class RXTilePaneTest {
 
         // A single cell centers under SPACE_AROUND, as the enum documents.
         pane.getChildren().remove(1, 3);
-        pane.setItemsJustify(ItemsJustify.SPACE_AROUND);
+        pane.setItemsJustify(RXItemsJustify.SPACE_AROUND);
         pane.layout();
         assertEquals(360.0, firstChildX(pane), EPSILON, "single cell is centered");
     }
@@ -257,7 +257,7 @@ public class RXTilePaneTest {
         RXTilePane pane = filledPane(11);
         pane.setPrefTileWidth(100);
         pane.setHgap(0);
-        pane.setItemsJustify(ItemsJustify.CENTER);
+        pane.setItemsJustify(RXItemsJustify.CENTER);
 
         // 8 columns, slack 20 -> block origin 10; the short final row (3 tiles)
         // keeps the same origin so columns stay aligned across rows.
@@ -314,8 +314,8 @@ public class RXTilePaneTest {
         }
         for (double hgap : new double[] {10.0, 0.0}) {
             pane.setHgap(hgap);
-            for (ItemsJustify mode : List.of(ItemsJustify.STRETCH, ItemsJustify.CENTER, ItemsJustify.END,
-                    ItemsJustify.SPACE_BETWEEN, ItemsJustify.SPACE_AROUND, ItemsJustify.SPACE_EVENLY)) {
+            for (RXItemsJustify mode : List.of(RXItemsJustify.STRETCH, RXItemsJustify.CENTER, RXItemsJustify.END,
+                    RXItemsJustify.SPACE_BETWEEN, RXItemsJustify.SPACE_AROUND, RXItemsJustify.SPACE_EVENLY)) {
                 pane.setItemsJustify(mode);
                 // Half-pixel widths leave the content width off the pixel grid as well.
                 for (double width = 300.0; width <= 700.0; width += 0.5) {
@@ -336,7 +336,7 @@ public class RXTilePaneTest {
                         }
                     }
                     assertTrue(maxEdge <= right + 1e-9, at + ": tile edge " + maxEdge + " > content right " + right);
-                    if (mode == ItemsJustify.STRETCH) {
+                    if (mode == RXItemsJustify.STRETCH) {
                         // An uncapped stretch fills the row edge to edge.
                         assertEquals(left, tiles.get(0).getLayoutX(), 1e-9, at + ": STRETCH first tile x");
                         assertTrue(maxEdge >= right - 1.0, at + ": STRETCH fills the row, " + maxEdge + " < " + right);
@@ -353,7 +353,7 @@ public class RXTilePaneTest {
             pane.setPadding(new Insets(0.0, 0.6, 0.0, 0.6));
             pane.setPrefTileWidth(60);
             pane.setHgap(0);
-            pane.setItemsJustify(ItemsJustify.STRETCH);
+            pane.setItemsJustify(RXItemsJustify.STRETCH);
             for (int i = 0; i < 4; i++) {
                 Region tile = new Region();
                 tile.setPrefSize(60, 40);
@@ -380,7 +380,7 @@ public class RXTilePaneTest {
         pane.setHgap(0);
         pane.setPrefTileWidth(60);
         pane.setMaxColumns(2);
-        pane.setItemsJustify(ItemsJustify.END);
+        pane.setItemsJustify(RXItemsJustify.END);
         for (int i = 0; i < 2; i++) {
             Region tile = new Region();
             tile.setPrefSize(60, 40);
@@ -401,7 +401,7 @@ public class RXTilePaneTest {
         pane.setMaxColumns(2);
         pane.setPrefTileWidth(60);
         pane.setHgap(10);
-        pane.setItemsJustify(ItemsJustify.STRETCH);
+        pane.setItemsJustify(RXItemsJustify.STRETCH);
         layout(pane, 400, 200);
 
         assertTrue(pane.getChildren().get(0).getLayoutBounds().getWidth() > 100.0,
@@ -1155,18 +1155,18 @@ public class RXTilePaneTest {
     public void computedTileHeightMeasuresAtTheWidthTheTileIsLaidOutWith() throws Exception {
         onFx(() -> {
             // set tile width, margin, flow pref width (-1: computed), item width, justify, pane width, rows
-            assertFlowTileRows("set width, laid out at it", 100.0, 0.0, 120.0, 60.0, ItemsJustify.START, 100.0, 2);
-            assertFlowTileRows("set width less margins", 120.0, 10.0, 120.0, 60.0, ItemsJustify.START, 120.0, 2);
-            assertFlowTileRows("set width squeezed", 120.0, 0.0, 80.0, 50.0, ItemsJustify.START, 80.0, 2);
-            assertFlowTileRows("set width stretched", 100.0, 0.0, 120.0, 60.0, ItemsJustify.STRETCH, 120.0, 1);
+            assertFlowTileRows("set width, laid out at it", 100.0, 0.0, 120.0, 60.0, RXItemsJustify.START, 100.0, 2);
+            assertFlowTileRows("set width less margins", 120.0, 10.0, 120.0, 60.0, RXItemsJustify.START, 120.0, 2);
+            assertFlowTileRows("set width squeezed", 120.0, 0.0, 80.0, 50.0, RXItemsJustify.START, 80.0, 2);
+            assertFlowTileRows("set width stretched", 100.0, 0.0, 120.0, 60.0, RXItemsJustify.STRETCH, 120.0, 1);
             assertFlowTileRows("computed width squeezed", Region.USE_COMPUTED_SIZE, 0.0, -1.0, 60.0,
-                    ItemsJustify.START, 80.0, 2);
+                    RXItemsJustify.START, 80.0, 2);
         });
     }
 
     // A FlowPane of two items over a plain tile, in one column of the given pane width.
     private static void assertFlowTileRows(String at, double prefTileWidth, double margin, double flowPrefWidth,
-                                           double itemWidth, ItemsJustify justify, double paneWidth, int flowRows) {
+                                           double itemWidth, RXItemsJustify justify, double paneWidth, int flowRows) {
         FlowPane flow = new FlowPane(card(itemWidth, 20.0), card(itemWidth, 20.0));
         if (flowPrefWidth > 0.0) {
             flow.setPrefWidth(flowPrefWidth);
@@ -1547,7 +1547,7 @@ public class RXTilePaneTest {
             RXTilePane pane = filledPane(6);
             pane.setPrefTileWidth(100);
             pane.setMaxColumns(3);
-            pane.setItemsJustify(ItemsJustify.CENTER);
+            pane.setItemsJustify(RXItemsJustify.CENTER);
             pane.setAnimated(true);
             new Scene(pane, 400, 400);
             pane.applyCss();
@@ -1585,7 +1585,7 @@ public class RXTilePaneTest {
         onFx(() -> {
             RXTilePane pane = filledPane(6);
             pane.setMaxColumns(3);
-            pane.setItemsJustify(ItemsJustify.CENTER);
+            pane.setItemsJustify(RXItemsJustify.CENTER);
             pane.setAnimated(true);
             StackPane parent = new StackPane(pane);
             pane.prefWidthProperty().bind(parent.widthProperty());
@@ -2685,7 +2685,7 @@ public class RXTilePaneTest {
             assertEquals(0.0, child.getLayoutX(), EPSILON, "START: piled at x 0");
         }
         RXTilePane between = gapPane(-100.0, 0.0, 3);
-        between.setItemsJustify(ItemsJustify.SPACE_BETWEEN);
+        between.setItemsJustify(RXItemsJustify.SPACE_BETWEEN);
         layout(between, 300, 400);
         assertEquals(0.0, between.getChildren().get(0).getLayoutX(), EPSILON, "SPACE_BETWEEN: first at 0");
         assertEquals(100.0, between.getChildren().get(1).getLayoutX(), EPSILON, "SPACE_BETWEEN: second at 100");
@@ -2726,7 +2726,7 @@ public class RXTilePaneTest {
     @Test
     public void stretchKeepsTheOverlap() {
         RXTilePane pane = gapPane(-20.0, 0.0, 3);
-        pane.setItemsJustify(ItemsJustify.STRETCH);
+        pane.setItemsJustify(RXItemsJustify.STRETCH);
         layout(pane, 290, 400);
         Node last = pane.getChildren().get(2);
         assertEquals(110.0, last.getLayoutBounds().getWidth(), EPSILON, "each tile widened to 110");
@@ -2864,7 +2864,7 @@ public class RXTilePaneTest {
         pane.setMaxColumns(4);
         pane.setPrefTileWidth(100);
         pane.setHgap(0);
-        pane.setItemsJustify(ItemsJustify.START);
+        pane.setItemsJustify(RXItemsJustify.START);
 
         layout(pane, 50, 120);
 
@@ -2880,7 +2880,7 @@ public class RXTilePaneTest {
         pane.setMaxColumns(4);
         pane.setPrefTileWidth(100);
         pane.setHgap(0);
-        pane.setItemsJustify(ItemsJustify.STRETCH);
+        pane.setItemsJustify(RXItemsJustify.STRETCH);
 
         layout(pane, 50, 120);
 

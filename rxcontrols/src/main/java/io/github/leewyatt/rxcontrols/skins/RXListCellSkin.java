@@ -1,7 +1,6 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
-import io.github.leewyatt.rxcontrols.RXListSelectionVisualMode;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -51,7 +50,7 @@ public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
     // viewport discards cell pools without disposing skins on a factory change), so
     // the view/model registrations are weak — the skin island stays collectable —
     // with the real listeners held strongly here. Tracked owners because both are
-    // swappable and SkinDisposer has no per-item unregister.
+    // swappable and RXSkinDisposer has no per-item unregister.
     private final InvalidationListener indicatorRefreshListener = obs -> refreshSelectionIndicator();
     private final InvalidationListener selectionModelChangedListener = obs -> rebindSelectionModel();
     private final WeakInvalidationListener weakIndicatorRefreshListener =
@@ -158,14 +157,14 @@ public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
 
     private void refreshSelectionIndicator() {
         RXListCell<T> cell = getSkinnable();
-        RXListSelectionVisualMode mode = effectiveVisualMode();
-        if (cell.isEmpty() || mode == RXListSelectionVisualMode.ROW) {
+        RXListView.SelectionVisualMode mode = effectiveVisualMode();
+        if (cell.isEmpty() || mode == RXListView.SelectionVisualMode.ROW) {
             // ROW / empty rows show no mark; the indicator stays managed so its
             // (CSS-driven, ROW-collapsed) reserved width keeps applying.
             setIndicatorChild(null);
             selectionIndicator.setVisible(false);
         } else {
-            setIndicatorChild(mode == RXListSelectionVisualMode.CHECKBOX ? checkBox : check);
+            setIndicatorChild(mode == RXListView.SelectionVisualMode.CHECKBOX ? checkBox : check);
             selectionIndicator.setVisible(true);
         }
     }
@@ -178,12 +177,12 @@ public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
         }
     }
 
-    private RXListSelectionVisualMode effectiveVisualMode() {
+    private RXListView.SelectionVisualMode effectiveVisualMode() {
         RXListView<T> view = getSkinnable().getListView();
         if (view == null) {
-            return RXListSelectionVisualMode.ROW;
+            return RXListView.SelectionVisualMode.ROW;
         }
-        return RXListSelectionVisualMode.resolve(view.getSelectionVisualMode(), view.getSelectionMode());
+        return RXListView.SelectionVisualMode.resolve(view.getSelectionVisualMode(), view.getSelectionMode());
     }
 
     // ==================== Dispose ====================

@@ -53,7 +53,7 @@ import java.util.function.DoubleSupplier;
  */
 abstract class RippleCellSkinBase<C extends IndexedCell<?>> extends CellSkinBase<C> {
 
-    final SkinDisposer disposer = new SkinDisposer();
+    final RXSkinDisposer disposer = new RXSkinDisposer();
     final RippleDecoration ripple;
     private final ObservableValue<Boolean> rippleEnabled;
 
@@ -271,7 +271,7 @@ abstract class RippleCellSkinBase<C extends IndexedCell<?>> extends CellSkinBase
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::disposeSkinExtras, this::disposeRipple, disposer::dispose, super::dispose);
+        RXSkinDisposer.disposeInOrder(this::disposeSkinExtras, this::disposeRipple, disposer::dispose, super::dispose);
     }
 
     /**

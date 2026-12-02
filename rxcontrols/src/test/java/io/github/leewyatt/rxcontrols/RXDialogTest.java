@@ -69,15 +69,34 @@ public class RXDialogTest {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = new RXDialog<>();
             assertFalse(dialog.isShowing(), "a fresh dialog is hidden");
-            assertEquals(DialogTransition.CENTER, dialog.getTransition());
+            assertEquals(RXDialog.TransitionOrigin.CENTER, dialog.getTransitionOrigin());
             assertTrue(dialog.isAnimated());
             assertTrue(dialog.isModal());
             assertTrue(dialog.isCloseOnEsc());
             assertTrue(dialog.isCloseOnScrimClick());
-            assertEquals(DialogActionsLayout.BOX, dialog.getActionsLayout());
+            assertEquals(RXDialog.ActionsLayout.BOX, dialog.getActionsLayout());
             assertNull(dialog.getResult());
             assertNull(dialog.getContent());
             assertTrue(dialog.getButtonTypes().isEmpty());
+        });
+    }
+
+    @Test
+    public void transitionOriginIsStyleableAsRxTransitionOrigin() throws Exception {
+        // Locks the string contracts a rename can leave behind while Java still compiles:
+        // the property name and the CSS property an application stylesheet writes.
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.OK);
+            assertEquals("transitionOrigin", dialog.transitionOriginProperty().getName());
+            dialog.setStyle("-rx-transition-origin: left;");
+            Region owner = new Region();
+            RXOverlayPane root = new RXOverlayPane(new StackPane(owner));
+            new Scene(root, 400, 300);
+            dialog.show(owner);
+            root.applyCss();
+
+            assertEquals(RXDialog.TransitionOrigin.LEFT, dialog.getTransitionOrigin());
+            dialog.close();
         });
     }
 
@@ -433,7 +452,7 @@ public class RXDialogTest {
                     "BOX keeps buttonTypes insertion order");
 
             // PLATFORM switches to the native ButtonBar.
-            dialog.setActionsLayout(DialogActionsLayout.PLATFORM);
+            dialog.setActionsLayout(RXDialog.ActionsLayout.PLATFORM);
             assertTrue(dialog.lookup(".actions") instanceof ButtonBar, "PLATFORM uses a ButtonBar");
 
             dialog.close();

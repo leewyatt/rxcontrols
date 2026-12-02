@@ -55,10 +55,10 @@ public class RXVirtualSmoothScrollingTest {
             assertTrue(new RXTileView<>().isSmoothScrolling());
             assertTrue(new RXMasonryView<>().isSmoothScrolling());
             assertTrue(new RXKanbanView<>().isSmoothScrolling());
-            assertEquals(SmoothScrollMode.MOMENTUM, new RXListView<>().getSmoothScrollMode());
-            assertEquals(SmoothScrollMode.MOMENTUM, new RXTileView<>().getSmoothScrollMode());
-            assertEquals(SmoothScrollMode.MOMENTUM, new RXMasonryView<>().getSmoothScrollMode());
-            assertEquals(SmoothScrollMode.MOMENTUM, new RXKanbanView<>().getSmoothScrollMode());
+            assertEquals(RXSmoothScrollMode.MOMENTUM, new RXListView<>().getSmoothScrollMode());
+            assertEquals(RXSmoothScrollMode.MOMENTUM, new RXTileView<>().getSmoothScrollMode());
+            assertEquals(RXSmoothScrollMode.MOMENTUM, new RXMasonryView<>().getSmoothScrollMode());
+            assertEquals(RXSmoothScrollMode.MOMENTUM, new RXKanbanView<>().getSmoothScrollMode());
         });
     }
 

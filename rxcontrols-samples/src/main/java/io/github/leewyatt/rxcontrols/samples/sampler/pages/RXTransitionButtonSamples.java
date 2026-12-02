@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.AnimationTrigger;
+import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.RXTransitionButton;
 import io.github.leewyatt.rxcontrols.animation.page.AnimCube;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
@@ -91,7 +91,7 @@ public final class RXTransitionButtonSamples {
         RXTransitionButton button = new RXTransitionButton("Hold to peek");
         button.getStyleClass().add("solid-transition");
         button.setAlternateContent(face("Secret: 4096"));
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         return button;
     }
 

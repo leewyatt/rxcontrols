@@ -13,7 +13,7 @@ import java.util.List;
  * Default skin for {@link RXDateTimePicker}: one text field and a popup
  * {@link RXDateTimeView} with Now and OK buttons.
  */
-public class RXDateTimePickerSkin extends RXConfirmPickerSkinBase<LocalDateTime, RXDateTimePicker, RXDateTimeView> {
+public class RXDateTimePickerSkin extends ConfirmPickerSkinBase<LocalDateTime, RXDateTimePicker, RXDateTimeView> {
 
     private static final int FIELD_COLUMNS = 14;
 

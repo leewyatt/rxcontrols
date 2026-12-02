@@ -12,7 +12,7 @@ import java.util.function.Predicate;
 /**
  * Default skin for {@link RXMonthPicker}: one text field and a popup {@link RXMonthView}.
  */
-public class RXMonthPickerSkin extends RXPeriodPickerSkinBase<YearMonth, RXMonthPicker, RXMonthView> {
+public class RXMonthPickerSkin extends PeriodPickerSkinBase<YearMonth, RXMonthPicker, RXMonthView> {
 
     /**
      * Creates the skin for the given picker.

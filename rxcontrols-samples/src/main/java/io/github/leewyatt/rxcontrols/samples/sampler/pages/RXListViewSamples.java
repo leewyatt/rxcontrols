@@ -3,7 +3,6 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListSection;
 import io.github.leewyatt.rxcontrols.RXListSectionHeaderCell;
-import io.github.leewyatt.rxcontrols.RXListSelectionVisualMode;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXMenuButton;
 import io.github.leewyatt.rxcontrols.RXMenuItem;
@@ -134,7 +133,7 @@ public final class RXListViewSamples {
 
     // The selection mode stays in sight; the groups wait in the Options menu.
     private static Node toolbar(RXListView<Person> list) {
-        list.setSelectionVisualMode(RXListSelectionVisualMode.ROW);
+        list.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
         RXSegmentedControl<SelectionMode> mode = new RXSegmentedControl<>(
                 RXSegmentedItem.of(SelectionMode.SINGLE, "Single"),
                 RXSegmentedItem.of(SelectionMode.MULTIPLE, "Multiple"));
@@ -143,7 +142,7 @@ public final class RXListViewSamples {
             list.setSelectionMode(picked);
             // A filled row for one choice, a check box on every row for several.
             list.setSelectionVisualMode(picked == SelectionMode.MULTIPLE
-                    ? RXListSelectionVisualMode.CHECKBOX : RXListSelectionVisualMode.ROW);
+                    ? RXListView.SelectionVisualMode.CHECKBOX : RXListView.SelectionVisualMode.ROW);
         });
 
         RXMenuButton options = options(list);

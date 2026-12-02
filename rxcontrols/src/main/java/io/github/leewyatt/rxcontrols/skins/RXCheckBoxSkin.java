@@ -72,7 +72,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
 
     // ==================== Fields ====================
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private final StateOverlay stateOverlay = new StateOverlay();
     private final RippleLayer rippleLayer = new RippleLayer();
@@ -476,7 +476,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::stopMarkAnimation, rippleBehavior::clear,
+        RXSkinDisposer.disposeInOrder(this::stopMarkAnimation, rippleBehavior::clear,
                 stateOverlay::dispose, disposer::dispose, super::dispose);
     }
 }

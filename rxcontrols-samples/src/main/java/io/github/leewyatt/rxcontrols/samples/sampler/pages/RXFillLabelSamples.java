@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.AnimationTrigger;
+import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXFillLabel;
 import io.github.leewyatt.rxcontrols.animation.fill.FillAnimation;
@@ -138,7 +138,7 @@ public final class RXFillLabelSamples {
     private static Node flash() {
         RXFillLabel orders = new RXFillLabel("Orders today: 24");
         orders.getStyleClass().addAll("tag", "square", "lime");
-        orders.setAnimationTrigger(AnimationTrigger.NONE);
+        orders.setAnimationTrigger(RXAnimationTrigger.NONE);
         orders.setFillAnimation(FillAnimation.CENTER_OUT);
         int[] count = {24};
         RXButton order = new RXButton("Simulate an order");

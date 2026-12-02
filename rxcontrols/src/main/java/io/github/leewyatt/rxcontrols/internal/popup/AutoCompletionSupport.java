@@ -3,7 +3,7 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.event.RXAutoCompleteEvent;
-import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import javafx.animation.PauseTransition;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.collections.ObservableList;
@@ -53,7 +53,7 @@ public final class AutoCompletionSupport<T> {
 
     private final SuggestionPopup<T> popup = new SuggestionPopup<>();
     private final PauseTransition filterDebounce = new PauseTransition(FILTER_DEBOUNCE);
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private StringConverter<T> converter;
 

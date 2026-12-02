@@ -335,7 +335,7 @@ public class RXPopupMenuTest {
 
             RXPopupMenu menu = menuOf("A", "B");
             menu.show(ownerA);
-            // RXPopupSupport rebinds to a new anchor while showing; the disabled-owner
+            // PopupSupport rebinds to a new anchor while showing; the disabled-owner
             // watch must move to the new owner and leave none on the old one.
             menu.show(ownerB);
             assertTrue(menu.isShowing(), "the menu survives an owner rebind");

@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.ripple;
 
-import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Insets;
 import javafx.scene.input.MouseEvent;
@@ -40,7 +40,7 @@ public final class RippleDecoration {
     private final ObservableValue<CornerRadii> rippleCornerRadius;
     private final RippleLayer layer = new RippleLayer();
     private final RippleBehavior behavior;
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private boolean pointerInside;
     private boolean pressed;

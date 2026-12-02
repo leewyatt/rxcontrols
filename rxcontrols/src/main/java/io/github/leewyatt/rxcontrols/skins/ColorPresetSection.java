@@ -107,7 +107,7 @@ final class ColorPresetSection extends ScrollPane {
     }
 
     /** Wires input and the preset list; everything is released when the disposer runs. */
-    void install(SkinDisposer disposer, ObservableList<RXColorPresetGroup> presets) {
+    void install(RXSkinDisposer disposer, ObservableList<RXColorPresetGroup> presets) {
         // Filters: a labeled group sits in a titled pane, and a skinned control
         // consumes the mouse events that reach it, so they never bubble up here.
         disposer.registerEventFilter(groups, MouseEvent.MOUSE_PRESSED, this::onPressed);

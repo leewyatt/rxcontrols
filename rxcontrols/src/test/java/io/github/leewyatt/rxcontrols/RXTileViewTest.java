@@ -76,7 +76,7 @@ public class RXTileViewTest {
         assertEquals(32.0, view.getSectionHeaderHeight(), EPSILON);
         assertEquals(0, view.getMaxColumns());
         assertEquals(0.0, view.getMaxTileWidth(), EPSILON);
-        assertSame(ItemsJustify.START, view.getItemsJustify());
+        assertSame(RXItemsJustify.START, view.getItemsJustify());
         assertTrue(view.isShowSectionHeaders());
         assertNull(view.getPlaceholder());
         assertNull(view.getCellFactory());
@@ -90,7 +90,7 @@ public class RXTileViewTest {
         assertEquals(0, view.getRowCount());
         assertNotNull(view.getSections());
         assertTrue(view.getSections().isEmpty());
-        assertSame(RXTileVisibleRange.EMPTY, view.getVisibleRange());
+        assertSame(RXTileView.VisibleRange.EMPTY, view.getVisibleRange());
         assertNull(view.getVisibleSection());
         assertFalse(view.hasPendingScroll());
 
@@ -121,8 +121,8 @@ public class RXTileViewTest {
         RXTileView<String> view = new RXTileView<>();
         view.setShowSectionHeaders(false);
         assertFalse(view.isShowSectionHeaders());
-        view.setItemsJustify(ItemsJustify.CENTER);
-        assertSame(ItemsJustify.CENTER, view.getItemsJustify());
+        view.setItemsJustify(RXItemsJustify.CENTER);
+        assertSame(RXItemsJustify.CENTER, view.getItemsJustify());
         view.setMaxTileWidth(180.0);
         assertEquals(180.0, view.getMaxTileWidth(), EPSILON);
         view.setMaxColumns(8);
@@ -283,12 +283,12 @@ public class RXTileViewTest {
     @Test
     public void visibleRangeSetterCoercesNullToEmpty() {
         RXTileView<String> view = new RXTileView<>();
-        RXTileVisibleRange range = new RXTileVisibleRange(0, 5, 0, 1, 3);
+        RXTileView.VisibleRange range = new RXTileView.VisibleRange(0, 5, 0, 1, 3);
         view.setVisibleRange(range);
         assertSame(range, view.getVisibleRange(), "non-null range is stored without copy");
         assertEquals(6, view.getVisibleRange().size());
         view.setVisibleRange(null);
-        assertSame(RXTileVisibleRange.EMPTY, view.getVisibleRange());
+        assertSame(RXTileView.VisibleRange.EMPTY, view.getVisibleRange());
     }
 
     // ==================== Read-only expert setters ====================
@@ -329,22 +329,22 @@ public class RXTileViewTest {
         view.scrollTo(2);
         assertTrue(view.hasPendingScroll());
         assertEquals(2, view.getPendingScrollIndex());
-        assertSame(ScrollAlignment.NEAREST, view.getPendingScrollAlignment());
+        assertSame(RXScrollAlignment.NEAREST, view.getPendingScrollAlignment());
 
         view.clearPendingScroll();
         assertFalse(view.hasPendingScroll());
 
-        view.scrollTo(1, ScrollAlignment.NEAREST);
+        view.scrollTo(1, RXScrollAlignment.NEAREST);
         assertTrue(view.hasPendingScroll());
         assertEquals(1, view.getPendingScrollIndex());
-        assertSame(ScrollAlignment.NEAREST, view.getPendingScrollAlignment());
+        assertSame(RXScrollAlignment.NEAREST, view.getPendingScrollAlignment());
     }
 
     @Test
     public void scrollToNullAlignmentFallsBackToNearest() {
         RXTileView<String> view = new RXTileView<>(FXCollections.observableArrayList("a"));
         view.scrollTo(0, null);
-        assertSame(ScrollAlignment.NEAREST, view.getPendingScrollAlignment(),
+        assertSame(RXScrollAlignment.NEAREST, view.getPendingScrollAlignment(),
                 "null alignment matches the single-argument overload");
     }
 
@@ -449,10 +449,10 @@ public class RXTileViewTest {
 
     @Test
     public void visibleRangeRecordSemantics() {
-        assertTrue(RXTileVisibleRange.EMPTY.isEmpty());
-        assertEquals(0, RXTileVisibleRange.EMPTY.size());
+        assertTrue(RXTileView.VisibleRange.EMPTY.isEmpty());
+        assertEquals(0, RXTileView.VisibleRange.EMPTY.size());
 
-        RXTileVisibleRange range = new RXTileVisibleRange(10, 19, 2, 3, 5);
+        RXTileView.VisibleRange range = new RXTileView.VisibleRange(10, 19, 2, 3, 5);
         assertFalse(range.isEmpty());
         assertEquals(10, range.size());
         assertEquals(2, range.firstRow());

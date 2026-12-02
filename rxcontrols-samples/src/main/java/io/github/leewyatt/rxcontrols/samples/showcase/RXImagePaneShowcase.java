@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXImagePane;
-import io.github.leewyatt.rxcontrols.ImageFit;
+import io.github.leewyatt.rxcontrols.RXImageFit;
 import io.github.leewyatt.rxcontrols.samples.demo.RXImagePaneDemo;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.beans.binding.Bindings;
@@ -131,9 +131,9 @@ public class RXImagePaneShowcase extends RXShowcaseApplication {
     }
 
     private Node buildFitGrid() {
-        ComboBox<ImageFit> fitBox = new ComboBox<>();
-        fitBox.getItems().setAll(ImageFit.values());
-        fitBox.setValue(ImageFit.COVER);
+        ComboBox<RXImageFit> fitBox = new ComboBox<>();
+        fitBox.getItems().setAll(RXImageFit.values());
+        fitBox.setValue(RXImageFit.COVER);
         fitBox.setMaxWidth(Double.MAX_VALUE);
         imagePane.imageFitProperty().bind(fitBox.valueProperty());
 

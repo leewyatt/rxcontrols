@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.feedback;
 
-import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import io.github.leewyatt.rxcontrols.utils.RXMouse;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
@@ -83,7 +83,7 @@ public final class ClickBehavior {
      *
      * @param disposer the disposer of the skin
      */
-    public void install(SkinDisposer disposer) {
+    public void install(RXSkinDisposer disposer) {
         // Registered first, so it runs last, against the scene the button is
         // in at that moment.
         disposer.registerDisposeTask(() -> {

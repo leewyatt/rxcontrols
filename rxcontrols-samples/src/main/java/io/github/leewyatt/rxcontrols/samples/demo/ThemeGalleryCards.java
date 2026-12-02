@@ -1,8 +1,8 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
-import io.github.leewyatt.rxcontrols.AnimationTrigger;
-import io.github.leewyatt.rxcontrols.ImageFit;
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
+import io.github.leewyatt.rxcontrols.RXImageFit;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXAccordion;
 import io.github.leewyatt.rxcontrols.RXAudioSpectrum;
 import io.github.leewyatt.rxcontrols.RXAutoCompleteField;
@@ -924,7 +924,7 @@ final class ThemeGalleryCards {
     private static Node buildRXImagePane() {
         Image image = new Image(ThemeGalleryCards.class.getResource("/images/scenery/1.png").toExternalForm());
         RXImagePane pane = new RXImagePane(image);
-        pane.setImageFit(ImageFit.COVER);
+        pane.setImageFit(RXImageFit.COVER);
         pane.setImageRadius(16.0);
         pane.setPrefSize(280.0, 200.0);
         pane.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -950,7 +950,7 @@ final class ThemeGalleryCards {
                 ThemeGalleryCards.class.getResource("/images/scenery/1.png").toExternalForm(),
                 true);
         RXImageView imageView = new RXImageView(image);
-        imageView.setImageFit(ImageFit.COVER);
+        imageView.setImageFit(RXImageFit.COVER);
         imageView.setImageRadius(16.0);
         imageView.setPrefSize(280.0, 180.0);
         imageView.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -1000,7 +1000,7 @@ final class ThemeGalleryCards {
         for (int i = 0; i < texts.length; i++) {
             RXLineLabel link = new RXLineLabel(texts[i]);
             link.setLineAnimation(anims[i]);
-            link.setAnimationTrigger(AnimationTrigger.HOVER);
+            link.setAnimationTrigger(RXAnimationTrigger.HOVER);
             link.setAnimationDuration(Duration.millis(220));
             links.getChildren().add(link);
         }
@@ -1840,7 +1840,7 @@ final class ThemeGalleryCards {
                 kanbanColumn("Doing", "Drag and drop", "Settle animation"),
                 kanbanColumn("Done", "Column model", "Virtualized viewport")));
         board.setMinColumnWidth(140.0);
-        board.setColumnsJustify(ItemsJustify.STRETCH);
+        board.setColumnsJustify(RXItemsJustify.STRETCH);
         board.setPrefSize(600.0, 280.0);
         board.setMaxSize(Double.MAX_VALUE, 280.0);
         return board;

@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.feedback;
 
-import io.github.leewyatt.rxcontrols.skins.SkinDisposer;
+import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
 
@@ -21,7 +21,7 @@ public final class CaptionBinding {
      * @param caption  the caption label of a face
      * @param owner    the button the face belongs to
      */
-    public static void bindAppearance(SkinDisposer disposer, Label caption, Labeled owner) {
+    public static void bindAppearance(RXSkinDisposer disposer, Label caption, Labeled owner) {
         disposer.registerBinding(caption.fontProperty(), owner.fontProperty());
         disposer.registerBinding(caption.textFillProperty(), owner.textFillProperty());
         disposer.registerBinding(caption.ellipsisStringProperty(), owner.ellipsisStringProperty());

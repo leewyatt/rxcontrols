@@ -85,7 +85,7 @@ final class PopupArrow {
         arrow.resize(base, depth);
         boolean across = edge == Side.TOP || edge == Side.BOTTOM;
         double length = across ? card.getWidth() : card.getHeight();
-        double center = RXPopupGeometry.arrowCenter(anchorStart, anchorExtent, 0.0, length,
+        double center = PopupGeometry.arrowCenter(anchorStart, anchorExtent, 0.0, length,
                 cornerRadius(card, edge) + base / 2.0);
         center = across ? card.snapPositionX(center) : card.snapPositionY(center);
         double band = edgeBand(card, edge);

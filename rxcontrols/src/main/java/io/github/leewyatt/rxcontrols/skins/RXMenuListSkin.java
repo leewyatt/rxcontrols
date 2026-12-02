@@ -481,7 +481,7 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
         private final Label label = new Label();
         private final Label trailing = new Label();
         private final RippleDecoration ripple;
-        private final SkinDisposer itemDisposer = new SkinDisposer();
+        private final RXSkinDisposer itemDisposer = new RXSkinDisposer();
         private Node graphicNode;
         private Region selectionIndicator;
         private Region indicatorMark;

@@ -5,7 +5,7 @@ import io.github.leewyatt.rxcontrols.RXChipInput;
 import io.github.leewyatt.rxcontrols.event.RXChipEvent;
 import io.github.leewyatt.rxcontrols.internal.chip.ChipEditor;
 import io.github.leewyatt.rxcontrols.internal.chip.ChipFlowLayout;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
 import io.github.leewyatt.rxcontrols.internal.popup.SuggestionPopup;
 import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
@@ -134,7 +134,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         popup.setOffset(0, POPUP_GAP);
         // Anchor to the editor (which rides the caret row) at content width, so the
         // list opens next to what is being typed rather than under the whole field.
-        popup.setWidthMode(RXPopupWidthMode.PREF_CONTENT);
+        popup.setWidthMode(PopupWidthMode.PREF_CONTENT);
         // Already-chosen options are shown greyed and non-selectable when they cannot be
         // added again (duplicates off); allowDuplicates on leaves them selectable.
         popup.setDisabledPredicate(item -> !control.isAllowDuplicates() && control.getChips().contains(item));
@@ -163,7 +163,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         disposer.registerListener(popup.getFilteredSuggestions(), this::onFilteredSuggestionsChanged);
         disposer.registerDisposeTask(filterDebounce::stop);
         disposer.registerDisposeTask(popup::dispose);
-        // RXPopupSupport.dispose() hides without flipping its logical showing state, so
+        // PopupSupport.dispose() hides without flipping its logical showing state, so
         // clear the mirrored control state explicitly, else :popup-showing stays stuck.
         disposer.registerDisposeTask(() -> control.setPopupShowing(false));
 

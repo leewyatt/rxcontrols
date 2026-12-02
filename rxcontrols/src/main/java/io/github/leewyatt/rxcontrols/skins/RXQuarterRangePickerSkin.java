@@ -16,7 +16,7 @@ import java.util.function.Predicate;
  * and a popup {@link RXQuarterRangeView}.
  */
 public class RXQuarterRangePickerSkin
-        extends RXPeriodRangePickerSkinBase<RXYearQuarter, RXQuarterRange, RXQuarterRangePicker, RXQuarterRangeView> {
+        extends PeriodRangePickerSkinBase<RXYearQuarter, RXQuarterRange, RXQuarterRangePicker, RXQuarterRangeView> {
 
     /**
      * Creates the skin for the given picker.

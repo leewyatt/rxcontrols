@@ -1,10 +1,9 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.CellHeightProvider;
 import io.github.leewyatt.rxcontrols.RXMasonryCell;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
@@ -50,7 +49,7 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
     private static final String CELL_STYLE = "-fx-text-fill: white; -fx-font-size: 13px; -fx-padding: 12;";
 
     private RXMasonryView<Integer> masonry;
-    private CellHeightProvider<Integer> provider;
+    private RXMasonryView.CellHeightProvider<Integer> provider;
     private final Label actionStatus = new Label("Click to select · double-click to open");
 
     private static int paragraphs(int index) {
@@ -272,8 +271,8 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
         enabled.setSelected(masonry.isSmoothScrolling());
         enabled.selectedProperty().addListener((obs, old, value) -> masonry.setSmoothScrolling(value));
 
-        ComboBox<SmoothScrollMode> mode = new ComboBox<>(
-                FXCollections.observableArrayList(SmoothScrollMode.values()));
+        ComboBox<RXSmoothScrollMode> mode = new ComboBox<>(
+                FXCollections.observableArrayList(RXSmoothScrollMode.values()));
         mode.setValue(masonry.getSmoothScrollMode());
         mode.setMaxWidth(Double.MAX_VALUE);
         mode.valueProperty().addListener((obs, old, value) -> masonry.setSmoothScrollMode(value));
@@ -300,8 +299,8 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
     private Node scrollGrid() {
         TextField index = new TextField("5000");
         index.setPrefColumnCount(6);
-        ComboBox<ScrollAlignment> alignment = new ComboBox<>(FXCollections.observableArrayList(ScrollAlignment.values()));
-        alignment.setValue(ScrollAlignment.START);
+        ComboBox<RXScrollAlignment> alignment = new ComboBox<>(FXCollections.observableArrayList(RXScrollAlignment.values()));
+        alignment.setValue(RXScrollAlignment.START);
         Button go = new Button("Scroll to item");
         go.setOnAction(e -> scrollToItem(index.getText(), alignment.getValue()));
         HBox box = new HBox(8.0, index, alignment, go);
@@ -309,7 +308,7 @@ public class RXMasonryViewShowcase extends RXShowcaseApplication {
         return createGrid(row(box));
     }
 
-    private void scrollToItem(String text, ScrollAlignment alignment) {
+    private void scrollToItem(String text, RXScrollAlignment alignment) {
         try {
             masonry.scrollTo(Integer.parseInt(text.trim()), alignment);
         } catch (NumberFormatException ignored) {

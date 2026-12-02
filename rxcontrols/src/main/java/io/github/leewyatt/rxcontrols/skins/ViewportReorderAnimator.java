@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 
 /**
  * Reorder glide animator shared by the virtualized viewports and the kanban board
- * ({@link RXTileViewport}, {@code RXMasonryViewport}, {@code KanbanColumnViewport}
+ * ({@link TileViewport}, {@code MasonryViewport}, {@code KanbanColumnViewport}
  * and {@code RXKanbanViewSkin}'s column boxes). Each node gets its own one-shot
  * {@link Timeline} that tweens {@code translateX/translateY} from a captured FLIP
  * delta back to zero, while layout owns the authoritative {@code layoutX/layoutY}.

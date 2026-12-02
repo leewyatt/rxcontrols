@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.theme.RXAtlantaFXThemeBridge;
 import javafx.application.Application;
@@ -74,7 +74,7 @@ public class RXShadowsTokenTest {
      */
     @Test
     public void umbraColorResolvesUnderTheDefaultStyle() throws Exception {
-        Color umbra = resolveUmbra(Application.STYLESHEET_MODENA, RXResources.USER_AGENT_STYLESHEET, null);
+        Color umbra = resolveUmbra(Application.STYLESHEET_MODENA, Resources.USER_AGENT_STYLESHEET, null);
         assertEquals(Color.rgb(0, 0, 0, 0.2), umbra,
                 "-rx-elevation-umbra-color should resolve to rgba(0, 0, 0, 0.2) under the default style");
     }
@@ -89,7 +89,7 @@ public class RXShadowsTokenTest {
     @Test
     public void umbraColorResolvesUnderAtlantaFX() throws Exception {
         Color umbra = resolveUmbra(new PrimerLight().getUserAgentStylesheet(),
-                RXResources.ATLANTAFX_BRIDGE_STYLESHEET, RXAtlantaFXThemeBridge.getScopeClass());
+                Resources.ATLANTAFX_BRIDGE_STYLESHEET, RXAtlantaFXThemeBridge.getScopeClass());
         assertNotNull(umbra,
                 "-rx-elevation-umbra-color should resolve to a color via -color-shadow-default under AtlantaFX");
         assertTrue(umbra.getOpacity() > 0.0,
@@ -105,7 +105,7 @@ public class RXShadowsTokenTest {
     @Test
     public void umbraIsADarkShadowUnderAnAtlantaFXDarkTheme() throws Exception {
         Color umbra = resolveUmbra(new PrimerDark().getUserAgentStylesheet(),
-                RXResources.ATLANTAFX_BRIDGE_STYLESHEET, RXAtlantaFXThemeBridge.getScopeClass());
+                Resources.ATLANTAFX_BRIDGE_STYLESHEET, RXAtlantaFXThemeBridge.getScopeClass());
         assertEquals(Color.rgb(0, 0, 0, 0.5), umbra,
                 "-rx-elevation-umbra-color should be a translucent black on a dark AtlantaFX host");
     }

@@ -2,8 +2,8 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.NavigationPanelLayer;
 import io.github.leewyatt.rxcontrols.internal.BurstLayer;
-import io.github.leewyatt.rxcontrols.internal.RXDialogLayer;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.DialogLayer;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.TourLayer;
 
 import javafx.beans.DefaultProperty;
@@ -84,7 +84,7 @@ public class RXOverlayPane extends Region {
     private boolean updatingContent;
     private NavigationPanelLayer navigationLayer;
     private RXSnackbarHost snackbarHost;
-    private RXDialogLayer dialogLayer;
+    private DialogLayer dialogLayer;
     private TourLayer tourLayer;
     private BurstLayer burstLayer;
 
@@ -112,7 +112,7 @@ public class RXOverlayPane extends Region {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Content ====================
@@ -300,9 +300,9 @@ public class RXOverlayPane extends Region {
         return navigationLayer;
     }
 
-    RXDialogLayer ensureDialogLayer() {
+    DialogLayer ensureDialogLayer() {
         if (dialogLayer == null) {
-            dialogLayer = new RXDialogLayer();
+            dialogLayer = new DialogLayer();
             addOverlay(dialogLayer, DIALOG_RANK);
         }
         return dialogLayer;

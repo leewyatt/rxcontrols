@@ -1,17 +1,14 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.CellHeightContext;
-import io.github.leewyatt.rxcontrols.CellHeightProvider;
 import io.github.leewyatt.rxcontrols.RXIndexedSelectionModel;
 import io.github.leewyatt.rxcontrols.RXMasonryCell;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
-import io.github.leewyatt.rxcontrols.RXMasonryVisibleBounds;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.event.RXMasonryViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.MasonryColumns;
 import io.github.leewyatt.rxcontrols.internal.MasonryColumns.Resolution;
 import io.github.leewyatt.rxcontrols.internal.MasonryLayoutEngine;
-import io.github.leewyatt.rxcontrols.internal.RXIndexedSelectionMutationGuard;
+import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
@@ -46,8 +43,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Skin for {@link RXMasonryView}. It hosts a virtualizing {@link RXMasonryViewport}
- * and a placeholder layer, builds the immutable {@link RXMasonryPlacement} each pass
+ * Skin for {@link RXMasonryView}. It hosts a virtualizing {@link MasonryViewport}
+ * and a placeholder layer, builds the immutable {@link MasonryPlacement} each pass
  * (resolving the column count and track width, then each item's exact or estimated
  * height), publishes the read-only metrics, and owns the keyboard / mouse / marquee
  * interaction and the internal focus model.
@@ -92,7 +89,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     // short.
     private static final int MAX_STALLED_REPACK_PASSES = 8;
 
-    private final RXMasonryViewport<T> viewport;
+    private final MasonryViewport<T> viewport;
     private final StackPane placeholderRegion;
     private final Rectangle selectionRectangle;
     private final Timeline marqueeAutoScroll;
@@ -123,7 +120,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     private final ListChangeListener<T> itemsContentListener = this::onItemsContentChanged;
     private ObservableList<T> observedItems;
 
-    private final RXIndexedFocusModel<T> focusModel;
+    private final IndexedFocusModel<T> focusModel;
     private MultipleSelectionModel<T> observedSelectionModel;
     private final ListChangeListener<Integer> selectionListener = change -> onSelectionChanged();
     private final ChangeListener<Number> selectedIndexListener = (obs, oldI, newI) -> syncFocusSelectionLead();
@@ -143,7 +140,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     private double marqueeLastX;
     private double marqueeLastY;
 
-    private record PlacementResult(RXMasonryPlacement placement, RXBreakpoint activeBreakpoint) {
+    private record PlacementResult(MasonryPlacement placement, RXBreakpoint activeBreakpoint) {
     }
 
     /**
@@ -154,7 +151,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     public RXMasonryViewSkin(RXMasonryView<T> control) {
         super(control);
 
-        viewport = new RXMasonryViewport<>(control);
+        viewport = new MasonryViewport<>(control);
         // This skin places the cells and the viewport lays them out; both must snap, or
         // not snap, alike, so the viewport follows the control's setting.
         disposer.registerBinding(viewport.snapToPixelProperty(), control.snapToPixelProperty());
@@ -178,7 +175,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
         // The control is the single Tab stop, so keys arrive on it; cells are not
         // focusable. The focus model reads the lead through the live selection model.
-        focusModel = new RXIndexedFocusModel<>(control.itemsProperty(), control::getSelectionModel);
+        focusModel = new IndexedFocusModel<>(control.itemsProperty(), control::getSelectionModel);
         viewport.setFocusModel(focusModel);
         viewport.setHeightSink(this::recordMeasuredHeight);
         // Mirror the keyboard cursor into the control's read-only focusedIndex;
@@ -398,7 +395,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     }
 
     private void syncFocusSelectionLead() {
-        if (!RXIndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
+        if (!IndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
             focusModel.syncSelectionLeadState();
         }
     }
@@ -598,7 +595,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         if (sm == null) {
             focusModel.focus(target);
             setAnchor(target);
-            getSkinnable().scrollTo(target, ScrollAlignment.NEAREST);
+            getSkinnable().scrollTo(target, RXScrollAlignment.NEAREST);
             return;
         }
         // Capture the range anchor from the CURRENT focus before moving it.
@@ -621,7 +618,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
             sm.clearAndSelect(target);
         }
         focusModel.syncSelectionLeadState();
-        getSkinnable().scrollTo(target, ScrollAlignment.NEAREST);
+        getSkinnable().scrollTo(target, RXScrollAlignment.NEAREST);
     }
 
     private void toggleFocused(int focus) {
@@ -1074,9 +1071,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         int last = viewport.getVisibleLastIndex();
         // The record goes first so a listener on either int property already sees
         // the new consistent snapshot through getVisibleBounds().
-        RXMasonryVisibleBounds bounds = first < 0 || last < 0
-                ? RXMasonryVisibleBounds.EMPTY
-                : new RXMasonryVisibleBounds(first, last);
+        RXMasonryView.VisibleBounds bounds = first < 0 || last < 0
+                ? RXMasonryView.VisibleBounds.EMPTY
+                : new RXMasonryView.VisibleBounds(first, last);
         if (!bounds.equals(control.getVisibleBounds())) {
             control.setVisibleBounds(bounds);
         }
@@ -1131,9 +1128,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         // must NOT drive the cache (it is at the pre-scrollbar width and may be discarded);
         // only the chosen, settled-width placement below writes the cache.
         boolean estimated = estimatedPath();
-        RXMasonryPlacement firstPlacement = placementFor(first, breakpointWidth, snappedVgap, !estimated);
+        MasonryPlacement firstPlacement = placementFor(first, breakpointWidth, snappedVgap, !estimated);
         if (firstPlacement.contentHeight() <= availableHeight) {
-            RXMasonryPlacement finalPlacement = estimated
+            MasonryPlacement finalPlacement = estimated
                     ? placementFor(first, breakpointWidth, snappedVgap, true)
                     : firstPlacement;
             return new PlacementResult(finalPlacement, first.activeBreakpoint());
@@ -1145,7 +1142,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         Resolution second = MasonryColumns.resolve(breakpointWidth, layoutWidth, control.getColumnCount(),
                 snappedColumnWidth, snappedHgap, control.getMaxColumns(), control.isFillWidth(), profile, overrides,
                 snapScale);
-        RXMasonryPlacement secondPlacement = placementFor(second, layoutWidth, snappedVgap, true);
+        MasonryPlacement secondPlacement = placementFor(second, layoutWidth, snappedVgap, true);
         return new PlacementResult(secondPlacement, second.activeBreakpoint());
     }
 
@@ -1153,7 +1150,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     // (commits columns, fires the geometry-change invalidation). The overflow probe
     // builds at the pre-scrollbar width with driveCache=false, so the two widths in one
     // pass do not thrash the cache and drop every measured height.
-    private RXMasonryPlacement placementFor(Resolution resolution, double layoutWidth,
+    private MasonryPlacement placementFor(Resolution resolution, double layoutWidth,
                                             double snappedVgap, boolean driveCache) {
         RXMasonryView<T> control = getSkinnable();
         ObservableList<T> items = control.getItems();
@@ -1170,7 +1167,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
         double[] heights = new double[count];
         int[] spans = new int[count];
-        CellHeightProvider<T> provider = control.getCellHeightProvider();
+        RXMasonryView.CellHeightProvider<T> provider = control.getCellHeightProvider();
 
         if (provider != null) {
             // Precise path: exact height from the provider, immutable shortest-column
@@ -1184,13 +1181,13 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
             MasonryLayoutEngine.place(new double[Math.max(1, columns)], snappedVgap, spans,
                     (index, startColumn, span) -> {
                         double cellWidth = resolution.spanWidth(startX, startColumn, span);
-                        double provided = provider.computeHeight(new CellHeightContext<>(
+                        double provided = provider.computeHeight(new RXMasonryView.CellHeightContext<>(
                                 items.get(index), index, cellWidth, spans[index], track, columns));
                         heights[index] = snapSizeY(Double.isFinite(provided) && provided >= 0.0
                                 ? provided : estimated);
                         return heights[index];
                     });
-            return new RXMasonryPlacement(resolution, snappedVgap, startX, heights, spans);
+            return new MasonryPlacement(resolution, snappedVgap, startX, heights, spans);
         }
 
         // Estimated path: heights come from the persistent cache (measured or estimated);
@@ -1214,7 +1211,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
             spans[i] = span;
             heights[i] = snapSizeY(heightCache.heightAt(i, estimated));
         }
-        return new RXMasonryPlacement(resolution, snappedVgap, startX, heights, spans);
+        return new MasonryPlacement(resolution, snappedVgap, startX, heights, spans);
     }
 
     // The estimated-path measure sink (installed on the viewport): a changed measured

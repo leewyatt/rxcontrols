@@ -222,7 +222,7 @@ public class RXTransitionButtonTest {
     @Test
     public void pressedTriggerSwapsFacesAndPlaysBackOnDisarm() {
         RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
         button.setAnimation(recording);
 
@@ -244,7 +244,7 @@ public class RXTransitionButtonTest {
     @Test
     public void triggerWithoutAlternateContentKeepsTheFrontFace() {
         RXTransitionButton button = laidOutButton("Front", null);
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
         button.setAnimation(recording);
 
@@ -265,7 +265,7 @@ public class RXTransitionButtonTest {
     public void clearingShownAlternateContentReturnsToTheFrontFace() {
         Label alternate = new Label("Back");
         RXTransitionButton button = laidOutButton("Front", alternate);
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         button.setAnimation(null);
         button.arm();
         assertSame(alternate, visibleFaceContent(button));
@@ -282,7 +282,7 @@ public class RXTransitionButtonTest {
     @Test
     public void alternateContentSetWhileTriggeredIsShown() {
         RXTransitionButton button = laidOutButton("Front", null);
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         button.setAnimation(null);
         button.arm();
         Label alternate = new Label("Back");
@@ -299,7 +299,7 @@ public class RXTransitionButtonTest {
     @Test
     public void clearingAlternateContentDuringATransitionEndsOnTheFrontFace() {
         RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
         button.setAnimation(recording);
         button.arm();
@@ -319,7 +319,7 @@ public class RXTransitionButtonTest {
     public void triggerChangedWhenAnInterruptedTransitionEndsIsTheFaceShown() {
         Label alternate = new Label("Back");
         RXTransitionButton button = laidOutButton("Front", alternate);
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         button.setAnimation(new RecordingAnimation(Duration.seconds(30.0)));
         button.arm();
         boolean[] armed = {true};
@@ -351,7 +351,7 @@ public class RXTransitionButtonTest {
             thread.setUncaughtExceptionHandler((t, e) -> errors.add(e));
             try {
                 RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-                button.setAnimationTrigger(AnimationTrigger.PRESSED);
+                button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
                 button.setAnimation(recording);
                 button.arm();
                 button.transitioningProperty().addListener((observable, was, is) -> {
@@ -377,7 +377,7 @@ public class RXTransitionButtonTest {
     public void durationContractMatchesAnimatedButtonBase() {
         // null duration falls back to the default and still animates
         RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
         button.setAnimation(recording);
         button.setAnimationDuration(null);
@@ -393,7 +393,7 @@ public class RXTransitionButtonTest {
 
         // ZERO disables the animation: direct cut
         button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         recording = new RecordingAnimation(Duration.seconds(30.0));
         button.setAnimation(recording);
         button.setAnimationDuration(Duration.ZERO);
@@ -414,7 +414,7 @@ public class RXTransitionButtonTest {
         // blank instead of showing the alternate face.
         Label alternate = new Label("Back");
         RXTransitionButton button = laidOutButton("Front", alternate);
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         button.setAnimationDuration(Duration.ZERO);
 
         try {
@@ -499,7 +499,7 @@ public class RXTransitionButtonTest {
     @Test
     public void playAnimationRoundTripsWithTriggerNone() {
         RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.NONE);
+        button.setAnimationTrigger(RXAnimationTrigger.NONE);
         RecordingAnimation recording = new RecordingAnimation(Duration.ZERO);
         button.setAnimation(recording);
 
@@ -519,7 +519,7 @@ public class RXTransitionButtonTest {
     @Test
     public void playAnimationReturnLegKeepsAlternateFaceVisible() {
         RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.NONE);
+        button.setAnimationTrigger(RXAnimationTrigger.NONE);
         button.setAnimation(new RecordingAnimation(Duration.ZERO));
         RecordingAnimation slow = new RecordingAnimation(Duration.seconds(30.0));
         button.transitioningProperty().addListener((observable, was, is) -> {
@@ -542,7 +542,7 @@ public class RXTransitionButtonTest {
     @Test
     public void playAnimationHasNoEffectWhenDisabled() {
         RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.NONE);
+        button.setAnimationTrigger(RXAnimationTrigger.NONE);
         RecordingAnimation recording = new RecordingAnimation(Duration.ZERO);
         button.setAnimation(recording);
         button.setDisable(true);
@@ -795,7 +795,7 @@ public class RXTransitionButtonTest {
     @Test
     public void disposingASkinThatWasNeverInstalledLeavesTheButtonAlone() {
         RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
         button.setAnimation(recording);
         button.setDefaultButton(true);
@@ -820,7 +820,7 @@ public class RXTransitionButtonTest {
         Label alternate = new Label("Back");
         RXTransitionButton button = new RXTransitionButton("Front");
         button.setAlternateContent(alternate);
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
         button.setAnimation(recording);
         button.arm();
@@ -840,7 +840,7 @@ public class RXTransitionButtonTest {
     public void replacementSkinInstalledWhileTriggeredKeepsTheAlternateFace() {
         Label alternate = new Label("Back");
         RXTransitionButton button = laidOutButton("Front", alternate);
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         button.setAnimation(null);
         button.arm();
         assertSame(alternate, visibleFaceContent(button));
@@ -964,7 +964,7 @@ public class RXTransitionButtonTest {
     @Test
     public void disposeReleasesAnimationAndListeners() {
         RXTransitionButton button = laidOutButton("Front", new Label("Back"));
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         RecordingAnimation recording = new RecordingAnimation(Duration.seconds(30.0));
         button.setAnimation(recording);
         button.arm();

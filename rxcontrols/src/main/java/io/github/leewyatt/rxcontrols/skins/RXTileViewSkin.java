@@ -1,15 +1,14 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXIndexedSelectionModel;
 import io.github.leewyatt.rxcontrols.RXTileCell;
 import io.github.leewyatt.rxcontrols.RXTileSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXTileView;
-import io.github.leewyatt.rxcontrols.RXTileVisibleRange;
 import io.github.leewyatt.rxcontrols.event.RXTileViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.PixelGrid;
-import io.github.leewyatt.rxcontrols.internal.RXIndexedSelectionMutationGuard;
+import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Animation;
@@ -37,7 +36,7 @@ import java.util.List;
 
 /**
  * Skin for {@link RXTileView}. It assembles the self-built virtualizing
- * {@link RXTileViewport}, resolves the column count from {@code prefTileWidth}, the
+ * {@link TileViewport}, resolves the column count from {@code prefTileWidth}, the
  * available content width and the measured vertical scroll-bar breadth, drives
  * the placeholder and the {@code :empty} state, consumes pending scroll requests
  * and publishes the read-only layout
@@ -46,7 +45,7 @@ import java.util.List;
  *
  * <p>Grouping is supplied by the control's width-independent
  * {@link RXTileView#sectionsProperty() sections}; the skin builds a
- * {@link RXTileRowPlan} (header rows interleaved with data rows), caches stable
+ * {@link TileRowPlan} (header rows interleaved with data rows), caches stable
  * plans across repeated parent layouts, and shares the resolved plan with the
  * viewport. A flat view (no section-key factory) is the degenerate plan with no
  * header rows.
@@ -78,7 +77,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     // map (mirrors ListView's CellBehaviorBase anchor) so it needs no new API.
     private static final String ANCHOR_KEY = "rx-tile-view-selection-anchor";
 
-    private final RXTileViewport<T> viewport;
+    private final TileViewport<T> viewport;
     private final StackPane placeholderRegion;
     private final Rectangle selectionRectangle;
     private final Timeline marqueeAutoScroll;
@@ -87,11 +86,11 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     private ObservableList<T> observedItems;
     private int rowPlanRevision;
     private RowPlanKey primaryRowPlanKey;
-    private RXTileRowPlan primaryRowPlan;
+    private TileRowPlan primaryRowPlan;
     private RowPlanKey secondaryRowPlanKey;
-    private RXTileRowPlan secondaryRowPlan;
+    private TileRowPlan secondaryRowPlan;
 
-    private final RXIndexedFocusModel<T> focusModel;
+    private final IndexedFocusModel<T> focusModel;
     private MultipleSelectionModel<T> observedSelectionModel;
     private final ListChangeListener<Integer> selectionListener = change -> onSelectionChanged();
     private final ChangeListener<Number> selectedIndexListener = (obs, oldIndex, newIndex) -> syncFocusSelectionLead();
@@ -124,7 +123,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     public RXTileViewSkin(RXTileView<T> control) {
         super(control);
 
-        viewport = new RXTileViewport<>(control);
+        viewport = new TileViewport<>(control);
         // The viewport places the tiles and this skin counts the columns; both must snap,
         // or not snap, alike, so the viewport follows the control's setting.
         disposer.registerBinding(viewport.snapToPixelProperty(), control.snapToPixelProperty());
@@ -146,7 +145,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
                 event -> onMarqueeAutoScroll()));
         marqueeAutoScroll.setCycleCount(Animation.INDEFINITE);
 
-        focusModel = new RXIndexedFocusModel<>(control.itemsProperty(), control::getSelectionModel);
+        focusModel = new IndexedFocusModel<>(control.itemsProperty(), control::getSelectionModel);
         viewport.setFocusModel(focusModel);
         // Mirror the keyboard cursor into the control's read-only focusedIndex;
         // it is skin-driven, so it resets when the skin is replaced.
@@ -315,7 +314,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         // pass is suppressed). The plan is shared with the viewport so the two
         // never disagree on geometry.
         int columns = computeColumns(availableWidth);
-        RXTileRowPlan plan = buildPlan(columns);
+        TileRowPlan plan = buildPlan(columns);
         if (plan.contentHeight() > availableHeight) {
             columns = computeColumns(availableWidth - viewport.scrollBarBreadth());
             plan = buildPlan(columns);
@@ -331,7 +330,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         syncPreferredColumnWithFocusedCell();
     }
 
-    private RXTileRowPlan buildPlan(int columns) {
+    private TileRowPlan buildPlan(int columns) {
         RXTileView<T> control = getSkinnable();
         RowPlanKey key = new RowPlanKey(rowPlanRevision, control.isShowSectionHeaders(), columns,
                 snapSizeY(sectionHeaderHeightOrDefault(control)), viewport.slotHeight(), itemCount(),
@@ -341,14 +340,14 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         }
         if (key.equals(secondaryRowPlanKey)) {
             RowPlanKey oldPrimaryKey = primaryRowPlanKey;
-            RXTileRowPlan oldPrimaryPlan = primaryRowPlan;
+            TileRowPlan oldPrimaryPlan = primaryRowPlan;
             primaryRowPlanKey = secondaryRowPlanKey;
             primaryRowPlan = secondaryRowPlan;
             secondaryRowPlanKey = oldPrimaryKey;
             secondaryRowPlan = oldPrimaryPlan;
             return primaryRowPlan;
         }
-        RXTileRowPlan plan = new RXTileRowPlan(control.getSections(), control.isShowSectionHeaders(), columns,
+        TileRowPlan plan = new TileRowPlan(control.getSections(), control.isShowSectionHeaders(), columns,
                 key.headerHeight(), key.dataSlotHeight(), key.itemCount(), key.sectionSpacing());
         secondaryRowPlanKey = primaryRowPlanKey;
         secondaryRowPlan = primaryRowPlan;
@@ -387,17 +386,17 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         int firstIndex = viewport.getVisibleFirstIndex();
         int lastIndex = viewport.getVisibleLastIndex();
         if (firstIndex < 0 || lastIndex < 0) {
-            setVisibleRangeIfChanged(control, RXTileVisibleRange.EMPTY);
+            setVisibleRangeIfChanged(control, RXTileView.VisibleRange.EMPTY);
             return;
         }
         // firstRow / lastRow are DATA-row indices (header rows excluded), distinct
         // from the visual rowCount which counts header rows too.
-        setVisibleRangeIfChanged(control, new RXTileVisibleRange(firstIndex, lastIndex,
+        setVisibleRangeIfChanged(control, new RXTileView.VisibleRange(firstIndex, lastIndex,
                 viewport.getVisibleFirstRow(), viewport.getVisibleLastRow(),
                 control.getActualColumnCount()));
     }
 
-    private void setVisibleRangeIfChanged(RXTileView<T> control, RXTileVisibleRange range) {
+    private void setVisibleRangeIfChanged(RXTileView<T> control, RXTileView.VisibleRange range) {
         if (!range.equals(control.getVisibleRange())) {
             control.setVisibleRange(range);
         }
@@ -569,7 +568,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     }
 
     private void syncFocusSelectionLead() {
-        if (!RXIndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
+        if (!IndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
             focusModel.syncSelectionLeadState();
         }
     }
@@ -626,7 +625,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     // ==================== Preferred vertical column ====================
 
     private int preferredColumnForVerticalNavigation(int focus) {
-        RXTileRowPlan.ItemPosition position = viewport.itemPositionOf(focus);
+        TileRowPlan.ItemPosition position = viewport.itemPositionOf(focus);
         if (!position.valid()) {
             clearPreferredColumn();
             return -1;
@@ -642,7 +641,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     }
 
     private void resetPreferredColumnToItem(int index) {
-        RXTileRowPlan.ItemPosition position = viewport.itemPositionOf(index);
+        TileRowPlan.ItemPosition position = viewport.itemPositionOf(index);
         if (position.valid()) {
             resetPreferredColumn(position.column(), position);
         } else {
@@ -651,7 +650,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     }
 
     private void preservePreferredColumnForItem(int index, int column) {
-        RXTileRowPlan.ItemPosition position = viewport.itemPositionOf(index);
+        TileRowPlan.ItemPosition position = viewport.itemPositionOf(index);
         if (position.valid()) {
             rememberPreferredColumn(column, position);
         } else {
@@ -668,11 +667,11 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         preferredColumnForVerticalNavigation(focus);
     }
 
-    private void resetPreferredColumn(int preferredColumn, RXTileRowPlan.ItemPosition position) {
+    private void resetPreferredColumn(int preferredColumn, TileRowPlan.ItemPosition position) {
         rememberPreferredColumn(preferredColumn, position);
     }
 
-    private void rememberPreferredColumn(int preferredColumn, RXTileRowPlan.ItemPosition position) {
+    private void rememberPreferredColumn(int preferredColumn, TileRowPlan.ItemPosition position) {
         preferredVerticalColumn = preferredColumn;
         preferredColumnDataRow = position.dataRow();
         preferredColumnActualColumn = position.column();
@@ -811,10 +810,10 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     // viewport edge ("sink"), or a viewport-height of rows when the focus already sits
     // on that edge ("page", overlapping one row like ListView).
     private int pageRowsToTravel(int focus, int direction) {
-        RXTileVisibleRange range = getSkinnable().getVisibleRange();
+        RXTileView.VisibleRange range = getSkinnable().getVisibleRange();
         int visibleRows = range.isEmpty() ? 1 : Math.max(1, range.lastRow() - range.firstRow() + 1);
         int pageStep = Math.max(1, visibleRows - 1);
-        RXTileRowPlan.ItemPosition position = viewport.itemPositionOf(focus);
+        TileRowPlan.ItemPosition position = viewport.itemPositionOf(focus);
         if (!position.valid() || range.isEmpty()) {
             return pageStep;
         }
@@ -841,7 +840,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         if (sm == null) {
             focusModel.focus(target);
             setAnchor(target);
-            getSkinnable().scrollTo(target, ScrollAlignment.NEAREST);
+            getSkinnable().scrollTo(target, RXScrollAlignment.NEAREST);
             return;
         }
         // Capture the range anchor from the CURRENT focus before moving it.
@@ -864,7 +863,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
             sm.clearAndSelect(target);
         }
         focusModel.syncSelectionLeadState();
-        getSkinnable().scrollTo(target, ScrollAlignment.NEAREST);
+        getSkinnable().scrollTo(target, RXScrollAlignment.NEAREST);
     }
 
     private void toggleFocused(int focus) {
@@ -1242,7 +1241,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         return Double.isFinite(value) && value > 0.0 ? value : fallback;
     }
 
-    static ItemsJustify justifyOrDefault(ItemsJustify justify) {
-        return justify == null ? ItemsJustify.START : justify;
+    static RXItemsJustify justifyOrDefault(RXItemsJustify justify) {
+        return justify == null ? RXItemsJustify.START : justify;
     }
 }

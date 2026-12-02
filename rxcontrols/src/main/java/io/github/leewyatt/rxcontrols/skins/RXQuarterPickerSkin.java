@@ -12,7 +12,7 @@ import java.util.function.Predicate;
 /**
  * Default skin for {@link RXQuarterPicker}: one text field and a popup {@link RXQuarterView}.
  */
-public class RXQuarterPickerSkin extends RXPeriodPickerSkinBase<RXYearQuarter, RXQuarterPicker, RXQuarterView> {
+public class RXQuarterPickerSkin extends PeriodPickerSkinBase<RXYearQuarter, RXQuarterPicker, RXQuarterView> {
 
     /**
      * Creates the skin for the given picker.

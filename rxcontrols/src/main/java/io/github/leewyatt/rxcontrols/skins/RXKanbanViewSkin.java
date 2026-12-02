@@ -1,18 +1,18 @@
 package io.github.leewyatt.rxcontrols.skins;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXKanbanCardCell;
 import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollOptions;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
-import io.github.leewyatt.rxcontrols.ScrollAxis;
-import io.github.leewyatt.rxcontrols.ScrollBoundaryPolicy;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXScrollAxis;
+import io.github.leewyatt.rxcontrols.RXScrollBoundaryPolicy;
 import io.github.leewyatt.rxcontrols.event.RXKanbanCardActionEvent;
 import io.github.leewyatt.rxcontrols.internal.PixelGrid;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
-import io.github.leewyatt.rxcontrols.internal.smooth.RXSmoothScrollEngine;
-import io.github.leewyatt.rxcontrols.internal.smooth.RXSmoothScrollable;
+import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollEngine;
+import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollable;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Interpolator;
 import javafx.collections.ListChangeListener;
@@ -74,8 +74,8 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
 
     private final List<KanbanColumnBox<T>> boxes = new ArrayList<>();
     private final KanbanCardDragSupport<T> dragSupport;
-    private final RXSmoothScrollEngine boardSmoothScrollEngine =
-            new RXSmoothScrollEngine(new BoardSmoothScrollable());
+    private final SmoothScrollEngine boardSmoothScrollEngine =
+            new SmoothScrollEngine(new BoardSmoothScrollable());
 
     private double boardScrollX;
     private double cachedMaxBoardScrollX;
@@ -257,9 +257,9 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         return Double.isFinite(value) ? Math.max(0.0, value) : DEFAULT_COLUMN_SPACING;
     }
 
-    static ItemsJustify justifyOrDefault(RXKanbanView<?> control) {
-        ItemsJustify value = control.getColumnsJustify();
-        return value != null ? value : ItemsJustify.START;
+    static RXItemsJustify justifyOrDefault(RXKanbanView<?> control) {
+        RXItemsJustify value = control.getColumnsJustify();
+        return value != null ? value : RXItemsJustify.START;
     }
 
     // Shrink floor: a negative value (USE_COMPUTED_SIZE) or a non-finite value disables
@@ -413,10 +413,10 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         RXKanbanView<T> control = getSkinnable();
         // A touch drag follows the finger; only wheel and trackpad distances are scaled.
         double multiplier = event.isDirect() ? 1.0 : control.getWheelMultiplier();
-        boolean consume = boardSmoothScrollEngine.handleScroll(event, ScrollAxis.HORIZONTAL,
+        boolean consume = boardSmoothScrollEngine.handleScroll(event, RXScrollAxis.HORIZONTAL,
                 RXSmoothScrollOptions.DEFAULT_DURATION, RXSmoothScrollOptions.DEFAULT_INTERPOLATOR,
                 multiplier, control.getSmoothScrollMode(),
-                ScrollBoundaryPolicy.CHAIN, true, false,
+                RXScrollBoundaryPolicy.CHAIN, true, false,
                 control.isSmoothScrolling() && !event.isDirect(), true);
         if (consume) {
             event.consume();
@@ -452,7 +452,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         }
     }
 
-    private final class BoardSmoothScrollable implements RXSmoothScrollable {
+    private final class BoardSmoothScrollable implements SmoothScrollable {
 
         /** {@inheritDoc} */
         @Override
@@ -825,7 +825,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         KanbanColumnBox<T> box = boxFor(control.getFocusedColumn());
         int idx = control.getFocusedCardIndex();
         if (box != null && idx >= 0) {
-            box.getViewport().scrollToCard(idx, ScrollAlignment.NEAREST);
+            box.getViewport().scrollToCard(idx, RXScrollAlignment.NEAREST);
         }
     }
 
@@ -926,7 +926,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         // Responsive base width: grow to fill spare width (STRETCH, capped by
         // maxColumnWidth) or, when the board is too narrow, shrink toward
         // minColumnWidth; columnsJustify positions or spreads any remaining spare width.
-        ItemsJustify justify = justifyOrDefault(getSkinnable());
+        RXItemsJustify justify = justifyOrDefault(getSkinnable());
         double minWidth = minColumnWidthOrPref(getSkinnable(), pref);
         double maxCap = maxColumnWidthOrUnbounded(getSkinnable(), pref);
         double baseWidth = pref;
@@ -937,7 +937,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         if (sumWeight > 0.0) {
             double fill = (contentWidth - baseGap * sumGapWeight) / sumWeight;
             if (fill >= pref) {
-                if (justify == ItemsJustify.STRETCH) {
+                if (justify == RXItemsJustify.STRETCH) {
                     capped = maxCap > 0.0 && fill > maxCap;
                     baseWidth = capped ? maxCap : Math.max(0.0, fill);
                 }
@@ -961,7 +961,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
                 usedWidth += width;
             }
             double slack = Math.max(0.0, contentWidth - (usedWidth + baseGap * sumGapWeight));
-            if (justify == ItemsJustify.STRETCH) {
+            if (justify == RXItemsJustify.STRETCH) {
                 if (capped) {
                     // A capped stretch centers the filled block.
                     startX = slack / 2.0;

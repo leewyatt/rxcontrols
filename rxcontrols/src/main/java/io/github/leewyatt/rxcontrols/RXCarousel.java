@@ -7,7 +7,7 @@ import io.github.leewyatt.rxcontrols.carousel.CarouselNavigator;
 import io.github.leewyatt.rxcontrols.carousel.DefaultNavigator;
 import io.github.leewyatt.rxcontrols.carousel.RXPageLifecycleEvent;
 import io.github.leewyatt.rxcontrols.internal.CarouselSignals;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXCarouselSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
@@ -134,7 +134,30 @@ public class RXCarousel extends Control {
 
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
+    }
+
+    // ==================== Nested Types ====================
+
+    /**
+     * Defines how an optional carousel overlay element is displayed.
+     */
+    public enum DisplayMode {
+
+        /**
+         * Always show the element.
+         */
+        SHOW,
+
+        /**
+         * Always hide the element.
+         */
+        HIDE,
+
+        /**
+         * Show the element while the carousel is hovered, and hide it otherwise.
+         */
+        AUTO;
     }
 
     // ==================== Page Management ====================

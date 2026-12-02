@@ -1,14 +1,13 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
-import io.github.leewyatt.rxcontrols.ScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXTileCell;
 import io.github.leewyatt.rxcontrols.RXTileSection;
 import io.github.leewyatt.rxcontrols.RXTileSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXTileView;
-import io.github.leewyatt.rxcontrols.RXTileVisibleRange;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
-import io.github.leewyatt.rxcontrols.SmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import javafx.animation.Interpolator;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
@@ -126,8 +125,8 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
     }
 
     private Node layoutGrid() {
-        ChoiceBox<ItemsJustify> justify = new ChoiceBox<>(
-                FXCollections.observableArrayList(ItemsJustify.values()));
+        ChoiceBox<RXItemsJustify> justify = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXItemsJustify.values()));
         justify.setValue(tile.getItemsJustify());
         justify.valueProperty().addListener((obs, old, value) -> tile.setItemsJustify(value));
 
@@ -243,8 +242,8 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
         enabled.setSelected(tile.isSmoothScrolling());
         enabled.selectedProperty().addListener((obs, old, value) -> tile.setSmoothScrolling(value));
 
-        ChoiceBox<SmoothScrollMode> mode = new ChoiceBox<>(
-                FXCollections.observableArrayList(SmoothScrollMode.values()));
+        ChoiceBox<RXSmoothScrollMode> mode = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXSmoothScrollMode.values()));
         mode.setValue(tile.getSmoothScrollMode());
         mode.valueProperty().addListener((obs, old, value) -> tile.setSmoothScrollMode(value));
 
@@ -260,9 +259,9 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
     private Node scrollGrid() {
         TextField index = new TextField("5000");
         index.setPrefColumnCount(6);
-        ChoiceBox<ScrollAlignment> alignment = new ChoiceBox<>(
-                FXCollections.observableArrayList(ScrollAlignment.values()));
-        alignment.setValue(ScrollAlignment.START);
+        ChoiceBox<RXScrollAlignment> alignment = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXScrollAlignment.values()));
+        alignment.setValue(RXScrollAlignment.START);
         Button goItem = new Button("Scroll to item");
         goItem.setOnAction(e -> scrollToItem(index.getText(), alignment.getValue()));
         HBox itemBox = new HBox(8.0, index, alignment, goItem);
@@ -278,7 +277,7 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
         return createGrid(row(itemBox), row(sectionBox));
     }
 
-    private void scrollToItem(String text, ScrollAlignment alignment) {
+    private void scrollToItem(String text, RXScrollAlignment alignment) {
         try {
             tile.scrollTo(Integer.parseInt(text.trim()), alignment);
         } catch (NumberFormatException ignored) {
@@ -314,7 +313,7 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
                 row("Top section", section));
     }
 
-    private static String describe(RXTileVisibleRange range) {
+    private static String describe(RXTileView.VisibleRange range) {
         if (range == null || range.isEmpty()) {
             return "—";
         }

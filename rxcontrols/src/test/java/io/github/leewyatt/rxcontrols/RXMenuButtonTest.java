@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXMenuButtonSkin;
 import javafx.application.Platform;
 import javafx.css.CssMetaData;
@@ -100,7 +100,7 @@ public class RXMenuButtonTest {
     public void userAgentStylesheetIsRXControls() throws InterruptedException {
         runOnFx(() -> {
             RXMenuButton button = new RXMenuButton();
-            assertEquals(RXResources.USER_AGENT_STYLESHEET, button.getUserAgentStylesheet());
+            assertEquals(Resources.USER_AGENT_STYLESHEET, button.getUserAgentStylesheet());
         });
     }
 

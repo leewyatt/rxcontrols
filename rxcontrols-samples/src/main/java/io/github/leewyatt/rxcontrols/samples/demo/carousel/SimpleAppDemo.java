@@ -1,7 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.demo.carousel;
 
 import io.github.leewyatt.rxcontrols.RXCarousel;
-import io.github.leewyatt.rxcontrols.DisplayMode;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
 import io.github.leewyatt.rxcontrols.animation.page.AnimSlide;
 import javafx.application.Application;
@@ -45,7 +44,7 @@ public class SimpleAppDemo extends Application {
         RXCarousel mainCarousel = new RXCarousel();
         mainCarousel.setAnimation(new AnimSlide(Orientation.VERTICAL));
         mainCarousel.setAnimationDuration(Duration.millis(400));
-        mainCarousel.setArrowDisplayMode(DisplayMode.HIDE);
+        mainCarousel.setArrowDisplayMode(RXCarousel.DisplayMode.HIDE);
         mainCarousel.setNavigator(null);
 
         mainCarousel.setPages(
@@ -113,7 +112,7 @@ public class SimpleAppDemo extends Application {
         homeCarousel = new RXCarousel();
         homeCarousel.setAnimation(new AnimFade());
         homeCarousel.setAnimationDuration(Duration.millis(300));
-        homeCarousel.setArrowDisplayMode(DisplayMode.HIDE);
+        homeCarousel.setArrowDisplayMode(RXCarousel.DisplayMode.HIDE);
         homeCarousel.setNavigator(null);
         homeCarousel.setCircular(false);
 

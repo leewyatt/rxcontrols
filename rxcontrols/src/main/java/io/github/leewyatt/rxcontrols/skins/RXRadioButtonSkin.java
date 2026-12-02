@@ -79,7 +79,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
 
     // ==================== Fields ====================
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private final StackPane radio = new StackPane();    // self-drawn ring, replaces the native .radio
     private final StateOverlay stateOverlay = new StateOverlay();  // circular halo (below the dot)
@@ -482,7 +482,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::stopDotAnimation, rippleBehavior::clear,
+        RXSkinDisposer.disposeInOrder(this::stopDotAnimation, rippleBehavior::clear,
                 stateOverlay::dispose, disposer::dispose, super::dispose);
     }
 }

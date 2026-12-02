@@ -1,6 +1,5 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.DialogTransition;
 import io.github.leewyatt.rxcontrols.RXBorderBeam;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXCheckBox;
@@ -232,15 +231,15 @@ public final class RXDialogSamples {
         canvas.getStyleClass().add("dialog-playground");
         StackPane screen = screen(canvas, 340.0);
 
-        setPreviewAction(top, DialogTransition.SLIDE_TOP, canvas, dialogOpen, result,
+        setPreviewAction(top, RXDialog.TransitionOrigin.TOP, canvas, dialogOpen, result,
                 closeButton, scrimClose, draggable, resizable);
-        setPreviewAction(right, DialogTransition.SLIDE_RIGHT, canvas, dialogOpen, result,
+        setPreviewAction(right, RXDialog.TransitionOrigin.RIGHT, canvas, dialogOpen, result,
                 closeButton, scrimClose, draggable, resizable);
-        setPreviewAction(bottom, DialogTransition.SLIDE_BOTTOM, canvas, dialogOpen, result,
+        setPreviewAction(bottom, RXDialog.TransitionOrigin.BOTTOM, canvas, dialogOpen, result,
                 closeButton, scrimClose, draggable, resizable);
-        setPreviewAction(left, DialogTransition.SLIDE_LEFT, canvas, dialogOpen, result,
+        setPreviewAction(left, RXDialog.TransitionOrigin.LEFT, canvas, dialogOpen, result,
                 closeButton, scrimClose, draggable, resizable);
-        setPreviewAction(center, DialogTransition.CENTER, canvas, dialogOpen, result,
+        setPreviewAction(center, RXDialog.TransitionOrigin.CENTER, canvas, dialogOpen, result,
                 closeButton, scrimClose, draggable, resizable);
 
         return new VBox(12.0, controls, screen);
@@ -253,15 +252,15 @@ public final class RXDialogSamples {
         return button;
     }
 
-    private static void setPreviewAction(RXButton button, DialogTransition transition, Node owner,
+    private static void setPreviewAction(RXButton button, RXDialog.TransitionOrigin origin, Node owner,
                                          BooleanProperty dialogOpen, Label result,
                                          RXCheckBox closeButton, RXCheckBox scrimClose,
                                          RXCheckBox draggable, RXCheckBox resizable) {
-        button.setOnAction(event -> showPreviewDialog(transition, owner, dialogOpen, result,
+        button.setOnAction(event -> showPreviewDialog(origin, owner, dialogOpen, result,
                 closeButton, scrimClose, draggable, resizable));
     }
 
-    private static void showPreviewDialog(DialogTransition transition, Node owner,
+    private static void showPreviewDialog(RXDialog.TransitionOrigin origin, Node owner,
                                           BooleanProperty dialogOpen, Label result,
                                           RXCheckBox closeButton, RXCheckBox scrimClose,
                                           RXCheckBox draggable, RXCheckBox resizable) {
@@ -271,7 +270,7 @@ public final class RXDialogSamples {
         RXDialog<ButtonType> dialog = new RXDialog<>();
         dialog.setContent(content);
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
-        dialog.setTransition(transition);
+        dialog.setTransitionOrigin(origin);
         dialog.setShowCloseButton(closeButton.isSelected());
         dialog.setCloseOnScrimClick(scrimClose.isSelected());
         dialog.setEnableDraggable(draggable.isSelected());

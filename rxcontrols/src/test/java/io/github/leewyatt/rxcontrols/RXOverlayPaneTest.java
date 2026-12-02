@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
 import io.github.leewyatt.rxcontrols.internal.NavigationPanelLayer;
-import io.github.leewyatt.rxcontrols.internal.RXDialogLayer;
+import io.github.leewyatt.rxcontrols.internal.DialogLayer;
 import io.github.leewyatt.rxcontrols.internal.TourLayer;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
@@ -104,7 +104,7 @@ public class RXOverlayPaneTest {
             RXBursts.play(owner, LONG);
             dialog().show(owner);
             RXSnackbars.show(owner, "saved");
-            assertEquals(List.of("StackPane", "RXSnackbarHost", "RXDialogLayer", "BurstLayer"), kinds(pane));
+            assertEquals(List.of("StackPane", "RXSnackbarHost", "DialogLayer", "BurstLayer"), kinds(pane));
 
             RXSnackbarHost host = pane.getOrCreateSnackbarHost();
             assertSame(host, pane.getOrCreateSnackbarHost(), "one host per pane");
@@ -115,7 +115,7 @@ public class RXOverlayPaneTest {
     @Test
     public void theNavigationLayerStaysBetweenTheContentAndTheOtherOverlaysInEveryCreationOrder() throws Exception {
         onFx(() -> {
-            List<String> expected = List.of("StackPane", "NavigationPanelLayer", "RXSnackbarHost", "RXDialogLayer",
+            List<String> expected = List.of("StackPane", "NavigationPanelLayer", "RXSnackbarHost", "DialogLayer",
                     "BurstLayer");
             List<List<Integer>> orders = new ArrayList<>();
             permute(new ArrayList<>(List.of(0, 1, 2, 3)), 0, orders);
@@ -156,7 +156,7 @@ public class RXOverlayPaneTest {
     @Test
     public void everyOverlayKeepsItsRankInEveryCreationOrder() throws Exception {
         onFx(() -> {
-            List<String> expected = List.of("StackPane", "NavigationPanelLayer", "RXSnackbarHost", "RXDialogLayer",
+            List<String> expected = List.of("StackPane", "NavigationPanelLayer", "RXSnackbarHost", "DialogLayer",
                     "TourLayer", "BurstLayer");
             List<List<Integer>> orders = new ArrayList<>();
             permute(new ArrayList<>(List.of(0, 1, 2, 3, 4)), 0, orders);
@@ -221,7 +221,7 @@ public class RXOverlayPaneTest {
             pane.ensureBurstLayer();
             content.toFront();
             pane.ensureTourLayer();
-            assertEquals(List.of("RXDialogLayer", "TourLayer", "BurstLayer", "StackPane"), kinds(pane));
+            assertEquals(List.of("DialogLayer", "TourLayer", "BurstLayer", "StackPane"), kinds(pane));
         });
     }
 
@@ -235,7 +235,7 @@ public class RXOverlayPaneTest {
             dialog().show(owner);
             content.toFront();
             RXSnackbars.show(owner, "saved");
-            assertEquals(List.of("RXSnackbarHost", "RXDialogLayer", "StackPane"), kinds(pane));
+            assertEquals(List.of("RXSnackbarHost", "DialogLayer", "StackPane"), kinds(pane));
 
             Button burstOwner = new Button("owner");
             StackPane burstContent = new StackPane(burstOwner);
@@ -336,20 +336,20 @@ public class RXOverlayPaneTest {
 
             VBox second = new VBox(new Label("second"));
             pane.setContent(second);
-            assertEquals(List.of("VBox", "RXSnackbarHost", "RXDialogLayer"), kinds(pane));
+            assertEquals(List.of("VBox", "RXSnackbarHost", "DialogLayer"), kinds(pane));
             assertTrue(dialog.isShowing());
             assertSame(scene, dialog.getScene());
             assertSame(scene, host.getScene());
 
             pane.setContent(null);
-            assertEquals(List.of("RXSnackbarHost", "RXDialogLayer"), kinds(pane), "no content leaves the overlays");
+            assertEquals(List.of("RXSnackbarHost", "DialogLayer"), kinds(pane), "no content leaves the overlays");
             assertTrue(dialog.isShowing());
 
             ObjectProperty<Node> source = new SimpleObjectProperty<>(first);
             pane.contentProperty().bind(source);
             assertSame(first, pane.getChildrenUnmodifiable().get(0), "a bound content goes below the overlays");
             source.set(null);
-            assertEquals(List.of("RXSnackbarHost", "RXDialogLayer"), kinds(pane), "and follows its source");
+            assertEquals(List.of("RXSnackbarHost", "DialogLayer"), kinds(pane), "and follows its source");
         });
     }
 
@@ -367,7 +367,7 @@ public class RXOverlayPaneTest {
             // The application moves the content elsewhere without telling the pane.
             new StackPane().getChildren().add(first);
             pane.setContent(new Label("next"));
-            assertEquals(List.of("Label", "RXSnackbarHost", "RXDialogLayer"), kinds(pane));
+            assertEquals(List.of("Label", "RXSnackbarHost", "DialogLayer"), kinds(pane));
             assertTrue(dialog.isShowing());
         });
     }
@@ -391,7 +391,7 @@ public class RXOverlayPaneTest {
             });
             pane.setContent(guarded);
             assertSame(login, pane.getContent());
-            assertEquals(List.of("VBox", "RXDialogLayer"), kinds(pane));
+            assertEquals(List.of("VBox", "DialogLayer"), kinds(pane));
             assertNull(guarded.getParent());
             assertTrue(dialog.isShowing());
 
@@ -404,7 +404,7 @@ public class RXOverlayPaneTest {
             });
             pane.setContent(new Label("asked for"));
             assertSame(last, pane.getContent());
-            assertEquals(List.of("Label", "RXDialogLayer"), kinds(pane));
+            assertEquals(List.of("Label", "DialogLayer"), kinds(pane));
             assertSame(pane, last.getParent());
 
             // A page that clears the content again when the pane takes it.
@@ -416,7 +416,7 @@ public class RXOverlayPaneTest {
             });
             pane.setContent(page);
             assertNull(pane.getContent());
-            assertEquals(List.of("RXDialogLayer"), kinds(pane));
+            assertEquals(List.of("DialogLayer"), kinds(pane));
         });
     }
 
@@ -927,7 +927,7 @@ public class RXOverlayPaneTest {
         onFx(() -> {
             assertNull(closed.get().getParent(), "a dialog closed off the scene is out of its layer one turn later");
             assertTrue(shownAgain.get().isShowing(), "one shown again in the same turn stays");
-            assertInstanceOf(RXDialogLayer.class, shownAgain.get().getParent());
+            assertInstanceOf(DialogLayer.class, shownAgain.get().getParent());
             assertEquals(List.of(shownAgain.get()), shownAgain.get().getParent().getChildrenUnmodifiable());
         });
     }
@@ -958,7 +958,7 @@ public class RXOverlayPaneTest {
         });
         onFx(() -> {
             assertEquals(0, hidden.get(), "one turn later the second close is still in its transition");
-            assertInstanceOf(RXDialogLayer.class, dialog.get().getParent());
+            assertInstanceOf(DialogLayer.class, dialog.get().getParent());
             // Leaving the scene settles the close, so the transition does not outlive the test.
             holder.get().getChildren().clear();
             assertEquals(1, hidden.get());

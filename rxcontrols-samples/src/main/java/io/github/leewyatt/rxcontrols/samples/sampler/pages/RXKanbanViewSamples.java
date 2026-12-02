@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXKanbanCardCell;
 import io.github.leewyatt.rxcontrols.RXKanbanColumn;
@@ -96,7 +96,7 @@ public final class RXKanbanViewSamples {
                         new Task("Faster board loading", "Feature", "Ada Brooks", 3),
                         new Task("Typo in settings", "Bug", "Sam Ortega", 1))));
         board.setPrefColumnWidth(190.0);
-        board.setColumnsJustify(ItemsJustify.STRETCH);
+        board.setColumnsJustify(RXItemsJustify.STRETCH);
         board.setPrefCardHeight(92.0);
         board.setCardCellFactory(view -> new TaskCell());
         board.setColumnReorderEnabled(true);

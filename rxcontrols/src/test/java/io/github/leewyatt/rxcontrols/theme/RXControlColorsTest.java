@@ -49,7 +49,7 @@ import io.github.leewyatt.rxcontrols.RXTileView;
 import io.github.leewyatt.rxcontrols.RXTimeView;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXYearRangeView;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupSupport;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -986,7 +986,7 @@ public class RXControlColorsTest {
             Stage stage = new Stage();
             stage.setScene(scene);
             stage.show();
-            RXPopupSupport support = new RXPopupSupport(new Region());
+            PopupSupport support = new PopupSupport(new Region());
             try {
                 support.show(anchor);
                 Region shell = null;

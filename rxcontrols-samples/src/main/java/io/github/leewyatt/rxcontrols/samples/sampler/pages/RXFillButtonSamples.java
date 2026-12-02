@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.AnimationTrigger;
+import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.animation.fill.FillAnimation;
 import javafx.scene.Node;
@@ -79,7 +79,7 @@ public final class RXFillButtonSamples {
 
     private static Node pressed() {
         RXFillButton button = new RXFillButton("Hold me");
-        button.setAnimationTrigger(AnimationTrigger.PRESSED);
+        button.setAnimationTrigger(RXAnimationTrigger.PRESSED);
         button.setFillAnimation(FillAnimation.BOTTOM_TO_TOP);
         return button;
     }

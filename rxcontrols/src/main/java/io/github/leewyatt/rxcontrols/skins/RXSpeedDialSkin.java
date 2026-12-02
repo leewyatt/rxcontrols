@@ -762,7 +762,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         private final Scale actionScale = new Scale(VISIBLE_ACTION_SCALE, VISIBLE_ACTION_SCALE);
         private final RXFloatingActionButton fab = new RXFloatingActionButton();
         private final Label label = new Label();
-        private final SkinDisposer cellDisposer = new SkinDisposer();
+        private final RXSkinDisposer cellDisposer = new RXSkinDisposer();
 
         private ActionCell(RXSpeedDialAction action) {
             this.action = Objects.requireNonNull(action, "action");

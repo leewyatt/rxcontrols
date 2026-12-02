@@ -1,8 +1,8 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
-import io.github.leewyatt.rxcontrols.internal.RXDialogLayer;
-import io.github.leewyatt.rxcontrols.internal.RXResources;
+import io.github.leewyatt.rxcontrols.internal.DialogLayer;
+import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXDialogSkin;
 
 import javafx.animation.Interpolator;
@@ -123,17 +123,77 @@ public class RXDialog<R> extends Control {
         PROGRAMMATIC
     }
 
+    // ==================== Nested Types ====================
+
+    /**
+     * How the dialog lays out the action buttons it builds from its
+     * {@code buttonTypes}.
+     */
+    public enum ActionsLayout {
+
+        /**
+         * A plain {@link io.github.leewyatt.rxcontrols.layout.RXBox RXBox} row of buttons in
+         * {@code buttonTypes} order, fully styled by CSS on the {@code .actions}
+         * sub-structure: alignment ({@code -rx-alignment}), spacing ({@code -rx-spacing}),
+         * and axis ({@code -rx-orientation}, e.g. a vertical full-width stack). For
+         * equal-width buttons, give them an explicit {@code -fx-pref-width} in CSS. The
+         * default (centered + spaced out of the box).
+         */
+        BOX,
+
+        /**
+         * Native {@code ButtonBar}: buttons are ordered per the OS convention
+         * (e.g. Windows {@code OK|Cancel}, macOS {@code Cancel|OK}) and aligned to the
+         * trailing edge.
+         */
+        PLATFORM
+    }
+
+    /**
+     * Where the dialog card appears from when it opens; closing plays the same motion
+     * in reverse. {@link #CENTER} scales the card up from a slightly smaller size, and
+     * the four edge values slide it in from that edge. Every origin also fades the card.
+     */
+    public enum TransitionOrigin {
+
+        /**
+         * The card scales up from a slightly smaller size while fading in (and the
+         * reverse on close). The default.
+         */
+        CENTER,
+
+        /**
+         * The card slides in from the left edge (by its own width) while fading in.
+         */
+        LEFT,
+
+        /**
+         * The card slides in from the right edge (by its own width) while fading in.
+         */
+        RIGHT,
+
+        /**
+         * The card slides in from the top edge (by its own height) while fading in.
+         */
+        TOP,
+
+        /**
+         * The card slides in from the bottom edge (by its own height) while fading in.
+         */
+        BOTTOM
+    }
+
     // ==================== Constants ====================
 
     /**
-     * Default transition style (centered scale + fade).
+     * Default transition origin: the card scales and fades in from the center.
      */
-    public static final DialogTransition DEFAULT_TRANSITION = DialogTransition.CENTER;
+    public static final TransitionOrigin DEFAULT_TRANSITION_ORIGIN = TransitionOrigin.CENTER;
 
     /**
      * Default action-button layout (a CSS-styled {@code RXBox} row).
      */
-    public static final DialogActionsLayout DEFAULT_ACTIONS_LAYOUT = DialogActionsLayout.BOX;
+    public static final ActionsLayout DEFAULT_ACTIONS_LAYOUT = ActionsLayout.BOX;
 
     /**
      * Default show/hide animation enabled state.
@@ -214,7 +274,7 @@ public class RXDialog<R> extends Control {
      */
     @Override
     public String getUserAgentStylesheet() {
-        return RXResources.USER_AGENT_STYLESHEET;
+        return Resources.USER_AGENT_STYLESHEET;
     }
 
     // ==================== Content ====================
@@ -411,10 +471,10 @@ public class RXDialog<R> extends Control {
 
     // ==================== Actions Layout ====================
 
-    private final ObjectProperty<DialogActionsLayout> actionsLayout =
+    private final ObjectProperty<ActionsLayout> actionsLayout =
             new StyleableObjectProperty<>(DEFAULT_ACTIONS_LAYOUT) {
                 @Override
-                public CssMetaData<? extends Styleable, DialogActionsLayout> getCssMetaData() {
+                public CssMetaData<? extends Styleable, ActionsLayout> getCssMetaData() {
                     return StyleableProperties.ACTIONS_LAYOUT;
                 }
 
@@ -431,14 +491,14 @@ public class RXDialog<R> extends Control {
 
     /**
      * How the action buttons built from {@link #getButtonTypes() buttonTypes} are laid
-     * out. {@link DialogActionsLayout#BOX} (default) is a CSS-styled {@code RXBox} row
-     * in {@code buttonTypes} order; {@link DialogActionsLayout#PLATFORM} uses the native
+     * out. {@link ActionsLayout#BOX} (default) is a CSS-styled {@code RXBox} row
+     * in {@code buttonTypes} order; {@link ActionsLayout#PLATFORM} uses the native
      * {@code ButtonBar} (OS order, trailing-aligned). A {@code null} value resolves to
      * {@link #DEFAULT_ACTIONS_LAYOUT} at the use site.
      *
      * @return the actions-layout property
      */
-    public final ObjectProperty<DialogActionsLayout> actionsLayoutProperty() {
+    public final ObjectProperty<ActionsLayout> actionsLayoutProperty() {
         return actionsLayout;
     }
 
@@ -447,7 +507,7 @@ public class RXDialog<R> extends Control {
      *
      * @return the action-button layout
      */
-    public final DialogActionsLayout getActionsLayout() {
+    public final ActionsLayout getActionsLayout() {
         return actionsLayout.get();
     }
 
@@ -456,7 +516,7 @@ public class RXDialog<R> extends Control {
      *
      * @param value the action-button layout, or {@code null} to fall back to the default
      */
-    public final void setActionsLayout(DialogActionsLayout value) {
+    public final void setActionsLayout(ActionsLayout value) {
         actionsLayout.set(value);
     }
 
@@ -678,7 +738,7 @@ public class RXDialog<R> extends Control {
     // ==================== Enable Resizable ====================
 
     // Named enableResizable, not resizable: Node.isResizable() is an existing layout-contract
-    // method (Region returns true so the RXDialogLayer can stretch this control to fill the
+    // method (Region returns true so the DialogLayer can stretch this control to fill the
     // overlay pane). Overriding it with a user-gesture flag would collapse the scrim, so the
     // end-user-resize capability gets its own name.
     private final BooleanProperty enableResizable =
@@ -1078,13 +1138,13 @@ public class RXDialog<R> extends Control {
         cardMaxHeight.set(value);
     }
 
-    // ==================== Transition ====================
+    // ==================== Transition Origin ====================
 
-    private final ObjectProperty<DialogTransition> transition =
-            new StyleableObjectProperty<>(DEFAULT_TRANSITION) {
+    private final ObjectProperty<TransitionOrigin> transitionOrigin =
+            new StyleableObjectProperty<>(DEFAULT_TRANSITION_ORIGIN) {
                 @Override
-                public CssMetaData<? extends Styleable, DialogTransition> getCssMetaData() {
-                    return StyleableProperties.TRANSITION;
+                public CssMetaData<? extends Styleable, TransitionOrigin> getCssMetaData() {
+                    return StyleableProperties.TRANSITION_ORIGIN;
                 }
 
                 @Override
@@ -1094,37 +1154,38 @@ public class RXDialog<R> extends Control {
 
                 @Override
                 public String getName() {
-                    return "transition";
+                    return "transitionOrigin";
                 }
             };
 
     /**
-     * The enter / exit transition style. A {@code null} value is not rejected; it
-     * resolves to {@link #DEFAULT_TRANSITION} at the use site. Read when a
-     * transition starts, so a change applies to the next show / hide.
+     * Where the card appears from when the dialog opens, and leaves to when it
+     * closes. A {@code null} value is not rejected; it resolves to
+     * {@link #DEFAULT_TRANSITION_ORIGIN} at the use site. Read when a transition
+     * starts, so a change applies to the next show / hide.
      *
-     * @return the transition property
+     * @return the transition origin property
      */
-    public final ObjectProperty<DialogTransition> transitionProperty() {
-        return transition;
+    public final ObjectProperty<TransitionOrigin> transitionOriginProperty() {
+        return transitionOrigin;
     }
 
     /**
-     * Returns the transition style.
+     * Returns the transition origin.
      *
-     * @return the transition style
+     * @return the transition origin
      */
-    public final DialogTransition getTransition() {
-        return transition.get();
+    public final TransitionOrigin getTransitionOrigin() {
+        return transitionOrigin.get();
     }
 
     /**
-     * Sets the transition style.
+     * Sets the transition origin.
      *
-     * @param value the transition style, or {@code null} to fall back to the default
+     * @param value the transition origin, or {@code null} to fall back to the default
      */
-    public final void setTransition(DialogTransition value) {
-        transition.set(value);
+    public final void setTransitionOrigin(TransitionOrigin value) {
+        transitionOrigin.set(value);
     }
 
     // ==================== Animated ====================
@@ -1414,7 +1475,7 @@ public class RXDialog<R> extends Control {
         // Detach (fully commit the close) BEFORE notifying, so a re-show triggered
         // from a HIDDEN handler or the onResult callback (dialog chaining) re-attaches
         // cleanly and is not undone by a trailing detach.
-        RXDialogLayer.detach(this);
+        DialogLayer.detach(this);
         fireEvent(new RXDialogEvent(RXDialogEvent.HIDDEN, this, bt, reason));
         Consumer<R> callback = getOnResult();
         if (callback != null) {
@@ -1641,24 +1702,24 @@ public class RXDialog<R> extends Control {
 
     private static class StyleableProperties {
 
-        private static final CssMetaData<RXDialog<?>, DialogTransition> TRANSITION =
-                new CssMetaData<>("-rx-transition",
-                        new EnumConverter<>(DialogTransition.class), DEFAULT_TRANSITION) {
+        private static final CssMetaData<RXDialog<?>, TransitionOrigin> TRANSITION_ORIGIN =
+                new CssMetaData<>("-rx-transition-origin",
+                        new EnumConverter<>(TransitionOrigin.class), DEFAULT_TRANSITION_ORIGIN) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.transition.isBound();
+                        return !node.transitionOrigin.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<DialogTransition> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<DialogTransition>) node.transitionProperty();
+                    public StyleableProperty<TransitionOrigin> getStyleableProperty(RXDialog<?> node) {
+                        return (StyleableProperty<TransitionOrigin>) node.transitionOriginProperty();
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, DialogActionsLayout> ACTIONS_LAYOUT =
+        private static final CssMetaData<RXDialog<?>, ActionsLayout> ACTIONS_LAYOUT =
                 new CssMetaData<>("-rx-actions-layout",
-                        new EnumConverter<>(DialogActionsLayout.class), DEFAULT_ACTIONS_LAYOUT) {
+                        new EnumConverter<>(ActionsLayout.class), DEFAULT_ACTIONS_LAYOUT) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
                         return !node.actionsLayout.isBound();
@@ -1666,8 +1727,8 @@ public class RXDialog<R> extends Control {
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<DialogActionsLayout> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<DialogActionsLayout>) node.actionsLayoutProperty();
+                    public StyleableProperty<ActionsLayout> getStyleableProperty(RXDialog<?> node) {
+                        return (StyleableProperty<ActionsLayout>) node.actionsLayoutProperty();
                     }
                 };
 
@@ -1804,7 +1865,7 @@ public class RXDialog<R> extends Control {
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Control.getClassCssMetaData());
-            styleables.add(TRANSITION);
+            styleables.add(TRANSITION_ORIGIN);
             styleables.add(ACTIONS_LAYOUT);
             styleables.add(ANIMATED);
             styleables.add(SHOW_CLOSE_BUTTON);

@@ -71,7 +71,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
 
     // ==================== Fields ====================
 
-    private final SkinDisposer disposer = new SkinDisposer();
+    private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private final StackPane track = new StackPane();
     private final StateOverlay stateOverlay = new StateOverlay();
@@ -559,7 +559,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         if (getSkinnable() == null) {
             return;
         }
-        SkinDisposer.disposeInOrder(this::stopThumbAnimation, rippleBehavior::clear,
+        RXSkinDisposer.disposeInOrder(this::stopThumbAnimation, rippleBehavior::clear,
                 stateOverlay::dispose, disposer::dispose, super::dispose);
     }
 }

@@ -1,7 +1,6 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXKanbanCardCell;
-import io.github.leewyatt.rxcontrols.RXKanbanCardDropContext;
 import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
 import io.github.leewyatt.rxcontrols.event.RXKanbanCardMovedEvent;
@@ -260,12 +259,12 @@ final class KanbanCardDragSupport<T> {
     }
 
     private boolean validateDrop(RXKanbanColumn<T> targetColumn, int index) {
-        Callback<RXKanbanCardDropContext<T>, Boolean> validator = control.getDropValidator();
+        Callback<RXKanbanView.CardDropContext<T>, Boolean> validator = control.getDropValidator();
         if (validator == null) {
             return true;
         }
-        RXKanbanCardDropContext<T> context =
-                new RXKanbanCardDropContext<>(card, sourceColumn, sourceIndex, targetColumn, index);
+        RXKanbanView.CardDropContext<T> context =
+                new RXKanbanView.CardDropContext<>(card, sourceColumn, sourceIndex, targetColumn, index);
         return Boolean.TRUE.equals(validator.call(context));
     }
 

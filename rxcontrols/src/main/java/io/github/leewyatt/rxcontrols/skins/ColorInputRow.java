@@ -169,7 +169,7 @@ final class ColorInputRow extends HBox {
     }
 
     /** Wires input; everything is released when the disposer runs. */
-    void install(SkinDisposer disposer) {
+    void install(RXSkinDisposer disposer) {
         disposer.registerEventHandler(formatButton, MouseEvent.MOUSE_PRESSED, event -> {
             if (event.getButton() == MouseButton.PRIMARY) {
                 formatButton.requestFocus();
@@ -298,7 +298,7 @@ final class ColorInputRow extends HBox {
             return change;
         }
 
-        private void install(SkinDisposer disposer) {
+        private void install(RXSkinDisposer disposer) {
             disposer.registerListener(input.textProperty(), this::onTyped);
             disposer.registerListener(input.focusedProperty(), () -> {
                 if (input.isFocused()) {

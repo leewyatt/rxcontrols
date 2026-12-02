@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXBadge;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXDateRange;
@@ -163,7 +163,7 @@ final class HomeTiles {
                         new Task("Fix date parsing", "Bug", "Lee Wyatt", 1),
                         new Task("Onboarding tour", "Feature", "Mia Chen", 8)));
         board.setPrefColumnWidth(150.0);
-        board.setColumnsJustify(ItemsJustify.STRETCH);
+        board.setColumnsJustify(RXItemsJustify.STRETCH);
         board.setPrefCardHeight(76.0);
         board.setCardCellFactory(view -> new TaskCell());
         board.setPrefHeight(270.0);

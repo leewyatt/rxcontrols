@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.ItemsJustify;
+import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXImageView;
 import io.github.leewyatt.rxcontrols.RXMenuButton;
 import io.github.leewyatt.rxcontrols.RXMenuItem;
@@ -168,10 +168,10 @@ public final class RXTileViewSamples {
         options.getItems().add(RXMenuItem.header("Spare row width"));
         ToggleGroup justify = new ToggleGroup();
         options.getItems().addAll(
-                justify("Leave at the end", ItemsJustify.START, tiles, justify),
-                justify("Center the row", ItemsJustify.CENTER, tiles, justify),
-                justify("Space evenly", ItemsJustify.SPACE_EVENLY, tiles, justify),
-                justify("Stretch the tiles", ItemsJustify.STRETCH, tiles, justify));
+                justify("Leave at the end", RXItemsJustify.START, tiles, justify),
+                justify("Center the row", RXItemsJustify.CENTER, tiles, justify),
+                justify("Space evenly", RXItemsJustify.SPACE_EVENLY, tiles, justify),
+                justify("Stretch the tiles", RXItemsJustify.STRETCH, tiles, justify));
 
         BooleanProperty grouped = new SimpleBooleanProperty(true);
         grouped.addListener((obs, was, on) -> tiles.setSectionKeyFactory(on ? Photo::album : null));
@@ -194,7 +194,7 @@ public final class RXTileViewSamples {
         return item;
     }
 
-    private static RXMenuItem justify(String text, ItemsJustify value, RXTileView<Photo> tiles, ToggleGroup group) {
+    private static RXMenuItem justify(String text, RXItemsJustify value, RXTileView<Photo> tiles, ToggleGroup group) {
         RXMenuItem item = RXMenuItem.radio(text, group);
         item.setSelected(value == tiles.getItemsJustify());
         item.setOnAction(event -> tiles.setItemsJustify(value));

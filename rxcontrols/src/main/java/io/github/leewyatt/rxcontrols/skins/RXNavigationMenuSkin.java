@@ -8,8 +8,8 @@ import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.internal.NavigationMenuAccess;
 import io.github.leewyatt.rxcontrols.internal.NavigationPanelLayer;
 import io.github.leewyatt.rxcontrols.internal.popup.MorphCard;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupGeometry;
-import io.github.leewyatt.rxcontrols.internal.popup.RXPopupWidthMode;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupGeometry;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.animation.Animation;
 import javafx.animation.PauseTransition;
@@ -870,12 +870,12 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         Window window = menu.getScene() == null ? null : menu.getScene().getWindow();
         double scaleX = window == null ? 1.0 : window.getRenderScaleX();
         double scaleY = window == null ? 1.0 : window.getRenderScaleY();
-        RXPopupGeometry.Result result = RXPopupGeometry.resolve(
+        PopupGeometry.Result result = PopupGeometry.resolve(
                 anchor.getMinX(), anchor.getMinY(), anchor.getWidth(), anchor.getHeight(),
                 shownSize.getWidth(), shownSize.getHeight(),
                 area.getMinX() + EDGE_MARGIN, area.getMinY() + EDGE_MARGIN,
                 area.getMaxX() - EDGE_MARGIN, area.getMaxY() - EDGE_MARGIN,
-                RXPlacement.BOTTOM, RXPopupWidthMode.PREF_CONTENT,
+                RXPlacement.BOTTOM, PopupWidthMode.PREF_CONTENT,
                 0.0, GAP + (arrow ? shownArrowDepth : 0.0),
                 menu.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT, scaleX, scaleY);
         Rectangle2D bounds = new Rectangle2D(result.anchorX, result.anchorY, result.width, result.height);
@@ -1122,7 +1122,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
 
         private final RXNavigationMenuItem item;
         private final Label label = new Label();
-        private final SkinDisposer nodeDisposer = new SkinDisposer();
+        private final RXSkinDisposer nodeDisposer = new RXSkinDisposer();
         // Created when the item first has content.
         private Region arrow;
         private List<String> mirroredStyleClasses = new ArrayList<>();

@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.ImageFit;
+import io.github.leewyatt.rxcontrols.RXImageFit;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXImageView;
 import io.github.leewyatt.rxcontrols.RXPasswordField;
@@ -101,7 +101,7 @@ public final class RXSegmentedProgressBarSamples {
             images[i] = SampleImages.scenery(i + 1);
         }
         RXImageView view = new RXImageView(images[1]);
-        view.setImageFit(ImageFit.COVER);
+        view.setImageFit(RXImageFit.COVER);
         view.setImageRadius(12.0);
         Label caption = text("Story 2 of 4", "on-image-text");
         StackPane.setAlignment(caption, Pos.BOTTOM_LEFT);
