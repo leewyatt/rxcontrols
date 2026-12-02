@@ -24,7 +24,7 @@ import java.util.List;
 public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
 
     private static final String REVEAL_BUTTON_CLASS = "reveal-button";
-    private static final String ICON_CLASS = "icon";
+    private static final String REVEAL_ICON_CLASS = "reveal-icon";
 
     private final Region revealIcon = new Region();
     private final StackPane revealButton = new StackPane(revealIcon);
@@ -53,7 +53,7 @@ public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
                 control.supportingGapProperty(),
                 control.showClearButtonProperty());
 
-        revealIcon.getStyleClass().add(ICON_CLASS);
+        revealIcon.getStyleClass().add(REVEAL_ICON_CLASS);
         RXSizing.lockToPrefSize(revealIcon);
         revealIcon.setMouseTransparent(true);
         revealButton.getStyleClass().add(REVEAL_BUTTON_CLASS);

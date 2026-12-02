@@ -484,7 +484,7 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
         private final RippleDecoration ripple;
         private final SkinDisposer itemDisposer = new SkinDisposer();
         private Node graphicNode;
-        private Region leadingSlot;
+        private Region selectionIndicator;
         private Region indicatorMark;
         private double laidOutSelectionColumn = -1;
         private double laidOutGraphicColumn = -1;
@@ -515,11 +515,11 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
                     overlayEnabled, control.rippleFillProperty(),
                     control::getRippleOpacity, null, null);
             getChildren().add(ripple.getLayer());
-            // A selectable item reserves a leading indicator slot (checkmark for a
+            // A selectable item reserves a selection indicator (checkmark for a
             // checkbox, dot for a radio) shown by CSS under :checked.
             if (item.isSelectable()) {
-                leadingSlot = buildLeadingIndicator(item);
-                getChildren().add(leadingSlot);
+                selectionIndicator = buildSelectionIndicator(item);
+                getChildren().add(selectionIndicator);
             }
             getChildren().addAll(label, trailing);
             setGraphicNode(item.getGraphic());
@@ -592,8 +592,8 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
             boolean fill = isFillHeight();
 
             double x = snappedLeftInset();
-            if (leadingSlot != null) {
-                layoutInArea(leadingSlot, x, top, selectionColumnWidth, height, 0, Insets.EMPTY,
+            if (selectionIndicator != null) {
+                layoutInArea(selectionIndicator, x, top, selectionColumnWidth, height, 0, Insets.EMPTY,
                         false, fill, HPos.LEFT, vpos);
             }
             if (selectionColumnWidth > 0) {
@@ -623,7 +623,7 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
         }
 
         private double selectionPrefWidth() {
-            return leadingSlot == null ? 0 : snapSizeX(leadingSlot.prefWidth(-1));
+            return selectionIndicator == null ? 0 : snapSizeX(selectionIndicator.prefWidth(-1));
         }
 
         private double graphicPrefWidth() {
@@ -738,17 +738,17 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
                     : AccessibleRole.CHECK_MENU_ITEM;
         }
 
-        private Region buildLeadingIndicator(RXMenuItem item) {
-            StackPane leadingSlot = new StackPane();
-            leadingSlot.getStyleClass().add("leading-slot");
-            leadingSlot.setMouseTransparent(true);
-            leadingSlot.setFocusTraversable(false);
+        private Region buildSelectionIndicator(RXMenuItem item) {
+            StackPane selectionIndicator = new StackPane();
+            selectionIndicator.getStyleClass().add("selection-indicator");
+            selectionIndicator.setMouseTransparent(true);
+            selectionIndicator.setFocusTraversable(false);
             indicatorMark = new Region();
             indicatorMark.getStyleClass().add(indicatorStyleClass(item));
             indicatorMark.setMouseTransparent(true);
             RXSizing.lockToPrefSize(indicatorMark);
-            leadingSlot.getChildren().add(indicatorMark);
-            return leadingSlot;
+            selectionIndicator.getChildren().add(indicatorMark);
+            return selectionIndicator;
         }
 
         private static String indicatorStyleClass(RXMenuItem item) {

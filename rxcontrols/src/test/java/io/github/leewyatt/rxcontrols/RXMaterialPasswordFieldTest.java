@@ -445,6 +445,24 @@ public class RXMaterialPasswordFieldTest {
         root.layout();
     }
 
+    @Test
+    public void builtInRevealIconRulesSkipAnApplicationRevealButton() {
+        runOnFx(() -> {
+            // An application that turns the built-in reveal button off and puts its own,
+            // named the same way, in the trailing slot beside where the built-in one sits.
+            RXMaterialPasswordField field = new RXMaterialPasswordField();
+            field.setShowRevealButton(false);
+            Region icon = new Region();
+            icon.getStyleClass().add("icon");
+            StackPane button = new StackPane(icon);
+            button.getStyleClass().add("reveal-button");
+            field.setTrailing(button);
+            new Scene(new StackPane(field), 300, 80);
+            field.applyCss();
+            assertNull(icon.getShape(), "the built-in eye is not drawn on the application's icon");
+        });
+    }
+
     private static void runOnFx(Runnable body) {
         AtomicReference<Throwable> failure = new AtomicReference<>();
         CountDownLatch latch = new CountDownLatch(1);

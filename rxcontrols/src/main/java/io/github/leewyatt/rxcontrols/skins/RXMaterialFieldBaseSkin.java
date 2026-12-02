@@ -83,7 +83,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     private static final String ACCENT_LINE_CLASS = "accent-line";
     private static final String SUPPORTING_CLASS = "supporting";
     private static final String CLEAR_BUTTON_CLASS = "clear-button";
-    private static final String ICON_CLASS = "icon";
+    private static final String CLEAR_ICON_CLASS = "clear-icon";
 
     // ==================== Observed control state ====================
 
@@ -278,7 +278,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         // its pref. The trailing
         // container is laid out by the base (via the effectiveTrailing relay), not
         // added to getChildren() here.
-        clearIcon.getStyleClass().add(ICON_CLASS);
+        clearIcon.getStyleClass().add(CLEAR_ICON_CLASS);
         RXSizing.lockToPrefSize(clearIcon);
         clearIcon.setMouseTransparent(true);
         clearButton.getStyleClass().add(CLEAR_BUTTON_CLASS);

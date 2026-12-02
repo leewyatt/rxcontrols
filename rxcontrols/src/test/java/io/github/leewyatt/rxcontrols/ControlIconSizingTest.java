@@ -73,8 +73,8 @@ public class ControlIconSizingTest {
         Map<String, Supplier<Node>> cases = new LinkedHashMap<>();
         cases.put(".box > .mark", RXCheckBox::new);
         cases.put(".suffix > .icon", RXDatePicker::new);
-        cases.put(".clear-button > .icon", RXMaterialTextField::new);
-        cases.put(".reveal-button > .icon", RXMaterialPasswordField::new);
+        cases.put(".clear-button > .clear-icon", RXMaterialTextField::new);
+        cases.put(".reveal-button > .reveal-icon", RXMaterialPasswordField::new);
         cases.put(".indicator-button > .indicator", RXTitledPane::new);
         cases.put(".thumb > .icon", RXSwitchButton::new);
         cases.put(".item > .empty", RXRating::new);
