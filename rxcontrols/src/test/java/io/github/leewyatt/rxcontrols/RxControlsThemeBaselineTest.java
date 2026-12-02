@@ -69,11 +69,14 @@ public class RxControlsThemeBaselineTest {
      * Token roots that are not controls: the popup shell, which draws every popup
      * card and may hang off a node with no RX control around it.
      */
-    private static final Set<String> NON_CONTROL_ROOTS = Set.of("rx-popup-card");
+    private static final Set<String> NON_CONTROL_ROOTS = Set.of("popup-card");
 
-    /** Matches a class selector {@code .rx-...} in the baseline selector list. */
+    /**
+     * Matches a class selector in the baseline selector list; not only {@code .rx-...},
+     * since the internal popup shell's {@code .popup-card} is listed too.
+     */
     private static final Pattern ROOT_SELECTOR_PATTERN =
-            Pattern.compile("\\.(rx-[a-z0-9-]+)");
+            Pattern.compile("\\.([a-z][a-z0-9-]*)");
 
     /**
      * Starts the JavaFX toolkit so scenes can be built and CSS applied.

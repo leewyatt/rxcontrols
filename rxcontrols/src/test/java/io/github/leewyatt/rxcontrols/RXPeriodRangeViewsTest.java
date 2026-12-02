@@ -165,7 +165,7 @@ public class RXPeriodRangeViewsTest {
         RXQuarterRangeView view = show(new RXQuarterRangeView());
         click(cell(view, ".quarter-cell", LocalDate.of(2026, 4, 1)));
         hover(cell(view, ".quarter-cell", LocalDate.of(2027, 7, 1)));
-        view.lookup(".rx-calendar-panel").fireEvent(new MouseEvent(MouseEvent.MOUSE_EXITED_TARGET, 0, 0, 0, 0,
+        view.lookup(".calendar-panel").fireEvent(new MouseEvent(MouseEvent.MOUSE_EXITED_TARGET, 0, 0, 0, 0,
                 MouseButton.NONE, 0, false, false, false, false, false, false, false, false, false, false, null));
         assertFalse(hasPseudoClass(cell(view, ".quarter-cell", LocalDate.of(2026, 10, 1)), "in-range"));
         assertTrue(hasPseudoClass(cell(view, ".quarter-cell", LocalDate.of(2026, 4, 1)), "range-start"));

@@ -1188,7 +1188,7 @@ public class RXOverlayPaneTest {
     }
 
     private static List<Canvas> canvases(RXOverlayPane pane) {
-        Node layer = pane.lookup(".rx-burst-layer");
+        Node layer = pane.lookup(".burst-layer");
         if (layer == null) {
             return List.of();
         }

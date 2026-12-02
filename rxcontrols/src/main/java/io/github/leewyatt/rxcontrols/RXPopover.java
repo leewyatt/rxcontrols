@@ -147,11 +147,11 @@ import java.util.Objects;
  *
  * <h2>Styling</h2>
  * {@link #getStyleClass()} holds the style classes of the popover's window,
- * initially {@code rx-popover}. Its child {@code .rx-popover > .rx-popup-card} is the
+ * initially {@code rx-popover}. Its child {@code .rx-popover > .popup-card} is the
  * card shared by all popups (background, outline, corner radii, shadow), and
- * {@code .rx-popover > .rx-popup-card > .container} holds the content with its
+ * {@code .rx-popover > .popup-card > .container} holds the content with its
  * padding and clips it to the card's inner corners. The arrow is
- * {@code .rx-popover > .rx-popup-card > .arrow}, styled pointing up; the card carries
+ * {@code .rx-popover > .popup-card > .arrow}, styled pointing up; the card carries
  * {@code :arrow-top}, {@code :arrow-bottom}, {@code :arrow-left} or
  * {@code :arrow-right} for the edge it is on, and the arrow is rotated to match.
  * The arrow's placement and the content's clip expect a card with the same
@@ -161,12 +161,12 @@ import java.util.Objects;
  * {@link #arrowVisibleProperty() arrow} and clear its card:
  *
  * <pre>{@code
- * .my-popover > .rx-popup-card {
+ * .my-popover > .popup-card {
  *     -fx-background-color: null;
  *     -fx-padding: 0;
  *     -fx-effect: null;
  * }
- * .my-popover > .rx-popup-card > .container {
+ * .my-popover > .popup-card > .container {
  *     -fx-padding: 0;
  * }
  * }</pre>
@@ -174,7 +174,7 @@ import java.util.Objects;
  * <p>Like every popup, the popover shows at once by default. With
  * {@code -rx-animated: true} on its card it fades in when it opens, over the
  * card's {@code -rx-animation-duration} (150 ms by default). Set it on
- * {@code .my-popover > .rx-popup-card} for one popover, or on {@code .rx-popup-card} for
+ * {@code .my-popover > .popup-card} for one popover, or on {@code .popup-card} for
  * every popup opened from the scene that has the stylesheet. Moving to another
  * anchor shows the popover there at once.
  *

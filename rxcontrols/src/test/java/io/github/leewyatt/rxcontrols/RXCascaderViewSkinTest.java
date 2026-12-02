@@ -586,7 +586,7 @@ public class RXCascaderViewSkinTest {
             FocusableView inPopup = new FocusableView();
             // The popup shell draws the card; the view it hosts draws no frame.
             StackPane popupShell = new StackPane(inPopup);
-            popupShell.getStyleClass().add("rx-popup-card");
+            popupShell.getStyleClass().add("popup-card");
             Scene scene = new Scene(new StackPane(inline, popupShell), 400, 300);
             inline.showFocus();
             inPopup.showFocus();

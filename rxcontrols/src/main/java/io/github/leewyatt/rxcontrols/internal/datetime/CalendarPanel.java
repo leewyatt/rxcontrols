@@ -183,7 +183,7 @@ public final class CalendarPanel extends HBox {
         this.pickLevel = pickLevel;
         this.weekRows = weekRows;
         this.mode = pickLevel;
-        getStyleClass().add("rx-calendar-panel");
+        getStyleClass().add("calendar-panel");
         if (weekRows) {
             getStyleClass().add("week-rows");
         }

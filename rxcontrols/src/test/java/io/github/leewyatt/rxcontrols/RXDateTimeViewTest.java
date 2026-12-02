@@ -284,7 +284,7 @@ public class RXDateTimeViewTest {
         assertTrue(hasPseudoClass(dayCell(view, LocalDate.of(2026, 11, 13)), "range-start"));
         assertTrue(hasPseudoClass(dayCell(view, LocalDate.of(2026, 11, 15)), "preview"));
         assertTrue(hasPseudoClass(dayCell(view, LocalDate.of(2026, 11, 17)), "range-end"));
-        view.lookup(".rx-calendar-panel").fireEvent(new MouseEvent(MouseEvent.MOUSE_EXITED_TARGET, 0, 0, 0, 0,
+        view.lookup(".calendar-panel").fireEvent(new MouseEvent(MouseEvent.MOUSE_EXITED_TARGET, 0, 0, 0, 0,
                 MouseButton.NONE, 0, false, false, false, false, false, false, false, false, false, false, null));
         assertFalse(hasPseudoClass(dayCell(view, LocalDate.of(2026, 11, 15)), "in-range"));
         click(dayCell(view, LocalDate.of(2026, 11, 13)));

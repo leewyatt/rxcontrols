@@ -12,7 +12,7 @@ import javafx.scene.layout.Region;
  * The arrow of a popup card: a shape-backed region that is an unmanaged child
  * of the card, outside the card's layout bounds, pointing at what the card
  * belongs to. Shared by the popup window's card and the in-scene morphing card,
- * so both draw the same arrow from the same rules ({@code .rx-popup-card > .arrow}
+ * so both draw the same arrow from the same rules ({@code .popup-card > .arrow}
  * and the hosts' {@code .morph-card > .arrow}).
  *
  * <p>The arrow is styled pointing up, as on the card's top edge: its width is

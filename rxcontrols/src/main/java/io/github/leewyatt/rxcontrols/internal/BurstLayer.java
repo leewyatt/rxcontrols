@@ -37,14 +37,14 @@ import java.util.List;
  * in. Each frame, a burst re-reads where its anchor is, so it follows a node
  * that scrolls or moves.</p>
  *
- * <p>The layer carries the style class {@code rx-burst-layer} and resolves
+ * <p>The layer carries the style class {@code burst-layer} and resolves
  * its default color from the theme through {@code -rx-burst-color}. It is
  * not a control, so the {@code -rx-*} tokens are not declared on it; the
  * stylesheets map the color straight to each theme's accent.</p>
  */
 public final class BurstLayer extends StackPane {
 
-    private static final String STYLE_CLASS = "rx-burst-layer";
+    private static final String STYLE_CLASS = "burst-layer";
     // Bursts beyond this many at once cancel the oldest.
     private static final int MAX_BURSTS = 16;
     private static final Paint FALLBACK_COLOR = Color.web("#0096c9");

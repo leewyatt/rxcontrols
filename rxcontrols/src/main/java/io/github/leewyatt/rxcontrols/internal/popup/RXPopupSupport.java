@@ -77,7 +77,7 @@ import java.util.Objects;
  * so the resolved width and max-height are applied to an internal card pane
  * wrapped around the content — never to the content itself, whose min/pref/max
  * stay under user / CSS control. The card pane also draws the popup's surface (style
- * class {@code rx-popup-card}: fill, outline, radius, shadow) around the content, inside its
+ * class {@code popup-card}: fill, outline, radius, shadow) around the content, inside its
  * padding, so every popup looks the same; the content inside should be transparent.
  * Positioning measures the card around the content, padding included. Apart from
  * the fixed width of
@@ -600,7 +600,7 @@ public final class RXPopupSupport {
      * Returns the style classes of the popup window, the list
      * {@link #setPopupStyleClass(String)} adds to. The window is the parent of the
      * card, so a class here can restyle one popup's card
-     * ({@code .my-popup > .rx-popup-card}).
+     * ({@code .my-popup > .popup-card}).
      *
      * @return the modifiable style class list of the popup window
      */
@@ -610,7 +610,7 @@ public final class RXPopupSupport {
 
     /**
      * Sets whether the card shows an arrow pointing at the anchor (default
-     * {@code false}). The arrow ({@code .rx-popup-card > .arrow}) sits outside the card
+     * {@code false}). The arrow ({@code .popup-card > .arrow}) sits outside the card
      * on the edge facing the anchor and points at the middle of the stretch where
      * the anchor and the card overlap, clear of the card's corners. The card
      * carries {@code :arrow-top}, {@code :arrow-bottom}, {@code :arrow-left} or
@@ -1021,7 +1021,7 @@ public final class RXPopupSupport {
             super(content);
             // Also a token root: a popup may hang off any node, one with no RX
             // control around it to define the card's colors.
-            getStyleClass().add("rx-popup-card");
+            getStyleClass().add("popup-card");
         }
 
         @Override

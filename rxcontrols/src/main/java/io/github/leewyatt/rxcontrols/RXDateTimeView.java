@@ -35,7 +35,7 @@ import java.util.function.Predicate;
  * then use the keys of {@link RXTimeView}; Left on the hour column returns to the
  * calendar.
  *
- * <p>CSS: style class {@code rx-date-time-view}; a {@code .rx-calendar-panel} beside a
+ * <p>CSS: style class {@code rx-date-time-view}; a {@code .calendar-panel} beside a
  * {@code .time-pane} holding a {@code .label} and the
  * {@code .time-columns}.
  */

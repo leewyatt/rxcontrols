@@ -89,7 +89,8 @@ public class RXAtlantaFXThemeBridgeTest {
     private static final List<String> STATE_COMBINATIONS =
             List.of("", "hover", "armed", "focused", "focused+hover", "focused+armed");
 
-    private static final Pattern ROOT_SELECTOR_PATTERN = Pattern.compile("\\.(rx-[a-z0-9-]+)");
+    /** Any class selector: the token lists also hold the internal popup shell's {@code .popup-card}. */
+    private static final Pattern ROOT_SELECTOR_PATTERN = Pattern.compile("\\.([a-z][a-z0-9-]*)");
 
     private static final Color ACCENT_EMPHASIS = Color.web("#0969da");
 
@@ -962,7 +963,7 @@ public class RXAtlantaFXThemeBridgeTest {
     /** Control roots of the token rule; {@code scopeClass} null selects the unscoped baseline rule. */
     private static Set<String> tokenRuleRoots(String css, String scopeClass) {
         // Strip comments, then locate the rule the token layer DEFINES (the one
-        // whose body assigns -rx-primary) and harvest its .rx-* selectors. Matches
+        // whose body assigns -rx-primary) and harvest its class selectors. Matches
         // the position-independent approach used by RxControlsThemeBaselineTest.
         String stripped = css.replaceAll("(?s)/\\*.*?\\*/", " ");
         String selectorText = null;
