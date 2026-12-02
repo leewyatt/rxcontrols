@@ -3834,7 +3834,7 @@
     -fx-padding: 0;
     -fx-text-fill: -rx-on-surface;
     /* Breathing room of the Labeled text/graphic content area, between the leading
-       selection slot and the right edge. */
+       selection indicator and the right edge. */
     -fx-label-padding: 0 0.75em 0 0.25em;
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.18;
@@ -3878,23 +3878,23 @@
     -fx-background-color: -fx-background;
 }
 
-/* Leading selection slot: reserves a constant width for the CHECKBOX / CHECKMARK
+/* Leading selection indicator: reserves a constant width for the CHECKBOX / CHECKMARK
    indicator; ROW collapses it below for a flush-left plain list. */
-.rx-list-cell > .selection-slot {
+.rx-list-cell > .selection-indicator {
     -fx-min-width: 2em;
     -fx-pref-width: 2em;
     -fx-alignment: center;
 }
 
 /* :selection-row is set from the effective mode, so AUTO single selection collapses
-   the slot too. */
-.rx-list-view:selection-row .rx-list-cell > .selection-slot {
+   it too. */
+.rx-list-view:selection-row .rx-list-cell > .selection-indicator {
     -fx-min-width: 0;
     -fx-pref-width: 0;
 }
 
 /* CHECKMARK mode: a lightweight leading tick, shown only on the selected row. */
-.rx-list-cell > .selection-slot > .check {
+.rx-list-cell > .selection-indicator > .check {
     -fx-pref-width: 0.85em;
     -fx-pref-height: 0.85em;
     -fx-background-color: -rx-primary;
@@ -3902,16 +3902,16 @@
     visibility: hidden;
 }
 
-.rx-list-cell:selected > .selection-slot > .check {
+.rx-list-cell:selected > .selection-indicator > .check {
     visibility: visible;
 }
 
 /* On the solid accent bar the accent tick would vanish; it takes the row's text color. */
-.rx-list-view:focused > .viewport > .content > .rx-list-cell:selected > .selection-slot > .check {
+.rx-list-view:focused > .viewport > .content > .rx-list-cell:selected > .selection-indicator > .check {
     -fx-background-color: -fx-text-background-color;
 }
 
-.rx-theme-atlantafx .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected > .selection-slot > .check {
+.rx-theme-atlantafx .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected > .selection-indicator > .check {
     -fx-background-color: -rx-primary;
 }
 
@@ -3996,8 +3996,8 @@
 .rx-menu-item:disabled {
     -fx-opacity: 0.4;
 }
-/* Leading selection slot for checkbox / radio items; the indicator is hidden
-   until :checked. The slot reserves width so text stays aligned either way. */
+/* Leading selection indicator for checkbox / radio items; the mark is hidden
+   until :checked. The indicator reserves width so text stays aligned either way. */
 .rx-menu-item > .selection-indicator {
     -fx-min-width: 14;
     -fx-pref-width: 14;

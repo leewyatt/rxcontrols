@@ -702,7 +702,7 @@ public class RXCascaderViewSkinTest {
             assertTrue(checks.stream().noneMatch(Node::isVisible),
                     "no check mark in multiple mode");
             assertTrue(checks.stream().noneMatch(Node::isManaged),
-                    "multiple mode does not reserve the single-selection slot");
+                    "multiple mode does not reserve the single-selection indicator");
         });
     }
 

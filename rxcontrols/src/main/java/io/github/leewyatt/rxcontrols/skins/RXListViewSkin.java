@@ -215,7 +215,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         disposer.registerListener(control.stickySectionHeaderProperty(), this::onStickyChanged);
         disposer.registerListener(control.collapsibleSectionsProperty(), this::onCollapsedStateChanged);
         disposer.registerListener(control.getCollapsedSectionKeys(), this::onCollapsedStateChanged);
-        // Visual mode: re-render the cells (their selection slot is derived) and
+        // Visual mode: re-render the cells (their selection indicator is derived) and
         // refresh the control-root pseudo-classes.
         disposer.registerListener(control.selectionVisualModeProperty(), this::onDecorationStateChanged);
         // Selection / focus: re-apply the per-cell state on change; re-wire on a
@@ -605,7 +605,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         return RXListSelectionVisualMode.resolve(control.getSelectionVisualMode(), control.getSelectionMode());
     }
 
-    // A visual-mode change re-renders the (derived) cell selection slots and
+    // A visual-mode change re-renders the (derived) cell selection indicators and
     // refreshes the control-root pseudo-classes used by the stylesheet.
     private void onDecorationStateChanged() {
         updateControlPseudoClasses();

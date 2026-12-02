@@ -388,7 +388,7 @@ public class RXListCell<T> extends IndexedCell<T> {
      * {@code text} / {@code graphic} on the empty branch and render them otherwise
      * (with cached sub-nodes — this runs on every re-bind). This base implementation
      * never touches text or graphic; it only resets a recycled slot's framework
-     * state. The selection slot is managed by the skin and needs no wiring here.
+     * state. The selection indicator is managed by the skin and needs no wiring here.
      */
     @Override
     protected void updateItem(T item, boolean empty) {

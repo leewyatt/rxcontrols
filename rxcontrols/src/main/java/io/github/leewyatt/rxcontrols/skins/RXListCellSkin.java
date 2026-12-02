@@ -20,11 +20,11 @@ import javafx.scene.layout.StackPane;
 /**
  * Skin for {@link RXListCell}: the standard {@link CellSkinBase} (Labeled
  * text + graphic rendering) plus two skin-owned layers, following the
- * {@code CheckBoxSkin} extension pattern — a leading <em>selection slot</em>
+ * {@code CheckBoxSkin} extension pattern — a leading <em>selection indicator</em>
  * (checkbox / checkmark, chosen from the owning list view's effective selection
  * visual mode) that shifts the label content area right, and an embedded
  * {@link RippleDecoration} placed below everything. Width and height
- * computations compensate for the slot; the slot's reserved width itself is
+ * computations compensate for the indicator; its reserved width itself is
  * CSS-driven (collapsed to zero in ROW mode via the view's
  * {@code :selection-row} pseudo-class).
  *
@@ -42,7 +42,7 @@ import javafx.scene.layout.StackPane;
  */
 public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
 
-    private final StackPane selectionSlot = new StackPane();
+    private final StackPane selectionIndicator = new StackPane();
     private final CheckBox checkBox = new CheckBox();
     private final Region check = new Region();
 
@@ -52,17 +52,17 @@ public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
     // the view/model registrations are weak — the skin island stays collectable —
     // with the real listeners held strongly here. Tracked owners because both are
     // swappable and SkinDisposer has no per-item unregister.
-    private final InvalidationListener slotRefreshListener = obs -> refreshSelectionSlot();
+    private final InvalidationListener indicatorRefreshListener = obs -> refreshSelectionIndicator();
     private final InvalidationListener selectionModelChangedListener = obs -> rebindSelectionModel();
-    private final WeakInvalidationListener weakSlotRefreshListener =
-            new WeakInvalidationListener(slotRefreshListener);
+    private final WeakInvalidationListener weakIndicatorRefreshListener =
+            new WeakInvalidationListener(indicatorRefreshListener);
     private final WeakInvalidationListener weakSelectionModelChangedListener =
             new WeakInvalidationListener(selectionModelChangedListener);
     private RXListView<T> observedView;
     private MultipleSelectionModel<T> observedModel;
 
     /**
-     * Creates the skin and wires the selection slot and the ripple.
+     * Creates the skin and wires the selection indicator and the ripple.
      *
      * @param cell the cell this skin is attached to
      */
@@ -70,7 +70,7 @@ public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
         super(cell, cell.rippleEnabledProperty(), cell.stateOverlayEnabledProperty(),
                 cell.rippleFillProperty(), cell::getRippleOpacity);
 
-        selectionSlot.getStyleClass().add("selection-slot");
+        selectionIndicator.getStyleClass().add("selection-indicator");
         // The checkbox / checkmark are pure visual + a11y indicators of the single
         // selection state; all pointer toggling is handled centrally by the list
         // view's skin, so they never independently react to the mouse or take
@@ -86,11 +86,11 @@ public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
         disposer.registerBinding(checkBox.selectedProperty(), cell.selectedProperty());
 
         disposer.registerListener(cell.listViewProperty(), this::rebindView);
-        disposer.registerListener(cell.emptyProperty(), this::refreshSelectionSlot);
+        disposer.registerListener(cell.emptyProperty(), this::refreshSelectionIndicator);
         rebindView();
 
         // The base constructor's updateChildren() pass ran before this class's
-        // fields were initialized; re-run it now to attach the selection slot.
+        // fields were initialized; re-run it now to attach the selection indicator.
         updateChildren();
     }
 
@@ -98,48 +98,48 @@ public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
     void appendSkinChildren() {
         // Null guard: the first call comes from the LabeledSkinBase constructor,
         // before this class's fields are initialized.
-        if (selectionSlot != null) {
-            getChildren().add(selectionSlot);
+        if (selectionIndicator != null) {
+            getChildren().add(selectionIndicator);
         }
     }
 
-    // ==================== Leading slot (selection indicator) ====================
+    // ==================== Selection indicator ====================
 
     @Override
     double layoutLeadingSlot(double x, double y, double h) {
-        double slotW = snapSizeX(selectionSlot.prefWidth(-1));
-        layoutInArea(selectionSlot, x, y, slotW, h, 0, HPos.CENTER, VPos.CENTER);
-        return slotW;
+        double indicatorWidth = snapSizeX(selectionIndicator.prefWidth(-1));
+        layoutInArea(selectionIndicator, x, y, indicatorWidth, h, 0, HPos.CENTER, VPos.CENTER);
+        return indicatorWidth;
     }
 
     @Override
     double leadingSlotMinWidth() {
-        return selectionSlot.minWidth(-1);
+        return selectionIndicator.minWidth(-1);
     }
 
     @Override
     double leadingSlotPrefWidth() {
-        return selectionSlot.prefWidth(-1);
+        return selectionIndicator.prefWidth(-1);
     }
 
     @Override
     double leadingSlotMinHeight() {
-        return selectionSlot.minHeight(-1);
+        return selectionIndicator.minHeight(-1);
     }
 
     @Override
     double leadingSlotPrefHeight() {
-        return selectionSlot.prefHeight(-1);
+        return selectionIndicator.prefHeight(-1);
     }
 
     private void rebindView() {
         if (observedView != null) {
-            observedView.selectionVisualModeProperty().removeListener(weakSlotRefreshListener);
+            observedView.selectionVisualModeProperty().removeListener(weakIndicatorRefreshListener);
             observedView.selectionModelProperty().removeListener(weakSelectionModelChangedListener);
         }
         observedView = getSkinnable().getListView();
         if (observedView != null) {
-            observedView.selectionVisualModeProperty().addListener(weakSlotRefreshListener);
+            observedView.selectionVisualModeProperty().addListener(weakIndicatorRefreshListener);
             observedView.selectionModelProperty().addListener(weakSelectionModelChangedListener);
         }
         rebindSelectionModel();
@@ -147,34 +147,34 @@ public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
 
     private void rebindSelectionModel() {
         if (observedModel != null) {
-            observedModel.selectionModeProperty().removeListener(weakSlotRefreshListener);
+            observedModel.selectionModeProperty().removeListener(weakIndicatorRefreshListener);
         }
         observedModel = observedView == null ? null : observedView.getSelectionModel();
         if (observedModel != null) {
-            observedModel.selectionModeProperty().addListener(weakSlotRefreshListener);
+            observedModel.selectionModeProperty().addListener(weakIndicatorRefreshListener);
         }
-        refreshSelectionSlot();
+        refreshSelectionIndicator();
     }
 
-    private void refreshSelectionSlot() {
+    private void refreshSelectionIndicator() {
         RXListCell<T> cell = getSkinnable();
         RXListSelectionVisualMode mode = effectiveVisualMode();
         if (cell.isEmpty() || mode == RXListSelectionVisualMode.ROW) {
-            // ROW / empty rows show no indicator; the slot stays managed so its
+            // ROW / empty rows show no mark; the indicator stays managed so its
             // (CSS-driven, ROW-collapsed) reserved width keeps applying.
-            setSlotChild(null);
-            selectionSlot.setVisible(false);
+            setIndicatorChild(null);
+            selectionIndicator.setVisible(false);
         } else {
-            setSlotChild(mode == RXListSelectionVisualMode.CHECKBOX ? checkBox : check);
-            selectionSlot.setVisible(true);
+            setIndicatorChild(mode == RXListSelectionVisualMode.CHECKBOX ? checkBox : check);
+            selectionIndicator.setVisible(true);
         }
     }
 
-    private void setSlotChild(Node child) {
+    private void setIndicatorChild(Node child) {
         if (child == null) {
-            selectionSlot.getChildren().clear();
-        } else if (selectionSlot.getChildren().size() != 1 || selectionSlot.getChildren().get(0) != child) {
-            selectionSlot.getChildren().setAll(child);
+            selectionIndicator.getChildren().clear();
+        } else if (selectionIndicator.getChildren().size() != 1 || selectionIndicator.getChildren().get(0) != child) {
+            selectionIndicator.getChildren().setAll(child);
         }
     }
 
@@ -191,14 +191,14 @@ public class RXListCellSkin<T> extends RippleCellSkinBase<RXListCell<T>> {
     @Override
     void disposeSkinExtras() {
         if (observedModel != null) {
-            observedModel.selectionModeProperty().removeListener(weakSlotRefreshListener);
+            observedModel.selectionModeProperty().removeListener(weakIndicatorRefreshListener);
             observedModel = null;
         }
         if (observedView != null) {
-            observedView.selectionVisualModeProperty().removeListener(weakSlotRefreshListener);
+            observedView.selectionVisualModeProperty().removeListener(weakIndicatorRefreshListener);
             observedView.selectionModelProperty().removeListener(weakSelectionModelChangedListener);
             observedView = null;
         }
-        getChildren().remove(selectionSlot);
+        getChildren().remove(selectionIndicator);
     }
 }
