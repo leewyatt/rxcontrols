@@ -19,7 +19,6 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.input.KeyEvent;
@@ -748,8 +747,6 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
             indicatorMark.setMouseTransparent(true);
             RXSizing.lockToPrefSize(indicatorMark);
             selectionIndicator.getChildren().add(indicatorMark);
-
-            CheckBox    checkBox = new CheckBox();
             return selectionIndicator;
         }
 
