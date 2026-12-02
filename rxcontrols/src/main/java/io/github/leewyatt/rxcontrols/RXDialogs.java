@@ -18,7 +18,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
@@ -61,20 +60,20 @@ public final class RXDialogs {
     }
 
     /**
-     * The kind of message a dialog carries. Adds a {@code rx-dialog-<type>} style
-     * class so the stylesheet can accent the heading (information / warning / error /
-     * confirmation); {@link #NONE} adds nothing.
+     * The kind of message a dialog carries. Adds the type's style class to the dialog
+     * ({@code .rx-dialog.warning}) so the stylesheet can accent the heading;
+     * {@link #NONE} adds nothing.
      */
     public enum Type {
-        /** No accent. */
+        /** No accent; no style class is added. */
         NONE,
-        /** Informational message. */
+        /** Informational message; style class {@code information}. */
         INFORMATION,
-        /** Warning message. */
+        /** Warning message; style class {@code warning}. */
         WARNING,
-        /** Error message. */
+        /** Error message; style class {@code error}. */
         ERROR,
-        /** A question awaiting the user's decision. */
+        /** A question awaiting the user's decision; style class {@code confirmation}. */
         CONFIRMATION
     }
 
@@ -490,8 +489,9 @@ public final class RXDialogs {
             } else {
                 dialog.getButtonTypes().setAll(buttons);
             }
-            if (type != Type.NONE) {
-                dialog.getStyleClass().add("rx-dialog-" + type.name().toLowerCase(Locale.ROOT));
+            String typeStyleClass = typeStyleClass(type);
+            if (typeStyleClass != null) {
+                dialog.getStyleClass().add(typeStyleClass);
             }
             if (actionsLayout != null) {
                 dialog.setActionsLayout(actionsLayout);
@@ -573,6 +573,18 @@ public final class RXDialogs {
             builder.buttons(buttons);
         }
         return builder.show();
+    }
+
+    // Spelled out rather than derived from the constant name, so renaming a
+    // constant cannot silently rename a stylesheet hook.
+    private static String typeStyleClass(Type type) {
+        return switch (type) {
+            case NONE -> null;
+            case INFORMATION -> "information";
+            case WARNING -> "warning";
+            case ERROR -> "error";
+            case CONFIRMATION -> "confirmation";
+        };
     }
 
     // The button a validity gate applies to: the default button if there is one,

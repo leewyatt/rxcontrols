@@ -1161,8 +1161,10 @@ public class RXDialog<R> extends Control {
     /**
      * Where the card appears from when the dialog opens, and leaves to when it
      * closes. A {@code null} value is not rejected; it resolves to
-     * {@link #DEFAULT_TRANSITION_ORIGIN} at the use site. Read when a transition
-     * starts, so a change applies to the next show / hide.
+     * {@link #DEFAULT_TRANSITION_ORIGIN} at the use site. Read when the card starts
+     * moving from rest; a show / hide that reverses a transition still in flight keeps
+     * the origin in use, so the card retraces its path. A change made mid-transition
+     * therefore applies from the next show / hide that starts at rest.
      *
      * @return the transition origin property
      */

@@ -2,24 +2,24 @@ package io.github.leewyatt.rxcontrols;
 
 /**
  * Visual severity of a snackbar — a pure style hook. A non-{@code NONE} severity
- * adds a {@code rx-snackbar-<severity>} style class and matching pseudo-class to
- * the bar so the stylesheet can tint it; structure and behavior never change.
- * {@link #NONE} (the default) adds nothing.
+ * sets its pseudo-class on the bar ({@code .rx-snackbar-host > .snackbar:error})
+ * so the stylesheet can tint it; structure and behavior never change.
+ * {@link #NONE} (the default) sets none.
  */
 public enum RXSnackbarSeverity {
 
-    /** Neutral bar; no severity style class or pseudo-class is applied. */
+    /** Neutral bar; no severity pseudo-class is set. */
     NONE,
 
-    /** Informational tint. */
+    /** Informational tint; pseudo-class {@code :info}. */
     INFO,
 
-    /** Success tint. */
+    /** Success tint; pseudo-class {@code :success}. */
     SUCCESS,
 
-    /** Warning tint. */
+    /** Warning tint; pseudo-class {@code :warning}. */
     WARNING,
 
-    /** Error tint. */
+    /** Error tint; pseudo-class {@code :error}. */
     ERROR
 }

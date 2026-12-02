@@ -8,8 +8,10 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Labeled;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +23,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -58,7 +61,7 @@ public class RXDialogsTest {
 
             assertNotNull(dialog, "the facade attached a dialog to the scene");
             assertEquals(List.of(ButtonType.CANCEL, ButtonType.OK), dialog.getButtonTypes());
-            assertTrue(dialog.getStyleClass().contains("rx-dialog-confirmation"),
+            assertTrue(dialog.getStyleClass().contains("confirmation"),
                     "confirmation carries its type style class");
 
             dialog.setAnimated(false);
@@ -66,6 +69,17 @@ public class RXDialogsTest {
 
             assertTrue(result.isDone(), "the future completes when the dialog closes");
             assertEquals(ButtonType.OK, result.getNow(null), "completed with the chosen button");
+        });
+    }
+
+    @Test
+    public void typeStyleClassAccentsTheHeadingOnlyForWarningAndError() throws Exception {
+        runOnFx(() -> {
+            Paint neutral = headingFill(RXDialogs.Type.NONE);
+            assertNotEquals(neutral, headingFill(RXDialogs.Type.WARNING), "warning accents the heading");
+            assertNotEquals(neutral, headingFill(RXDialogs.Type.ERROR), "error accents the heading");
+            assertEquals(neutral, headingFill(RXDialogs.Type.INFORMATION), "information stays neutral");
+            assertEquals(neutral, headingFill(RXDialogs.Type.CONFIRMATION), "confirmation stays neutral");
         });
     }
 
@@ -79,7 +93,7 @@ public class RXDialogsTest {
             RXDialog<?> dialog = shownDialog(scene);
 
             assertEquals(List.of(ButtonType.OK), dialog.getButtonTypes(), "a message has a single OK button");
-            assertTrue(dialog.getStyleClass().contains("rx-dialog-error"), "error carries its type style class");
+            assertTrue(dialog.getStyleClass().contains("error"), "error carries its type style class");
 
             dialog.setAnimated(false);
             dialog.close();
@@ -99,7 +113,7 @@ public class RXDialogsTest {
 
             assertEquals(List.of(ButtonType.OK, report), dialog.getButtonTypes(),
                     "a typed message can still offer custom action buttons");
-            assertTrue(dialog.getStyleClass().contains("rx-dialog-error"), "and keeps its type styling");
+            assertTrue(dialog.getStyleClass().contains("error"), "and keeps its type styling");
 
             dialog.setAnimated(false);
             dialog.requestClose(report, CloseReason.ACTION_BUTTON);
@@ -320,6 +334,17 @@ public class RXDialogsTest {
     private static RXDialog<?> shownDialog(Scene scene) {
         scene.getRoot().applyCss();
         return (RXDialog<?>) scene.getRoot().lookup(".rx-dialog");
+    }
+
+    private static Paint headingFill(RXDialogs.Type type) {
+        Region owner = new Region();
+        Scene scene = new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
+        RXDialogs.create(owner).type(type).title("Title").message("Message").show();
+        RXDialog<?> dialog = shownDialog(scene);
+        Paint fill = ((Labeled) dialog.lookup(".title-label")).getTextFill();
+        dialog.setAnimated(false);
+        dialog.close();
+        return fill;
     }
 
     private static void runOnFx(ThrowingRunnable action) throws Exception {

@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.RXDialog.CloseReason;
+import javafx.animation.Interpolator;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.event.Event;
@@ -19,6 +20,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -26,8 +28,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -98,6 +102,53 @@ public class RXDialogTest {
             assertEquals(RXDialog.TransitionOrigin.LEFT, dialog.getTransitionOrigin());
             dialog.close();
         });
+    }
+
+    // ==================== Transition origin timing ====================
+
+    @Test
+    public void transitionOriginChangedMidOpenDoesNotRedirectTheCard() throws Exception {
+        RXDialog<ButtonType> dialog = showSlowDialog(RXDialog.TransitionOrigin.LEFT);
+        try {
+            awaitNextFrame(dialog);
+            runOnFx(() -> {
+                assertTrue(card(dialog).getTranslateX() < 0.0, "the card slides in from the left");
+                dialog.setTransitionOrigin(RXDialog.TransitionOrigin.RIGHT);
+            });
+            awaitNextFrame(dialog);
+            runOnFx(() -> assertTrue(card(dialog).getTranslateX() < 0.0,
+                    "a change mid-open keeps the card on its path"));
+        } finally {
+            runOnFx(() -> stopAndClose(dialog));
+        }
+    }
+
+    @Test
+    public void reversalKeepsTheOriginAndTheNextShowFromRestUsesTheNewOne() throws Exception {
+        RXDialog<ButtonType> dialog = showSlowDialog(RXDialog.TransitionOrigin.LEFT);
+        try {
+            awaitNextFrame(dialog);
+            runOnFx(() -> {
+                dialog.setTransitionOrigin(RXDialog.TransitionOrigin.RIGHT);
+                // A short close, so the test can wait for the dialog to come to rest.
+                dialog.setAnimationDuration(Duration.millis(200.0));
+                dialog.close();
+            });
+            awaitNextFrame(dialog);
+            runOnFx(() -> assertTrue(card(dialog).getTranslateX() < 0.0,
+                    "closing mid-open retraces the path back to the left"));
+            awaitFx(() -> dialog.getScene() == null, "the close did not finish");
+
+            runOnFx(() -> {
+                dialog.setAnimationDuration(Duration.minutes(10.0));
+                dialog.show();
+            });
+            awaitNextFrame(dialog);
+            runOnFx(() -> assertTrue(card(dialog).getTranslateX() > 0.0,
+                    "the next show from rest uses the new origin"));
+        } finally {
+            runOnFx(() -> stopAndClose(dialog));
+        }
     }
 
     // ==================== Lifecycle ====================
@@ -1102,6 +1153,52 @@ public class RXDialogTest {
 
     private static Region card(RXDialog<?> dialog) {
         return (Region) dialog.lookup(".rx-dialog > .panel");
+    }
+
+    // Shows an animated dialog whose linear transition is slow enough that a test sees
+    // it in flight, with the card barely moved from its starting pose.
+    private static RXDialog<ButtonType> showSlowDialog(RXDialog.TransitionOrigin origin) throws Exception {
+        AtomicReference<RXDialog<ButtonType>> holder = new AtomicReference<>();
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = gestureDialog();
+            dialog.setAnimated(true);
+            dialog.setAnimationDuration(Duration.minutes(10.0));
+            dialog.setAnimationInterpolator(Interpolator.LINEAR);
+            dialog.setTransitionOrigin(origin);
+            showAndLayout(dialog, 800.0, 600.0);
+            holder.set(dialog);
+        });
+        return holder.get();
+    }
+
+    // Waits until the running transition has applied a new frame: the card's opacity follows
+    // the transition progress, so any change marks one.
+    private static void awaitNextFrame(RXDialog<?> dialog) throws Exception {
+        AtomicReference<Double> before = new AtomicReference<>();
+        runOnFx(() -> before.set(card(dialog).getOpacity()));
+        awaitFx(() -> card(dialog).getOpacity() != before.get(), "the transition did not advance");
+    }
+
+    // Polls the condition on the FX thread while the test thread sleeps, so pulses keep running.
+    private static void awaitFx(BooleanSupplier condition, String message) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        AtomicBoolean met = new AtomicBoolean();
+        while (true) {
+            runOnFx(() -> met.set(condition.getAsBoolean()));
+            if (met.get()) {
+                return;
+            }
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError(message);
+            }
+            Thread.sleep(16L);
+        }
+    }
+
+    // Ends any transition at once, so a slow timeline never outlives its test.
+    private static void stopAndClose(RXDialog<?> dialog) {
+        dialog.setAnimated(false);
+        dialog.close();
     }
 
     // Fires a full press -> drag -> release on the card (local press point, scene-space delta),

@@ -2,11 +2,15 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXSnackbarEvent;
 import javafx.application.Platform;
+import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Paint;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -14,13 +18,16 @@ import org.junit.jupiter.api.Test;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -156,7 +163,7 @@ public class RXSnackbarSchedulingTest {
             host.setAnimated(true);
             host.setAnimationDuration(Duration.minutes(10.0));
             host.show(RXSnackbarRequest.builder("loading").key("job").build());
-            javafx.scene.Node bar = host.lookup(".snackbar");
+            Node bar = host.lookup(".snackbar");
             assertTrue(bar.getOpacity() < 1.0, "the enter is still animating");
 
             RXSnackbarRequest done = RXSnackbarRequest.builder("done").key("job").build();
@@ -293,26 +300,36 @@ public class RXSnackbarSchedulingTest {
     // ==================== Severity style hook ====================
 
     @Test
-    public void severityAddsStyleClassAndPseudoClassOnlyWhenNotNone() throws Exception {
+    public void severitySetsOnlyItsPseudoClassAndTheThemeTintsIt() throws Exception {
         runOnFx(() -> {
             RXSnackbarHost host = skinnedHost();
             host.show(RXSnackbarRequest.builder("plain").build());
-            javafx.scene.Node bar = host.lookup(".snackbar");
+            Region bar = (Region) host.lookup(".snackbar");
             assertNotNull(bar);
-            assertTrue(bar.getStyleClass().stream().noneMatch(c -> c.startsWith("rx-snackbar-")),
-                    "NONE adds no severity class");
+            host.applyCss();
+            Paint neutralFill = bar.getBackground().getFills().get(0).getFill();
+            assertEquals(Set.of(), severityPseudoClasses(bar), "NONE sets no severity pseudo-class");
 
             host.clear();
             host.show(RXSnackbarRequest.builder("err").severity(RXSnackbarSeverity.ERROR).build());
-            assertTrue(bar.getStyleClass().contains("rx-snackbar-error"));
-            assertTrue(bar.getPseudoClassStates().stream()
-                    .anyMatch(p -> "error".equals(p.getPseudoClassName())));
+            host.applyCss();
+            assertEquals(Set.of("error"), severityPseudoClasses(bar));
+            assertNotEquals(neutralFill, bar.getBackground().getFills().get(0).getFill(),
+                    "the theme tints the bar through the pseudo-class");
 
             host.clear();
             host.show(RXSnackbarRequest.builder("ok").severity(RXSnackbarSeverity.SUCCESS).build());
-            assertTrue(bar.getStyleClass().contains("rx-snackbar-success"));
-            assertFalse(bar.getStyleClass().contains("rx-snackbar-error"), "severity classes swap cleanly");
+            assertEquals(Set.of("success"), severityPseudoClasses(bar), "severity pseudo-classes swap cleanly");
+            assertEquals(List.of("snackbar"), bar.getStyleClass(), "severity adds no style class");
         });
+    }
+
+    private static Set<String> severityPseudoClasses(Node bar) {
+        Set<String> severities = Set.of("info", "success", "warning", "error");
+        return bar.getPseudoClassStates().stream()
+                .map(PseudoClass::getPseudoClassName)
+                .filter(severities::contains)
+                .collect(Collectors.toSet());
     }
 
     // ==================== CSS ====================
