@@ -37,7 +37,6 @@ import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Skin for {@link RXSnackbarHost}. The host fills the pane it is in; this skin
@@ -198,18 +197,13 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         applySeverity(request.getSeverity());
     }
 
-    // Severity is a pure style hook on the bar: a rx-snackbar-<severity> style
-    // class plus matching pseudo-class for non-NONE values; NONE adds nothing.
+    // Severity is a pure style hook: one pseudo-class per non-NONE value on the
+    // bar; NONE clears them all.
     private void applySeverity(RXSnackbarSeverity severity) {
-        RXSnackbarSeverity effective = severity == null ? RXSnackbarSeverity.NONE : severity;
-        snackbar.getStyleClass().removeIf(styleClass -> styleClass.startsWith("rx-snackbar-"));
-        if (effective != RXSnackbarSeverity.NONE) {
-            snackbar.getStyleClass().add("rx-snackbar-" + effective.name().toLowerCase(Locale.ROOT));
-        }
-        snackbar.pseudoClassStateChanged(INFO_PSEUDO_CLASS, effective == RXSnackbarSeverity.INFO);
-        snackbar.pseudoClassStateChanged(SUCCESS_PSEUDO_CLASS, effective == RXSnackbarSeverity.SUCCESS);
-        snackbar.pseudoClassStateChanged(WARNING_PSEUDO_CLASS, effective == RXSnackbarSeverity.WARNING);
-        snackbar.pseudoClassStateChanged(ERROR_PSEUDO_CLASS, effective == RXSnackbarSeverity.ERROR);
+        snackbar.pseudoClassStateChanged(INFO_PSEUDO_CLASS, severity == RXSnackbarSeverity.INFO);
+        snackbar.pseudoClassStateChanged(SUCCESS_PSEUDO_CLASS, severity == RXSnackbarSeverity.SUCCESS);
+        snackbar.pseudoClassStateChanged(WARNING_PSEUDO_CLASS, severity == RXSnackbarSeverity.WARNING);
+        snackbar.pseudoClassStateChanged(ERROR_PSEUDO_CLASS, severity == RXSnackbarSeverity.ERROR);
     }
 
     // The action: a dogfooded RXButton (ripple + state overlay for free), a direct

@@ -2860,14 +2860,13 @@
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
-/* RXDialogs message-type heading accents (added by the RXDialogs facade as a
-   rx-dialog-<type> style class on the dialog; INFORMATION / CONFIRMATION / NONE stay
-   neutral). */
-.rx-dialog-warning .rx-dialog-content > .container > .heading > .title-label {
+/* RXDialogs message-type heading accents (the RXDialogs facade adds the type's style
+   class to the dialog; information / confirmation / NONE stay neutral). */
+.rx-dialog.warning .rx-dialog-content > .container > .heading > .title-label {
     -fx-text-fill: -rx-warning;
 }
 
-.rx-dialog-error .rx-dialog-content > .container > .heading > .title-label {
+.rx-dialog.error .rx-dialog-content > .container > .heading > .title-label {
     -fx-text-fill: -rx-danger;
 }
 
@@ -4665,58 +4664,58 @@
     -fx-shape: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
 }
 
-.rx-snackbar-host > .snackbar.rx-snackbar-info {
+.rx-snackbar-host > .snackbar:info {
     -fx-background-color: -rx-info;
 }
 
-.rx-snackbar-host > .snackbar.rx-snackbar-success {
+.rx-snackbar-host > .snackbar:success {
     -fx-background-color: -rx-success;
 }
 
-.rx-snackbar-host > .snackbar.rx-snackbar-warning {
+.rx-snackbar-host > .snackbar:warning {
     -fx-background-color: -rx-warning;
 }
 
-.rx-snackbar-host > .snackbar.rx-snackbar-error {
+.rx-snackbar-host > .snackbar:error {
     -fx-background-color: -rx-danger;
 }
 
-.rx-snackbar-host > .snackbar.rx-snackbar-info > .message,
-.rx-snackbar-host > .snackbar.rx-snackbar-success > .message,
-.rx-snackbar-host > .snackbar.rx-snackbar-warning > .message,
-.rx-snackbar-host > .snackbar.rx-snackbar-error > .message {
+.rx-snackbar-host > .snackbar:info > .message,
+.rx-snackbar-host > .snackbar:success > .message,
+.rx-snackbar-host > .snackbar:warning > .message,
+.rx-snackbar-host > .snackbar:error > .message {
     -fx-text-fill: white;
 }
 
-.rx-snackbar-host > .snackbar.rx-snackbar-info > .action-button,
-.rx-snackbar-host > .snackbar.rx-snackbar-success > .action-button,
-.rx-snackbar-host > .snackbar.rx-snackbar-warning > .action-button,
-.rx-snackbar-host > .snackbar.rx-snackbar-error > .action-button {
+.rx-snackbar-host > .snackbar:info > .action-button,
+.rx-snackbar-host > .snackbar:success > .action-button,
+.rx-snackbar-host > .snackbar:warning > .action-button,
+.rx-snackbar-host > .snackbar:error > .action-button {
     -fx-text-fill: white;
 }
 
-.rx-snackbar-host > .snackbar.rx-snackbar-info > .action-button:hover,
-.rx-snackbar-host > .snackbar.rx-snackbar-success > .action-button:hover,
-.rx-snackbar-host > .snackbar.rx-snackbar-warning > .action-button:hover,
-.rx-snackbar-host > .snackbar.rx-snackbar-error > .action-button:hover,
-.rx-snackbar-host > .snackbar.rx-snackbar-info > .close-button:hover,
-.rx-snackbar-host > .snackbar.rx-snackbar-success > .close-button:hover,
-.rx-snackbar-host > .snackbar.rx-snackbar-warning > .close-button:hover,
-.rx-snackbar-host > .snackbar.rx-snackbar-error > .close-button:hover {
+.rx-snackbar-host > .snackbar:info > .action-button:hover,
+.rx-snackbar-host > .snackbar:success > .action-button:hover,
+.rx-snackbar-host > .snackbar:warning > .action-button:hover,
+.rx-snackbar-host > .snackbar:error > .action-button:hover,
+.rx-snackbar-host > .snackbar:info > .close-button:hover,
+.rx-snackbar-host > .snackbar:success > .close-button:hover,
+.rx-snackbar-host > .snackbar:warning > .close-button:hover,
+.rx-snackbar-host > .snackbar:error > .close-button:hover {
     -fx-background-color: rgba(255, 255, 255, 0.08);
 }
 
-.rx-snackbar-host > .snackbar.rx-snackbar-info > .close-button:focused,
-.rx-snackbar-host > .snackbar.rx-snackbar-success > .close-button:focused,
-.rx-snackbar-host > .snackbar.rx-snackbar-warning > .close-button:focused,
-.rx-snackbar-host > .snackbar.rx-snackbar-error > .close-button:focused {
+.rx-snackbar-host > .snackbar:info > .close-button:focused,
+.rx-snackbar-host > .snackbar:success > .close-button:focused,
+.rx-snackbar-host > .snackbar:warning > .close-button:focused,
+.rx-snackbar-host > .snackbar:error > .close-button:focused {
     -fx-background-color: rgba(255, 255, 255, 0.16);
 }
 
-.rx-snackbar-host > .snackbar.rx-snackbar-info > .close-button > .icon,
-.rx-snackbar-host > .snackbar.rx-snackbar-success > .close-button > .icon,
-.rx-snackbar-host > .snackbar.rx-snackbar-warning > .close-button > .icon,
-.rx-snackbar-host > .snackbar.rx-snackbar-error > .close-button > .icon {
+.rx-snackbar-host > .snackbar:info > .close-button > .icon,
+.rx-snackbar-host > .snackbar:success > .close-button > .icon,
+.rx-snackbar-host > .snackbar:warning > .close-button > .icon,
+.rx-snackbar-host > .snackbar:error > .close-button > .icon {
     -fx-background-color: rgba(255, 255, 255, 0.7);
 }
 
