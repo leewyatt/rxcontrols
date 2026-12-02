@@ -115,6 +115,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     // with the card — otherwise the swap between the lower (hidden) and this (fading) scrim
     // flashes the scene through. Recomputed at each transition start.
     private boolean scrimSteady;
+    // Origin of the card's current motion; applyPose reads this, never the property, so a
+    // transitionOrigin change cannot redirect a card mid-transition.
+    private RXDialog.TransitionOrigin motionOrigin = RXDialog.DEFAULT_TRANSITION_ORIGIN;
 
     // Single scalar [0,1]: 0 = fully closed pose, 1 = fully open pose. Its change
     // re-applies the pose, so the Timeline only has to tween this one value.
@@ -470,11 +473,22 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             prepareScrimForOpen();
             moveFocusIntoDialog();
             fireLifecycle(RXDialogEvent.SHOWING);
+            latchMotionOrigin();
             playOpen();
         } else {
             closeInFlight = true;
             openInFlight = false;
+            latchMotionOrigin();
             playClose();
+        }
+    }
+
+    // Reads the origin only when the card starts moving from rest. A show / hide that
+    // reverses a transition still in flight keeps the origin in use, so the card retraces
+    // its path instead of jumping to the other side.
+    private void latchMotionOrigin() {
+        if (animation == null) {
+            motionOrigin = transitionOriginOrDefault();
         }
     }
 
@@ -583,7 +597,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // even while a transition still has it visible: opacity alone does not block picking.
         scrim.setMouseTransparent(!scrimOn);
 
-        RXDialog.TransitionOrigin origin = transitionOriginOrDefault();
+        RXDialog.TransitionOrigin origin = motionOrigin;
         if (origin == RXDialog.TransitionOrigin.CENTER) {
             double scale = CLOSED_SCALE + (1.0 - CLOSED_SCALE) * p;
             panel.setScaleX(scale);
