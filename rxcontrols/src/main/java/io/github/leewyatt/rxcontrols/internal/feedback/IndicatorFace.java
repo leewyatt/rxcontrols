@@ -57,14 +57,14 @@ public final class IndicatorFace extends Region {
      * @return a new shape indicator
      */
     public static Region createShapeIndicator() {
-        Region shape = new Region();
-        shape.getStyleClass().add(INDICATOR_STYLE_CLASS);
-        RXSizing.lockToPrefSize(shape);
-        shape.setMouseTransparent(true);
+        Region indicator = new Region();
+        indicator.getStyleClass().add(INDICATOR_STYLE_CLASS);
+        RXSizing.lockToPrefSize(indicator);
+        indicator.setMouseTransparent(true);
         // The built-in shapes have no direction: in a right-to-left button
         // the indicator moves to the other side but is not drawn mirrored.
-        shape.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-        return shape;
+        indicator.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
+        return indicator;
     }
 
     /**

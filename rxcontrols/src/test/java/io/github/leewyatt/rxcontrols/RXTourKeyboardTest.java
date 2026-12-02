@@ -752,7 +752,7 @@ public class RXTourKeyboardTest {
         if (card == null) {
             return null;
         }
-        for (Node slot : card.lookupAll(".content")) {
+        for (Node slot : card.lookupAll(".content-wrapper")) {
             if (!slot.isMouseTransparent() && !((Parent) slot).getChildrenUnmodifiable().isEmpty()) {
                 return (Parent) ((Parent) slot).getChildrenUnmodifiable().get(0);
             }

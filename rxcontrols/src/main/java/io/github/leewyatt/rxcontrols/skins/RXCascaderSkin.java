@@ -56,7 +56,7 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
     private final HBox display = new HBox();
     private final Label textLabel = new Label();
     private final StackPane clearButton = new StackPane();
-    private final Region clearGraphic = new Region();
+    private final Region clearIcon = new Region();
     private final StackPane arrowButton = new StackPane();
     private final Region arrow = new Region();
 
@@ -109,11 +109,11 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
         display.getStyleClass().add("display");
         textLabel.setMaxWidth(Double.MAX_VALUE);
 
-        clearGraphic.getStyleClass().add("graphic");
-        RXSizing.lockToPrefSize(clearGraphic);
-        clearGraphic.setMouseTransparent(true);
+        clearIcon.getStyleClass().add("icon");
+        RXSizing.lockToPrefSize(clearIcon);
+        clearIcon.setMouseTransparent(true);
         clearButton.getStyleClass().add("clear-button");
-        clearButton.getChildren().add(clearGraphic);
+        clearButton.getChildren().add(clearIcon);
 
         arrow.getStyleClass().add("arrow");
         RXSizing.lockToPrefSize(arrow);

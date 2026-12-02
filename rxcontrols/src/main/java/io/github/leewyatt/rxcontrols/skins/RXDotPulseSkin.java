@@ -157,10 +157,10 @@ public class RXDotPulseSkin extends RXSkinBase<RXDotPulse> {
 
         dots.clear();
         for (int i = 0; i < n; i++) {
-            Region r = new Region();
-            r.getStyleClass().add("dot");
-            r.setManaged(false);
-            dots.add(r);
+            Region dot = new Region();
+            dot.getStyleClass().add("dot");
+            dot.setManaged(false);
+            dots.add(dot);
         }
         dots.get(0).pseudoClassStateChanged(FIRST, true);
         dots.get(n - 1).pseudoClassStateChanged(LAST, true);

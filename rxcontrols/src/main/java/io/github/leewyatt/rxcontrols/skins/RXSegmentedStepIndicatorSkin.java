@@ -176,7 +176,7 @@ public class RXSegmentedStepIndicatorSkin extends RXSkinBase<RXSegmentedStepIndi
             track.addEventHandler(MouseEvent.MOUSE_ENTERED, segmentEnteredHandler);
 
             Region fill = new Region();
-            fill.getStyleClass().setAll("segment-fill");
+            fill.getStyleClass().setAll("fill");
             fill.setManaged(false);
             fill.setMouseTransparent(true);
             fill.setVisible(false);
@@ -223,19 +223,19 @@ public class RXSegmentedStepIndicatorSkin extends RXSkinBase<RXSegmentedStepIndi
             }
             // Managed, unlike the segments: a title that changes its size has
             // to reach the indicator, whose preferred size depends on it.
-            StackPane box = new StackPane();
-            box.getStyleClass().setAll("title");
-            box.setPickOnBounds(true);
-            box.getProperties().put(SEGMENT_INDEX_KEY, i);
-            box.addEventHandler(MouseEvent.MOUSE_CLICKED, segmentClickedHandler);
-            box.addEventHandler(MouseEvent.MOUSE_ENTERED, segmentEnteredHandler);
-            box.setClip(new Rectangle());
-            box.pseudoClassStateChanged(FIRST, i == 0);
-            box.pseudoClassStateChanged(LAST, i == n - 1);
+            StackPane titleSlot = new StackPane();
+            titleSlot.getStyleClass().setAll("title-slot");
+            titleSlot.setPickOnBounds(true);
+            titleSlot.getProperties().put(SEGMENT_INDEX_KEY, i);
+            titleSlot.addEventHandler(MouseEvent.MOUSE_CLICKED, segmentClickedHandler);
+            titleSlot.addEventHandler(MouseEvent.MOUSE_ENTERED, segmentEnteredHandler);
+            titleSlot.setClip(new Rectangle());
+            titleSlot.pseudoClassStateChanged(FIRST, i == 0);
+            titleSlot.pseudoClassStateChanged(LAST, i == n - 1);
             if (title != null) {
-                box.getChildren().add(title);
+                titleSlot.getChildren().add(title);
             }
-            titles.add(box);
+            titles.add(titleSlot);
         }
         return titles;
     }

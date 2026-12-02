@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols.internal.slider;
 
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 /**
  * Bundles one slider thumb with its Material feedback: a focus-traversable
  * {@code thumb} {@link StackPane} (accessible {@code THUMB} role answering its
- * own value), an unbounded {@link StateLayer} halo painted below it, and an
+ * own value), an unbounded {@link StateOverlay} halo painted below it, and an
  * optional bounded press {@link RippleLayer ink} on its face. The owning skin
  * places the thumb, halo, and ink each layout pass and drives the feedback.
  *
@@ -24,8 +24,8 @@ import java.util.function.Supplier;
 public final class SliderThumb {
 
     private final StackPane thumb;
-    private final StateLayer halo = new StateLayer();
-    private final RippleLayer ink = new RippleLayer();
+    private final StateOverlay stateOverlay = new StateOverlay();
+    private final RippleLayer rippleLayer = new RippleLayer();
     private final RippleBehavior inkBehavior;
 
     /**
@@ -51,9 +51,9 @@ public final class SliderThumb {
         thumb.setFocusTraversable(true);
         thumb.pseudoClassStateChanged(side, true);
 
-        halo.setClipMode(StateLayer.ClipMode.CIRCLE, null);
-        thumb.getChildren().add(ink);
-        inkBehavior = new RippleBehavior(ink, fill, opacity);
+        stateOverlay.setClipMode(StateOverlay.ClipMode.CIRCLE, null);
+        thumb.getChildren().add(rippleLayer);
+        inkBehavior = new RippleBehavior(rippleLayer, fill, opacity);
     }
 
     /**
@@ -70,8 +70,8 @@ public final class SliderThumb {
      *
      * @return the halo
      */
-    public StateLayer getHalo() {
-        return halo;
+    public StateOverlay getStateOverlay() {
+        return stateOverlay;
     }
 
     /**
@@ -79,8 +79,8 @@ public final class SliderThumb {
      *
      * @return the ink layer
      */
-    public RippleLayer getInk() {
-        return ink;
+    public RippleLayer getRippleLayer() {
+        return rippleLayer;
     }
 
     /**
@@ -89,7 +89,7 @@ public final class SliderThumb {
      * @param fill the halo fill, or {@code null}
      */
     public void setFill(Paint fill) {
-        halo.setFill(fill);
+        stateOverlay.setFill(fill);
     }
 
     /**
@@ -101,7 +101,7 @@ public final class SliderThumb {
      * @param dragged whether the thumb's value is changing
      */
     public void setState(boolean hover, boolean focus, boolean pressed, boolean dragged) {
-        halo.setState(hover, focus, pressed, dragged);
+        stateOverlay.setState(hover, focus, pressed, dragged);
     }
 
     /**
@@ -132,8 +132,8 @@ public final class SliderThumb {
      * Releases the halo, clears the ink, and drops the ink clip.
      */
     public void dispose() {
-        halo.reset();
+        stateOverlay.reset();
         inkBehavior.clear();
-        ink.clearClip();
+        rippleLayer.clearClip();
     }
 }

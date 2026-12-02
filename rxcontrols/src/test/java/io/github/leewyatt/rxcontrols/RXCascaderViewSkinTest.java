@@ -274,7 +274,7 @@ public class RXCascaderViewSkinTest {
             column.layout();
 
             Region arrow = (Region) column.lookup(".rx-cascader-cell > .container > .arrow");
-            Region loading = (Region) column.lookup(".rx-cascader-cell > .container > .loading");
+            Region loading = (Region) column.lookup(".rx-cascader-cell > .container > .loading-icon");
             assertNotNull(arrow, "branch arrow region should exist");
             assertNotNull(loading, "loading region should exist");
             assertNotNull(arrow.getShape(), "arrow -fx-shape should be parsed and applied");
@@ -524,7 +524,7 @@ public class RXCascaderViewSkinTest {
             assertEquals(1, view.lookupAll(".column2").size(),
                     "columns expand down to the selected leaf's column");
 
-            var checks = view.lookupAll(".rx-cascader-cell > .container > .selected-check");
+            var checks = view.lookupAll(".rx-cascader-cell > .container > .check");
             assertEquals(1, checks.stream().filter(Node::isVisible).count(),
                     "the revealed selected leaf shows its selection mark");
         });
@@ -586,7 +586,7 @@ public class RXCascaderViewSkinTest {
             FocusableView inPopup = new FocusableView();
             // The popup shell draws the card; the view it hosts draws no frame.
             StackPane popupShell = new StackPane(inPopup);
-            popupShell.getStyleClass().add("rx-popup");
+            popupShell.getStyleClass().add("rx-popup-card");
             Scene scene = new Scene(new StackPane(inline, popupShell), 400, 300);
             inline.showFocus();
             inPopup.showFocus();
@@ -669,8 +669,8 @@ public class RXCascaderViewSkinTest {
             scene.getRoot().applyCss();
             scene.getRoot().layout();
 
-            var checks = view.lookupAll(".rx-cascader-cell > .container > .selected-check");
-            assertFalse(checks.isEmpty(), "selected-check nodes should be present");
+            var checks = view.lookupAll(".rx-cascader-cell > .container > .check");
+            assertFalse(checks.isEmpty(), "check nodes should be present");
             assertEquals(1, checks.stream().filter(Node::isVisible).count(),
                     "only the selected leaf shows the check mark");
             assertTrue(checks.stream().allMatch(Node::isManaged),
@@ -697,12 +697,12 @@ public class RXCascaderViewSkinTest {
             scene.getRoot().applyCss();
             scene.getRoot().layout();
 
-            var checks = view.lookupAll(".rx-cascader-cell > .container > .selected-check");
-            assertFalse(checks.isEmpty(), "selected-check nodes should be present");
+            var checks = view.lookupAll(".rx-cascader-cell > .container > .check");
+            assertFalse(checks.isEmpty(), "check nodes should be present");
             assertTrue(checks.stream().noneMatch(Node::isVisible),
                     "no check mark in multiple mode");
             assertTrue(checks.stream().noneMatch(Node::isManaged),
-                    "multiple mode does not reserve the single-selection slot");
+                    "multiple mode does not reserve the single-selection indicator");
         });
     }
 

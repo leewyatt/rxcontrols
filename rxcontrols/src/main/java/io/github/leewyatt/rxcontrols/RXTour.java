@@ -148,8 +148,8 @@ import java.util.Objects;
  * tour. A content node can be in one place only.</p>
  *
  * <h2>Styling</h2>
- * {@code .rx-tour > .scrim} is the dimmed area and {@code .rx-tour > .card}
- * the card (also {@code .rx-popup}). What a step shows in the card is
+ * {@code .rx-tour > .scrim} is the dimmed area and {@code .rx-tour > .morph-card}
+ * the card. What a step shows in the card is
  * {@code .rx-tour .step}: {@code .header} with {@code .title} and
  * {@code .close-button}, {@code .body}, and {@code .footer} with
  * {@code .indicators > .indicator} ({@code :selected} on the current step's

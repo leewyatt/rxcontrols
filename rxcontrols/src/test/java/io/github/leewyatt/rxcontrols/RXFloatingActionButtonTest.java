@@ -79,7 +79,7 @@ public class RXFloatingActionButtonTest {
 
             assertTrue(button.getStyleClass().contains("button"));
             assertTrue(button.getStyleClass().contains("rx-button"));
-            assertTrue(button.getStyleClass().contains("rx-fab"));
+            assertTrue(button.getStyleClass().contains("rx-floating-action-button"));
             assertSame(graphic, button.getGraphic());
             assertEquals(ContentDisplay.GRAPHIC_ONLY, button.getContentDisplay());
             assertEquals(Size.STANDARD, button.getSize());
@@ -105,7 +105,7 @@ public class RXFloatingActionButtonTest {
 
             assertEquals("Create", button.getText());
             assertSame(graphic, button.getGraphic());
-            assertTrue(button.getStyleClass().contains("rx-fab"));
+            assertTrue(button.getStyleClass().contains("rx-floating-action-button"));
             assertEquals(ContentDisplay.GRAPHIC_ONLY, button.getContentDisplay());
             assertEquals(Size.STANDARD, button.getSize());
         });

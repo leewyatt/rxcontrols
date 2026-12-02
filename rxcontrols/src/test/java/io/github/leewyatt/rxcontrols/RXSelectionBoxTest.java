@@ -353,7 +353,7 @@ public class RXSelectionBoxTest {
             Label graphic = new Label("g");
             box.setGraphic(graphic);
             attach(box);
-            StackPane holder = (StackPane) box.lookup(".graphic");
+            StackPane holder = (StackPane) box.lookup(".rx-selection-box > .display > .graphic-slot");
             assertNotNull(holder, "graphic holder should exist");
             assertTrue(holder.isVisible());
             assertSame(graphic, holder.getChildren().get(0));
@@ -463,7 +463,7 @@ public class RXSelectionBoxTest {
             row.applyCss();
             row.layout();
             assertEquals(width, box.getWidth(), 0.0, "a long selection keeps the width");
-            Label summary = (Label) box.lookup(".summary");
+            Label summary = (Label) box.lookup(".rx-selection-box > .display > .label");
             Text shown = (Text) summary.lookup(".text");
             assertTrue(shown.getText().endsWith(summary.getEllipsisString()), "the summary is cut short");
 
@@ -519,7 +519,7 @@ public class RXSelectionBoxTest {
     }
 
     private static String summaryText(RXSelectionBox<String> box) {
-        Label summary = (Label) box.lookup(".summary");
+        Label summary = (Label) box.lookup(".rx-selection-box > .display > .label");
         assertNotNull(summary, "summary label should exist");
         return summary.getText();
     }

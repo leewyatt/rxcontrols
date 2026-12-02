@@ -66,7 +66,7 @@ import java.util.Objects;
  * <p>When a {@link #sectionKeyFactoryProperty() sectionKeyFactory} is set, runs
  * of adjacent items sharing the same key form sections (the items are not
  * reordered — pass a {@code SortedList} to aggregate), each introduced by a
- * {@link RXTileSectionCell} header. With no factory the view is flat.
+ * {@link RXTileSectionHeaderCell} header. With no factory the view is flat.
  *
  * <p>Within a row, cells target {@code prefTileWidth}, separated by
  * {@link #hgapProperty() hgap} and rows by {@link #vgapProperty() vgap}; spare
@@ -307,7 +307,7 @@ public class RXTileView<T> extends Control {
 
     // ==================== Section Header Factory ====================
 
-    private final ObjectProperty<Callback<RXTileView<T>, RXTileSectionCell>> sectionHeaderFactory =
+    private final ObjectProperty<Callback<RXTileView<T>, RXTileSectionHeaderCell>> sectionHeaderFactory =
             new SimpleObjectProperty<>(this, "sectionHeaderFactory");
 
     /**
@@ -316,7 +316,7 @@ public class RXTileView<T> extends Control {
      *
      * @return the section-header-factory property
      */
-    public final ObjectProperty<Callback<RXTileView<T>, RXTileSectionCell>> sectionHeaderFactoryProperty() {
+    public final ObjectProperty<Callback<RXTileView<T>, RXTileSectionHeaderCell>> sectionHeaderFactoryProperty() {
         return sectionHeaderFactory;
     }
 
@@ -325,7 +325,7 @@ public class RXTileView<T> extends Control {
      *
      * @return the section-header factory, or {@code null} for the default
      */
-    public final Callback<RXTileView<T>, RXTileSectionCell> getSectionHeaderFactory() {
+    public final Callback<RXTileView<T>, RXTileSectionHeaderCell> getSectionHeaderFactory() {
         return sectionHeaderFactory.get();
     }
 
@@ -334,7 +334,7 @@ public class RXTileView<T> extends Control {
      *
      * @param value the section-header factory, or {@code null} for the default
      */
-    public final void setSectionHeaderFactory(Callback<RXTileView<T>, RXTileSectionCell> value) {
+    public final void setSectionHeaderFactory(Callback<RXTileView<T>, RXTileSectionHeaderCell> value) {
         sectionHeaderFactory.set(value);
     }
 

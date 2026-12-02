@@ -412,7 +412,7 @@ public class RXRibbonBadgeTest {
     }
 
     private static Region ribbon(RXRibbonBadge badge) {
-        return (Region) badge.lookup(".ribbon");
+        return (Region) badge.lookup(".rx-ribbon-badge > .label");
     }
 
     private static Region fold(RXRibbonBadge badge) {

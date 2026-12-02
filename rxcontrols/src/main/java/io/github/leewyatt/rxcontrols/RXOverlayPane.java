@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.NavigationPanelLayer;
-import io.github.leewyatt.rxcontrols.internal.RXBurstLayer;
+import io.github.leewyatt.rxcontrols.internal.BurstLayer;
 import io.github.leewyatt.rxcontrols.internal.RXDialogLayer;
 import io.github.leewyatt.rxcontrols.internal.RXResources;
 import io.github.leewyatt.rxcontrols.internal.TourLayer;
@@ -86,7 +86,7 @@ public class RXOverlayPane extends Region {
     private RXSnackbarHost snackbarHost;
     private RXDialogLayer dialogLayer;
     private TourLayer tourLayer;
-    private RXBurstLayer burstLayer;
+    private BurstLayer burstLayer;
 
     // ==================== Constructors ====================
 
@@ -316,9 +316,9 @@ public class RXOverlayPane extends Region {
         return tourLayer;
     }
 
-    RXBurstLayer ensureBurstLayer() {
+    BurstLayer ensureBurstLayer() {
         if (burstLayer == null) {
-            burstLayer = new RXBurstLayer();
+            burstLayer = new BurstLayer();
             addOverlay(burstLayer, BURST_RANK);
             // Resolves -rx-burst-color now, so the very first burst has it.
             burstLayer.applyCss();

@@ -293,7 +293,7 @@ public class RXStatePaneTest {
             assertFalse(overlay.isVisible());
             assertTrue(overlay.isMouseTransparent());
 
-            Node backdrop = pane.lookup(".backdrop");
+            Node backdrop = pane.lookup(".rx-state-pane > .rx-backdrop");
             assertNotNull(backdrop);
             assertFalse(backdrop.isVisible());
             assertTrue(backdrop.isMouseTransparent());
@@ -310,7 +310,7 @@ public class RXStatePaneTest {
             pane.setContent(new Region());
             attach(pane);
             Node overlay = pane.lookup(".overlay");
-            Node backdrop = pane.lookup(".backdrop");
+            Node backdrop = pane.lookup(".rx-state-pane > .rx-backdrop");
 
             pane.setLoading(true);
             assertTrue(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("loading")));
@@ -374,7 +374,7 @@ public class RXStatePaneTest {
             pane.setAnimated(false);
             pane.setDimmed(false);
             attach(pane);
-            Node backdrop = pane.lookup(".backdrop");
+            Node backdrop = pane.lookup(".rx-state-pane > .rx-backdrop");
 
             pane.setLoading(true);
             assertFalse(backdrop.isVisible(), "dimmed=false keeps the scrim hidden");

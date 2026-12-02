@@ -210,7 +210,7 @@ public class RXDrawerBackdropTest {
     // ==================== Helpers ====================
 
     private static Region backdrop(RXDrawerPane pane) {
-        Region backdrop = (Region) pane.lookup(".backdrop");
+        Region backdrop = (Region) pane.lookup(".rx-drawer-pane > .rx-backdrop");
         assertNotNull(backdrop, "backdrop exists");
         return backdrop;
     }

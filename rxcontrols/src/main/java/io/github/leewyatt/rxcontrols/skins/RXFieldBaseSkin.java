@@ -80,7 +80,7 @@ import javafx.scene.text.HitInfo;
  * {@code effectiveTextPadding} resolves to the active text-editor inner
  * padding. A {@code null} value is treated as {@link Insets#EMPTY}, and a
  * negative or non-finite side as {@code 0}.
- * Horizontal values are the exact gap between a present wrapper and the text;
+ * Horizontal values are the exact gap between a present slot and the text;
  * vertical values stack on top of the control's own vertical padding and feed
  * into the pref/min height computation.
  */
@@ -90,8 +90,8 @@ public class RXFieldBaseSkin extends TextFieldSkin {
     private static final PseudoClass HAS_TRAILING = PseudoClass.getPseudoClass("has-trailing");
     private static final PseudoClass HAS_NO_SLOTS = PseudoClass.getPseudoClass("has-no-slots");
 
-    private static final String LEADING_WRAPPER_CLASS = "leading-wrapper";
-    private static final String TRAILING_WRAPPER_CLASS = "trailing-wrapper";
+    private static final String LEADING_SLOT_CLASS = "leading-slot";
+    private static final String TRAILING_SLOT_CLASS = "trailing-slot";
 
     /**
      * Single cleanup channel for this skin and its subclasses. Subclasses
@@ -106,13 +106,13 @@ public class RXFieldBaseSkin extends TextFieldSkin {
     private final ObservableValue<Node> effectiveTrailing;
     private final ObservableValue<Insets> effectiveTextPadding;
 
-    private StackPane leadingWrapper;
-    private StackPane trailingWrapper;
+    private StackPane leadingSlot;
+    private StackPane trailingSlot;
 
     /** Pending hook that fills the slots once this skin actually attaches. */
     private ChangeListener<Skin<?>> pendingAttachListener;
 
-    private final ChangeListener<Boolean> wrapperNeedsLayoutListener = (obs, oldVal, newVal) -> {
+    private final ChangeListener<Boolean> slotNeedsLayoutListener = (obs, oldVal, newVal) -> {
         if (Boolean.TRUE.equals(newVal)) {
             getSkinnable().requestLayout();
         }
@@ -142,13 +142,13 @@ public class RXFieldBaseSkin extends TextFieldSkin {
         disposer.registerListener(effectiveTextPadding,
                 (obs, oldVal, newVal) -> getSkinnable().requestLayout());
         // Wrappers are rebuilt over the skin's lifetime, so the disposer reads
-        // the live fields at dispose time instead of capturing a stale wrapper.
+        // the live fields at dispose time instead of capturing a stale slot.
         // JFX17's SkinBase / TextFieldSkin dispose() do NOT remove children from
         // the control, so every skin must detach its own nodes — otherwise on
-        // skin replacement the old wrappers linger in the children as ghosts.
+        // skin replacement the old slots linger in the children as ghosts.
         disposer.registerDisposeTask(() -> {
-            leadingWrapper = releaseWrapper(leadingWrapper);
-            trailingWrapper = releaseWrapper(trailingWrapper);
+            leadingSlot = releaseSlot(leadingSlot);
+            trailingSlot = releaseSlot(trailingSlot);
         });
         // The replacement skin is built before this one is disposed, so the slot
         // pseudo-classes are cleared only when the replacement does not set them.
@@ -163,7 +163,7 @@ public class RXFieldBaseSkin extends TextFieldSkin {
         // The slots take the user's nodes only once this skin attaches: JFX17's
         // setSkin ignores a new skin of the installed class after its constructor
         // has run, and taking the nodes here would pull them out of the installed
-        // skin's wrappers.
+        // skin's slots.
         pendingAttachListener = (obs, oldSkin, newSkin) -> {
             if (newSkin == this) {
                 control.skinProperty().removeListener(pendingAttachListener);
@@ -191,9 +191,9 @@ public class RXFieldBaseSkin extends TextFieldSkin {
         if (control.getSkin() != this) {
             return;
         }
-        leadingWrapper = updateWrapper(leadingWrapper, effectiveLeading.getValue(),
-                Pos.CENTER_LEFT, LEADING_WRAPPER_CLASS);
-        reclaimOrphan(trailingWrapper, effectiveTrailing.getValue());
+        leadingSlot = updateSlot(leadingSlot, effectiveLeading.getValue(),
+                Pos.CENTER_LEFT, LEADING_SLOT_CLASS);
+        reclaimOrphan(trailingSlot, effectiveTrailing.getValue());
         updateSlotState();
     }
 
@@ -201,65 +201,65 @@ public class RXFieldBaseSkin extends TextFieldSkin {
         if (control.getSkin() != this) {
             return;
         }
-        trailingWrapper = updateWrapper(trailingWrapper, effectiveTrailing.getValue(),
-                Pos.CENTER_RIGHT, TRAILING_WRAPPER_CLASS);
-        reclaimOrphan(leadingWrapper, effectiveLeading.getValue());
+        trailingSlot = updateSlot(trailingSlot, effectiveTrailing.getValue(),
+                Pos.CENTER_RIGHT, TRAILING_SLOT_CLASS);
+        reclaimOrphan(leadingSlot, effectiveLeading.getValue());
         updateSlotState();
     }
 
     // Only the changed side is touched: the other slot's node stays attached, so
     // it keeps its CSS and interaction state.
-    private StackPane updateWrapper(StackPane wrapper, Node content, Pos alignment, String styleClass) {
+    private StackPane updateSlot(StackPane slot, Node content, Pos alignment, String styleClass) {
         if (content == null) {
-            return releaseWrapper(wrapper);
+            return releaseSlot(slot);
         }
-        if (wrapper == null) {
-            return createWrapper(content, alignment, styleClass);
+        if (slot == null) {
+            return createSlot(content, alignment, styleClass);
         }
-        wrapper.getChildren().setAll(content);
-        return wrapper;
+        slot.getChildren().setAll(content);
+        return slot;
     }
 
     // While both slots resolve to the same node, the slot assigned last holds it.
     // When that slot lets go, the node is left without a parent; give it back.
-    private void reclaimOrphan(StackPane wrapper, Node content) {
-        if (wrapper != null && content != null && content.getParent() == null) {
-            wrapper.getChildren().setAll(content);
+    private void reclaimOrphan(StackPane slot, Node content) {
+        if (slot != null && content != null && content.getParent() == null) {
+            slot.getChildren().setAll(content);
         }
     }
 
     private void updateSlotState() {
-        control.pseudoClassStateChanged(HAS_LEADING, leadingWrapper != null);
-        control.pseudoClassStateChanged(HAS_TRAILING, trailingWrapper != null);
-        control.pseudoClassStateChanged(HAS_NO_SLOTS, leadingWrapper == null && trailingWrapper == null);
+        control.pseudoClassStateChanged(HAS_LEADING, leadingSlot != null);
+        control.pseudoClassStateChanged(HAS_TRAILING, trailingSlot != null);
+        control.pseudoClassStateChanged(HAS_NO_SLOTS, leadingSlot == null && trailingSlot == null);
         // Adding or removing an unmanaged child does not invalidate the skin's
         // layout on its own, so the text would keep its previous left offset
         // until something else triggered a layout pass.
         control.requestLayout();
     }
 
-    private StackPane createWrapper(Node content, Pos alignment, String styleClass) {
-        StackPane wrapper = new StackPane(content);
+    private StackPane createSlot(Node content, Pos alignment, String styleClass) {
+        StackPane slot = new StackPane(content);
         // Unmanaged: we size/position it manually in layoutChildren. The
-        // downside is that the wrapper's requestLayout() does not walk up to
+        // downside is that the slot's requestLayout() does not walk up to
         // the skin — see needsLayoutProperty listener below for the bridge.
-        wrapper.setManaged(false);
-        wrapper.setAlignment(alignment);
-        wrapper.getStyleClass().add(styleClass);
-        // CSS pseudo-class changes on the wrapper (e.g. :hover bumping padding)
+        slot.setManaged(false);
+        slot.setAlignment(alignment);
+        slot.getStyleClass().add(styleClass);
+        // CSS pseudo-class changes on the slot (e.g. :hover bumping padding)
         // flip its needsLayout flag. Without this bridge the skin would not
-        // re-run layoutChildren and the wrapper's outer bounds would stay
+        // re-run layoutChildren and the slot's outer bounds would stay
         // stale until something else invalidated the control.
-        wrapper.needsLayoutProperty().addListener(wrapperNeedsLayoutListener);
-        getChildren().add(wrapper);
-        return wrapper;
+        slot.needsLayoutProperty().addListener(slotNeedsLayoutListener);
+        getChildren().add(slot);
+        return slot;
     }
 
-    private StackPane releaseWrapper(StackPane wrapper) {
-        if (wrapper != null) {
-            wrapper.needsLayoutProperty().removeListener(wrapperNeedsLayoutListener);
-            wrapper.getChildren().clear();
-            getChildren().remove(wrapper);
+    private StackPane releaseSlot(StackPane slot) {
+        if (slot != null) {
+            slot.needsLayoutProperty().removeListener(slotNeedsLayoutListener);
+            slot.getChildren().clear();
+            getChildren().remove(slot);
         }
         return null;
     }
@@ -285,7 +285,7 @@ public class RXFieldBaseSkin extends TextFieldSkin {
     private double resolveLeadingAdjust(double leftInset, double leadingWidth) {
         Insets tp = getEffectiveTextPadding();
         double tpLeft = snapSizeX(tp.getLeft());
-        if (leadingWrapper == null) {
+        if (leadingSlot == null) {
             return tpLeft;
         }
         return leadingWidth + tpLeft - leftInset;
@@ -294,7 +294,7 @@ public class RXFieldBaseSkin extends TextFieldSkin {
     private double resolveTrailingAdjust(double rightInset, double trailingWidth) {
         Insets tp = getEffectiveTextPadding();
         double tpRight = snapSizeX(tp.getRight());
-        if (trailingWrapper == null) {
+        if (trailingSlot == null) {
             return tpRight;
         }
         return trailingWidth + tpRight - rightInset;
@@ -308,10 +308,10 @@ public class RXFieldBaseSkin extends TextFieldSkin {
         final double rightInset = snappedRightInset();
         final double fullH = h + topInset + bottomInset;
 
-        final double leadingPref = leadingWrapper == null
-                ? 0.0 : snapSizeX(leadingWrapper.prefWidth(fullH));
-        final double trailingPref = trailingWrapper == null
-                ? 0.0 : snapSizeX(trailingWrapper.prefWidth(fullH));
+        final double leadingPref = leadingSlot == null
+                ? 0.0 : snapSizeX(leadingSlot.prefWidth(fullH));
+        final double trailingPref = trailingSlot == null
+                ? 0.0 : snapSizeX(trailingSlot.prefWidth(fullH));
         double leadingWidth = leadingPref;
         double trailingWidth = trailingPref;
         // Width the slots must give up so the editor keeps its own minimum width.
@@ -320,8 +320,8 @@ public class RXFieldBaseSkin extends TextFieldSkin {
         final double deficit = editorMin + resolveLeadingAdjust(leftInset, leadingPref)
                 + resolveTrailingAdjust(rightInset, trailingPref) - w;
         if (deficit > 0.0) {
-            final double leadingSlack = slotSlack(leadingWrapper, leadingPref, fullH);
-            final double trailingSlack = slotSlack(trailingWrapper, trailingPref, fullH);
+            final double leadingSlack = slotSlack(leadingSlot, leadingPref, fullH);
+            final double trailingSlack = slotSlack(trailingSlot, trailingPref, fullH);
             final double slack = leadingSlack + trailingSlack;
             if (slack > 0.0) {
                 final double shrink = Math.min(deficit, slack);
@@ -344,19 +344,19 @@ public class RXFieldBaseSkin extends TextFieldSkin {
 
         // Wrappers sit flush against the control's outer bounds and span the
         // full control height — independent of -fx-padding and -rx-text-padding.
-        if (leadingWrapper != null) {
-            leadingWrapper.resizeRelocate(x - leftInset, y - topInset, leadingWidth, fullH);
+        if (leadingSlot != null) {
+            leadingSlot.resizeRelocate(x - leftInset, y - topInset, leadingWidth, fullH);
         }
-        if (trailingWrapper != null) {
-            trailingWrapper.resizeRelocate(x + w + rightInset - trailingWidth, y - topInset, trailingWidth, fullH);
+        if (trailingSlot != null) {
+            trailingSlot.resizeRelocate(x + w + rightInset - trailingWidth, y - topInset, trailingWidth, fullH);
         }
     }
 
-    private double slotSlack(StackPane wrapper, double prefWidth, double height) {
-        if (wrapper == null) {
+    private double slotSlack(StackPane slot, double prefWidth, double height) {
+        if (slot == null) {
             return 0.0;
         }
-        return Math.max(0.0, prefWidth - snapSizeX(wrapper.minWidth(height)));
+        return Math.max(0.0, prefWidth - snapSizeX(slot.minWidth(height)));
     }
 
     /**
@@ -372,25 +372,25 @@ public class RXFieldBaseSkin extends TextFieldSkin {
 
     /**
      * Horizontal offset, within the content area, from its left edge to where
-     * the text editor begins — past any left wrapper and the left text padding.
+     * the text editor begins — past any left slot and the left text padding.
      * Reflects the most recent {@link #layoutChildren} pass (it reads the
-     * laid-out leading-wrapper width), so call it after {@code super.layoutChildren}.
+     * laid-out leading-slot width), so call it after {@code super.layoutChildren}.
      * Subclasses that position content which must line up with the editor text
      * (for example a floating label) use this so they track the editor exactly
-     * in both the wrapper-present and wrapper-absent cases.
+     * in both the slot-present and slot-absent cases.
      *
      * @return the editor's left offset within the content area
      */
     protected final double editorLeadingOffset() {
         final double leftInset = snappedLeftInset();
-        final double leadingWidth = leadingWrapper == null ? 0.0 : leadingWrapper.getWidth();
+        final double leadingWidth = leadingSlot == null ? 0.0 : leadingSlot.getWidth();
         return resolveLeadingAdjust(leftInset, leadingWidth);
     }
 
     /**
      * Trailing-side counterpart of {@link #editorLeadingOffset()}: the horizontal
      * offset, within the content area, from its right edge back to where the
-     * text editor ends — past any right wrapper and the right text padding.
+     * text editor ends — past any right slot and the right text padding.
      * Reflects the most recent {@link #layoutChildren} pass, so call it after
      * {@code super.layoutChildren}.
      *
@@ -398,18 +398,18 @@ public class RXFieldBaseSkin extends TextFieldSkin {
      */
     protected final double editorTrailingOffset() {
         final double rightInset = snappedRightInset();
-        final double trailingWidth = trailingWrapper == null ? 0.0 : trailingWrapper.getWidth();
+        final double trailingWidth = trailingSlot == null ? 0.0 : trailingSlot.getWidth();
         return resolveTrailingAdjust(rightInset, trailingWidth);
     }
 
     /** {@inheritDoc} */
     @Override
     public HitInfo getIndex(double x, double y) {
-        // Use the last-laid-out wrapper width rather than prefWidth: a CSS
+        // Use the last-laid-out slot width rather than prefWidth: a CSS
         // state change (e.g. :hover bumping padding) can shift prefWidth before
         // relayout, which makes hit-testing drift by a few pixels.
         final double leftInset = snappedLeftInset();
-        final double leadingWidth = leadingWrapper == null ? 0.0 : leadingWrapper.getWidth();
+        final double leadingWidth = leadingSlot == null ? 0.0 : leadingSlot.getWidth();
         final double leadingAdjust = resolveLeadingAdjust(leftInset, leadingWidth);
         // layoutChildren shifts the inner editor by +tpTop; getIndex must
         // subtract the same offset so click / drag-select hit-tests land on
@@ -479,8 +479,8 @@ public class RXFieldBaseSkin extends TextFieldSkin {
     @Override
     protected double computePrefWidth(double h, double topInset, double rightInset, double bottomInset, double leftInset) {
         final double pw = super.computePrefWidth(h, topInset, rightInset, bottomInset, leftInset);
-        final double leadingWidth = leadingWrapper == null ? 0.0 : snapSizeX(leadingWrapper.prefWidth(h));
-        final double trailingWidth = trailingWrapper == null ? 0.0 : snapSizeX(trailingWrapper.prefWidth(h));
+        final double leadingWidth = leadingSlot == null ? 0.0 : snapSizeX(leadingSlot.prefWidth(h));
+        final double trailingWidth = trailingSlot == null ? 0.0 : snapSizeX(trailingSlot.prefWidth(h));
         final double leadingAdjust = resolveLeadingAdjust(leftInset, leadingWidth);
         final double trailingAdjust = resolveTrailingAdjust(rightInset, trailingWidth);
         return pw + leadingAdjust + trailingAdjust;
@@ -489,13 +489,13 @@ public class RXFieldBaseSkin extends TextFieldSkin {
     @Override
     protected double computePrefHeight(double w, double topInset, double rightInset, double bottomInset, double leftInset) {
         final double ph = super.computePrefHeight(w, topInset, rightInset, bottomInset, leftInset);
-        final double leadingHeight = leadingWrapper == null ? 0.0 : snapSizeY(leadingWrapper.prefHeight(-1));
-        final double trailingHeight = trailingWrapper == null ? 0.0 : snapSizeY(trailingWrapper.prefHeight(-1));
+        final double leadingHeight = leadingSlot == null ? 0.0 : snapSizeY(leadingSlot.prefHeight(-1));
+        final double trailingHeight = trailingSlot == null ? 0.0 : snapSizeY(trailingSlot.prefHeight(-1));
         final Insets tp = getEffectiveTextPadding();
         final double tpTop = snapSizeY(tp.getTop());
         final double tpBottom = snapSizeY(tp.getBottom());
         // Wrappers span the full control height (resizeRelocate uses fullH),
-        // so bare wrapper heights already represent the wrapper region without
+        // so bare slot heights already represent the slot region without
         // needing the vertical insets added back. textPadding adds height to
         // the text-editor region only — it stacks on ph but not on sidesH.
         final double sidesH = Math.max(leadingHeight, trailingHeight);
@@ -505,8 +505,8 @@ public class RXFieldBaseSkin extends TextFieldSkin {
     @Override
     protected double computeMinWidth(double h, double topInset, double rightInset, double bottomInset, double leftInset) {
         final double mw = super.computeMinWidth(h, topInset, rightInset, bottomInset, leftInset);
-        final double leadingWidth = leadingWrapper == null ? 0.0 : snapSizeX(leadingWrapper.minWidth(h));
-        final double trailingWidth = trailingWrapper == null ? 0.0 : snapSizeX(trailingWrapper.minWidth(h));
+        final double leadingWidth = leadingSlot == null ? 0.0 : snapSizeX(leadingSlot.minWidth(h));
+        final double trailingWidth = trailingSlot == null ? 0.0 : snapSizeX(trailingSlot.minWidth(h));
         final double leadingAdjust = resolveLeadingAdjust(leftInset, leadingWidth);
         final double trailingAdjust = resolveTrailingAdjust(rightInset, trailingWidth);
         return mw + leadingAdjust + trailingAdjust;

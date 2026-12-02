@@ -80,7 +80,7 @@ public class RXSidebarSkinTest {
             host(sidebar);
 
             VBox container = (VBox) sidebar.getChildrenUnmodifiable().get(0);
-            assertEquals(List.of("header", "top", "content", "bottom", "footer"),
+            assertEquals(List.of("header-slot", "top", "content", "bottom", "footer-slot"),
                     container.getChildren().stream().map(node -> node.getStyleClass().get(
                             node.getStyleClass().size() - 1)).toList());
             assertEquals(List.of("Top"), texts(container.getChildren().get(1)));
@@ -285,8 +285,8 @@ public class RXSidebarSkinTest {
         runOnFx(() -> {
             RXSidebar sidebar = new RXSidebar();
             host(sidebar);
-            Parent headerSlot = (Parent) sidebar.lookup(".header");
-            Parent footerSlot = (Parent) sidebar.lookup(".footer");
+            Parent headerSlot = (Parent) sidebar.lookup(".rx-sidebar > .container > .header-slot");
+            Parent footerSlot = (Parent) sidebar.lookup(".rx-sidebar > .container > .footer-slot");
             assertFalse(headerSlot.isManaged());
 
             Label header = new Label("H");

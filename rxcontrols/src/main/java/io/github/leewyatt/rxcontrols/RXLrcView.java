@@ -647,9 +647,9 @@ public class RXLrcView extends Control {
     }
 
     private static Node createDefaultPlaceholder() {
-        Label label = new Label("No lyrics available");
-        label.getStyleClass().add("placeholder");
-        return label;
+        Label placeholder = new Label("No lyrics available");
+        placeholder.getStyleClass().add("placeholder");
+        return placeholder;
     }
 
     private void updateCurrentLine() {

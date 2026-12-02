@@ -3,7 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import io.github.leewyatt.rxcontrols.utils.RXMouse;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
@@ -74,7 +74,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
     private final SkinDisposer disposer = new SkinDisposer();
 
     private final StackPane track = new StackPane();
-    private final StateLayer stateLayer = new StateLayer();
+    private final StateOverlay stateOverlay = new StateOverlay();
     private final RippleLayer rippleLayer = new RippleLayer();
     private final StackPane thumb = new StackPane();
     private final Region thumbIcon = new Region();
@@ -140,7 +140,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         thumb.getChildren().setAll(thumbIcon);
         // z-order: halo (steady tint) and ripple (press ink) below the opaque thumb,
         // both circular and synced to the thumb's translateX.
-        track.getChildren().setAll(stateLayer, rippleLayer, thumb);
+        track.getChildren().setAll(stateOverlay, rippleLayer, thumb);
 
         updateChildren();
 
@@ -154,7 +154,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         disposer.registerListener(control.focusedProperty(), this::handleFocusChanged);
         disposer.registerListener(control.armedProperty(), this::handleArmedChanged);
         // The ripple ink shares the halo's CSS-resolved colour.
-        disposer.registerListener(stateLayer.backgroundProperty(), this::syncRippleFill);
+        disposer.registerListener(stateOverlay.backgroundProperty(), this::syncRippleFill);
         syncRippleFill();
 
         installInteraction();
@@ -221,11 +221,11 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         // Halo + ripple share one geometry: centered on the thumb at rest
         // (track-local), moving with the thumb via translateX. Both are unmanaged +
         // mouseTransparent, so they never enter layout.
-        double haloW = snapSizeX(stateLayer.prefWidth(-1));
-        double haloH = snapSizeY(stateLayer.prefHeight(-1));
+        double haloW = snapSizeX(stateOverlay.prefWidth(-1));
+        double haloH = snapSizeY(stateOverlay.prefHeight(-1));
         double haloX = snapPositionX(thumbLocalX + (thumbW - haloW) / 2.0);
         double haloY = snapPositionY((trackH - haloH) / 2.0);
-        stateLayer.resizeRelocate(haloX, haloY, haloW, haloH);
+        stateOverlay.resizeRelocate(haloX, haloY, haloW, haloH);
 
         rippleLayer.resizeRelocate(haloX, haloY, haloW, haloH);
         // Circular clip matching the layer so the press ink stays round.
@@ -244,7 +244,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
     private void applyThumbTranslate() {
         double tx = thumbTravel * thumbPosition.get();
         thumb.setTranslateX(tx);
-        stateLayer.setTranslateX(tx);
+        stateOverlay.setTranslateX(tx);
         rippleLayer.setTranslateX(tx);
     }
 
@@ -370,7 +370,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         // Hover / pressed / dragged feedback is scoped to the switch block (track +
         // thumb), so hovering or clicking the label does not light up the thumb.
         boolean pressed = (control.isArmed() && pointerOnSwitch) || keyDown;
-        stateLayer.setState(track.isHover(), showFocusTier, pressed, dragging && pointerOnSwitch);
+        stateOverlay.setState(track.isHover(), showFocusTier, pressed, dragging && pointerOnSwitch);
     }
 
     private void handleArmedChanged() {
@@ -389,7 +389,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
     }
 
     private void syncRippleFill() {
-        Background background = stateLayer.getBackground();
+        Background background = stateOverlay.getBackground();
         if (background != null && !background.getFills().isEmpty()) {
             rippleFill.set(background.getFills().get(0).getFill());
         }
@@ -560,6 +560,6 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
             return;
         }
         SkinDisposer.disposeInOrder(this::stopThumbAnimation, rippleBehavior::clear,
-                stateLayer::dispose, disposer::dispose, super::dispose);
+                stateOverlay::dispose, disposer::dispose, super::dispose);
     }
 }

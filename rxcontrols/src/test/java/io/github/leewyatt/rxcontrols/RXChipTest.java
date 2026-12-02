@@ -171,7 +171,7 @@ public class RXChipTest {
             chip.layout();
             assertTrue(chip.getPseudoClassStates().contains(REMOVABLE));
             assertNotNull(chip.lookup(".close-button"));
-            assertNotNull(chip.lookup(".close-icon"));
+            assertNotNull(chip.lookup(".rx-chip > .close-button > .icon"));
 
             chip.setRemovable(false);
             chip.applyCss();

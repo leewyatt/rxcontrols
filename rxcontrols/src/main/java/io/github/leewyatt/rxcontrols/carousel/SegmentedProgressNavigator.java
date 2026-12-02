@@ -37,7 +37,7 @@ public class SegmentedProgressNavigator implements CarouselNavigator {
     private double horizontalInset = DEFAULT_HORIZONTAL_INSET;
 
     private RXCarousel carousel;
-    private StackPane container;
+    private StackPane navigator;
     private RXSegmentedStepIndicator indicator;
 
     private final ChangeListener<Number> autoPlayProgressListener =
@@ -156,10 +156,10 @@ public class SegmentedProgressNavigator implements CarouselNavigator {
         indicator.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         indicator.setMinWidth(0.0);
 
-        container = new StackPane(indicator);
-        container.getStyleClass().addAll("carousel-navigator", "segmented-progress-navigator");
-        container.setMinWidth(0.0);
-        container.setPickOnBounds(false);
+        navigator = new StackPane(indicator);
+        navigator.getStyleClass().addAll("carousel-navigator", "segmented-progress-navigator");
+        navigator.setMinWidth(0.0);
+        navigator.setPickOnBounds(false);
         bindContainerWidth();
 
         carousel.autoPlayProgressProperty().addListener(autoPlayProgressListener);
@@ -171,7 +171,7 @@ public class SegmentedProgressNavigator implements CarouselNavigator {
         updateHoverHandler();
         updateCursor();
         updateProgress();
-        return container;
+        return navigator;
     }
 
     /**
@@ -201,22 +201,22 @@ public class SegmentedProgressNavigator implements CarouselNavigator {
             indicator.setOnSegmentClicked(null);
             indicator.setOnSegmentEntered(null);
         }
-        if (container != null) {
-            container.prefWidthProperty().unbind();
-            container.getChildren().clear();
+        if (navigator != null) {
+            navigator.prefWidthProperty().unbind();
+            navigator.getChildren().clear();
         }
 
         carousel = null;
-        container = null;
+        navigator = null;
         indicator = null;
     }
 
     private void bindContainerWidth() {
-        if (container == null || carousel == null) {
+        if (navigator == null || carousel == null) {
             return;
         }
-        container.prefWidthProperty().unbind();
-        container.prefWidthProperty().bind(Bindings.createDoubleBinding(
+        navigator.prefWidthProperty().unbind();
+        navigator.prefWidthProperty().bind(Bindings.createDoubleBinding(
                 () -> Math.max(0.0, carousel.getWidth() - horizontalInset * 2.0),
                 carousel.widthProperty()));
     }

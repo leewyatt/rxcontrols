@@ -69,12 +69,12 @@ import java.util.List;
  *
  * <p>CSS: style class {@code rx-color-picker}, pseudo-classes {@code :showing}
  * and {@code :empty}; the {@code .display} holds the {@code .swatch} and the
- * {@code .text}, followed by the {@code .copy-button} (an
+ * {@code .label}, followed by the {@code .rx-copy-button} (an
  * {@link RXCopyButton}) and the {@code .arrow-button} holding the {@code .arrow}.
  * A press on the picker plays a ripple, styled with
  * {@code -rx-ripple-fill}, {@code -rx-ripple-opacity}, {@code -rx-ripple-enabled}
  * and {@code -rx-ripple-state-overlay-enabled}. The popup has style class {@code rx-color-picker-popup} and
- * hosts an {@code .rx-color-view} on the card every popup shares ({@code .rx-popup});
+ * hosts an {@code .rx-color-view} on the card every popup shares ({@code .rx-popup-card});
  * style the view with {@code .rx-color-picker-popup .rx-color-view}. Use the picker on the JavaFX
  * Application Thread.
  */

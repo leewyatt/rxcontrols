@@ -1006,10 +1006,10 @@ public final class CalendarPanel extends HBox {
     private final class Page extends VBox {
 
         private final int index;
-        private final StackPane superPrev;
-        private final StackPane prev;
-        private final StackPane next;
-        private final StackPane superNext;
+        private final StackPane superPreviousButton;
+        private final StackPane previousButton;
+        private final StackPane nextButton;
+        private final StackPane superNextButton;
         private final Label yearButton = new Label();
         private final Label monthButton = new Label();
         private final HBox title = new HBox();
@@ -1024,10 +1024,10 @@ public final class CalendarPanel extends HBox {
         Page(int index) {
             this.index = index;
             getStyleClass().add("page");
-            superPrev = navButton("super-prev-button", () -> page(-1, true));
-            prev = navButton("prev-button", () -> page(-1, false));
-            next = navButton("next-button", () -> page(1, false));
-            superNext = navButton("super-next-button", () -> page(1, true));
+            superPreviousButton = navButton("super-previous-button", () -> page(-1, true));
+            previousButton = navButton("previous-button", () -> page(-1, false));
+            nextButton = navButton("next-button", () -> page(1, false));
+            superNextButton = navButton("super-next-button", () -> page(1, true));
 
             yearButton.getStyleClass().add("year-button");
             monthButton.getStyleClass().add("month-button");
@@ -1042,7 +1042,7 @@ public final class CalendarPanel extends HBox {
             HBox.setHgrow(title, Priority.ALWAYS);
             title.setMaxWidth(Double.MAX_VALUE);
 
-            HBox header = new HBox(superPrev, prev, title, next, superNext);
+            HBox header = new HBox(superPreviousButton, previousButton, title, nextButton, superNextButton);
             header.getStyleClass().add("header");
 
             body.getStyleClass().add("body");
@@ -1077,10 +1077,10 @@ public final class CalendarPanel extends HBox {
         void update(Locale resolvedLocale) {
             boolean first = index == 0;
             boolean last = index == shownPages() - 1;
-            setButton(superPrev, first, canPage(-1, true));
-            setButton(prev, first && mode == Level.DAY, canPage(-1, false));
-            setButton(next, last && mode == Level.DAY, canPage(1, false));
-            setButton(superNext, last, canPage(1, true));
+            setButton(superPreviousButton, first, canPage(-1, true));
+            setButton(previousButton, first && mode == Level.DAY, canPage(-1, false));
+            setButton(nextButton, last && mode == Level.DAY, canPage(1, false));
+            setButton(superNextButton, last, canPage(1, true));
             updateTitle(resolvedLocale);
             Node shown = gridFor(mode);
             if (body.getChildren().size() != 1 || body.getChildren().get(0) != shown) {
@@ -1245,19 +1245,19 @@ public final class CalendarPanel extends HBox {
             DayGrid() {
                 getStyleClass().add("day-grid");
                 for (int i = 0; i < DAYS_PER_WEEK; i++) {
-                    Label name = new Label();
-                    name.getStyleClass().add("day-name");
-                    dayNames.add(name);
+                    Label dayName = new Label();
+                    dayName.getStyleClass().add("day-name");
+                    dayNames.add(dayName);
                 }
                 for (int i = 0; i < WEEK_ROWS; i++) {
-                    Label number = new Label();
-                    number.getStyleClass().add("week-number");
+                    Label weekNumber = new Label();
+                    weekNumber.getStyleClass().add("week-number");
                     if (weekRows) {
                         int row = i;
-                        number.addEventHandler(MouseEvent.MOUSE_ENTERED, event -> onWeekNumberEntered(row));
-                        number.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> onWeekNumberClicked(row, event));
+                        weekNumber.addEventHandler(MouseEvent.MOUSE_ENTERED, event -> onWeekNumberEntered(row));
+                        weekNumber.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> onWeekNumberClicked(row, event));
                     }
-                    weekNumbers.add(number);
+                    weekNumbers.add(weekNumber);
                 }
                 corner.getStyleClass().add("week-number");
                 corner.setMouseTransparent(true);

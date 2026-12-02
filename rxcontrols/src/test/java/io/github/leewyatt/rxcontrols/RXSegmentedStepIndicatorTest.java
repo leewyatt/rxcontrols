@@ -144,7 +144,7 @@ public class RXSegmentedStepIndicatorTest {
         root.layout();
 
         Region lastTrack = parts(indicator, "track").get(4);
-        Region lastFill = parts(indicator, "segment-fill").get(4);
+        Region lastFill = parts(indicator, "fill").get(4);
         assertFalse(indicator.getPseudoClassStates().contains(COMPLETED));
         assertTrue(lastTrack.getPseudoClassStates().contains(SELECTED));
         assertEquals(lastFill.getWidth() * 0.39, ((Rectangle) lastFill.getClip()).getWidth(), 1e-9);
@@ -166,7 +166,7 @@ public class RXSegmentedStepIndicatorTest {
             assertFalse(part.getPseudoClassStates().contains(SELECTED), part + " is still selected");
             assertFalse(part.getPseudoClassStates().contains(UPCOMING), part + " is still upcoming");
         }
-        for (Region fill : parts(indicator, "segment-fill")) {
+        for (Region fill : parts(indicator, "fill")) {
             assertTrue(fill.isVisible());
             assertEquals(fill.getWidth(), ((Rectangle) fill.getClip()).getWidth());
         }

@@ -490,7 +490,7 @@ public class RXCarouselSkinTest {
     // Texts of the page nodes whose wrapper shows in the content pane.
     private static List<String> shownPages(RXCarousel carousel) {
         List<String> shown = new ArrayList<>();
-        for (Node pane : carousel.lookupAll(".content-pane")) {
+        for (Node pane : carousel.lookupAll(".pages")) {
             for (Node wrapper : ((Parent) pane).getChildrenUnmodifiable()) {
                 if (wrapper.isVisible() && wrapper.getOpacity() > 0.0) {
                     for (Node node : ((Parent) wrapper).getChildrenUnmodifiable()) {

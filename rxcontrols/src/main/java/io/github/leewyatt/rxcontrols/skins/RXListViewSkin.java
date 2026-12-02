@@ -3,7 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXIndexedSelectionModel;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListSection;
-import io.github.leewyatt.rxcontrols.RXListSectionCell;
+import io.github.leewyatt.rxcontrols.RXListSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXListSelectionVisualMode;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXListVisibleRange;
@@ -215,7 +215,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         disposer.registerListener(control.stickySectionHeaderProperty(), this::onStickyChanged);
         disposer.registerListener(control.collapsibleSectionsProperty(), this::onCollapsedStateChanged);
         disposer.registerListener(control.getCollapsedSectionKeys(), this::onCollapsedStateChanged);
-        // Visual mode: re-render the cells (their selection slot is derived) and
+        // Visual mode: re-render the cells (their selection indicator is derived) and
         // refresh the control-root pseudo-classes.
         disposer.registerListener(control.selectionVisualModeProperty(), this::onDecorationStateChanged);
         // Selection / focus: re-apply the per-cell state on change; re-wire on a
@@ -605,7 +605,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         return RXListSelectionVisualMode.resolve(control.getSelectionVisualMode(), control.getSelectionMode());
     }
 
-    // A visual-mode change re-renders the (derived) cell selection slots and
+    // A visual-mode change re-renders the (derived) cell selection indicators and
     // refreshes the control-root pseudo-classes used by the stylesheet.
     private void onDecorationStateChanged() {
         updateControlPseudoClasses();
@@ -1393,7 +1393,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
             control.requestFocus();
         }
         repairCursor();
-        RXListSectionCell header = viewport.headerAt(event.getTarget());
+        RXListSectionHeaderCell header = viewport.headerAt(event.getTarget());
         if (header != null) {
             onHeaderPressed(header);
             return;
@@ -1412,7 +1412,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // keyboard cursor on it; the selection stays. Like TitledPane and the TreeCell
     // disclosure arrow, a double-click toggles twice. Nodes inside a custom header
     // that consume their press never get here.
-    private void onHeaderPressed(RXListSectionCell header) {
+    private void onHeaderPressed(RXListSectionHeaderCell header) {
         if (!headersNavigable()) {
             return;
         }

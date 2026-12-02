@@ -78,7 +78,7 @@ public class RXCarouselDisplayModeTest {
 
     private static List<Node> arrowsAndNavigator(RXCarousel carousel) {
         List<Node> nodes = new ArrayList<>();
-        for (String selector : List.of(".prev-button", ".next-button", ".carousel-navigator")) {
+        for (String selector : List.of(".previous-button", ".next-button", ".carousel-navigator")) {
             nodes.add(carousel.lookup(selector));
         }
         return nodes;

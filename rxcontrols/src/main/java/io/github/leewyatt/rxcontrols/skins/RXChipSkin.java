@@ -18,7 +18,7 @@ import javafx.scene.layout.StackPane;
  * <p>Renders a pill whose text and leading graphic are laid out by
  * {@link LabeledSkinBase} (the built-in {@code .text} node, ellipsis-truncated)
  * and, when the chip is {@link RXChip#removableProperty() removable}, a trailing
- * {@code .close-button} wrapper around a shape-backed {@code .close-icon} placed
+ * {@code .close-button} wrapper around a shape-backed {@code .icon} placed
  * beside the label. A {@link RXChip#selectableProperty() selectable} chip reserves a
  * leading slot for a shape-backed {@code .check} mark that shows while it is selected,
  * ahead of any graphic, which stays in place. A bounded {@link RippleDecoration}
@@ -72,7 +72,7 @@ public class RXChipSkin extends LabeledSkinBase<RXChip> {
     public RXChipSkin(RXChip control) {
         super(control);
 
-        closeIcon.getStyleClass().add("close-icon");
+        closeIcon.getStyleClass().add("icon");
         RXSizing.lockToPrefSize(closeIcon);
         closeIcon.setMouseTransparent(true);
         closeButton.getStyleClass().add("close-button");

@@ -4,7 +4,7 @@ import io.github.leewyatt.rxcontrols.RXRadioButton;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.utils.RXMouse;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
 import javafx.animation.Interpolator;
@@ -51,7 +51,7 @@ import javafx.util.Duration;
  * and plays a centred M2 ripple ink (the {@code .ripple-layer}, drawn behind the ring with
  * the halo, clipped to the touch circle); a press on the label does not. The halo's round
  * shape and colour come entirely from CSS ({@code -fx-background-radius:50%} +
- * {@code -rx-state-overlay-color}); the {@link StateLayer} stays in its default
+ * {@code -rx-state-overlay-color}); the {@link StateOverlay} stays in its default
  * {@code ClipMode.NONE} and {@code setFill} is never called — doing so would run
  * {@code setBackground(null)}, pinning the USER style origin and blocking the
  * user-agent background so the halo would never paint (matching
@@ -81,8 +81,8 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
 
     private final SkinDisposer disposer = new SkinDisposer();
 
-    private final StackPane indicator = new StackPane();    // self-drawn ring, replaces the native .radio
-    private final StateLayer stateLayer = new StateLayer();  // circular halo (below the dot)
+    private final StackPane radio = new StackPane();    // self-drawn ring, replaces the native .radio
+    private final StateOverlay stateOverlay = new StateOverlay();  // circular halo (below the dot)
     private final RippleLayer rippleLayer = new RippleLayer(); // M2 press ink (above the halo, below the dot)
     private final StackPane dot = new StackPane();           // inner point (scale animation)
 
@@ -130,7 +130,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
     public RXRadioButtonSkin(RXRadioButton control) {
         super(control);   // installs ToggleButtonBehavior + the native .radio
 
-        indicator.getStyleClass().add(RADIO_STYLE_CLASS);
+        radio.getStyleClass().add(RADIO_STYLE_CLASS);
         dot.getStyleClass().add("dot");
         dot.setManaged(false);
         dot.setMouseTransparent(true);
@@ -139,7 +139,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
         // updateChildren) — Material layering: the state layer sits below the content, so
         // the ring's stroke and the dot stay crisp on top. Both halo + ink are unmanaged +
         // mouse-transparent and overflow the ring; the skin positions them by hand.
-        indicator.getChildren().setAll(dot);
+        radio.getChildren().setAll(dot);
 
         updateChildren();   // remove the native .radio, add the self-drawn indicator
 
@@ -155,11 +155,11 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
         // (framework-maintained, like the sibling box / track); pressed = a primary press
         // on the ring (tracked so the pressed tier and the ink drop together); focus =
         // keyboard focus; dragged is never active (a radio cannot be dragged).
-        disposer.registerListener(indicator.hoverProperty(), this::updateHalo);
-        disposer.registerEventHandler(indicator, MouseEvent.MOUSE_PRESSED, this::onIndicatorPressed);
-        disposer.registerEventHandler(indicator, MouseEvent.MOUSE_RELEASED, event -> endPress());
+        disposer.registerListener(radio.hoverProperty(), this::updateHalo);
+        disposer.registerEventHandler(radio, MouseEvent.MOUSE_PRESSED, this::onIndicatorPressed);
+        disposer.registerEventHandler(radio, MouseEvent.MOUSE_RELEASED, event -> endPress());
         // Dragging off the ring while held ends the press feedback (the pressed tier + ink).
-        disposer.registerEventHandler(indicator, MouseEvent.MOUSE_EXITED, event -> endPress());
+        disposer.registerEventHandler(radio, MouseEvent.MOUSE_EXITED, event -> endPress());
         // Any pointer press (ring OR label) marks the resulting focus as pointer-driven so
         // the focus tier stays suppressed. A capture-phase filter runs before the inherited
         // behavior's requestFocus, so the focus listener sees it.
@@ -172,7 +172,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
         disposer.registerListener(control.disabledProperty(), this::handleDisabledChanged);
         disposer.registerListener(control.radioPositionProperty(), control::requestLayout);
         // The press ink shares the halo's CSS-resolved colour (Pattern B: no Control property).
-        disposer.registerListener(stateLayer.backgroundProperty(), this::syncRippleFill);
+        disposer.registerListener(stateOverlay.backgroundProperty(), this::syncRippleFill);
         syncRippleFill();
 
         updateHalo();
@@ -194,19 +194,19 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
     @Override
     protected void updateChildren() {
         super.updateChildren();   // installs text / graphic + the native .radio
-        if (indicator == null) {  // first call comes from the RadioButtonSkin constructor
+        if (radio == null) {  // first call comes from the RadioButtonSkin constructor
             return;
         }
         // Remove the native .radio (re-injected by the super skin each call); the identity
         // check guards against deleting our own ring, which carries the same style class.
         getChildren().removeIf(node ->
-                node != indicator && node.getStyleClass().contains(RADIO_STYLE_CLASS));
+                node != radio && node.getStyleClass().contains(RADIO_STYLE_CLASS));
         // Re-add our nodes (LabeledSkinBase.updateChildren cleared them via setAll, so this
         // never duplicates) in z-order: halo + ink BEHIND the ring (Material — the state
         // layer is below the content), the ring (with its dot) in front.
-        getChildren().add(stateLayer);
+        getChildren().add(stateOverlay);
         getChildren().add(rippleLayer);
-        getChildren().add(indicator);
+        getChildren().add(radio);
     }
 
     // ==================== Layout ====================
@@ -215,8 +215,8 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
     protected void layoutChildren(double x, double y, double w, double h) {
         RXRadioButton control = getControl();
 
-        double indW = snapSizeX(indicator.prefWidth(-1));
-        double indH = snapSizeY(indicator.prefHeight(-1));
+        double indW = snapSizeX(radio.prefWidth(-1));
+        double indH = snapSizeY(radio.prefHeight(-1));
 
         double labelW = Math.max(0.0, w - indW);
         // The ring side is the radioPosition; right-to-left is handled by JavaFX's
@@ -232,7 +232,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
         // resizeRelocate (not positionInArea): the ring must be resized to its pref so
         // the border and all its :state colours actually paint (Region defaults to 0x0).
         double indY = snapPositionY(y + (h - indH) / 2.0);
-        indicator.resizeRelocate(indX, indY, indW, indH);
+        radio.resizeRelocate(indX, indY, indW, indH);
 
         // Dot centred in the indicator (indicator-local coordinates); unmanaged, so the
         // StackPane does not lay it out.
@@ -245,11 +245,11 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
         // SKIN coordinates (hence the indX / indY offset) and resized square (a 50%
         // background radius rounds them); larger than the ring, so the halo reads as a
         // circle behind / around it. resize is required — relocate alone leaves it 0x0.
-        double haloD = snapSizeX(stateLayer.prefWidth(-1));
+        double haloD = snapSizeX(stateOverlay.prefWidth(-1));
         double haloX = snapPositionX(indX + (indW - haloD) / 2.0);
         double haloY = snapPositionY(indY + (indH - haloD) / 2.0);
-        stateLayer.resize(haloD, haloD);
-        stateLayer.relocate(haloX, haloY);
+        stateOverlay.resize(haloD, haloD);
+        stateOverlay.relocate(haloX, haloY);
 
         // Press ink shares the halo geometry, clipped to a circle so the M2 ripple stays
         // round within the touch region.
@@ -273,30 +273,30 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return super.computeMinWidth(height, topInset, rightInset, bottomInset, leftInset)
-                + snapSizeX(indicator.minWidth(-1));
+                + snapSizeX(radio.minWidth(-1));
     }
 
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return Math.max(
-                super.computeMinHeight(width - indicator.minWidth(-1), topInset, rightInset, bottomInset, leftInset),
-                topInset + snapSizeY(indicator.minHeight(-1)) + bottomInset);
+                super.computeMinHeight(width - radio.minWidth(-1), topInset, rightInset, bottomInset, leftInset),
+                topInset + snapSizeY(radio.minHeight(-1)) + bottomInset);
     }
 
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset)
-                + snapSizeX(indicator.prefWidth(-1));
+                + snapSizeX(radio.prefWidth(-1));
     }
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return Math.max(
-                super.computePrefHeight(width - indicator.prefWidth(-1), topInset, rightInset, bottomInset, leftInset),
-                topInset + snapSizeY(indicator.prefHeight(-1)) + bottomInset);
+                super.computePrefHeight(width - radio.prefWidth(-1), topInset, rightInset, bottomInset, leftInset),
+                topInset + snapSizeY(radio.prefHeight(-1)) + bottomInset);
     }
 
     /** {@inheritDoc} */
@@ -389,8 +389,8 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
         // Show the focus tier unless the focus came from a pointer click, even when the
         // click landed on the label.
         boolean showFocusTier = control.isFocused() && !mouseFocus;
-        stateLayer.setState(
-                enabled && indicator.isHover(),     // hover: pointer over the ring (framework-maintained)
+        stateOverlay.setState(
+                enabled && radio.isHover(),     // hover: pointer over the ring (framework-maintained)
                 enabled && showFocusTier,           // focus: suppressed after a pointer click
                 enabled && (pressedOnIndicator || keyDown),  // pressed: ring press OR keyboard activation
                 false);                             // dragged: a radio cannot be dragged
@@ -463,7 +463,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
     }
 
     private void syncRippleFill() {
-        Background background = stateLayer.getBackground();
+        Background background = stateOverlay.getBackground();
         if (background != null && !background.getFills().isEmpty()) {
             rippleFill.set(background.getFills().get(0).getFill());
         }
@@ -483,6 +483,6 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
             return;
         }
         SkinDisposer.disposeInOrder(this::stopDotAnimation, rippleBehavior::clear,
-                stateLayer::dispose, disposer::dispose, super::dispose);
+                stateOverlay::dispose, disposer::dispose, super::dispose);
     }
 }

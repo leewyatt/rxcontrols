@@ -49,7 +49,7 @@ import java.util.List;
  * }</pre>
  *
  * <p><b>CSS.</b> The root style class is {@code rx-ribbon-badge}; the ribbon is
- * {@code .rx-ribbon-badge > .ribbon} and the folded corner
+ * {@code .rx-ribbon-badge > .label} and the folded corner
  * {@code .rx-ribbon-badge > .fold}. The colors come from {@code -rx-ribbon-fill}
  * and {@code -rx-ribbon-on-fill}; the fold is a darker shade of the fill. The
  * style classes {@code success}, {@code warning}, {@code danger} and {@code info}

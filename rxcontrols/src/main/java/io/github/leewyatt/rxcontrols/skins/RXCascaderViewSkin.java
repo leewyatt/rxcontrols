@@ -40,13 +40,12 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     // ==================== Constants ====================
 
     private static final String COLUMN_STYLE_CLASS = "column";
-    private static final String EMPTY_PLACEHOLDER_STYLE_CLASS = "placeholder";
     private static final int MIN_VISIBLE_ROW_COUNT = 1;
 
     // ==================== Nodes ====================
 
-    private final HBox columnsBox = new HBox();
-    private final List<ListView<RXCascaderItem<T>>> columns = new ArrayList<>();
+    private final HBox columns = new HBox();
+    private final List<ListView<RXCascaderItem<T>>> columnViews = new ArrayList<>();
 
     // Last reveal-scroll revision this skin acted on; the one-shot "already
     // scrolled" state lives here, not on the view, so reading the view's counter
@@ -68,8 +67,8 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
      */
     public RXCascaderViewSkin(RXCascaderView<T> control) {
         super(control);
-        columnsBox.getStyleClass().add("columns");
-        getChildren().setAll(columnsBox);
+        columns.getStyleClass().add("columns");
+        getChildren().setAll(columns);
         registerListeners(control);
         syncColumns();
     }
@@ -117,7 +116,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
 
     private void applyEmptyText() {
         String text = getSkinnable().getEmptyText();
-        for (ListView<RXCascaderItem<T>> column : columns) {
+        for (ListView<RXCascaderItem<T>> column : columnViews) {
             if (column.getPlaceholder() instanceof Label label) {
                 label.setText(text);
             }
@@ -136,30 +135,30 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     private void syncColumns() {
         List<ObservableList<RXCascaderItem<T>>> desired = desiredBackingLists();
         int keep = 0;
-        while (keep < columns.size() && keep < desired.size()
-                && columns.get(keep).getItems() == desired.get(keep)) {
+        while (keep < columnViews.size() && keep < desired.size()
+                && columnViews.get(keep).getItems() == desired.get(keep)) {
             keep++;
         }
-        boolean changed = keep < columns.size() || keep < desired.size();
+        boolean changed = keep < columnViews.size() || keep < desired.size();
         // Only the tail leaves and joins the box: a kept column that left the scene,
         // even for a moment, would cut short the press ripple of the row that opened
         // the new column.
-        for (int i = columns.size() - 1; i >= keep; i--) {
-            ListView<RXCascaderItem<T>> column = columns.remove(i);
-            columnsBox.getChildren().remove(column);
+        for (int i = columnViews.size() - 1; i >= keep; i--) {
+            ListView<RXCascaderItem<T>> column = columnViews.remove(i);
+            columns.getChildren().remove(column);
             disposeColumn(column);
         }
         for (int i = keep; i < desired.size(); i++) {
             ListView<RXCascaderItem<T>> column = createColumn(desired.get(i));
-            columns.add(column);
-            columnsBox.getChildren().add(column);
+            columnViews.add(column);
+            columns.getChildren().add(column);
         }
         restampOrdinals();
         // Keyboard focus rows live on the column focus models (rebuilt tail
         // columns lose theirs naturally); only the active column index needs
         // clamping when the tail was rebuilt away.
-        if (keyboardColumn >= columns.size()) {
-            keyboardColumn = columns.size() - 1;
+        if (keyboardColumn >= columnViews.size()) {
+            keyboardColumn = columnViews.size() - 1;
         }
         // Reused prefix columns need no poke: their cells observe the view-level
         // state (active path, selection, checked paths) themselves and have
@@ -167,14 +166,14 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
         // Only newly created columns need a CSS pass (so author CSS overrides the
         // code defaults before pref measurement); reused columns already have it.
         if (changed && getSkinnable().getScene() != null) {
-            columnsBox.applyCss();
+            columns.applyCss();
             // Settle the freshly created skins in the same event: applyCss builds
             // them un-laid-out (the empty-column placeholder label sits at
             // negative y, scroll bars at their default size). Inside the popup
             // those junk bounds would otherwise survive until the next pulse,
             // where PopupWindow's native content-bounds tracking renders them as
             // a visible window jump.
-            columnsBox.layout();
+            columns.layout();
         }
     }
 
@@ -211,14 +210,14 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     }
 
     private ListView<RXCascaderItem<T>> createColumn(ObservableList<RXCascaderItem<T>> items) {
-        ListView<RXCascaderItem<T>> listView = new ListView<>(items);
-        listView.getStyleClass().add(COLUMN_STYLE_CLASS);
-        listView.setFocusTraversable(false);
+        ListView<RXCascaderItem<T>> column = new ListView<>(items);
+        column.getStyleClass().add(COLUMN_STYLE_CLASS);
+        column.setFocusTraversable(false);
         // The cascader view is the selection model; the ListView's own would add
         // a dead per-click row-selection channel (:selected churn on the clicked
         // cells). Inert stand-in rather than null: ListViewBehavior.mousePressed
         // dereferences the model without a null guard.
-        listView.setSelectionModel(new NoOpSelectionModel<>());
+        column.setSelectionModel(new NoOpSelectionModel<>());
         // Click-to-focus, unified with the keyboard highlight: the clicked row
         // gets the focus highlight, the clicked column becomes the keyboard
         // column, and every other column drops its focused row — so arrows
@@ -230,26 +229,25 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
         // does not consume anything itself. (The inert selection model above
         // also disabled the stock focus-on-click living inside
         // MultipleSelectionModelBase.)
-        listView.addEventFilter(MouseEvent.MOUSE_PRESSED,
-                event -> syncKeyboardFocusToPointer(listView, event));
+        column.addEventFilter(MouseEvent.MOUSE_PRESSED,
+                event -> syncKeyboardFocusToPointer(column, event));
         // Discoverable defaults from the view's -rx-column-width / -rx-row-height;
         // author CSS (-fx-pref-width / -fx-fixed-cell-size) on
         // .rx-cascader-view > .columns > .column still overrides because AUTHOR
         // origin outranks the USER origin of these
         // set calls. min/max are left unset so a single column can be widened via
         // CSS while HBox (hgrow=NEVER) keeps each column at its preferred width.
-        listView.setPrefWidth(columnWidthOrDefault());
-        listView.setFixedCellSize(rowHeightOrDefault());
+        column.setPrefWidth(columnWidthOrDefault());
+        column.setFixedCellSize(rowHeightOrDefault());
         // A column shows this placeholder when its backing list is empty: the
         // always-present root column when there are no root items, or a forced
         // branch (leafHint=false) that resolved to zero children. A loading
         // frontier shows no column and an ordinary loaded-empty branch is a leaf
         // (no column), so those never reach the placeholder.
         Label placeholder = new Label(getSkinnable().getEmptyText());
-        placeholder.getStyleClass().add(EMPTY_PLACEHOLDER_STYLE_CLASS);
-        listView.setPlaceholder(placeholder);
+        column.setPlaceholder(placeholder);
         Callback<RXCascaderView<T>, ListCell<RXCascaderItem<T>>> factory = getSkinnable().getCellFactory();
-        listView.setCellFactory(view -> factory != null
+        column.setCellFactory(view -> factory != null
                 ? factory.call(getSkinnable())
                 : new RXCascaderCell<>(getSkinnable()));
         // Control does not clip its skin children, so a not-yet-laid-out column
@@ -259,10 +257,10 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
         // a column intentionally renders outside its own bounds, so a plain
         // rectangle clip is safe (0x0 before the first layout kills the leak).
         Rectangle clip = new Rectangle();
-        clip.widthProperty().bind(listView.widthProperty());
-        clip.heightProperty().bind(listView.heightProperty());
-        listView.setClip(clip);
-        return listView;
+        clip.widthProperty().bind(column.widthProperty());
+        clip.heightProperty().bind(column.heightProperty());
+        column.setClip(clip);
+        return column;
     }
 
     /**
@@ -272,8 +270,8 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
      * targeting the column at that position.
      */
     private void restampOrdinals() {
-        for (int i = 0; i < columns.size(); i++) {
-            ListView<RXCascaderItem<T>> column = columns.get(i);
+        for (int i = 0; i < columnViews.size(); i++) {
+            ListView<RXCascaderItem<T>> column = columnViews.get(i);
             column.getStyleClass().removeIf(RXCascaderViewSkin::isOrdinalStyleClass);
             column.getStyleClass().add(COLUMN_STYLE_CLASS + i);
         }
@@ -304,11 +302,11 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     }
 
     private void disposeColumns() {
-        for (ListView<RXCascaderItem<T>> column : columns) {
+        for (ListView<RXCascaderItem<T>> column : columnViews) {
             disposeColumn(column);
         }
-        columnsBox.getChildren().clear();
-        columns.clear();
+        columns.getChildren().clear();
+        columnViews.clear();
     }
 
     /**
@@ -321,7 +319,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     }
 
     private void refreshColumns() {
-        for (ListView<RXCascaderItem<T>> column : columns) {
+        for (ListView<RXCascaderItem<T>> column : columnViews) {
             column.refresh();
         }
     }
@@ -333,7 +331,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
      * "author wins" contract holds even for runtime size changes.
      */
     private void applyColumnSizing() {
-        for (ListView<RXCascaderItem<T>> column : columns) {
+        for (ListView<RXCascaderItem<T>> column : columnViews) {
             if (!cssAuthored(column.prefWidthProperty())) {
                 column.setPrefWidth(columnWidthOrDefault());
             }
@@ -379,11 +377,11 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
      */
     boolean handleNavigationKey(KeyEvent event) {
         if (event.isShiftDown() || event.isControlDown() || event.isAltDown() || event.isMetaDown()
-                || columns.isEmpty()) {
+                || columnViews.isEmpty()) {
             return false;
         }
         KeyCode code = logicalCode(event.getCode());
-        if (keyboardColumn < 0 || keyboardColumn >= columns.size() || focusedRow() < 0) {
+        if (keyboardColumn < 0 || keyboardColumn >= columnViews.size() || focusedRow() < 0) {
             // Only the arrow family seeds: Enter / Space without a keyboard focus
             // keep their host semantics (the popup skin falls back to closing).
             if (isArrowFamily(code)) {
@@ -418,7 +416,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
      * drops every other column's highlight. Empty-area presses clear focus entirely.
      */
     private void syncKeyboardFocusToPointer(ListView<RXCascaderItem<T>> column, MouseEvent event) {
-        int index = columns.indexOf(column);
+        int index = columnViews.indexOf(column);
         if (index < 0) {
             return;
         }
@@ -428,9 +426,9 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
             return;
         }
         keyboardColumn = index;
-        for (int i = 0; i < columns.size(); i++) {
+        for (int i = 0; i < columnViews.size(); i++) {
             if (i != index) {
-                columns.get(i).getFocusModel().focus(-1);
+                columnViews.get(i).getFocusModel().focus(-1);
             }
         }
         column.getFocusModel().focus(cell.getIndex());
@@ -452,7 +450,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
      */
     void clearKeyboardFocus() {
         keyboardColumn = -1;
-        for (ListView<RXCascaderItem<T>> column : columns) {
+        for (ListView<RXCascaderItem<T>> column : columnViews) {
             column.getFocusModel().focus(-1);
         }
     }
@@ -483,41 +481,41 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     private void seedKeyboardFocus() {
         RXCascaderPath<T> selected = getSkinnable().getSelectedPath();
         if (selected != null && selected.getLeaf() != null) {
-            int column = columns.size() - 1;
-            int row = indexOfIdentity(columns.get(column).getItems(), selected.getLeaf());
+            int column = columnViews.size() - 1;
+            int row = indexOfIdentity(columnViews.get(column).getItems(), selected.getLeaf());
             if (row >= 0) {
                 focusCell(column, row);
                 return;
             }
         }
-        ObservableList<RXCascaderItem<T>> roots = columns.get(0).getItems();
+        ObservableList<RXCascaderItem<T>> roots = columnViews.get(0).getItems();
         int row = getSkinnable().getActivePath().isEmpty() ? -1
                 : indexOfIdentity(roots, getSkinnable().getActivePath().get(0));
         focusCell(0, row >= 0 ? row : edgeEnabledRow(roots, true));
     }
 
     private int focusedRow() {
-        return columns.get(keyboardColumn).getFocusModel().getFocusedIndex();
+        return columnViews.get(keyboardColumn).getFocusModel().getFocusedIndex();
     }
 
     private RXCascaderItem<T> focusedItem() {
-        return columns.get(keyboardColumn).getFocusModel().getFocusedItem();
+        return columnViews.get(keyboardColumn).getFocusModel().getFocusedItem();
     }
 
     /** Focuses one row in one column, clearing every other column's focus. */
     private void focusCell(int columnIndex, int row) {
         keyboardColumn = columnIndex;
-        for (int i = 0; i < columns.size(); i++) {
-            columns.get(i).getFocusModel().focus(i == columnIndex ? row : -1);
+        for (int i = 0; i < columnViews.size(); i++) {
+            columnViews.get(i).getFocusModel().focus(i == columnIndex ? row : -1);
         }
         if (row >= 0) {
-            columns.get(columnIndex).scrollTo(row);
+            columnViews.get(columnIndex).scrollTo(row);
         }
     }
 
     /** Moves within the current column, skipping disabled items; clamps at the edges. */
     private boolean navigateVertical(int direction) {
-        ObservableList<RXCascaderItem<T>> items = columns.get(keyboardColumn).getItems();
+        ObservableList<RXCascaderItem<T>> items = columnViews.get(keyboardColumn).getItems();
         for (int i = focusedRow() + direction; i >= 0 && i < items.size(); i += direction) {
             if (!getSkinnable().isEffectivelyDisabled(items.get(i))) {
                 focusCell(keyboardColumn, i);
@@ -528,7 +526,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     }
 
     private boolean navigateEdge(boolean home) {
-        int row = edgeEnabledRow(columns.get(keyboardColumn).getItems(), home);
+        int row = edgeEnabledRow(columnViews.get(keyboardColumn).getItems(), home);
         if (row >= 0) {
             focusCell(keyboardColumn, row);
         }
@@ -558,7 +556,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
         }
         getSkinnable().expand(item);
         int next = keyboardColumn + 1;
-        if (next < columns.size() && columns.get(next).getItems() == item.getChildren()) {
+        if (next < columnViews.size() && columnViews.get(next).getItems() == item.getChildren()) {
             focusCell(next, edgeEnabledRow(item.getChildren(), true));
         }
         return true;
@@ -572,9 +570,9 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
         int target = keyboardColumn - 1;
         List<RXCascaderItem<T>> activePath = getSkinnable().getActivePath();
         int row = target < activePath.size()
-                ? indexOfIdentity(columns.get(target).getItems(), activePath.get(target))
+                ? indexOfIdentity(columnViews.get(target).getItems(), activePath.get(target))
                 : -1;
-        focusCell(target, row >= 0 ? row : edgeEnabledRow(columns.get(target).getItems(), true));
+        focusCell(target, row >= 0 ? row : edgeEnabledRow(columnViews.get(target).getItems(), true));
         return true;
     }
 
@@ -605,7 +603,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
 
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
-        columnsBox.resizeRelocate(x, y, Math.max(0.0, w), Math.max(0.0, h));
+        columns.resizeRelocate(x, y, Math.max(0.0, w), Math.max(0.0, h));
         // The columns are now laid out (their ListView skins exist), so a pending
         // reveal can scroll each column to its selected node — doing this earlier
         // (while building columns) would lose the scrollTo before the flow exists.
@@ -624,8 +622,8 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
             return;
         }
         List<RXCascaderItem<T>> items = path.getItems();
-        for (int i = 0; i < columns.size() && i < items.size(); i++) {
-            ListView<RXCascaderItem<T>> column = columns.get(i);
+        for (int i = 0; i < columnViews.size() && i < items.size(); i++) {
+            ListView<RXCascaderItem<T>> column = columnViews.get(i);
             int index = indexOfIdentity(column.getItems(), items.get(i));
             if (index >= 0) {
                 column.scrollTo(index);
@@ -645,27 +643,27 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        if (columns.isEmpty()) {
+        if (columnViews.isEmpty()) {
             return leftInset + columnWidthOrDefault() + rightInset;
         }
         // Delegate to the HBox so its -fx-spacing and -fx-padding (author-settable on
         // .rx-cascader-view > .columns) are counted; the popup takes this width.
-        return leftInset + columnsBox.prefWidth(height) + rightInset;
+        return leftInset + columns.prefWidth(height) + rightInset;
     }
 
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         double content = 0.0;
-        for (ListView<RXCascaderItem<T>> column : columns) {
+        for (ListView<RXCascaderItem<T>> column : columnViews) {
             content = Math.max(content, columnContentHeight(column));
         }
-        if (columns.isEmpty()) {
+        if (columnViews.isEmpty()) {
             content = rowHeightOrDefault() * sanitizedVisibleRowCount();
         }
         // The row-slot height stays fixed (columnContentHeight), but the columns box
         // may carry its own vertical padding that must be added.
-        Insets boxInsets = columnsBox.getInsets();
+        Insets boxInsets = columns.getInsets();
         return topInset + boxInsets.getTop() + content + boxInsets.getBottom() + bottomInset;
     }
 

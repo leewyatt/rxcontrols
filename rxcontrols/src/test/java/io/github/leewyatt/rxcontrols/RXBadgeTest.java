@@ -281,7 +281,7 @@ public class RXBadgeTest {
             root.applyCss();
             assertEquals(Variant.DOT, badge.getVariant());
             assertTrue(badge.getPseudoClassStates().contains(DOT));
-            assertTrue(badge.lookup(".indicator").getPseudoClassStates().contains(DOT));
+            assertTrue(badge.lookup(".rx-badge > .label").getPseudoClassStates().contains(DOT));
             assertEquals(Position.BOTTOM_START, badge.getPosition());
             assertEquals(Overlap.CIRCULAR, badge.getOverlap());
             assertEquals(3.0, badge.getOffsetX(), EPSILON);
@@ -341,7 +341,7 @@ public class RXBadgeTest {
 
             badge.setContent(null);
             badge.layout();
-            assertEquals(10.0 + badge.lookup(".indicator").getBaselineOffset(), badge.getBaselineOffset(), EPSILON);
+            assertEquals(10.0 + badge.lookup(".rx-badge > .label").getBaselineOffset(), badge.getBaselineOffset(), EPSILON);
         });
     }
 
@@ -367,7 +367,7 @@ public class RXBadgeTest {
 
             badge.autosize();
             badge.layout();
-            Node indicator = badge.lookup(".indicator");
+            Node indicator = badge.lookup(".rx-badge > .label");
             assertEquals(0.0, indicator.getLayoutX(), EPSILON);
             assertEquals(0.0, indicator.getLayoutY(), EPSILON);
             assertEquals(badge.getWidth(), indicator.getLayoutBounds().getWidth(), EPSILON);
@@ -405,7 +405,7 @@ public class RXBadgeTest {
             RXBadge badge = new RXBadge(content());
             badge.setVariant(Variant.DOT);
             laidOut(badge);
-            Node indicator = badge.lookup(".indicator");
+            Node indicator = badge.lookup(".rx-badge > .label");
             assertTrue(indicator.getPseudoClassStates().contains(DOT));
 
             badge.setVariant(Variant.STANDARD);
@@ -508,11 +508,11 @@ public class RXBadgeTest {
     public void indicatorStaysCenteredWhenItsTextGrows() throws Exception {
         runOnFx(() -> {
             RXBadge badge = laidOut(countBadge());
-            double narrow = badge.lookup(".indicator").getLayoutBounds().getWidth();
+            double narrow = badge.lookup(".rx-badge > .label").getLayoutBounds().getWidth();
             badge.setCount(1000);
             badge.applyCss();
             badge.layout();
-            assertTrue(badge.lookup(".indicator").getLayoutBounds().getWidth() > narrow);
+            assertTrue(badge.lookup(".rx-badge > .label").getLayoutBounds().getWidth() > narrow);
             assertCenter(badge, CONTENT_WIDTH, 0.0);
         });
     }
@@ -599,7 +599,7 @@ public class RXBadgeTest {
         runOnFx(() -> {
             RXBadge badge = laidOut(countBadge());
             Node content = badge.getContent();
-            Label oldIndicator = (Label) badge.lookup(".indicator");
+            Label oldIndicator = (Label) badge.lookup(".rx-badge > .label");
 
             // A skin of the same class as the current one is ignored by the control.
             badge.setSkin(new RXBadgeSkin(badge) {
@@ -612,7 +612,7 @@ public class RXBadgeTest {
 
             badge.setCount(6);
             assertEquals("5", oldIndicator.getText());
-            assertEquals("6", ((Label) badge.lookup(".indicator")).getText());
+            assertEquals("6", ((Label) badge.lookup(".rx-badge > .label")).getText());
         });
     }
 
@@ -623,7 +623,7 @@ public class RXBadgeTest {
     public void indicatorNodeFollowsTheState() throws Exception {
         runOnFx(() -> {
             RXBadge badge = laidOut(new RXBadge(content()));
-            Label indicator = (Label) badge.lookup(".indicator");
+            Label indicator = (Label) badge.lookup(".rx-badge > .label");
             assertFalse(indicator.isVisible());
 
             badge.setCount(3);
@@ -654,7 +654,7 @@ public class RXBadgeTest {
             Node pulse = badge.lookup(".pulse");
             assertFalse(pulse.isVisible());
             assertEquals(0.0, pulse.getOpacity(), EPSILON);
-            Node indicator = badge.lookup(".indicator");
+            Node indicator = badge.lookup(".rx-badge > .label");
             assertEquals(indicator.getLayoutX(), pulse.getLayoutX(), EPSILON);
             assertEquals(indicator.getLayoutY(), pulse.getLayoutY(), EPSILON);
             assertEquals(indicator.getLayoutBounds(), pulse.getLayoutBounds());
@@ -670,7 +670,7 @@ public class RXBadgeTest {
             RXBadge badge = countBadge();
             badge.setPadding(new Insets(10.0));
             laidOut(badge);
-            assertTrue(badge.lookup(".indicator").isMouseTransparent());
+            assertTrue(badge.lookup(".rx-badge > .label").isMouseTransparent());
             assertTrue(badge.lookup(".pulse").isMouseTransparent());
             assertFalse(badge.lookup(".content-slot").isPickOnBounds());
             // In the padding, and in the area the indicator overflows into.
@@ -749,7 +749,7 @@ public class RXBadgeTest {
     // The indicator is snapped to whole pixels, so its center is within half a pixel.
     private static void assertCenter(RXBadge badge, double x, double y) {
         badge.layout();
-        Bounds bounds = badge.lookup(".indicator").getBoundsInParent();
+        Bounds bounds = badge.lookup(".rx-badge > .label").getBoundsInParent();
         assertEquals(x, bounds.getCenterX(), 0.5, "center x");
         assertEquals(y, bounds.getCenterY(), 0.5, "center y");
     }

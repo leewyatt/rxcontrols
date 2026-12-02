@@ -86,7 +86,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             pump(root);
             view.scrollTo(35, ScrollAlignment.START);
             pump(root);
-            RXListSectionCell sticky = stickyHeader(view);
+            RXListSectionHeaderCell sticky = stickyHeader(view);
             assertEquals(3, sticky.getItem().sectionIndex());
             press(sticky, false, false);
             pump(root);
@@ -114,7 +114,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             RXListView<Integer> view = collapsible(100);
             StackPane root = host(view);
             pump(root);
-            RXListSectionCell header = header(view, 1);
+            RXListSectionHeaderCell header = header(view, 1);
             pressCount(header, 1);
             assertFalse(view.isSectionExpanded(1));
             pressCount(header, 2);
@@ -129,7 +129,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
         onFx(() -> {
             RXListView<Integer> view = collapsible(100);
             AtomicInteger fired = new AtomicInteger();
-            view.setSectionHeaderFactory(list -> new RXListSectionCell() {
+            view.setSectionHeaderFactory(list -> new RXListSectionHeaderCell() {
                 private final Button button = new Button("Action");
 
                 {
@@ -167,7 +167,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             RXListView<Integer> view = collapsible(100);
             StackPane root = host(view);
             pump(root);
-            RXListSectionCell header = header(view, 1);
+            RXListSectionHeaderCell header = header(view, 1);
             assertTrue(header.isCollapsible());
             assertTrue(hasPseudo(header, "expanded"));
             assertFalse(hasPseudo(header, "collapsed"));
@@ -195,7 +195,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             view.setSectionExpanded(1, false);
             StackPane root = host(view);
             pump(root);
-            RXListSectionCell header = header(view, 1);
+            RXListSectionHeaderCell header = header(view, 1);
             assertFalse(header.isCollapsible());
             assertTrue(header.isExpanded());
             assertFalse(hasPseudo(header, "expanded"));
@@ -229,14 +229,14 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             RXListView<Integer> view = collapsible(100);
             StackPane root = host(view);
             pump(root);
-            RXListSectionCell header = header(view, 1);
+            RXListSectionHeaderCell header = header(view, 1);
             Node text = header.getChildrenUnmodifiable().stream()
                     .filter(node -> node instanceof Text).findFirst().orElse(null);
             assertNotNull(text);
             double withArrow = text.getLayoutX();
             // The documented opt-out: an author rule, switched on by a style class.
             root.getScene().getStylesheets().add("data:text/css,"
-                    + ".hide-arrows .rx-list-section-header > .disclosure { visibility: hidden; }");
+                    + ".hide-arrows .rx-list-section-header-cell > .disclosure { visibility: hidden; }");
             view.getStyleClass().add("hide-arrows");
             pump(root);
             assertTrue(text.getLayoutX() < withArrow - 1.0,
@@ -248,7 +248,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
     public void customHeaderGetsTheDisclosureArrowToo() throws Exception {
         onFx(() -> {
             RXListView<Integer> view = collapsible(100);
-            view.setSectionHeaderFactory(list -> new RXListSectionCell() {
+            view.setSectionHeaderFactory(list -> new RXListSectionHeaderCell() {
                 @Override
                 protected void updateItem(RXListSection section, boolean empty) {
                     super.updateItem(section, empty);
@@ -273,8 +273,8 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             pump(root);
             view.setSectionKeyFactory(null);
             pump(root);
-            for (Node node : view.lookupAll(".rx-list-section-header")) {
-                RXListSectionCell header = (RXListSectionCell) node;
+            for (Node node : view.lookupAll(".rx-list-section-header-cell")) {
+                RXListSectionHeaderCell header = (RXListSectionHeaderCell) node;
                 assertFalse(header.isCollapsible());
                 assertFalse(hasPseudo(header, "collapsed"));
                 assertFalse(hasPseudo(header, "expanded"));
@@ -589,7 +589,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
     public void stickyCustomHeaderRerendersWhenItsSectionToggles() throws Exception {
         onFx(() -> {
             RXListView<Integer> view = collapsible(100);
-            view.setSectionHeaderFactory(list -> new RXListSectionCell() {
+            view.setSectionHeaderFactory(list -> new RXListSectionHeaderCell() {
                 @Override
                 protected void updateItem(RXListSection section, boolean empty) {
                     super.updateItem(section, empty);
@@ -654,7 +654,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             key(view, KeyCode.LEFT, false, false);
             data.remove(0, 10);
             pump(root);
-            RXListSectionCell focused = header(view, 1);
+            RXListSectionHeaderCell focused = header(view, 1);
             assertEquals(2, focused.getItem().key(), "section 0 is gone; key 2 is now section 1");
             assertTrue(hasPseudo(focused, "focused"));
         });
@@ -696,7 +696,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             press(cellByIndex(view, 19), false, false);
             key(view, KeyCode.LEFT, false, false);
             pump(root);
-            RXListSectionCell sticky = stickyHeader(view);
+            RXListSectionHeaderCell sticky = stickyHeader(view);
             assertEquals(1, sticky.getItem().sectionIndex());
             assertEquals(0.0, sticky.getLayoutY(), 0.5, "scrolled back just enough to show it fully");
             assertTrue(hasPseudo(sticky, "focused"));
@@ -775,7 +775,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             });
             pump(root);
             assertEquals(1, view.lookupAll(".viewport").size(), "the old skin's viewport is gone");
-            for (Node node : view.lookupAll(".rx-list-section-header")) {
+            for (Node node : view.lookupAll(".rx-list-section-header-cell")) {
                 assertFalse(hasPseudo(node, "focused"));
             }
             key(view, KeyCode.DOWN, false, false);
@@ -808,9 +808,9 @@ public class RXListViewCollapsibleSectionsInteractionTest {
     }
 
     // The realized header (in-flow or sticky) of the given section.
-    private static RXListSectionCell header(RXListView<?> view, int sectionIndex) {
-        for (Node node : view.lookupAll(".rx-list-section-header")) {
-            if (node instanceof RXListSectionCell header && header.isVisible() && header.getItem() != null
+    private static RXListSectionHeaderCell header(RXListView<?> view, int sectionIndex) {
+        for (Node node : view.lookupAll(".rx-list-section-header-cell")) {
+            if (node instanceof RXListSectionHeaderCell header && header.isVisible() && header.getItem() != null
                     && header.getItem().sectionIndex() == sectionIndex) {
                 return header;
             }
@@ -818,9 +818,9 @@ public class RXListViewCollapsibleSectionsInteractionTest {
         return null;
     }
 
-    private static RXListSectionCell stickyHeader(RXListView<?> view) {
-        for (Node node : view.lookupAll(".rx-list-section-header.sticky")) {
-            if (node instanceof RXListSectionCell header) {
+    private static RXListSectionHeaderCell stickyHeader(RXListView<?> view) {
+        for (Node node : view.lookupAll(".rx-list-section-header-cell.sticky")) {
+            if (node instanceof RXListSectionHeaderCell header) {
                 return header;
             }
         }

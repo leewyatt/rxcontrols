@@ -871,7 +871,7 @@ public class RXPopupSupportTest {
 
     // ==================== Entrance ====================
 
-    private static final String FADE_ON = ".rx-popup { -rx-animated: true; }";
+    private static final String FADE_ON = ".rx-popup-card { -rx-animated: true; }";
 
     @Test
     @Tag("ui")
@@ -903,7 +903,7 @@ public class RXPopupSupportTest {
     @Test
     @Tag("ui")
     public void aZeroDurationShowsTheWindowAtOnce() throws Exception {
-        String sheet = stylesheet(".rx-popup { -rx-animated: true; -rx-animation-duration: 0ms; }");
+        String sheet = stylesheet(".rx-popup-card { -rx-animated: true; -rx-animation-duration: 0ms; }");
         runOnFx(() -> {
             Region anchor = newShownAnchor(150);
             anchor.getScene().getStylesheets().add(sheet);
@@ -1134,7 +1134,7 @@ public class RXPopupSupportTest {
     // The shell draws the card; the window also holds its shadow, so sizes are
     // checked on the card.
     private static Region card(PopupControl popup) {
-        return (Region) popup.getScene().getRoot().lookup(".rx-popup");
+        return (Region) popup.getScene().getRoot().lookup(".rx-popup-card");
     }
 
     private static double edgeWidth(PopupControl popup) {

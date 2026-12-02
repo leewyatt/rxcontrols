@@ -28,7 +28,7 @@ import java.util.List;
  * <p>Each segment is rendered as a {@link Region} pair:
  * <ul>
  *   <li>a track region styled by {@code .track}, full segment width;</li>
- *   <li>a fill region styled by {@code .segment-fill}, also full segment
+ *   <li>a fill region styled by {@code .fill}, also full segment
  *       width but clipped by a third {@code Rectangle} whose width is driven
  *       by the per-segment fill ratio.</li>
  * </ul>
@@ -196,7 +196,7 @@ public class RXSegmentedProgressBarSkin extends RXSkinBase<RXSegmentedProgressBa
             track.setMouseTransparent(true);
 
             Region fill = new Region();
-            fill.getStyleClass().setAll("segment-fill");
+            fill.getStyleClass().setAll("fill");
             fill.setManaged(false);
             fill.setMouseTransparent(true);
             fill.setVisible(false);

@@ -195,7 +195,7 @@ public class RXDatePickerTest {
 
         picker.setLeading(icon);
         layout(picker);
-        Node wrapper = picker.lookup(".leading-wrapper");
+        Node wrapper = picker.lookup(".leading-slot");
         assertSame(wrapper, icon.getParent());
         assertTrue(hasPseudoClass(picker, "has-leading"));
         assertTrue(wrapper.prefWidth(-1) >= icon.getPrefWidth());

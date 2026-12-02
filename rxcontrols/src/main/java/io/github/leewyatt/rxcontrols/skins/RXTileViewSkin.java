@@ -4,7 +4,7 @@ import io.github.leewyatt.rxcontrols.ItemsJustify;
 import io.github.leewyatt.rxcontrols.ScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXIndexedSelectionModel;
 import io.github.leewyatt.rxcontrols.RXTileCell;
-import io.github.leewyatt.rxcontrols.RXTileSectionCell;
+import io.github.leewyatt.rxcontrols.RXTileSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXTileView;
 import io.github.leewyatt.rxcontrols.RXTileVisibleRange;
 import io.github.leewyatt.rxcontrols.event.RXTileViewActionEvent;
@@ -1039,7 +1039,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
 
     private boolean isMarqueeStartTarget(EventTarget target, Point2D point) {
         if (viewport.cellAt(target) != null
-                || targetIsInside(target, RXTileSectionCell.class)
+                || targetIsInside(target, RXTileSectionHeaderCell.class)
                 || targetIsInside(target, ScrollBar.class)) {
             return false;
         }

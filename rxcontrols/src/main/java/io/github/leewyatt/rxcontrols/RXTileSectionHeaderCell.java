@@ -24,13 +24,13 @@ import javafx.scene.control.skin.CellSkinBase;
  * build a rich header from the section's items, slice the live list with
  * {@code getItems().subList(section.firstItemIndex(), section.endItemIndex())}.
  */
-public class RXTileSectionCell extends Cell<RXTileSection> {
+public class RXTileSectionHeaderCell extends Cell<RXTileSection> {
 
     /**
      * Creates an empty section-header cell.
      */
-    public RXTileSectionCell() {
-        getStyleClass().add("rx-tile-section-header");
+    public RXTileSectionHeaderCell() {
+        getStyleClass().add("rx-tile-section-header-cell");
     }
 
     /**

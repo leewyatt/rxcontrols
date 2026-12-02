@@ -2,7 +2,7 @@
     -fx-padding: 12px;
 }
 
-.rx-tile-section-header {
+.rx-tile-section-header-cell {
     -fx-background-color: -rx-primary-bg;
     -fx-background-insets: 4 2;
     -fx-background-radius: 4;

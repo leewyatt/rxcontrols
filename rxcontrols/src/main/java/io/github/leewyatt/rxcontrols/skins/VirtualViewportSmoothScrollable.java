@@ -8,9 +8,9 @@ import javafx.scene.Node;
  */
 final class VirtualViewportSmoothScrollable implements RXSmoothScrollable {
 
-    private final RXVirtualViewportBase<?, ?> viewport;
+    private final VirtualViewportBase<?, ?> viewport;
 
-    VirtualViewportSmoothScrollable(RXVirtualViewportBase<?, ?> viewport) {
+    VirtualViewportSmoothScrollable(VirtualViewportBase<?, ?> viewport) {
         this.viewport = viewport;
     }
 

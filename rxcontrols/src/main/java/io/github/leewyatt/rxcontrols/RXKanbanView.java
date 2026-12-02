@@ -1150,7 +1150,7 @@ public class RXKanbanView<T> extends Control {
 
     /**
      * Space between each column's content area (the scrolling card list, styleable
-     * as {@code .column > .content}) and the column edges: top is the gap below the
+     * as {@code .column > .viewport}) and the column edges: top is the gap below the
      * header, bottom the gap above the column bottom (or the footer), left and right
      * the side gaps. Cards scroll and clip inside the content area. Initial value is
      * 6 pixels on every side; a {@code null} value falls back to that default, and a

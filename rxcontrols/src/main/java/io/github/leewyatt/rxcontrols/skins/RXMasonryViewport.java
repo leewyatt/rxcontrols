@@ -21,7 +21,7 @@ import java.util.Set;
 
 /**
  * Self-built virtualizing viewport for {@link RXMasonryViewSkin}. On top of the
- * {@link RXVirtualViewportBase} shell it adds variable-height column placement
+ * {@link VirtualViewportBase} shell it adds variable-height column placement
  * (driven by an immutable {@link RXMasonryPlacement}) with an off-screen measure
  * pass for the estimated-height path, an anchor pin that keeps the view put
  * across reflows, and a reorder glide on column-count changes.
@@ -45,7 +45,7 @@ import java.util.Set;
  *
  * @param <T> the item type
  */
-final class RXMasonryViewport<T> extends RXVirtualViewportBase<T, RXMasonryCell<T>> {
+final class RXMasonryViewport<T> extends VirtualViewportBase<T, RXMasonryCell<T>> {
 
     // Up to this px difference a measured height matches the placed (cached / estimated)
     // one, so no correction is reported: unsnapped, smaller differences are not worth a
@@ -435,7 +435,7 @@ final class RXMasonryViewport<T> extends RXVirtualViewportBase<T, RXMasonryCell<
         }
         RXMasonryCell<T> created = createCell();
         cellPool.add(created);
-        contentLayer.getChildren().add(created);
+        content.getChildren().add(created);
         used.add(created);
         return created;
     }

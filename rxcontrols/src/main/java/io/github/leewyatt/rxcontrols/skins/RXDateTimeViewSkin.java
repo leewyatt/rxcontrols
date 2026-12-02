@@ -61,7 +61,6 @@ public class RXDateTimeViewSkin extends RXSkinBase<RXDateTimeView>
      */
     public RXDateTimeViewSkin(RXDateTimeView control) {
         super(control);
-        timeHeader.getStyleClass().add("time-header");
         timeHeader.setMaxWidth(Double.MAX_VALUE);
         VBox timePane = new VBox(timeHeader, columns);
         timePane.getStyleClass().add("time-pane");

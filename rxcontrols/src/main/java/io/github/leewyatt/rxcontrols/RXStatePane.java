@@ -59,7 +59,7 @@ import java.util.List;
  * {@code null} on dispose. A clip set by the application is overwritten.</p>
  *
  * <p><b>CSS.</b> The root style class is {@code rx-state-pane}. The base view
- * sits in {@code .base}, under the {@code .backdrop} scrim and the
+ * sits in {@code .base}, under the {@code .rx-backdrop} scrim and the
  * {@code .overlay} layer ({@code .loading-box}, whose label is
  * {@code .loading-text}). The default empty and error placeholders show a
  * {@code .empty-icon} or {@code .error-icon} region in their graphic slot.</p>

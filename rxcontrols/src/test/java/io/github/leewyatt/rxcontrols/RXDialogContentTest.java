@@ -163,7 +163,7 @@ public class RXDialogContentTest {
             root.layout();
 
             assertNull(layout.lookup(".graphic-wrapper"), "there is no separate graphic wrapper");
-            Label title = (Label) layout.lookup(".title-text");
+            Label title = (Label) layout.lookup(".title-label");
             assertNotNull(title, "the title label exists");
             assertSame(graphic, title.getGraphic(), "the graphic is the title label's graphic");
         });

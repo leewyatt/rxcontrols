@@ -208,8 +208,8 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
         for (int i = 0; i < crumbs.size(); i++) {
             Crumb crumb = crumbs.get(i);
             children.add(crumb.item);
-            if (crumb.arrow != null) {
-                children.add(crumb.arrow);
+            if (crumb.branchButton != null) {
+                children.add(crumb.branchButton);
             }
             // Child order is the Tab order: the overflow button sits right after the
             // root, which is where it appears whether or not the root is hidden.
@@ -263,16 +263,16 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
             itemNode.setAccessibleRoleDescription("current page");
         }
 
-        MenuTrigger arrow = null;
+        MenuTrigger branchButton = null;
         if (hasBranch(index)) {
             MenuTrigger trigger = new MenuTrigger("branch-button", "arrow");
             trigger.setAccessibleText(text + " options");
             trigger.pseudoClassStateChanged(CURRENT_PSEUDO_CLASS, current);
             trigger.addEventHandler(ActionEvent.ACTION, e -> openBranchMenu(trigger, index));
             trackFocusShown(trigger);
-            arrow = trigger;
+            branchButton = trigger;
         }
-        return new Crumb(itemNode, arrow);
+        return new Crumb(itemNode, branchButton);
     }
 
     private StackPane createSeparator() {
@@ -533,7 +533,7 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
             if (crumb.item == node) {
                 return new FocusSlot(i, false, false);
             }
-            if (crumb.arrow == node) {
+            if (crumb.branchButton == node) {
                 return new FocusSlot(i, true, false);
             }
         }
@@ -596,14 +596,14 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
         }
         Crumb crumb = crumbs.get(index);
         if (slot.arrow) {
-            candidates.add(crumb.arrow);
+            candidates.add(crumb.branchButton);
             candidates.add(crumb.item);
         } else {
             candidates.add(crumb.item);
-            candidates.add(crumb.arrow);
+            candidates.add(crumb.branchButton);
         }
         for (int i = index - 1; i >= 0; i--) {
-            candidates.add(crumbs.get(i).arrow);
+            candidates.add(crumbs.get(i).branchButton);
             candidates.add(crumbs.get(i).item);
         }
         candidates.add(overflowButton);
@@ -665,11 +665,11 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
             if (!first) {
                 cursor = place(separators.get(separatorIndex++), cursor, y, separatorWidth, h);
             }
-            double arrowWidth = crumb.arrow == null ? 0.0 : snapSizeX(crumb.arrow.prefWidth(-1));
+            double arrowWidth = crumb.branchButton == null ? 0.0 : snapSizeX(crumb.branchButton.prefWidth(-1));
             double itemWidth = i == n - 1 ? fit.currentWidth() - arrowWidth : widths[i] - arrowWidth;
             cursor = place(crumb.item, cursor, y, Math.max(0.0, itemWidth), h);
-            if (crumb.arrow != null) {
-                cursor = place(crumb.arrow, cursor, y, arrowWidth, h);
+            if (crumb.branchButton != null) {
+                cursor = place(crumb.branchButton, cursor, y, arrowWidth, h);
             }
             first = false;
         }
@@ -739,8 +739,8 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
         for (int i = 0; i < widths.length; i++) {
             Crumb crumb = crumbs.get(i);
             widths[i] = snapSizeX(crumb.item.prefWidth(-1));
-            if (crumb.arrow != null) {
-                widths[i] += snapSizeX(crumb.arrow.prefWidth(-1));
+            if (crumb.branchButton != null) {
+                widths[i] += snapSizeX(crumb.branchButton.prefWidth(-1));
             }
         }
         return widths;
@@ -749,8 +749,8 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
     private double currentMinWidth() {
         Crumb current = crumbs.get(crumbs.size() - 1);
         double width = snapSizeX(current.item.minWidth(-1));
-        if (current.arrow != null) {
-            width += snapSizeX(current.arrow.prefWidth(-1));
+        if (current.branchButton != null) {
+            width += snapSizeX(current.branchButton.prefWidth(-1));
         }
         return width;
     }
@@ -805,8 +805,8 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
         double height = snapSizeY(overflowButton.prefHeight(-1));
         for (Crumb crumb : crumbs) {
             height = Math.max(height, snapSizeY(crumb.item.prefHeight(-1)));
-            if (crumb.arrow != null) {
-                height = Math.max(height, snapSizeY(crumb.arrow.prefHeight(-1)));
+            if (crumb.branchButton != null) {
+                height = Math.max(height, snapSizeY(crumb.branchButton.prefHeight(-1)));
             }
         }
         for (StackPane separator : separators) {
@@ -859,17 +859,17 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
     private static final class Crumb {
 
         private final Labeled item;
-        private final MenuTrigger arrow;
+        private final MenuTrigger branchButton;
 
-        private Crumb(Labeled item, MenuTrigger arrow) {
+        private Crumb(Labeled item, MenuTrigger branchButton) {
             this.item = item;
-            this.arrow = arrow;
+            this.branchButton = branchButton;
         }
 
         private void setVisible(boolean visible) {
             item.setVisible(visible);
-            if (arrow != null) {
-                arrow.setVisible(visible);
+            if (branchButton != null) {
+                branchButton.setVisible(visible);
             }
         }
     }

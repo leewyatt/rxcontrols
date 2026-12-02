@@ -89,14 +89,14 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     private final RXBackdrop scrim = new RXBackdrop();
     // The visible card. A VBox so it lays out the content (vgrow) above the action bar directly,
     // with the background / shadow / size on the same node — no extra wrapper.
-    private final VBox dialogCard = new VBox();
+    private final VBox panel = new VBox();
     private final StackPane contentWrapper = new StackPane();
     // Dialog chrome: an optional close (X) overlaid at the content's trailing top corner,
     // shown only while showCloseButton is set. Works over any content (see updateContent).
     private final StackPane closeButton = createCloseButton();
     // The action bar (a ButtonBar for PLATFORM, else an RXBox), rebuilt when buttonTypes
     // or actionsLayout change; null when there are no buttons.
-    private Region actionsNode;
+    private Region actions;
 
     private Timeline animation;
     // Guard lifecycle firing: SHOWN fires only when a show transition is in flight,
@@ -173,24 +173,23 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     public RXDialogSkin(RXDialog<?> control) {
         super(control);
 
-        scrim.getStyleClass().add("scrim");
-        dialogCard.getStyleClass().add("dialog-card");
+        panel.getStyleClass().add("panel");
         contentWrapper.getStyleClass().add("content-wrapper");
 
         // Pick by the card's painted geometry (its opaque background), not by its
         // bounds: the drop shadow inflates boundsInLocal, and bounds picking would
         // swallow scrim clicks in the shadow ring around the card. The full-bleed
         // background still catches every click on the card itself.
-        dialogCard.setPickOnBounds(false);
+        panel.setPickOnBounds(false);
         // Last-resort focus target when modal and nothing inside is focusable.
-        dialogCard.setFocusTraversable(true);
+        panel.setFocusTraversable(true);
 
         // The card lays out the content (filling the free space) above the action bar; the
         // action bar is appended after contentWrapper by rebuildActions when there are buttons.
         VBox.setVgrow(contentWrapper, Priority.ALWAYS);
-        dialogCard.getChildren().setAll(contentWrapper);
+        panel.getChildren().setAll(contentWrapper);
 
-        getChildren().setAll(scrim, dialogCard);
+        getChildren().setAll(scrim, panel);
 
         updateContent();
         rebuildActions();
@@ -248,11 +247,11 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // Move / resize gestures on the card. Handlers (not filters) so they run on the
         // bubbling phase after interactive children; a gesture only starts (and consumes)
         // over a non-interactive part of the card.
-        disposer.registerEventHandler(dialogCard, MouseEvent.MOUSE_MOVED, this::onCardMouseMoved);
-        disposer.registerEventHandler(dialogCard, MouseEvent.MOUSE_PRESSED, this::onCardMousePressed);
-        disposer.registerEventHandler(dialogCard, MouseEvent.MOUSE_DRAGGED, this::onCardMouseDragged);
-        disposer.registerEventHandler(dialogCard, MouseEvent.MOUSE_RELEASED, this::onCardMouseReleased);
-        disposer.registerEventHandler(dialogCard, MouseEvent.MOUSE_EXITED, this::onCardMouseExited);
+        disposer.registerEventHandler(panel, MouseEvent.MOUSE_MOVED, this::onCardMouseMoved);
+        disposer.registerEventHandler(panel, MouseEvent.MOUSE_PRESSED, this::onCardMousePressed);
+        disposer.registerEventHandler(panel, MouseEvent.MOUSE_DRAGGED, this::onCardMouseDragged);
+        disposer.registerEventHandler(panel, MouseEvent.MOUSE_RELEASED, this::onCardMouseReleased);
+        disposer.registerEventHandler(panel, MouseEvent.MOUSE_EXITED, this::onCardMouseExited);
         disposer.registerListener(control.enableDraggableProperty(), this::onGestureEnablementChanged);
         disposer.registerListener(control.enableResizableProperty(), this::onGestureEnablementChanged);
 
@@ -261,12 +260,12 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // RXMath.clamp and layoutInArea both read these card size properties, so binding
         // keeps them consistent. (These are the card's bounds, not the control's Region min/max,
         // which must stay unbounded so the control fills the scene to back the scrim.)
-        disposer.registerBinding(dialogCard.minWidthProperty(), control.cardMinWidthProperty());
-        disposer.registerBinding(dialogCard.prefWidthProperty(), control.cardPrefWidthProperty());
-        disposer.registerBinding(dialogCard.maxWidthProperty(), control.cardMaxWidthProperty());
-        disposer.registerBinding(dialogCard.minHeightProperty(), control.cardMinHeightProperty());
-        disposer.registerBinding(dialogCard.prefHeightProperty(), control.cardPrefHeightProperty());
-        disposer.registerBinding(dialogCard.maxHeightProperty(), control.cardMaxHeightProperty());
+        disposer.registerBinding(panel.minWidthProperty(), control.cardMinWidthProperty());
+        disposer.registerBinding(panel.prefWidthProperty(), control.cardPrefWidthProperty());
+        disposer.registerBinding(panel.maxWidthProperty(), control.cardMaxWidthProperty());
+        disposer.registerBinding(panel.minHeightProperty(), control.cardMinHeightProperty());
+        disposer.registerBinding(panel.prefHeightProperty(), control.cardPrefHeightProperty());
+        disposer.registerBinding(panel.maxHeightProperty(), control.cardMaxHeightProperty());
     }
 
     // ==================== Slots ====================
@@ -291,18 +290,18 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         icon.getStyleClass().add("icon");
         RXSizing.lockToPrefSize(icon);
         icon.setMouseTransparent(true);
-        StackPane button = new StackPane(icon);
-        button.getStyleClass().add("close-button");
-        button.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        StackPane.setAlignment(button, Pos.TOP_RIGHT);
-        StackPane.setMargin(button, new Insets(8, 8, 0, 0));
-        return button;
+        StackPane closeButton = new StackPane(icon);
+        closeButton.getStyleClass().add("close-button");
+        closeButton.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        StackPane.setAlignment(closeButton, Pos.TOP_RIGHT);
+        StackPane.setMargin(closeButton, new Insets(8, 8, 0, 0));
+        return closeButton;
     }
 
     private void rebuildActions() {
-        if (actionsNode != null) {
-            dialogCard.getChildren().remove(actionsNode);
-            actionsNode = null;
+        if (actions != null) {
+            panel.getChildren().remove(actions);
+            actions = null;
         }
         List<RXButton> buttons = new ArrayList<>();
         for (ButtonType buttonType : getSkinnable().getButtonTypes()) {
@@ -313,9 +312,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if (buttons.isEmpty()) {
             return;
         }
-        actionsNode = buildActionsContainer(buttons);
-        actionsNode.getStyleClass().add("actions");
-        dialogCard.getChildren().add(actionsNode);
+        actions = buildActionsContainer(buttons);
+        actions.getStyleClass().add("actions");
+        panel.getChildren().add(actions);
     }
 
     // PLATFORM keeps the native ButtonBar (OS order, trailing-aligned). BOX (default) is a
@@ -368,9 +367,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
 
         // A user resize size wins over the content's preferred size; both are clamped the
         // same way (clampCardWidth/Height), so resize feeds the identical math layout uses.
-        double targetW = userWidth != null ? userWidth : dialogCard.prefWidth(-1);
+        double targetW = userWidth != null ? userWidth : panel.prefWidth(-1);
         double cardW = clampCardWidth(targetW, contentWidth);
-        double targetH = userHeight != null ? userHeight : dialogCard.prefHeight(cardW);
+        double targetH = userHeight != null ? userHeight : panel.prefHeight(cardW);
         double cardH = clampCardHeight(targetH, cardW, contentHeight);
         double cardX = contentX + (contentWidth - cardW) / 2.0 + dragOffsetX;
         double cardY = contentY + (contentHeight - cardH) / 2.0 + dragOffsetY;
@@ -380,7 +379,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         double maxY = contentY + contentHeight - cardH;
         cardX = RXMath.clamp(cardX, contentX, maxX);
         cardY = RXMath.clamp(cardY, contentY, maxY);
-        layoutInArea(dialogCard, cardX, cardY, cardW, cardH, 0, HPos.CENTER, VPos.CENTER);
+        layoutInArea(panel, cardX, cardY, cardW, cardH, 0, HPos.CENTER, VPos.CENTER);
     }
 
     // The card's width: clamp the target (user size or pref) into the card's [min, max],
@@ -388,14 +387,14 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     // semantics used here before: min wins when min > max.
     private double clampCardWidth(double targetWidth, double availWidth) {
         return Math.min(availWidth,
-                RXMath.clamp(targetWidth, dialogCard.minWidth(-1), dialogCard.maxWidth(-1)));
+                RXMath.clamp(targetWidth, panel.minWidth(-1), panel.maxWidth(-1)));
     }
 
     // The card's height for a given width (the card is height-for-width: a wrapped body
     // reflows as the width changes), capped at the available content height.
     private double clampCardHeight(double targetHeight, double width, double availHeight) {
         return Math.min(availHeight,
-                RXMath.clamp(targetHeight, dialogCard.minHeight(width), dialogCard.maxHeight(width)));
+                RXMath.clamp(targetHeight, panel.minHeight(width), panel.maxHeight(width)));
     }
 
     /**
@@ -422,7 +421,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        return leftInset + dialogCard.prefWidth(-1) + rightInset;
+        return leftInset + panel.prefWidth(-1) + rightInset;
     }
 
     /**
@@ -431,7 +430,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
-        return topInset + dialogCard.prefHeight(-1) + bottomInset;
+        return topInset + panel.prefHeight(-1) + bottomInset;
     }
 
     /**
@@ -468,8 +467,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if (showing) {
             openInFlight = true;
             closeInFlight = false;
-            dialogCard.setVisible(true);
-            dialogCard.setMouseTransparent(false);
+            panel.setVisible(true);
+            panel.setMouseTransparent(false);
             prepareScrimForOpen();
             moveFocusIntoDialog();
             fireLifecycle(RXDialogEvent.SHOWING);
@@ -531,8 +530,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     private void finalizeClose() {
         progress.set(0.0);
         applyScrimRest(false);
-        dialogCard.setVisible(false);
-        dialogCard.setMouseTransparent(true);
+        panel.setVisible(false);
+        panel.setMouseTransparent(true);
         restoreFocus();
         // Reset drag / resize geometry now that the hide animation is done (decision 3.4
         // #5), and before hideCompleted so a re-show chained from a HIDDEN / onResult
@@ -578,7 +577,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
 
     private void applyPose(double rawProgress) {
         double p = clamp01(rawProgress);
-        dialogCard.setOpacity(p);
+        panel.setOpacity(p);
         boolean scrimOn = scrimActive();
         // A continuous (stacked) scrim stays full; a solo scrim fades in / out with the card.
         scrim.setOpacity(scrimOn ? (scrimSteady ? 1.0 : p) : 0.0);
@@ -589,13 +588,13 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         DialogTransition transition = transitionOrDefault();
         if (transition == DialogTransition.CENTER) {
             double scale = CLOSED_SCALE + (1.0 - CLOSED_SCALE) * p;
-            dialogCard.setScaleX(scale);
-            dialogCard.setScaleY(scale);
-            dialogCard.setTranslateX(0.0);
-            dialogCard.setTranslateY(0.0);
+            panel.setScaleX(scale);
+            panel.setScaleY(scale);
+            panel.setTranslateX(0.0);
+            panel.setTranslateY(0.0);
         } else {
-            dialogCard.setScaleX(1.0);
-            dialogCard.setScaleY(1.0);
+            panel.setScaleX(1.0);
+            panel.setScaleY(1.0);
             double offset = (1.0 - p) * slideOffset(transition);
             double tx = 0.0;
             double ty = 0.0;
@@ -608,8 +607,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
                     // CENTER handled above.
                 }
             }
-            dialogCard.setTranslateX(tx);
-            dialogCard.setTranslateY(ty);
+            panel.setTranslateX(tx);
+            panel.setTranslateY(ty);
         }
     }
 
@@ -619,16 +618,16 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         boolean horizontal = transition == DialogTransition.SLIDE_LEFT
                 || transition == DialogTransition.SLIDE_RIGHT;
         if (horizontal) {
-            return dialogCard.getWidth() > 0 ? dialogCard.getWidth() : dialogCard.prefWidth(-1);
+            return panel.getWidth() > 0 ? panel.getWidth() : panel.prefWidth(-1);
         }
-        return dialogCard.getHeight() > 0 ? dialogCard.getHeight() : dialogCard.prefHeight(-1);
+        return panel.getHeight() > 0 ? panel.getHeight() : panel.prefHeight(-1);
     }
 
     private void snapToShowing() {
         boolean open = getSkinnable().isShowing();
         progress.set(open ? 1.0 : 0.0);
-        dialogCard.setVisible(open);
-        dialogCard.setMouseTransparent(!open);
+        panel.setVisible(open);
+        panel.setMouseTransparent(!open);
         applyScrimRest(open);
     }
 
@@ -769,7 +768,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
 
     private Node firstFocusTarget() {
         // Discovery order: first action button -> first focusable in content -> the card.
-        Node inActions = firstFocusableIn(actionsNode);
+        Node inActions = firstFocusableIn(actions);
         if (inActions != null) {
             return inActions;
         }
@@ -777,7 +776,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if (inContent != null) {
             return inContent;
         }
-        return dialogCard;
+        return panel;
     }
 
     private static Node firstFocusableIn(Node root) {
@@ -807,7 +806,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             return;
         }
         List<Node> focusables = new ArrayList<>();
-        for (Node child : dialogCard.getChildrenUnmodifiable()) {
+        for (Node child : panel.getChildrenUnmodifiable()) {
             collectFocusable(child, focusables);
         }
         // Take over traversal entirely so focus can never leave the modal dialog.
@@ -886,7 +885,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     }
 
     private void onCardMouseMoved(MouseEvent event) {
-        dialogCard.setCursor(resolveHoverCursor(event));
+        panel.setCursor(resolveHoverCursor(event));
     }
 
     // The cursor for a hover at the event's position: one of the eight resize cursors over a
@@ -896,7 +895,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if (!gesturesEnabled()) {
             return null;
         }
-        Point2D local = dialogCard.sceneToLocal(event.getSceneX(), event.getSceneY());
+        Point2D local = panel.sceneToLocal(event.getSceneX(), event.getSceneY());
         if (getSkinnable().isEnableResizable()) {
             Cursor resize = resizeCursor(hitResizeEdges(local));
             if (resize != null) {
@@ -910,7 +909,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     }
 
     private boolean inDragBand(Point2D local) {
-        return local.getX() >= 0.0 && local.getX() <= dialogCard.getWidth()
+        return local.getX() >= 0.0 && local.getX() <= panel.getWidth()
                 && local.getY() >= 0.0 && local.getY() <= DRAG_BAND_HEIGHT;
     }
 
@@ -918,8 +917,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     // West/East and North/South are mutually exclusive (else-if), so a card narrower than
     // 2*RESIZE_EDGE never reports both sides and the resize math stays well-defined.
     private int hitResizeEdges(Point2D local) {
-        double w = dialogCard.getWidth();
-        double h = dialogCard.getHeight();
+        double w = panel.getWidth();
+        double h = panel.getHeight();
         if (local.getX() < 0.0 || local.getX() > w || local.getY() < 0.0 || local.getY() > h) {
             return 0;
         }
@@ -977,7 +976,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if (event.getButton() != MouseButton.PRIMARY || !gesturesEnabled()) {
             return;
         }
-        Point2D local = dialogCard.sceneToLocal(event.getSceneX(), event.getSceneY());
+        Point2D local = panel.sceneToLocal(event.getSceneX(), event.getSceneY());
         // Resize wins over drag (so the top border band resizes north rather than dragging),
         // and corners win over edges inside resizeCursor / beginResize.
         if (getSkinnable().isEnableResizable()) {
@@ -1002,7 +1001,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         gestureStartSceneY = event.getSceneY();
         gestureStartOffsetX = dragOffsetX;
         gestureStartOffsetY = dragOffsetY;
-        dialogCard.setCursor(Cursor.MOVE);
+        panel.setCursor(Cursor.MOVE);
     }
 
     private void beginResize(int edges, MouseEvent event) {
@@ -1016,9 +1015,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         gestureStartSceneY = event.getSceneY();
         gestureStartOffsetX = dragOffsetX;
         gestureStartOffsetY = dragOffsetY;
-        gestureStartW = dialogCard.getWidth();
-        gestureStartH = dialogCard.getHeight();
-        dialogCard.setCursor(resizeCursor(edges));
+        gestureStartW = panel.getWidth();
+        gestureStartH = panel.getHeight();
+        panel.setCursor(resizeCursor(edges));
     }
 
     private void onCardMouseDragged(MouseEvent event) {
@@ -1058,7 +1057,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             // Height is for-width: use the (possibly just-updated) card width so the clamp
             // matches what layoutChildren will compute for this frame.
             double widthForHeight = userWidth != null
-                    ? clampCardWidth(userWidth, availContentWidth) : dialogCard.getWidth();
+                    ? clampCardWidth(userWidth, availContentWidth) : panel.getWidth();
             userHeight = clampCardHeight(gestureStartH + 2.0 * edgeDelta, widthForHeight, availContentHeight);
         }
         getSkinnable().requestLayout();
@@ -1069,7 +1068,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             // End whichever gesture was active (drag OR resize), then recompute the hover
             // cursor for where the pointer ended up. Geometry is left untouched.
             clearGestureFlags();
-            dialogCard.setCursor(resolveHoverCursor(event));
+            panel.setCursor(resolveHoverCursor(event));
             event.consume();
         }
     }
@@ -1078,7 +1077,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // Don't clear the cursor mid-gesture: drag events keep targeting the card while the
         // pointer roams outside it, and the release handler refreshes the cursor.
         if (!gestureInProgress()) {
-            dialogCard.setCursor(null);
+            panel.setCursor(null);
         }
     }
 
@@ -1089,7 +1088,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if (!(target instanceof Node node)) {
             return false;
         }
-        while (node != null && node != dialogCard) {
+        while (node != null && node != panel) {
             if (node instanceof ButtonBase || node.isFocusTraversable()
                     || node.getStyleClass().contains("close-button")) {
                 return true;
@@ -1109,7 +1108,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if (!getSkinnable().isEnableResizable()) {
             resizeActive = false;
         }
-        dialogCard.setCursor(null);
+        panel.setCursor(null);
     }
 
     // Clears every active-gesture flag (drag, resize, and the resize edge set) without
@@ -1126,7 +1125,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     // Ends any in-flight gesture without touching geometry (called when a transition starts).
     private void cancelGestures() {
         clearGestureFlags();
-        dialogCard.setCursor(null);
+        panel.setCursor(null);
     }
 
     // Recenters and drops the user size + drag offset after the dialog has fully hidden, so a

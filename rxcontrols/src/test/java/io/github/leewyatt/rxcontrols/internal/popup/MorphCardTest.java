@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.popup;
 
+import io.github.leewyatt.rxcontrols.internal.RXResources;
 import javafx.animation.Animation;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
@@ -53,7 +54,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class MorphCardTest {
 
     private static final double EPS = 1e-6;
-    // .rx-popup: 1px padding, 4px outer radius; .rx-popup > .arrow: 16 x 8.
+    // .rx-tour > .morph-card: 1px padding, 4px outer radius; > .arrow: 16 x 8.
     private static final double PADDING = 1.0;
     private static final double ARROW_BASE = 16.0;
     private static final double ARROW_DEPTH = 8.0;
@@ -654,7 +655,21 @@ public class MorphCardTest {
     private MorphCard cardInLayer() {
         if (stage == null) {
             stage = new Stage();
-            stage.setScene(new Scene(new Pane(), 800.0, 600.0));
+            // The theme styles the card only under its hosts, and the card takes its
+            // colors from the host, so the host carries the theme like RXTour does. The
+            // tour's 12px content padding is turned off so the tests measure the card's
+            // own frame.
+            Pane host = new Pane() {
+                @Override
+                public String getUserAgentStylesheet() {
+                    return RXResources.USER_AGENT_STYLESHEET;
+                }
+            };
+            host.getStyleClass().add("rx-tour");
+            Scene scene = new Scene(host, 800.0, 600.0);
+            scene.getStylesheets().add("data:text/css,"
+                    + ".rx-tour > .morph-card > .viewport > .content-wrapper { -fx-padding: 0; }");
+            stage.setScene(scene);
             stage.show();
         }
         MorphCard card = new MorphCard();
@@ -692,7 +707,7 @@ public class MorphCardTest {
     }
 
     private static List<Node> contentsOf(MorphCard card) {
-        return card.lookupAll(".content").stream()
+        return card.lookupAll(".content-wrapper").stream()
                 .flatMap(slot -> ((Parent) slot).getChildrenUnmodifiable().stream())
                 .toList();
     }

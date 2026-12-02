@@ -41,14 +41,14 @@ final class KanbanColumnBox<T> extends Region {
     private final RXKanbanColumn<T> column;
     private final KanbanColumnViewport<T> viewport;
 
-    private Node headerNode;
-    private Node footerNode;
-    private Node placeholderNode;
+    private Node header;
+    private Node footer;
+    private Node placeholder;
 
     // Non-null only while the default (factory-less) header is in use, so column
     // property changes can refresh its text in place.
     private Label defaultTitleLabel;
-    private Label defaultCountLabel;
+    private Label wipIndicator;
 
     private final InvalidationListener columnListener = obs -> refreshFromModel();
     private final InvalidationListener visibilityListener = obs -> animateVisibility();
@@ -125,7 +125,7 @@ final class KanbanColumnBox<T> extends Region {
      * @return {@code true} if it is the header
      */
     boolean isHeaderNode(Node child) {
-        return child != null && child == headerNode;
+        return child != null && child == header;
     }
 
     void setModelListener(Runnable modelListener) {
@@ -179,56 +179,56 @@ final class KanbanColumnBox<T> extends Region {
     // ==================== Slot rebuilds ====================
 
     void rebuildHeader() {
-        if (headerNode != null) {
-            getChildren().remove(headerNode);
+        if (header != null) {
+            getChildren().remove(header);
         }
         defaultTitleLabel = null;
-        defaultCountLabel = null;
+        wipIndicator = null;
         Callback<RXKanbanColumn<T>, Node> factory = control.getColumnHeaderFactory();
-        headerNode = factory != null ? factory.call(column) : createDefaultHeader();
-        if (headerNode != null) {
-            if (!headerNode.getStyleClass().contains("header")) {
-                headerNode.getStyleClass().add("header");
+        header = factory != null ? factory.call(column) : createDefaultHeader();
+        if (header != null) {
+            if (!header.getStyleClass().contains("header")) {
+                header.getStyleClass().add("header");
             }
-            headerNode.setManaged(false);
-            getChildren().add(headerNode);
+            header.setManaged(false);
+            getChildren().add(header);
         }
         refreshFromModel();
     }
 
     void rebuildFooter() {
-        if (footerNode != null) {
-            getChildren().remove(footerNode);
-            footerNode = null;
+        if (footer != null) {
+            getChildren().remove(footer);
+            footer = null;
         }
         Callback<RXKanbanColumn<T>, Node> factory = control.getColumnFooterFactory();
         if (factory != null) {
-            footerNode = factory.call(column);
-            if (footerNode != null) {
-                if (!footerNode.getStyleClass().contains("footer")) {
-                    footerNode.getStyleClass().add("footer");
+            footer = factory.call(column);
+            if (footer != null) {
+                if (!footer.getStyleClass().contains("footer")) {
+                    footer.getStyleClass().add("footer");
                 }
-                footerNode.setManaged(false);
-                getChildren().add(footerNode);
+                footer.setManaged(false);
+                getChildren().add(footer);
             }
         }
     }
 
     void rebuildPlaceholder() {
-        if (placeholderNode != null) {
-            getChildren().remove(placeholderNode);
-            placeholderNode = null;
+        if (placeholder != null) {
+            getChildren().remove(placeholder);
+            placeholder = null;
         }
         Callback<RXKanbanColumn<T>, Node> factory = control.getEmptyColumnPlaceholderFactory();
         if (factory != null) {
-            placeholderNode = factory.call(column);
-            if (placeholderNode != null) {
-                if (!placeholderNode.getStyleClass().contains("placeholder")) {
-                    placeholderNode.getStyleClass().add("placeholder");
+            placeholder = factory.call(column);
+            if (placeholder != null) {
+                if (!placeholder.getStyleClass().contains("placeholder")) {
+                    placeholder.getStyleClass().add("placeholder");
                 }
-                placeholderNode.setManaged(false);
+                placeholder.setManaged(false);
                 // Above the viewport so it covers the empty card area.
-                getChildren().add(placeholderNode);
+                getChildren().add(placeholder);
             }
         }
         refreshFromModel();
@@ -244,9 +244,9 @@ final class KanbanColumnBox<T> extends Region {
         defaultTitleLabel = new Label();
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        defaultCountLabel = new Label();
-        defaultCountLabel.getStyleClass().add("wip-indicator");
-        header.getChildren().addAll(defaultTitleLabel, spacer, defaultCountLabel);
+        wipIndicator = new Label();
+        wipIndicator.getStyleClass().add("wip-indicator");
+        header.getChildren().addAll(defaultTitleLabel, spacer, wipIndicator);
         return header;
     }
 
@@ -263,9 +263,9 @@ final class KanbanColumnBox<T> extends Region {
             defaultTitleLabel.setText(title == null ? "" : title);
         }
         viewport.updateAccessibleLabel(column.getTitle());
-        if (defaultCountLabel != null) {
+        if (wipIndicator != null) {
             int count = column.getCardCount();
-            defaultCountLabel.setText(limit > 0 ? count + "/" + limit : Integer.toString(count));
+            wipIndicator.setText(limit > 0 ? count + "/" + limit : Integer.toString(count));
         }
         // layoutChildren owns placeholder visibility (it also factors in hiding); a
         // card-count change re-runs it.
@@ -294,16 +294,16 @@ final class KanbanColumnBox<T> extends Region {
         double cardAreaOpacity = Math.max(0.0, 1.0 - progress);
         viewport.setVisible(cardAreaVisible);
         viewport.setOpacity(cardAreaOpacity);
-        if (footerNode != null) {
-            footerNode.setVisible(cardAreaVisible);
-            footerNode.setOpacity(cardAreaOpacity);
+        if (footer != null) {
+            footer.setVisible(cardAreaVisible);
+            footer.setOpacity(cardAreaOpacity);
         }
 
-        double headerH = headerNode != null ? snapSizeY(headerNode.prefHeight(innerW)) : 0.0;
-        double footerH = footerNode != null && cardAreaVisible ? snapSizeY(footerNode.prefHeight(innerW)) : 0.0;
+        double headerH = header != null ? snapSizeY(header.prefHeight(innerW)) : 0.0;
+        double footerH = footer != null && cardAreaVisible ? snapSizeY(footer.prefHeight(innerW)) : 0.0;
 
-        if (headerNode != null) {
-            headerNode.resizeRelocate(snapPositionX(left), snapPositionY(top), innerW, headerH);
+        if (header != null) {
+            header.resizeRelocate(snapPositionX(left), snapPositionY(top), innerW, headerH);
         }
 
         // The content area sits inside the column chrome (between header and footer) by
@@ -316,14 +316,14 @@ final class KanbanColumnBox<T> extends Region {
         double cardsH = Math.max(0.0,
                 innerH - headerH - footerH - snapSpaceY(contentPad.getTop()) - snapSpaceY(contentPad.getBottom()));
         viewport.resizeRelocate(snapPositionX(cardsX), snapPositionY(cardsTop), cardsW, cardsH);
-        if (placeholderNode != null) {
+        if (placeholder != null) {
             boolean placeholderVisible = cardAreaVisible && column.getCardCount() == 0;
-            placeholderNode.setVisible(placeholderVisible);
-            placeholderNode.setOpacity(cardAreaOpacity);
-            placeholderNode.resizeRelocate(snapPositionX(cardsX), snapPositionY(cardsTop), cardsW, cardsH);
+            placeholder.setVisible(placeholderVisible);
+            placeholder.setOpacity(cardAreaOpacity);
+            placeholder.resizeRelocate(snapPositionX(cardsX), snapPositionY(cardsTop), cardsW, cardsH);
         }
-        if (footerNode != null) {
-            footerNode.resizeRelocate(snapPositionX(left), snapPositionY(top + innerH - footerH), innerW, footerH);
+        if (footer != null) {
+            footer.resizeRelocate(snapPositionX(left), snapPositionY(top + innerH - footerH), innerW, footerH);
         }
     }
 

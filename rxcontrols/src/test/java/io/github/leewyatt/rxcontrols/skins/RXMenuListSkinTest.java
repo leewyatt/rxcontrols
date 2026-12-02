@@ -489,8 +489,8 @@ public class RXMenuListSkinTest {
                 assertTrue(enabledLayer.getOverlayTargetOpacity() > 0.0,
                         "an enabled item still shows the hover state overlay");
             } finally {
-                // Hovering the enabled item starts the StateLayer fade Timeline;
-                // dispose the skin (→ RippleDecoration.clear → StateLayer.reset) so
+                // Hovering the enabled item starts the StateOverlay fade Timeline;
+                // dispose the skin (→ RippleDecoration.clear → StateOverlay.reset) so
                 // no animation outlives the test.
                 list.getSkin().dispose();
             }
@@ -506,7 +506,7 @@ public class RXMenuListSkinTest {
             RXMenuList list = new RXMenuList();
             list.getItems().add(RXMenuItem.of("A"));
             hostFor(list);
-            Node scroll = list.lookup(".scroll");
+            Node scroll = list.lookup(".rx-menu-list > .scroll-pane");
             assertTrue(scroll instanceof ScrollPane, "content is wrapped in a ScrollPane");
             assertSame(list.lookup(".container"), ((ScrollPane) scroll).getContent());
         });
@@ -527,7 +527,7 @@ public class RXMenuListSkinTest {
             // Cap the list well below its content height so the inner ScrollPane scrolls.
             list.resize(280.0, 120.0);
             list.layout();
-            ScrollPane scroll = (ScrollPane) list.lookup(".scroll");
+            ScrollPane scroll = (ScrollPane) list.lookup(".rx-menu-list > .scroll-pane");
             List<Node> cells = cellsOf(list);
 
             cells.get(0).requestFocus();
@@ -572,13 +572,13 @@ public class RXMenuListSkinTest {
             hostFor(list);
             List<Node> cells = cellsOf(list);
 
-            assertNotNull(cells.get(0).lookup(".leading"), "selectable item has a leading slot");
-            Region mark = (Region) cells.get(0).lookup(".checkmark");
+            assertNotNull(cells.get(0).lookup(".selection-indicator"), "selectable item has a leading slot");
+            Region mark = (Region) cells.get(0).lookup(".check");
             assertNotNull(mark, "checkbox item has a checkmark");
             // Clamped to pref so the StackPane cannot stretch the shape into a blob.
             assertEquals(Region.USE_PREF_SIZE, mark.getMaxWidth(), "checkmark is size-clamped");
             assertEquals(Region.USE_PREF_SIZE, mark.getMaxHeight());
-            assertNull(cells.get(1).lookup(".leading"), "plain item has no leading slot");
+            assertNull(cells.get(1).lookup(".selection-indicator"), "plain item has no leading slot");
         });
     }
 
@@ -705,12 +705,12 @@ public class RXMenuListSkinTest {
             Node cell = cellsOf(list).get(0);
 
             assertSame(AccessibleRole.CHECK_MENU_ITEM, cell.getAccessibleRole());
-            assertNotNull(cell.lookup(".checkmark"));
+            assertNotNull(cell.lookup(".check"));
 
             item.setToggleGroup(new ToggleGroup());
             assertSame(AccessibleRole.RADIO_MENU_ITEM, cell.getAccessibleRole(), "role updates");
-            assertNotNull(cell.lookup(".radiomark"), "indicator swaps to a radio dot");
-            assertNull(cell.lookup(".checkmark"));
+            assertNotNull(cell.lookup(".radio"), "indicator swaps to a radio dot");
+            assertNull(cell.lookup(".check"));
         });
     }
 
@@ -752,7 +752,7 @@ public class RXMenuListSkinTest {
             hostFor(list);
 
             Region iconAndCheckCell = (Region) cellsOf(list).get(4);
-            Region slot = (Region) iconAndCheckCell.lookup(".leading");
+            Region slot = (Region) iconAndCheckCell.lookup(".selection-indicator");
             double spacing = ((HBox) iconAndCheckCell).getSpacing();
             double expected = iconAndCheckCell.snappedLeftInset() + slot.getWidth() + spacing + 20.0 + spacing;
             for (int index : new int[]{0, 1, 2, 4}) {
@@ -774,7 +774,7 @@ public class RXMenuListSkinTest {
 
             Region checkCell = (Region) cellsOf(list).get(1);
             double spacing = ((HBox) checkCell).getSpacing();
-            double expected = checkCell.snappedLeftInset() + ((Region) checkCell.lookup(".leading")).getWidth()
+            double expected = checkCell.snappedLeftInset() + ((Region) checkCell.lookup(".selection-indicator")).getWidth()
                     + spacing + 16.0 + spacing;
             for (Node cell : cellsOf(list)) {
                 assertEquals(expected, labelOf(cell).getLayoutX(), 0.01, labelText(cell));
@@ -803,7 +803,7 @@ public class RXMenuListSkinTest {
             assertEquals(iconCell.snappedLeftInset() + 16.0 + ((HBox) iconCell).getSpacing(),
                     labelOf(iconCell).getLayoutX(), 0.01);
             Region radioCell = (Region) cellsOf(radios).get(0);
-            assertEquals(radioCell.snappedLeftInset() + ((Region) radioCell.lookup(".leading")).getWidth()
+            assertEquals(radioCell.snappedLeftInset() + ((Region) radioCell.lookup(".selection-indicator")).getWidth()
                     + ((HBox) radioCell).getSpacing(), labelOf(radioCell).getLayoutX(), 0.01);
         });
     }

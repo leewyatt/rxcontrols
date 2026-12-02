@@ -73,13 +73,13 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     // keeps the state of its last transition, which holds the pages.
     private final AnimNone fallbackNone = new AnimNone();
 
-    private final StackPane contentPane;
+    private final StackPane pages;
     private final Rectangle contentClip;
 
     // Navigation arrows
-    private final StackPane prevButton;
+    private final StackPane previousButton;
     private final StackPane nextButton;
-    private final Region prevArrow;
+    private final Region previousArrow;
     private final Region nextArrow;
 
     // Navigator node (managed by CarouselNavigator)
@@ -178,18 +178,18 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     public RXCarouselSkin(RXCarousel carousel) {
         super(carousel);
 
-        contentPane = new StackPane();
-        contentPane.getStyleClass().add("content-pane");
+        pages = new StackPane();
+        pages.getStyleClass().add("pages");
 
         contentClip = new Rectangle();
-        contentPane.setClip(contentClip);
+        pages.setClip(contentClip);
 
         // Navigation arrows
-        prevArrow = new Region();
-        prevArrow.getStyleClass().add("arrow");
-        RXSizing.lockToPrefSize(prevArrow);
-        prevButton = new StackPane(prevArrow);
-        prevButton.getStyleClass().add("prev-button");
+        previousArrow = new Region();
+        previousArrow.getStyleClass().add("arrow");
+        RXSizing.lockToPrefSize(previousArrow);
+        previousButton = new StackPane(previousArrow);
+        previousButton.getStyleClass().add("previous-button");
 
         nextArrow = new Region();
         nextArrow.getStyleClass().add("arrow");
@@ -221,7 +221,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         treeShowing = controlTreeShowingProperty();
 
         // Like a button, the arrows answer the primary button only.
-        disposer.registerEventHandler(prevButton, MouseEvent.MOUSE_CLICKED, e -> {
+        disposer.registerEventHandler(previousButton, MouseEvent.MOUSE_CLICKED, e -> {
             if (e.getButton() == MouseButton.PRIMARY) {
                 carousel.previous();
                 carousel.requestFocus();
@@ -233,7 +233,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
                 carousel.requestFocus();
             }
         });
-        getChildren().addAll(contentPane, prevButton, nextButton);
+        getChildren().addAll(pages, previousButton, nextButton);
 
         // Sync internal progress property to the public read-only property on RXCarousel
         disposer.registerListener(autoPlayProgressInternal,
@@ -274,7 +274,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         if (!activated || disposed) {
             return;
         }
-        contentPane.resizeRelocate(x, y, w, h);
+        pages.resizeRelocate(x, y, w, h);
         contentClip.setWidth(w);
         contentClip.setHeight(h);
 
@@ -282,10 +282,10 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
             placeholderRegion.resizeRelocate(x, y, w, h);
         }
 
-        double arrowW = prevButton.prefWidth(-1);
-        double arrowH = prevButton.prefHeight(-1);
+        double arrowW = previousButton.prefWidth(-1);
+        double arrowH = previousButton.prefHeight(-1);
         double arrowY = y + (h - arrowH) / 2;
-        prevButton.resizeRelocate(x + 10, arrowY, arrowW, arrowH);
+        previousButton.resizeRelocate(x + 10, arrowY, arrowW, arrowH);
 
         double nextArrowW = nextButton.prefWidth(-1);
         double nextArrowH = nextButton.prefHeight(-1);
@@ -717,7 +717,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     // Ends the shown page without animation: hidden, CLOSED (when it
     // received CLOSING), then detached.
     private boolean closeShown(Page page) {
-        page.wrapper.setVisible(false);
+        page.root.setVisible(false);
         shown = null;
         shownIndex = -1;
         moveFocusOutOf(page);
@@ -835,9 +835,9 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         boolean multiPage = used != null && used.isMultiPageDisplay();
         if (!multiPage) {
             if (from != null) {
-                from.wrapper.setVisible(false);
+                from.root.setVisible(false);
             }
-            to.wrapper.setVisible(true);
+            to.root.setVisible(true);
         }
         layoutAnimation = multiPage ? used : null;
         idlePending = true;
@@ -872,13 +872,13 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         RXCarousel carousel = getSkinnable();
         Scene scene = carousel.getScene();
         Node owner = scene == null ? null : scene.getFocusOwner();
-        boolean inLeavingPage = owner != null && leaving != null && isInside(owner, leaving.wrapper);
+        boolean inLeavingPage = owner != null && leaving != null && isInside(owner, leaving.root);
         boolean heldForHandOff = focusHandOff && owner == carousel;
         focusHandOff = false;
         if (!inLeavingPage && !heldForHandOff) {
             return;
         }
-        if (shown == null || !shown.wrapper.isVisible() || shown.wrapper.getParent() != contentPane) {
+        if (shown == null || !shown.root.isVisible() || shown.root.getParent() != pages) {
             focusHandOff = true;
             carousel.requestFocus();
             return;
@@ -1001,7 +1001,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
             // received CACHED, and the node is released here instead.
             page.wrap();
             if (disposed) {
-                page.wrapper.getChildren().clear();
+                page.root.getChildren().clear();
                 return null;
             }
             pageCache.put(index, page);
@@ -1058,7 +1058,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
             if (circular) {
                 gap = Math.min(gap, count - gap);
             }
-            boolean onDisplay = page.wrapper.isVisible() && page.wrapper.getParent() == contentPane;
+            boolean onDisplay = page.root.isVisible() && page.root.getParent() == pages;
             if (gap > distance && page != shown && !onDisplay
                     && pageCache.get(page.index) == page) {
                 evict(page);
@@ -1125,7 +1125,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     // first (CLOSING, CLOSED), then EVICTED. The node leaves the skin's
     // wrapper before EVICTED, so a handler can put it somewhere else.
     private void evict(Page page) {
-        if (page != shown && page.wrapper.isVisible() && page.wrapper.getParent() == contentPane) {
+        if (page != shown && page.root.isVisible() && page.root.getParent() == pages) {
             // A side page of a multi-page layout: lay the pages out again.
             idlePending = true;
         }
@@ -1142,7 +1142,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         }
         doomed.remove(page);
         detach(page);
-        page.wrapper.getChildren().clear();
+        page.root.getChildren().clear();
         announce(RXPageLifecycleEvent.EVICTED, page);
     }
 
@@ -1207,30 +1207,30 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     // ==================== Pages in the Content Pane ====================
 
     private void attachHidden(Page page) {
-        page.wrapper.setVisible(false);
-        if (page.wrapper.getParent() != contentPane) {
-            contentPane.getChildren().add(page.wrapper);
+        page.root.setVisible(false);
+        if (page.root.getParent() != pages) {
+            pages.getChildren().add(page.root);
         }
     }
 
     private void detach(Page page) {
-        contentPane.getChildren().remove(page.wrapper);
+        pages.getChildren().remove(page.root);
     }
 
     // Shows the page alone: it leaves only one child to the content pane
     // while idle, which keeps hidden pages out of a PerspectiveCamera's depth
     // buffer.
     private void showOnly(Page page) {
-        if (page.wrapper.getParent() != contentPane) {
-            contentPane.getChildren().add(page.wrapper);
+        if (page.root.getParent() != pages) {
+            pages.getChildren().add(page.root);
         }
-        page.wrapper.setVisible(true);
+        page.root.setVisible(true);
         detachAllBut(page);
     }
 
     private void detachAllBut(Page page) {
-        Node keep = page == null ? null : page.wrapper;
-        contentPane.getChildren().removeIf(child -> child != keep);
+        Node keep = page == null ? null : page.root;
+        pages.getChildren().removeIf(child -> child != keep);
     }
 
     // ==================== Contexts ====================
@@ -1256,20 +1256,20 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
                                       TransitionDirection direction, boolean createPages) {
         RXCarousel carousel = getSkinnable();
         return new TransitionContext(
-                from == null ? null : from.wrapper, to == null ? null : to.wrapper,
+                from == null ? null : from.root, to == null ? null : to.root,
                 fromIndex, toIndex,
                 carousel.getPageCount(),
                 direction, carousel.getAnimationDuration(),
-                contentPane,
+                pages,
                 index -> {
                     Page page = createPages ? getOrCreatePage(index, carousel) : pageCache.get(index);
                     if (page == null) {
                         return null;
                     }
-                    if (page.wrapper.getParent() != contentPane) {
+                    if (page.root.getParent() != pages) {
                         attachHidden(page);
                     }
-                    return page.wrapper;
+                    return page.root;
                 });
     }
 
@@ -1330,23 +1330,23 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         DisplayMode mode = carousel.getArrowDisplayMode();
         switch (mode) {
             case SHOW:
-                prevButton.setVisible(true);
-                prevButton.setManaged(true);
-                prevButton.setOpacity(1);
+                previousButton.setVisible(true);
+                previousButton.setManaged(true);
+                previousButton.setOpacity(1);
                 nextButton.setVisible(true);
                 nextButton.setManaged(true);
                 nextButton.setOpacity(1);
                 break;
             case HIDE:
-                prevButton.setVisible(false);
-                prevButton.setManaged(false);
+                previousButton.setVisible(false);
+                previousButton.setManaged(false);
                 nextButton.setVisible(false);
                 nextButton.setManaged(false);
                 break;
             case AUTO:
-                prevButton.setVisible(false);
-                prevButton.setManaged(false);
-                prevButton.setOpacity(0);
+                previousButton.setVisible(false);
+                previousButton.setManaged(false);
+                previousButton.setOpacity(0);
                 nextButton.setVisible(false);
                 nextButton.setManaged(false);
                 nextButton.setOpacity(0);
@@ -1356,10 +1356,10 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
 
     private void updateArrowDisabledState(RXCarousel carousel) {
         if (carousel.isCircular()) {
-            prevButton.setDisable(false);
+            previousButton.setDisable(false);
             nextButton.setDisable(false);
         } else {
-            prevButton.setDisable(carousel.getSelectedIndex() == 0);
+            previousButton.setDisable(carousel.getSelectedIndex() == 0);
             nextButton.setDisable(carousel.getPageCount() > 0 &&
                     carousel.getSelectedIndex() >= carousel.getPageCount() - 1);
         }
@@ -1478,7 +1478,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
 
         // Fade in arrows (AUTO mode)
         if (carousel.getArrowDisplayMode() == DisplayMode.AUTO) {
-            prevButtonFade = playFade(prevButton, 1, prevButtonFade);
+            prevButtonFade = playFade(previousButton, 1, prevButtonFade);
             nextButtonFade = playFade(nextButton, 1, nextButtonFade);
         }
 
@@ -1499,7 +1499,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
 
         // Fade out arrows (AUTO mode)
         if (carousel.getArrowDisplayMode() == DisplayMode.AUTO) {
-            prevButtonFade = playFade(prevButton, 0, prevButtonFade);
+            prevButtonFade = playFade(previousButton, 0, prevButtonFade);
             nextButtonFade = playFade(nextButton, 0, nextButtonFade);
         }
 
@@ -1666,7 +1666,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         placeholderRegion.setVisible(true);
         placeholderRegion.setManaged(true);
 
-        contentPane.setVisible(false);
+        pages.setVisible(false);
     }
 
     private void hidePlaceholder() {
@@ -1675,7 +1675,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
             placeholderRegion.setManaged(false);
             placeholderRegion.getChildren().clear();
         }
-        contentPane.setVisible(true);
+        pages.setVisible(true);
     }
 
     // ==================== Dispose ====================
@@ -1719,20 +1719,20 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         pendingCached.clear();
         finishPairs(carousel);
 
-        List<Page> pages = sortedPages();
+        List<Page> sorted = sortedPages();
         pageCache.clear();
         doomed.clear();
         shown = null;
         // The page nodes belong to the application: release them, or they
         // would keep this skin's wrappers reachable.
-        for (Page page : pages) {
+        for (Page page : sorted) {
             detach(page);
-            page.wrapper.getChildren().clear();
+            page.root.getChildren().clear();
         }
-        for (Page page : pages) {
+        for (Page page : sorted) {
             fire(RXPageLifecycleEvent.EVICTED, page, carousel);
         }
-        contentPane.getChildren().clear();
+        pages.getChildren().clear();
 
         if (navigatorNode != null) {
             navigatorNode.removeEventHandler(MouseEvent.MOUSE_CLICKED, navigatorFocusHandler);
@@ -1746,7 +1746,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         if (nav != null) {
             nav.dispose();
         }
-        getChildren().removeAll(contentPane, prevButton, nextButton);
+        getChildren().removeAll(pages, previousButton, nextButton);
         if (placeholderRegion != null) {
             placeholderRegion.getChildren().clear();
             getChildren().remove(placeholderRegion);
@@ -1759,29 +1759,29 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     private void finishPairs(RXCarousel carousel) {
         for (Page page : sortedPages()) {
             if (page.phase == Phase.CLOSING) {
-                page.wrapper.setVisible(false);
+                page.root.setVisible(false);
                 fire(RXPageLifecycleEvent.CLOSED, page, carousel);
             }
         }
         for (Page page : sortedPages()) {
             if (page.phase == Phase.OPENING) {
-                page.wrapper.setVisible(true);
+                page.root.setVisible(true);
                 fire(RXPageLifecycleEvent.OPENED, page, carousel);
             }
         }
         for (Page page : sortedPages()) {
             if (page.phase == Phase.OPENED) {
                 fire(RXPageLifecycleEvent.CLOSING, page, carousel);
-                page.wrapper.setVisible(false);
+                page.root.setVisible(false);
                 fire(RXPageLifecycleEvent.CLOSED, page, carousel);
             }
         }
     }
 
     private List<Page> sortedPages() {
-        List<Page> pages = new ArrayList<>(pageCache.values());
-        pages.sort(Comparator.comparingInt(page -> page.index));
-        return pages;
+        List<Page> sorted = new ArrayList<>(pageCache.values());
+        sorted.sort(Comparator.comparingInt(page -> page.index));
+        return sorted;
     }
 
 
@@ -1803,19 +1803,19 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         final int index;
         final Node node;
         final Callback<Integer, Node> factory;
-        final StackPane wrapper = new StackPane();
+        final StackPane root = new StackPane();
         Phase phase = Phase.CLOSED;
 
         Page(int index, Node node, Callback<Integer, Node> factory) {
             this.index = index;
             this.node = node;
             this.factory = factory;
-            wrapper.getStyleClass().add("page");
+            root.getStyleClass().add("page");
         }
 
         // Moves the node into the wrapper; listeners of the node run here.
         void wrap() {
-            wrapper.getChildren().add(node);
+            root.getChildren().add(node);
         }
     }
 }

@@ -114,7 +114,7 @@ public class RXColorViewPresetTest {
         runOnFx(() -> {
             show(new RXColorView());
             double plainWidth = view.prefWidth(-1);
-            double plainGap = bottomGapBelow(view.lookup(".inputs"));
+            double plainGap = bottomGapBelow(view.lookup(".input-row"));
             Region area = (Region) view.lookup(".area");
             double plainAreaHeight = area.getHeight();
 
@@ -183,7 +183,7 @@ public class RXColorViewPresetTest {
     public void presetsShowOnlyWhenThereAreGroups() throws InterruptedException {
         runOnFx(() -> {
             show(new RXColorView());
-            Node presets = view.lookup(".presets");
+            Node presets = view.lookup(".preset-section");
             assertFalse(presets.isVisible());
             view.getPresets().add(null);
             assertFalse(presets.isVisible());
@@ -245,13 +245,13 @@ public class RXColorViewPresetTest {
             RXColorPresetGroup recent = new RXColorPresetGroup("Recent", List.of(Color.RED), false);
             view.getPresets().add(recent);
             layout();
-            RXTitledPane pane = (RXTitledPane) view.lookup(".presets .rx-titled-pane");
+            RXTitledPane pane = (RXTitledPane) view.lookup(".preset-section .rx-titled-pane");
             assertFalse(pane.isExpanded());
             pane.setExpanded(true);
 
             view.getPresets().add(0, new RXColorPresetGroup("Brand", Color.BLUE));
             layout();
-            List<Node> panes = new ArrayList<>(view.lookupAll(".presets .rx-titled-pane"));
+            List<Node> panes = new ArrayList<>(view.lookupAll(".preset-section .rx-titled-pane"));
             assertEquals(2, panes.size());
             assertSame(pane, panes.get(1));
             assertTrue(pane.isExpanded());
@@ -264,10 +264,10 @@ public class RXColorViewPresetTest {
             show(new RXColorView());
             view.getPresets().add(new RXColorPresetGroup(null, Color.RED, Color.LIME, Color.BLUE));
             layout();
-            Node grid = view.lookup(".presets .swatches");
+            Node grid = view.lookup(".preset-section .swatches");
             click(swatches().get(1));
             assertSame(grid, stage.getScene().getFocusOwner(), "the press focuses the swatch group");
-            view.lookup(".presets").requestFocus();
+            view.lookup(".preset-section").requestFocus();
             assertSame(grid, stage.getScene().getFocusOwner(), "the section never takes the focus");
         });
     }
@@ -278,7 +278,7 @@ public class RXColorViewPresetTest {
             show(new RXColorView());
             view.getPresets().add(new RXColorPresetGroup(null, Color.RED, Color.LIME, Color.BLUE));
             layout();
-            Node grid = view.lookup(".presets .swatches");
+            Node grid = view.lookup(".preset-section .swatches");
             List<Node> swatches = swatches();
             key(grid, KeyCode.RIGHT);
             assertTrue(hasPseudoClass(swatches.get(0), "focused"));
@@ -304,7 +304,7 @@ public class RXColorViewPresetTest {
         // Node focus needs a focused window, which a test run cannot always get.
         assumeTrue(windowFocused.get(), "the test window did not receive focus");
         runOnFx(() -> {
-            Node grid = view.lookup(".presets .swatches");
+            Node grid = view.lookup(".preset-section .swatches");
             List<Node> swatches = swatches();
 
             grid.requestFocus();
@@ -357,8 +357,8 @@ public class RXColorViewPresetTest {
             }
             view.getPresets().add(new RXColorPresetGroup(null, colors));
             layout();
-            Node grid = view.lookup(".presets .swatches");
-            Node viewport = view.lookup(".presets").lookup(".viewport");
+            Node grid = view.lookup(".preset-section .swatches");
+            Node viewport = view.lookup(".preset-section").lookup(".viewport");
             List<Node> swatches = swatches();
             assertFalse(within(viewport, swatches.get(colors.length - 1)), "the last swatch starts out of view");
 
@@ -385,7 +385,7 @@ public class RXColorViewPresetTest {
             view.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
             view.getPresets().add(new RXColorPresetGroup(null, Color.RED, Color.LIME, Color.BLUE));
             layout();
-            Node grid = view.lookup(".presets .swatches");
+            Node grid = view.lookup(".preset-section .swatches");
             List<Node> swatches = swatches();
             key(grid, KeyCode.LEFT);
             assertEquals(0, cursorIndex(swatches));
@@ -407,7 +407,7 @@ public class RXColorViewPresetTest {
             }
             view.getPresets().add(new RXColorPresetGroup(null, colors));
             layout();
-            Node grid = view.lookup(".presets .swatches");
+            Node grid = view.lookup(".preset-section .swatches");
             List<Node> swatches = swatches();
             int columns = 0;
             while (columns < swatches.size()

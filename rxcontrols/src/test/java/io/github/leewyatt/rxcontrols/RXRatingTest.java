@@ -78,8 +78,8 @@ public class RXRatingTest {
             assertEquals(AccessibleRole.SLIDER, rating.getAccessibleRole());
             assertTrue(rating.getStyleClass().contains("rx-rating"));
             List<Node> items = items(laidOut(rating));
-            assertTrue(items.get(0).getStyleClass().contains("item-1"));
-            assertTrue(items.get(4).getStyleClass().contains("item-5"));
+            assertTrue(items.get(0).getStyleClass().contains("item1"));
+            assertTrue(items.get(4).getStyleClass().contains("item5"));
             assertEquals(3.5, new RXRating(3.5).getValue(), EPSILON);
         });
     }

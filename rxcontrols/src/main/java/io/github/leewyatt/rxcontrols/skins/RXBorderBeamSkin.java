@@ -104,7 +104,7 @@ public class RXBorderBeamSkin extends RXSkinBase<RXBorderBeam> {
         ring.setStroke(null);
 
         beamLayer = new Pane();
-        beamLayer.getStyleClass().add("beams");
+        beamLayer.getStyleClass().add("beam-layer");
         beamLayer.setManaged(false);
         beamLayer.setMouseTransparent(true);
         beamLayer.setVisible(false);
@@ -184,7 +184,7 @@ public class RXBorderBeamSkin extends RXSkinBase<RXBorderBeam> {
             for (int i = 0; i < count; i++) {
                 Beam beam = new Beam();
                 beams.add(beam);
-                nodes.add(beam.node);
+                nodes.add(beam.root);
             }
             beamLayer.getChildren().setAll(nodes);
             updateBeamFill();
@@ -196,15 +196,15 @@ public class RXBorderBeamSkin extends RXSkinBase<RXBorderBeam> {
     private void updateBeamFill() {
         Paint fill = beamPaint(getSkinnable().getBeamFill());
         for (Beam beam : beams) {
-            beam.node.setFill(fill);
+            beam.root.setFill(fill);
         }
     }
 
     private void updateBeamSize() {
         double size = beamSizeOrDefault();
         for (Beam beam : beams) {
-            beam.node.setWidth(size);
-            beam.node.setHeight(size);
+            beam.root.setWidth(size);
+            beam.root.setHeight(size);
             beam.rotate.setPivotX(ANCHOR_X * size);
             beam.rotate.setPivotY(ANCHOR_Y * size);
         }
@@ -258,8 +258,8 @@ public class RXBorderBeamSkin extends RXSkinBase<RXBorderBeam> {
         for (int i = 0; i < count; i++) {
             Beam beam = beams.get(i);
             BorderBeamGeometry.pointOnTrack(boxWidth, boxHeight, trackRadius, start + (double) i / count, point);
-            beam.node.setTranslateX(point[0] - anchorX);
-            beam.node.setTranslateY(point[1] - anchorY);
+            beam.root.setTranslateX(point[0] - anchorX);
+            beam.root.setTranslateY(point[1] - anchorY);
             // Backward along the same track, turned round so the bright edge leads.
             beam.rotate.setAngle(reversed ? point[2] + 180.0 : point[2]);
         }
@@ -476,13 +476,13 @@ public class RXBorderBeamSkin extends RXSkinBase<RXBorderBeam> {
 
     private static final class Beam {
 
-        private final Rectangle node = new Rectangle();
+        private final Rectangle root = new Rectangle();
         private final Rotate rotate = new Rotate();
 
         private Beam() {
-            node.getStyleClass().add("beam");
-            node.setManaged(false);
-            node.getTransforms().add(rotate);
+            root.getStyleClass().add("beam");
+            root.setManaged(false);
+            root.getTransforms().add(rotate);
         }
     }
 }

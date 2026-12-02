@@ -525,7 +525,7 @@ public class RXMaterialTextFieldTest {
                     "the label node must be resized below its pref so Label ellipsizes");
             // The default field reserves a right wrapper (clear affordance); the
             // clamp must stop short of it, not merely inside the control edge.
-            Region trailingWrapper = (Region) field.lookup(".trailing-wrapper");
+            Region trailingWrapper = (Region) field.lookup(".trailing-slot");
             assertNotNull(trailingWrapper, "default field reserves a right wrapper");
             assertTrue(label.getBoundsInParent().getMaxX()
                             <= trailingWrapper.getBoundsInParent().getMinX() + 1.0,
@@ -1073,7 +1073,7 @@ public class RXMaterialTextFieldTest {
             RXMaterialTextField field = new RXMaterialTextField();
             field.setLabelText("Name");
             inScene(field, 320, 120);
-            Region trailingWrapper = (Region) field.lookup(".trailing-wrapper");
+            Region trailingWrapper = (Region) field.lookup(".trailing-slot");
             assertNotNull(trailingWrapper, "active clear button must reserve a right wrapper");
             double emptyWidth = trailingWrapper.getWidth();
             assertTrue(emptyWidth > 0.0, "the clear button reserves space while active");
@@ -1349,6 +1349,24 @@ public class RXMaterialTextFieldTest {
         root.applyCss();
         root.layout();
         return field;
+    }
+
+    @Test
+    public void builtInClearIconRulesSkipAnApplicationClearButton() {
+        runOnFx(() -> {
+            // An application that turns the built-in clear button off and puts its own,
+            // named the same way, in the trailing slot beside where the built-in one sits.
+            RXMaterialTextField field = new RXMaterialTextField();
+            field.setShowClearButton(false);
+            Region icon = new Region();
+            icon.getStyleClass().add("icon");
+            StackPane button = new StackPane(icon);
+            button.getStyleClass().add("clear-button");
+            field.setTrailing(button);
+            new Scene(new StackPane(field), 300, 80);
+            field.applyCss();
+            assertNull(icon.getShape(), "the built-in X is not drawn on the application's icon");
+        });
     }
 
     private static void runOnFx(Runnable body) {

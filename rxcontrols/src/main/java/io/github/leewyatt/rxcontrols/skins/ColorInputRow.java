@@ -113,8 +113,8 @@ final class ColorInputRow extends HBox {
     private final Host host;
     private final StackPane formatButton = new StackPane();
     private final Label formatText = new Label();
-    private final HBox fieldBox = new HBox();
-    private final Map<Channel, Field> fields = new EnumMap<>(Channel.class);
+    private final HBox fields = new HBox();
+    private final Map<Channel, Field> fieldsByChannel = new EnumMap<>(Channel.class);
     private final RXPopupMenu formatMenu = new RXPopupMenu();
     private final Map<RXColorFormat, RXMenuItem> formatItems = new EnumMap<>(RXColorFormat.class);
 
@@ -125,10 +125,9 @@ final class ColorInputRow extends HBox {
 
     ColorInputRow(Host host) {
         this.host = host;
-        getStyleClass().add("inputs");
+        getStyleClass().add("input-row");
         setAlignment(Pos.CENTER_LEFT);
 
-        formatText.getStyleClass().add("text");
         formatText.setMouseTransparent(true);
         Region arrow = new Region();
         arrow.getStyleClass().add("arrow");
@@ -156,17 +155,17 @@ final class ColorInputRow extends HBox {
             formatMenu.getItems().add(item);
         }
 
-        fieldBox.getStyleClass().add("fields");
-        fieldBox.setAlignment(Pos.CENTER_LEFT);
-        HBox.setHgrow(fieldBox, Priority.ALWAYS);
+        fields.getStyleClass().add("fields");
+        fields.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(fields, Priority.ALWAYS);
         for (Channel channel : Channel.values()) {
             Field field = new Field(channel);
-            fields.put(channel, field);
+            fieldsByChannel.put(channel, field);
             if (channel != Channel.ALPHA) {
-                fieldBox.getChildren().add(field.input);
+                fields.getChildren().add(field.input);
             }
         }
-        getChildren().addAll(formatButton, fieldBox, fields.get(Channel.ALPHA).input);
+        getChildren().addAll(formatButton, fields, fieldsByChannel.get(Channel.ALPHA).input);
     }
 
     /** Wires input; everything is released when the disposer runs. */
@@ -189,7 +188,7 @@ final class ColorInputRow extends HBox {
                 toggleMenu();
             }
         });
-        for (Field field : fields.values()) {
+        for (Field field : fieldsByChannel.values()) {
             field.install(disposer);
         }
         disposer.registerDisposeTask(formatMenu::dispose);
@@ -203,7 +202,7 @@ final class ColorInputRow extends HBox {
         formatText.setText(format.name());
         formatItems.get(format).setSelected(true);
         boolean editable = host.editable();
-        for (Field field : fields.values()) {
+        for (Field field : fieldsByChannel.values()) {
             boolean shown = field.channel == Channel.ALPHA ? host.alphaEnabled() : belongsTo(field.channel, format);
             field.input.setVisible(shown);
             field.input.setManaged(shown);
@@ -216,7 +215,7 @@ final class ColorInputRow extends HBox {
 
     /** Ends every field edit without applying it and shows the current color: the view was hidden. */
     void cancelEdits() {
-        for (Field field : fields.values()) {
+        for (Field field : fieldsByChannel.values()) {
             field.editing = false;
             field.input.pseudoClassStateChanged(INVALID, false);
         }
@@ -260,13 +259,13 @@ final class ColorInputRow extends HBox {
             input.setPrefColumnCount(channel == Channel.HEX ? 5 : 2);
             HBox.setHgrow(input, channel == Channel.ALPHA ? Priority.NEVER : Priority.ALWAYS);
             if (channel == Channel.HEX) {
-                Label hash = new Label("#");
-                hash.getStyleClass().add("prefix");
-                input.setLeading(hash);
+                Label prefix = new Label("#");
+                prefix.getStyleClass().add("prefix");
+                input.setLeading(prefix);
             } else if (channel == Channel.ALPHA) {
-                Label percent = new Label("%");
-                percent.getStyleClass().add("suffix");
-                input.setTrailing(percent);
+                Label suffix = new Label("%");
+                suffix.getStyleClass().add("suffix");
+                input.setTrailing(suffix);
             }
             input.getStyleClass().add(channel.name().toLowerCase(Locale.ROOT) + "-field");
             input.setTextFormatter(new TextFormatter<String>(this::filter));

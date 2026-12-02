@@ -9,6 +9,6 @@
     -fx-text-fill: -showcase-caption-color;
 }
 
-.hide-arrows .rx-list-section-header > .disclosure {
+.hide-arrows .rx-list-section-header-cell > .disclosure {
     visibility: hidden;
 }

@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.skins.RXSwitchButtonSkin;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
 import javafx.animation.Interpolator;
@@ -558,7 +558,7 @@ public class RXSwitchButtonTest {
     public void haloPaintsUnmanagedAndRespondsToState() throws Exception {
         runOnFx(() -> {
             RXSwitchButton control = attach(new RXSwitchButton("OK"));
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             assertNotNull(halo);
             assertFalse(halo.isManaged());
             assertTrue(halo.isMouseTransparent());

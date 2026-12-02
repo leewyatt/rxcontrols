@@ -50,7 +50,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
     private static final double OPEN_ICON_ROTATION = 45.0;
 
     private final RXFloatingActionButton mainFab = new MainFab();
-    private final Pane actionsLayer = new Pane();
+    private final Pane actions = new Pane();
     private final StackPane iconMorph = new StackPane();
     private final StackPane closedIconLayer = new StackPane();
     private final StackPane openIconLayer = new StackPane();
@@ -85,15 +85,15 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
     }
 
     private void initializeNodes() {
-        actionsLayer.getStyleClass().add("actions");
-        actionsLayer.setManaged(false);
+        actions.getStyleClass().add("actions");
+        actions.setManaged(false);
         iconMorph.getStyleClass().add("icon-morph");
         iconMorph.setMouseTransparent(true);
         closedIconLayer.setMouseTransparent(true);
         openIconLayer.setMouseTransparent(true);
         iconMorph.getChildren().setAll(closedIconLayer, openIconLayer);
         mainFab.setGraphic(iconMorph);
-        getChildren().setAll(actionsLayer, mainFab);
+        getChildren().setAll(actions, mainFab);
     }
 
     private void registerListeners(RXSpeedDial control) {
@@ -180,7 +180,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
             }
             ActionCell cell = new ActionCell(action);
             cells.add(cell);
-            actionsLayer.getChildren().add(cell.root);
+            actions.getChildren().add(cell.root);
         }
         snapTo(getSkinnable().isShowing());
         getSkinnable().requestLayout();
@@ -191,7 +191,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
             cell.dispose();
         }
         cells.clear();
-        actionsLayer.getChildren().clear();
+        actions.getChildren().clear();
     }
 
     // ==================== Layout ====================
@@ -234,7 +234,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
 
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
-        actionsLayer.resizeRelocate(x, y, width, height);
+        actions.resizeRelocate(x, y, width, height);
         layoutInArea(mainFab, x, y, width, height, -1, HPos.CENTER, VPos.CENTER);
 
         RXSpeedDial.Direction direction = directionOrDefault();
@@ -316,8 +316,8 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
 
     private void snapTo(boolean showing) {
         snapIconMorph(showing);
-        actionsLayer.setVisible(showing);
-        actionsLayer.setMouseTransparent(!showing);
+        actions.setVisible(showing);
+        actions.setMouseTransparent(!showing);
         for (ActionCell cell : cells) {
             cell.updateRootVisibility(showing);
             cell.snapTo(showing);
@@ -351,7 +351,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         if (opening) {
             showActionNodes();
         } else {
-            actionsLayer.setMouseTransparent(true);
+            actions.setMouseTransparent(true);
             for (ActionCell cell : cells) {
                 cell.updateFocusTraversable(false);
             }
@@ -435,8 +435,8 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
 
     private void showActionNodes() {
         RXSpeedDial control = getSkinnable();
-        actionsLayer.setVisible(true);
-        actionsLayer.setMouseTransparent(false);
+        actions.setVisible(true);
+        actions.setMouseTransparent(false);
         for (ActionCell cell : cells) {
             cell.updateRootVisibility(true);
             if (control.isShowing()) {
@@ -750,7 +750,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         openIconLayer.getChildren().clear();
         iconMorph.getChildren().clear();
         mainFab.setGraphic(null);
-        getChildren().removeAll(actionsLayer, mainFab);
+        getChildren().removeAll(actions, mainFab);
     }
 
     // ==================== Action Cell ====================

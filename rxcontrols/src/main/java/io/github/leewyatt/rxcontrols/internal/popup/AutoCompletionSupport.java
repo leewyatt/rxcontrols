@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 
 /**
  * Shared autocomplete wiring between a host {@link TextField} and an
- * {@link RXSuggestionPopup}: debounced filtering on text changes, popup show / hide
+ * {@link SuggestionPopup}: debounced filtering on text changes, popup show / hide
  * driven by focus and matches, keyboard navigation (Down / Up / Enter / Escape) via
  * a key filter on the field, and the commit pipeline (completion handler or default
  * write-back, then the {@link RXAutoCompleteEvent#COMPLETED} notification fired on
@@ -51,7 +51,7 @@ public final class AutoCompletionSupport<T> {
     private final Supplier<Consumer<T>> completionHandler;
     private final Function<T, String> defaultCompletionText;
 
-    private final RXSuggestionPopup<T> popup = new RXSuggestionPopup<>();
+    private final SuggestionPopup<T> popup = new SuggestionPopup<>();
     private final PauseTransition filterDebounce = new PauseTransition(FILTER_DEBOUNCE);
     private final SkinDisposer disposer = new SkinDisposer();
 

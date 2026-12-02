@@ -53,7 +53,7 @@ import java.util.List;
  * standalone halo (slider / switch thumb) simply leaves {@code onHidden} unset
  * and only animates opacity.</p>
  */
-public final class StateLayer extends Region {
+public final class StateOverlay extends Region {
 
     /**
      * Clip strategy for the overlay node.
@@ -111,7 +111,7 @@ public final class StateLayer extends Region {
     /**
      * Creates an unmanaged, mouse-transparent, fully transparent overlay node.
      */
-    public StateLayer() {
+    public StateOverlay() {
         getStyleClass().add(STYLE_CLASS);
         setManaged(false);
         setMouseTransparent(true);
@@ -319,77 +319,77 @@ public final class StateLayer extends Region {
 
     private static final class StyleableProperties {
 
-        private static final CssMetaData<StateLayer, Number> HOVER_OPACITY =
+        private static final CssMetaData<StateOverlay, Number> HOVER_OPACITY =
                 new CssMetaData<>("-rx-state-overlay-hover-opacity",
                         SizeConverter.getInstance(), DEFAULT_HOVER_OPACITY) {
                     @Override
-                    public boolean isSettable(StateLayer layer) {
+                    public boolean isSettable(StateOverlay layer) {
                         return !layer.hoverOpacity.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Number> getStyleableProperty(StateLayer layer) {
+                    public StyleableProperty<Number> getStyleableProperty(StateOverlay layer) {
                         return (StyleableProperty<Number>) layer.hoverOpacity;
                     }
                 };
 
-        private static final CssMetaData<StateLayer, Number> FOCUS_OPACITY =
+        private static final CssMetaData<StateOverlay, Number> FOCUS_OPACITY =
                 new CssMetaData<>("-rx-state-overlay-focus-opacity",
                         SizeConverter.getInstance(), DEFAULT_FOCUS_OPACITY) {
                     @Override
-                    public boolean isSettable(StateLayer layer) {
+                    public boolean isSettable(StateOverlay layer) {
                         return !layer.focusOpacity.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Number> getStyleableProperty(StateLayer layer) {
+                    public StyleableProperty<Number> getStyleableProperty(StateOverlay layer) {
                         return (StyleableProperty<Number>) layer.focusOpacity;
                     }
                 };
 
-        private static final CssMetaData<StateLayer, Number> PRESSED_OPACITY =
+        private static final CssMetaData<StateOverlay, Number> PRESSED_OPACITY =
                 new CssMetaData<>("-rx-state-overlay-pressed-opacity",
                         SizeConverter.getInstance(), DEFAULT_PRESSED_OPACITY) {
                     @Override
-                    public boolean isSettable(StateLayer layer) {
+                    public boolean isSettable(StateOverlay layer) {
                         return !layer.pressedOpacity.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Number> getStyleableProperty(StateLayer layer) {
+                    public StyleableProperty<Number> getStyleableProperty(StateOverlay layer) {
                         return (StyleableProperty<Number>) layer.pressedOpacity;
                     }
                 };
 
-        private static final CssMetaData<StateLayer, Number> DRAGGED_OPACITY =
+        private static final CssMetaData<StateOverlay, Number> DRAGGED_OPACITY =
                 new CssMetaData<>("-rx-state-overlay-dragged-opacity",
                         SizeConverter.getInstance(), DEFAULT_DRAGGED_OPACITY) {
                     @Override
-                    public boolean isSettable(StateLayer layer) {
+                    public boolean isSettable(StateOverlay layer) {
                         return !layer.draggedOpacity.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Number> getStyleableProperty(StateLayer layer) {
+                    public StyleableProperty<Number> getStyleableProperty(StateOverlay layer) {
                         return (StyleableProperty<Number>) layer.draggedOpacity;
                     }
                 };
 
-        private static final CssMetaData<StateLayer, Duration> FADE_DURATION =
+        private static final CssMetaData<StateOverlay, Duration> FADE_DURATION =
                 new CssMetaData<>("-rx-state-overlay-fade-duration",
                         DurationConverter.getInstance(), DEFAULT_FADE_DURATION) {
                     @Override
-                    public boolean isSettable(StateLayer layer) {
+                    public boolean isSettable(StateOverlay layer) {
                         return !layer.fadeDuration.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Duration> getStyleableProperty(StateLayer layer) {
+                    public StyleableProperty<Duration> getStyleableProperty(StateOverlay layer) {
                         return (StyleableProperty<Duration>) layer.fadeDuration;
                     }
                 };

@@ -95,15 +95,15 @@ import java.util.logging.Logger;
  * panel.
  *
  * <h2>Styling</h2>
- * The panel is {@code .rx-navigation-menu > .panel} (also {@code .rx-popup}),
- * its content wrapper {@code .panel > .viewport > .content} and its arrow
- * {@code .panel > .arrow}; one menu's panel can be styled through the menu's
- * own style class, as in {@code .my-nav > .panel}. The panel takes fonts and
+ * The panel is {@code .rx-navigation-menu > .morph-card}, its content wrapper
+ * {@code .morph-card > .viewport > .content-wrapper} and its arrow
+ * {@code .morph-card > .arrow}; one menu's panel can be styled through the menu's
+ * own style class, as in {@code .my-nav > .morph-card}. The panel takes fonts and
  * looked-up colors from the menu, but style sheets only from the scene and the
  * overlay pane and its parents: a style sheet added to the menu or to a
  * container around it inside the pane does not reach the panel. A panel rule
  * on a pseudo-class of the menu, such as {@code .rx-navigation-menu:hover >
- * .panel}, is not guaranteed to apply, and a change to the menu's style
+ * .morph-card}, is not guaranteed to apply, and a change to the menu's style
  * classes or style while the panel is open reaches the panel the next time it
  * opens.
  *

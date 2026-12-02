@@ -93,7 +93,7 @@ public class RXCarouselLifecycleTest {
                     return;
                 }
                 Parent wrapper = e.getPage().getParent();
-                boolean attached = wrapper != null && wrapper.getParent() == carousel.lookup(".content-pane");
+                boolean attached = wrapper != null && wrapper.getParent() == carousel.lookup(".pages");
                 states.add(describe(e) + " t=" + carousel.isPageTransitioning()
                         + " attached=" + attached + " visible=" + (attached && wrapper.isVisible()));
             });
@@ -677,7 +677,7 @@ public class RXCarouselLifecycleTest {
 
     private static List<String> attachedPages(RXCarousel carousel) {
         List<String> attached = new ArrayList<>();
-        for (Node wrapper : ((Parent) carousel.lookup(".content-pane")).getChildrenUnmodifiable()) {
+        for (Node wrapper : ((Parent) carousel.lookup(".pages")).getChildrenUnmodifiable()) {
             for (Node node : ((Parent) wrapper).getChildrenUnmodifiable()) {
                 attached.add(((Label) node).getText());
             }
@@ -688,7 +688,7 @@ public class RXCarouselLifecycleTest {
 
     private static List<String> shownPages(RXCarousel carousel) {
         List<String> shown = new ArrayList<>();
-        for (Node wrapper : ((Parent) carousel.lookup(".content-pane")).getChildrenUnmodifiable()) {
+        for (Node wrapper : ((Parent) carousel.lookup(".pages")).getChildrenUnmodifiable()) {
             if (wrapper.isVisible() && wrapper.getOpacity() > 0.0) {
                 for (Node node : ((Parent) wrapper).getChildrenUnmodifiable()) {
                     shown.add(((Label) node).getText());

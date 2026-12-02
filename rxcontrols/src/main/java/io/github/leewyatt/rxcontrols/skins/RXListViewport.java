@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListSection;
-import io.github.leewyatt.rxcontrols.RXListSectionCell;
+import io.github.leewyatt.rxcontrols.RXListSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.ScrollAlignment;
 import io.github.leewyatt.rxcontrols.SmoothScrollMode;
@@ -18,7 +18,7 @@ import java.util.List;
 
 /**
  * Self-built virtualizing viewport for {@link RXListViewSkin}, the list-shaped
- * member of the {@link RXVirtualViewportBase} family: a single column, one item
+ * member of the {@link VirtualViewportBase} family: a single column, one item
  * per row, uniform height. On top of the shell it adds an independent
  * section-header pool so the interleaved sequence of header rows and data rows
  * (described by the {@link RXListRowPlan}) virtualizes by row.
@@ -31,7 +31,7 @@ import java.util.List;
  *
  * @param <T> the item type
  */
-final class RXListViewport<T> extends RXVirtualViewportBase<T, RXListCell<T>> {
+final class RXListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
 
     // Sub-pixel threshold for the sticky header's :pinned state: it only elevates
     // once content has actually scrolled under it, not when a section rests at the top.
@@ -57,12 +57,12 @@ final class RXListViewport<T> extends RXVirtualViewportBase<T, RXListCell<T>> {
 
     private final RXListView<T> control;
 
-    private final List<RXListSectionCell> headerPool = new ArrayList<>();
+    private final List<RXListSectionHeaderCell> headerPool = new ArrayList<>();
     // The single pinned section header (sticky subheader). Created lazily only when
     // enabled, removed when disabled, recreated on a header-factory change. It lives
     // in the overlay layer (above content, below the scroll bar), so it never joins
     // the recycling pool.
-    private RXListSectionCell stickyHeader;
+    private RXListSectionHeaderCell stickyHeader;
 
     // Supplied by the skin (sections + resolved row height) as the geometry source
     // of truth; this viewport then decides the scroll bar from it.
@@ -179,7 +179,7 @@ final class RXListViewport<T> extends RXVirtualViewportBase<T, RXListCell<T>> {
             return;
         }
         focusedHeaderSection = sectionIndex;
-        for (RXListSectionCell header : headerPool) {
+        for (RXListSectionHeaderCell header : headerPool) {
             syncHeaderFocus(header);
         }
         if (stickyHeader != null) {
@@ -232,10 +232,10 @@ final class RXListViewport<T> extends RXVirtualViewportBase<T, RXListCell<T>> {
      * @param target the event target (typically {@code MouseEvent.getTarget()})
      * @return the hit header, or {@code null}
      */
-    RXListSectionCell headerAt(EventTarget target) {
+    RXListSectionHeaderCell headerAt(EventTarget target) {
         Node node = target instanceof Node ? (Node) target : null;
         while (node != null && node != this) {
-            if (node instanceof RXListSectionCell header) {
+            if (node instanceof RXListSectionHeaderCell header) {
                 boolean own = node == stickyHeader || headerPool.contains(header);
                 return own && header.getItem() != null ? header : null;
             }
@@ -389,7 +389,7 @@ final class RXListViewport<T> extends RXVirtualViewportBase<T, RXListCell<T>> {
      * changes. A normal layout repopulates it.
      */
     void recreateHeaders() {
-        contentLayer.getChildren().removeAll(headerPool);
+        content.getChildren().removeAll(headerPool);
         headerPool.clear();
         // Drop the sticky too; the next layout rebuilds it with the new factory.
         if (stickyHeader != null) {
@@ -401,7 +401,7 @@ final class RXListViewport<T> extends RXVirtualViewportBase<T, RXListCell<T>> {
 
     @Override
     protected void dispose() {
-        contentLayer.getChildren().removeAll(headerPool);
+        content.getChildren().removeAll(headerPool);
         headerPool.clear();
         if (stickyHeader != null) {
             getChildren().remove(stickyHeader);
@@ -492,7 +492,7 @@ final class RXListViewport<T> extends RXVirtualViewportBase<T, RXListCell<T>> {
                 if (stickyActive && info.section().sectionIndex() == topSection.sectionIndex()) {
                     continue;
                 }
-                RXListSectionCell header = acquireHeader(headerCursor++);
+                RXListSectionHeaderCell header = acquireHeader(headerCursor++);
                 String oldStyle = header.getStyle();
                 // State first, so a custom updateItem can read it while rendering.
                 syncHeaderExpansion(header, plan, info.section());
@@ -663,35 +663,35 @@ final class RXListViewport<T> extends RXVirtualViewportBase<T, RXListCell<T>> {
 
     // ==================== Header state ====================
 
-    private void syncHeaderExpansion(RXListSectionCell header, RXListRowPlan plan, RXListSection section) {
+    private void syncHeaderExpansion(RXListSectionHeaderCell header, RXListRowPlan plan, RXListSection section) {
         header.updateExpansion(control.isCollapsibleSections(), !plan.sectionCollapsed(section.sectionIndex()));
     }
 
-    private void syncHeaderFocus(RXListSectionCell header) {
+    private void syncHeaderFocus(RXListSectionHeaderCell header) {
         RXListSection section = header.getItem();
         header.updateListFocus(section != null && section.sectionIndex() == focusedHeaderSection);
     }
 
     // A parked header carries no state into its next binding (or into a screen reader).
-    private static void resetHeaderState(RXListSectionCell header) {
+    private static void resetHeaderState(RXListSectionHeaderCell header) {
         header.updateExpansion(false, true);
         header.updateListFocus(false);
     }
 
     // ==================== Header pool ====================
 
-    private RXListSectionCell acquireHeader(int slotIndex) {
+    private RXListSectionHeaderCell acquireHeader(int slotIndex) {
         while (headerPool.size() <= slotIndex) {
-            RXListSectionCell header = createHeader();
+            RXListSectionHeaderCell header = createHeader();
             headerPool.add(header);
-            contentLayer.getChildren().add(header);
+            content.getChildren().add(header);
         }
         return headerPool.get(slotIndex);
     }
 
     private void parkHeadersFrom(int from) {
         for (int i = from; i < headerPool.size(); i++) {
-            RXListSectionCell header = headerPool.get(i);
+            RXListSectionHeaderCell header = headerPool.get(i);
             if (header.isVisible() || header.getItem() != null) {
                 header.setVisible(false);
                 resetHeaderState(header);
@@ -700,16 +700,16 @@ final class RXListViewport<T> extends RXVirtualViewportBase<T, RXListCell<T>> {
         }
     }
 
-    private RXListSectionCell createHeader() {
-        Callback<RXListView<T>, RXListSectionCell> factory = control.getSectionHeaderFactory();
-        RXListSectionCell header = factory != null ? factory.call(control) : createDefaultHeader();
+    private RXListSectionHeaderCell createHeader() {
+        Callback<RXListView<T>, RXListSectionHeaderCell> factory = control.getSectionHeaderFactory();
+        RXListSectionHeaderCell header = factory != null ? factory.call(control) : createDefaultHeader();
         header.updateListView(control);
         header.setManaged(false);
         return header;
     }
 
-    private RXListSectionCell createDefaultHeader() {
-        return new RXListSectionCell() {
+    private RXListSectionHeaderCell createDefaultHeader() {
+        return new RXListSectionHeaderCell() {
             @Override
             protected void updateItem(RXListSection section, boolean empty) {
                 super.updateItem(section, empty);

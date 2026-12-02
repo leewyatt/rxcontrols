@@ -789,7 +789,7 @@ public class RXBorderBeamTest {
             });
             beam.layout();
 
-            assertEquals(1, beam.lookupAll(".beams").size());
+            assertEquals(1, beam.lookupAll(".beam-layer").size());
             assertEquals(1, beam.lookupAll(".content-slot").size());
             assertSame(beam.lookup(".content-slot"), content.getParent());
             assertNull(old.getSkinnable());
@@ -821,7 +821,7 @@ public class RXBorderBeamTest {
     }
 
     private static Pane layer(RXBorderBeam beam) {
-        return (Pane) beam.lookup(".beams");
+        return (Pane) beam.lookup(".beam-layer");
     }
 
     private static Path ring(RXBorderBeam beam) {

@@ -97,7 +97,7 @@ public class RXSegmentedProgressBarPixelGridTest {
             stageFor(root, 1.5);
             layout(root, bar, 300.0);
             List<Region> tracks = sorted(bar, ".track");
-            List<Region> fills = sorted(bar, ".segment-fill");
+            List<Region> fills = sorted(bar, ".fill");
             double[] ratios = {1.0, 1.0, 0.5, 0.0, 0.0};
             for (int i = 0; i < fills.size(); i++) {
                 Rectangle clip = (Rectangle) fills.get(i).getClip();

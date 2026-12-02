@@ -10,7 +10,7 @@ import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Theme;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListSection;
-import io.github.leewyatt.rxcontrols.RXListSectionCell;
+import io.github.leewyatt.rxcontrols.RXListSectionHeaderCell;
 import io.github.leewyatt.rxcontrols.RXListView;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -178,7 +178,7 @@ public class RXListSectionHeaderThemeTest {
     }
 
     private static HoverableHeader header(RXListView<?> list, int sectionIndex) {
-        for (Node node : list.lookupAll(".rx-list-section-header")) {
+        for (Node node : list.lookupAll(".rx-list-section-header-cell")) {
             if (node instanceof HoverableHeader header && header.getItem() != null
                     && header.getItem().sectionIndex() == sectionIndex) {
                 return header;
@@ -259,7 +259,7 @@ public class RXListSectionHeaderThemeTest {
     }
 
     /** A header whose hover state the test can set (Node.setHover is protected). */
-    private static final class HoverableHeader extends RXListSectionCell {
+    private static final class HoverableHeader extends RXListSectionHeaderCell {
         void hover(boolean on) {
             setHover(on);
         }

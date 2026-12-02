@@ -39,7 +39,7 @@ import javafx.util.Duration;
  */
 public class TransitionPages extends StackPane {
 
-    private static final String CONTENT_PANE_STYLE_CLASS = "content-pane";
+    private static final String PAGES_STYLE_CLASS = "pages";
 
     private final Rectangle clip = new Rectangle();
     private final StackPane pageA;
@@ -76,7 +76,7 @@ public class TransitionPages extends StackPane {
         this.keepBothAttached = keepBothAttached;
         pageA = createPage(pageStyleClass);
         pageB = createPage(pageStyleClass);
-        getStyleClass().add(CONTENT_PANE_STYLE_CLASS);
+        getStyleClass().add(PAGES_STYLE_CLASS);
         // The viewport clip follows the surface's own size.
         clip.widthProperty().bind(widthProperty());
         clip.heightProperty().bind(heightProperty());

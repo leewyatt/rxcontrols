@@ -424,9 +424,9 @@ public class RXLrcLineView extends Control {
     }
 
     private static Node createDefaultPlaceholder() {
-        Label label = new Label("No lyrics available");
-        label.getStyleClass().add("placeholder");
-        return label;
+        Label placeholder = new Label("No lyrics available");
+        placeholder.getStyleClass().add("placeholder");
+        return placeholder;
     }
 
     // Mirrors the current-line derivation in RXLrcView so both lyric

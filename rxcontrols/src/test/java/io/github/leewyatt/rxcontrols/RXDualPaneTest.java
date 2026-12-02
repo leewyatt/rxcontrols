@@ -1083,7 +1083,7 @@ public class RXDualPaneTest {
     }
 
     private static Node visibleContent(RXDualPane pane) {
-        StackPane content = assertInstanceOf(StackPane.class, pane.lookup(".content-pane"));
+        StackPane content = assertInstanceOf(StackPane.class, pane.lookup(".pages"));
         for (Node node : content.getChildren()) {
             if (node.isVisible() && node.getStyleClass().contains("page")) {
                 StackPane page = assertInstanceOf(StackPane.class, node);

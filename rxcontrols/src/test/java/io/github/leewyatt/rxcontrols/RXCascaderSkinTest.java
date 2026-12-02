@@ -69,7 +69,7 @@ public class RXCascaderSkinTest {
             scene.getRoot().layout();
 
             Region arrow = (Region) cascader.lookup(".arrow-button > .arrow");
-            Region clearGraphic = (Region) cascader.lookup(".clear-button > .graphic");
+            Region clearGraphic = (Region) cascader.lookup(".clear-button > .icon");
             assertNotNull(arrow, "arrow region should exist");
             assertNotNull(clearGraphic, "clear graphic region should exist");
             assertNotNull(arrow.getShape(), "arrow -fx-shape should be parsed and applied");
@@ -101,7 +101,7 @@ public class RXCascaderSkinTest {
             scene.getRoot().applyCss();
             scene.getRoot().layout();
 
-            for (String selector : List.of(".clear-button > .graphic", ".arrow-button > .arrow")) {
+            for (String selector : List.of(".clear-button > .icon", ".arrow-button > .arrow")) {
                 Region icon = (Region) cascader.lookup(selector);
                 assertEquals(icon.snapSizeX(icon.prefWidth(-1)), icon.getWidth(), 1e-6, selector + " keeps its width");
                 assertEquals(icon.snapSizeY(icon.prefHeight(-1)), icon.getHeight(), 1e-6,

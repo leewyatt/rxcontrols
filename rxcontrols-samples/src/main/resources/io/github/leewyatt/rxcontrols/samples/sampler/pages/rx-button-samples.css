@@ -437,19 +437,19 @@
  * RXSpeedDial                                                                 *
  *                                                                             *
  ******************************************************************************/
-.example-card .rx-speed-dial.orange > .rx-fab {
+.example-card .rx-speed-dial.orange > .rx-floating-action-button {
     -rx-primary: #f97316;
     -rx-primary-hover: derive(#f97316, 8%);
     -rx-primary-active: derive(#f97316, -10%);
 }
 
-.example-card .rx-speed-dial.teal > .rx-fab {
+.example-card .rx-speed-dial.teal > .rx-floating-action-button {
     -rx-primary: #14b8a6;
     -rx-primary-hover: derive(#14b8a6, 8%);
     -rx-primary-active: derive(#14b8a6, -10%);
 }
 
-.example-card .rx-speed-dial.violet > .rx-fab {
+.example-card .rx-speed-dial.violet > .rx-floating-action-button {
     -rx-primary: #8b5cf6;
     -rx-primary-hover: derive(#8b5cf6, 8%);
     -rx-primary-active: derive(#8b5cf6, -10%);
@@ -460,10 +460,10 @@
     -fx-text-fill: -fx-text-base-color;
 }
 
-.example-card .rx-fab .icon {
+.example-card .rx-floating-action-button .icon {
     -fx-background-color: -rx-on-primary;
 }
 
-.example-card .rx-speed-dial > .actions > .action > .rx-fab .icon {
+.example-card .rx-speed-dial > .actions > .action > .rx-floating-action-button .icon {
     -fx-background-color: -rx-on-surface;
 }

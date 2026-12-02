@@ -275,7 +275,7 @@ public class RXKanbanViewSkinTest {
 
                     Region column = (Region) board.lookup(".column");
                     Region header = (Region) column.lookup(".column > .header");
-                    Region content = (Region) column.lookup(".column > .content");
+                    Region content = (Region) column.lookup(".column > .viewport");
                     Region footer = withFooter ? (Region) column.lookup(".column > .footer") : null;
                     double contentTop = content.getLayoutY();
                     double contentBottom = contentTop + content.getHeight();
@@ -325,7 +325,7 @@ public class RXKanbanViewSkinTest {
             pump(root);
             Region column = (Region) board.lookup(".column");
             Region header = (Region) column.lookup(".column > .header");
-            Region content = (Region) column.lookup(".column > .content");
+            Region content = (Region) column.lookup(".column > .viewport");
 
             board.setColumnContentPadding(new Insets(3, 11, 7, 5));
             pump(root);

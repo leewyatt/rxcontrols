@@ -21,7 +21,6 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -57,7 +56,7 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
     private static final PseudoClass DISABLED_PSEUDO_CLASS = PseudoClass.getPseudoClass("disabled");
 
     private final VBox container = new ItemsContainer();
-    private final ScrollPane scroller = new ScrollPane(container);
+    private final ScrollPane scrollPane = new ScrollPane(container);
     private final IdentityHashMap<RXMenuItem, Region> cellByItem = new IdentityHashMap<>();
     private final List<Runnable> cellTeardowns = new ArrayList<>();
     private final StringBuilder typeAheadBuffer = new StringBuilder();
@@ -73,12 +72,11 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
     public RXMenuListSkin(RXMenuList control) {
         super(control);
         container.getStyleClass().add("container");
-        scroller.getStyleClass().add("scroll");
-        scroller.setFitToWidth(true);
-        scroller.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
-        scroller.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
-        scroller.setFocusTraversable(false);
-        getChildren().add(scroller);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scrollPane.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        scrollPane.setFocusTraversable(false);
+        getChildren().add(scrollPane);
 
         rebuildCells();
         disposer.registerListener(control.getItems(), this::rebuildCells);
@@ -144,14 +142,14 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
     private Region buildCell(RXMenuItem item) {
         if (item instanceof RXMenuSeparator) {
             Region separator = new Region();
-            separator.getStyleClass().add("menu-separator");
+            separator.getStyleClass().add("separator");
             separator.setMouseTransparent(true);
             separator.setFocusTraversable(false);
             return separator;
         }
         if (item instanceof RXMenuHeader) {
             Label header = new Label();
-            header.getStyleClass().add("menu-header");
+            header.getStyleClass().add("header");
             header.setMouseTransparent(true);
             header.setFocusTraversable(false);
             header.textProperty().bind(item.textProperty());
@@ -292,7 +290,7 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
     // menu must scroll the focused cell into view — the NEAREST minimal scroll: only
     // when the cell sits above or below the viewport, never otherwise.
     private void scrollCellIntoView(Region cell) {
-        double viewportHeight = scroller.getViewportBounds().getHeight();
+        double viewportHeight = scrollPane.getViewportBounds().getHeight();
         double contentHeight = container.getHeight();
         double scrollable = contentHeight - viewportHeight;
         if (viewportHeight <= 0.0 || scrollable <= 0.0) {
@@ -300,11 +298,11 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
         }
         double top = cell.getBoundsInParent().getMinY();
         double bottom = cell.getBoundsInParent().getMaxY();
-        double offset = scroller.getVvalue() * scrollable;
+        double offset = scrollPane.getVvalue() * scrollable;
         if (top < offset) {
-            scroller.setVvalue(top / scrollable);
+            scrollPane.setVvalue(top / scrollable);
         } else if (bottom > offset + viewportHeight) {
-            scroller.setVvalue((bottom - viewportHeight) / scrollable);
+            scrollPane.setVvalue((bottom - viewportHeight) / scrollable);
         }
     }
 
@@ -485,7 +483,7 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
         private final RippleDecoration ripple;
         private final SkinDisposer itemDisposer = new SkinDisposer();
         private Node graphicNode;
-        private Region leading;
+        private Region selectionIndicator;
         private Region indicatorMark;
         private double laidOutSelectionColumn = -1;
         private double laidOutGraphicColumn = -1;
@@ -516,11 +514,11 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
                     overlayEnabled, control.rippleFillProperty(),
                     control::getRippleOpacity, null, null);
             getChildren().add(ripple.getLayer());
-            // A selectable item reserves a leading indicator slot (checkmark for a
+            // A selectable item reserves a selection indicator (checkmark for a
             // checkbox, dot for a radio) shown by CSS under :checked.
             if (item.isSelectable()) {
-                leading = buildLeadingIndicator(item);
-                getChildren().add(leading);
+                selectionIndicator = buildSelectionIndicator(item);
+                getChildren().add(selectionIndicator);
             }
             getChildren().addAll(label, trailing);
             setGraphicNode(item.getGraphic());
@@ -593,8 +591,8 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
             boolean fill = isFillHeight();
 
             double x = snappedLeftInset();
-            if (leading != null) {
-                layoutInArea(leading, x, top, selectionColumnWidth, height, 0, Insets.EMPTY,
+            if (selectionIndicator != null) {
+                layoutInArea(selectionIndicator, x, top, selectionColumnWidth, height, 0, Insets.EMPTY,
                         false, fill, HPos.LEFT, vpos);
             }
             if (selectionColumnWidth > 0) {
@@ -624,7 +622,7 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
         }
 
         private double selectionPrefWidth() {
-            return leading == null ? 0 : snapSizeX(leading.prefWidth(-1));
+            return selectionIndicator == null ? 0 : snapSizeX(selectionIndicator.prefWidth(-1));
         }
 
         private double graphicPrefWidth() {
@@ -739,21 +737,21 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
                     : AccessibleRole.CHECK_MENU_ITEM;
         }
 
-        private Region buildLeadingIndicator(RXMenuItem item) {
-            StackPane leading = new StackPane();
-            leading.getStyleClass().add("leading");
-            leading.setMouseTransparent(true);
-            leading.setFocusTraversable(false);
+        private Region buildSelectionIndicator(RXMenuItem item) {
+            StackPane selectionIndicator = new StackPane();
+            selectionIndicator.getStyleClass().add("selection-indicator");
+            selectionIndicator.setMouseTransparent(true);
+            selectionIndicator.setFocusTraversable(false);
             indicatorMark = new Region();
             indicatorMark.getStyleClass().add(indicatorStyleClass(item));
             indicatorMark.setMouseTransparent(true);
             RXSizing.lockToPrefSize(indicatorMark);
-            leading.getChildren().add(indicatorMark);
-            return leading;
+            selectionIndicator.getChildren().add(indicatorMark);
+            return selectionIndicator;
         }
 
         private static String indicatorStyleClass(RXMenuItem item) {
-            return item.getToggleGroup() != null ? "radiomark" : "checkmark";
+            return item.getToggleGroup() != null ? "radio" : "check";
         }
 
         private String effectiveAccessibleText() {

@@ -414,29 +414,29 @@
     -rx-primary: #14b8a6;
 }
 
-.example-card .rx-lrc-view > .viewport > .content > .line > .text {
+.example-card .rx-lrc-view > .viewport > .content > .line > .label {
     -fx-font-size: 14px;
     -fx-text-alignment: center;
 }
 
-.example-card .rx-lrc-view > .viewport > .content > .line:current > .text {
+.example-card .rx-lrc-view > .viewport > .content > .line:current > .label {
     -fx-text-fill: #0d9488;
 }
 
-.example-card .rx-lrc-view.compact > .viewport > .content > .line > .text {
+.example-card .rx-lrc-view.compact > .viewport > .content > .line > .label {
     -fx-font-size: 13px;
 }
 
-.example-card .rx-lrc-view.compact > .viewport > .content > .line:current > .text {
+.example-card .rx-lrc-view.compact > .viewport > .content > .line:current > .label {
     -fx-text-fill: #6366f1;
 }
 
-.example-card .rx-lrc-view.karaoke > .viewport > .content > .line > .text {
+.example-card .rx-lrc-view.karaoke > .viewport > .content > .line > .label {
     -fx-font-size: 15px;
     -fx-text-fill: #94a3b8;
 }
 
-.example-card .rx-lrc-view.karaoke > .viewport > .content > .line:current > .text {
+.example-card .rx-lrc-view.karaoke > .viewport > .content > .line:current > .label {
     -fx-text-fill: #fbbf24;
 }
 

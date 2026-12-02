@@ -84,9 +84,9 @@ import java.util.function.BooleanSupplier;
  * {@code .layers} ({@code .hue-layer}, {@code .saturation-layer},
  * {@code .brightness-layer}) and {@code .handle}; {@code .sliders} with
  * {@code .hue-slider} and {@code .alpha-slider}, each holding a {@code .track}
- * and a {@code .thumb}; {@code .preview}; {@code .inputs} with the
+ * and a {@code .thumb}; {@code .preview}; {@code .input-row} with the
  * {@code .format-button} and {@code .text-field}s; a {@code .header} with the
- * {@code .clear-button}; {@code .presets} (a scroll pane) holding a
+ * {@code .clear-button}; {@code .preset-section} (a scroll pane) holding a
  * {@code .group} per preset group (an {@code .rx-titled-pane} when labeled)
  * of {@code .preset} swatches with {@code :selected}. The area and the sliders carry
  * {@code :focus-shown} while focused from the keyboard. Use the view on the

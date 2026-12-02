@@ -44,7 +44,7 @@ final class KanbanCardDragSupport<T> {
 
     private final RXKanbanViewSkin<T> skin;
     private final RXKanbanView<T> control;
-    private final Pane overlay = new Pane();
+    private final Pane dragOverlay = new Pane();
 
     private Timeline autoScroll;
 
@@ -71,16 +71,16 @@ final class KanbanCardDragSupport<T> {
     KanbanCardDragSupport(RXKanbanViewSkin<T> skin, RXKanbanView<T> control) {
         this.skin = skin;
         this.control = control;
-        overlay.getStyleClass().add("drag-overlay");
-        overlay.setManaged(false);
-        overlay.setMouseTransparent(true);
-        overlay.setVisible(false);
+        dragOverlay.getStyleClass().add("drag-overlay");
+        dragOverlay.setManaged(false);
+        dragOverlay.setMouseTransparent(true);
+        dragOverlay.setVisible(false);
     }
 
     // ==================== Skin-facing ====================
 
     Pane getOverlay() {
-        return overlay;
+        return dragOverlay;
     }
 
     boolean isDragging() {
@@ -88,7 +88,7 @@ final class KanbanCardDragSupport<T> {
     }
 
     void layoutOverlay(double x, double y, double width, double height) {
-        overlay.resizeRelocate(x, y, width, height);
+        dragOverlay.resizeRelocate(x, y, width, height);
     }
 
     void onMousePressed(MouseEvent event) {
@@ -170,9 +170,9 @@ final class KanbanCardDragSupport<T> {
         RXKanbanCardCell<T> cell = skin.cardCellAt(event.getTarget());
         ghost = buildGhost(cell != null ? cell : sourceCellFallback());
         if (ghost != null) {
-            overlay.getChildren().add(ghost);
+            dragOverlay.getChildren().add(ghost);
         }
-        overlay.setVisible(true);
+        dragOverlay.setVisible(true);
         started = true;
         KanbanColumnBox<T> sourceBox = skin.boxFor(sourceColumn);
         if (sourceBox != null) {
@@ -224,7 +224,7 @@ final class KanbanCardDragSupport<T> {
         if (ghost == null) {
             return;
         }
-        Point2D local = overlay.sceneToLocal(sceneX - grabDx, sceneY - grabDy);
+        Point2D local = dragOverlay.sceneToLocal(sceneX - grabDx, sceneY - grabDy);
         ghost.setTranslateX(local.getX());
         ghost.setTranslateY(local.getY());
     }
@@ -318,10 +318,10 @@ final class KanbanCardDragSupport<T> {
         }
         clearDropTarget();
         if (ghost != null) {
-            overlay.getChildren().remove(ghost);
+            dragOverlay.getChildren().remove(ghost);
             ghost = null;
         }
-        overlay.setVisible(false);
+        dragOverlay.setVisible(false);
         started = false;
         armed = false;
         sourceColumn = null;

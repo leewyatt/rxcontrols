@@ -397,7 +397,7 @@ public class RXTransitionPaneLifecycleTest {
                     "CLOSING:B", "OPENING:C", "transitioning=true"), recorder.take());
             TransitionContext running = animation.contexts.get(1);
             assertSame(b, pageContent(running.getCurrentPage()));
-            assertSame(pane.lookup(".content-pane"), running.getCurrentPage().getParent());
+            assertSame(pane.lookup(".pages"), running.getCurrentPage().getParent());
             assertSame(c, pageContent(running.getNextPage()));
         });
     }
@@ -702,7 +702,7 @@ public class RXTransitionPaneLifecycleTest {
             TransitionContext running = animation.contexts.get(animation.contexts.size() - 1);
             assertSame(b, pageContent(running.getCurrentPage()));
             assertSame(c, pageContent(running.getNextPage()));
-            assertSame(pane.lookup(".content-pane"), running.getCurrentPage().getParent());
+            assertSame(pane.lookup(".pages"), running.getCurrentPage().getParent());
         });
     }
 
@@ -1003,7 +1003,7 @@ public class RXTransitionPaneLifecycleTest {
     }
 
     private static String visibleText(RXTransitionPane pane) {
-        StackPane contentPane = (StackPane) pane.lookup(".content-pane");
+        StackPane contentPane = (StackPane) pane.lookup(".pages");
         String shown = null;
         for (Node page : contentPane.getChildren()) {
             if (page.isVisible() && !((StackPane) page).getChildren().isEmpty()) {

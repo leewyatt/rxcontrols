@@ -29,12 +29,12 @@ public class RXPlaceholderSkin extends RXSkinBase<RXPlaceholder> {
 
     private static final PseudoClass FILLED_PSEUDO_CLASS = PseudoClass.getPseudoClass("filled");
 
-    private final VBox contentBox = new VBox();
+    private final VBox content = new VBox();
     private final StackPane graphicSlot = new StackPane();
-    private final Label titleLabel = new Label();
-    private final TextFlow descriptionFlow = new TextFlow();
+    private final Label title = new Label();
+    private final TextFlow description = new TextFlow();
     private final Text descriptionText = new Text();
-    private final HBox actionsBox = new HBox();
+    private final HBox actions = new HBox();
     private final ListChangeListener<Node> actionsListener = change -> updateActions();
 
     /**
@@ -46,29 +46,29 @@ public class RXPlaceholderSkin extends RXSkinBase<RXPlaceholder> {
     public RXPlaceholderSkin(RXPlaceholder control) {
         super(control);
 
-        contentBox.getStyleClass().add("content");
-        contentBox.setAlignment(Pos.CENTER);
+        content.getStyleClass().add("content");
+        content.setAlignment(Pos.CENTER);
         // fillWidth (the VBox default) must stay on: it is what carries the wrap
         // width into the description TextFlow during both measurement and slot
         // allocation — with fillWidth off, VBox measures children at width -1 and
         // a wrapped description would overlap the slots below it.
 
-        graphicSlot.getStyleClass().add("graphic");
+        graphicSlot.getStyleClass().add("graphic-slot");
 
-        titleLabel.getStyleClass().add("title");
+        title.getStyleClass().add("title");
         // Slots stretch to the box width; center their content within.
-        titleLabel.setAlignment(Pos.CENTER);
+        title.setAlignment(Pos.CENTER);
 
-        descriptionFlow.getStyleClass().add("description");
-        descriptionFlow.setTextAlignment(TextAlignment.CENTER);
+        description.getStyleClass().add("description");
+        description.setTextAlignment(TextAlignment.CENTER);
         descriptionText.getStyleClass().add("text");
-        descriptionFlow.getChildren().add(descriptionText);
+        description.getChildren().add(descriptionText);
 
-        actionsBox.getStyleClass().add("actions");
-        actionsBox.setAlignment(Pos.CENTER);
+        actions.getStyleClass().add("actions");
+        actions.setAlignment(Pos.CENTER);
 
-        contentBox.getChildren().setAll(graphicSlot, titleLabel, descriptionFlow, actionsBox);
-        getChildren().setAll(contentBox);
+        content.getChildren().setAll(graphicSlot, title, description, actions);
+        getChildren().setAll(content);
 
         disposer.registerListener(control.graphicProperty(), this::updateGraphic);
         disposer.registerListener(control.titleProperty(), this::updateTitle);
@@ -96,19 +96,19 @@ public class RXPlaceholderSkin extends RXSkinBase<RXPlaceholder> {
 
     private void updateTitle() {
         String value = getSkinnable().getTitle();
-        titleLabel.setText(value);
-        applySlotState(titleLabel, value != null && !value.isEmpty());
+        title.setText(value);
+        applySlotState(title, value != null && !value.isEmpty());
     }
 
     private void updateDescription() {
         String value = getSkinnable().getDescription();
         descriptionText.setText(value == null ? "" : value);
-        applySlotState(descriptionFlow, value != null && !value.isEmpty());
+        applySlotState(description, value != null && !value.isEmpty());
     }
 
     private void updateActions() {
-        actionsBox.getChildren().setAll(getSkinnable().getActions());
-        applySlotState(actionsBox, !actionsBox.getChildren().isEmpty());
+        actions.getChildren().setAll(getSkinnable().getActions());
+        applySlotState(actions, !actions.getChildren().isEmpty());
     }
 
     private void applySlotState(Node slot, boolean filled) {
@@ -130,7 +130,7 @@ public class RXPlaceholderSkin extends RXSkinBase<RXPlaceholder> {
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         double inner = (height == -1) ? -1 : Math.max(0, height - topInset - bottomInset);
-        return leftInset + contentBox.prefWidth(inner) + rightInset;
+        return leftInset + content.prefWidth(inner) + rightInset;
     }
 
     /**
@@ -140,7 +140,7 @@ public class RXPlaceholderSkin extends RXSkinBase<RXPlaceholder> {
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         double inner = (width == -1) ? -1 : Math.max(0, width - leftInset - rightInset);
-        return topInset + contentBox.prefHeight(inner) + bottomInset;
+        return topInset + content.prefHeight(inner) + bottomInset;
     }
 
     /**
@@ -150,7 +150,7 @@ public class RXPlaceholderSkin extends RXSkinBase<RXPlaceholder> {
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         double inner = (height == -1) ? -1 : Math.max(0, height - topInset - bottomInset);
-        return leftInset + contentBox.minWidth(inner) + rightInset;
+        return leftInset + content.minWidth(inner) + rightInset;
     }
 
     /**

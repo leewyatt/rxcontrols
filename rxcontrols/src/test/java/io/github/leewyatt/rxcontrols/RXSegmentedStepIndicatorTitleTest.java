@@ -74,7 +74,7 @@ public class RXSegmentedStepIndicatorTitleTest {
         onFx(() -> {
             RXSegmentedStepIndicator indicator = new RXSegmentedStepIndicator(NAMES.size());
             host(indicator, 412.0);
-            assertTrue(parts(indicator, "title").isEmpty());
+            assertTrue(parts(indicator, "title-slot").isEmpty());
             assertEquals(SEGMENT_HEIGHT, indicator.prefHeight(-1));
             assertEquals(SEGMENT_HEIGHT, indicator.getHeight());
             return null;
@@ -120,7 +120,7 @@ public class RXSegmentedStepIndicatorTitleTest {
             RXSegmentedStepIndicator indicator = new RXSegmentedStepIndicator(NAMES.size());
             indicator.setTitleFactory(i -> i == 1 ? null : new Label(NAMES.get(i)));
             host(indicator, 412.0);
-            List<Region> titles = parts(indicator, "title");
+            List<Region> titles = parts(indicator, "title-slot");
             assertEquals(NAMES.size(), titles.size());
             assertTrue(titles.get(1).getChildrenUnmodifiable().isEmpty());
             assertEquals("Payment", ((Label) titles.get(2).getChildrenUnmodifiable().get(0)).getText());
@@ -147,7 +147,7 @@ public class RXSegmentedStepIndicatorTitleTest {
                 assertEquals(plain.prefHeight(-1), indicator.prefHeight(-1), side + " pref height");
                 assertEquals(plain.prefWidth(-1), indicator.prefWidth(-1), side + " pref width");
                 assertEquals(0.0, parts(indicator, "track").get(0).getLayoutY(), side + " segment y");
-                for (Region title : parts(indicator, "title")) {
+                for (Region title : parts(indicator, "title-slot")) {
                     assertEquals(0.0, title.getHeight(), side + " title box height");
                 }
             }
@@ -209,7 +209,7 @@ public class RXSegmentedStepIndicatorTitleTest {
                 });
                 host(indicator, 412.0);
                 assertEquals(List.of(failure), reported);
-                List<Region> titles = parts(indicator, "title");
+                List<Region> titles = parts(indicator, "title-slot");
                 assertTrue(titles.get(2).getChildrenUnmodifiable().isEmpty());
                 assertEquals(1, titles.get(3).getChildrenUnmodifiable().size());
             } finally {
@@ -233,7 +233,7 @@ public class RXSegmentedStepIndicatorTitleTest {
             });
             host(indicator, 412.0);
             assertEquals(2, parts(indicator, "track").size());
-            assertEquals(2, parts(indicator, "title").size());
+            assertEquals(2, parts(indicator, "title-slot").size());
             assertEquals(6, indicator.getChildrenUnmodifiable().size());
             return null;
         });
@@ -247,7 +247,7 @@ public class RXSegmentedStepIndicatorTitleTest {
             RXSegmentedStepIndicator indicator = titled(NAMES);
             host(indicator, 412.0);
             List<Region> tracks = parts(indicator, "track");
-            List<Region> titles = parts(indicator, "title");
+            List<Region> titles = parts(indicator, "title-slot");
             for (int i = 0; i < NAMES.size(); i++) {
                 Region track = tracks.get(i);
                 Region title = titles.get(i);
@@ -267,7 +267,7 @@ public class RXSegmentedStepIndicatorTitleTest {
                     "Review the whole order", "Wait for the confirmation");
             RXSegmentedStepIndicator indicator = titled(names);
             host(indicator, 200.0);
-            for (Region title : parts(indicator, "title")) {
+            for (Region title : parts(indicator, "title-slot")) {
                 Label label = label(title);
                 assertTrue(label.getWidth() <= title.getWidth(), "a title is wider than its segment");
                 assertNotEquals(label.getText(), shownText(label), "a long title was not truncated");
@@ -285,7 +285,7 @@ public class RXSegmentedStepIndicatorTitleTest {
             RXSegmentedStepIndicator indicator = titled(NAMES);
             StackPane root = host(indicator, 412.0);
             Region track = parts(indicator, "track").get(0);
-            Region title = parts(indicator, "title").get(0);
+            Region title = parts(indicator, "title-slot").get(0);
             assertEquals(track.getLayoutY() + SEGMENT_HEIGHT + TITLE_GAP, title.getLayoutY());
 
             indicator.setTitleSide(TitleSide.TOP);
@@ -306,7 +306,7 @@ public class RXSegmentedStepIndicatorTitleTest {
             RXSegmentedStepIndicator indicator = titled(names);
             indicator.setMaxWidth(Region.USE_PREF_SIZE);
             host(indicator, 900.0);
-            List<Region> titles = parts(indicator, "title");
+            List<Region> titles = parts(indicator, "title-slot");
             double widest = 0.0;
             for (Region title : titles) {
                 widest = Math.max(widest, title.prefWidth(-1));
@@ -332,7 +332,7 @@ public class RXSegmentedStepIndicatorTitleTest {
             RXSegmentedStepIndicator indicator = titled(NAMES);
             indicator.setSelectedIndex(1);
             host(indicator, 412.0);
-            List<Region> titles = parts(indicator, "title");
+            List<Region> titles = parts(indicator, "title-slot");
             assertStates(titles.get(0), "first", "completed");
             assertStates(titles.get(1), "selected");
             assertStates(titles.get(2), "upcoming");
@@ -354,7 +354,7 @@ public class RXSegmentedStepIndicatorTitleTest {
             List<Integer> entered = new ArrayList<>();
             indicator.setOnSegmentClicked(e -> clicked.add(e.getSegmentIndex()));
             indicator.addEventHandler(RXSegmentInteractionEvent.ENTERED, e -> entered.add(e.getSegmentIndex()));
-            List<Region> titles = parts(indicator, "title");
+            List<Region> titles = parts(indicator, "title-slot");
 
             Event.fireEvent(label(titles.get(2)), mouse(MouseEvent.MOUSE_CLICKED));
             Event.fireEvent(titles.get(1), mouse(MouseEvent.MOUSE_ENTERED));
@@ -376,7 +376,7 @@ public class RXSegmentedStepIndicatorTitleTest {
             assertEquals(TitleSide.TOP, indicator.getTitleSide());
             assertEquals(10.0, indicator.getTitleGap());
             Region track = parts(indicator, "track").get(0);
-            Region title = parts(indicator, "title").get(0);
+            Region title = parts(indicator, "title-slot").get(0);
             assertEquals(title.getLayoutY() + title.getHeight() + 10.0, track.getLayoutY());
             return null;
         });
@@ -388,7 +388,7 @@ public class RXSegmentedStepIndicatorTitleTest {
             RXSegmentedStepIndicator indicator = titled(NAMES);
             indicator.setSelectedIndex(1);
             host(indicator, 412.0);
-            List<Region> titles = parts(indicator, "title");
+            List<Region> titles = parts(indicator, "title-slot");
             Color completed = (Color) label(titles.get(0)).getTextFill();
             Color upcoming = (Color) label(titles.get(2)).getTextFill();
             // On a light Modena host the default and the secondary text colors are both #333.
@@ -409,7 +409,7 @@ public class RXSegmentedStepIndicatorTitleTest {
             root.setStyle("-fx-base: #6b6b6b;");
             new Scene(root, 412.0, 120.0);
             layout(root);
-            List<Region> titles = parts(indicator, "title");
+            List<Region> titles = parts(indicator, "title-slot");
             assertEquals(Color.BLACK, label(titles.get(0)).getTextFill());
             assertEquals(Color.web("#333333"), label(titles.get(2)).getTextFill());
             return null;
@@ -447,7 +447,7 @@ public class RXSegmentedStepIndicatorTitleTest {
             });
             layout(root);
 
-            List<Region> titles = parts(indicator, "title");
+            List<Region> titles = parts(indicator, "title-slot");
             assertEquals(NAMES.size(), titles.size());
             assertEquals(NAMES.size() * 3, indicator.getChildrenUnmodifiable().size());
             for (int i = 0; i < labels.size(); i++) {

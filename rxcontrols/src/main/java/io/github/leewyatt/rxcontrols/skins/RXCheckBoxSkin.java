@@ -4,7 +4,7 @@ import io.github.leewyatt.rxcontrols.RXCheckBox;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.utils.RXMouse;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -74,7 +74,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
 
     private final SkinDisposer disposer = new SkinDisposer();
 
-    private final StateLayer stateLayer = new StateLayer();
+    private final StateOverlay stateOverlay = new StateOverlay();
     private final RippleLayer rippleLayer = new RippleLayer();
     private final StackPane box = new StackPane();
     private final Region mark = new Region();
@@ -140,7 +140,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         disposer.registerListener(box.hoverProperty(), this::updateHaloState);
         disposer.registerListener(control.focusedProperty(), this::handleFocusChanged);
         // The ripple ink shares the halo's CSS-resolved colour.
-        disposer.registerListener(stateLayer.backgroundProperty(), this::syncRippleFill);
+        disposer.registerListener(stateOverlay.backgroundProperty(), this::syncRippleFill);
         syncRippleFill();
 
         installInteraction();
@@ -155,7 +155,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         // The first call comes from the LabeledSkinBase constructor, before this
         // skin's fields are initialized. Halo + ripple first (z-order below), box after.
         if (box != null) {
-            getChildren().add(stateLayer);
+            getChildren().add(stateOverlay);
             getChildren().add(rippleLayer);
             getChildren().add(box);
         }
@@ -187,11 +187,11 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         // never moves), drawn below it. Both unmanaged + mouseTransparent, so they
         // never enter layout. They are larger than the box, so they read as a ring /
         // expanding ink around it — the Material check-box state layer.
-        double haloW = snapSizeX(stateLayer.prefWidth(-1));
-        double haloH = snapSizeY(stateLayer.prefHeight(-1));
+        double haloW = snapSizeX(stateOverlay.prefWidth(-1));
+        double haloH = snapSizeY(stateOverlay.prefHeight(-1));
         double haloX = snapPositionX(boxX + (boxW - haloW) / 2.0);
         double haloY = snapPositionY(boxY + (boxH - haloH) / 2.0);
-        stateLayer.resizeRelocate(haloX, haloY, haloW, haloH);
+        stateOverlay.resizeRelocate(haloX, haloY, haloW, haloH);
         rippleLayer.resizeRelocate(haloX, haloY, haloW, haloH);
 
         // Circular clip matching the layer so the press ink stays round.
@@ -323,11 +323,11 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         // Hover / pressed feedback is scoped to the box, not the whole control, so
         // the label does not light up the box. A check box is never dragged.
         boolean showFocusTier = getSkinnable().isFocused() && !mouseFocus;
-        stateLayer.setState(box.isHover(), showFocusTier, boxPressed || keyDown, false);
+        stateOverlay.setState(box.isHover(), showFocusTier, boxPressed || keyDown, false);
     }
 
     private void syncRippleFill() {
-        Background background = stateLayer.getBackground();
+        Background background = stateOverlay.getBackground();
         if (background != null && !background.getFills().isEmpty()) {
             rippleFill.set(background.getFills().get(0).getFill());
         }
@@ -477,6 +477,6 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
             return;
         }
         SkinDisposer.disposeInOrder(this::stopMarkAnimation, rippleBehavior::clear,
-                stateLayer::dispose, disposer::dispose, super::dispose);
+                stateOverlay::dispose, disposer::dispose, super::dispose);
     }
 }

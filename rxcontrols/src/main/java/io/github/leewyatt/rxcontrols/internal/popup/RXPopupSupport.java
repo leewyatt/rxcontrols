@@ -74,17 +74,17 @@ import java.util.Objects;
  * <h2>Sizing</h2>
  * The popup window follows its scene root's <em>preferred</em> size
  * ({@code PopupControl}'s own min/pref/max properties have no layout consumer),
- * so the resolved width and max-height are applied to an internal shell pane
+ * so the resolved width and max-height are applied to an internal card pane
  * wrapped around the content — never to the content itself, whose min/pref/max
- * stay under user / CSS control. The shell also draws the popup card (style class
- * {@code rx-popup}: fill, outline, radius, shadow) around the content, inside its
+ * stay under user / CSS control. The card pane also draws the popup's surface (style
+ * class {@code rx-popup-card}: fill, outline, radius, shadow) around the content, inside its
  * padding, so every popup looks the same; the content inside should be transparent.
- * Positioning measures the shell around the content, padding included. Apart from
+ * Positioning measures the card around the content, padding included. Apart from
  * the fixed width of
- * {@link RXPopupWidthMode#MATCH_ANCHOR_WIDTH}, the shell gets only bounds (a
+ * {@link RXPopupWidthMode#MATCH_ANCHOR_WIDTH}, the card gets only bounds (a
  * minimum width, a maximum height), so the window follows the content's size as
  * it grows and shrinks. Positioning measures the content's preferred size
- * bounded by its own min/max — the size the shell actually gives it.
+ * bounded by its own min/max — the size the card actually gives it.
  *
  * <h2>Content bounds contract</h2>
  * {@code PopupWindow} natively tracks the scene root's {@code boundsInLocal}:
@@ -104,10 +104,10 @@ import java.util.Objects;
  * gap between the measured preferred size and the actual one, still shift the
  * popup. What differs per consumer is whether the window resize is the intended
  * effect (a dropdown unfolding out of its anchor) or a tolerated side effect (a
- * grow entrance, whose surface shrinks inside the unscaled shell, so only its
+ * grow entrance, whose surface shrinks inside the unscaled card, so only its
  * shadow reaches the window at all).
  *
- * <p>The optional {@link #setArrowVisible(boolean) arrow} is the shell's own
+ * <p>The optional {@link #setArrowVisible(boolean) arrow} is the card's own
  * unmanaged child outside the card, the same kind of extent as the shadow: it
  * grows the window through {@code boundsInLocal} but not the layout bounds, so the
  * card stays where positioning puts it.
@@ -138,7 +138,7 @@ public final class RXPopupSupport {
 
     private final Region content;
     // Resolved geometry lands on this wrapper (see the class-level Sizing note).
-    private final PopupShell shell;
+    private final PopupCard card;
     private final PopupControl popup = new PopupControl();
     private final EventHandler<WindowEvent> popupHiddenHandler = this::handlePopupHidden;
 
@@ -191,7 +191,7 @@ public final class RXPopupSupport {
      */
     public RXPopupSupport(Region content) {
         this.content = Objects.requireNonNull(content, "content");
-        this.shell = new PopupShell(content);
+        this.card = new PopupCard(content);
         // Backstop only: reconfigure() already clamps the content into the anchor
         // node's screen visual bounds using preferred sizes; the framework autofix
         // re-clamps with the window's actual bounds against the anchor point's
@@ -203,12 +203,12 @@ public final class RXPopupSupport {
         popup.setAutoHide(true);
         popup.setHideOnEscape(true);
         popup.setConsumeAutoHidingEvents(false);
-        popup.setSkin(new ContentPopupSkin(popup, shell));
+        popup.setSkin(new ContentPopupSkin(popup, card));
         popup.addEventHandler(WindowEvent.WINDOW_HIDDEN, popupHiddenHandler);
         lifecycleDisposer.registerDisposeTask(
                 () -> popup.removeEventHandler(WindowEvent.WINDOW_HIDDEN, popupHiddenHandler));
         lifecycleDisposer.registerDisposeTask(() -> popup.setSkin(null));
-        lifecycleDisposer.registerDisposeTask(() -> shell.getChildren().remove(content));
+        lifecycleDisposer.registerDisposeTask(() -> card.getChildren().remove(content));
         // The popup tracks the content's size; a size change means re-clamp / re-flip.
         lifecycleDisposer.registerListener(content.widthProperty(), this::requestReposition);
         lifecycleDisposer.registerListener(content.heightProperty(), this::requestReposition);
@@ -422,7 +422,7 @@ public final class RXPopupSupport {
 
     /**
      * Returns the horizontal transform origin for a grow entrance, in the card's
-     * local coordinates (the shell around the content, padding included): the
+     * local coordinates (the card around the content, padding included): the
      * anchor's alignment edge (or center, under center
      * alignment) projected onto the popup and clamped into {@code [0, width]}.
      * Consumers use it together with {@link #getPivotY()} so the popup grows out of
@@ -446,7 +446,7 @@ public final class RXPopupSupport {
 
     /**
      * Returns the vertical transform origin for a grow entrance, in the card's
-     * local coordinates (the shell around the content, padding included): the
+     * local coordinates (the card around the content, padding included): the
      * anchor edge nearest the popup (for the vertical
      * family) or the alignment edge (for the side family), projected onto the popup
      * and clamped into {@code [0, height]}. Because it comes from the resolved
@@ -586,7 +586,7 @@ public final class RXPopupSupport {
 
     /**
      * Adds a style class to the popup window (e.g. {@code "rx-suggestion-popup"}),
-     * an ancestor of the shell and the content for per-popup styling.
+     * an ancestor of the card and the content for per-popup styling.
      *
      * @param styleClass the popup style class; {@code null} is ignored
      */
@@ -599,8 +599,8 @@ public final class RXPopupSupport {
     /**
      * Returns the style classes of the popup window, the list
      * {@link #setPopupStyleClass(String)} adds to. The window is the parent of the
-     * shell, so a class here can restyle one popup's card
-     * ({@code .my-popup > .rx-popup}).
+     * card, so a class here can restyle one popup's card
+     * ({@code .my-popup > .rx-popup-card}).
      *
      * @return the modifiable style class list of the popup window
      */
@@ -610,29 +610,29 @@ public final class RXPopupSupport {
 
     /**
      * Sets whether the card shows an arrow pointing at the anchor (default
-     * {@code false}). The arrow ({@code .rx-popup > .arrow}) sits outside the card
+     * {@code false}). The arrow ({@code .rx-popup-card > .arrow}) sits outside the card
      * on the edge facing the anchor and points at the middle of the stretch where
-     * the anchor and the card overlap, clear of the card's corners. The shell
+     * the anchor and the card overlap, clear of the card's corners. The card
      * carries {@code :arrow-top}, {@code :arrow-bottom}, {@code :arrow-left} or
      * {@code :arrow-right} for that edge, as seen on the screen. While the arrow
      * is shown the popup's root node is not mirrored under a right-to-left owner;
-     * the content keeps the anchor's orientation. While off, the shell has no
+     * the content keeps the anchor's orientation. While off, the card has no
      * arrow node and no arrow pseudo-class, and the popup sits where it would
      * without this switch.
      *
      * @param value whether to show the arrow
      */
     public void setArrowVisible(boolean value) {
-        if (disposed || value == shell.isArrowShown()) {
+        if (disposed || value == card.isArrowShown()) {
             return;
         }
-        if (value && shell.arrow == null) {
+        if (value && card.arrow == null) {
             // CSS sizes the arrow, possibly only after the first positioning, and
             // may resize it while open. The depth sets the card's distance from the
             // anchor, and the arrow is a layout root of its own (unmanaged), so a
             // new size reaches neither without a nudge: repositioning aims the
-            // arrow again, which lays the shell out.
-            Region arrow = shell.createArrow();
+            // arrow again, which lays the card out.
+            Region arrow = card.createArrow();
             lifecycleDisposer.registerListener(arrow.prefWidthProperty(), this::requestReposition);
             lifecycleDisposer.registerListener(arrow.prefHeightProperty(), this::requestReposition);
         }
@@ -644,7 +644,7 @@ public final class RXPopupSupport {
         // change applies CSS at once, before the popup has an owner to resolve the
         // card's colors through.
         popup.getScene().getRoot().setNodeOrientation(value ? NodeOrientation.LEFT_TO_RIGHT : NodeOrientation.INHERIT);
-        shell.setArrowShown(value);
+        card.setArrowShown(value);
         requestReposition();
     }
 
@@ -740,8 +740,8 @@ public final class RXPopupSupport {
 
     // Showing the window ran a CSS pass, so the duration is the styled one.
     private void playEntrance() {
-        Duration duration = shell.getAnimationDuration();
-        if (!shell.isAnimated() || duration == null || duration.isUnknown() || duration.isIndefinite()
+        Duration duration = card.getAnimationDuration();
+        if (!card.isAnimated() || duration == null || duration.isUnknown() || duration.isIndefinite()
                 || !duration.greaterThan(Duration.ZERO)) {
             popup.setOpacity(1.0);
             return;
@@ -785,12 +785,12 @@ public final class RXPopupSupport {
         }
         Screen screen = screenFor(anchorScreen);
         Rectangle2D visual = screen.getVisualBounds();
-        // Measure the size the shell will actually give the content (its pref bounded
+        // Measure the size the card will actually give the content (its pref bounded
         // by its own min / max, as StackPane does), so the visible content, not just
         // the window, lands on the anchor when the content's max is below its pref.
-        // The shell's padding (the card edge) is part of the popup's size.
-        double insetW = shell.snappedLeftInset() + shell.snappedRightInset();
-        double insetH = shell.snappedTopInset() + shell.snappedBottomInset();
+        // The card's padding (the card edge) is part of the popup's size.
+        double insetW = card.snappedLeftInset() + card.snappedRightInset();
+        double insetH = card.snappedTopInset() + card.snappedBottomInset();
         double naturalW = insetW + bounded(content.minWidth(-1), content.prefWidth(-1), content.maxWidth(-1));
         // Measure height at the width the popup will actually take, so width-dependent
         // (wrapping) content still yields a correct flip / max-height decision.
@@ -803,8 +803,8 @@ public final class RXPopupSupport {
         // much, so the gap still ends at the arrow's tip.
         double gapX = offsetX;
         double gapY = offsetY;
-        if (shell.isArrowShown()) {
-            double depth = shell.arrowDepth(facingEdge(placement));
+        if (card.isArrowShown()) {
+            double depth = card.arrowDepth(facingEdge(placement));
             if (placement.isVertical()) {
                 gapY += depth;
             } else {
@@ -819,21 +819,21 @@ public final class RXPopupSupport {
                 placement, widthMode, gapX, gapY, rtl,
                 screen.getOutputScaleX(), screen.getOutputScaleY());
         applyWidth(result.width, anchorScreen.getWidth());
-        // The cap is a bound, not a fixed size: the window follows the shell's
+        // The cap is a bound, not a fixed size: the window follows the card's
         // computed pref height, bounded by this max, so it shrinks again when the
         // content does. RXPopupGeometry.USE_COMPUTED_SIZE == Region.USE_COMPUTED_SIZE
         // (-1), so an uncapped result clears the bound.
-        shell.setMaxHeight(result.maxHeight);
+        card.setMaxHeight(result.maxHeight);
         popup.setAnchorX(result.anchorX);
         popup.setAnchorY(result.anchorY);
         openAbove.set(placement.isVertical() && !result.after);
         pivotX.set(result.pivotX);
         pivotY.set(result.pivotY);
-        if (shell.isArrowShown()) {
+        if (card.isArrowShown()) {
             if (placement.isVertical()) {
-                shell.aimArrow(opposite(result.side), anchorScreen.getMinX() - result.anchorX, anchorScreen.getWidth());
+                card.aimArrow(opposite(result.side), anchorScreen.getMinX() - result.anchorX, anchorScreen.getWidth());
             } else {
-                shell.aimArrow(opposite(result.side), anchorScreen.getMinY() - result.anchorY,
+                card.aimArrow(opposite(result.side), anchorScreen.getMinY() - result.anchorY,
                         anchorScreen.getHeight());
             }
         }
@@ -868,24 +868,24 @@ public final class RXPopupSupport {
     private void applyWidth(double width, double anchorWidth) {
         switch (widthMode) {
             case MATCH_ANCHOR_WIDTH:
-                shell.setMinWidth(width);
-                shell.setPrefWidth(width);
-                shell.setMaxWidth(width);
+                card.setMinWidth(width);
+                card.setPrefWidth(width);
+                card.setMaxWidth(width);
                 break;
             case PREFER_ANCHOR_WIDTH:
                 // Floor at the anchor width, not at the resolved width: a floor at
                 // max(anchor, content) would hold the window wide after the content
-                // shrinks. The popup root's pref computation bounds the shell's pref
+                // shrinks. The popup root's pref computation bounds the card's pref
                 // by its min, so the floor reaches the window size.
-                shell.setMinWidth(anchorWidth);
-                shell.setPrefWidth(Region.USE_COMPUTED_SIZE);
-                shell.setMaxWidth(Region.USE_COMPUTED_SIZE);
+                card.setMinWidth(anchorWidth);
+                card.setPrefWidth(Region.USE_COMPUTED_SIZE);
+                card.setMaxWidth(Region.USE_COMPUTED_SIZE);
                 break;
             case PREF_CONTENT:
             default:
-                shell.setMinWidth(Region.USE_COMPUTED_SIZE);
-                shell.setPrefWidth(Region.USE_COMPUTED_SIZE);
-                shell.setMaxWidth(Region.USE_COMPUTED_SIZE);
+                card.setMinWidth(Region.USE_COMPUTED_SIZE);
+                card.setPrefWidth(Region.USE_COMPUTED_SIZE);
+                card.setMaxWidth(Region.USE_COMPUTED_SIZE);
                 break;
         }
     }
@@ -953,17 +953,17 @@ public final class RXPopupSupport {
         return screens.isEmpty() ? Screen.getPrimary() : screens.get(0);
     }
 
-    // ==================== Popup shell ====================
+    // ==================== Popup card ====================
 
     /**
-     * Popup shell that draws the popup card and supplies the RxControls stylesheet as
+     * Popup card: draws the surface around the content and supplies the RxControls stylesheet as
      * a user-agent stylesheet, so the popup's own containers are styled without it
      * entering the cascade at author origin — an author-origin copy would override
      * colors the application set in code on controls inside the popup.
      *
      * <p>It also carries the optional arrow, laid out by {@link PopupArrow}.
      */
-    private static final class PopupShell extends StackPane {
+    private static final class PopupCard extends StackPane {
 
         // Created on first use: popups without an arrow never get the node.
         private Region arrow;
@@ -973,31 +973,31 @@ public final class RXPopupSupport {
         private double arrowAnchorStart;
         private double arrowAnchorExtent;
 
-        private static final CssMetaData<PopupShell, Boolean> ANIMATED =
+        private static final CssMetaData<PopupCard, Boolean> ANIMATED =
                 new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
-                    public boolean isSettable(PopupShell node) {
+                    public boolean isSettable(PopupCard node) {
                         return !node.animated.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Boolean> getStyleableProperty(PopupShell node) {
+                    public StyleableProperty<Boolean> getStyleableProperty(PopupCard node) {
                         return (StyleableProperty<Boolean>) node.animated;
                     }
                 };
 
-        private static final CssMetaData<PopupShell, Duration> ANIMATION_DURATION =
+        private static final CssMetaData<PopupCard, Duration> ANIMATION_DURATION =
                 new CssMetaData<>("-rx-animation-duration", DurationConverter.getInstance(),
                         DEFAULT_ANIMATION_DURATION) {
                     @Override
-                    public boolean isSettable(PopupShell node) {
+                    public boolean isSettable(PopupCard node) {
                         return !node.animationDuration.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Duration> getStyleableProperty(PopupShell node) {
+                    public StyleableProperty<Duration> getStyleableProperty(PopupCard node) {
                         return (StyleableProperty<Duration>) node.animationDuration;
                     }
                 };
@@ -1017,11 +1017,11 @@ public final class RXPopupSupport {
         private final ObjectProperty<Duration> animationDuration = new SimpleStyleableObjectProperty<>(
                 ANIMATION_DURATION, this, "animationDuration", DEFAULT_ANIMATION_DURATION);
 
-        private PopupShell(Region content) {
+        private PopupCard(Region content) {
             super(content);
             // Also a token root: a popup may hang off any node, one with no RX
             // control around it to define the card's colors.
-            getStyleClass().add("rx-popup");
+            getStyleClass().add("rx-popup-card");
         }
 
         @Override

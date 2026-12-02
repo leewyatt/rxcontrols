@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.skins.RXCheckBoxSkin;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
 import javafx.animation.Interpolator;
@@ -717,7 +717,7 @@ public class RXCheckBoxTest {
     public void haloPaintsUnmanagedAndRespondsToState() throws Exception {
         runOnFx(() -> {
             RXCheckBox control = attach(new RXCheckBox("OK"));
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             assertNotNull(halo);
             assertFalse(halo.isManaged(), "unmanaged, so it never inflates layout bounds");
             assertTrue(halo.isMouseTransparent());
@@ -809,7 +809,7 @@ public class RXCheckBoxTest {
         runOnFx(() -> {
             RXCheckBox control = attach(new RXCheckBox("OK"));
             RippleLayer ripple = (RippleLayer) control.lookup(".ripple-layer");
-            StateLayer halo = (StateLayer) control.lookup(".state-overlay");
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
             Region box = box(control);
             assertNotNull(ripple);
             assertNotNull(halo);

@@ -104,8 +104,8 @@ import java.util.List;
  * }</pre>
  *
  * <p><b>CSS.</b> The root style class is {@code rx-border-beam}; the layer
- * holding the beams is {@code .rx-border-beam > .beams}, each beam
- * {@code .rx-border-beam > .beams > .beam} and the pane holding the content
+ * holding the beams is {@code .rx-border-beam > .beam-layer}, each beam
+ * {@code .rx-border-beam > .beam-layer > .beam} and the pane holding the content
  * {@code .rx-border-beam > .content-slot}. The properties are
  * {@code -rx-beam-fill}, {@code -rx-beam-size}, {@code -rx-beam-count},
  * {@code -rx-line-width}, {@code -rx-outset}, {@code -rx-cycle-duration},

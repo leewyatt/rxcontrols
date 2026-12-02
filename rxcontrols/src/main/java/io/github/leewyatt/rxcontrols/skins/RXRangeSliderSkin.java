@@ -6,7 +6,7 @@ import io.github.leewyatt.rxcontrols.RXSlider;
 import io.github.leewyatt.rxcontrols.RXSliderIndicatorDisplay;
 import io.github.leewyatt.rxcontrols.RXSliderIndicatorPosition;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
-import io.github.leewyatt.rxcontrols.internal.ripple.StateLayer;
+import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.internal.slider.IndicatorAnimator;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderAxis;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderGeometry;
@@ -39,7 +39,7 @@ import java.util.List;
 /**
  * Default skin for {@link RXRangeSlider}: two thumbs (lower / upper) over a
  * shared track with the active fill drawn between them, each thumb carrying the
- * same Material feedback as {@link RXSliderSkin} (an unbounded {@link StateLayer}
+ * same Material feedback as {@link RXSliderSkin} (an unbounded {@link StateOverlay}
  * halo, an optional press ink, and an in-skin value indicator). It reuses the
  * single-value support — {@link SliderGeometry}, {@link SliderValueIndicator},
  * {@link IndicatorAnimator}, {@link SliderThumb} — and the self-rendered tick
@@ -551,8 +551,8 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
     private void applyLayering() {
         SliderThumb top = activeThumbIsLow ? low : high;
         SliderThumb bottom = activeThumbIsLow ? high : low;
-        bottom.getHalo().setViewOrder(-1.0);
-        top.getHalo().setViewOrder(-2.0);
+        bottom.getStateOverlay().setViewOrder(-1.0);
+        top.getStateOverlay().setViewOrder(-2.0);
         bottom.getThumb().setViewOrder(-3.0);
         top.getThumb().setViewOrder(-4.0);
         lowIndicator.setViewOrder(-5.0);
@@ -870,19 +870,19 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         tickMarks.clear();
         tickLabels.clear();
         for (int i = 0; i < tickMarkValues.length; i++) {
-            Region mark = new Region();
-            mark.getStyleClass().add("tick-mark");
-            mark.setManaged(false);
-            mark.setMouseTransparent(true);
-            mark.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-            tickMarks.add(mark);
+            Region tickMark = new Region();
+            tickMark.getStyleClass().add("tick-mark");
+            tickMark.setManaged(false);
+            tickMark.setMouseTransparent(true);
+            tickMark.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            tickMarks.add(tickMark);
         }
         for (double value : tickLabelValues) {
-            Label label = new Label(formatValue(value));
-            label.getStyleClass().add("tick-label");
-            label.setManaged(false);
-            label.setMouseTransparent(true);
-            tickLabels.add(label);
+            Label tickLabel = new Label(formatValue(value));
+            tickLabel.getStyleClass().add("tick-label");
+            tickLabel.setManaged(false);
+            tickLabel.setMouseTransparent(true);
+            tickLabels.add(tickLabel);
         }
         getChildren().setAll(assembleChildren());
         updateTickVisibility();
@@ -908,8 +908,8 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         children.add(fill);
         children.addAll(tickMarks);
         children.addAll(tickLabels);
-        children.add(low.getHalo());
-        children.add(high.getHalo());
+        children.add(low.getStateOverlay());
+        children.add(high.getStateOverlay());
         children.add(low.getThumb());
         children.add(high.getThumb());
         children.add(lowIndicator);
@@ -982,16 +982,16 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
 
     private void layoutThumbFeedback(SliderAxis axis, SliderThumb unit, double thumbM,
                                      double barCrossCenter, double thumbSize) {
-        StateLayer halo = unit.getHalo();
-        double diameter = snapSizeX(halo.prefWidth(-1));
-        halo.resize(diameter, diameter);
+        StateOverlay stateOverlay = unit.getStateOverlay();
+        double diameter = snapSizeX(stateOverlay.prefWidth(-1));
+        stateOverlay.resize(diameter, diameter);
         double centerX = axis.pointX(thumbM, barCrossCenter);
         double centerY = axis.pointY(thumbM, barCrossCenter);
-        halo.relocate(snapPositionX(centerX - diameter * HALF), snapPositionY(centerY - diameter * HALF));
+        stateOverlay.relocate(snapPositionX(centerX - diameter * HALF), snapPositionY(centerY - diameter * HALF));
 
-        RippleLayer ink = unit.getInk();
-        ink.resizeRelocate(0.0, 0.0, thumbSize, thumbSize);
-        ink.updateClipFor(unit.getThumb(), thumbSize, thumbSize);
+        RippleLayer rippleLayer = unit.getRippleLayer();
+        rippleLayer.resizeRelocate(0.0, 0.0, thumbSize, thumbSize);
+        rippleLayer.updateClipFor(unit.getThumb(), thumbSize, thumbSize);
     }
 
     private void layoutIndicators(SliderAxis axis, double lowM, double highM,
@@ -1102,7 +1102,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
 
     private double crossThickness() {
         double bar = Math.max(Math.max(Math.max(track.prefHeight(-1), fill.prefHeight(-1)),
-                low.getThumb().prefHeight(-1)), low.getHalo().prefHeight(-1));
+                low.getThumb().prefHeight(-1)), low.getStateOverlay().prefHeight(-1));
         return bar + labelBandExtent();
     }
 

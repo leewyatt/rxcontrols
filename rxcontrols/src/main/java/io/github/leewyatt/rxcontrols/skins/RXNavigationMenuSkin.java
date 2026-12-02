@@ -56,7 +56,7 @@ import java.util.Set;
 
 /**
  * Default skin of {@link RXNavigationMenu}: a row of item nodes in a
- * {@code .container} box, and one {@code .panel} card that shows in the
+ * {@code .container} box, and one {@code .morph-card} card that shows in the
  * navigation layer of the overlay pane above the menu while an item is open.
  *
  * <p>The skin keeps the opening state: closed, waiting to open on hover, open
@@ -152,7 +152,6 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
     public RXNavigationMenuSkin(RXNavigationMenu control) {
         super(control);
         container.getStyleClass().add("container");
-        card.getStyleClass().add("panel");
         card.setStyleOwner(control);
         // Weak: setSkin drops a skin of the installed class without disposing
         // it, and nothing else may keep such a skin reachable from the menu.

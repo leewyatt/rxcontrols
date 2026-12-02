@@ -187,13 +187,13 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
 
         bars.clear();
         for (int i = 0; i < n; i++) {
-            Region r = new Region();
-            r.getStyleClass().add("bar");
-            r.setManaged(false);
-            r.setMouseTransparent(true);
-            r.pseudoClassStateChanged(FIRST, i == 0);
-            r.pseudoClassStateChanged(LAST, i == n - 1);
-            bars.add(r);
+            Region bar = new Region();
+            bar.getStyleClass().add("bar");
+            bar.setManaged(false);
+            bar.setMouseTransparent(true);
+            bar.pseudoClassStateChanged(FIRST, i == 0);
+            bar.pseudoClassStateChanged(LAST, i == n - 1);
+            bars.add(bar);
         }
         getChildren().setAll(bars);
     }

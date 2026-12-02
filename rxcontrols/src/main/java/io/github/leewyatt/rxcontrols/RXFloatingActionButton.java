@@ -27,7 +27,7 @@ import java.util.List;
  */
 public class RXFloatingActionButton extends RXButton {
 
-    private static final String DEFAULT_STYLE_CLASS = "rx-fab";
+    private static final String DEFAULT_STYLE_CLASS = "rx-floating-action-button";
 
     private static final PseudoClass SMALL_PSEUDO_CLASS = PseudoClass.getPseudoClass("small");
     private static final PseudoClass LARGE_PSEUDO_CLASS = PseudoClass.getPseudoClass("large");

@@ -18,13 +18,13 @@
 .rx-calendar-view, .rx-carousel, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
 .rx-clip-path-image-view, .rx-col, .rx-color-picker, .rx-color-view, .rx-content-pane, .rx-copy-button, .rx-dashboard-card, .rx-dashboard-pane, .rx-dialog, .rx-dialog-content, .rx-digit, .rx-dot-pulse, .rx-drawer-pane,
 .rx-date-picker, .rx-date-range-picker, .rx-date-range-view, .rx-date-time-picker, .rx-date-time-range-picker, .rx-date-time-view, .rx-dual-pane, .rx-fill-button, .rx-fill-label, .rx-flow-pane,
-.rx-decimal-field, .rx-double-field, .rx-fab, .rx-highlight-text-view, .rx-hold-button,
+.rx-decimal-field, .rx-double-field, .rx-floating-action-button, .rx-highlight-text-view, .rx-hold-button,
 .rx-image-pane, .rx-image-view, .rx-integer-field,
 .rx-line-button, .rx-line-label, .rx-long-field, .rx-lrc-line-view, .rx-lrc-view,
 .rx-masonry-pane, .rx-masonry-view, .rx-month-picker, .rx-month-range-picker, .rx-month-range-view, .rx-month-view,
 .rx-material-decimal-field, .rx-material-double-field, .rx-material-integer-field,
 .rx-material-long-field, .rx-material-text-field, .rx-material-password-field,
-.rx-navigation-menu, .rx-overlay-pane, .rx-password-field, .rx-placeholder, .rx-popup, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
+.rx-navigation-menu, .rx-overlay-pane, .rx-password-field, .rx-placeholder, .rx-popup-card, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
 .rx-radio-button, .rx-radio-toggle-button, .rx-rating,
 .rx-reaction-button, .rx-ribbon-badge, .rx-ripple-pane, .rx-row, .rx-seek-bar, .rx-segmented-control,
 .rx-segmented-progress-bar, .rx-segmented-step-indicator, .rx-selection-box, .rx-sidebar, .rx-snackbar-host, .rx-speed-dial,
@@ -179,8 +179,8 @@
 .rx-theme-atlantafx.rx-decimal-field,
 .rx-theme-atlantafx .rx-double-field,
 .rx-theme-atlantafx.rx-double-field,
-.rx-theme-atlantafx .rx-fab,
-.rx-theme-atlantafx.rx-fab,
+.rx-theme-atlantafx .rx-floating-action-button,
+.rx-theme-atlantafx.rx-floating-action-button,
 .rx-theme-atlantafx .rx-highlight-text-view,
 .rx-theme-atlantafx.rx-highlight-text-view,
 .rx-theme-atlantafx .rx-hold-button,
@@ -233,8 +233,8 @@
 .rx-theme-atlantafx.rx-password-field,
 .rx-theme-atlantafx .rx-placeholder,
 .rx-theme-atlantafx.rx-placeholder,
-.rx-theme-atlantafx .rx-popup,
-.rx-theme-atlantafx.rx-popup,
+.rx-theme-atlantafx .rx-popup-card,
+.rx-theme-atlantafx.rx-popup-card,
 .rx-theme-atlantafx .rx-quarter-picker,
 .rx-theme-atlantafx.rx-quarter-picker,
 .rx-theme-atlantafx .rx-quarter-range-picker,
@@ -1032,7 +1032,7 @@
     -rx-badge-fill: -rx-info;
 }
 
-.rx-badge > .indicator {
+.rx-badge > .label {
     -fx-background-color: -rx-badge-ring, -rx-badge-fill;
     -fx-background-insets: -2, 0;
     -fx-background-radius: 999px;
@@ -1042,7 +1042,7 @@
     -fx-alignment: center;
 }
 
-.rx-badge > .indicator:dot {
+.rx-badge > .label:dot {
     -fx-padding: 0;
     -fx-pref-width: 0.727em;
     -fx-pref-height: 0.727em;
@@ -1085,14 +1085,14 @@
 
 /* The corner above the fold stays square, so the ribbon and the fold meet in a
    straight edge. */
-.rx-ribbon-badge > .ribbon {
+.rx-ribbon-badge > .label {
     -fx-background-color: -rx-ribbon-fill;
     -fx-background-radius: 3px 3px 0 3px;
     -fx-text-fill: -rx-ribbon-on-fill;
     -fx-padding: 0.25em 0.667em;
 }
 
-.rx-ribbon-badge:start > .ribbon {
+.rx-ribbon-badge:start > .label {
     -fx-background-radius: 3px 3px 3px 0;
 }
 
@@ -1114,7 +1114,7 @@
     -rx-beam-fill: linear-gradient(to right, -rx-primary, -rx-primary-hover);
 }
 
-.rx-border-beam > .beams > .beam {
+.rx-border-beam > .beam-layer > .beam {
     -fx-opacity: 0.95;
 }
 
@@ -1162,7 +1162,7 @@
     -fx-background-color: transparent;
 }
 
-.rx-lrc-view > .viewport > .content > .line > .text {
+.rx-lrc-view > .viewport > .content > .line > .label {
     -fx-alignment: center;
     -fx-opacity: 0.58;
     -fx-padding: 2px 8px;
@@ -1173,7 +1173,7 @@
     -fx-cursor: hand;
 }
 
-.rx-lrc-view > .viewport > .content > .line:current > .text {
+.rx-lrc-view > .viewport > .content > .line:current > .label {
     -fx-font-weight: bold;
     -fx-opacity: 1;
     -fx-text-fill: -fx-accent;
@@ -1801,13 +1801,13 @@
     -fx-padding: 0 0 0 0.333em;
     -fx-cursor: hand;
 }
-.rx-chip > .close-button > .close-icon {
+.rx-chip > .close-button > .icon {
     -fx-pref-width: 0.75em;
     -fx-pref-height: 0.75em;
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
 }
-.rx-chip > .close-button:hover > .close-icon {
+.rx-chip > .close-button:hover > .icon {
     -fx-background-color: -rx-on-surface;
 }
 
@@ -1891,8 +1891,8 @@
 
 /* The optional maxRows scroll wrapper stays transparent so only the input's own
    border shows. */
-.rx-chip-input > .chip-scroll-pane,
-.rx-chip-input > .chip-scroll-pane > .viewport {
+.rx-chip-input > .scroll-pane,
+.rx-chip-input > .scroll-pane > .viewport {
     -fx-background-color: transparent;
     -fx-padding: 0;
 }
@@ -1919,10 +1919,10 @@
     -rx-text-padding: 0 0.583em 0 0.583em;
 }
 
-.rx-text-field > .leading-wrapper,
-.rx-text-field > .trailing-wrapper,
-.rx-password-field > .leading-wrapper,
-.rx-password-field > .trailing-wrapper {
+.rx-text-field > .leading-slot,
+.rx-text-field > .trailing-slot,
+.rx-password-field > .leading-slot,
+.rx-password-field > .trailing-slot {
     -fx-cursor: default;
 }
 
@@ -1931,10 +1931,10 @@
  * RXMaterialTextField   RXMaterialPasswordField                               *
  *                                                                             *
  ******************************************************************************/
-.rx-material-text-field > .leading-wrapper,
-.rx-material-text-field > .trailing-wrapper,
-.rx-material-password-field > .leading-wrapper,
-.rx-material-password-field > .trailing-wrapper {
+.rx-material-text-field > .leading-slot,
+.rx-material-text-field > .trailing-slot,
+.rx-material-password-field > .leading-slot,
+.rx-material-password-field > .trailing-slot {
     -fx-cursor: default;
 }
 
@@ -1979,10 +1979,10 @@
 
 /* mirrors the -rx-text-padding bottom (text-to-line gap) so slot content centers
    on the text line rather than on the editor area that includes the gap */
-.rx-material-text-field > .leading-wrapper,
-.rx-material-text-field > .trailing-wrapper,
-.rx-material-password-field > .leading-wrapper,
-.rx-material-password-field > .trailing-wrapper {
+.rx-material-text-field > .leading-slot,
+.rx-material-text-field > .trailing-slot,
+.rx-material-password-field > .leading-slot,
+.rx-material-password-field > .trailing-slot {
     -fx-padding: 0 0 0.25em 0;
 }
 
@@ -2031,29 +2031,29 @@
     -fx-text-fill: -rx-danger;
 }
 
-.rx-material-text-field .trailing-wrapper .clear-button,
-.rx-material-password-field .trailing-wrapper .clear-button,
-.rx-material-password-field .trailing-wrapper .reveal-button {
+.rx-material-text-field .trailing-slot .clear-button,
+.rx-material-password-field .trailing-slot .clear-button,
+.rx-material-password-field .trailing-slot .reveal-button {
     -fx-background-color: transparent;
     -fx-padding: 0.333333em; /* 4 */
     -fx-cursor: hand;
 }
 
-.rx-material-text-field .trailing-wrapper .clear-button > .graphic,
-.rx-material-password-field .trailing-wrapper .clear-button > .graphic {
+.rx-material-text-field .trailing-slot .clear-button > .clear-icon,
+.rx-material-password-field .trailing-slot .clear-button > .clear-icon {
     -fx-pref-width: 0.75em; /* 9 */
     -fx-pref-height: 0.75em; /* 9 */
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
 }
 
-.rx-material-text-field .trailing-wrapper .clear-button:hover > .graphic,
-.rx-material-password-field .trailing-wrapper .clear-button:hover > .graphic,
-.rx-material-password-field .trailing-wrapper .reveal-button:hover > .graphic {
+.rx-material-text-field .trailing-slot .clear-button:hover > .clear-icon,
+.rx-material-password-field .trailing-slot .clear-button:hover > .clear-icon,
+.rx-material-password-field .trailing-slot .reveal-button:hover > .reveal-icon {
     -fx-background-color: -rx-on-surface;
 }
 
-.rx-material-password-field .trailing-wrapper .reveal-button > .graphic {
+.rx-material-password-field .trailing-slot .reveal-button > .reveal-icon {
     /* 18px pref compensates the letterbox left by pinning the 24x24 design box
        (degenerate line anchors below) so the visible eye stays ~16px. */
     -fx-pref-width: 1.5em; /* 18 */
@@ -2062,7 +2062,7 @@
     -fx-shape: "M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3zM0 0L0 0M24 24L24 24";
 }
 
-.rx-material-password-field:revealed .trailing-wrapper .reveal-button > .graphic {
+.rx-material-password-field:revealed .trailing-slot .reveal-button > .reveal-icon {
     -fx-shape: "M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01zM0 0L0 0M24 24L24 24";
 }
 
@@ -2155,14 +2155,14 @@
     -fx-background-color: transparent;
 }
 
-.rx-cascader > .display > .clear-button > .graphic {
+.rx-cascader > .display > .clear-button > .icon {
     -fx-background-color: derive(-fx-text-base-color, 45%);
     -fx-pref-width: 0.666667em; /* 8 */
     -fx-pref-height: 0.666667em; /* 8 */
     -fx-shape: "M2,0 L5,3 L8,0 L10,2 L7,5 L10,8 L8,10 L5,7 L2,10 L0,8 L3,5 L0,2 Z";
 }
 
-.rx-cascader > .display > .clear-button:hover > .graphic {
+.rx-cascader > .display > .clear-button:hover > .icon {
     -fx-background-color: derive(-fx-text-base-color, 20%);
 }
 
@@ -2188,7 +2188,7 @@
 
 /*******************************************************************************
  *                                                                             *
- * RXSuggestionPopup (RXAutoCompleteField)                                      *
+ * SuggestionPopup (RXAutoCompleteField)                                       *
  *                                                                             *
  * The content is a plain .rx-list-view inside the shared popup card (see     *
  * "Popup card" at the end of this file); these rules style its cells.         *
@@ -2284,7 +2284,7 @@
     -fx-text-overrun: ellipsis;
 }
 
-.rx-cascader-cell > .container > .selected-check {
+.rx-cascader-cell > .container > .check {
     -fx-background-color: -fx-accent;
     -fx-pref-width: 0.85em; /* 10.2 */
     -fx-pref-height: 0.7em; /* 8.4 */
@@ -2304,7 +2304,7 @@
     -fx-background-color: -rx-danger;
 }
 
-.rx-cascader-cell > .container > .loading {
+.rx-cascader-cell > .container > .loading-icon {
     -fx-background-color: -fx-accent;
     -fx-pref-width: 1em; /* 12 */
     -fx-pref-height: 1em; /* 12 */
@@ -2395,7 +2395,7 @@
     -fx-background-radius: 4px;
 }
 
-.rx-segmented-progress-bar > .segment-fill {
+.rx-segmented-progress-bar > .fill {
     -fx-background-color: -rx-filled-color;
     -fx-background-radius: 4px;
 }
@@ -2419,37 +2419,37 @@
     -fx-background-radius: 2px;
 }
 
-.rx-segmented-step-indicator > .segment-fill {
+.rx-segmented-step-indicator > .fill {
     -fx-background-color: -rx-filled-color;
     -fx-background-radius: 2px;
 }
 
-.rx-segmented-step-indicator > .title {
+.rx-segmented-step-indicator > .title-slot {
     -fx-alignment: center-left;
 }
 
-.rx-segmented-step-indicator > .title > .label {
+.rx-segmented-step-indicator > .title-slot > .label {
     -fx-font-size: 0.917em;
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
-.rx-segmented-step-indicator > .title:completed > .label {
+.rx-segmented-step-indicator > .title-slot:completed > .label {
     -fx-text-fill: -rx-on-surface;
 }
 
-.rx-segmented-step-indicator > .title:selected > .label {
+.rx-segmented-step-indicator > .title-slot:selected > .label {
     -fx-text-fill: -rx-filled-color;
 }
 
 /* Modena switches its default text from black to #333 at 60% background brightness,
    where it matches the secondary text; upcoming titles take a lighter gray there
    (#6a6a6a, 4.9:1 on #f4f4f4) and keep the secondary text below it. */
-.rx-segmented-step-indicator > .title:upcoming > .label {
+.rx-segmented-step-indicator > .title-slot:upcoming > .label {
     -fx-text-fill: ladder(-fx-background, -rx-on-surface-secondary 59%, derive(-fx-mid-text-color, 45%) 60%);
 }
 
-.rx-theme-atlantafx .rx-segmented-step-indicator > .title:upcoming > .label,
-.rx-theme-atlantafx.rx-segmented-step-indicator > .title:upcoming > .label {
+.rx-theme-atlantafx .rx-segmented-step-indicator > .title-slot:upcoming > .label,
+.rx-theme-atlantafx.rx-segmented-step-indicator > .title-slot:upcoming > .label {
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
@@ -2468,9 +2468,9 @@
  *                                                                             *
  * Scene-graph structure:                                                      *
  *   .rx-carousel                                                              *
- *    +-- > .content-pane > .page (one per cached page, wraps the page node)   *
+ *    +-- > .pages > .page (one per cached page, wraps the page node)          *
  *    +-- > .placeholder                                                       *
- *    +-- > .prev-button > .arrow                                              *
+ *    +-- > .previous-button > .arrow                                          *
  *    +-- > .next-button > .arrow                                              *
  *                                                                             *
  ******************************************************************************/
@@ -2479,7 +2479,7 @@
     -fx-background-color: transparent;
 }
 
-.rx-carousel > .content-pane {
+.rx-carousel > .pages {
     -fx-background-color: transparent;
 }
 
@@ -2487,7 +2487,7 @@
     -fx-alignment: center;
 }
 
-.rx-carousel > .prev-button,
+.rx-carousel > .previous-button,
 .rx-carousel > .next-button {
     -fx-background-color: rgba(0, 0, 0, 0.3);
     -fx-background-radius: 4;
@@ -2500,25 +2500,25 @@
     -fx-alignment: center;
 }
 
-.rx-carousel > .prev-button:hover,
+.rx-carousel > .previous-button:hover,
 .rx-carousel > .next-button:hover {
     -fx-background-color: rgba(0, 0, 0, 0.5);
 }
 
-.rx-carousel > .prev-button:disabled,
+.rx-carousel > .previous-button:disabled,
 .rx-carousel > .next-button:disabled {
     -fx-opacity: 0.3;
     -fx-cursor: default;
 }
 
-.rx-carousel > .prev-button > .arrow,
+.rx-carousel > .previous-button > .arrow,
 .rx-carousel > .next-button > .arrow {
     -fx-pref-width: 10;
     -fx-pref-height: 10;
     -fx-background-color: white;
 }
 
-.rx-carousel > .prev-button > .arrow {
+.rx-carousel > .previous-button > .arrow {
     -fx-shape: "M 10 0 L 0 5 L 10 10 Z";
 }
 
@@ -2534,8 +2534,8 @@
  *   .carousel-navigator                                                       *
  *    +-- > .dot-indicator > .dot                                              *
  *    +-- > .compact-navigator                                                 *
- *         +-- > .prev-button > .arrow                                         *
- *         +-- > .fraction-label                                               *
+ *         +-- > .previous-button > .arrow                                     *
+ *         +-- > .label                                                        *
  *         +-- > .next-button > .arrow                                         *
  *                                                                             *
  ******************************************************************************/
@@ -2569,12 +2569,12 @@
     -fx-spacing: 6;
 }
 
-.carousel-navigator > .compact-navigator > .fraction-label {
+.carousel-navigator > .compact-navigator > .label {
     -fx-text-fill: white;
     -fx-font-size: 14;
 }
 
-.carousel-navigator > .compact-navigator > .prev-button,
+.carousel-navigator > .compact-navigator > .previous-button,
 .carousel-navigator > .compact-navigator > .next-button {
     -fx-pref-width: 24;
     -fx-pref-height: 24;
@@ -2586,35 +2586,35 @@
     -fx-content-display: graphic-only;
 }
 
-.carousel-navigator > .compact-navigator > .prev-button:hover,
+.carousel-navigator > .compact-navigator > .previous-button:hover,
 .carousel-navigator > .compact-navigator > .next-button:hover {
     -fx-background-color: rgba(0, 0, 0, 0.5);
     -fx-background-radius: 50;
     -fx-background-insets: 0;
 }
 
-.carousel-navigator > .compact-navigator > .prev-button:focused,
+.carousel-navigator > .compact-navigator > .previous-button:focused,
 .carousel-navigator > .compact-navigator > .next-button:focused {
     -fx-background-color: rgba(0, 0, 0, 0.4);
     -fx-background-radius: 50;
     -fx-background-insets: 0;
 }
 
-.carousel-navigator > .compact-navigator > .prev-button:pressed,
+.carousel-navigator > .compact-navigator > .previous-button:pressed,
 .carousel-navigator > .compact-navigator > .next-button:pressed {
     -fx-background-color: rgba(0, 0, 0, 0.6);
     -fx-background-radius: 50;
     -fx-background-insets: 0;
 }
 
-.carousel-navigator > .compact-navigator > .prev-button > .arrow,
+.carousel-navigator > .compact-navigator > .previous-button > .arrow,
 .carousel-navigator > .compact-navigator > .next-button > .arrow {
     -fx-background-color: white;
     -fx-pref-width: 6;
     -fx-pref-height: 6;
 }
 
-.carousel-navigator > .compact-navigator > .prev-button > .arrow {
+.carousel-navigator > .compact-navigator > .previous-button > .arrow {
     -fx-shape: "M 10 0 L 0 5 L 10 10 Z";
 }
 
@@ -2636,7 +2636,7 @@
 }
 
 .segmented-progress-navigator > .rx-segmented-step-indicator > .track,
-.segmented-progress-navigator > .rx-segmented-step-indicator > .segment-fill {
+.segmented-progress-navigator > .rx-segmented-step-indicator > .fill {
     -fx-background-radius: 0px;
 }
 
@@ -2656,7 +2656,7 @@
  *                                                                             *
  ******************************************************************************/
 
-.rx-drawer-pane > .backdrop {
+.rx-drawer-pane > .rx-backdrop {
     -fx-background-color: -rx-scrim;
 }
 
@@ -2699,8 +2699,8 @@
    and its plain buttons one step more: the theme draws them for the window's own
    surface, where they would read as holes in the card. A light host keeps each
    card's own colors. */
-.rx-dialog > .dialog-card,
-.rx-tour > .card {
+.rx-dialog > .panel,
+.rx-tour > .morph-card {
     -rx-modal-fill: derive(-rx-surface-variant, 20%);
     -rx-modal-control: derive(-rx-surface-variant, 30%);
     -rx-modal-outline: derive(-rx-surface-variant, 40%);
@@ -2708,29 +2708,29 @@
 
 /* Modena draws a button from -fx-color. A default button keeps its own color. */
 .rx-tour .step > .footer > .previous-button,
-.rx-dialog > .dialog-card > .actions .button {
+.rx-dialog > .panel > .actions .button {
     -fx-color: ladder(-rx-surface, -rx-modal-control 45%, -fx-base 46%);
 }
 
 .rx-tour .step > .footer > .previous-button:hover,
-.rx-dialog > .dialog-card > .actions .button:hover {
+.rx-dialog > .panel > .actions .button:hover {
     -fx-color: ladder(-rx-surface, -rx-modal-outline 45%, -fx-hover-base 46%);
 }
 
 .rx-tour .step > .footer > .previous-button:armed,
-.rx-dialog > .dialog-card > .actions .button:armed {
+.rx-dialog > .panel > .actions .button:armed {
     -fx-color: ladder(-rx-surface, -rx-modal-fill 45%, -fx-pressed-base 46%);
 }
 
-.rx-dialog > .dialog-card > .actions .button:default {
+.rx-dialog > .panel > .actions .button:default {
     -fx-color: -fx-base;
 }
 
-.rx-dialog > .dialog-card > .actions .button:default:hover {
+.rx-dialog > .panel > .actions .button:default:hover {
     -fx-color: -fx-hover-base;
 }
 
-.rx-dialog > .dialog-card > .actions .button:default:armed {
+.rx-dialog > .panel > .actions .button:default:armed {
     -fx-color: -fx-pressed-base;
 }
 
@@ -2776,7 +2776,7 @@
  *                                                                             *
  ******************************************************************************/
 
-.rx-dialog > .scrim {
+.rx-dialog > .rx-backdrop {
     -fx-background-color: -rx-scrim;
 }
 
@@ -2785,7 +2785,7 @@
    lower background layer, so the size stays) keeps the edge clear. The shadow is translucent black,
    not the elevation token: a theme's light-gray shadow reads as a glow on the
    scrim. */
-.rx-dialog > .dialog-card {
+.rx-dialog > .panel {
     -fx-background-color: ladder(-rx-surface, -rx-modal-outline 45%, -fx-control-inner-background 46%),
         ladder(-rx-surface, -rx-modal-fill 45%, -fx-control-inner-background 46%);
     -fx-background-insets: 0, 1;
@@ -2798,12 +2798,12 @@
 
 /* AtlantaFX's own modal look: on a dark theme the scrim lightens the window, and the
    card is the window's darkest surface, outlined. */
-.rx-theme-atlantafx .rx-dialog > .dialog-card,
-.rx-theme-atlantafx.rx-dialog > .dialog-card {
+.rx-theme-atlantafx .rx-dialog > .panel,
+.rx-theme-atlantafx.rx-dialog > .panel {
     -fx-background-color: ladder(-rx-surface, -rx-outline 45%, -color-bg-default 46%), -color-bg-default;
 }
 
-.rx-dialog > .dialog-card > .actions {
+.rx-dialog > .panel > .actions {
     -fx-padding: 8 16 16 16;
     /* Material 2: actions trailing-aligned. The default BOX layout is an RXBox styled
        here; the PLATFORM ButtonBar ignores these and uses its own OS-ordered layout. */
@@ -2822,30 +2822,30 @@
 }
 
 /* Close (X) is dialog chrome: the skin overlays it at the content's trailing top corner. */
-.rx-dialog > .dialog-card > .content-wrapper > .close-button {
+.rx-dialog > .panel > .content-wrapper > .close-button {
     -fx-background-color: transparent;
     -fx-background-radius: 999;
     -fx-padding: 0.5em; /* 6 */
     -fx-cursor: hand;
 }
 
-.rx-dialog > .dialog-card > .content-wrapper > .close-button:hover {
+.rx-dialog > .panel > .content-wrapper > .close-button:hover {
     -fx-background-color: ladder(-rx-surface, -rx-modal-control 45%, -rx-surface-variant 46%);
 }
 
-.rx-theme-atlantafx .rx-dialog > .dialog-card > .content-wrapper > .close-button:hover,
-.rx-theme-atlantafx.rx-dialog > .dialog-card > .content-wrapper > .close-button:hover {
+.rx-theme-atlantafx .rx-dialog > .panel > .content-wrapper > .close-button:hover,
+.rx-theme-atlantafx.rx-dialog > .panel > .content-wrapper > .close-button:hover {
     -fx-background-color: -rx-surface-variant;
 }
 
-.rx-dialog > .dialog-card > .content-wrapper > .close-button > .icon {
+.rx-dialog > .panel > .content-wrapper > .close-button > .icon {
     -fx-pref-width: 1em; /* 12 */
     -fx-pref-height: 1em; /* 12 */
     -fx-background-color: -rx-on-surface-secondary;
     -fx-shape: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
 }
 
-.rx-dialog-content > .container > .heading > .title-text {
+.rx-dialog-content > .container > .heading > .title-label {
     -fx-font-size: 1.15em;
     -fx-font-weight: bold;
     -fx-text-fill: -rx-on-surface;
@@ -2856,18 +2856,18 @@
     -fx-padding: 16 24 20 24;
 }
 
-.rx-dialog-content > .container > .body > .content-text {
+.rx-dialog-content > .container > .body > .content-label {
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
 /* RXDialogs message-type heading accents (added by the RXDialogs facade as a
    rx-dialog-<type> style class on the dialog; INFORMATION / CONFIRMATION / NONE stay
    neutral). */
-.rx-dialog-warning .rx-dialog-content > .container > .heading > .title-text {
+.rx-dialog-warning .rx-dialog-content > .container > .heading > .title-label {
     -fx-text-fill: -rx-warning;
 }
 
-.rx-dialog-error .rx-dialog-content > .container > .heading > .title-text {
+.rx-dialog-error .rx-dialog-content > .container > .heading > .title-label {
     -fx-text-fill: -rx-danger;
 }
 
@@ -2911,7 +2911,7 @@
  *                                                                             *
  ******************************************************************************/
 
-.rx-fab {
+.rx-floating-action-button {
     -fx-background-color: -rx-primary;
     -fx-background-insets: 0;
     -fx-background-radius: 50%;
@@ -2925,17 +2925,17 @@
     -rx-ripple-centered: true;
 }
 
-.rx-fab:hover,
-.rx-fab:armed {
+.rx-floating-action-button:hover,
+.rx-floating-action-button:armed {
     -fx-background-color: -rx-primary-hover;
     -fx-background-insets: 0;
     -fx-background-radius: 50%;
     -fx-effect: dropshadow(gaussian, -rx-elevation-umbra-color, 16, 0.0, 0, 12);
 }
 
-.rx-fab:pressed,
-.rx-fab:default:armed,
-.rx-fab:cancel:armed {
+.rx-floating-action-button:pressed,
+.rx-floating-action-button:default:armed,
+.rx-floating-action-button:cancel:armed {
     -fx-background-color: -rx-primary-active;
     -fx-background-insets: 0;
     -fx-background-radius: 50%;
@@ -2943,22 +2943,22 @@
 
 /* Focus keeps the resting body: these replace the inherited .button:focused
    ring, and the focus ring itself is drawn by :focus-shown below. */
-.rx-fab:focused {
+.rx-floating-action-button:focused {
     -fx-background-color: -rx-primary;
     -fx-background-insets: 0;
     -fx-background-radius: 50%;
 }
 
-.rx-fab:focused:hover,
-.rx-fab:focused:armed {
+.rx-floating-action-button:focused:hover,
+.rx-floating-action-button:focused:armed {
     -fx-background-color: -rx-primary-hover;
     -fx-background-insets: 0;
     -fx-background-radius: 50%;
 }
 
-.rx-fab:focused:pressed,
-.rx-fab:focused:default:armed,
-.rx-fab:focused:cancel:armed {
+.rx-floating-action-button:focused:pressed,
+.rx-floating-action-button:focused:default:armed,
+.rx-floating-action-button:focused:cancel:armed {
     -fx-background-color: -rx-primary-active;
     -fx-background-insets: 0;
     -fx-background-radius: 50%;
@@ -2968,14 +2968,14 @@
    color, the primary one included. The negative insets keep it out of the
    layout. :focus-shown is set by the skin: focus, unless it came from a pointer
    press and no key has been pressed since. */
-.rx-fab:focus-shown {
+.rx-floating-action-button:focus-shown {
     -fx-border-color: -rx-focus;
     -fx-border-width: 2px;
     -fx-border-insets: -4px;
     -fx-border-radius: 50%;
 }
 
-.rx-fab .icon {
+.rx-floating-action-button .icon {
     -fx-background-color: -rx-on-primary;
 }
 
@@ -3006,7 +3006,7 @@
    pills' outline ring over a raised fill (the dialog card's tone: a step lighter
    on a dark host, the content white on a light one); a surface-colored button
    blends into that surface. */
-.rx-speed-dial > .actions > .action > .rx-fab {
+.rx-speed-dial > .actions > .action > .rx-floating-action-button {
     -fx-background-color: -rx-speed-dial-outline,
         ladder(-rx-surface, -rx-surface-variant 45%, -fx-control-inner-background 46%),
         -rx-speed-dial-raise;
@@ -3016,20 +3016,20 @@
     -rx-ripple-fill: -rx-state-overlay-color;
 }
 
-.rx-speed-dial > .actions > .action > .rx-fab:hover,
-.rx-speed-dial > .actions > .action > .rx-fab:armed {
+.rx-speed-dial > .actions > .action > .rx-floating-action-button:hover,
+.rx-speed-dial > .actions > .action > .rx-floating-action-button:armed {
     -fx-background-color: -rx-speed-dial-outline, -rx-surface-variant, -rx-speed-dial-raise;
     -fx-background-insets: 0, 1, 1;
     -fx-background-radius: 50%, 50%, 50%;
 }
 
-.rx-speed-dial > .actions > .action > .rx-fab:pressed {
+.rx-speed-dial > .actions > .action > .rx-floating-action-button:pressed {
     -fx-background-color: -rx-speed-dial-outline, -rx-outline-variant, -rx-speed-dial-raise;
     -fx-background-insets: 0, 1, 1;
     -fx-background-radius: 50%, 50%, 50%;
 }
 
-.rx-speed-dial > .actions > .action > .rx-fab .icon {
+.rx-speed-dial > .actions > .action > .rx-floating-action-button .icon {
     -fx-background-color: -rx-on-surface;
 }
 
@@ -3328,7 +3328,7 @@
     -fx-max-height: 16;
 }
 
-.rx-sidebar .item > .trailing > .label {
+.rx-sidebar .item > .trailing-slot > .label {
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
@@ -3422,64 +3422,64 @@
     -fx-background-color: transparent;
 }
 
-.rx-timeline-view > .items > .item > .axis > .dot {
+.rx-timeline-view > .rx-box > .item > .axis > .dot {
     -fx-background-color: -rx-dot-fill;
     -fx-background-radius: 50%;
 }
 
-.rx-timeline-view > .items > .item > .axis > .connector {
+.rx-timeline-view > .rx-box > .item > .axis > .connector {
     -fx-background-color: -rx-line-fill;
 }
 
-.rx-timeline-view > .items > .item:success > .axis > .dot {
+.rx-timeline-view > .rx-box > .item:success > .axis > .dot {
     -fx-background-color: -rx-success;
 }
 
-.rx-timeline-view > .items > .item:warning > .axis > .dot {
+.rx-timeline-view > .rx-box > .item:warning > .axis > .dot {
     -fx-background-color: -rx-warning;
 }
 
-.rx-timeline-view > .items > .item:danger > .axis > .dot {
+.rx-timeline-view > .rx-box > .item:danger > .axis > .dot {
     -fx-background-color: -rx-danger;
 }
 
-.rx-timeline-view > .items > .item:info > .axis > .dot {
+.rx-timeline-view > .rx-box > .item:info > .axis > .dot {
     -fx-background-color: -rx-info;
 }
 
-.rx-timeline-view > .items > .item:hollow > .axis > .dot {
+.rx-timeline-view > .rx-box > .item:hollow > .axis > .dot {
     -fx-background-color: transparent;
     -fx-border-color: -rx-dot-fill;
     -fx-border-width: 2;
     -fx-border-radius: 50%;
 }
 
-.rx-timeline-view > .items > .item:hollow:success > .axis > .dot { -fx-border-color: -rx-success; }
-.rx-timeline-view > .items > .item:hollow:warning > .axis > .dot { -fx-border-color: -rx-warning; }
-.rx-timeline-view > .items > .item:hollow:danger  > .axis > .dot { -fx-border-color: -rx-danger; }
-.rx-timeline-view > .items > .item:hollow:info    > .axis > .dot { -fx-border-color: -rx-info; }
+.rx-timeline-view > .rx-box > .item:hollow:success > .axis > .dot { -fx-border-color: -rx-success; }
+.rx-timeline-view > .rx-box > .item:hollow:warning > .axis > .dot { -fx-border-color: -rx-warning; }
+.rx-timeline-view > .rx-box > .item:hollow:danger  > .axis > .dot { -fx-border-color: -rx-danger; }
+.rx-timeline-view > .rx-box > .item:hollow:info    > .axis > .dot { -fx-border-color: -rx-info; }
 
-.rx-timeline-view > .items > .item > .content > .title {
+.rx-timeline-view > .rx-box > .item > .content > .title {
     -fx-font-weight: bold;
     -fx-text-fill: -rx-on-surface;
 }
 
-.rx-timeline-view > .items > .item > .content > .description {
+.rx-timeline-view > .rx-box > .item > .content > .description {
     -fx-text-fill: -rx-on-surface;
 }
 
-.rx-timeline-view > .items > .item > .content > .timestamp {
+.rx-timeline-view > .rx-box > .item > .content > .timestamp {
     -fx-text-fill: -rx-on-surface-secondary;
     -fx-font-size: 0.85em;
 }
 
-.rx-timeline-view > .items > .item > .opposite {
+.rx-timeline-view > .rx-box > .item > .opposite-slot {
     -fx-font-size: 0.85em;
 }
 
 /* -fx-text-fill does not inherit, so color the opposite text on its label, not the
    holder; -fx-font-size above does inherit (font is an inherited property). */
-.rx-timeline-view > .items > .item > .opposite .label {
+.rx-timeline-view > .rx-box > .item > .opposite-slot .label {
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
@@ -3641,7 +3641,7 @@
     -rx-state-overlay-pressed-opacity: 0.20;
 }
 
-.rx-tab-pane > .header > .tab .close-button .graphic {
+.rx-tab-pane > .header > .tab .close-button .icon {
     -fx-pref-width: 0.666667em; /* 8 */
     -fx-pref-height: 0.666667em; /* 8 */
     -fx-background-color: -rx-on-surface-secondary;
@@ -3748,17 +3748,17 @@
     -fx-stroke-width: 1;
 }
 
-.rx-tile-section-header {
+.rx-tile-section-header-cell {
     -fx-padding: 0.333em 0.583em;
     -fx-font-weight: bold;
     -fx-text-fill: -rx-on-surface;
 }
 
-.rx-tile-view .rx-tile-section-header.sticky {
+.rx-tile-view .rx-tile-section-header-cell.sticky {
     -fx-background-color: -rx-surface;
 }
 
-.rx-tile-view .rx-tile-section-header.sticky:pinned {
+.rx-tile-view .rx-tile-section-header-cell.sticky:pinned {
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 6, 0, 0, 2);
 }
 
@@ -3834,7 +3834,7 @@
     -fx-padding: 0;
     -fx-text-fill: -rx-on-surface;
     /* Breathing room of the Labeled text/graphic content area, between the leading
-       selection slot and the right edge. */
+       selection indicator and the right edge. */
     -fx-label-padding: 0 0.75em 0 0.25em;
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.18;
@@ -3878,23 +3878,23 @@
     -fx-background-color: -fx-background;
 }
 
-/* Leading selection slot: reserves a constant width for the CHECKBOX / CHECKMARK
+/* Leading selection indicator: reserves a constant width for the CHECKBOX / CHECKMARK
    indicator; ROW collapses it below for a flush-left plain list. */
-.rx-list-cell > .selection-slot {
+.rx-list-cell > .selection-indicator {
     -fx-min-width: 2em;
     -fx-pref-width: 2em;
     -fx-alignment: center;
 }
 
 /* :selection-row is set from the effective mode, so AUTO single selection collapses
-   the slot too. */
-.rx-list-view:selection-row .rx-list-cell > .selection-slot {
+   it too. */
+.rx-list-view:selection-row .rx-list-cell > .selection-indicator {
     -fx-min-width: 0;
     -fx-pref-width: 0;
 }
 
 /* CHECKMARK mode: a lightweight leading tick, shown only on the selected row. */
-.rx-list-cell > .selection-slot > .checkmark {
+.rx-list-cell > .selection-indicator > .check {
     -fx-pref-width: 0.85em;
     -fx-pref-height: 0.85em;
     -fx-background-color: -rx-primary;
@@ -3902,64 +3902,64 @@
     visibility: hidden;
 }
 
-.rx-list-cell:selected > .selection-slot > .checkmark {
+.rx-list-cell:selected > .selection-indicator > .check {
     visibility: visible;
 }
 
 /* On the solid accent bar the accent tick would vanish; it takes the row's text color. */
-.rx-list-view:focused > .viewport > .content > .rx-list-cell:selected > .selection-slot > .checkmark {
+.rx-list-view:focused > .viewport > .content > .rx-list-cell:selected > .selection-indicator > .check {
     -fx-background-color: -fx-text-background-color;
 }
 
-.rx-theme-atlantafx .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected > .selection-slot > .checkmark {
+.rx-theme-atlantafx .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected > .selection-indicator > .check {
     -fx-background-color: -rx-primary;
 }
 
-.rx-list-section-header {
+.rx-list-section-header-cell {
     -fx-padding: 0.333em 0.75em;
     -fx-background-color: -rx-surface-variant;
     -fx-font-weight: bold;
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
-.rx-list-view .rx-list-section-header.sticky:pinned {
+.rx-list-view .rx-list-section-header-cell.sticky:pinned {
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 6, 0, 0, 2);
 }
 
-.rx-list-section-header > .disclosure {
+.rx-list-section-header-cell > .disclosure {
     -fx-padding: 0 0.5em 0 0;
 }
 
-.rx-list-section-header > .disclosure > .arrow {
+.rx-list-section-header-cell > .disclosure > .arrow {
     -fx-background-color: -rx-on-surface-secondary;
     -fx-pref-width: 0.666667em; /* 8 */
     -fx-pref-height: 0.416667em; /* 5 */
     -fx-shape: "M 0 0 L 8 0 L 4 5 Z";
 }
 
-.rx-list-section-header:collapsed > .disclosure > .arrow {
+.rx-list-section-header-cell:collapsed > .disclosure > .arrow {
     -fx-rotate: -90;
 }
 
 /* Derived from the header's own surface, so a retinted token and every AtlantaFX
    palette keep a visible step (some flatten their neutral overlays to the surface). */
-.rx-list-section-header:expanded:hover,
-.rx-list-section-header:collapsed:hover {
+.rx-list-section-header-cell:expanded:hover,
+.rx-list-section-header-cell:collapsed:hover {
     -fx-background-color: ladder(-rx-surface-variant, derive(-rx-surface-variant, 12%) 49%, derive(-rx-surface-variant, -6%) 50%);
 }
 
 /* The keyboard cursor can rest on a header row; like a cell it only shows while the
    list holds focus. */
-.rx-list-view:focused > .viewport > .content > .rx-list-section-header:focused,
-.rx-list-view:focused > .viewport > .rx-list-section-header.sticky:focused {
+.rx-list-view:focused > .viewport > .content > .rx-list-section-header-cell:focused,
+.rx-list-view:focused > .viewport > .rx-list-section-header-cell.sticky:focused {
     -fx-background-color: -rx-surface-variant, -fx-cell-focus-inner-border, -rx-surface-variant;
     -fx-background-insets: 0, 1, 2;
 }
 
 /* AtlantaFX lists draw no focus ring, and the selection does not follow the cursor
    onto a header: a tint a step stronger than hover marks it instead. */
-.rx-theme-atlantafx .rx-list-view:focused > .viewport > .content > .rx-list-section-header:focused,
-.rx-theme-atlantafx .rx-list-view:focused > .viewport > .rx-list-section-header.sticky:focused {
+.rx-theme-atlantafx .rx-list-view:focused > .viewport > .content > .rx-list-section-header-cell:focused,
+.rx-theme-atlantafx .rx-list-view:focused > .viewport > .rx-list-section-header-cell.sticky:focused {
     -fx-background-color: ladder(-rx-surface-variant, derive(-rx-surface-variant, 24%) 49%, derive(-rx-surface-variant, -12%) 50%);
     -fx-background-insets: 0;
 }
@@ -3996,35 +3996,35 @@
 .rx-menu-item:disabled {
     -fx-opacity: 0.4;
 }
-/* Leading selection slot for checkbox / radio items; the indicator is hidden
-   until :checked. The slot reserves width so text stays aligned either way. */
-.rx-menu-item > .leading {
+/* Leading selection indicator for checkbox / radio items; the mark is hidden
+   until :checked. The indicator reserves width so text stays aligned either way. */
+.rx-menu-item > .selection-indicator {
     -fx-min-width: 14;
     -fx-pref-width: 14;
     -fx-alignment: CENTER;
 }
-.rx-menu-item > .leading > .checkmark {
+.rx-menu-item > .selection-indicator > .check {
     -fx-pref-width: 14;
     -fx-pref-height: 14;
     -fx-background-color: -rx-on-surface;
     -fx-shape: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
     -fx-opacity: 0;
 }
-.rx-menu-item > .leading > .radiomark {
+.rx-menu-item > .selection-indicator > .radio {
     -fx-pref-width: 8;
     -fx-pref-height: 8;
     -fx-background-color: -rx-primary;
     -fx-background-radius: 50%;
     -fx-opacity: 0;
 }
-.rx-menu-item:checked > .leading > .checkmark,
-.rx-menu-item:checked > .leading > .radiomark {
+.rx-menu-item:checked > .selection-indicator > .check,
+.rx-menu-item:checked > .selection-indicator > .radio {
     -fx-opacity: 1;
 }
 .rx-menu-item:danger > .label {
     -fx-text-fill: -rx-danger;
 }
-.rx-menu-item:danger > .leading > .checkmark {
+.rx-menu-item:danger > .selection-indicator > .check {
     -fx-background-color: -rx-danger;
 }
 .rx-menu-list:dense {
@@ -4034,13 +4034,13 @@
     -fx-padding: 4 12 4 12;
     -fx-min-height: 28;
 }
-.rx-menu-list .menu-separator {
+.rx-menu-list > .scroll-pane > .viewport > * > .container > .separator {
     -fx-pref-height: 9;
     -fx-min-height: 9;
     -fx-background-color: -rx-outline-variant;
     -fx-background-insets: 4 0 4 0;
 }
-.rx-menu-list .menu-header {
+.rx-menu-list > .scroll-pane > .viewport > * > .container > .header {
     -fx-text-fill: -rx-on-surface-secondary;
     -fx-font-weight: bold;
     -fx-padding: 8 12 4 12;
@@ -4077,8 +4077,8 @@
     -fx-text-fill: -fx-focused-text-base-color;
 }
 
-.rx-menu-popup .rx-menu-item > .leading > .checkmark,
-.rx-menu-popup .rx-menu-item > .leading > .radiomark {
+.rx-menu-popup .rx-menu-item > .selection-indicator > .check,
+.rx-menu-popup .rx-menu-item > .selection-indicator > .radio {
     -fx-pref-width: 10;
     -fx-pref-height: 10;
     -fx-background-color: -fx-mark-color;
@@ -4086,12 +4086,12 @@
     -fx-shape: "M0,5H2L4,8L8,0H10L5,10H3Z";
 }
 
-.rx-menu-popup .rx-menu-item:focused > .leading > .checkmark,
-.rx-menu-popup .rx-menu-item:focused > .leading > .radiomark {
+.rx-menu-popup .rx-menu-item:focused > .selection-indicator > .check,
+.rx-menu-popup .rx-menu-item:focused > .selection-indicator > .radio {
     -fx-background-color: -fx-focused-mark-color;
 }
 
-.rx-menu-popup .rx-menu-item:danger > .leading > .checkmark {
+.rx-menu-popup .rx-menu-item:danger > .selection-indicator > .check {
     -fx-background-color: -rx-danger;
 }
 
@@ -4135,13 +4135,13 @@
     -fx-text-fill: -rx-danger;
 }
 
-.rx-theme-atlantafx .rx-menu-popup .rx-menu-item > .leading {
+.rx-theme-atlantafx .rx-menu-popup .rx-menu-item > .selection-indicator {
     -fx-min-width: 0.75em;
     -fx-pref-width: 0.75em;
 }
 
-.rx-theme-atlantafx .rx-menu-popup .rx-menu-item > .leading > .checkmark,
-.rx-theme-atlantafx .rx-menu-popup .rx-menu-item > .leading > .radiomark {
+.rx-theme-atlantafx .rx-menu-popup .rx-menu-item > .selection-indicator > .check,
+.rx-theme-atlantafx .rx-menu-popup .rx-menu-item > .selection-indicator > .radio {
     -fx-pref-width: 0.75em;
     -fx-pref-height: 0.75em;
     -fx-background-color: -rx-on-surface-secondary;
@@ -4149,18 +4149,18 @@
     -fx-shape: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
 }
 
-.rx-theme-atlantafx .rx-menu-popup .rx-menu-item:focused > .leading > .checkmark,
-.rx-theme-atlantafx .rx-menu-popup .rx-menu-item:focused > .leading > .radiomark {
+.rx-theme-atlantafx .rx-menu-popup .rx-menu-item:focused > .selection-indicator > .check,
+.rx-theme-atlantafx .rx-menu-popup .rx-menu-item:focused > .selection-indicator > .radio {
     -fx-background-color: -rx-on-surface;
 }
 
-.rx-theme-atlantafx .rx-menu-popup .rx-menu-item:danger > .leading > .checkmark {
+.rx-theme-atlantafx .rx-menu-popup .rx-menu-item:danger > .selection-indicator > .check {
     -fx-background-color: -rx-danger;
 }
 /* The max-height scroll wrapper is transparent so the menu surface shows through;
    no border / inset / padding of its own. */
-.rx-menu-list > .scroll,
-.rx-menu-list > .scroll > .viewport {
+.rx-menu-list > .scroll-pane,
+.rx-menu-list > .scroll-pane > .viewport {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-padding: 0;
@@ -4458,7 +4458,7 @@
     -fx-text-fill: -rx-on-surface;
 }
 
-.rx-kanban-view > .columns > .column > .content {
+.rx-kanban-view > .columns > .column > .viewport {
     -fx-background-color: transparent;
 }
 
@@ -4575,7 +4575,7 @@
     -fx-opacity: 0;
 }
 
-.rx-dashboard-pane > .placeholder {
+.rx-dashboard-pane > .drop-placeholder {
     -fx-background-color: -rx-primary-bg;
     -fx-background-radius: 6;
     -fx-border-color: -rx-primary;
@@ -4625,7 +4625,7 @@
     -fx-text-fill: ladder(-rx-surface, rgba(0, 0, 0, 0.87) 45%, rgba(255, 255, 255, 0.87) 46%);
 }
 
-.rx-snackbar-host > .snackbar > .action {
+.rx-snackbar-host > .snackbar > .action-button {
     -fx-background-color: transparent;
     -fx-background-radius: 4;
     -fx-padding: 6 8 6 8;
@@ -4635,7 +4635,7 @@
     -fx-font-weight: bold;
 }
 
-.rx-snackbar-host > .snackbar > .action:hover {
+.rx-snackbar-host > .snackbar > .action-button:hover {
     -fx-background-color: ladder(-rx-surface, rgba(0, 0, 0, 0.08) 45%, rgba(255, 255, 255, 0.08) 46%);
 }
 
@@ -4688,17 +4688,17 @@
     -fx-text-fill: white;
 }
 
-.rx-snackbar-host > .snackbar.rx-snackbar-info > .action,
-.rx-snackbar-host > .snackbar.rx-snackbar-success > .action,
-.rx-snackbar-host > .snackbar.rx-snackbar-warning > .action,
-.rx-snackbar-host > .snackbar.rx-snackbar-error > .action {
+.rx-snackbar-host > .snackbar.rx-snackbar-info > .action-button,
+.rx-snackbar-host > .snackbar.rx-snackbar-success > .action-button,
+.rx-snackbar-host > .snackbar.rx-snackbar-warning > .action-button,
+.rx-snackbar-host > .snackbar.rx-snackbar-error > .action-button {
     -fx-text-fill: white;
 }
 
-.rx-snackbar-host > .snackbar.rx-snackbar-info > .action:hover,
-.rx-snackbar-host > .snackbar.rx-snackbar-success > .action:hover,
-.rx-snackbar-host > .snackbar.rx-snackbar-warning > .action:hover,
-.rx-snackbar-host > .snackbar.rx-snackbar-error > .action:hover,
+.rx-snackbar-host > .snackbar.rx-snackbar-info > .action-button:hover,
+.rx-snackbar-host > .snackbar.rx-snackbar-success > .action-button:hover,
+.rx-snackbar-host > .snackbar.rx-snackbar-warning > .action-button:hover,
+.rx-snackbar-host > .snackbar.rx-snackbar-error > .action-button:hover,
 .rx-snackbar-host > .snackbar.rx-snackbar-info > .close-button:hover,
 .rx-snackbar-host > .snackbar.rx-snackbar-success > .close-button:hover,
 .rx-snackbar-host > .snackbar.rx-snackbar-warning > .close-button:hover,
@@ -4735,7 +4735,7 @@
  * RXStatePane                                                                 *
  *                                                                             *
  ******************************************************************************/
-.rx-state-pane > .backdrop {
+.rx-state-pane > .rx-backdrop {
     -fx-background-color: -rx-scrim;
 }
 
@@ -4751,18 +4751,18 @@
 /* Default placeholder icons: Material glyphs on a shared 24x24 view box; the
    degenerate M0 0L0 0 / M24 24L24 24 anchors keep that box so scale-to-fit
    preserves each glyph's proportions. */
-.rx-state-pane > .base > .rx-placeholder > .content > .graphic > .empty-icon,
-.rx-state-pane > .base > .rx-placeholder > .content > .graphic > .error-icon {
+.rx-state-pane > .base > .rx-placeholder > .content > .graphic-slot > .empty-icon,
+.rx-state-pane > .base > .rx-placeholder > .content > .graphic-slot > .error-icon {
     -fx-pref-width: 48;
     -fx-pref-height: 48;
 }
 
-.rx-state-pane > .base > .rx-placeholder > .content > .graphic > .empty-icon {
+.rx-state-pane > .base > .rx-placeholder > .content > .graphic-slot > .empty-icon {
     -fx-background-color: -rx-outline-variant;
     -fx-shape: "M0 0L0 0 M19 3H4.99c-1.1 0-1.98.9-1.98 2L3 19c0 1.1.89 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H4.99V5H19v10z M24 24L24 24";
 }
 
-.rx-state-pane > .base > .rx-placeholder > .content > .graphic > .error-icon {
+.rx-state-pane > .base > .rx-placeholder > .content > .graphic-slot > .error-icon {
     -fx-background-color: -rx-danger;
     -fx-shape: "M0 0L0 0 M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z M24 24L24 24";
 }
@@ -4836,16 +4836,16 @@
 }
 
 /* The box already fades as a whole; Modena's disabled label must not fade it twice. */
-.rx-selection-box:disabled > .display > .summary {
+.rx-selection-box:disabled > .display > .label {
     -fx-opacity: 1;
 }
 
-.rx-selection-box > .display > .summary {
+.rx-selection-box > .display > .label {
     -fx-text-fill: -fx-text-base-color;
     -fx-text-overrun: ellipsis;
 }
 
-.rx-selection-box:empty > .display > .summary {
+.rx-selection-box:empty > .display > .label {
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
@@ -4881,13 +4881,13 @@
     -fx-background-color: -rx-focus, -rx-surface;
 }
 
-.rx-theme-atlantafx .rx-selection-box > .display > .summary,
-.rx-theme-atlantafx.rx-selection-box > .display > .summary {
+.rx-theme-atlantafx .rx-selection-box > .display > .label,
+.rx-theme-atlantafx.rx-selection-box > .display > .label {
     -fx-text-fill: -rx-on-surface;
 }
 
-.rx-theme-atlantafx .rx-selection-box:empty > .display > .summary,
-.rx-theme-atlantafx.rx-selection-box:empty > .display > .summary {
+.rx-theme-atlantafx .rx-selection-box:empty > .display > .label,
+.rx-theme-atlantafx.rx-selection-box:empty > .display > .label {
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
@@ -4905,11 +4905,11 @@
     -fx-shape: "M7 10l5 5 5-5z";
 }
 
-.rx-selection-box-popup .popup-content {
+.rx-selection-box-popup > .rx-popup-card > .container {
     -fx-spacing: 0;
 }
 
-.rx-selection-box-popup .search-field {
+.rx-selection-box-popup > .rx-popup-card > .container > .rx-text-field {
     -rx-text-padding: 0 0 0 0.75em;
     -fx-background-color: transparent;
     -fx-background-insets: 0;
@@ -4919,22 +4919,22 @@
 }
 
 /* The same divider sets the search field and the action buttons off from the list. */
-.rx-selection-box-popup .search-field,
-.rx-selection-box-popup .actions-box {
+.rx-selection-box-popup > .rx-popup-card > .container > .rx-text-field,
+.rx-selection-box-popup > .rx-popup-card > .container > .actions {
     -fx-border-color: ladder(-fx-control-inner-background,
     derive(-fx-control-inner-background, 25%) 45%,
     derive(-fx-control-inner-background, -16%) 46%);
 }
 
-.rx-selection-box-popup .search-field:focused {
+.rx-selection-box-popup > .rx-popup-card > .container > .rx-text-field:focused {
     -fx-background-color: transparent;
 }
 
-.rx-selection-box-popup .search-field .leading-wrapper {
+.rx-selection-box-popup > .rx-popup-card > .container > .rx-text-field > .leading-slot {
     -fx-padding: 0 0 0 0.583333em; /* 7 */
 }
 
-.rx-selection-box-popup .search-field .search-icon {
+.rx-selection-box-popup > .rx-popup-card > .container > .rx-text-field > .leading-slot > .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
     -fx-pref-width: 1.166667em; /* 14 */
     -fx-pref-height: 1.166667em; /* 14 */
@@ -4953,7 +4953,7 @@
 .rx-selection-box-popup .rx-list-cell {
     -fx-background-insets: 0;
     -fx-background-radius: 0;
-    /* The select-box indicator is the cell graphic; gap + padding replace the former
+    /* The box indicator is the cell graphic; gap + padding replace the former
        custom .select-content box. */
     -fx-graphic-text-gap: 0.583em; /* 7 */
     -fx-label-padding: 0.416667em 0.666667em; /* 5 8 */
@@ -4964,13 +4964,13 @@
     -fx-text-fill: -rx-on-surface;
 }
 
-.rx-selection-box-popup .rx-list-cell .select-box {
+.rx-selection-box-popup > .rx-popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box {
     -fx-alignment: center;
     -fx-pref-width: 1.166667em; /* 14 */
     -fx-pref-height: 1.166667em; /* 14 */
 }
 
-.rx-selection-box-popup .rx-list-cell .select-box > .check {
+.rx-selection-box-popup > .rx-popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box > .mark {
     -fx-background-color: -rx-primary;
     -fx-pref-width: 1em; /* 12 */
     -fx-pref-height: 1em; /* 12 */
@@ -4978,11 +4978,11 @@
     -fx-opacity: 0;
 }
 
-.rx-selection-box-popup .rx-list-cell .select-box:checked > .check {
+.rx-selection-box-popup > .rx-popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box:checked > .mark {
     -fx-opacity: 1;
 }
 
-.rx-selection-box-popup .rx-list-cell .select-box:multiple {
+.rx-selection-box-popup > .rx-popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box:multiple {
     /* The popup card's fill, so the empty box reads as a hole in the card. */
     -fx-background-color: ladder(-rx-surface, -rx-surface-variant 45%, -fx-control-inner-background 46%);
     -fx-border-color: -rx-outline;
@@ -4991,17 +4991,17 @@
     -fx-background-radius: 3;
 }
 
-.rx-selection-box-popup .rx-list-cell .select-box:multiple:checked {
+.rx-selection-box-popup > .rx-popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box:multiple:checked {
     -fx-background-color: -rx-primary;
     -fx-border-color: -rx-primary;
 }
 
-.rx-selection-box-popup .rx-list-cell .select-box:multiple:checked > .check {
+.rx-selection-box-popup > .rx-popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box:multiple:checked > .mark {
     -fx-background-color: -rx-on-primary;
 }
 
 /* Inset from the card edges as the rows' text is. */
-.rx-selection-box-popup .actions-box {
+.rx-selection-box-popup > .rx-popup-card > .container > .actions {
     -fx-alignment: center-right;
     -fx-spacing: 0.5em; /* 6 */
     -fx-border-width: 1px 0 0 0;
@@ -5065,7 +5065,7 @@
     -fx-opacity: 0.38;
 }
 
-.rx-calendar-panel > .page > .header > .prev-button > .arrow {
+.rx-calendar-panel > .page > .header > .previous-button > .arrow {
     -fx-shape: "M6,0 L7.4,1.4 L2.8,6 L7.4,10.6 L6,12 L0,6 Z";
 }
 
@@ -5073,7 +5073,7 @@
     -fx-shape: "M1.4,0 L7.4,6 L1.4,12 L0,10.6 L4.6,6 L0,1.4 Z";
 }
 
-.rx-calendar-panel > .page > .header > .super-prev-button > .arrow {
+.rx-calendar-panel > .page > .header > .super-previous-button > .arrow {
     -fx-pref-width: 0.75em;
     -fx-shape: "M6,0 L7.4,1.4 L2.8,6 L7.4,10.6 L6,12 L0,6 Z M12,0 L13.4,1.4 L8.8,6 L13.4,10.6 L12,12 L6,6 Z";
 }
@@ -5545,98 +5545,98 @@
  * Date / time pickers (RXDatePicker and siblings)                             *
  *                                                                             *
  ******************************************************************************/
-.rx-picker {
+.rx-picker-base {
     -fx-background-color: linear-gradient(to bottom, derive(-fx-text-box-border, -10%), -fx-text-box-border),
     linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
 }
 
-.rx-theme-atlantafx .rx-picker:focused,
-.rx-theme-atlantafx.rx-picker:focused,
-.rx-theme-atlantafx .rx-picker:showing,
-.rx-theme-atlantafx.rx-picker:showing {
+.rx-theme-atlantafx .rx-picker-base:focused,
+.rx-theme-atlantafx.rx-picker-base:focused,
+.rx-theme-atlantafx .rx-picker-base:showing,
+.rx-theme-atlantafx.rx-picker-base:showing {
     -fx-background-color: -fx-focus-color, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
 }
 
-.rx-picker:invalid,
-.rx-picker:invalid:focused,
-.rx-picker:invalid:showing {
+.rx-picker-base:invalid,
+.rx-picker-base:invalid:focused,
+.rx-picker-base:invalid:showing {
     -fx-background-color: -rx-danger, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
 }
 
-.rx-picker:disabled {
+.rx-picker-base:disabled {
     -fx-opacity: 0.4;
 }
 
 /* The fields sit on the picker's own surface; the picker draws the frame. */
-.rx-picker > .text-field,
-.rx-picker > .text-field:focused {
+.rx-picker-base > .text-field,
+.rx-picker-base > .text-field:focused {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-padding: 0.333333em 0 0.333333em 0.583em;
     -fx-text-fill: -fx-text-inner-color;
 }
 
-.rx-picker > .text-field:disabled {
+.rx-picker-base > .text-field:disabled {
     -fx-opacity: 1;
 }
 
 /* AtlantaFX text inputs are taller (8px x 12px padding); match them so pickers line
    up with plain text fields in AtlantaFX forms. Pixels, as AtlantaFX's own: its
    14px font would scale em padding past them. */
-.rx-theme-atlantafx .rx-picker > .text-field,
-.rx-theme-atlantafx.rx-picker > .text-field {
+.rx-theme-atlantafx .rx-picker-base > .text-field,
+.rx-theme-atlantafx.rx-picker-base > .text-field {
     -fx-padding: 8px 0 8px 12px;
 }
 
-.rx-picker > .leading-wrapper {
+.rx-picker-base > .leading-slot {
     -fx-padding: 0 0 0 0.583em;
 }
 
-.rx-theme-atlantafx .rx-picker > .leading-wrapper,
-.rx-theme-atlantafx.rx-picker > .leading-wrapper {
+.rx-theme-atlantafx .rx-picker-base > .leading-slot,
+.rx-theme-atlantafx.rx-picker-base > .leading-slot {
     -fx-padding: 0 0 0 12px;
 }
 
 /* Range pickers underline the field being edited: 2px, clear of the 1px frame. */
-.rx-picker > .active-bar {
+.rx-picker-base > .active-bar {
     -fx-background-color: -rx-primary;
     -fx-background-insets: 0 0 1 0;
     -fx-pref-height: 3px;
 }
 
-.rx-picker > .separator {
+.rx-picker-base > .separator {
     -fx-background-color: derive(-fx-text-base-color, 45%);
     -fx-pref-width: 1.166667em;
     -fx-pref-height: 0.666667em;
     -fx-shape: "M0,4.25 H10.5 V2 L14,5 L10.5,8 V5.75 H0 Z";
 }
 
-.rx-picker > .suffix {
+.rx-picker-base > .suffix {
     -fx-padding: 0 0.583em 0 0.416667em;
     -fx-background-color: transparent;
 }
 
-.rx-picker > .suffix > .icon {
+.rx-picker-base > .suffix > .icon {
     -fx-background-color: derive(-fx-text-base-color, 45%);
     -fx-pref-width: 1em;
     -fx-pref-height: 1em;
     -fx-shape: "M1,3 H15 V6.5 H1 Z M1,6.5 H2.5 V16 H1 Z M13.5,6.5 H15 V16 H13.5 Z M2.5,14.5 H13.5 V16 H2.5 Z M4,0.5 H6 V4 H4 Z M10,0.5 H12 V4 H10 Z M4.5,8.5 H7.5 V11.5 H4.5 Z";
 }
 
-.rx-picker > .suffix > .clear-button > .graphic {
+.rx-picker-base > .suffix > .clear-button > .icon {
     -fx-background-color: derive(-fx-text-base-color, 45%);
     -fx-pref-width: 0.666667em;
     -fx-pref-height: 0.666667em;
     -fx-shape: "M2,0 L5,3 L8,0 L10,2 L7,5 L10,8 L8,10 L5,7 L2,10 L0,8 L3,5 L0,2 Z";
 }
 
-.rx-picker > .suffix:hover > .clear-button > .graphic {
+.rx-picker-base > .suffix:hover > .clear-button > .icon {
     -fx-background-color: derive(-fx-text-base-color, 20%);
 }
 
@@ -5724,29 +5724,37 @@
 
 /* Centered when the view is wider than its columns, as in a picker popup widened
    by its Now / OK footer. */
-.rx-time-columns {
+.rx-time-view > .time-columns,
+.rx-date-time-view > .content > .time-pane > .time-columns {
     -fx-alignment: top-center;
 }
 
-.rx-time-columns > .time-column,
-.rx-time-columns > .time-column > .viewport {
+.rx-time-view > .time-columns > .time-column,
+.rx-date-time-view > .content > .time-pane > .time-columns > .time-column,
+.rx-time-view > .time-columns > .time-column > .viewport,
+.rx-date-time-view > .content > .time-pane > .time-columns > .time-column > .viewport {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-padding: 0;
 }
 
-.rx-time-columns > .time-column {
+.rx-time-view > .time-columns > .time-column,
+.rx-date-time-view > .content > .time-pane > .time-columns > .time-column {
     -fx-pref-width: 3.5em;
     -fx-pref-height: 15.166667em;
 }
 
-.rx-time-columns > .minute-column,
-.rx-time-columns > .second-column,
-.rx-time-columns > .meridiem-column {
+.rx-time-view > .time-columns > .minute-column,
+.rx-date-time-view > .content > .time-pane > .time-columns > .minute-column,
+.rx-time-view > .time-columns > .second-column,
+.rx-date-time-view > .content > .time-pane > .time-columns > .second-column,
+.rx-time-view > .time-columns > .meridiem-column,
+.rx-date-time-view > .content > .time-pane > .time-columns > .meridiem-column {
     -fx-border-color: transparent transparent transparent -rx-outline-variant;
 }
 
-.rx-time-columns .time-cell {
+.rx-time-view > .time-columns .time-cell,
+.rx-date-time-view > .content > .time-pane > .time-columns .time-cell {
     -fx-alignment: center;
     -fx-pref-height: 2.166667em;
     -fx-padding: 0;
@@ -5759,21 +5767,25 @@
     -fx-cursor: hand;
 }
 
-.rx-time-columns .time-cell:hover {
+.rx-time-view > .time-columns .time-cell:hover,
+.rx-date-time-view > .content > .time-pane > .time-columns .time-cell:hover {
     -fx-background-color: -rx-surface-step;
 }
 
-.rx-time-columns .time-cell:selected {
+.rx-time-view > .time-columns .time-cell:selected,
+.rx-date-time-view > .content > .time-pane > .time-columns .time-cell:selected {
     -fx-background-color: -rx-primary-bg;
     -fx-font-weight: bold;
 }
 
-.rx-time-columns .time-cell:disabled {
+.rx-time-view > .time-columns .time-cell:disabled,
+.rx-date-time-view > .content > .time-pane > .time-columns .time-cell:disabled {
     -fx-text-fill: -rx-on-surface-secondary;
     -fx-cursor: default;
 }
 
-.rx-time-columns .time-cell:focused {
+.rx-time-view > .time-columns .time-cell:focused,
+.rx-date-time-view > .content > .time-pane > .time-columns .time-cell:focused {
     -fx-border-color: -rx-focus;
     -fx-border-width: 1.5;
 }
@@ -5790,7 +5802,7 @@
 
 /* The header takes the height of the calendar header plus the gap under it, so the
    columns line up with the day grid. */
-.rx-date-time-view > .content > .time-pane > .time-header {
+.rx-date-time-view > .content > .time-pane > .label {
     -fx-alignment: center;
     -fx-padding: 0.083333em 0 0.666667em 0;
     -fx-font-weight: bold;
@@ -5837,7 +5849,7 @@
     -fx-spacing: 0.666667em;
 }
 
-.rx-titled-pane > .header > .row > .slot > .label {
+.rx-titled-pane > .header > .row > .title-slot > .label {
     -fx-text-fill: -rx-on-surface;
 }
 
@@ -5998,39 +6010,39 @@
     -fx-shape: "M 22 0 L 24 0 L 24 2 L 2 24 L 0 24 L 0 22 Z";
 }
 
-.rx-color-view .inputs,
-.rx-color-view .inputs > .fields {
+.rx-color-view .input-row,
+.rx-color-view .input-row > .fields {
     -fx-spacing: 4px;
 }
 
-.rx-color-view .inputs .text-field {
+.rx-color-view .input-row .text-field {
     -fx-font-size: 0.916667em; /* 11 */
 }
 
-.rx-color-view .inputs .text-field:invalid {
+.rx-color-view .input-row .text-field:invalid {
     -fx-text-fill: -rx-danger;
 }
 
-.rx-color-view .inputs .text-field .prefix,
-.rx-color-view .inputs .text-field .suffix {
+.rx-color-view .input-row .text-field .prefix,
+.rx-color-view .input-row .text-field .suffix {
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
 /* The symbol sits where a plain field's text starts (modena's 0.583em inner
    padding) and close to the value it belongs to. */
-.rx-color-view .inputs .text-field > .leading-wrapper {
+.rx-color-view .input-row .text-field > .leading-slot {
     -fx-padding: 0 0 0 0.583333em;
 }
 
-.rx-color-view .inputs .text-field > .trailing-wrapper {
+.rx-color-view .input-row .text-field > .trailing-slot {
     -fx-padding: 0 0.583333em 0 0;
 }
 
-.rx-color-view .inputs .text-field:has-leading {
+.rx-color-view .input-row .text-field:has-leading {
     -rx-text-padding: 0 0 0 0.25em;
 }
 
-.rx-color-view .inputs .text-field:has-trailing {
+.rx-color-view .input-row .text-field:has-trailing {
     -rx-text-padding: 0 0.25em 0 0;
 }
 
@@ -6050,7 +6062,7 @@
     -fx-spacing: 4px;
 }
 
-.rx-color-view .format-button .text {
+.rx-color-view .format-button > .content > .label {
     -fx-text-fill: -rx-on-surface;
     -fx-font-size: 0.916667em; /* 11 */
 }
@@ -6067,7 +6079,7 @@
     -fx-border-color: -rx-focus;
 }
 
-.rx-color-view .presets {
+.rx-color-view .preset-section {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-padding: 0.666667em 0 0 0;
@@ -6075,40 +6087,40 @@
     -fx-border-width: 1px 0 0 0;
 }
 
-.rx-color-view .presets > .viewport {
+.rx-color-view .preset-section > .viewport {
     -fx-background-color: transparent;
 }
 
-.rx-color-view .presets .groups {
+.rx-color-view .preset-section .groups {
     -fx-spacing: 4px;
 }
 
-.rx-color-view .presets .swatches {
+.rx-color-view .preset-section .swatches {
     -fx-hgap: 6px;
     -fx-vgap: 6px;
 }
 
-.rx-color-view .presets .rx-titled-pane {
+.rx-color-view .preset-section .rx-titled-pane {
     -fx-background-color: transparent;
     -fx-padding: 0;
 }
 
-.rx-color-view .presets .rx-titled-pane > .header {
+.rx-color-view .preset-section .rx-titled-pane > .header {
     -fx-background-color: transparent;
     -fx-padding: 0.166667em 0;
     -rx-ripple-enabled: false;
 }
 
-.rx-color-view .presets .rx-titled-pane > .header > .row {
+.rx-color-view .preset-section .rx-titled-pane > .header > .row {
     -fx-spacing: 0.333333em;
 }
 
-.rx-color-view .presets .rx-titled-pane > .header > .row > .slot > .label {
+.rx-color-view .preset-section .rx-titled-pane > .header > .row > .title-slot > .label {
     -fx-text-fill: -rx-on-surface-secondary;
     -fx-font-size: 0.916667em; /* 11 */
 }
 
-.rx-color-view .presets .rx-titled-pane > .body {
+.rx-color-view .preset-section .rx-titled-pane > .body {
     -fx-border-width: 0;
     -fx-padding: 0.333333em 0 0.5em 0;
 }
@@ -6171,7 +6183,7 @@
     -fx-spacing: 8px;
 }
 
-.rx-color-picker > .display > .text {
+.rx-color-picker > .display > .label {
     -fx-text-fill: -fx-text-base-color;
     -fx-padding: 0 4px 0 0;
 }
@@ -6197,31 +6209,31 @@
     -fx-shape: "M 22 0 L 24 0 L 24 2 L 2 24 L 0 24 L 0 22 Z";
 }
 
-.rx-color-picker > .copy-button {
+.rx-color-picker > .rx-copy-button {
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-background-radius: 2px;
     -fx-padding: 0;
 }
 
-.rx-color-picker > .copy-button:hover,
-.rx-color-picker > .copy-button:armed {
+.rx-color-picker > .rx-copy-button:hover,
+.rx-color-picker > .rx-copy-button:armed {
     -fx-background-color: -rx-surface-variant;
 }
 
-.rx-color-picker > .copy-button .copy-face > .indicator {
+.rx-color-picker > .rx-copy-button .copy-face > .indicator {
     -fx-background-color: -rx-on-surface-secondary;
 }
 
 /* The button is one line of text tall, so the icons follow the font as well: 14px
    and the check's 2px / 0.25px insets at the default 13px. */
-.rx-color-picker > .copy-button .copy-face > .indicator,
-.rx-color-picker > .copy-button .copied-face > .indicator {
+.rx-color-picker > .rx-copy-button .copy-face > .indicator,
+.rx-color-picker > .rx-copy-button .copied-face > .indicator {
     -fx-pref-width: 1.076923em;
     -fx-pref-height: 1.076923em;
 }
 
-.rx-color-picker > .copy-button .copied-face > .indicator {
+.rx-color-picker > .rx-copy-button .copied-face > .indicator {
     -fx-background-insets: 0.153846em 0.019231em 0.153846em 0.019231em;
 }
 
@@ -6243,7 +6255,7 @@
 }
 
 /* The picker already fades as a whole; the copy button it disables must not fade twice. */
-.rx-color-picker:disabled > .copy-button {
+.rx-color-picker:disabled > .rx-copy-button {
     -fx-opacity: 1;
 }
 
@@ -6257,8 +6269,8 @@
     -fx-padding: 8px 6px;
 }
 
-.rx-theme-atlantafx .rx-color-picker > .display > .text,
-.rx-theme-atlantafx.rx-color-picker > .display > .text {
+.rx-theme-atlantafx .rx-color-picker > .display > .label,
+.rx-theme-atlantafx.rx-color-picker > .display > .label {
     -fx-text-fill: -rx-on-surface;
 }
 
@@ -6281,13 +6293,15 @@
  * Popup card (every anchored popup: pickers, cascader, selection box,         *
  * suggestions, menus, sidebar flyout, color picker)                           *
  *                                                                             *
- * The popup shell draws the one card; what it hosts is transparent. Last in   *
+ * The popup card draws the surface; what it hosts is transparent. Last in     *
  * the file so it outranks the hosted controls' own inline frames.             *
  *                                                                             *
  ******************************************************************************/
 /* A shadow barely shows on a dark host, so there the card is a lighter surface
    inside a full outline, as a dialog card. */
-.rx-popup {
+.rx-popup-card,
+.rx-tour > .morph-card,
+.rx-navigation-menu > .morph-card {
     -rx-popup-outline: ladder(-rx-surface, -rx-outline 45%, -rx-outline-variant 46%);
     -rx-popup-fill: ladder(-rx-surface, -rx-surface-variant 45%, -fx-control-inner-background 46%);
     -fx-background-color: -rx-popup-outline, -rx-popup-fill;
@@ -6298,24 +6312,36 @@
 }
 
 /* Views hosted in a popup mark hover one step above the card. */
-.rx-popup .rx-calendar-view, .rx-popup .rx-date-range-view, .rx-popup .rx-date-time-view,
-.rx-popup .rx-month-view, .rx-popup .rx-month-range-view, .rx-popup .rx-quarter-view,
-.rx-popup .rx-quarter-range-view, .rx-popup .rx-week-view, .rx-popup .rx-week-range-view,
-.rx-popup .rx-year-view, .rx-popup .rx-year-range-view, .rx-popup .rx-time-view,
-.rx-popup .rx-cascader-view {
+.rx-popup-card .rx-calendar-view, .rx-popup-card .rx-date-range-view, .rx-popup-card .rx-date-time-view,
+.rx-popup-card .rx-month-view, .rx-popup-card .rx-month-range-view, .rx-popup-card .rx-quarter-view,
+.rx-popup-card .rx-quarter-range-view, .rx-popup-card .rx-week-view, .rx-popup-card .rx-week-range-view,
+.rx-popup-card .rx-year-view, .rx-popup-card .rx-year-range-view, .rx-popup-card .rx-time-view,
+.rx-popup-card .rx-cascader-view,
+.rx-tour > .morph-card .rx-calendar-view, .rx-tour > .morph-card .rx-date-range-view, .rx-tour > .morph-card .rx-date-time-view,
+.rx-tour > .morph-card .rx-month-view, .rx-tour > .morph-card .rx-month-range-view, .rx-tour > .morph-card .rx-quarter-view,
+.rx-tour > .morph-card .rx-quarter-range-view, .rx-tour > .morph-card .rx-week-view, .rx-tour > .morph-card .rx-week-range-view,
+.rx-tour > .morph-card .rx-year-view, .rx-tour > .morph-card .rx-year-range-view, .rx-tour > .morph-card .rx-time-view,
+.rx-tour > .morph-card .rx-cascader-view,
+.rx-navigation-menu > .morph-card .rx-calendar-view, .rx-navigation-menu > .morph-card .rx-date-range-view, .rx-navigation-menu > .morph-card .rx-date-time-view,
+.rx-navigation-menu > .morph-card .rx-month-view, .rx-navigation-menu > .morph-card .rx-month-range-view, .rx-navigation-menu > .morph-card .rx-quarter-view,
+.rx-navigation-menu > .morph-card .rx-quarter-range-view, .rx-navigation-menu > .morph-card .rx-week-view, .rx-navigation-menu > .morph-card .rx-week-range-view,
+.rx-navigation-menu > .morph-card .rx-year-view, .rx-navigation-menu > .morph-card .rx-year-range-view, .rx-navigation-menu > .morph-card .rx-time-view,
+.rx-navigation-menu > .morph-card .rx-cascader-view {
     -rx-surface-step: ladder(-rx-surface, derive(-rx-surface-variant, 15%) 45%, -rx-surface-variant 46%);
 }
 
-.rx-popup > *,
-.rx-popup > *:focused,
-.rx-popup > .rx-cascader-view:focused,
-.rx-popup > .rx-list-view:focused {
+.rx-popup-card > *,
+.rx-popup-card > *:focused,
+.rx-popup-card > .rx-cascader-view:focused,
+.rx-popup-card > .rx-list-view:focused {
     -fx-background-color: null;
     -fx-border-color: null;
     -fx-effect: null;
 }
 
-.rx-popup > .arrow {
+.rx-popup-card > .arrow,
+.rx-tour > .morph-card > .arrow,
+.rx-navigation-menu > .morph-card > .arrow {
     -fx-pref-width: 16px;
     -fx-pref-height: 8px;
     -fx-shape: "M0 8 L8 0 L16 8";
@@ -6323,15 +6349,21 @@
     -fx-border-color: -rx-popup-outline;
 }
 
-.rx-popup:arrow-bottom > .arrow {
+.rx-popup-card:arrow-bottom > .arrow,
+.rx-tour > .morph-card:arrow-bottom > .arrow,
+.rx-navigation-menu > .morph-card:arrow-bottom > .arrow {
     -fx-rotate: 180;
 }
 
-.rx-popup:arrow-left > .arrow {
+.rx-popup-card:arrow-left > .arrow,
+.rx-tour > .morph-card:arrow-left > .arrow,
+.rx-navigation-menu > .morph-card:arrow-left > .arrow {
     -fx-rotate: -90;
 }
 
-.rx-popup:arrow-right > .arrow {
+.rx-popup-card:arrow-right > .arrow,
+.rx-tour > .morph-card:arrow-right > .arrow,
+.rx-navigation-menu > .morph-card:arrow-right > .arrow {
     -fx-rotate: 90;
 }
 
@@ -6340,7 +6372,7 @@
  * RXPopover                                                                   *
  *                                                                             *
  ******************************************************************************/
-.rx-popover > .rx-popup > .container {
+.rx-popover > .rx-popup-card > .container {
     -fx-padding: 12;
 }
 
@@ -6388,7 +6420,7 @@
     -fx-rotate: 180;
 }
 
-.rx-navigation-menu > .panel > .viewport > .content {
+.rx-navigation-menu > .morph-card > .viewport > .content-wrapper {
     -fx-padding: 12;
 }
 
@@ -6411,7 +6443,7 @@
 
 /* Lifted on a dark host (see Modal card). The shadow is the dialog card's: a theme's
    light-gray shadow reads as a white haze on the scrim. */
-.rx-tour > .card {
+.rx-tour > .morph-card {
     -rx-popup-outline: ladder(-rx-surface, -rx-modal-outline 45%, -rx-outline-variant 46%);
     -rx-popup-fill: ladder(-rx-surface, -rx-modal-fill 45%, -fx-control-inner-background 46%);
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 16, 0.0, 0, 8);
@@ -6421,7 +6453,7 @@
     -fx-background-color: transparent;
 }
 
-.rx-tour > .card > .viewport > .content {
+.rx-tour > .morph-card > .viewport > .content-wrapper {
     -fx-padding: 12;
 }
 
@@ -6510,8 +6542,8 @@
  * AtlantaFX bridge keeps its own focus look (the rules after the recipes).    *
  *                                                                             *
  ******************************************************************************/
-.rx-picker:focused,
-.rx-picker:showing,
+.rx-picker-base:focused,
+.rx-picker-base:showing,
 .rx-cascader:focused > .display,
 .rx-cascader:showing > .display,
 .rx-chip-input:focus-within,

@@ -90,7 +90,7 @@
     -fx-text-fill: -rx-on-primary;
 }
 
-.kanban-showcase-board > .columns > .column > .content {
+.kanban-showcase-board > .columns > .column > .viewport {
     -fx-background-color: transparent;
 }
 

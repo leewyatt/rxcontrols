@@ -60,7 +60,7 @@ public class RXCopyButtonSkin extends RXSkinBase<RXCopyButton> {
     // ==================== Nodes ====================
 
     private final TransitionPages pages = new TransitionPages("page", true);
-    private final Face normalFace;
+    private final Face copyFace;
     private final Face copiedFace;
     private final RippleDecoration ripple;
     private final ArmedRippleTrigger rippleTrigger;
@@ -91,9 +91,9 @@ public class RXCopyButtonSkin extends RXSkinBase<RXCopyButton> {
                 button::getRippleOpacity, null, button.rippleCornerRadiusProperty());
         rippleTrigger = new ArmedRippleTrigger(button, ripple,
                 button::isRippleEnabled, button::isRippleCentered);
-        normalFace = new Face(button, "copy-face");
+        copyFace = new Face(button, "copy-face");
         copiedFace = new Face(button, "copied-face");
-        pages.getPageA().getChildren().add(normalFace);
+        pages.getPageA().getChildren().add(copyFace);
         pages.getPageB().getChildren().add(copiedFace);
         getChildren().addAll(ripple.getLayer(), pages);
 
@@ -117,7 +117,7 @@ public class RXCopyButtonSkin extends RXSkinBase<RXCopyButton> {
     }
 
     private void bindCaptions(RXCopyButton button) {
-        Label normal = normalFace.caption;
+        Label normal = copyFace.caption;
         disposer.registerBinding(normal.textProperty(), button.textProperty());
         disposer.registerBinding(normal.graphicProperty(), button.graphicProperty());
         bindAppearance(normal, button);
@@ -131,12 +131,12 @@ public class RXCopyButtonSkin extends RXSkinBase<RXCopyButton> {
 
         // labelPadding pads the whole indicator-and-caption block, as it pads
         // the text and graphic of a standard button.
-        disposer.registerBinding(normalFace.paddingProperty(), button.labelPaddingProperty());
+        disposer.registerBinding(copyFace.paddingProperty(), button.labelPaddingProperty());
         disposer.registerBinding(copiedFace.paddingProperty(), button.labelPaddingProperty());
 
         // The gap between indicator and caption is laid out by the faces.
         disposer.registerListener(button.graphicTextGapProperty(), () -> {
-            normalFace.requestLayout();
+            copyFace.requestLayout();
             copiedFace.requestLayout();
         });
     }

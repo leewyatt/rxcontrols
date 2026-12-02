@@ -24,10 +24,10 @@ import java.util.List;
 public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
 
     private static final String REVEAL_BUTTON_CLASS = "reveal-button";
-    private static final String GRAPHIC_CLASS = "graphic";
+    private static final String REVEAL_ICON_CLASS = "reveal-icon";
 
-    private final Region revealGraphic = new Region();
-    private final StackPane revealButton = new StackPane(revealGraphic);
+    private final Region revealIcon = new Region();
+    private final StackPane revealButton = new StackPane(revealIcon);
     private final PasswordMaskSupport maskSupport;
 
     /**
@@ -53,9 +53,9 @@ public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
                 control.supportingGapProperty(),
                 control.showClearButtonProperty());
 
-        revealGraphic.getStyleClass().add(GRAPHIC_CLASS);
-        RXSizing.lockToPrefSize(revealGraphic);
-        revealGraphic.setMouseTransparent(true);
+        revealIcon.getStyleClass().add(REVEAL_ICON_CLASS);
+        RXSizing.lockToPrefSize(revealIcon);
+        revealIcon.setMouseTransparent(true);
         revealButton.getStyleClass().add(REVEAL_BUTTON_CLASS);
 
         maskSupport = new PasswordMaskSupport(this, control, this::maskText,
