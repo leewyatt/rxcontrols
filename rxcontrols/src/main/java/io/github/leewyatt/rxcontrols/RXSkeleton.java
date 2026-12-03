@@ -135,7 +135,7 @@ public class RXSkeleton extends Control {
     /**
      * Default base color painted under the shimmer band.
      */
-    private static final Paint DEFAULT_BASE_COLOR = Color.web("#e0e0e0");
+    private static final Paint DEFAULT_BASE_FILL = Color.web("#e0e0e0");
 
     /**
      * Default shimmer band fill. It is a standard left-to-right shimmer
@@ -308,9 +308,9 @@ public class RXSkeleton extends Control {
         cornerRadius.set(value);
     }
 
-    // ==================== Base Color ====================
+    // ==================== Base Fill ====================
 
-    private final ObjectProperty<Paint> baseColor = new StyleableObjectProperty<>(DEFAULT_BASE_COLOR) {
+    private final ObjectProperty<Paint> baseFill = new StyleableObjectProperty<>(DEFAULT_BASE_FILL) {
         @Override
         public Object getBean() {
             return RXSkeleton.this;
@@ -318,12 +318,12 @@ public class RXSkeleton extends Control {
 
         @Override
         public String getName() {
-            return "baseColor";
+            return "baseFill";
         }
 
         @Override
         public CssMetaData<RXSkeleton, Paint> getCssMetaData() {
-            return StyleableProperties.BASE_COLOR;
+            return StyleableProperties.BASE_FILL;
         }
     };
 
@@ -332,10 +332,10 @@ public class RXSkeleton extends Control {
      * a light gray ({@code #e0e0e0}); setting {@code null} renders no base
      * fill per the JavaFX {@code Shape.setFill} convention.
      *
-     * @return the base-color property
+     * @return the base-fill property
      */
-    public final ObjectProperty<Paint> baseColorProperty() {
-        return baseColor;
+    public final ObjectProperty<Paint> baseFillProperty() {
+        return baseFill;
     }
 
     /**
@@ -343,8 +343,8 @@ public class RXSkeleton extends Control {
      *
      * @return the base fill paint, or {@code null} for no base fill
      */
-    public final Paint getBaseColor() {
-        return baseColor.get();
+    public final Paint getBaseFill() {
+        return baseFill.get();
     }
 
     /**
@@ -352,8 +352,8 @@ public class RXSkeleton extends Control {
      *
      * @param value the base fill paint, or {@code null} for no base fill
      */
-    public final void setBaseColor(Paint value) {
-        baseColor.set(value);
+    public final void setBaseFill(Paint value) {
+        baseFill.set(value);
     }
 
     // ==================== Shimmer Fill ====================
@@ -738,19 +738,19 @@ public class RXSkeleton extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXSkeleton, Paint> BASE_COLOR =
-                new CssMetaData<>("-rx-base-color",
+        private static final CssMetaData<RXSkeleton, Paint> BASE_FILL =
+                new CssMetaData<>("-rx-base-fill",
                         PaintConverter.getInstance(),
-                        DEFAULT_BASE_COLOR) {
+                        DEFAULT_BASE_FILL) {
                     @Override
                     public boolean isSettable(RXSkeleton n) {
-                        return !n.baseColor.isBound();
+                        return !n.baseFill.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Paint> getStyleableProperty(RXSkeleton n) {
-                        return (StyleableProperty<Paint>) n.baseColorProperty();
+                        return (StyleableProperty<Paint>) n.baseFillProperty();
                     }
                 };
 
@@ -874,7 +874,7 @@ public class RXSkeleton extends Control {
             Collections.addAll(styleables,
                     VARIANT,
                     CORNER_RADIUS,
-                    BASE_COLOR,
+                    BASE_FILL,
                     SHIMMER_FILL,
                     CYCLE_DURATION,
                     SHIMMER_WIDTH,

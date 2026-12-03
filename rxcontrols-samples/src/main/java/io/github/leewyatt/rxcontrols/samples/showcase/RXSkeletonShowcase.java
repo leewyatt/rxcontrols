@@ -247,9 +247,9 @@ public class RXSkeletonShowcase extends RXShowcaseApplication {
     }
 
     private Node buildColorGrid() {
-        ColorPicker baseColorPicker = new ColorPicker((Color) previewSkeleton.getBaseColor());
+        ColorPicker baseColorPicker = new ColorPicker((Color) previewSkeleton.getBaseFill());
         baseColorPicker.setMaxWidth(Double.MAX_VALUE);
-        previewSkeleton.baseColorProperty().bind(baseColorPicker.valueProperty());
+        previewSkeleton.baseFillProperty().bind(baseColorPicker.valueProperty());
 
         ColorPicker shimmerHighlightPicker = new ColorPicker(Color.web("#ffffff", 0.6));
         shimmerHighlightPicker.setMaxWidth(Double.MAX_VALUE);

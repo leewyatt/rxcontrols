@@ -273,7 +273,7 @@ final class DashboardGesture {
      * @param changed the card whose move or resize switch changed
      */
     void switchChanged(RXDashboardCard changed) {
-        if (changed == card && (edge == null ? !changed.isMoveEnabled() : !changed.isResizeEnabled())) {
+        if (changed == card && (edge == null ? !changed.isDragEnabled() : !changed.isResizeEnabled())) {
             cancel();
         }
     }
@@ -362,7 +362,7 @@ final class DashboardGesture {
         }
         Edge pulled = edgeOf(event.getTarget(), pressed);
         if (pulled != null ? !pressed.isResizeEnabled()
-                : !pressed.isMoveEnabled() || !onHandle(event.getTarget(), pressed)) {
+                : !pressed.isDragEnabled() || !onHandle(event.getTarget(), pressed)) {
             return;
         }
         card = pressed;
@@ -474,7 +474,7 @@ final class DashboardGesture {
     private boolean start() {
         // The card may have left the pane, the pane its editable state, or the card (with the pane or an ancestor)
         // been disabled or hidden between the press and now.
-        boolean allowed = edge != null ? card.isResizeEnabled() : card.isMoveEnabled();
+        boolean allowed = edge != null ? card.isResizeEnabled() : card.isDragEnabled();
         if (card.owner != pane || card.placement == null || !pane.isEditable() || card.isLocked() || !allowed
                 || pane.getScene() == null || card.isDisabled() || !isVisibleToTheRoot(card)) {
             return false;

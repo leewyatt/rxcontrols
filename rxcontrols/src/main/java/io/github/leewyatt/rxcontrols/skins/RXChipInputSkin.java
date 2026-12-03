@@ -40,7 +40,7 @@ import java.util.function.Predicate;
  *
  * <p>The control owns the model and the commit decision; this skin renders it and
  * orchestrates removal. Removing a chip (close click, Backspace on an empty editor,
- * or {@code removeChip}) fires the vetoable {@link RXChipEvent#REMOVE} on the chip
+ * or {@code removeChip}) fires the vetoable {@link RXChipEvent#REMOVE_REQUEST} on the chip
  * node; if not consumed the skin removes the item at that node's index, and the
  * chip-list listener detaches the node and fires {@link RXChipEvent#REMOVED}. Because
  * the mapping is by index (not {@code equals}), duplicate items are removed exactly.</p>
@@ -87,8 +87,8 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     public RXChipInputSkin(RXChipInput<T> control) {
         super(control);
 
-        editor = new ChipEditor(control::getEditorMinWidth);
-        content = new ChipFlowLayout(editor, control::getEditorMinWidth, control::getHgap, control::getVgap);
+        editor = new ChipEditor(control::getMinEditorWidth);
+        content = new ChipFlowLayout(editor, control::getMinEditorWidth, control::getHgap, control::getVgap);
         content.getStyleClass().add(CONTENT_STYLE_CLASS);
 
         // Editor <-> control wiring.
@@ -107,8 +107,8 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         // are steered here (with a focus direction) before the chip removes itself.
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::onChipNavKey);
 
-        // Removal veto flow: a REMOVE bubbling from a chip node removes its item.
-        disposer.registerEventHandler(control, RXChipEvent.REMOVE, this::onChipRemoveRequested);
+        // Removal veto flow: a REMOVE_REQUEST bubbling from a chip node removes its item.
+        disposer.registerEventHandler(control, RXChipEvent.REMOVE_REQUEST, this::onChipRemoveRequested);
 
         // A press on empty space focuses the editor, so the whole field behaves like a text
         // input; a press on a chip body is handled by the chip itself (which takes focus).
@@ -121,7 +121,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         disposer.registerDisposeTask(() -> control.getChips().removeListener(chipsListener));
 
         disposer.registerListener(control.maxRowsProperty(), this::updateContentStructure);
-        disposer.registerListener(control.editorMinWidthProperty(), content::requestLayout);
+        disposer.registerListener(control.minEditorWidthProperty(), content::requestLayout);
         disposer.registerListener(control.hgapProperty(), content::requestLayout);
         disposer.registerListener(control.vgapProperty(), content::requestLayout);
 

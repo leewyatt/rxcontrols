@@ -409,7 +409,7 @@ public class RXCarouselPagesTest {
         for (boolean circular : List.of(true, false)) {
             onFx(() -> {
                 RXCarousel carousel = new RXCarousel();
-                carousel.setCircular(circular);
+                carousel.setWrapAround(circular);
                 carousel.setPages(new Label("A0"));
                 layOut(carousel);
                 List<String> events = record(carousel);
@@ -534,12 +534,12 @@ public class RXCarouselPagesTest {
             carousel.goToPage(5, false);
             assertEquals(Set.of(4, 5, 0), cachedPages(events));
 
-            carousel.setCircular(false);
+            carousel.setWrapAround(false);
             assertEquals(Set.of(4, 5), cachedPages(events));
             carousel.goToPage(0, false);
             assertEquals(Set.of(0, 1), cachedPages(events));
 
-            carousel.setCircular(true);
+            carousel.setWrapAround(true);
             carousel.setCacheDistance(2);
             carousel.goToPage(1, false);
             assertEquals(Set.of(5, 0, 1, 2), cachedPages(events));

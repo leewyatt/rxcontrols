@@ -92,15 +92,15 @@ public class RXTourTest {
             assertEquals(-1, tour.getCurrentIndex());
             assertNull(tour.getCurrentStep());
             assertTrue(tour.isTargetInteractive());
-            assertTrue(tour.isCloseOnEsc());
-            assertFalse(tour.isCloseOnScrimClick());
+            assertTrue(tour.isCloseOnEscape());
+            assertFalse(tour.isCloseOnBackdropClick());
             assertTrue(tour.isKeyboardNavigation());
             assertTrue(tour.isScrollIntoView());
             assertEquals(RXPlacement.BOTTOM, tour.getPlacement());
             assertSame(RXTour.DEFAULT_PLACEMENT, tour.getPlacement());
             assertTrue(tour.isCloseButtonVisible());
             assertTrue(tour.isIndicatorsVisible());
-            assertTrue(tour.isScrimVisible());
+            assertTrue(tour.isBackdropVisible());
             assertTrue(tour.isAnimated());
             assertTrue(tour.isArrowVisible());
             assertEquals(6.0, tour.getSpotlightPadding());
@@ -136,18 +136,18 @@ public class RXTourTest {
             for (CssMetaData<? extends Styleable, ?> meta : RXTour.getClassCssMetaData()) {
                 names.add(meta.getProperty());
             }
-            for (String name : List.of("-rx-scrim-visible", "-rx-animated", "-rx-arrow-visible",
+            for (String name : List.of("-rx-backdrop-visible", "-rx-animated", "-rx-arrow-visible",
                     "-rx-spotlight-padding", "-rx-spotlight-radius")) {
                 assertTrue(names.contains(name), name + " in " + names);
             }
             RXTour tour = new RXTour();
             assertTrue(tour.getCssMetaData().containsAll(RXTour.getClassCssMetaData()));
-            tour.scrimVisibleProperty().bind(new SimpleBooleanProperty(true));
+            tour.backdropVisibleProperty().bind(new SimpleBooleanProperty(true));
             tour.spotlightRadiusProperty().bind(new SimpleDoubleProperty(4.0));
             for (CssMetaData<? extends Styleable, ?> meta : RXTour.getClassCssMetaData()) {
                 @SuppressWarnings("unchecked")
                 CssMetaData<RXTour, ?> own = (CssMetaData<RXTour, ?>) meta;
-                if (meta.getProperty().equals("-rx-scrim-visible") || meta.getProperty().equals("-rx-spotlight-radius")) {
+                if (meta.getProperty().equals("-rx-backdrop-visible") || meta.getProperty().equals("-rx-spotlight-radius")) {
                     assertFalse(own.isSettable(tour), meta.getProperty() + " is bound");
                 } else if (meta.getProperty().startsWith("-rx-")) {
                     assertTrue(own.isSettable(tour), meta.getProperty());
@@ -286,8 +286,8 @@ public class RXTourTest {
     @Test
     public void eachUserEndRequestCarriesItsReason() throws Exception {
         onFx(() -> {
-            for (EndReason reason : List.of(EndReason.FINISHED, EndReason.CLOSE_BUTTON, EndReason.ESC,
-                    EndReason.SCRIM)) {
+            for (EndReason reason : List.of(EndReason.FINISHED, EndReason.CLOSE_BUTTON, EndReason.ESCAPE,
+                    EndReason.BACKDROP)) {
                 RXTour tour = threeSteps();
                 tour.setAnimated(false);
                 List<String> events = record(tour);
@@ -503,7 +503,7 @@ public class RXTourTest {
             // An end request whose handler goes to another step is void.
             events.clear();
             tour.setOnEndRequest(event -> tour.goTo(2));
-            TourAccess.requestEnd(tour, EndReason.ESC);
+            TourAccess.requestEnd(tour, EndReason.ESCAPE);
             assertTrue(tour.isShowing());
             assertEquals(2, tour.getCurrentIndex());
             tour.setOnEndRequest(null);

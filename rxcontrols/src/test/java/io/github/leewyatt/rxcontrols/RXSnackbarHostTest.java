@@ -31,7 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Headless model tests for {@link RXSnackbarHost}: property defaults and
  * contracts, the FIFO queue with its bound, the single dismiss gate
  * (exactly-once settlement, command-to-reason mapping, re-entrancy and stray-hook
- * guards), effective-value helpers including the persistent close-icon guard, and
+ * guards), effective-value helpers including the persistent close-button guard, and
  * scene-detach cleanup. No skin exists in these tests, so transitions settle
  * synchronously; animation and interaction are real-device checks.
  */
@@ -61,7 +61,7 @@ public class RXSnackbarHostTest {
             assertEquals(RXSnackbarStrategy.QUEUE, host.getStrategy());
             assertEquals(Pos.BOTTOM_LEFT, host.getPosition());
             assertEquals(new Insets(24.0), host.getMargin());
-            assertEquals(568.0, host.getSnackbarMaxWidth());
+            assertEquals(568.0, host.getMaxSnackbarWidth());
             assertEquals(Duration.seconds(4.0), host.getDefaultDuration());
             assertEquals(5, host.getMaxQueueSize());
             assertFalse(host.isPreventDuplicate());
@@ -96,7 +96,7 @@ public class RXSnackbarHostTest {
             assertEquals("Undo", request.getActionLabel());
             assertSame(handler, request.getActionHandler());
             assertNull(request.getDuration());
-            assertFalse(request.isShowCloseIcon());
+            assertFalse(request.isCloseButtonVisible());
             assertEquals("k1", request.getKey());
         });
     }
@@ -111,15 +111,15 @@ public class RXSnackbarHostTest {
             }
             assertTrue(names.contains("-rx-animated"));
             assertTrue(names.contains("-rx-animation-duration"));
-            assertTrue(names.contains("-rx-snackbar-margin"));
-            assertTrue(names.contains("-rx-snackbar-max-width"));
+            assertTrue(names.contains("-rx-margin"));
+            assertTrue(names.contains("-rx-max-snackbar-width"));
 
             StackPane root = new StackPane(host);
             new Scene(root, 400.0, 300.0);
-            host.setStyle("-rx-snackbar-max-width: 300; -rx-animated: false; "
-                    + "-rx-snackbar-margin: 8; -rx-animation-duration: 100ms;");
+            host.setStyle("-rx-max-snackbar-width: 300; -rx-animated: false; "
+                    + "-rx-margin: 8; -rx-animation-duration: 100ms;");
             host.applyCss();
-            assertEquals(300.0, host.getSnackbarMaxWidth());
+            assertEquals(300.0, host.getMaxSnackbarWidth());
             assertFalse(host.isAnimated());
             assertEquals(new Insets(8.0), host.getMargin());
             assertEquals(Duration.millis(100.0), host.getAnimationDuration());
@@ -159,7 +159,7 @@ public class RXSnackbarHostTest {
             List<String> discarded = new ArrayList<>();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a").build();
             RXSnackbarRequest b = RXSnackbarRequest.builder("b")
-                    .onDismissed((request, reason) -> discarded.add("b:" + reason)).build();
+                    .dismissHandler((request, reason) -> discarded.add("b:" + reason)).build();
             RXSnackbarRequest c = RXSnackbarRequest.builder("c").build();
             RXSnackbarRequest d = RXSnackbarRequest.builder("d").build();
             host.show(a);
@@ -185,7 +185,7 @@ public class RXSnackbarHostTest {
             host.show(RXSnackbarRequest.builder("current").build());
             for (int i = 0; i < 7; i++) {
                 host.show(RXSnackbarRequest.builder("q" + i)
-                        .onDismissed((request, reason) -> {
+                        .dismissHandler((request, reason) -> {
                             if (reason == DismissReason.DISCARDED) {
                                 discardedCount.incrementAndGet();
                             }
@@ -233,9 +233,9 @@ public class RXSnackbarHostTest {
             RXSnackbarHost host = new RXSnackbarHost();
             List<String> log = new ArrayList<>();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a").key("ka")
-                    .onDismissed((request, reason) -> log.add("a:" + reason)).build();
+                    .dismissHandler((request, reason) -> log.add("a:" + reason)).build();
             RXSnackbarRequest b = RXSnackbarRequest.builder("b").key("kb")
-                    .onDismissed((request, reason) -> log.add("b:" + reason)).build();
+                    .dismissHandler((request, reason) -> log.add("b:" + reason)).build();
             host.show(a);
             host.show(b);
             assertTrue(host.dismiss("kb"), "queued match");
@@ -272,7 +272,7 @@ public class RXSnackbarHostTest {
             RXSnackbarHost host = new RXSnackbarHost();
             AtomicInteger settlements = new AtomicInteger();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a")
-                    .onDismissed((request, reason) -> {
+                    .dismissHandler((request, reason) -> {
                         settlements.incrementAndGet();
                         // Re-entrant dismissal from the callback must be a no-op.
                         host.dismiss();
@@ -292,7 +292,7 @@ public class RXSnackbarHostTest {
             RXSnackbarHost host = new RXSnackbarHost();
             RXSnackbarRequest x = RXSnackbarRequest.builder("x").build();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a")
-                    .onDismissed((request, reason) -> host.show(x)).build();
+                    .dismissHandler((request, reason) -> host.show(x)).build();
             RXSnackbarRequest b = RXSnackbarRequest.builder("b").build();
             host.show(a);
             host.show(b);
@@ -378,36 +378,36 @@ public class RXSnackbarHostTest {
     }
 
     @Test
-    public void persistentGuardForcesCloseIconWithoutRewritingRequest() throws Exception {
+    public void persistentGuardForcesCloseButtonWithoutRewritingRequest() throws Exception {
         runOnFx(() -> {
             RXSnackbarHost host = new RXSnackbarHost();
 
             RXSnackbarRequest plain = RXSnackbarRequest.builder("plain").build();
-            assertFalse(host.effectiveShowCloseIcon(plain),
+            assertFalse(host.effectiveCloseButtonVisible(plain),
                     "inheriting the 4s default is not persistent; no forced icon");
 
             RXSnackbarRequest persistentBare = RXSnackbarRequest.builder("p").duration(Duration.INDEFINITE).build();
-            assertTrue(host.effectiveShowCloseIcon(persistentBare), "persistent without affordance forces the icon");
-            assertFalse(persistentBare.isShowCloseIcon(), "the request value is never rewritten");
+            assertTrue(host.effectiveCloseButtonVisible(persistentBare), "persistent without affordance forces the icon");
+            assertFalse(persistentBare.isCloseButtonVisible(), "the request value is never rewritten");
 
             RXSnackbarRequest persistentWithAction = RXSnackbarRequest.builder("p").duration(Duration.INDEFINITE)
                     .action("Undo", () -> {
                     }).build();
-            assertFalse(host.effectiveShowCloseIcon(persistentWithAction), "an action is a way out");
+            assertFalse(host.effectiveCloseButtonVisible(persistentWithAction), "an action is a way out");
 
             RXSnackbarRequest zero = RXSnackbarRequest.builder("z").duration(Duration.ZERO).build();
-            assertTrue(host.effectiveShowCloseIcon(zero), "non-positive duration is persistent");
+            assertTrue(host.effectiveCloseButtonVisible(zero), "non-positive duration is persistent");
 
             RXSnackbarRequest unknown = RXSnackbarRequest.builder("u").duration(Duration.UNKNOWN).build();
-            assertTrue(host.effectiveShowCloseIcon(unknown), "unknown duration is persistent");
+            assertTrue(host.effectiveCloseButtonVisible(unknown), "unknown duration is persistent");
 
             host.setDefaultDuration(null);
-            assertTrue(host.effectiveShowCloseIcon(plain),
+            assertTrue(host.effectiveCloseButtonVisible(plain),
                     "persistent host default makes inheriting requests persistent");
 
-            RXSnackbarRequest asked = RXSnackbarRequest.builder("asked").showCloseIcon(true).build();
+            RXSnackbarRequest asked = RXSnackbarRequest.builder("asked").closeButtonVisible(true).build();
             host.setDefaultDuration(Duration.seconds(4.0));
-            assertTrue(host.effectiveShowCloseIcon(asked), "an explicitly requested icon always shows");
+            assertTrue(host.effectiveCloseButtonVisible(asked), "an explicitly requested icon always shows");
         });
     }
 
@@ -448,7 +448,7 @@ public class RXSnackbarHostTest {
 
     private static RXSnackbarRequest request(String message, List<String> log) {
         return RXSnackbarRequest.builder(message)
-                .onDismissed((request, reason) -> log.add("cb:" + message + ":" + reason))
+                .dismissHandler((request, reason) -> log.add("cb:" + message + ":" + reason))
                 .build();
     }
 

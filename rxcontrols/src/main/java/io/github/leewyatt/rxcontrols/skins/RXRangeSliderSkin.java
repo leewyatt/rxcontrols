@@ -159,7 +159,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         track.setMouseTransparent(true);
         // The fill is pickable only when the band is draggable; otherwise clicks
         // on the filled region fall through to the hit area (nearest thumb).
-        fill.setMouseTransparent(!control.isRangeDraggable());
+        fill.setMouseTransparent(!control.isRangeDragEnabled());
 
         low.setFill(control.getRippleFill());
         high.setFill(control.getRippleFill());
@@ -249,9 +249,9 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
             }
         });
         disposer.registerListener(control.indicatorDisplayProperty(), this::updateBothFeedback);
-        disposer.registerListener(control.rangeDraggableProperty(), () -> {
-            fill.setMouseTransparent(!control.isRangeDraggable());
-            if (!control.isRangeDraggable()) {
+        disposer.registerListener(control.rangeDragEnabledProperty(), () -> {
+            fill.setMouseTransparent(!control.isRangeDragEnabled());
+            if (!control.isRangeDragEnabled()) {
                 endBandDrag();
             }
         });
@@ -582,7 +582,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
 
     private void onBandPressed(MouseEvent event) {
         RXRangeSlider control = getSkinnable();
-        if (event.getButton() != MouseButton.PRIMARY || !control.isRangeDraggable() || control.isDisabled()) {
+        if (event.getButton() != MouseButton.PRIMARY || !control.isRangeDragEnabled() || control.isDisabled()) {
             return;
         }
         bandDragging = true;

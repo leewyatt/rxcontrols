@@ -251,11 +251,11 @@ public class RXChip extends ButtonBase {
 
     // ==================== On Remove ====================
 
-    private final ObjectProperty<EventHandler<RXChipEvent>> onRemove =
+    private final ObjectProperty<EventHandler<RXChipEvent>> onRemoveRequest =
             new ObjectPropertyBase<>() {
                 @Override
                 protected void invalidated() {
-                    setEventHandler(RXChipEvent.REMOVE, get());
+                    setEventHandler(RXChipEvent.REMOVE_REQUEST, get());
                 }
 
                 @Override
@@ -265,50 +265,50 @@ public class RXChip extends ButtonBase {
 
                 @Override
                 public String getName() {
-                    return "onRemove";
+                    return "onRemoveRequest";
                 }
             };
 
     /**
      * The handler invoked when this chip is about to be removed (the
-     * {@link RXChipEvent#REMOVE} event, which a handler may
+     * {@link RXChipEvent#REMOVE_REQUEST} event, which a handler may
      * {@link javafx.event.Event#consume() consume} to veto). Mirrors the
      * {@code ButtonBase.onAction} convention.
      *
-     * @return the on-remove property
+     * @return the on-remove-request property
      */
-    public final ObjectProperty<EventHandler<RXChipEvent>> onRemoveProperty() {
-        return onRemove;
+    public final ObjectProperty<EventHandler<RXChipEvent>> onRemoveRequestProperty() {
+        return onRemoveRequest;
     }
 
     /**
-     * Returns the on-remove handler.
+     * Returns the on-remove-request handler.
      *
-     * @return the on-remove handler, or {@code null}
+     * @return the on-remove-request handler, or {@code null}
      */
-    public final EventHandler<RXChipEvent> getOnRemove() {
-        return onRemove.get();
+    public final EventHandler<RXChipEvent> getOnRemoveRequest() {
+        return onRemoveRequest.get();
     }
 
     /**
-     * Sets the on-remove handler.
+     * Sets the on-remove-request handler.
      *
-     * @param value the on-remove handler, or {@code null}
+     * @param value the on-remove-request handler, or {@code null}
      */
-    public final void setOnRemove(EventHandler<RXChipEvent> value) {
-        onRemove.set(value);
+    public final void setOnRemoveRequest(EventHandler<RXChipEvent> value) {
+        onRemoveRequest.set(value);
     }
 
     // ==================== Behaviour ====================
 
     /**
-     * Requests removal of this chip: fires a vetoable {@link RXChipEvent#REMOVE}.
+     * Requests removal of this chip: fires a vetoable {@link RXChipEvent#REMOVE_REQUEST}.
      * The chip does not remove itself from any collection (it holds none) — it
      * only fires the event; the owner (a chip input's skin, or a caller's handler)
      * performs the actual removal unless a handler consumes the event.
      */
     public final void remove() {
-        fireEvent(new RXChipEvent(RXChipEvent.REMOVE, this, null));
+        fireEvent(new RXChipEvent(RXChipEvent.REMOVE_REQUEST, this, null));
     }
 
     /**
@@ -604,7 +604,7 @@ public class RXChip extends ButtonBase {
                 };
 
         private static final CssMetaData<RXChip, Boolean> STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXChip chip) {

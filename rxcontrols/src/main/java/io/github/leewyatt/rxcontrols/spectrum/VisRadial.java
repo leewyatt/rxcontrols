@@ -155,7 +155,7 @@ public class VisRadial extends SpectrumVisualizationBase {
                     centerY + sinT[i] * (innerRadius + length));
         }
 
-        if (context.showPeaks()) {
+        if (context.peaksVisible()) {
             gc.setStroke(context.peakFill());
             for (int i = 0; i < n; i++) {
                 double peakLength = context.peak(i) * range;

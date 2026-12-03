@@ -138,9 +138,9 @@ final class ThemeColorSamples {
         themer.accept(scene);
         refresh(root);
 
-        plainHost.show(RXSnackbarRequest.builder("plain").action("Undo", () -> { }).showCloseIcon(true).build());
+        plainHost.show(RXSnackbarRequest.builder("plain").action("Undo", () -> { }).closeButtonVisible(true).build());
         severityHost.show(RXSnackbarRequest.builder("info").severity(RXSnackbarSeverity.INFO)
-                .showCloseIcon(true).build());
+                .closeButtonVisible(true).build());
         refresh(root);
 
         // The skin re-derives :filling from the fill progress on every layout pass, so

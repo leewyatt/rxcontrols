@@ -104,8 +104,8 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
         mode.setMaxWidth(Double.MAX_VALUE);
         mode.valueProperty().bindBidirectional(selectionBox.selectionModeProperty());
 
-        CheckBox autoHide = new CheckBox("autoHideOnSelection");
-        autoHide.selectedProperty().bindBidirectional(selectionBox.autoHideOnSelectionProperty());
+        CheckBox autoHide = new CheckBox("hideOnSelect");
+        autoHide.selectedProperty().bindBidirectional(selectionBox.hideOnSelectProperty());
 
         return createGrid(
                 row("Mode", mode),
@@ -175,11 +175,11 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
     }
 
     private Node buildActionsGrid() {
-        CheckBox showClear = new CheckBox("showClearButton");
-        showClear.selectedProperty().bindBidirectional(selectionBox.showClearButtonProperty());
+        CheckBox showClear = new CheckBox("clearButtonVisible");
+        showClear.selectedProperty().bindBidirectional(selectionBox.clearButtonVisibleProperty());
 
-        CheckBox showSelectAll = new CheckBox("showSelectAllButton (multiple only)");
-        showSelectAll.selectedProperty().bindBidirectional(selectionBox.showSelectAllButtonProperty());
+        CheckBox showSelectAll = new CheckBox("selectAllButtonVisible (multiple only)");
+        showSelectAll.selectedProperty().bindBidirectional(selectionBox.selectAllButtonVisibleProperty());
 
         return createGrid(
                 row(showClear),

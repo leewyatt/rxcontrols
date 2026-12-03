@@ -40,7 +40,7 @@ import javafx.scene.Node;
  * skin is replaced or removed in between. When OPENING fires, the incoming
  * page is in the carousel but not visible yet; when CLOSED fires, the
  * outgoing page is still in the carousel but no longer visible.
- * {@link io.github.leewyatt.rxcontrols.RXCarousel#pageTransitioningProperty() pageTransitioning}
+ * {@link io.github.leewyatt.rxcontrols.RXCarousel#transitioningProperty() transitioning}
  * is {@code false} while CLOSED and OPENED are delivered. A page that a
  * handler replaces before it shows, for example by paging on from its
  * OPENING handler, receives OPENED, CLOSING and CLOSED without being

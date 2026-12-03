@@ -34,8 +34,8 @@ public class RXTimePickerSkin extends ConfirmPickerSkinBase<LocalTime, RXTimePic
         disposer.registerBinding(view.minTimeProperty(), control.minTimeProperty());
         disposer.registerBinding(view.maxTimeProperty(), control.maxTimeProperty());
         disposer.registerBinding(view.timeFilterProperty(), control.timeFilterProperty());
-        initialize(control.promptTextProperty(), control.showNowProperty(), control.nowTextProperty(),
-                control.okTextProperty(),
+        initialize(control.promptTextProperty(), control.nowButtonVisibleProperty(), control.nowButtonTextProperty(),
+                control.okButtonTextProperty(),
                 List.of(control.converterProperty(), control.localeProperty(), control.showSecondsProperty(),
                         control.twelveHourClockProperty()),
                 List.of(control.minTimeProperty(), control.maxTimeProperty(), control.timeFilterProperty(),

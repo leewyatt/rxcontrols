@@ -33,7 +33,7 @@ public final class ChipFlowLayout extends Region {
     private static final double MIN_VGAP = 0.0;
 
     private final ChipEditor editor;
-    private final DoubleSupplier editorMinWidthSupplier;
+    private final DoubleSupplier minEditorWidthSupplier;
     private final DoubleSupplier hgapSupplier;
     private final DoubleSupplier vgapSupplier;
 
@@ -41,14 +41,14 @@ public final class ChipFlowLayout extends Region {
      * Creates a chip-flow layout.
      *
      * @param editor                 the always-present trailing editor
-     * @param editorMinWidthSupplier supplies the editor's minimum width in pixels
+     * @param minEditorWidthSupplier supplies the editor's minimum width in pixels
      * @param hgapSupplier           supplies the horizontal gap in pixels (clamped to at least one)
      * @param vgapSupplier           supplies the vertical gap in pixels (clamped to at least zero)
      */
-    public ChipFlowLayout(ChipEditor editor, DoubleSupplier editorMinWidthSupplier,
+    public ChipFlowLayout(ChipEditor editor, DoubleSupplier minEditorWidthSupplier,
                           DoubleSupplier hgapSupplier, DoubleSupplier vgapSupplier) {
         this.editor = editor;
-        this.editorMinWidthSupplier = editorMinWidthSupplier;
+        this.minEditorWidthSupplier = minEditorWidthSupplier;
         this.hgapSupplier = hgapSupplier;
         this.vgapSupplier = vgapSupplier;
         getChildren().add(editor);
@@ -100,7 +100,7 @@ public final class ChipFlowLayout extends Region {
 
     private double itemWidth(Node node) {
         if (node == editor) {
-            return Math.max(0, editorMinWidthSupplier.getAsDouble());
+            return Math.max(0, minEditorWidthSupplier.getAsDouble());
         }
         return node.prefWidth(-1);
     }

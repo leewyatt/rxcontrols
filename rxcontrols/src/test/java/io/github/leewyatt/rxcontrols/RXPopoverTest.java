@@ -1247,7 +1247,7 @@ public class RXPopoverTest {
             RXPopover popover = hovering(new RXPopover(new Label("text")), 0, 10_000);
             popover.installHover(other);
             enter(anchor);
-            popover.setHoverOpenDelay(Duration.INDEFINITE);
+            popover.setShowDelay(Duration.INDEFINITE);
             exit(anchor);
             enter(other);
             assertTrue(popover.isShowing());
@@ -1314,7 +1314,7 @@ public class RXPopoverTest {
             showOwner();
             RXPopover first = hovering(new RXPopover(new Label("first")), 0, 0);
             RXPopover second = new RXPopover(new Label("second"));
-            second.setHoverOpenDelay(Duration.ZERO);
+            second.setShowDelay(Duration.ZERO);
             second.installHover(anchor);
             enter(anchor);
             assertFalse(first.isShowing());
@@ -1699,8 +1699,8 @@ public class RXPopoverTest {
 
     private RXPopover hovering(RXPopover popover, long openMillis, long closeMillis) {
         recorded(popover);
-        popover.setHoverOpenDelay(Duration.millis(openMillis));
-        popover.setHoverCloseDelay(Duration.millis(closeMillis));
+        popover.setShowDelay(Duration.millis(openMillis));
+        popover.setHideDelay(Duration.millis(closeMillis));
         popover.installHover(anchor);
         return popover;
     }

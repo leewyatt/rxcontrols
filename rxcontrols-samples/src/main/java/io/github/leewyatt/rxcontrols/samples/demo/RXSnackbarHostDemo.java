@@ -39,7 +39,7 @@ public class RXSnackbarHostDemo extends Application {
             RXSnackbars.show(deleteButton, RXSnackbarRequest.builder("File deleted")
                     .graphic(new Circle(5, Color.LIGHTBLUE))
                     .action("Undo", () -> status.set("myfile.txt restored."))
-                    .showCloseIcon(true)
+                    .closeButtonVisible(true)
                     .build());
         });
 

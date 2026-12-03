@@ -132,7 +132,7 @@ public class RXSkeletonSkin extends RXSkinBase<RXSkeleton> {
         disposer.registerListener(control.variantProperty(), control::requestLayout);
         disposer.registerListener(control.cornerRadiusProperty(), control::requestLayout);
 
-        disposer.registerListener(control.baseColorProperty(), this::applyBaseFill);
+        disposer.registerListener(control.baseFillProperty(), this::applyBaseFill);
         disposer.registerListener(control.shimmerFillProperty(), this::applyShimmerFill);
 
         disposer.registerListener(control.cycleDurationProperty(), this::rebuildShimmerTimeline);
@@ -149,7 +149,7 @@ public class RXSkeletonSkin extends RXSkinBase<RXSkeleton> {
     // ==================== Style application ====================
 
     private void applyBaseFill() {
-        Paint p = getSkinnable().getBaseColor();
+        Paint p = getSkinnable().getBaseFill();
         for (Node n : shapeLayer.getChildren()) {
             if (n instanceof Rectangle r) {
                 r.setFill(p);
@@ -342,7 +342,7 @@ public class RXSkeletonSkin extends RXSkinBase<RXSkeleton> {
     }
 
     private void syncShapeLayer(List<Block> blocks, double contentX, double contentY) {
-        syncRectangles(shapeLayer, blocks, contentX, contentY, getSkinnable().getBaseColor());
+        syncRectangles(shapeLayer, blocks, contentX, contentY, getSkinnable().getBaseFill());
     }
 
     private void syncShimmerMask(List<Block> blocks) {

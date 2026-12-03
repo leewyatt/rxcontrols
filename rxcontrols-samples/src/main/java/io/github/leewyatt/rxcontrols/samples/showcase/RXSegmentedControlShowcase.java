@@ -102,7 +102,7 @@ public class RXSegmentedControlShowcase extends RXShowcaseApplication {
         segmented.equalSegmentWidthProperty().bind(equalBox.selectedProperty());
 
         Slider spacingSlider = createSlider(0.0, 24.0, 0.0);
-        segmented.segmentSpacingProperty().bind(spacingSlider.valueProperty());
+        segmented.segmentGapProperty().bind(spacingSlider.valueProperty());
 
         return createGrid(
                 row("Block (fill)", blockBox),

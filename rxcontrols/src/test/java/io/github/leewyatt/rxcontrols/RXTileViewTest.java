@@ -77,7 +77,7 @@ public class RXTileViewTest {
         assertEquals(0, view.getMaxColumns());
         assertEquals(0.0, view.getMaxTileWidth(), EPSILON);
         assertSame(RXItemsJustify.START, view.getItemsJustify());
-        assertTrue(view.isShowSectionHeaders());
+        assertTrue(view.isSectionHeadersVisible());
         assertNull(view.getPlaceholder());
         assertNull(view.getCellFactory());
         assertNull(view.getSectionKeyFactory());
@@ -119,8 +119,8 @@ public class RXTileViewTest {
     @Test
     public void displayConfigSettersRoundTrip() {
         RXTileView<String> view = new RXTileView<>();
-        view.setShowSectionHeaders(false);
-        assertFalse(view.isShowSectionHeaders());
+        view.setSectionHeadersVisible(false);
+        assertFalse(view.isSectionHeadersVisible());
         view.setItemsJustify(RXItemsJustify.CENTER);
         assertSame(RXItemsJustify.CENTER, view.getItemsJustify());
         view.setMaxTileWidth(180.0);

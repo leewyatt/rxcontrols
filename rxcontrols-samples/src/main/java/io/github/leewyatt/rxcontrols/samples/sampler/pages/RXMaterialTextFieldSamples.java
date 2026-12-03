@@ -100,7 +100,7 @@ public final class RXMaterialTextFieldSamples {
     private static Node unitField() {
         RXMaterialTextField field = field("Weight");
         field.setText("72");
-        field.setShowClearButton(false);
+        field.setClearable(false);
         field.setTrailing(FieldSlots.unit("kg"));
         return field;
     }

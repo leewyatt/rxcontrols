@@ -47,9 +47,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Skin for {@link RXDialog}. Stacks a full-bleed scrim under a content-sized,
+ * Skin for {@link RXDialog}. Stacks a full-bleed backdrop under a content-sized,
  * centered card; the dialog control itself fills its {@code DialogLayer}, so the
- * scrim covers the whole scene and the card floats at the centre.
+ * backdrop covers the whole scene and the card floats at the centre.
  *
  * <p>A single scalar {@link #progress} in {@code [0, 1]} drives every transition
  * through {@link #applyPose(double)} — {@code CENTER} scales + fades, the four
@@ -84,13 +84,13 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     private static final int EDGE_NORTH = 1 << 2;
     private static final int EDGE_SOUTH = 1 << 3;
 
-    private final RXBackdrop scrim = new RXBackdrop();
+    private final RXBackdrop backdrop = new RXBackdrop();
     // The visible card. A VBox so it lays out the content (vgrow) above the action bar directly,
     // with the background / shadow / size on the same node — no extra wrapper.
     private final VBox panel = new VBox();
     private final StackPane contentWrapper = new StackPane();
     // Dialog chrome: an optional close (X) overlaid at the content's trailing top corner,
-    // shown only while showCloseButton is set. Works over any content (see updateContent).
+    // shown only while closeButtonVisible is set. Works over any content (see updateContent).
     private final StackPane closeButton = createCloseButton();
     // The action bar (a ButtonBar for PLATFORM, else an RXBox), rebuilt when buttonTypes
     // or actionsLayout change; null when there are no buttons.
@@ -105,16 +105,16 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     private Node prevFocusOwner;
 
     // True while no other dialog is stacked above this one in the shared layer. Only the
-    // top-most dialog paints its scrim, so N stacked modal dialogs show one merged scrim
+    // top-most dialog paints its backdrop, so N stacked modal dialogs show one merged backdrop
     // rather than N composited ones.
     private boolean topMost = true;
     private Parent observedParent;
     private final ListChangeListener<Node> stackListener = change -> refreshTopMost();
-    // True for a transition that opens / closes on top of an already-scrimmed modal stack: the
-    // merged scrim is continuous, so this dialog's scrim holds full opacity instead of fading
-    // with the card — otherwise the swap between the lower (hidden) and this (fading) scrim
+    // True for a transition that opens / closes on top of a modal stack that already has a backdrop: the
+    // merged backdrop is continuous, so this dialog's backdrop holds full opacity instead of fading
+    // with the card — otherwise the swap between the lower (hidden) and this (fading) backdrop
     // flashes the scene through. Recomputed at each transition start.
-    private boolean scrimSteady;
+    private boolean backdropSteady;
     // Origin of the card's current motion; applyPose reads this, never the property, so a
     // transitionOrigin change cannot redirect a card mid-transition.
     private RXDialog.TransitionOrigin motionOrigin = RXDialog.DEFAULT_TRANSITION_ORIGIN;
@@ -166,7 +166,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     private double gestureStartH;
 
     /**
-     * Creates the skin, assembles the scrim and card layers, and registers all
+     * Creates the skin, assembles the backdrop and card layers, and registers all
      * listeners with the disposer.
      *
      * @param control the dialog this skin is attached to
@@ -179,7 +179,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
 
         // Pick by the card's painted geometry (its opaque background), not by its
         // bounds: the drop shadow inflates boundsInLocal, and bounds picking would
-        // swallow scrim clicks in the shadow ring around the card. The full-bleed
+        // swallow backdrop clicks in the shadow ring around the card. The full-bleed
         // background still catches every click on the card itself.
         panel.setPickOnBounds(false);
         // Last-resort focus target when modal and nothing inside is focusable.
@@ -190,25 +190,25 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         VBox.setVgrow(contentWrapper, Priority.ALWAYS);
         panel.getChildren().setAll(contentWrapper);
 
-        getChildren().setAll(scrim, panel);
+        getChildren().setAll(backdrop, panel);
 
         updateContent();
         rebuildActions();
         snapToShowing();
 
-        // Scrim click -> close (only while modal + open; the scrim is pickable only then).
-        disposer.registerEventHandler(scrim, MouseEvent.MOUSE_CLICKED, event -> {
+        // Backdrop click -> close (only while modal + open; the backdrop is pickable only then).
+        disposer.registerEventHandler(backdrop, MouseEvent.MOUSE_CLICKED, event -> {
             RXDialog<?> dialog = getSkinnable();
-            if (dialog.isModal() && dialog.isCloseOnScrimClick() && dialog.isShowing()) {
-                dialog.requestClose(null, CloseReason.SCRIM);
+            if (dialog.isModal() && dialog.isCloseOnBackdropClick() && dialog.isShowing()) {
+                dialog.requestClose(null, CloseReason.BACKDROP);
                 event.consume();
             }
         });
 
-        // Close (X) button: shown only while showCloseButton is set; a click closes through
+        // Close (X) button: shown only while closeButtonVisible is set; a click closes through
         // the vetoable gate (reason CLOSE_BUTTON).
-        disposer.registerBinding(closeButton.visibleProperty(), control.showCloseButtonProperty());
-        disposer.registerBinding(closeButton.managedProperty(), control.showCloseButtonProperty());
+        disposer.registerBinding(closeButton.visibleProperty(), control.closeButtonVisibleProperty());
+        disposer.registerBinding(closeButton.managedProperty(), control.closeButtonVisibleProperty());
         disposer.registerEventHandler(closeButton, MouseEvent.MOUSE_CLICKED, event -> {
             getSkinnable().requestClose(null, CloseReason.CLOSE_BUTTON);
             event.consume();
@@ -218,9 +218,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // catches it before a focused descendant consumes it; with focus trapped in
         // the top-most modal dialog, only that dialog sees it.
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == KeyCode.ESCAPE && getSkinnable().isCloseOnEsc()
+            if (event.getCode() == KeyCode.ESCAPE && getSkinnable().isCloseOnEscape()
                     && getSkinnable().isShowing()) {
-                getSkinnable().requestClose(null, CloseReason.ESC);
+                getSkinnable().requestClose(null, CloseReason.ESCAPE);
                 event.consume();
             }
         });
@@ -234,7 +234,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         disposer.registerListener(control.getButtonTypes(), this::rebuildActions);
         disposer.registerListener(control.actionsLayoutProperty(), this::rebuildActions);
         disposer.registerListener(control.modalProperty(), this::onModalChanged);
-        // Track stacking position so only the top-most dialog shows its scrim. The dialog's
+        // Track stacking position so only the top-most dialog shows its backdrop. The dialog's
         // parent is the shared DialogLayer (a StackPane) whose last child is the top-most
         // dialog; observe the parent and its child list to follow that position.
         disposer.registerListener(control.parentProperty(), (obs, oldParent, newParent) -> {
@@ -259,20 +259,20 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         disposer.registerEventHandler(panel, MouseEvent.MOUSE_DRAGGED, this::onCardMouseDragged);
         disposer.registerEventHandler(panel, MouseEvent.MOUSE_RELEASED, this::onCardMouseReleased);
         disposer.registerEventHandler(panel, MouseEvent.MOUSE_EXITED, this::onCardMouseExited);
-        disposer.registerListener(control.enableDraggableProperty(), this::onGestureEnablementChanged);
-        disposer.registerListener(control.enableResizableProperty(), this::onGestureEnablementChanged);
+        disposer.registerListener(control.dragEnabledProperty(), this::onGestureEnablementChanged);
+        disposer.registerListener(control.resizeEnabledProperty(), this::onGestureEnablementChanged);
 
         // Drive the card's own min / pref / max size from the control's card-bounds properties,
         // so a resize is clamped to them and the card opens at the pref — the existing
         // RXMath.clamp and layoutInArea both read these card size properties, so binding
         // keeps them consistent. (These are the card's bounds, not the control's Region min/max,
-        // which must stay unbounded so the control fills the scene to back the scrim.)
-        disposer.registerBinding(panel.minWidthProperty(), control.cardMinWidthProperty());
-        disposer.registerBinding(panel.prefWidthProperty(), control.cardPrefWidthProperty());
-        disposer.registerBinding(panel.maxWidthProperty(), control.cardMaxWidthProperty());
-        disposer.registerBinding(panel.minHeightProperty(), control.cardMinHeightProperty());
-        disposer.registerBinding(panel.prefHeightProperty(), control.cardPrefHeightProperty());
-        disposer.registerBinding(panel.maxHeightProperty(), control.cardMaxHeightProperty());
+        // which must stay unbounded so the control fills the scene to back the backdrop.)
+        disposer.registerBinding(panel.minWidthProperty(), control.minCardWidthProperty());
+        disposer.registerBinding(panel.prefWidthProperty(), control.prefCardWidthProperty());
+        disposer.registerBinding(panel.maxWidthProperty(), control.maxCardWidthProperty());
+        disposer.registerBinding(panel.minHeightProperty(), control.minCardHeightProperty());
+        disposer.registerBinding(panel.prefHeightProperty(), control.prefCardHeightProperty());
+        disposer.registerBinding(panel.maxHeightProperty(), control.maxCardHeightProperty());
     }
 
     // ==================== Slots ====================
@@ -280,7 +280,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     private void updateContent() {
         Node content = getSkinnable().getContent();
         // The close (X) stays on top of the content (last child), so it overlays whatever
-        // content node is set; it only paints / picks while showCloseButton is set.
+        // content node is set; it only paints / picks while closeButtonVisible is set.
         if (content == null) {
             contentWrapper.getChildren().setAll(closeButton);
         } else {
@@ -349,7 +349,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if (data != null) {
             ButtonBar.setButtonData(button, data);
             // Default button drives ENTER; the cancel/ESC path is owned by the
-            // dialog's closeOnEsc handler, so the cancel flag is intentionally not set
+            // dialog's closeOnEscape handler, so the cancel flag is intentionally not set
             // here (it would double-fire on ESC).
             button.setDefaultButton(data.isDefaultButton());
         }
@@ -366,7 +366,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     @Override
     protected void layoutChildren(double contentX, double contentY,
                                   double contentWidth, double contentHeight) {
-        layoutInArea(scrim, contentX, contentY, contentWidth, contentHeight, 0, HPos.LEFT, VPos.TOP);
+        layoutInArea(backdrop, contentX, contentY, contentWidth, contentHeight, 0, HPos.LEFT, VPos.TOP);
 
         // Remember the available area so a live resize clamps against the same bounds.
         availContentWidth = contentWidth;
@@ -444,7 +444,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
      * {@inheritDoc}
      *
      * <p>Unbounded so the dialog's {@code DialogLayer} (a {@code StackPane})
-     * stretches it to fill the layer, letting the scrim cover the whole scene.</p>
+     * stretches it to fill the layer, letting the backdrop cover the whole scene.</p>
      */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
@@ -468,15 +468,15 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // animating); cancel any in-flight one so its drag events stop fighting the
         // animation. Geometry is preserved here and reset only in finalizeClose.
         cancelGestures();
-        // A lower modal dialog already paints the scrim => keep this scrim steady (full) so
-        // the merged scrim never flashes the scene through during the stacked open / close.
-        scrimSteady = hasModalDialogBelow();
+        // A lower modal dialog already paints the backdrop => keep this backdrop steady (full) so
+        // the merged backdrop never flashes the scene through during the stacked open / close.
+        backdropSteady = hasModalDialogBelow();
         if (showing) {
             openInFlight = true;
             closeInFlight = false;
             panel.setVisible(true);
             panel.setMouseTransparent(false);
-            prepareScrimForOpen();
+            prepareBackdropForOpen();
             moveFocusIntoDialog();
             fireLifecycle(RXDialogEvent.SHOWING);
             latchMotionOrigin();
@@ -538,7 +538,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
 
     private void finalizeOpen() {
         progress.set(1.0);
-        applyScrimRest(true);
+        applyBackdropRest(true);
         if (openInFlight) {
             openInFlight = false;
             fireLifecycle(RXDialogEvent.SHOWN);
@@ -547,12 +547,12 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
 
     private void finalizeClose() {
         progress.set(0.0);
-        applyScrimRest(false);
+        applyBackdropRest(false);
         panel.setVisible(false);
         panel.setMouseTransparent(true);
         restoreFocus();
         // Reset drag / resize geometry now that the hide animation is done (decision 3.4
-        // #5), and before hideCompleted so a re-show chained from a HIDDEN / onResult
+        // #5), and before hideCompleted so a re-show chained from a HIDDEN / resultHandler
         // handler starts centered and auto-sized rather than at the last dragged pose.
         resetCardGeometry();
         if (closeInFlight) {
@@ -575,12 +575,12 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     private void applyPose(double rawProgress) {
         double p = clamp01(rawProgress);
         panel.setOpacity(p);
-        boolean scrimOn = scrimActive();
-        // A continuous (stacked) scrim stays full; a solo scrim fades in / out with the card.
-        scrim.setOpacity(scrimOn ? (scrimSteady ? 1.0 : p) : 0.0);
-        // An inactive scrim (non-modal, or a lower stacked dialog) must not swallow clicks
+        boolean backdropOn = backdropActive();
+        // A continuous (stacked) backdrop stays full; a solo backdrop fades in / out with the card.
+        backdrop.setOpacity(backdropOn ? (backdropSteady ? 1.0 : p) : 0.0);
+        // An inactive backdrop (non-modal, or a lower stacked dialog) must not swallow clicks
         // even while a transition still has it visible: opacity alone does not block picking.
-        scrim.setMouseTransparent(!scrimOn);
+        backdrop.setMouseTransparent(!backdropOn);
 
         RXDialog.TransitionOrigin origin = motionOrigin;
         if (origin == RXDialog.TransitionOrigin.CENTER) {
@@ -625,45 +625,45 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         progress.set(open ? 1.0 : 0.0);
         panel.setVisible(open);
         panel.setMouseTransparent(!open);
-        applyScrimRest(open);
+        applyBackdropRest(open);
     }
 
-    private void prepareScrimForOpen() {
-        if (scrimActive()) {
-            scrim.show(false);
-            if (scrimSteady) {
-                // Continuous scrim: start at full so the open animation's first frame doesn't
-                // flash a gap between the just-hidden lower scrim and this one.
-                scrim.setOpacity(1.0);
+    private void prepareBackdropForOpen() {
+        if (backdropActive()) {
+            backdrop.show(false);
+            if (backdropSteady) {
+                // Continuous backdrop: start at full so the open animation's first frame doesn't
+                // flash a gap between the just-hidden lower backdrop and this one.
+                backdrop.setOpacity(1.0);
             } else {
-                scrim.setOpacity(clamp01(progress.get()));
+                backdrop.setOpacity(clamp01(progress.get()));
             }
         } else {
-            applyScrimRest(false);
+            applyBackdropRest(false);
         }
     }
 
-    private void applyScrimRest(boolean open) {
-        if (open && scrimActive()) {
-            scrim.show(false);
+    private void applyBackdropRest(boolean open) {
+        if (open && backdropActive()) {
+            backdrop.show(false);
         } else {
-            scrim.hide(false);
+            backdrop.hide(false);
         }
     }
 
     private void onModalChanged() {
         if (!isAnimationRunning()) {
-            applyScrimRest(getSkinnable().isShowing());
+            applyBackdropRest(getSkinnable().isShowing());
         }
     }
 
-    private boolean scrimActive() {
+    private boolean backdropActive() {
         return getSkinnable().isModal() && topMost;
     }
 
     // Whether a lower sibling in the shared layer is a modal dialog that is currently showing —
-    // i.e. the merged scrim already exists below this dialog, so this one's scrim transitions
-    // must be instant (steady) rather than fading, to keep the scrim continuous.
+    // i.e. the merged backdrop already exists below this dialog, so this one's backdrop transitions
+    // must be instant (steady) rather than fading, to keep the backdrop continuous.
     private boolean hasModalDialogBelow() {
         Parent parent = getSkinnable().getParent();
         if (parent == null) {
@@ -703,10 +703,10 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             return;
         }
         topMost = nowTop;
-        // Re-settle the scrim for the new stacking position. While an animation owns the
-        // scrim, applyPose already re-reads scrimActive() each frame.
+        // Re-settle the backdrop for the new stacking position. While an animation owns the
+        // backdrop, applyPose already re-reads backdropActive() each frame.
         if (!isAnimationRunning()) {
-            applyScrimRest(getSkinnable().isShowing());
+            applyBackdropRest(getSkinnable().isShowing());
         }
     }
 
@@ -722,7 +722,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     // ==================== Focus (a11y) ====================
 
     private void moveFocusIntoDialog() {
-        if (!scrimActive()) {
+        if (!backdropActive()) {
             return;
         }
         Scene scene = getSkinnable().getScene();
@@ -795,7 +795,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     }
 
     private void handleTabTrap(KeyEvent event) {
-        if (event.getCode() != KeyCode.TAB || !scrimActive() || !getSkinnable().isShowing()) {
+        if (event.getCode() != KeyCode.TAB || !backdropActive() || !getSkinnable().isShowing()) {
             return;
         }
         Scene scene = getSkinnable().getScene();
@@ -893,13 +893,13 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             return null;
         }
         Point2D local = panel.sceneToLocal(event.getSceneX(), event.getSceneY());
-        if (getSkinnable().isEnableResizable()) {
+        if (getSkinnable().isResizeEnabled()) {
             Cursor resize = resizeCursor(hitResizeEdges(local));
             if (resize != null) {
                 return resize;
             }
         }
-        if (getSkinnable().isEnableDraggable() && inDragBand(local) && !isInteractiveTarget(event.getTarget())) {
+        if (getSkinnable().isDragEnabled() && inDragBand(local) && !isInteractiveTarget(event.getTarget())) {
             return Cursor.MOVE;
         }
         return null;
@@ -976,7 +976,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         Point2D local = panel.sceneToLocal(event.getSceneX(), event.getSceneY());
         // Resize wins over drag (so the top border band resizes north rather than dragging),
         // and corners win over edges inside resizeCursor / beginResize.
-        if (getSkinnable().isEnableResizable()) {
+        if (getSkinnable().isResizeEnabled()) {
             int edges = hitResizeEdges(local);
             if (edges != 0) {
                 beginResize(edges, event);
@@ -984,7 +984,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
                 return;
             }
         }
-        if (getSkinnable().isEnableDraggable() && inDragBand(local) && !isInteractiveTarget(event.getTarget())) {
+        if (getSkinnable().isDragEnabled() && inDragBand(local) && !isInteractiveTarget(event.getTarget())) {
             beginDrag(event);
             event.consume();
         }
@@ -1095,14 +1095,14 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         return false;
     }
 
-    // Disabling enableDraggable / enableResizable cancels the matching in-flight gesture and stops
+    // Disabling dragEnabled / resizeEnabled cancels the matching in-flight gesture and stops
     // new ones, but keeps geometry (decision 3.4 #10); the cursor is cleared so the next hover
     // recomputes it.
     private void onGestureEnablementChanged() {
-        if (!getSkinnable().isEnableDraggable()) {
+        if (!getSkinnable().isDragEnabled()) {
             dragActive = false;
         }
-        if (!getSkinnable().isEnableResizable()) {
+        if (!getSkinnable().isResizeEnabled()) {
             resizeActive = false;
         }
         panel.setCursor(null);

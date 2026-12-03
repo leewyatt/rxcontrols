@@ -20,31 +20,31 @@ public class RXMenuEventTest {
     @Test
     public void eventTypeNamesCarryRxPrefix() {
         assertEquals("RX_MENU", RXMenuEvent.ANY.getName());
-        assertEquals("RX_MENU_SHOWING", RXMenuEvent.MENU_SHOWING.getName());
-        assertEquals("RX_MENU_SHOWN", RXMenuEvent.MENU_SHOWN.getName());
-        assertEquals("RX_MENU_HIDING", RXMenuEvent.MENU_HIDING.getName());
-        assertEquals("RX_MENU_HIDDEN", RXMenuEvent.MENU_HIDDEN.getName());
+        assertEquals("RX_MENU_SHOWING", RXMenuEvent.SHOWING.getName());
+        assertEquals("RX_MENU_SHOWN", RXMenuEvent.SHOWN.getName());
+        assertEquals("RX_MENU_HIDING", RXMenuEvent.HIDING.getName());
+        assertEquals("RX_MENU_HIDDEN", RXMenuEvent.HIDDEN.getName());
     }
 
     @Test
     public void typesHangOffEventAny() {
         assertSame(Event.ANY, RXMenuEvent.ANY.getSuperType());
-        assertSame(RXMenuEvent.ANY, RXMenuEvent.MENU_SHOWING.getSuperType());
-        assertSame(RXMenuEvent.ANY, RXMenuEvent.MENU_HIDDEN.getSuperType());
+        assertSame(RXMenuEvent.ANY, RXMenuEvent.SHOWING.getSuperType());
+        assertSame(RXMenuEvent.ANY, RXMenuEvent.HIDDEN.getSuperType());
     }
 
     @Test
     public void reasonCarriedForHiddenNullForShowing() {
-        RXMenuEvent hidden = new RXMenuEvent(RXMenuEvent.MENU_HIDDEN, RXPopupMenu.CloseReason.ESCAPE);
+        RXMenuEvent hidden = new RXMenuEvent(RXMenuEvent.HIDDEN, RXPopupMenu.CloseReason.ESCAPE);
         assertSame(RXPopupMenu.CloseReason.ESCAPE, hidden.getReason());
 
-        RXMenuEvent showing = new RXMenuEvent(RXMenuEvent.MENU_SHOWING, null);
+        RXMenuEvent showing = new RXMenuEvent(RXMenuEvent.SHOWING, null);
         assertNull(showing.getReason());
     }
 
     @Test
     public void consumeMarksVeto() {
-        RXMenuEvent hiding = new RXMenuEvent(RXMenuEvent.MENU_HIDING, RXPopupMenu.CloseReason.PROGRAMMATIC);
+        RXMenuEvent hiding = new RXMenuEvent(RXMenuEvent.HIDING, RXPopupMenu.CloseReason.PROGRAMMATIC);
         assertFalse(hiding.isConsumed());
         hiding.consume();
         assertTrue(hiding.isConsumed());

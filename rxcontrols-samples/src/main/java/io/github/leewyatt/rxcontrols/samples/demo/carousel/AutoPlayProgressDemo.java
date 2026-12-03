@@ -41,7 +41,7 @@ public class AutoPlayProgressDemo extends Application {
         carousel.setAnimationDuration(Duration.millis(1500));
         carousel.setAutoPlay(true);
         carousel.setAutoPlayInterval(INTERVAL);
-        carousel.setHoverPause(false);
+        carousel.setPauseOnHover(false);
         carousel.setArrowDisplayMode(RXCarousel.DisplayMode.AUTO);
 
         // Countdown indicator
@@ -57,7 +57,7 @@ public class AutoPlayProgressDemo extends Application {
             return String.format("%.0f", Math.ceil(remaining));
         });
 
-        indicator.visibleProperty().bind(carousel.pageTransitioningProperty().not());
+        indicator.visibleProperty().bind(carousel.transitioningProperty().not());
 
         carousel.autoPlayProgressProperty().addListener((obs, oldVal, newVal) ->
                 indicator.setProgress(newVal.doubleValue()));

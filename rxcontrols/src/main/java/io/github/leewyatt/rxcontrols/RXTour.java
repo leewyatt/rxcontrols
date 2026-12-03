@@ -71,10 +71,10 @@ import java.util.Objects;
  *
  * <ul>
  *   <li>The tour is above dialogs. A dialog shown while the tour runs is below
- *       the scrim, and the user has to end the tour before using it. To show
+ *       the backdrop, and the user has to end the tour before using it. To show
  *       a dialog during a tour, call {@link #end()} first, or let an
  *       interactive step open it and point a later step at it. A modal dialog
- *       opened that way adds its own scrim to the tour's, which makes the page
+ *       opened that way adds its own backdrop to the tour's, which makes the page
  *       behind it darker.</li>
  *   <li>A target in a popup window (a popover, a context menu, the list of a
  *       combo box) or in another window counts as no target: the step shows
@@ -102,7 +102,7 @@ import java.util.Objects;
  *
  * <h2>Requests and the tour's own methods</h2>
  * What the user does (the buttons, the arrow keys, the close button, Escape, a
- * click on the scrim, the {@link RXTourStep#advanceOnProperty() advanceOn}
+ * click on the backdrop, the {@link RXTourStep#advanceOnProperty() advanceOn}
  * event of a step) first fires {@link RXTourEvent#STEP_CHANGE_REQUEST} or
  * {@link RXTourEvent#END_REQUEST}; consuming the request keeps the tour where
  * it is, also from a handler on a parent of the tour. {@link #next()},
@@ -116,11 +116,11 @@ import java.util.Objects;
  * While the tour runs, Tab and Shift+Tab cycle through the card, and through
  * the target of an interactive step after it. Left and Right go to the
  * previous and the next step (swapped right-to-left), Escape ends the tour
- * ({@link #closeOnEscProperty() closeOnEsc}), also from a text field in the
+ * ({@link #closeOnEscapeProperty() closeOnEscape}), also from a text field in the
  * target, and other shortcuts work as usual. While the focus is in the
  * target, the arrow keys are the target's. Each step puts the focus on its
  * Next or Finish button, or on the card itself on a step that waits for its
- * target. When the focus moves to a node below the scrim, such as the button
+ * target. When the focus moves to a node below the backdrop, such as the button
  * that opened a dialog of an interactive step, which the dialog gives the
  * focus back to as it closes, the tour brings it back to the card. All of
  * this holds in the pane the tour covers: in the rest of the window, also in
@@ -130,8 +130,8 @@ import java.util.Objects;
  *
  * <p>The tour uses up every Enter that the focused node in its pane leaves
  * unused, so that an Enter from the pane never fires a default button below
- * the scrim. An Enter from the rest of the window works as usual, also for a
- * default button below the scrim. A default button in an interactive target
+ * the backdrop. An Enter from the rest of the window works as usual, also for a
+ * default button below the backdrop. A default button in an interactive target
  * does not fire on Enter either: Enter in a field of a dialog that an
  * interactive step has opened does not press the dialog's OK button. The
  * user clicks it, or moves the focus to it and presses Space (on Windows and
@@ -148,7 +148,7 @@ import java.util.Objects;
  * tour. A content node can be in one place only.</p>
  *
  * <h2>Styling</h2>
- * {@code .rx-tour > .scrim} is the dimmed area and {@code .rx-tour > .morph-card}
+ * {@code .rx-tour > .backdrop} is the dimmed area and {@code .rx-tour > .morph-card}
  * the card. What a step shows in the card is
  * {@code .rx-tour .step}: {@code .header} with {@code .title} and
  * {@code .close-button}, {@code .body}, and {@code .footer} with
@@ -183,12 +183,12 @@ public class RXTour extends Control {
         /**
          * The user pressed Escape.
          */
-        ESC,
+        ESCAPE,
         /**
-         * The user clicked the scrim, with {@link #closeOnScrimClickProperty()
-         * closeOnScrimClick} on.
+         * The user clicked the backdrop, with {@link #closeOnBackdropClickProperty()
+         * closeOnBackdropClick} on.
          */
-        SCRIM,
+        BACKDROP,
         /**
          * The application called {@link #end()}, removed every step, or started
          * another tour in the same pane.
@@ -210,13 +210,13 @@ public class RXTour extends Control {
     public static final RXPlacement DEFAULT_PLACEMENT = RXPlacement.BOTTOM;
 
     private static final boolean DEFAULT_TARGET_INTERACTIVE = true;
-    private static final boolean DEFAULT_CLOSE_ON_ESC = true;
-    private static final boolean DEFAULT_CLOSE_ON_SCRIM_CLICK = false;
+    private static final boolean DEFAULT_CLOSE_ON_ESCAPE = true;
+    private static final boolean DEFAULT_CLOSE_ON_BACKDROP_CLICK = false;
     private static final boolean DEFAULT_KEYBOARD_NAVIGATION = true;
     private static final boolean DEFAULT_SCROLL_INTO_VIEW = true;
     private static final boolean DEFAULT_CLOSE_BUTTON_VISIBLE = true;
     private static final boolean DEFAULT_INDICATORS_VISIBLE = true;
-    private static final boolean DEFAULT_SCRIM_VISIBLE = true;
+    private static final boolean DEFAULT_BACKDROP_VISIBLE = true;
     private static final boolean DEFAULT_ANIMATED = true;
     private static final boolean DEFAULT_ARROW_VISIBLE = true;
     private static final double DEFAULT_SPOTLIGHT_PADDING = 6.0;
@@ -764,20 +764,20 @@ public class RXTour extends Control {
         targetInteractive.set(value);
     }
 
-    // ==================== Close On Esc ====================
+    // ==================== Close On Escape ====================
 
-    private final BooleanProperty closeOnEsc = new SimpleBooleanProperty(this, "closeOnEsc", DEFAULT_CLOSE_ON_ESC);
+    private final BooleanProperty closeOnEscape = new SimpleBooleanProperty(this, "closeOnEscape", DEFAULT_CLOSE_ON_ESCAPE);
 
     /**
-     * Whether Escape asks to end the tour ({@link EndReason#ESC}) while the
+     * Whether Escape asks to end the tour ({@link EndReason#ESCAPE}) while the
      * focus is in the pane the tour covers, also in a text field of the
      * target. Initial value is {@code true}. When {@code false}, the tour
      * leaves Escape to the focused node.
      *
      * @return the close-on-Escape property
      */
-    public final BooleanProperty closeOnEscProperty() {
-        return closeOnEsc;
+    public final BooleanProperty closeOnEscapeProperty() {
+        return closeOnEscape;
     }
 
     /**
@@ -785,8 +785,8 @@ public class RXTour extends Control {
      *
      * @return {@code true} if Escape ends the tour
      */
-    public final boolean isCloseOnEsc() {
-        return closeOnEsc.get();
+    public final boolean isCloseOnEscape() {
+        return closeOnEscape.get();
     }
 
     /**
@@ -794,42 +794,42 @@ public class RXTour extends Control {
      *
      * @param value {@code true} to end the tour on Escape
      */
-    public final void setCloseOnEsc(boolean value) {
-        closeOnEsc.set(value);
+    public final void setCloseOnEscape(boolean value) {
+        closeOnEscape.set(value);
     }
 
-    // ==================== Close On Scrim Click ====================
+    // ==================== Close On Backdrop Click ====================
 
-    private final BooleanProperty closeOnScrimClick =
-            new SimpleBooleanProperty(this, "closeOnScrimClick", DEFAULT_CLOSE_ON_SCRIM_CLICK);
+    private final BooleanProperty closeOnBackdropClick =
+            new SimpleBooleanProperty(this, "closeOnBackdropClick", DEFAULT_CLOSE_ON_BACKDROP_CLICK);
 
     /**
-     * Whether a click on the scrim asks to end the tour
-     * ({@link EndReason#SCRIM}). Initial value is {@code false}. A click on the
+     * Whether a click on the backdrop asks to end the tour
+     * ({@link EndReason#BACKDROP}). Initial value is {@code false}. A click on the
      * shield over a target that cannot be used does not count.
      *
-     * @return the close-on-scrim-click property
+     * @return the close-on-backdrop-click property
      */
-    public final BooleanProperty closeOnScrimClickProperty() {
-        return closeOnScrimClick;
+    public final BooleanProperty closeOnBackdropClickProperty() {
+        return closeOnBackdropClick;
     }
 
     /**
-     * Returns whether a click on the scrim asks to end the tour.
+     * Returns whether a click on the backdrop asks to end the tour.
      *
-     * @return {@code true} if a click on the scrim ends the tour
+     * @return {@code true} if a click on the backdrop ends the tour
      */
-    public final boolean isCloseOnScrimClick() {
-        return closeOnScrimClick.get();
+    public final boolean isCloseOnBackdropClick() {
+        return closeOnBackdropClick.get();
     }
 
     /**
-     * Sets whether a click on the scrim asks to end the tour.
+     * Sets whether a click on the backdrop asks to end the tour.
      *
-     * @param value {@code true} to end the tour on a click on the scrim
+     * @param value {@code true} to end the tour on a click on the backdrop
      */
-    public final void setCloseOnScrimClick(boolean value) {
-        closeOnScrimClick.set(value);
+    public final void setCloseOnBackdropClick(boolean value) {
+        closeOnBackdropClick.set(value);
     }
 
     // ==================== Keyboard Navigation ====================
@@ -1010,12 +1010,12 @@ public class RXTour extends Control {
         indicatorsVisible.set(value);
     }
 
-    // ==================== Scrim Visible ====================
+    // ==================== Backdrop Visible ====================
 
-    private final BooleanProperty scrimVisible = new StyleableBooleanProperty(DEFAULT_SCRIM_VISIBLE) {
+    private final BooleanProperty backdropVisible = new StyleableBooleanProperty(DEFAULT_BACKDROP_VISIBLE) {
         @Override
         public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-            return StyleableProperties.SCRIM_VISIBLE;
+            return StyleableProperties.BACKDROP_VISIBLE;
         }
 
         @Override
@@ -1025,37 +1025,37 @@ public class RXTour extends Control {
 
         @Override
         public String getName() {
-            return "scrimVisible";
+            return "backdropVisible";
         }
     };
 
     /**
-     * Whether the scrim is drawn. Initial value is {@code true}; CSS:
-     * {@code -rx-scrim-visible}. When {@code false}, the scrim is only
+     * Whether the backdrop is drawn. Initial value is {@code true}; CSS:
+     * {@code -rx-backdrop-visible}. When {@code false}, the backdrop is only
      * invisible: it still keeps the mouse from the page around the target.
      *
-     * @return the scrim visible property
+     * @return the backdrop visible property
      */
-    public final BooleanProperty scrimVisibleProperty() {
-        return scrimVisible;
+    public final BooleanProperty backdropVisibleProperty() {
+        return backdropVisible;
     }
 
     /**
-     * Returns whether the scrim is drawn.
+     * Returns whether the backdrop is drawn.
      *
-     * @return {@code true} if the scrim is drawn
+     * @return {@code true} if the backdrop is drawn
      */
-    public final boolean isScrimVisible() {
-        return scrimVisible.get();
+    public final boolean isBackdropVisible() {
+        return backdropVisible.get();
     }
 
     /**
-     * Sets whether the scrim is drawn.
+     * Sets whether the backdrop is drawn.
      *
-     * @param value {@code true} to draw the scrim
+     * @param value {@code true} to draw the backdrop
      */
-    public final void setScrimVisible(boolean value) {
-        scrimVisible.set(value);
+    public final void setBackdropVisible(boolean value) {
+        backdropVisible.set(value);
     }
 
     // ==================== Animated ====================
@@ -1570,17 +1570,17 @@ public class RXTour extends Control {
 
     private static final class StyleableProperties {
 
-        private static final CssMetaData<RXTour, Boolean> SCRIM_VISIBLE =
-                new CssMetaData<>("-rx-scrim-visible", BooleanConverter.getInstance(), DEFAULT_SCRIM_VISIBLE) {
+        private static final CssMetaData<RXTour, Boolean> BACKDROP_VISIBLE =
+                new CssMetaData<>("-rx-backdrop-visible", BooleanConverter.getInstance(), DEFAULT_BACKDROP_VISIBLE) {
                     @Override
                     public boolean isSettable(RXTour node) {
-                        return !node.scrimVisible.isBound();
+                        return !node.backdropVisible.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Boolean> getStyleableProperty(RXTour node) {
-                        return (StyleableProperty<Boolean>) node.scrimVisibleProperty();
+                        return (StyleableProperty<Boolean>) node.backdropVisibleProperty();
                     }
                 };
 
@@ -1644,7 +1644,7 @@ public class RXTour extends Control {
 
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables = new ArrayList<>(Control.getClassCssMetaData());
-            styleables.add(SCRIM_VISIBLE);
+            styleables.add(BACKDROP_VISIBLE);
             styleables.add(ANIMATED);
             styleables.add(ARROW_VISIBLE);
             styleables.add(SPOTLIGHT_PADDING);

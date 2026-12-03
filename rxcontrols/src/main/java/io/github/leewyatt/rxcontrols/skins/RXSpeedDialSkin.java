@@ -103,12 +103,12 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
     private void registerListeners(RXSpeedDial control) {
         control.getActions().addListener(weakActionsListener);
         disposer.registerDisposeTask(() -> control.getActions().removeListener(weakActionsListener));
-        disposer.registerListener(control.iconProperty(), this::updateDisplayedIcon);
-        disposer.registerListener(control.openIconProperty(), this::updateDisplayedIcon);
+        disposer.registerListener(control.graphicProperty(), this::updateDisplayedIcon);
+        disposer.registerListener(control.openGraphicProperty(), this::updateDisplayedIcon);
         disposer.registerListener(control.labelModeProperty(), this::onLabelModeChanged);
         disposer.registerListener(control.showingProperty(), this::onShowingChanged);
         disposer.registerListener(control.sceneProperty(), this::onSceneChanged);
-        disposer.registerEventHandler(control, RXSpeedDialEvent.HIDING, this::onHiding);
+        disposer.registerEventHandler(control, RXSpeedDialEvent.CLOSING, this::onClosing);
         disposer.registerEventHandler(mainFab, ActionEvent.ACTION, event -> control.toggle());
         disposer.registerEventHandler(control, MouseEvent.MOUSE_ENTERED, this::handleMouseEntered);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_EXITED, this::handleMouseExited);
@@ -144,8 +144,8 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         if (interrupted) {
             stopOpenCloseAnimation();
         }
-        Node closedIcon = control.getIcon();
-        Node openIcon = control.getOpenIcon();
+        Node closedIcon = control.getGraphic();
+        Node openIcon = control.getOpenGraphic();
         closedIconLayer.getChildren().clear();
         openIconLayer.getChildren().clear();
         setIconLayerGraphic(closedIconLayer, closedIcon);
@@ -330,8 +330,8 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
 
     private void snapIconMorph(boolean showing) {
         iconMorph.setRotate(showing ? OPEN_ICON_ROTATION : CLOSED_ICON_ROTATION);
-        Node closedIcon = getSkinnable().getIcon();
-        Node configuredOpenIcon = getSkinnable().getOpenIcon();
+        Node closedIcon = getSkinnable().getGraphic();
+        Node configuredOpenIcon = getSkinnable().getOpenGraphic();
         Node openIcon = configuredOpenIcon == closedIcon ? null : configuredOpenIcon;
         closedIconLayer.setOpacity(openIcon == null || !showing ? VISIBLE_OPACITY : HIDDEN_OPACITY);
         openIconLayer.setOpacity(openIcon != null && showing ? VISIBLE_OPACITY : HIDDEN_OPACITY);
@@ -339,8 +339,8 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
 
     private void prepareIconMorphForAnimation(boolean opening) {
         iconMorph.setRotate(opening ? CLOSED_ICON_ROTATION : OPEN_ICON_ROTATION);
-        Node closedIcon = getSkinnable().getIcon();
-        Node configuredOpenIcon = getSkinnable().getOpenIcon();
+        Node closedIcon = getSkinnable().getGraphic();
+        Node configuredOpenIcon = getSkinnable().getOpenGraphic();
         Node openIcon = configuredOpenIcon == closedIcon ? null : configuredOpenIcon;
         if (openIcon == null) {
             closedIconLayer.setOpacity(VISIBLE_OPACITY);
@@ -408,8 +408,8 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         timeline.getKeyFrames().add(new KeyFrame(duration,
                 new KeyValue(iconMorph.rotateProperty(), opening ? OPEN_ICON_ROTATION : CLOSED_ICON_ROTATION,
                         Interpolator.EASE_BOTH)));
-        Node configuredOpenIcon = getSkinnable().getOpenIcon();
-        Node openIcon = configuredOpenIcon == getSkinnable().getIcon() ? null : configuredOpenIcon;
+        Node configuredOpenIcon = getSkinnable().getOpenGraphic();
+        Node openIcon = configuredOpenIcon == getSkinnable().getGraphic() ? null : configuredOpenIcon;
         if (openIcon == null) {
             timeline.getKeyFrames().add(new KeyFrame(duration,
                     new KeyValue(closedIconLayer.opacityProperty(), VISIBLE_OPACITY, Interpolator.EASE_BOTH),
@@ -456,16 +456,16 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         terminalEventPending = false;
         RXSpeedDial control = getSkinnable();
         if (showing) {
-            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.SHOWN, null));
+            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.OPENED, null));
         } else {
             RXSpeedDial.CloseReason reason =
                     pendingHiddenReason == null ? RXSpeedDial.CloseReason.TOGGLE : pendingHiddenReason;
             pendingHiddenReason = null;
-            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.HIDDEN, reason));
+            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.CLOSED, reason));
         }
     }
 
-    private void onHiding(RXSpeedDialEvent event) {
+    private void onClosing(RXSpeedDialEvent event) {
         pendingHiddenReason = event.getCloseReason();
         if (openTriggerOrDefault() == RXSpeedDial.OpenTrigger.HOVER
                 && event.getCloseReason() != RXSpeedDial.CloseReason.MOUSE_EXIT) {
@@ -889,7 +889,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
             double gap = useLabelSlot ? labelGap() : 0.0;
             // Hover labels show one at a time, above or below their own FAB, so only persistent
             // labels claim room along a horizontal row.
-            double rowLabelWidth = labelModeOrDefault() == RXSpeedDial.LabelMode.PERSISTENT ? labelWidth : 0.0;
+            double rowLabelWidth = labelModeOrDefault() == RXSpeedDial.LabelMode.ALWAYS ? labelWidth : 0.0;
             double width = horizontal ? Math.max(fabWidth, rowLabelWidth) : fabWidth + gap + labelWidth;
             double height = horizontal ? fabHeight + gap + labelHeight : Math.max(fabHeight, labelHeight);
             return new CellMetrics(fabWidth, fabHeight, labelWidth, labelHeight, width, height);
@@ -897,7 +897,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
 
         private boolean usesLabelSlot() {
             String text = action.getText();
-            return labelModeOrDefault() != RXSpeedDial.LabelMode.NONE
+            return labelModeOrDefault() != RXSpeedDial.LabelMode.NEVER
                     && text != null && !text.isBlank();
         }
 
@@ -922,7 +922,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         }
 
         private void updateLabelMode() {
-            boolean includeLabel = labelModeOrDefault() != RXSpeedDial.LabelMode.NONE;
+            boolean includeLabel = labelModeOrDefault() != RXSpeedDial.LabelMode.NEVER;
             if (includeLabel && !root.getChildren().contains(label)) {
                 root.getChildren().add(0, label);
             } else if (!includeLabel) {
@@ -932,14 +932,14 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         }
 
         private void updateLabelVisibility() {
-            if (isClosingAnimationRunning() && labelModeOrDefault() == RXSpeedDial.LabelMode.PERSISTENT) {
+            if (isClosingAnimationRunning() && labelModeOrDefault() == RXSpeedDial.LabelMode.ALWAYS) {
                 return;
             }
             String text = action.getText();
             RXSpeedDial.LabelMode mode = labelModeOrDefault();
             boolean hasText = text != null && !text.isBlank();
             // One hover label at a time: a hovered FAB's label wins over the focused FAB's.
-            boolean active = mode == RXSpeedDial.LabelMode.PERSISTENT
+            boolean active = mode == RXSpeedDial.LabelMode.ALWAYS
                     || mode == RXSpeedDial.LabelMode.HOVER
                     && (fab.isHover() || isFocusOwnerWithinFab() && !isAnyActionHovered());
             label.setVisible(hasText && root.getChildren().contains(label)

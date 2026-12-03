@@ -59,7 +59,7 @@ import java.util.List;
  *
  * <p>Supports two built-in shape types via {@link #shapeTypeProperty()}:</p>
  * <ul>
- *   <li>{@link ShapeType#CIRCLE} (default) — circular avatar</li>
+ *   <li>{@link ShapeType#CIRCULAR} (default) — circular avatar</li>
  *   <li>{@link ShapeType#SQUARE} — rectangular avatar with optional rounded
  *       corners controlled by {@link #arcWidthProperty()} and
  *       {@link #arcHeightProperty()}</li>
@@ -105,7 +105,7 @@ public class RXAvatar extends Control {
     /**
      * Default shape type, also the {@code null} fallback.
      */
-    public static final ShapeType DEFAULT_SHAPE_TYPE = ShapeType.CIRCLE;
+    public static final ShapeType DEFAULT_SHAPE_TYPE = ShapeType.CIRCULAR;
 
     // ==================== Pseudo-classes ====================
 
@@ -548,7 +548,7 @@ public class RXAvatar extends Control {
         /**
          * Circular clip.
          */
-        CIRCLE,
+        CIRCULAR,
         /**
          * Rectangular clip with optional rounded corners.
          */

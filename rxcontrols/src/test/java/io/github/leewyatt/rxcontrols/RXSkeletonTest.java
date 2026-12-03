@@ -69,7 +69,7 @@ public class RXSkeletonTest {
         assertTrue(properties.contains("-fx-skin"));
         assertTrue(properties.contains("-rx-variant"));
         assertTrue(properties.contains("-rx-corner-radius"));
-        assertTrue(properties.contains("-rx-base-color"));
+        assertTrue(properties.contains("-rx-base-fill"));
         assertTrue(properties.contains("-rx-shimmer-fill"));
         assertTrue(properties.contains("-rx-cycle-duration"));
         assertTrue(properties.contains("-rx-shimmer-width"));
@@ -143,7 +143,7 @@ public class RXSkeletonTest {
     @Test
     public void nullPaintsPassThroughToInternalShapes() {
         RXSkeleton skeleton = new RXSkeleton();
-        skeleton.setBaseColor(null);
+        skeleton.setBaseFill(null);
         skeleton.setShimmerFill(null);
         installSkin(skeleton);
 
@@ -151,7 +151,7 @@ public class RXSkeletonTest {
 
         Rectangle baseBlock = rectanglesIn(shapeLayer(skeleton)).get(0);
         Rectangle shimmerBand = shimmerBand(skeleton);
-        assertNull(skeleton.getBaseColor());
+        assertNull(skeleton.getBaseFill());
         assertNull(skeleton.getShimmerFill());
         assertNull(baseBlock.getFill());
         assertNull(shimmerBand.getFill());

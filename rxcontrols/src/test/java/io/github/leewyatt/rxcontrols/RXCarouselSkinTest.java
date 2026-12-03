@@ -127,7 +127,7 @@ public class RXCarouselSkinTest {
             assertEquals(0, selectedDot(carousel));
             carousel.goToPage(1);
             assertEquals(1, animation.contexts.size());
-            assertTrue(carousel.isPageTransitioning());
+            assertTrue(carousel.isTransitioning());
             assertEquals(1, selectedDot(carousel));
             carousel.setSkin(null);
         });
@@ -206,7 +206,7 @@ public class RXCarouselSkinTest {
 
             assertEquals(List.of("CLOSED:0", "OPENED:1", "CLOSING:1", "CLOSED:1", "OPENING:1", "OPENED:1"),
                     openClose(events));
-            assertFalse(carousel.isPageTransitioning());
+            assertFalse(carousel.isTransitioning());
             assertEquals(List.of("P1"), shownPages(carousel));
             events.clear();
 
@@ -319,7 +319,7 @@ public class RXCarouselSkinTest {
             carousel.goToPage(1);
 
             assertEquals(1, animation.contexts.size());
-            assertTrue(carousel.isPageTransitioning());
+            assertTrue(carousel.isTransitioning());
             carousel.setSkin(null);
         });
     }
@@ -386,7 +386,7 @@ public class RXCarouselSkinTest {
 
             assertEquals(List.of("CLOSED:0", "OPENED:1", "CLOSING:1", "CLOSED:1",
                     "EVICTED:0", "EVICTED:1", "EVICTED:2"), events);
-            assertFalse(carousel.isPageTransitioning());
+            assertFalse(carousel.isTransitioning());
             for (Label page : pages) {
                 assertNull(page.getParent(), page.getText());
             }
@@ -409,12 +409,12 @@ public class RXCarouselSkinTest {
             carousel[0].goToPage(1);
 
             assertEquals(List.of("CLOSING:0", "CLOSED:0", "EVICTED:0", "EVICTED:1", "EVICTED:3"), events);
-            assertFalse(carousel[0].isPageTransitioning());
+            assertFalse(carousel[0].isTransitioning());
         });
         Thread.sleep(300L);
         onFx(() -> {
             assertEquals(List.of("CLOSING:0", "CLOSED:0", "EVICTED:0", "EVICTED:1", "EVICTED:3"), events);
-            assertFalse(carousel[0].isPageTransitioning());
+            assertFalse(carousel[0].isTransitioning());
         });
     }
 

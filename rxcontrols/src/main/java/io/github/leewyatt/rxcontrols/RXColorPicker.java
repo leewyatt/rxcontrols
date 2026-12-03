@@ -73,7 +73,7 @@ import java.util.List;
  * {@link RXCopyButton}) and the {@code .arrow-button} holding the {@code .arrow}.
  * A press on the picker plays a ripple, styled with
  * {@code -rx-ripple-fill}, {@code -rx-ripple-opacity}, {@code -rx-ripple-enabled}
- * and {@code -rx-ripple-state-overlay-enabled}. The popup has style class {@code rx-color-picker-popup} and
+ * and {@code -rx-state-overlay-enabled}. The popup has style class {@code rx-color-picker-popup} and
  * hosts an {@code .rx-color-view} on the card every popup shares ({@code .popup-card});
  * style the view with {@code .rx-color-picker-popup .rx-color-view}. Use the picker on the JavaFX
  * Application Thread.
@@ -289,9 +289,9 @@ public class RXColorPicker extends Control {
         return presets;
     }
 
-    // ==================== Show Text ====================
+    // ==================== Color Label Visible ====================
 
-    private final BooleanProperty showText = new SimpleBooleanProperty(this, "showText", false);
+    private final BooleanProperty colorLabelVisible = new SimpleBooleanProperty(this, "colorLabelVisible", false);
 
     /**
      * Whether the trigger shows the color as text next to the swatch, in the
@@ -302,10 +302,10 @@ public class RXColorPicker extends Control {
      * {@code Color.web}; the HSB text is for display only. Defaults to
      * {@code false}.
      *
-     * @return the show-text property
+     * @return the color-label-visible property
      */
-    public final BooleanProperty showTextProperty() {
-        return showText;
+    public final BooleanProperty colorLabelVisibleProperty() {
+        return colorLabelVisible;
     }
 
     /**
@@ -313,8 +313,8 @@ public class RXColorPicker extends Control {
      *
      * @return {@code true} if text is shown
      */
-    public final boolean isShowText() {
-        return showText.get();
+    public final boolean isColorLabelVisible() {
+        return colorLabelVisible.get();
     }
 
     /**
@@ -322,8 +322,8 @@ public class RXColorPicker extends Control {
      *
      * @param value {@code true} to show text
      */
-    public final void setShowText(boolean value) {
-        showText.set(value);
+    public final void setColorLabelVisible(boolean value) {
+        colorLabelVisible.set(value);
     }
 
     // ==================== Copy Button Visible ====================
@@ -334,7 +334,7 @@ public class RXColorPicker extends Control {
     /**
      * Whether a copy button after the swatch is shown. It copies the color as
      * text in the {@link #formatProperty() format}, the same text
-     * {@link #showTextProperty() showText} displays; with no color there is
+     * {@link #colorLabelVisibleProperty() colorLabelVisible} displays; with no color there is
      * nothing to copy and the button is hidden but keeps its space, so the
      * picker does not change width. While it is shown, Shortcut+C (Ctrl+C, or Cmd+C on macOS) on the
      * picker copies as well; the button itself takes no keyboard focus.
@@ -680,7 +680,7 @@ public class RXColorPicker extends Control {
             new StyleableBooleanProperty(RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                 @Override
                 public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-                    return StyleableProperties.RIPPLE_STATE_OVERLAY_ENABLED;
+                    return StyleableProperties.STATE_OVERLAY_ENABLED;
                 }
 
                 @Override
@@ -802,8 +802,8 @@ public class RXColorPicker extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXColorPicker, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+        private static final CssMetaData<RXColorPicker, Boolean> STATE_OVERLAY_ENABLED =
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXColorPicker picker) {
@@ -825,7 +825,7 @@ public class RXColorPicker extends Control {
             styleables.add(RIPPLE_FILL);
             styleables.add(RIPPLE_OPACITY);
             styleables.add(RIPPLE_ENABLED);
-            styleables.add(RIPPLE_STATE_OVERLAY_ENABLED);
+            styleables.add(STATE_OVERLAY_ENABLED);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

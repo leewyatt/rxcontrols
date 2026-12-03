@@ -33,7 +33,7 @@ import java.util.function.BiConsumer;
  * not in a scene and has no overlay pane above it is a passing state (a
  * callback returning after its page was closed): the request is never
  * accepted, the void convenience methods are silent no-ops, and a request
- * carrying an {@code onDismissed} callback is settled immediately with
+ * carrying a {@code dismissHandler} callback is settled immediately with
  * {@link DismissReason#DISCARDED}, so the caller's callback never hangs.</p>
  *
  * <p>Position, margin, animation and queue policy live on the pane's
@@ -52,7 +52,7 @@ public final class RXSnackbars {
     /**
      * Shows the request in the snackbar host of the nearest overlay pane above
      * the owner. A no-op when the owner has no overlay pane above it and is not
-     * in a scene (an {@code onDismissed} callback is then settled immediately
+     * in a scene (a {@code dismissHandler} callback is then settled immediately
      * with {@link DismissReason#DISCARDED}).
      *
      * @param owner   the node whose overlay pane receives the request
@@ -73,7 +73,7 @@ public final class RXSnackbars {
             throw new IllegalStateException(RXOverlayPane.missingPaneMessage("RXSnackbars.show", "owner"));
         }
         // Never accepted by a host; settle the callback so it cannot hang.
-        BiConsumer<RXSnackbarRequest, DismissReason> callback = request.getOnDismissed();
+        BiConsumer<RXSnackbarRequest, DismissReason> callback = request.getDismissHandler();
         if (callback != null) {
             callback.accept(request, DismissReason.DISCARDED);
         }

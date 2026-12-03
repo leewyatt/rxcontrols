@@ -72,7 +72,7 @@ public class RXSelectionBoxTest {
         assertEquals(SelectionMode.SINGLE, box.getSelectionMode());
         assertFalse(box.isShowing());
         assertTrue(box.isSearchable());
-        assertTrue(box.isAutoHideOnSelection());
+        assertTrue(box.isHideOnSelect());
         assertTrue(box.isClearSearchOnHide());
         assertFalse(box.isReadOnly());
         assertEquals(RXSelectionBox.DEFAULT_VISIBLE_ROW_COUNT, box.getVisibleRowCount());
@@ -215,7 +215,7 @@ public class RXSelectionBoxTest {
         assertTrue(names.contains("-rx-ripple-fill"));
         assertTrue(names.contains("-rx-ripple-opacity"));
         assertTrue(names.contains("-rx-ripple-enabled"));
-        assertTrue(names.contains("-rx-ripple-state-overlay-enabled"));
+        assertTrue(names.contains("-rx-state-overlay-enabled"));
     }
 
     // ==================== Display summary (skinned) ====================

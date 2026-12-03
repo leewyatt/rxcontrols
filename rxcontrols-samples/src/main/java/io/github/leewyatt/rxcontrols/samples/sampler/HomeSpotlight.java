@@ -40,7 +40,7 @@ final class HomeSpotlight {
 
     // The panel is half the hero at most, so it pairs its cards up at a smaller width.
     private static final RXBreakpointProfile PROFILE = RXBreakpointProfile.builder()
-            .columns(24)
+            .columnCount(24)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.SM, 360.0)
             .build();

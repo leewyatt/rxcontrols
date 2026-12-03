@@ -30,6 +30,6 @@ public class RXMaterialTextFieldSkin extends RXMaterialFieldBaseSkin {
                 control.labelFloatScaleProperty(),
                 control.labelGapProperty(),
                 control.supportingGapProperty(),
-                control.showClearButtonProperty());
+                control.clearableProperty());
     }
 }

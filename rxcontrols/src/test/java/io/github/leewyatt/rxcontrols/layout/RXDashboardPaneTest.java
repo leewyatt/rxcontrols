@@ -93,7 +93,7 @@ public class RXDashboardPaneTest {
             assertEquals(-1, card.getRow());
             assertEquals(1, card.getColumnSpan());
             assertEquals(1, card.getRowSpan());
-            assertTrue(card.isMoveEnabled());
+            assertTrue(card.isDragEnabled());
             assertTrue(card.isResizeEnabled());
             assertFalse(card.isLocked());
             assertEquals(1, card.getMinColumnSpan());
@@ -114,9 +114,9 @@ public class RXDashboardPaneTest {
             card.setResizeEnabled(false);
             assertGestures(card, true, false, "resize switch off");
             card.setResizeEnabled(true);
-            card.setMoveEnabled(false);
+            card.setDragEnabled(false);
             assertGestures(card, false, true, "move switch off");
-            card.setMoveEnabled(true);
+            card.setDragEnabled(true);
             card.setLocked(true);
             assertGestures(card, false, false, "locked");
             card.setLocked(false);

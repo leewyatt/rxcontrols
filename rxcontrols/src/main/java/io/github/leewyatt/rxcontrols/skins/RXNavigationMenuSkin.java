@@ -502,7 +502,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
             }
             return;
         }
-        Duration delay = getSkinnable().getOpenDelay();
+        Duration delay = getSkinnable().getShowDelay();
         if (trigger() != OpenTrigger.HOVER || item == suppressedItem || (delay != null && delay.isIndefinite())) {
             return;
         }
@@ -512,7 +512,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         }
         pendingItem = item;
         startSession();
-        schedule(openTimer, delay, RXNavigationMenu.DEFAULT_OPEN_DELAY, this::onOpenDelayElapsed);
+        schedule(openTimer, delay, RXNavigationMenu.DEFAULT_SHOW_DELAY, this::onOpenDelayElapsed);
     }
 
     private void onItemExited(ItemNode node) {
@@ -553,7 +553,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         if (inHoverZone()) {
             closeTimer.stop();
         } else if (closeTimer.getStatus() != Animation.Status.RUNNING) {
-            schedule(closeTimer, getSkinnable().getCloseDelay(), RXNavigationMenu.DEFAULT_CLOSE_DELAY,
+            schedule(closeTimer, getSkinnable().getHideDelay(), RXNavigationMenu.DEFAULT_HIDE_DELAY,
                     this::onCloseDelayElapsed);
         }
     }

@@ -107,9 +107,9 @@ public class RXListView<T> extends Control {
     private static final double DEFAULT_SECTION_SPACING = 0.0;
 
     /**
-     * Default for {@link #showSectionHeadersProperty()}.
+     * Default for {@link #sectionHeadersVisibleProperty()}.
      */
-    private static final boolean DEFAULT_SHOW_SECTION_HEADERS = true;
+    private static final boolean DEFAULT_SECTION_HEADERS_VISIBLE = true;
 
     /**
      * Default for {@link #stickySectionHeaderProperty()}.
@@ -875,8 +875,8 @@ public class RXListView<T> extends Control {
         sectionHeaderFactory.set(value);
     }
 
-    private final BooleanProperty showSectionHeaders =
-            new SimpleBooleanProperty(this, "showSectionHeaders", DEFAULT_SHOW_SECTION_HEADERS);
+    private final BooleanProperty sectionHeadersVisible =
+            new SimpleBooleanProperty(this, "sectionHeadersVisible", DEFAULT_SECTION_HEADERS_VISIBLE);
 
     /**
      * Whether section-header rows are rendered. Combined with the
@@ -887,10 +887,10 @@ public class RXListView<T> extends Control {
      * {@link #visibleSectionProperty() visibleSection} work) but no header rows
      * appear.
      *
-     * @return the show-section-headers property
+     * @return the section-headers-visible property
      */
-    public final BooleanProperty showSectionHeadersProperty() {
-        return showSectionHeaders;
+    public final BooleanProperty sectionHeadersVisibleProperty() {
+        return sectionHeadersVisible;
     }
 
     /**
@@ -898,8 +898,8 @@ public class RXListView<T> extends Control {
      *
      * @return {@code true} if section headers are rendered
      */
-    public final boolean isShowSectionHeaders() {
-        return showSectionHeaders.get();
+    public final boolean isSectionHeadersVisible() {
+        return sectionHeadersVisible.get();
     }
 
     /**
@@ -907,8 +907,8 @@ public class RXListView<T> extends Control {
      *
      * @param value {@code true} to render section headers
      */
-    public final void setShowSectionHeaders(boolean value) {
-        showSectionHeaders.set(value);
+    public final void setSectionHeadersVisible(boolean value) {
+        sectionHeadersVisible.set(value);
     }
 
     private final DoubleProperty sectionHeaderHeight = new StyleableDoubleProperty(DEFAULT_SECTION_HEADER_HEIGHT) {
@@ -1026,8 +1026,8 @@ public class RXListView<T> extends Control {
      * Whether the current section's header pins to the top of the viewport as its
      * items scroll under it, handing off to the next header as that section rises
      * into view. On by default, like the whole view family. Only has an effect
-     * when sections are grouped and {@link #showSectionHeadersProperty()
-     * showSectionHeaders} is {@code true}. Styleable via
+     * when sections are grouped and {@link #sectionHeadersVisibleProperty()
+     * sectionHeadersVisible} is {@code true}. Styleable via
      * {@code -rx-sticky-section-header}.
      *
      * @return the sticky-section-header property
@@ -1146,8 +1146,8 @@ public class RXListView<T> extends Control {
 
     /**
      * Whether section headers act as expand / collapse toggles. Off by default. While
-     * on — and while the view is grouped with {@link #showSectionHeadersProperty()
-     * showSectionHeaders} {@code true} — a section whose key is in
+     * on — and while the view is grouped with {@link #sectionHeadersVisibleProperty()
+     * sectionHeadersVisible} {@code true} — a section whose key is in
      * {@link #getCollapsedSectionKeys() collapsedSectionKeys} shows only its header
      * row; its items stay in the items list and in the selection model, they just
      * get no row. A press on a header (in-flow or sticky) toggles its section, and
@@ -1512,7 +1512,7 @@ public class RXListView<T> extends Control {
     private void revealItem(int index) {
         ObservableList<T> list = getItems();
         List<RXListSection> all = getSections();
-        if (!isCollapsibleSections() || !isShowSectionHeaders() || all.isEmpty()
+        if (!isCollapsibleSections() || !isSectionHeadersVisible() || all.isEmpty()
                 || list == null || list.isEmpty() || collapsedSectionKeys.isEmpty()) {
             return;
         }

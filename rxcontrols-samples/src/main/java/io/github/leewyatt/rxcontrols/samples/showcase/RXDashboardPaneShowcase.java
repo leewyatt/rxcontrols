@@ -155,7 +155,7 @@ public class RXDashboardPaneShowcase extends RXShowcaseApplication {
         locked.selectedProperty().addListener((obs, old, value) -> withCard("sales", card -> card.setLocked(value)));
         CheckBox fixed = new CheckBox("#1 Weather cannot move");
         fixed.selectedProperty().addListener(
-                (obs, old, value) -> withCard("weather", card -> card.setMoveEnabled(!value)));
+                (obs, old, value) -> withCard("weather", card -> card.setDragEnabled(!value)));
         CheckBox sized = new CheckBox("#3 Tasks cannot be resized");
         sized.selectedProperty().addListener(
                 (obs, old, value) -> withCard("tasks", card -> card.setResizeEnabled(!value)));

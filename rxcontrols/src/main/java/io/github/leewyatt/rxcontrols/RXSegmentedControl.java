@@ -89,7 +89,7 @@ public class RXSegmentedControl<T> extends Control {
     /**
      * Default segment spacing.
      */
-    private static final double DEFAULT_SEGMENT_SPACING = 0.0;
+    private static final double DEFAULT_SEGMENT_GAP = 0.0;
 
     private static final String DEFAULT_STYLE_CLASS = "rx-segmented-control";
 
@@ -577,18 +577,18 @@ public class RXSegmentedControl<T> extends Control {
         equalSegmentWidth.set(value);
     }
 
-    // ==================== Segment Spacing ====================
+    // ==================== Segment Gap ====================
 
-    private final DoubleProperty segmentSpacing =
-            new SimpleDoubleProperty(this, "segmentSpacing", DEFAULT_SEGMENT_SPACING);
+    private final DoubleProperty segmentGap =
+            new SimpleDoubleProperty(this, "segmentGap", DEFAULT_SEGMENT_GAP);
 
     /**
      * Gap between segments, in pixels. Defaults to {@code 0} (seamless).
      *
-     * @return segment-spacing property
+     * @return segment-gap property
      */
-    public final DoubleProperty segmentSpacingProperty() {
-        return segmentSpacing;
+    public final DoubleProperty segmentGapProperty() {
+        return segmentGap;
     }
 
     /**
@@ -596,8 +596,8 @@ public class RXSegmentedControl<T> extends Control {
      *
      * @return segment spacing in pixels
      */
-    public final double getSegmentSpacing() {
-        return segmentSpacing.get();
+    public final double getSegmentGap() {
+        return segmentGap.get();
     }
 
     /**
@@ -605,8 +605,8 @@ public class RXSegmentedControl<T> extends Control {
      *
      * @param value segment spacing in pixels
      */
-    public final void setSegmentSpacing(double value) {
-        segmentSpacing.set(value);
+    public final void setSegmentGap(double value) {
+        segmentGap.set(value);
     }
 
     // ==================== Animated ====================

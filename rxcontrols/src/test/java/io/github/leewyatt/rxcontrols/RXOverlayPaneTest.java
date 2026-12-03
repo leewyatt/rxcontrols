@@ -719,7 +719,7 @@ public class RXOverlayPaneTest {
 
             List<RXSnackbarHost.DismissReason> reasons = new ArrayList<>();
             RXSnackbars.show(new Button("nowhere"), RXSnackbarRequest.builder("x")
-                    .onDismissed((request, reason) -> reasons.add(reason)).build());
+                    .dismissHandler((request, reason) -> reasons.add(reason)).build());
             assertEquals(List.of(RXSnackbarHost.DismissReason.DISCARDED), reasons,
                     "a request from a node that is nowhere is discarded");
 

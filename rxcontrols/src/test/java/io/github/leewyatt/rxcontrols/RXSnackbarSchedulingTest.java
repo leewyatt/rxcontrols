@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Headless tests for snackbar scheduling beyond plain FIFO — the REPLACE
  * strategy with its action protection, same-key in-place updates (displayed and
  * queued) with the fixed event order, duplicate prevention by key and by
- * message, severity style classes on the bar, the {@code -rx-snackbar-position}
+ * message, severity style classes on the bar, the {@code -rx-position}
  * CSS hook, and the {@code RXSnackbars} facade (the host of the nearest
  * {@link RXOverlayPane}, a host configured up front, a request from a node
  * that is in no scene, and a pane that left its scene).
@@ -119,7 +119,7 @@ public class RXSnackbarSchedulingTest {
                     .duration(Duration.INDEFINITE)
                     .action("Retry", () -> {
                     })
-                    .onDismissed((request, reason) -> log.add("stuck:" + reason))
+                    .dismissHandler((request, reason) -> log.add("stuck:" + reason))
                     .build();
             RXSnackbarRequest late = RXSnackbarRequest.builder("late").build();
             host.show(persistent);
@@ -185,7 +185,7 @@ public class RXSnackbarSchedulingTest {
             List<String> log = new ArrayList<>();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a").build();
             RXSnackbarRequest oldQueued = RXSnackbarRequest.builder("old").key("job")
-                    .onDismissed((request, reason) -> log.add("old:" + reason)).build();
+                    .dismissHandler((request, reason) -> log.add("old:" + reason)).build();
             RXSnackbarRequest newQueued = RXSnackbarRequest.builder("new").key("job").build();
             host.show(a);
             host.show(oldQueued);
@@ -206,7 +206,7 @@ public class RXSnackbarSchedulingTest {
             AtomicInteger callbackRuns = new AtomicInteger();
             RXSnackbarRequest b2 = RXSnackbarRequest.builder("b2").key("job").build();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a").key("job")
-                    .onDismissed((request, reason) -> {
+                    .dismissHandler((request, reason) -> {
                         callbackRuns.incrementAndGet();
                         // Re-enter with the same key while A is being settled: it
                         // must queue up, never match A again.
@@ -230,7 +230,7 @@ public class RXSnackbarSchedulingTest {
             RXSnackbarRequest b2 = RXSnackbarRequest.builder("b2")
                     .strategy(RXSnackbarStrategy.REPLACE).build();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a").key("job")
-                    .onDismissed((request, reason) -> host.show(b2)).build();
+                    .dismissHandler((request, reason) -> host.show(b2)).build();
             RXSnackbarRequest b = RXSnackbarRequest.builder("b").key("job").build();
             host.show(a);
             host.show(b);
@@ -252,7 +252,7 @@ public class RXSnackbarSchedulingTest {
             List<String> log = new ArrayList<>();
             RXSnackbarRequest first = RXSnackbarRequest.builder("saved").build();
             RXSnackbarRequest dup = RXSnackbarRequest.builder("saved")
-                    .onDismissed((request, reason) -> log.add("dup:" + reason)).build();
+                    .dismissHandler((request, reason) -> log.add("dup:" + reason)).build();
             host.show(first);
             host.show(dup);
             assertEquals(List.of("dup:DUPLICATE"), log, "the newcomer is rejected, never displayed");
@@ -260,7 +260,7 @@ public class RXSnackbarSchedulingTest {
 
             RXSnackbarRequest queued = RXSnackbarRequest.builder("pending").build();
             RXSnackbarRequest queuedDup = RXSnackbarRequest.builder("pending")
-                    .onDismissed((request, reason) -> log.add("qdup:" + reason)).build();
+                    .dismissHandler((request, reason) -> log.add("qdup:" + reason)).build();
             host.show(queued);
             host.show(queuedDup);
             assertEquals(List.of("dup:DUPLICATE", "qdup:DUPLICATE"), log,
@@ -339,7 +339,7 @@ public class RXSnackbarSchedulingTest {
         runOnFx(() -> {
             RXSnackbarHost host = skinnedHost();
             assertEquals(RXSnackbarHost.DEFAULT_POSITION, host.getPosition());
-            host.setStyle("-rx-snackbar-position: top-center;");
+            host.setStyle("-rx-position: top-center;");
             host.applyCss();
             assertEquals(Pos.TOP_CENTER, host.getPosition());
         });
@@ -375,7 +375,7 @@ public class RXSnackbarSchedulingTest {
 
             List<String> log = new ArrayList<>();
             RXSnackbars.show(detached, RXSnackbarRequest.builder("observed")
-                    .onDismissed((request, reason) -> log.add("cb:" + reason)).build());
+                    .dismissHandler((request, reason) -> log.add("cb:" + reason)).build());
             assertEquals(List.of("cb:DISCARDED"), log,
                     "a never-accepted request settles its callback immediately");
             assertFalse(RXSnackbars.dismiss(detached, "any"));
@@ -492,7 +492,7 @@ public class RXSnackbarSchedulingTest {
 
     private static RXSnackbarRequest request(String message, List<String> log) {
         return RXSnackbarRequest.builder(message)
-                .onDismissed((request, reason) -> log.add("cb:" + message + ":" + reason))
+                .dismissHandler((request, reason) -> log.add("cb:" + message + ":" + reason))
                 .build();
     }
 

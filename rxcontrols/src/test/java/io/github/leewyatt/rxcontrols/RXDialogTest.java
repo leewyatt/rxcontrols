@@ -46,7 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * detach lifecycle, and the close gate's pure logic — result conversion, the
  * {@code CLOSE_REQUEST} veto, candidate derivation per {@link CloseReason}, and
  * ordered lifecycle events. Animation is turned off so the gate runs synchronously;
- * the animated transitions, focus trap, scrim, and stacking are real-device checks.
+ * the animated transitions, focus trap, backdrop, and stacking are real-device checks.
  */
 public class RXDialogTest {
 
@@ -76,8 +76,8 @@ public class RXDialogTest {
             assertEquals(RXDialog.TransitionOrigin.CENTER, dialog.getTransitionOrigin());
             assertTrue(dialog.isAnimated());
             assertTrue(dialog.isModal());
-            assertTrue(dialog.isCloseOnEsc());
-            assertTrue(dialog.isCloseOnScrimClick());
+            assertTrue(dialog.isCloseOnEscape());
+            assertTrue(dialog.isCloseOnBackdropClick());
             assertEquals(RXDialog.ActionsLayout.BOX, dialog.getActionsLayout());
             assertNull(dialog.getResult());
             assertNull(dialog.getContent());
@@ -159,7 +159,7 @@ public class RXDialogTest {
             RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
             List<RXDialogEvent> events = recordEvents(dialog);
             AtomicReference<ButtonType> delivered = new AtomicReference<>();
-            dialog.setOnResult(delivered::set);
+            dialog.setResultHandler(delivered::set);
 
             Region owner = new Region();
             Scene scene = new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
@@ -175,7 +175,7 @@ public class RXDialogTest {
             assertFalse(dialog.isShowing(), "hidden after close");
             assertNull(dialog.getScene(), "detached from the scene after hide");
             assertEquals(ButtonType.OK, dialog.getResult());
-            assertEquals(ButtonType.OK, delivered.get(), "onResult received the result");
+            assertEquals(ButtonType.OK, delivered.get(), "resultHandler received the result");
 
             assertEquals(
                     List.of(RXDialogEvent.SHOWING, RXDialogEvent.SHOWN,
@@ -190,7 +190,7 @@ public class RXDialogTest {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = newDialog(ButtonType.OK);
             AtomicReference<ButtonType> delivered = new AtomicReference<>();
-            dialog.setOnResult(delivered::set);
+            dialog.setResultHandler(delivered::set);
             EventHandler<RXDialogEvent> veto = Event::consume;
             dialog.addEventHandler(RXDialogEvent.CLOSE_REQUEST, veto);
 
@@ -202,7 +202,7 @@ public class RXDialogTest {
 
             assertTrue(dialog.isShowing(), "veto keeps the dialog open");
             assertNull(dialog.getResult(), "no result is set on a vetoed close");
-            assertNull(delivered.get(), "onResult is not called on a vetoed close");
+            assertNull(delivered.get(), "resultHandler is not called on a vetoed close");
 
             // Lift the veto and close so no shown dialog leaks into a later test.
             dialog.removeEventHandler(RXDialogEvent.CLOSE_REQUEST, veto);
@@ -221,16 +221,16 @@ public class RXDialogTest {
             new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
             dialog.show(owner);
 
-            // ESC / scrim / close-button dismissals carry no explicit candidate;
+            // ESC / backdrop / close-button dismissals carry no explicit candidate;
             // the gate derives the cancel-type button.
-            dialog.requestClose(null, CloseReason.ESC);
+            dialog.requestClose(null, CloseReason.ESCAPE);
 
             assertEquals(ButtonType.CANCEL, dialog.getResult(),
                     "ESC derives the cancel-type button as the candidate");
             RXDialogEvent hidden = events.stream()
                     .filter(e -> e.getEventType() == RXDialogEvent.HIDDEN).findFirst().orElseThrow();
             assertEquals(ButtonType.CANCEL, hidden.getButtonType());
-            assertEquals(CloseReason.ESC, hidden.getCloseReason());
+            assertEquals(CloseReason.ESCAPE, hidden.getCloseReason());
         });
     }
 
@@ -275,16 +275,16 @@ public class RXDialogTest {
             new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
 
             AtomicInteger reshows = new AtomicInteger();
-            dialog.setOnResult(result -> {
+            dialog.setResultHandler(result -> {
                 if (reshows.getAndIncrement() == 0) {
                     dialog.show(owner); // chain a new dialog from the result callback
                 }
             });
 
             dialog.show(owner);
-            dialog.close(ButtonType.OK); // -> hide completes -> onResult re-shows once
+            dialog.close(ButtonType.OK); // -> hide completes -> resultHandler re-shows once
 
-            assertTrue(dialog.isShowing(), "a re-show from onResult must leave the dialog shown");
+            assertTrue(dialog.isShowing(), "a re-show from resultHandler must leave the dialog shown");
             assertNotNull(dialog.getScene(), "the re-shown dialog must stay attached (not torn out by a trailing detach)");
 
             dialog.close(ButtonType.OK); // cleanup: second result does not re-show
@@ -301,7 +301,7 @@ public class RXDialogTest {
             new Scene(pane, 400, 300);
             List<Object> delivered = new ArrayList<>();
             dialog.addEventHandler(RXDialogEvent.HIDDEN, event -> delivered.add(event.getEventType()));
-            dialog.setOnResult(delivered::add);
+            dialog.setResultHandler(delivered::add);
             dialog.show(owner);
             dialog.setAnimated(true);
             dialog.setAnimationDuration(Duration.minutes(10.0));
@@ -345,7 +345,7 @@ public class RXDialogTest {
     }
 
     @Test
-    public void stackedModalSuppressesTheLowerScrim() throws Exception {
+    public void stackedModalSuppressesTheLowerBackdrop() throws Exception {
         runOnFx(() -> {
             Region owner = new Region();
             new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
@@ -355,46 +355,46 @@ public class RXDialogTest {
             lower.show(owner);
             upper.show(owner);
 
-            Node lowerScrim = lower.lookup(".rx-dialog > .rx-backdrop");
-            Node upperScrim = upper.lookup(".rx-dialog > .rx-backdrop");
-            assertNotNull(lowerScrim, "the lower dialog has a scrim node");
-            assertNotNull(upperScrim, "the upper dialog has a scrim node");
-            assertTrue(lowerScrim instanceof RXBackdrop, "dialog scrim uses RXBackdrop");
-            assertTrue(upperScrim instanceof RXBackdrop, "dialog scrim uses RXBackdrop");
-            assertFalse(lowerScrim.isVisible(),
-                    "a dialog covered by another suppresses its own scrim (one merged scrim)");
-            assertTrue(upperScrim.isVisible(), "the top-most dialog shows its scrim");
+            Node lowerBackdrop = lower.lookup(".rx-dialog > .rx-backdrop");
+            Node upperBackdrop = upper.lookup(".rx-dialog > .rx-backdrop");
+            assertNotNull(lowerBackdrop, "the lower dialog has a backdrop node");
+            assertNotNull(upperBackdrop, "the upper dialog has a backdrop node");
+            assertTrue(lowerBackdrop instanceof RXBackdrop, "dialog backdrop uses RXBackdrop");
+            assertTrue(upperBackdrop instanceof RXBackdrop, "dialog backdrop uses RXBackdrop");
+            assertFalse(lowerBackdrop.isVisible(),
+                    "a dialog covered by another suppresses its own backdrop (one merged backdrop)");
+            assertTrue(upperBackdrop.isVisible(), "the top-most dialog shows its backdrop");
 
             upper.close();
-            assertTrue(lowerScrim.isVisible(),
-                    "closing the top dialog restores the now-top-most dialog's scrim");
+            assertTrue(lowerBackdrop.isVisible(),
+                    "closing the top dialog restores the now-top-most dialog's backdrop");
 
             lower.close();
         });
     }
 
     @Test
-    public void stackedScrimStaysFullSoItDoesNotFlashOnOpen() throws Exception {
-        // A second modal dialog opening over a first must show its scrim at full opacity
+    public void stackedBackdropStaysFullSoItDoesNotFlashOnOpen() throws Exception {
+        // A second modal dialog opening over a first must show its backdrop at full opacity
         // immediately, not fade in from 0 — otherwise the swap between the just-hidden lower
-        // scrim and this fading one flashes the scene through (the stacked-open scrim flicker).
+        // backdrop and this fading one flashes the scene through (the stacked-open backdrop flicker).
         runOnFx(() -> {
             Region owner = new Region();
             new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
 
-            // Animated (default) so a solo scrim would fade in over the open transition; the fix
-            // makes the stacked scrim skip the fade.
+            // Animated (default) so a solo backdrop would fade in over the open transition; the fix
+            // makes the stacked backdrop skip the fade.
             RXDialog<ButtonType> lower = new RXDialog<>();
             RXDialog<ButtonType> upper = new RXDialog<>();
 
             lower.show(owner);
             upper.show(owner);
 
-            // Right after show, before any animation frame, the stacked scrim is already full.
-            Node upperScrim = upper.lookup(".rx-dialog > .rx-backdrop");
-            assertNotNull(upperScrim, "the upper dialog has a scrim node");
-            assertEquals(1.0, upperScrim.getOpacity(), 0.001,
-                    "the stacked scrim starts full immediately (no fade-in flash)");
+            // Right after show, before any animation frame, the stacked backdrop is already full.
+            Node upperBackdrop = upper.lookup(".rx-dialog > .rx-backdrop");
+            assertNotNull(upperBackdrop, "the upper dialog has a backdrop node");
+            assertEquals(1.0, upperBackdrop.getOpacity(), 0.001,
+                    "the stacked backdrop starts full immediately (no fade-in flash)");
 
             // Teardown: stop the open animations and detach synchronously.
             upper.setAnimated(false);
@@ -492,14 +492,14 @@ public class RXDialogTest {
             RXDialog<ButtonType> dialog = newDialog(ButtonType.OK);
             List<RXDialogEvent> events = recordEvents(dialog);
             dialog.setContent(new RXDialogContent("Title", "Body"));
-            dialog.setShowCloseButton(true);
+            dialog.setCloseButtonVisible(true);
 
             Region owner = new Region();
             new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
             dialog.show(owner);
 
             Node closeButton = dialog.lookup(".close-button");
-            assertNotNull(closeButton, "showCloseButton overlays a close (X) — dialog chrome, over any content");
+            assertNotNull(closeButton, "closeButtonVisible overlays a close (X) — dialog chrome, over any content");
             closeButton.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0,
                     MouseButton.PRIMARY, 1, false, false, false, false, true, false, false,
                     false, false, false, null));
@@ -575,11 +575,11 @@ public class RXDialogTest {
     // The animated transitions, the eight resize cursors, and touch are real-device checks.
 
     @Test
-    public void enableResizableAndEnableDraggableDefaultFalse() throws Exception {
+    public void resizeEnabledAndDragEnabledDefaultFalse() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = new RXDialog<>();
-            assertFalse(dialog.isEnableResizable(), "enableResizable defaults to false");
-            assertFalse(dialog.isEnableDraggable(), "enableDraggable defaults to false");
+            assertFalse(dialog.isResizeEnabled(), "resizeEnabled defaults to false");
+            assertFalse(dialog.isDragEnabled(), "dragEnabled defaults to false");
         });
     }
 
@@ -587,7 +587,7 @@ public class RXDialogTest {
     public void dragMovesCardByTheDelta() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableDraggable(true);
+            dialog.setDragEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double x0 = card.getLayoutX();
@@ -605,7 +605,7 @@ public class RXDialogTest {
     public void dragClampsCardWithinTheScene() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableDraggable(true);
+            dialog.setDragEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 
@@ -624,7 +624,7 @@ public class RXDialogTest {
     public void sceneShrinkReclampsADraggedCard() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableDraggable(true);
+            dialog.setDragEnabled(true);
             Region root = showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             pressDragRelease(card, card.getWidth() / 2, 24, 300, 200);
@@ -644,7 +644,7 @@ public class RXDialogTest {
     public void resizeEastGrowsWidthAroundTheCenter() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double centerX0 = card.getLayoutX() + card.getWidth() / 2.0;
@@ -665,7 +665,7 @@ public class RXDialogTest {
     public void resizeWestGrowsWidthAroundTheCenter() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double centerX0 = card.getLayoutX() + card.getWidth() / 2.0;
@@ -684,7 +684,7 @@ public class RXDialogTest {
     public void resizeNorthGrowsHeightAroundTheCenter() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double centerY0 = card.getLayoutY() + card.getHeight() / 2.0;
@@ -705,7 +705,7 @@ public class RXDialogTest {
     public void resizeSouthGrowsHeightAroundTheCenter() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double centerY0 = card.getLayoutY() + card.getHeight() / 2.0;
@@ -724,7 +724,7 @@ public class RXDialogTest {
     public void resizeSouthEastCornerGrowsBothAroundTheCenter() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double centerX0 = card.getLayoutX() + card.getWidth() / 2.0;
@@ -747,8 +747,8 @@ public class RXDialogTest {
     public void resizeKeepsTheCardsCurrentCenterEvenWhenDraggedOffCenter() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
-            dialog.setEnableDraggable(true);
+            dialog.setResizeEnabled(true);
+            dialog.setDragEnabled(true);
             // A roomy scene so the off-centre + grown card stays clear of the edges (otherwise the
             // per-frame scene clamp would correctly pull it in and shift the centre).
             showAndLayout(dialog, 1200, 800);
@@ -781,8 +781,8 @@ public class RXDialogTest {
         // re-clears, so it would not by itself catch a missing release-time reset).
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
-            dialog.setEnableDraggable(true);
+            dialog.setResizeEnabled(true);
+            dialog.setDragEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double w0 = card.getWidth();
@@ -808,8 +808,8 @@ public class RXDialogTest {
         // to clear resizeActive, this body drag would run updateResize from stale anchors.
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
-            dialog.setEnableDraggable(true);
+            dialog.setResizeEnabled(true);
+            dialog.setDragEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 
@@ -830,7 +830,7 @@ public class RXDialogTest {
     public void tinySceneResizeNeverThrows() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             // A scene smaller than the card's CSS min is a degenerate case: layoutInArea keeps
             // the card at its min so it overflows (centered), but layout + a resize gesture must
             // stay well-defined and never throw (spec §3.4 #1 uses boundedSize + Math.min/max,
@@ -853,12 +853,12 @@ public class RXDialogTest {
     public void pressOnCloseButtonDoesNotDragTheCard() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setShowCloseButton(true);
-            dialog.setEnableDraggable(true);
+            dialog.setCloseButtonVisible(true);
+            dialog.setDragEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             Node closeButton = dialog.lookup(".close-button");
-            assertNotNull(closeButton, "showCloseButton adds the close button");
+            assertNotNull(closeButton, "closeButtonVisible adds the close button");
             double x0 = card.getLayoutX();
 
             // A press-drag starting on the close (X) button must be excluded from dragging.
@@ -878,7 +878,7 @@ public class RXDialogTest {
     public void disablingDraggableMidDragCancelsButKeepsPosition() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableDraggable(true);
+            dialog.setDragEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double x0 = card.getLayoutX();
@@ -890,7 +890,7 @@ public class RXDialogTest {
             assertEquals(x0 + 100, card.getLayoutX(), 2.0, "card follows the drag");
 
             // Disabling mid-drag cancels the gesture but keeps the current position (§3.4 #10).
-            dialog.setEnableDraggable(false);
+            dialog.setDragEnabled(false);
             fire(card, MouseEvent.MOUSE_DRAGGED, press.getX() + 200, press.getY(), MouseButton.NONE, true);
             layoutTree((Region) card.getScene().getRoot(), 800, 600);
             assertEquals(x0 + 100, card.getLayoutX(), 2.0,
@@ -905,7 +905,7 @@ public class RXDialogTest {
     public void disablingResizableMidResizeCancelsButKeepsSize() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double w0 = card.getWidth();
@@ -917,7 +917,7 @@ public class RXDialogTest {
             assertEquals(w0 + 200, card.getWidth(), 2.0, "card grows during the resize (twice the drag)");
 
             // Disabling mid-resize cancels the gesture but keeps the current size (§3.4 #10).
-            dialog.setEnableResizable(false);
+            dialog.setResizeEnabled(false);
             fire(card, MouseEvent.MOUSE_DRAGGED, press.getX() + 200, press.getY(), MouseButton.NONE, true);
             layoutTree((Region) card.getScene().getRoot(), 800, 600);
             assertEquals(w0 + 200, card.getWidth(), 2.0,
@@ -934,13 +934,13 @@ public class RXDialogTest {
     public void cardSizeBoundsDefaults() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = new RXDialog<>();
-            assertEquals(RXDialog.DEFAULT_CARD_MIN_WIDTH, dialog.getCardMinWidth(), 0.0);
-            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getCardMinHeight(), 0.0,
+            assertEquals(RXDialog.DEFAULT_MIN_CARD_WIDTH, dialog.getMinCardWidth(), 0.0);
+            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getMinCardHeight(), 0.0,
                     "min height defaults to content-driven so the card never shrinks below its content");
-            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getCardPrefWidth(), 0.0, "pref defaults to computed");
-            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getCardPrefHeight(), 0.0);
-            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getCardMaxWidth(), 0.0, "max defaults to unbounded");
-            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getCardMaxHeight(), 0.0);
+            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getPrefCardWidth(), 0.0, "pref defaults to computed");
+            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getPrefCardHeight(), 0.0);
+            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getMaxCardWidth(), 0.0, "max defaults to unbounded");
+            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getMaxCardHeight(), 0.0);
         });
     }
 
@@ -950,33 +950,33 @@ public class RXDialogTest {
             RXDialog<ButtonType> dialog = new RXDialog<>();
             StackPane root = new StackPane(dialog);
             new Scene(root, 400, 300);
-            dialog.setStyle("-rx-card-max-width: 444; -rx-card-min-height: 99;");
+            dialog.setStyle("-rx-max-card-width: 444; -rx-min-card-height: 99;");
             root.applyCss();
 
-            assertEquals(444, dialog.getCardMaxWidth(), 0.0, "-rx-card-max-width resolves from CSS");
-            assertEquals(99, dialog.getCardMinHeight(), 0.0, "-rx-card-min-height resolves from CSS");
+            assertEquals(444, dialog.getMaxCardWidth(), 0.0, "-rx-max-card-width resolves from CSS");
+            assertEquals(99, dialog.getMinCardHeight(), 0.0, "-rx-min-card-height resolves from CSS");
         });
     }
 
     @Test
-    public void cardPrefWidthSetsTheInitialCardWidth() throws Exception {
+    public void prefCardWidthSetsTheInitialCardWidth() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setCardPrefWidth(380);
+            dialog.setPrefCardWidth(380);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 
-            assertEquals(380, card.getWidth(), 1.0, "the card opens at cardPrefWidth");
+            assertEquals(380, card.getWidth(), 1.0, "the card opens at prefCardWidth");
             dialog.close();
         });
     }
 
     @Test
-    public void cardMaxWidthCapsResizeWithoutShrinkingTheControl() throws Exception {
+    public void maxCardWidthCapsResizeWithoutShrinkingTheControl() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
-            dialog.setCardMaxWidth(420);
+            dialog.setResizeEnabled(true);
+            dialog.setMaxCardWidth(420);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 
@@ -985,25 +985,25 @@ public class RXDialogTest {
 
             pressDragRelease(card, card.getWidth() - 3, card.getHeight() / 2, 1000, 0); // grow east, far
 
-            assertEquals(420, card.getWidth(), 1.0, "resize is capped at cardMaxWidth");
+            assertEquals(420, card.getWidth(), 1.0, "resize is capped at maxCardWidth");
             dialog.close();
         });
     }
 
     @Test
-    public void cardMinWidthBoundsTheShrink() throws Exception {
+    public void minCardWidthBoundsTheShrink() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
-            dialog.setCardPrefWidth(500);
-            dialog.setCardMinWidth(320);
+            dialog.setResizeEnabled(true);
+            dialog.setPrefCardWidth(500);
+            dialog.setMinCardWidth(320);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
-            assertEquals(500, card.getWidth(), 1.0, "opens at cardPrefWidth");
+            assertEquals(500, card.getWidth(), 1.0, "opens at prefCardWidth");
 
             pressDragRelease(card, card.getWidth() - 3, card.getHeight() / 2, -400, 0); // shrink east edge
 
-            assertEquals(320, card.getWidth(), 1.0, "shrink is bounded by cardMinWidth");
+            assertEquals(320, card.getWidth(), 1.0, "shrink is bounded by minCardWidth");
             dialog.close();
         });
     }
@@ -1012,9 +1012,9 @@ public class RXDialogTest {
     public void invertedCardBoundsClampToMinWithoutThrowing() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setCardMinWidth(550);
-            dialog.setCardMaxWidth(350); // min > max (unreasonable)
-            dialog.setCardPrefWidth(400);
+            dialog.setMinCardWidth(550);
+            dialog.setMaxCardWidth(350); // min > max (unreasonable)
+            dialog.setPrefCardWidth(400);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 
@@ -1025,11 +1025,11 @@ public class RXDialogTest {
     }
 
     @Test
-    public void cardMaxHeightCapsResizeWithoutShrinkingTheControl() throws Exception {
+    public void maxCardHeightCapsResizeWithoutShrinkingTheControl() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
-            dialog.setCardMaxHeight(420);
+            dialog.setResizeEnabled(true);
+            dialog.setMaxCardHeight(420);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 
@@ -1038,26 +1038,26 @@ public class RXDialogTest {
 
             pressDragRelease(card, card.getWidth() / 2, card.getHeight() - 3, 0, 1000); // grow south, far
 
-            assertEquals(420, card.getHeight(), 1.0, "height resize is capped at cardMaxHeight");
+            assertEquals(420, card.getHeight(), 1.0, "height resize is capped at maxCardHeight");
             dialog.close();
         });
     }
 
     @Test
-    public void cardMaxWidthZeroCollapsesToMinConsistently() throws Exception {
+    public void maxCardWidthZeroCollapsesToMinConsistently() throws Exception {
         // A degenerate 0 max (not the USE_COMPUTED_SIZE -1 sentinel) must clamp the card to its
         // min in BOTH the skin clamp and layoutInArea, so the card cannot grow and never slides —
         // the skin's boundedSize mirrors Region.boundedSize exactly (no max<=0 "unbounded" quirk).
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
-            dialog.setCardPrefWidth(400);
-            dialog.setCardMaxWidth(0);
+            dialog.setResizeEnabled(true);
+            dialog.setPrefCardWidth(400);
+            dialog.setMaxCardWidth(0);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double w0 = card.getWidth();
             double x0 = card.getLayoutX();
-            assertEquals(RXDialog.DEFAULT_CARD_MIN_WIDTH, w0, 1.0, "a 0 max collapses the card to its min");
+            assertEquals(RXDialog.DEFAULT_MIN_CARD_WIDTH, w0, 1.0, "a 0 max collapses the card to its min");
 
             pressDragRelease(card, card.getWidth() - 3, card.getHeight() / 2, 200, 0); // try to grow east
 
@@ -1069,12 +1069,12 @@ public class RXDialogTest {
 
     @Test
     public void heightShrinkKeepsActionsInsideTheCard() throws Exception {
-        // Regression for devdoc/dialog/img_2.png: with cardMinHeight content-driven by default,
+        // Regression for devdoc/dialog/img_2.png: with minCardHeight content-driven by default,
         // dragging the top edge up cannot shrink the card below the height its content needs, so
         // the action bar can't be pushed past the card's bottom edge.
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 
@@ -1107,18 +1107,18 @@ public class RXDialogTest {
             // control paints no background, so the space outside the card never picks
             // and a non-modal dialog leaves the rest of the scene interactive.
             assertFalse(dialog.contains(2.0, 2.0), "empty overlay space clicks through");
-            Node scrim = dialog.lookup(".rx-dialog > .rx-backdrop");
-            assertTrue(scrim.isMouseTransparent(), "the non-modal scrim does not block either");
+            Node backdrop = dialog.lookup(".rx-dialog > .rx-backdrop");
+            assertTrue(backdrop.isMouseTransparent(), "the non-modal backdrop does not block either");
 
             dialog.setModal(true);
-            assertFalse(scrim.isMouseTransparent(), "the modal scrim owns the blocking");
+            assertFalse(backdrop.isMouseTransparent(), "the modal backdrop owns the blocking");
 
             dialog.close();
         });
     }
 
     @Test
-    public void cardShadowRingDoesNotSwallowScrimClicks() throws Exception {
+    public void cardShadowRingDoesNotSwallowBackdropClicks() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
             Region owner = new Region();
@@ -1134,8 +1134,8 @@ public class RXDialogTest {
             assertTrue(card.contains(card.getWidth() / 2, card.getHeight() / 2),
                     "the card body still catches clicks");
             // The drop shadow inflates boundsInLocal past the background; a point in
-            // that ring must not pick the card, so the click reaches the scrim.
-            assertFalse(card.contains(-4.0, -4.0), "the shadow ring clicks through to the scrim");
+            // that ring must not pick the card, so the click reaches the backdrop.
+            assertFalse(card.contains(-4.0, -4.0), "the shadow ring clicks through to the backdrop");
             dialog.close();
         });
     }

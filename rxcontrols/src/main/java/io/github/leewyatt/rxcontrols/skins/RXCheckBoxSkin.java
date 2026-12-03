@@ -135,7 +135,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         disposer.registerListener(markScale, this::applyMarkScale);
         disposer.registerListener(control.selectedProperty(), this::handleMarkStateChanged);
         disposer.registerListener(control.indeterminateProperty(), this::handleMarkStateChanged);
-        disposer.registerListener(control.boxSideProperty(), control::requestLayout);
+        disposer.registerListener(control.boxPositionProperty(), control::requestLayout);
         // Hover feedback follows the box, not the whole control (no circle on label hover).
         disposer.registerListener(box.hoverProperty(), this::updateHaloState);
         disposer.registerListener(control.focusedProperty(), this::handleFocusChanged);
@@ -171,7 +171,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         double boxH = snapSizeY(box.prefHeight(-1));
 
         double labelW = Math.max(0.0, w - boxW);
-        boolean boxOnLeft = boxSideOrDefault() != HorizontalDirection.RIGHT;
+        boolean boxOnLeft = boxPositionOrDefault() != HorizontalDirection.RIGHT;
         double boxX = snapPositionX(boxOnLeft ? x : x + labelW);
         double labelX = boxOnLeft ? x + boxW : x;
 
@@ -298,9 +298,9 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         return value == null ? RXCheckBox.DEFAULT_ANIMATION_INTERPOLATOR : value;
     }
 
-    private HorizontalDirection boxSideOrDefault() {
-        HorizontalDirection value = getSkinnable().getBoxSide();
-        return value == null ? RXCheckBox.DEFAULT_BOX_SIDE : value;
+    private HorizontalDirection boxPositionOrDefault() {
+        HorizontalDirection value = getSkinnable().getBoxPosition();
+        return value == null ? RXCheckBox.DEFAULT_BOX_POSITION : value;
     }
 
     private static boolean isAnimatable(Duration duration) {

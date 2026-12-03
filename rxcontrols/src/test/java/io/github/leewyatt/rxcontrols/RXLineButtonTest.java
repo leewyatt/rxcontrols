@@ -84,7 +84,7 @@ public class RXLineButtonTest {
         assertTrue(properties.contains("-rx-animation-trigger"));
         assertTrue(properties.contains("-rx-animation-duration"));
         assertTrue(properties.contains("-rx-ripple-fill"));
-        assertTrue(properties.contains("-rx-ripple-state-overlay-enabled"));
+        assertTrue(properties.contains("-rx-state-overlay-enabled"));
     }
 
     /**
@@ -104,7 +104,7 @@ public class RXLineButtonTest {
 
             assertFalse(button.isStateOverlayEnabled());
 
-            button.setStyle("-rx-ripple-state-overlay-enabled: true;");
+            button.setStyle("-rx-state-overlay-enabled: true;");
             root.applyCss();
 
             assertTrue(button.isStateOverlayEnabled());

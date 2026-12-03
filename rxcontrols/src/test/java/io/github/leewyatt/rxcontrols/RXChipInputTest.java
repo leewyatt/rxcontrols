@@ -78,7 +78,7 @@ public class RXChipInputTest {
             assertSame(RXChipInput.CustomInputPolicy.FREE, input.getCustomInputPolicy());
             assertFalse(input.isAllowDuplicates());
             assertTrue(input.isEditable());
-            assertEquals(RXChipInput.DEFAULT_EDITOR_MIN_WIDTH, input.getEditorMinWidth());
+            assertEquals(RXChipInput.DEFAULT_MIN_EDITOR_WIDTH, input.getMinEditorWidth());
             assertEquals(RXChipInput.DEFAULT_MAX_ROWS, input.getMaxRows());
             assertEquals(RXChipInput.DEFAULT_HGAP, input.getHgap());
             assertEquals(RXChipInput.DEFAULT_VGAP, input.getVgap());
@@ -290,7 +290,7 @@ public class RXChipInputTest {
     // ==================== Delete event flow ====================
 
     /**
-     * Verifies a consumed REMOVE vetoes removal, and an un-consumed one removes the
+     * Verifies a consumed REMOVE_REQUEST vetoes removal, and an un-consumed one removes the
      * chip and fires REMOVED / not the added handler.
      *
      * @throws Exception if the FX-thread assertion fails
@@ -305,9 +305,9 @@ public class RXChipInputTest {
             List<RXChip> nodes = chipNodesOf(input);
 
             // Veto the first chip's removal.
-            nodes.get(0).setOnRemove(Event::consume);
+            nodes.get(0).setOnRemoveRequest(Event::consume);
             nodes.get(0).remove();
-            assertEquals(List.of("a", "b"), input.getChips(), "consumed REMOVE vetoes removal");
+            assertEquals(List.of("a", "b"), input.getChips(), "consumed REMOVE_REQUEST vetoes removal");
             assertEquals(0, removedCount.get());
 
             // The second removes normally.
@@ -400,16 +400,16 @@ public class RXChipInputTest {
     }
 
     /**
-     * Verifies the tamed editor honours editorMinWidth instead of a wide column
+     * Verifies the tamed editor honours minEditorWidth instead of a wide column
      * default.
      *
      * @throws Exception if the FX-thread assertion fails
      */
     @Test
-    public void editorHonoursEditorMinWidth() throws Exception {
+    public void editorHonoursMinEditorWidth() throws Exception {
         runOnFx(() -> {
             RXChipInput<String> input = attach(new RXChipInput<>());
-            input.setEditorMinWidth(40.0);
+            input.setMinEditorWidth(40.0);
             TextField editor = (TextField) input.lookup(".editor");
             assertEquals(40.0, editor.minWidth(-1), 0.5);
         });

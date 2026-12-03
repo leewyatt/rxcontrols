@@ -122,7 +122,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         // ESC anywhere in the drawer subtree requests a close. A capturing filter
         // catches it before the focused descendant consumes it.
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == KeyCode.ESCAPE && control.isCloseOnEsc() && control.isShowing()) {
+            if (event.getCode() == KeyCode.ESCAPE && control.isCloseOnEscape() && control.isShowing()) {
                 control.close();
                 event.consume();
             }

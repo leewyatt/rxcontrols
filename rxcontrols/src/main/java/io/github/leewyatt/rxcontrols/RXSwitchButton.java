@@ -188,7 +188,7 @@ public class RXSwitchButton extends ButtonBase {
      * {@link #DEFAULT_ANIMATION_DURATION} (the initial value, 150ms); a
      * non-positive ({@code <= 0}) duration makes the skin skip the animation and
      * snap to the target. Settable from CSS via
-     * {@code -rx-thumb-animation-duration}.
+     * {@code -rx-animation-duration}.
      *
      * @return the animation duration property
      */
@@ -360,7 +360,7 @@ public class RXSwitchButton extends ButtonBase {
                 };
 
         private static final CssMetaData<RXSwitchButton, Duration> ANIMATION_DURATION =
-                new CssMetaData<>("-rx-thumb-animation-duration",
+                new CssMetaData<>("-rx-animation-duration",
                         DurationConverter.getInstance(), DEFAULT_ANIMATION_DURATION) {
                     @Override
                     public boolean isSettable(RXSwitchButton control) {

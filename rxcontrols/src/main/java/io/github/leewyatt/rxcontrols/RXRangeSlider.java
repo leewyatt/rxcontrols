@@ -422,10 +422,10 @@ public class RXRangeSlider extends Control {
         minGap.set(value);
     }
 
-    // ==================== Range Draggable ====================
+    // ==================== Range Drag Enabled ====================
 
-    private final BooleanProperty rangeDraggable =
-            new SimpleBooleanProperty(this, "rangeDraggable", true);
+    private final BooleanProperty rangeDragEnabled =
+            new SimpleBooleanProperty(this, "rangeDragEnabled", true);
 
     /**
      * Whether dragging the active band between the thumbs moves both values
@@ -434,10 +434,10 @@ public class RXRangeSlider extends Control {
      * pseudo-class while the band is dragged. The band's own cursor takes
      * precedence over a cursor set on the control; restyle {@code .fill} to change it.
      *
-     * @return the range-draggable property
+     * @return the range-drag-enabled property
      */
-    public final BooleanProperty rangeDraggableProperty() {
-        return rangeDraggable;
+    public final BooleanProperty rangeDragEnabledProperty() {
+        return rangeDragEnabled;
     }
 
     /**
@@ -445,8 +445,8 @@ public class RXRangeSlider extends Control {
      *
      * @return whether the active band is draggable
      */
-    public final boolean isRangeDraggable() {
-        return rangeDraggable.get();
+    public final boolean isRangeDragEnabled() {
+        return rangeDragEnabled.get();
     }
 
     /**
@@ -454,8 +454,8 @@ public class RXRangeSlider extends Control {
      *
      * @param value {@code true} to allow band dragging
      */
-    public final void setRangeDraggable(boolean value) {
-        rangeDraggable.set(value);
+    public final void setRangeDragEnabled(boolean value) {
+        rangeDragEnabled.set(value);
     }
 
     // ==================== Value adjustment ====================
@@ -1113,7 +1113,7 @@ public class RXRangeSlider extends Control {
             new StyleableBooleanProperty(RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                 @Override
                 public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-                    return StyleableProperties.RIPPLE_STATE_OVERLAY_ENABLED;
+                    return StyleableProperties.STATE_OVERLAY_ENABLED;
                 }
 
                 @Override
@@ -1433,8 +1433,8 @@ public class RXRangeSlider extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXRangeSlider, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+        private static final CssMetaData<RXRangeSlider, Boolean> STATE_OVERLAY_ENABLED =
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXRangeSlider slider) {
@@ -1493,7 +1493,7 @@ public class RXRangeSlider extends Control {
             styleables.add(INDICATOR_DISPLAY);
             styleables.add(INDICATOR_POSITION);
             styleables.add(RIPPLE_ENABLED);
-            styleables.add(RIPPLE_STATE_OVERLAY_ENABLED);
+            styleables.add(STATE_OVERLAY_ENABLED);
             styleables.add(RIPPLE_FILL);
             styleables.add(ANIMATED);
             STYLEABLES = Collections.unmodifiableList(styleables);

@@ -102,8 +102,8 @@ public class RXMaterialTextFieldShowcase extends RXShowcaseApplication {
         field.invalidProperty().bind(invalidBox.selectedProperty());
 
         CheckBox clearBox = new CheckBox();
-        clearBox.setSelected(field.isShowClearButton());
-        field.showClearButtonProperty().bind(clearBox.selectedProperty());
+        clearBox.setSelected(field.isClearable());
+        field.clearableProperty().bind(clearBox.selectedProperty());
 
         CheckBox leadingBox = new CheckBox();
         leadingBox.selectedProperty().addListener((obs, oldV, newV) ->

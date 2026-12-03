@@ -62,7 +62,7 @@ public class ImageCarouselDemo extends Application {
                 new AnimDissolve(), new AnimShatter(), new AnimRipple(5), new AnimCube(), new AnimBox(), new AnimLouver()));
 
         carousel.setAutoPlay(true);
-        carousel.setHoverPause(false);
+        carousel.setPauseOnHover(false);
         carousel.setAnimationDuration(Duration.seconds(2));
         carousel.setAutoPlayInterval(Duration.seconds(1));
         carousel.setStyle("-fx-background-color: black;");

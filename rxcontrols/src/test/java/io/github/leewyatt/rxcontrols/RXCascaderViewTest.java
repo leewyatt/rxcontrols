@@ -197,7 +197,7 @@ public class RXCascaderViewTest {
         RXCascaderItem<String> root = item("root");
         AtomicReference<RXCascaderItem<String>> erroredItem = new AtomicReference<>();
         AtomicReference<Throwable> erroredCause = new AtomicReference<>();
-        panel.setOnChildrenLoadError((failedItem, cause) -> {
+        panel.setChildrenLoadErrorHandler((failedItem, cause) -> {
             erroredItem.set(failedItem);
             erroredCause.set(cause);
         });
@@ -470,7 +470,7 @@ public class RXCascaderViewTest {
         RXCascaderView<String> panel = new RXCascaderView<>();
         RXCascaderItem<String> root = item("root");
         AtomicReference<Throwable> cause = new AtomicReference<>();
-        panel.setOnChildrenLoadError((item, error) -> cause.set(error));
+        panel.setChildrenLoadErrorHandler((item, error) -> cause.set(error));
         panel.setChildrenLoader(item -> {
             throw new IllegalStateException("boom");
         });
@@ -529,7 +529,7 @@ public class RXCascaderViewTest {
             RXCascaderView<String> panel = new RXCascaderView<>();
             RXCascaderItem<String> root = item("root");
             AtomicReference<Integer> activePathSizeAtError = new AtomicReference<>();
-            panel.setOnChildrenLoadError((item, error) ->
+            panel.setChildrenLoadErrorHandler((item, error) ->
                     activePathSizeAtError.set(panel.getActivePath().size()));
             panel.setChildrenLoader(item -> {
                 throw new IllegalStateException("boom");
@@ -1743,7 +1743,7 @@ public class RXCascaderViewTest {
                         : CompletableFuture.completedFuture(List.of(leaf("ok")));
             });
             Throwable[] captured = {null};
-            view.setOnChildrenLoadError((it, cause) -> captured[0] = cause);
+            view.setChildrenLoadErrorHandler((it, cause) -> captured[0] = cause);
             RXCascaderItem<String> branch = item("branch");
             view.getRootItems().add(branch);
 
@@ -2141,7 +2141,7 @@ public class RXCascaderViewTest {
         RXCascaderView<String> panel = new RXCascaderView<>();
         RXCascaderItem<String> branch = item("branch");
         int[] errors = {0};
-        panel.setOnChildrenLoadError((it, cause) -> errors[0]++);
+        panel.setChildrenLoadErrorHandler((it, cause) -> errors[0]++);
         panel.setChildrenLoader(it -> null);
         panel.getRootItems().add(branch);
 
@@ -2166,7 +2166,7 @@ public class RXCascaderViewTest {
         panel.setSelectionMode(SelectionMode.MULTIPLE);
         RXCascaderItem<String> branch = item("branch");
         int[] errors = {0};
-        panel.setOnChildrenLoadError((it, cause) -> errors[0]++);
+        panel.setChildrenLoadErrorHandler((it, cause) -> errors[0]++);
         CompletableFuture<List<RXCascaderItem<String>>> gate = new CompletableFuture<>();
         panel.setChildrenLoader(it -> gate);
         panel.getRootItems().add(branch);
@@ -2260,7 +2260,7 @@ public class RXCascaderViewTest {
     public void loadErrorCallbackUnwrapsCompletionException() throws InterruptedException {
         RXCascaderView<String> panel = new RXCascaderView<>();
         AtomicReference<Throwable> erroredCause = new AtomicReference<>();
-        panel.setOnChildrenLoadError((failedItem, cause) -> erroredCause.set(cause));
+        panel.setChildrenLoadErrorHandler((failedItem, cause) -> erroredCause.set(cause));
         panel.setChildrenLoader(it -> CompletableFuture.failedFuture(
                 new CompletionException(new IllegalStateException("boom"))));
         RXCascaderItem<String> root = item("root");

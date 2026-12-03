@@ -112,7 +112,7 @@ public class RXRipplePaneTest {
         assertTrue(properties.contains("-rx-ripple-fill"));
         assertTrue(properties.contains("-rx-ripple-opacity"));
         assertTrue(properties.contains("-rx-ripple-enabled"));
-        assertTrue(properties.contains("-rx-ripple-state-overlay-enabled"));
+        assertTrue(properties.contains("-rx-state-overlay-enabled"));
         assertTrue(properties.contains("-rx-ripple-centered"));
         assertTrue(properties.contains("-rx-ripple-insets"));
         assertTrue(properties.contains("-rx-ripple-corner-radius"));
@@ -686,7 +686,7 @@ public class RXRipplePaneTest {
             pane.setStyle("-rx-ripple-fill: red;"
                     + " -rx-ripple-opacity: 0.3;"
                     + " -rx-ripple-enabled: false;"
-                    + " -rx-ripple-state-overlay-enabled: false;"
+                    + " -rx-state-overlay-enabled: false;"
                     + " -rx-ripple-centered: true;");
 
             root.applyCss();

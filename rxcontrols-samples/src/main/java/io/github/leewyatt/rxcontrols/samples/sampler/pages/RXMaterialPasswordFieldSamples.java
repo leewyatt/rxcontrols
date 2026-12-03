@@ -72,8 +72,8 @@ public final class RXMaterialPasswordFieldSamples {
         RXMaterialPasswordField field = field("One-time code");
         field.setText("482913");
         field.setHelperText("Sent to your phone");
-        field.setShowClearButton(false);
-        field.setShowRevealButton(false);
+        field.setClearable(false);
+        field.setRevealButtonVisible(false);
         field.setEchoChar('★');
         return field;
     }

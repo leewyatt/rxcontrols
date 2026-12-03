@@ -58,7 +58,7 @@ public class RXColorPickerShowcase extends RXShowcaseApplication {
     @Override
     protected Node createPreview() {
         picker.getPresets().setAll(ColorShowcaseSupport.PRESETS);
-        picker.setShowText(true);
+        picker.setColorLabelVisible(true);
         picker.setClearable(true);
         picker.setPromptText("No color");
 
@@ -89,7 +89,7 @@ public class RXColorPickerShowcase extends RXShowcaseApplication {
                         row("Set from code", ColorShowcaseSupport.valueButtons(picker.valueProperty())),
                         row(ColorShowcaseSupport.bindSwitch(picker.valueProperty())))),
                 section("Trigger", createGrid(
-                        row(ColorShowcaseSupport.check("Show text", picker.showTextProperty())),
+                        row(ColorShowcaseSupport.check("Show text", picker.colorLabelVisibleProperty())),
                         row(ColorShowcaseSupport.check("Copy button", picker.copyButtonVisibleProperty())),
                         row(ColorShowcaseSupport.check("Arrow", picker.arrowVisibleProperty())),
                         row("Prompt text", prompt))),
@@ -115,7 +115,7 @@ public class RXColorPickerShowcase extends RXShowcaseApplication {
         RXColorPicker swatchAndArrow = new RXColorPicker(Color.web("#F57C00"));
 
         RXColorPicker textAndCopy = new RXColorPicker(Color.web("#6A1B9A"));
-        textAndCopy.setShowText(true);
+        textAndCopy.setColorLabelVisible(true);
         textAndCopy.setCopyButtonVisible(true);
         textAndCopy.setArrowVisible(false);
 

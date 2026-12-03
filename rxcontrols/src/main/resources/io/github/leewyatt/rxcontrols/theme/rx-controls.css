@@ -1767,7 +1767,7 @@
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.18;
     -rx-ripple-enabled: true;
-    -rx-ripple-state-overlay-enabled: true;
+    -rx-state-overlay-enabled: true;
     -fx-padding: 0.5em 0.833em;
     -fx-background-radius: 999px;
     -fx-background-color: -rx-surface-variant;
@@ -2263,7 +2263,7 @@
 .rx-cascader-cell {
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.18;
-    -rx-ripple-state-overlay-enabled: false;
+    -rx-state-overlay-enabled: false;
 }
 
 .rx-cascader-cell:disabled {
@@ -2881,7 +2881,7 @@
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.18;
     -rx-ripple-enabled: true;
-    -rx-ripple-state-overlay-enabled: true;
+    -rx-state-overlay-enabled: true;
     -rx-ripple-centered: false;
 }
 
@@ -2895,14 +2895,14 @@
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.18;
     -rx-ripple-enabled: true;
-    -rx-ripple-state-overlay-enabled: true;
+    -rx-state-overlay-enabled: true;
     -rx-ripple-centered: false;
 }
 
 .rx-button.rx-fill-button,
 .rx-button.rx-line-button,
 .rx-button.rx-transition-button {
-    -rx-ripple-state-overlay-enabled: false;
+    -rx-state-overlay-enabled: false;
 }
 
 /*******************************************************************************
@@ -2921,7 +2921,7 @@
     -rx-ripple-fill: -rx-on-primary;
     -rx-ripple-opacity: 0.18;
     -rx-ripple-enabled: true;
-    -rx-ripple-state-overlay-enabled: true;
+    -rx-state-overlay-enabled: true;
     -rx-ripple-centered: true;
 }
 
@@ -3053,7 +3053,7 @@
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.18;
     -rx-ripple-enabled: true;
-    -rx-ripple-state-overlay-enabled: true;
+    -rx-state-overlay-enabled: true;
     -rx-ripple-centered: false;
 }
 
@@ -3524,7 +3524,7 @@
 }
 
 .rx-segmented-control > .segment:selected {
-    -rx-ripple-state-overlay-enabled: false;
+    -rx-state-overlay-enabled: false;
 }
 
 .rx-segmented-control > .segment .label {
@@ -3839,7 +3839,7 @@
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.18;
     -rx-ripple-enabled: true;
-    -rx-ripple-state-overlay-enabled: true;
+    -rx-state-overlay-enabled: true;
 }
 
 .rx-list-cell:selected {
@@ -4058,7 +4058,7 @@
 .rx-menu-popup .rx-menu-list {
     -fx-padding: 0.333333em 0.083333em;
     -rx-ripple-enabled: true;
-    -rx-ripple-state-overlay-enabled: false;
+    -rx-state-overlay-enabled: false;
 }
 
 .rx-menu-popup .rx-menu-item,
@@ -4267,7 +4267,7 @@
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.18;
     -rx-ripple-enabled: true;
-    -rx-ripple-state-overlay-enabled: false;
+    -rx-state-overlay-enabled: false;
 }
 
 .rx-menu-button:hover {
@@ -4484,7 +4484,7 @@
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.18;
     -rx-ripple-enabled: true;
-    -rx-ripple-state-overlay-enabled: true;
+    -rx-state-overlay-enabled: true;
 }
 
 /* Selection is a tint and focus a single ring, so a selected focused card shows one
@@ -4727,7 +4727,7 @@
  ******************************************************************************/
 .rx-skeleton {
     /* -8% measured to match the former #e0e0e0 under default Modena */
-    -rx-base-color: ladder(-rx-surface, -rx-surface-variant 45%, derive(-rx-surface-variant, -8%) 46%);
+    -rx-base-fill: ladder(-rx-surface, -rx-surface-variant 45%, derive(-rx-surface-variant, -8%) 46%);
 }
 
 /*******************************************************************************
@@ -4803,7 +4803,7 @@
 .rx-selection-box {
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.12;
-    -rx-ripple-state-overlay-enabled: false;
+    -rx-state-overlay-enabled: false;
 }
 
 /* Modena's combo box frame (.combo-box-base), layer for layer, on the display: it
@@ -5842,7 +5842,7 @@
     -fx-padding: 0.375em 1em;
     -fx-cursor: default;
     -rx-ripple-enabled: false;
-    -rx-ripple-state-overlay-enabled: false;
+    -rx-state-overlay-enabled: false;
 }
 
 .rx-titled-pane > .header > .row {
@@ -6168,7 +6168,7 @@
     -fx-padding: 0.333333em;
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.12;
-    -rx-ripple-state-overlay-enabled: false;
+    -rx-state-overlay-enabled: false;
 }
 
 .rx-color-picker:hover {
@@ -6429,7 +6429,7 @@
  * RXTour                                                                      *
  *                                                                             *
  ******************************************************************************/
-.rx-tour > .scrim {
+.rx-tour > .backdrop {
     -fx-fill: -rx-scrim;
 }
 

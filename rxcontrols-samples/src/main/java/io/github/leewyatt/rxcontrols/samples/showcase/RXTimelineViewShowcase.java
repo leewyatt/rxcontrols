@@ -27,7 +27,7 @@ import java.util.List;
  * five semantic {@code type} levels and a wrapping description, with each row's
  * timestamp carried in the {@code oppositeContent} column. The right panel
  * drives every public knob: {@code reverse}, {@code orientation},
- * {@code position}, and the view-wide {@code showOppositeContent} switch (on by
+ * {@code position}, and the view-wide {@code oppositeContentVisible} switch (on by
  * default here, so the centered axis with the timestamp column is visible); the
  * {@code dotSize} / {@code lineWidth} / {@code itemSpacing} / {@code axisSpacing}
  * styleable sizes (dot size reaches negative values and all reach the {@code 0}
@@ -134,7 +134,7 @@ public class RXTimelineViewShowcase extends RXShowcaseApplication {
         // axis stays aligned across rows. Enabled by default here to show the centered look.
         CheckBox oppositeBox = new CheckBox("Show opposite content");
         oppositeBox.setSelected(true);
-        timeline.showOppositeContentProperty().bind(oppositeBox.selectedProperty());
+        timeline.oppositeContentVisibleProperty().bind(oppositeBox.selectedProperty());
 
         return createGrid(
                 row(reverseBox),
@@ -310,7 +310,7 @@ public class RXTimelineViewShowcase extends RXShowcaseApplication {
         RXTimelineItem timelineItem = new RXTimelineItem(title);
         timelineItem.setDescription(description);
         timelineItem.setType(type);
-        // The timestamp lives in the opposite column (shown when showOppositeContent is on).
+        // The timestamp lives in the opposite column (shown when oppositeContentVisible is on).
         // An empty timestamp leaves oppositeContent null, demonstrating mixed support.
         if (!timestamp.isEmpty()) {
             timelineItem.setOppositeContent(new Label(timestamp));

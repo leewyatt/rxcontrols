@@ -31,7 +31,7 @@ final class HomeKit {
      * reaches next to the expanded navigation at the sampler's default window size.
      */
     static final RXBreakpointProfile PROFILE = RXBreakpointProfile.builder()
-            .columns(24)
+            .columnCount(24)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.SM, 520.0)
             .breakpoint(RXBreakpoint.MD, 860.0)

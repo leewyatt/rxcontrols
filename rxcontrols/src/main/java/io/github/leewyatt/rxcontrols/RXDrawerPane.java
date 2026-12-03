@@ -136,7 +136,7 @@ public class RXDrawerPane extends Control {
     /**
      * Default for whether pressing ESC requests a close.
      */
-    private static final boolean DEFAULT_CLOSE_ON_ESC = true;
+    private static final boolean DEFAULT_CLOSE_ON_ESCAPE = true;
 
     // ==================== Constructors ====================
 
@@ -682,18 +682,18 @@ public class RXDrawerPane extends Control {
         closeOnBackdropClick.set(value);
     }
 
-    // ==================== Close On Esc ====================
+    // ==================== Close On Escape ====================
 
-    private final BooleanProperty closeOnEsc =
-            new SimpleBooleanProperty(this, "closeOnEsc", DEFAULT_CLOSE_ON_ESC);
+    private final BooleanProperty closeOnEscape =
+            new SimpleBooleanProperty(this, "closeOnEscape", DEFAULT_CLOSE_ON_ESCAPE);
 
     /**
      * Whether pressing ESC while the drawer is open requests a close.
      *
-     * @return the close-on-esc property
+     * @return the close-on-escape property
      */
-    public final BooleanProperty closeOnEscProperty() {
-        return closeOnEsc;
+    public final BooleanProperty closeOnEscapeProperty() {
+        return closeOnEscape;
     }
 
     /**
@@ -701,8 +701,8 @@ public class RXDrawerPane extends Control {
      *
      * @return whether ESC closes the drawer
      */
-    public final boolean isCloseOnEsc() {
-        return closeOnEsc.get();
+    public final boolean isCloseOnEscape() {
+        return closeOnEscape.get();
     }
 
     /**
@@ -710,8 +710,8 @@ public class RXDrawerPane extends Control {
      *
      * @param value whether ESC closes the drawer
      */
-    public final void setCloseOnEsc(boolean value) {
-        closeOnEsc.set(value);
+    public final void setCloseOnEscape(boolean value) {
+        closeOnEscape.set(value);
     }
 
     // ==================== Open / Close / Toggle ====================

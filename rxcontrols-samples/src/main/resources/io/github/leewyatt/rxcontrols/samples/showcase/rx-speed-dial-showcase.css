@@ -1,9 +1,9 @@
 .rx-speed-dial.main-fab-small > .rx-floating-action-button {
-    -rx-fab-size: small;
+    -rx-size: small;
 }
 
 .rx-speed-dial.main-fab-large > .rx-floating-action-button {
-    -rx-fab-size: large;
+    -rx-size: large;
 }
 
 .preview-surface {

@@ -101,8 +101,8 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
     };
     private final Runnable scaleInvalidationAction =
             () -> snapEmphasis(getSkinnable().getCurrentLineIndex());
-    private final Runnable manualBrowseEnabledInvalidationAction = () -> {
-        if (!getSkinnable().isManualBrowseEnabled()) {
+    private final Runnable dragBrowseEnabledInvalidationAction = () -> {
+        if (!getSkinnable().isDragBrowseEnabled()) {
             stopDraggingAndRecover();
         }
     };
@@ -145,7 +145,7 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
         disposer.registerListener(control.lineSpacingProperty(), metricsInvalidationAction);
         disposer.registerListener(control.currentLinePositionProperty(), metricsInvalidationAction);
         disposer.registerListener(control.currentLineScaleProperty(), scaleInvalidationAction);
-        disposer.registerListener(control.manualBrowseEnabledProperty(), manualBrowseEnabledInvalidationAction);
+        disposer.registerListener(control.dragBrowseEnabledProperty(), dragBrowseEnabledInvalidationAction);
         disposer.registerListener(autoTranslateY, translateInvalidationAction);
         disposer.registerListener(manualOffsetY, translateInvalidationAction);
         disposer.registerEventHandler(content, MouseEvent.MOUSE_CLICKED, lineClickHandler);
@@ -768,7 +768,7 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
     // ==================== Events ====================
 
     private void onBrowseMousePressed(MouseEvent event) {
-        if (!getSkinnable().isManualBrowseEnabled()) {
+        if (!getSkinnable().isDragBrowseEnabled()) {
             return;
         }
         stopManualAnimations();
@@ -779,7 +779,7 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
     }
 
     private void onBrowseMouseDragged(MouseEvent event) {
-        if (!dragging || !getSkinnable().isManualBrowseEnabled()) {
+        if (!dragging || !getSkinnable().isDragBrowseEnabled()) {
             return;
         }
         scrollAnim.stop();

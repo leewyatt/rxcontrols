@@ -70,7 +70,7 @@ public final class MaterialNumberFieldSamples {
         field.setRange(0.5, 2.5);
         field.setLabelText("Height");
         field.setHelperText("From 0.5 to 2.5");
-        field.setShowClearButton(false);
+        field.setClearable(false);
         field.setTrailing(FieldSlots.unit("m"));
         return sized(field);
     }

@@ -70,7 +70,7 @@ public class BaselineAlignmentVerification extends Application {
                 row("RXSelectionBox", selectionBox(false)),
                 row("RXSelectionBox + graphic", selectionBox(true)),
                 row("RXCascader", cascader()),
-                row("RXColorPicker (showText)", colorPicker()),
+                row("RXColorPicker (colorLabelVisible)", colorPicker()),
                 row("RXCheckBox", new RXCheckBox(SAMPLE)),
                 row("RXRadioButton", new RXRadioButton(SAMPLE)),
                 row("RXSwitchButton", switchButton()));
@@ -120,7 +120,7 @@ public class BaselineAlignmentVerification extends Application {
 
     private static RXColorPicker colorPicker() {
         RXColorPicker picker = new RXColorPicker(Color.web("#1677FF"));
-        picker.setShowText(true);
+        picker.setColorLabelVisible(true);
         return picker;
     }
 

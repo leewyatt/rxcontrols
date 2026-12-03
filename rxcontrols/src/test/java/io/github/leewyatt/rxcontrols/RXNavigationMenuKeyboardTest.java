@@ -443,8 +443,8 @@ public class RXNavigationMenuKeyboardTest {
         developers = RXNavigationMenuItem.of("Developers", new VBox(d1));
         menu = new RXNavigationMenu(products, solutions, pricing, developers);
         menu.setAnimated(false);
-        menu.setOpenDelay(Duration.ZERO);
-        menu.setCloseDelay(Duration.ZERO);
+        menu.setShowDelay(Duration.ZERO);
+        menu.setHideDelay(Duration.ZERO);
         before = new TextField("before");
         after = new TextField("after");
         pane = new RXOverlayPane(new VBox(before, menu, after));

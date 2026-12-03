@@ -44,7 +44,7 @@ public class SimpleAppDemo extends Application {
         RXCarousel mainCarousel = new RXCarousel();
         mainCarousel.setAnimation(new AnimSlide(Orientation.VERTICAL));
         mainCarousel.setAnimationDuration(Duration.millis(400));
-        mainCarousel.setArrowDisplayMode(RXCarousel.DisplayMode.HIDE);
+        mainCarousel.setArrowDisplayMode(RXCarousel.DisplayMode.NEVER);
         mainCarousel.setNavigator(null);
 
         mainCarousel.setPages(
@@ -112,9 +112,9 @@ public class SimpleAppDemo extends Application {
         homeCarousel = new RXCarousel();
         homeCarousel.setAnimation(new AnimFade());
         homeCarousel.setAnimationDuration(Duration.millis(300));
-        homeCarousel.setArrowDisplayMode(RXCarousel.DisplayMode.HIDE);
+        homeCarousel.setArrowDisplayMode(RXCarousel.DisplayMode.NEVER);
         homeCarousel.setNavigator(null);
-        homeCarousel.setCircular(false);
+        homeCarousel.setWrapAround(false);
 
         // Page 0: front page with banner + feature buttons
         // Pages 1..3: sub-pages

@@ -212,8 +212,8 @@ public class RXPopover {
 
     private static final RXPlacement DEFAULT_PLACEMENT = RXPlacement.BOTTOM_START;
     private static final double DEFAULT_GAP = 4.0;
-    private static final Duration DEFAULT_HOVER_OPEN_DELAY = Duration.millis(300.0);
-    private static final Duration DEFAULT_HOVER_CLOSE_DELAY = Duration.millis(200.0);
+    private static final Duration DEFAULT_SHOW_DELAY = Duration.millis(300.0);
+    private static final Duration DEFAULT_HIDE_DELAY = Duration.millis(200.0);
     // The key of a hover install in an anchor's properties; the value is the popover.
     private static final Object HOVER_KEY = new Object();
 
@@ -667,11 +667,11 @@ public class RXPopover {
 
     /**
      * Opens the popover on the anchor while the pointer rests on it. Once the
-     * pointer has been on the anchor for {@link #hoverOpenDelayProperty()
-     * hoverOpenDelay}, the popover opens there; it stays open while the pointer is
+     * pointer has been on the anchor for {@link #showDelayProperty()
+     * showDelay}, the popover opens there; it stays open while the pointer is
      * on the anchor or on the popover, its shadow included, and closes
-     * ({@link CloseReason#PROGRAMMATIC}) {@link #hoverCloseDelayProperty()
-     * hoverCloseDelay} after the pointer has left both. Moving from one anchor of
+     * ({@link CloseReason#PROGRAMMATIC}) {@link #hideDelayProperty()
+     * hideDelay} after the pointer has left both. Moving from one anchor of
      * this popover to another moves it there at once. Touch input does not open it.
      *
      * <p>An opening on hover leaves the keyboard alone: the focus does not move
@@ -732,10 +732,10 @@ public class RXPopover {
         }
     }
 
-    // ==================== Hover open delay ====================
+    // ==================== Show delay ====================
 
-    private final ObjectProperty<Duration> hoverOpenDelay =
-            new SimpleObjectProperty<>(this, "hoverOpenDelay", DEFAULT_HOVER_OPEN_DELAY);
+    private final ObjectProperty<Duration> showDelay =
+            new SimpleObjectProperty<>(this, "showDelay", DEFAULT_SHOW_DELAY);
 
     /**
      * How long the pointer rests on an anchor set up with
@@ -744,34 +744,34 @@ public class RXPopover {
      * {@link Duration#INDEFINITE} never opens. A change applies from the next time
      * the pointer enters an anchor.
      *
-     * @return the hover open delay property
+     * @return the show delay property
      */
-    public final ObjectProperty<Duration> hoverOpenDelayProperty() {
-        return hoverOpenDelay;
+    public final ObjectProperty<Duration> showDelayProperty() {
+        return showDelay;
     }
 
     /**
-     * Returns the hover open delay.
+     * Returns the show delay.
      *
      * @return the delay, or {@code null}
      */
-    public final Duration getHoverOpenDelay() {
-        return hoverOpenDelay.get();
+    public final Duration getShowDelay() {
+        return showDelay.get();
     }
 
     /**
-     * Sets the hover open delay.
+     * Sets the show delay.
      *
      * @param value the delay; {@code null} means 300 ms
      */
-    public final void setHoverOpenDelay(Duration value) {
-        hoverOpenDelay.set(value);
+    public final void setShowDelay(Duration value) {
+        showDelay.set(value);
     }
 
-    // ==================== Hover close delay ====================
+    // ==================== Hide delay ====================
 
-    private final ObjectProperty<Duration> hoverCloseDelay =
-            new SimpleObjectProperty<>(this, "hoverCloseDelay", DEFAULT_HOVER_CLOSE_DELAY);
+    private final ObjectProperty<Duration> hideDelay =
+            new SimpleObjectProperty<>(this, "hideDelay", DEFAULT_HIDE_DELAY);
 
     /**
      * How long a popover opened on hover stays open after the pointer has left
@@ -788,28 +788,28 @@ public class RXPopover {
      * a {@link #gapProperty() gap} wide enough that the shadow stays clear of the
      * anchor.
      *
-     * @return the hover close delay property
+     * @return the hide delay property
      */
-    public final ObjectProperty<Duration> hoverCloseDelayProperty() {
-        return hoverCloseDelay;
+    public final ObjectProperty<Duration> hideDelayProperty() {
+        return hideDelay;
     }
 
     /**
-     * Returns the hover close delay.
+     * Returns the hide delay.
      *
      * @return the delay, or {@code null}
      */
-    public final Duration getHoverCloseDelay() {
-        return hoverCloseDelay.get();
+    public final Duration getHideDelay() {
+        return hideDelay.get();
     }
 
     /**
-     * Sets the hover close delay.
+     * Sets the hide delay.
      *
      * @param value the delay; {@code null} means 200 ms
      */
-    public final void setHoverCloseDelay(Duration value) {
-        hoverCloseDelay.set(value);
+    public final void setHideDelay(Duration value) {
+        hideDelay.set(value);
     }
 
     // ==================== Lifecycle callbacks ====================
@@ -935,7 +935,7 @@ public class RXPopover {
             // already made the popover step back.
             focusContent();
         }
-        fire(getOnShown(), RXPopoverEvent.POPOVER_SHOWN, newAnchor, null);
+        fire(getOnShown(), RXPopoverEvent.SHOWN, newAnchor, null);
     }
 
     // Shows the window, or moves it while it is open.
@@ -1020,7 +1020,7 @@ public class RXPopover {
         if (returnFocus) {
             closedAnchor.requestFocus();
         }
-        fire(getOnHidden(), RXPopoverEvent.POPOVER_HIDDEN, closedAnchor, reason);
+        fire(getOnHidden(), RXPopoverEvent.HIDDEN, closedAnchor, reason);
     }
 
     private boolean ownsKeys() {
@@ -1200,7 +1200,7 @@ public class RXPopover {
         Node entered = (Node) event.getSource();
         hoveredAnchor = entered;
         if (!showing.get()) {
-            schedule(hoverOpenTimer, getHoverOpenDelay(), DEFAULT_HOVER_OPEN_DELAY, this::openOnHoveredAnchor);
+            schedule(hoverOpenTimer, getShowDelay(), DEFAULT_SHOW_DELAY, this::openOnHoveredAnchor);
         } else if (hoverOpened) {
             if (entered == anchor) {
                 hoverCloseTimer.stop();
@@ -1238,7 +1238,7 @@ public class RXPopover {
 
     private void scheduleHoverClose() {
         if (pointerLeftHoverOpening()) {
-            schedule(hoverCloseTimer, getHoverCloseDelay(), DEFAULT_HOVER_CLOSE_DELAY, this::closeIfPointerLeft);
+            schedule(hoverCloseTimer, getHideDelay(), DEFAULT_HIDE_DELAY, this::closeIfPointerLeft);
         }
     }
 

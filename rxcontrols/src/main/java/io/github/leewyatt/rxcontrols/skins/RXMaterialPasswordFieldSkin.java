@@ -51,7 +51,7 @@ public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
                 control.labelFloatScaleProperty(),
                 control.labelGapProperty(),
                 control.supportingGapProperty(),
-                control.showClearButtonProperty());
+                control.clearableProperty());
 
         revealIcon.getStyleClass().add(REVEAL_ICON_CLASS);
         RXSizing.lockToPrefSize(revealIcon);
@@ -68,7 +68,7 @@ public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
 
         disposer.registerEventHandler(revealButton, MouseEvent.MOUSE_CLICKED, this::onRevealClicked);
         shieldFromEditorMouse(revealButton);
-        disposer.registerListener(control.showRevealButtonProperty(), this::refreshTrailing);
+        disposer.registerListener(control.revealButtonVisibleProperty(), this::refreshTrailing);
         disposer.registerDisposeTask(maskSupport::dispose);
     }
 
@@ -76,7 +76,7 @@ public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
     protected List<Node> builtinTrailingAffordances() {
         // Present only when enabled; withheld once the mask support has
         // degraded (the toggle could no longer change the display).
-        if (!showRevealButtonEnabled() || maskSupport.isFailed()) {
+        if (!isRevealButtonVisible() || maskSupport.isFailed()) {
             return List.of();
         }
         return List.of(revealButton);
@@ -105,9 +105,9 @@ public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
         return txt;
     }
 
-    private boolean showRevealButtonEnabled() {
+    private boolean isRevealButtonVisible() {
         RXMaterialPasswordField field = (RXMaterialPasswordField) getSkinnable();
-        return field != null && field.isShowRevealButton();
+        return field != null && field.isRevealButtonVisible();
     }
 
     private void onRevealClicked(MouseEvent event) {

@@ -1007,11 +1007,11 @@ public class RXListViewSkinTest {
     }
 
     @Test
-    public void showSectionHeadersFalseComputesButHidesHeaders() throws Exception {
+    public void sectionHeadersVisibleFalseComputesButHidesHeaders() throws Exception {
         onFx(() -> {
             RXListView<Integer> view = intItems(100);
             view.setSectionKeyFactory(i -> i / 10);
-            view.setShowSectionHeaders(false);
+            view.setSectionHeadersVisible(false);
             view.setFixedCellSize(20);
             pump(host(view, 300, 200));
             assertFalse(view.getSections().isEmpty(), "sections are still computed");
@@ -1231,7 +1231,7 @@ public class RXListViewSkinTest {
     public void noStickyWhenShowHeadersFalse() throws Exception {
         onFx(() -> {
             RXListView<Integer> view = groupedList(300, 200);
-            view.setShowSectionHeaders(false);
+            view.setSectionHeadersVisible(false);
             pump((StackPane) view.getParent());
             RXListSectionHeaderCell sticky = stickyHeader(view);
             // The overlay node may persist but must be parked (not rendering a section).

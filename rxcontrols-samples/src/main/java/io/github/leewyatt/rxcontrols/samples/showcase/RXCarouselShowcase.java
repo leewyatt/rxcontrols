@@ -46,7 +46,7 @@ import java.util.function.Supplier;
 /**
  * Comprehensive showcase of all CarouselFX features: animations, navigation,
  * playback, display modes, and a log of the page lifecycle events and the
- * pageTransitioning flag as they happen.
+ * transitioning flag as they happen.
  */
 public class RXCarouselShowcase extends RXShowcaseApplication {
 
@@ -112,7 +112,7 @@ public class RXCarouselShowcase extends RXShowcaseApplication {
         carousel.setPrefSize(700, 400);
         carousel.setAnimationDuration(Duration.millis(DEFAULT_ANIM_DURATION));
         carousel.setAutoPlay(true);
-        carousel.setHoverPause(false);
+        carousel.setPauseOnHover(false);
         carousel.setAutoPlayInterval(Duration.seconds(2));
 
         carousel.setPageCount(COLORS.length);
@@ -261,13 +261,13 @@ public class RXCarouselShowcase extends RXShowcaseApplication {
         HBox autoPlayRow = new HBox(6, autoPlayCb, spacer, progressIndicator);
         autoPlayRow.setAlignment(Pos.CENTER_LEFT);
 
-        CheckBox hoverPauseCb = new CheckBox("Hover Pause");
-        hoverPauseCb.selectedProperty().bindBidirectional(carousel.hoverPauseProperty());
+        CheckBox pauseOnHoverCb = new CheckBox("Pause On Hover");
+        pauseOnHoverCb.selectedProperty().bindBidirectional(carousel.pauseOnHoverProperty());
 
-        CheckBox circularCb = new CheckBox("Circular");
-        circularCb.selectedProperty().bindBidirectional(carousel.circularProperty());
+        CheckBox wrapAroundCb = new CheckBox("Wrap Around");
+        wrapAroundCb.selectedProperty().bindBidirectional(carousel.wrapAroundProperty());
 
-        return new VBox(6, autoPlayRow, hoverPauseCb, circularCb);
+        return new VBox(6, autoPlayRow, pauseOnHoverCb, wrapAroundCb);
     }
 
     private Node createDisplaySection() {
@@ -323,8 +323,8 @@ public class RXCarouselShowcase extends RXShowcaseApplication {
         // CACHED / OPENING / OPENED are logged too.
         carousel.addEventHandler(RXPageLifecycleEvent.ANY, event -> appendLog(log,
                 eventName(event) + "  Page " + (event.getPageIndex() + 1)));
-        carousel.pageTransitioningProperty().addListener((obs, oldValue, newValue) ->
-                appendLog(log, "pageTransitioning = " + newValue));
+        carousel.transitioningProperty().addListener((obs, oldValue, newValue) ->
+                appendLog(log, "transitioning = " + newValue));
 
         Button clearButton = new Button("Clear log");
         clearButton.setOnAction(e -> log.getItems().clear());

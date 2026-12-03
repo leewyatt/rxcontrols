@@ -206,7 +206,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         // flag / heights / spacing flow through the row-plan key; a section-header
         // factory change rebuilds the header pool.
         disposer.registerListener(control.sectionsProperty(), this::onSectionsChanged);
-        disposer.registerListener(control.showSectionHeadersProperty(), this::onShowSectionHeadersChanged);
+        disposer.registerListener(control.sectionHeadersVisibleProperty(), this::onSectionHeadersVisibleChanged);
         disposer.registerListener(control.sectionHeaderHeightProperty(), this::requestLayoutPass);
         disposer.registerListener(control.sectionSpacingProperty(), this::requestLayoutPass);
         disposer.registerListener(control.sectionHeaderFactoryProperty(), this::onSectionHeaderFactoryChanged);
@@ -327,7 +327,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         requestLayoutPass();
     }
 
-    private void onShowSectionHeadersChanged() {
+    private void onSectionHeadersVisibleChanged() {
         // Showing or hiding the headers also switches collapsing on or off.
         RXListView<T> control = getSkinnable();
         if (control.isCollapsibleSections() && !control.getCollapsedSectionKeys().isEmpty()) {
@@ -343,7 +343,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // (cursorSection); header rows only hold it while they are navigable.
     private boolean headersNavigable() {
         RXListView<T> control = getSkinnable();
-        return control.isCollapsibleSections() && control.isShowSectionHeaders() && !control.getSections().isEmpty();
+        return control.isCollapsibleSections() && control.isSectionHeadersVisible() && !control.getSections().isEmpty();
     }
 
     private void onFocusedIndexChanged() {
@@ -550,13 +550,13 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         if (isVariableHeight(control)) {
             return buildVariablePlan(control);
         }
-        RowPlanKey key = new RowPlanKey(rowPlanRevision, control.isShowSectionHeaders(),
+        RowPlanKey key = new RowPlanKey(rowPlanRevision, control.isSectionHeadersVisible(),
                 snapSizeY(sectionHeaderHeightOrDefault(control)), snapSizeY(fixedCellSizeOrDefault(control)),
                 itemCount(), snapSizeY(sectionSpacingOrZero(control.getSectionSpacing())));
         if (key.equals(cachedRowPlanKey)) {
             return cachedRowPlan;
         }
-        ListRowPlan plan = ListRowPlan.fixed(control.getSections(), control.isShowSectionHeaders(),
+        ListRowPlan plan = ListRowPlan.fixed(control.getSections(), control.isSectionHeadersVisible(),
                 key.headerHeight(), key.rowHeight(), key.itemCount(), key.sectionSpacing(),
                 collapsedFlags(control));
         cachedRowPlanKey = key;
@@ -593,7 +593,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         for (int i = 0; i < count; i++) {
             heights[i] = snapSizeY(heightCache.heightAt(i, estimated));
         }
-        return ListRowPlan.variable(control.getSections(), control.isShowSectionHeaders(),
+        return ListRowPlan.variable(control.getSections(), control.isSectionHeadersVisible(),
                 snapSizeY(sectionHeaderHeightOrDefault(control)), heights,
                 snapSizeY(sectionSpacingOrZero(control.getSectionSpacing())), collapsedFlags(control));
     }
@@ -1067,7 +1067,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // and building it is O(sections) — it does not wait for the next layout pass.
     private ListRowPlan structurePlan() {
         RXListView<T> control = getSkinnable();
-        return ListRowPlan.fixed(control.getSections(), control.isShowSectionHeaders(), 1.0, 1.0,
+        return ListRowPlan.fixed(control.getSections(), control.isSectionHeadersVisible(), 1.0, 1.0,
                 itemCount(), 0.0, collapsedFlags(control));
     }
 

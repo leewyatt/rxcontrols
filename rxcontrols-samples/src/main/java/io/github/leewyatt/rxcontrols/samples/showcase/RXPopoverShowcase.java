@@ -185,20 +185,20 @@ public class RXPopoverShowcase extends RXShowcaseApplication {
         });
         hint.textProperty().bind(Bindings.when(onHover.selectedProperty()).then(HOVER_HINT).otherwise(CLICK_HINT));
 
-        Slider openDelay = createSlider(0.0, 1000.0, popover.getHoverOpenDelay().toMillis());
-        popover.hoverOpenDelayProperty().bind(Bindings.createObjectBinding(
-                () -> Duration.millis(openDelay.getValue()), openDelay.valueProperty()));
-        openDelay.disableProperty().bind(onHover.selectedProperty().not());
+        Slider showDelay = createSlider(0.0, 1000.0, popover.getShowDelay().toMillis());
+        popover.showDelayProperty().bind(Bindings.createObjectBinding(
+                () -> Duration.millis(showDelay.getValue()), showDelay.valueProperty()));
+        showDelay.disableProperty().bind(onHover.selectedProperty().not());
 
-        Slider closeDelay = createSlider(0.0, 1000.0, popover.getHoverCloseDelay().toMillis());
-        popover.hoverCloseDelayProperty().bind(Bindings.createObjectBinding(
-                () -> Duration.millis(closeDelay.getValue()), closeDelay.valueProperty()));
-        closeDelay.disableProperty().bind(onHover.selectedProperty().not());
+        Slider hideDelay = createSlider(0.0, 1000.0, popover.getHideDelay().toMillis());
+        popover.hideDelayProperty().bind(Bindings.createObjectBinding(
+                () -> Duration.millis(hideDelay.getValue()), hideDelay.valueProperty()));
+        hideDelay.disableProperty().bind(onHover.selectedProperty().not());
 
         return createGrid(
                 row(onHover),
-                row("Open delay", openDelay, createValueLabel(openDelay, "%.0f ms")),
-                row("Close delay", closeDelay, createValueLabel(closeDelay, "%.0f ms")));
+                row("Show delay", showDelay, createValueLabel(showDelay, "%.0f ms")),
+                row("Hide delay", hideDelay, createValueLabel(hideDelay, "%.0f ms")));
     }
 
     // With both off, the buttons in the card are the way to close it.

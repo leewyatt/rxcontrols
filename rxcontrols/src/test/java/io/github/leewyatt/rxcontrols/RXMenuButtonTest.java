@@ -245,7 +245,7 @@ public class RXMenuButtonTest {
             assertTrue(props.contains("-rx-ripple-fill"));
             assertTrue(props.contains("-rx-ripple-opacity"));
             assertTrue(props.contains("-rx-ripple-enabled"));
-            assertTrue(props.contains("-rx-ripple-state-overlay-enabled"));
+            assertTrue(props.contains("-rx-state-overlay-enabled"));
 
             List<CssMetaData<? extends Styleable, ?>> classMeta = RXMenuButton.getClassCssMetaData();
             assertSame(classMeta, button.getControlCssMetaData());

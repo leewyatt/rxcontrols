@@ -56,7 +56,7 @@ import java.util.function.Predicate;
  *
  * <p>Selection cardinality is chosen by {@link #selectionModeProperty()}: in
  * {@link SelectionMode#SINGLE} the display shows the chosen item and picking
- * closes the popup (see {@link #autoHideOnSelectionProperty()}); in
+ * closes the popup (see {@link #hideOnSelectProperty()}); in
  * {@link SelectionMode#MULTIPLE} each row carries a checkbox, picking toggles the
  * item and the popup stays open, and the display shows a summary
  * (default {@code "N selected"}, overridable via
@@ -636,19 +636,19 @@ public class RXSelectionBox<T> extends Control {
         readOnly.set(value);
     }
 
-    // ==================== Auto Hide On Selection ====================
+    // ==================== Hide On Select ====================
 
-    private final BooleanProperty autoHideOnSelection = new SimpleBooleanProperty(this, "autoHideOnSelection", true);
+    private final BooleanProperty hideOnSelect = new SimpleBooleanProperty(this, "hideOnSelect", true);
 
     /**
      * Whether picking an item in {@link SelectionMode#SINGLE} hides the popup.
      * Has no effect in {@link SelectionMode#MULTIPLE}, where toggling items keeps
      * the popup open.
      *
-     * @return the auto-hide-on-selection property
+     * @return the hide-on-select property
      */
-    public final BooleanProperty autoHideOnSelectionProperty() {
-        return autoHideOnSelection;
+    public final BooleanProperty hideOnSelectProperty() {
+        return hideOnSelect;
     }
 
     /**
@@ -656,8 +656,8 @@ public class RXSelectionBox<T> extends Control {
      *
      * @return whether picking hides the popup in single-selection mode
      */
-    public final boolean isAutoHideOnSelection() {
-        return autoHideOnSelection.get();
+    public final boolean isHideOnSelect() {
+        return hideOnSelect.get();
     }
 
     /**
@@ -665,8 +665,8 @@ public class RXSelectionBox<T> extends Control {
      *
      * @param value {@code true} to hide on pick
      */
-    public final void setAutoHideOnSelection(boolean value) {
-        autoHideOnSelection.set(value);
+    public final void setHideOnSelect(boolean value) {
+        hideOnSelect.set(value);
     }
 
     // ==================== Visible Row Count ====================
@@ -766,18 +766,18 @@ public class RXSelectionBox<T> extends Control {
         popupFooter.set(value);
     }
 
-    // ==================== Show Clear Button ====================
+    // ==================== Clear Button Visible ====================
 
-    private final BooleanProperty showClearButton = new SimpleBooleanProperty(this, "showClearButton", false);
+    private final BooleanProperty clearButtonVisible = new SimpleBooleanProperty(this, "clearButtonVisible", false);
 
     /**
      * Whether a Clear button is shown in the popup footer. The button clears the
      * whole selection, including items an active search hides.
      *
-     * @return the show-clear-button property
+     * @return the clear-button-visible property
      */
-    public final BooleanProperty showClearButtonProperty() {
-        return showClearButton;
+    public final BooleanProperty clearButtonVisibleProperty() {
+        return clearButtonVisible;
     }
 
     /**
@@ -785,8 +785,8 @@ public class RXSelectionBox<T> extends Control {
      *
      * @return whether the Clear button is shown
      */
-    public final boolean isShowClearButton() {
-        return showClearButton.get();
+    public final boolean isClearButtonVisible() {
+        return clearButtonVisible.get();
     }
 
     /**
@@ -794,23 +794,23 @@ public class RXSelectionBox<T> extends Control {
      *
      * @param value {@code true} to show the Clear button
      */
-    public final void setShowClearButton(boolean value) {
-        showClearButton.set(value);
+    public final void setClearButtonVisible(boolean value) {
+        clearButtonVisible.set(value);
     }
 
-    // ==================== Show Select All Button ====================
+    // ==================== Select All Button Visible ====================
 
-    private final BooleanProperty showSelectAllButton = new SimpleBooleanProperty(this, "showSelectAllButton", false);
+    private final BooleanProperty selectAllButtonVisible = new SimpleBooleanProperty(this, "selectAllButtonVisible", false);
 
     /**
      * Whether a Select All button is shown in the popup footer. Only effective in
      * {@link SelectionMode#MULTIPLE}. The button adds the items the popup currently
      * shows to the selection: all items, or only the matches of an active search.
      *
-     * @return the show-select-all-button property
+     * @return the select-all-button-visible property
      */
-    public final BooleanProperty showSelectAllButtonProperty() {
-        return showSelectAllButton;
+    public final BooleanProperty selectAllButtonVisibleProperty() {
+        return selectAllButtonVisible;
     }
 
     /**
@@ -818,8 +818,8 @@ public class RXSelectionBox<T> extends Control {
      *
      * @return whether the Select All button is shown
      */
-    public final boolean isShowSelectAllButton() {
-        return showSelectAllButton.get();
+    public final boolean isSelectAllButtonVisible() {
+        return selectAllButtonVisible.get();
     }
 
     /**
@@ -827,8 +827,8 @@ public class RXSelectionBox<T> extends Control {
      *
      * @param value {@code true} to show the Select All button
      */
-    public final void setShowSelectAllButton(boolean value) {
-        showSelectAllButton.set(value);
+    public final void setSelectAllButtonVisible(boolean value) {
+        selectAllButtonVisible.set(value);
     }
 
     // ==================== Clear Button Text ====================
@@ -1156,7 +1156,7 @@ public class RXSelectionBox<T> extends Control {
             new StyleableBooleanProperty(RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                 @Override
                 public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-                    return StyleableProperties.RIPPLE_STATE_OVERLAY_ENABLED;
+                    return StyleableProperties.STATE_OVERLAY_ENABLED;
                 }
 
                 @Override
@@ -1246,8 +1246,8 @@ public class RXSelectionBox<T> extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXSelectionBox<?>, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+        private static final CssMetaData<RXSelectionBox<?>, Boolean> STATE_OVERLAY_ENABLED =
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXSelectionBox<?> box) {
@@ -1269,7 +1269,7 @@ public class RXSelectionBox<T> extends Control {
             styleables.add(RIPPLE_FILL);
             styleables.add(RIPPLE_OPACITY);
             styleables.add(RIPPLE_ENABLED);
-            styleables.add(RIPPLE_STATE_OVERLAY_ENABLED);
+            styleables.add(STATE_OVERLAY_ENABLED);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

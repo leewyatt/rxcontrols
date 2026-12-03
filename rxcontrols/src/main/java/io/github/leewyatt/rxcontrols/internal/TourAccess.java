@@ -10,7 +10,7 @@ import io.github.leewyatt.rxcontrols.RXTour;
 public final class TourAccess {
 
     /**
-     * Plays the exit of a tour: the card and the scrim fade out, then the
+     * Plays the exit of a tour: the card and the backdrop fade out, then the
      * tour is told it is over.
      */
     @FunctionalInterface

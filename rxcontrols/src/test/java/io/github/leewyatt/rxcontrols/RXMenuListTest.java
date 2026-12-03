@@ -128,7 +128,7 @@ public class RXMenuListTest {
         assertTrue(metadata.stream().anyMatch(m -> m.getProperty().equals("-rx-ripple-opacity")));
         assertTrue(metadata.stream().anyMatch(m -> m.getProperty().equals("-rx-ripple-enabled")));
         assertTrue(metadata.stream()
-                .anyMatch(m -> m.getProperty().equals("-rx-ripple-state-overlay-enabled")));
+                .anyMatch(m -> m.getProperty().equals("-rx-state-overlay-enabled")));
     }
 
     /**

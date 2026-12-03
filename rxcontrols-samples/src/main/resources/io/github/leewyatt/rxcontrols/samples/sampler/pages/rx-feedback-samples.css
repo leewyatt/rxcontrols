@@ -709,7 +709,7 @@
  *                                                                             *
  ******************************************************************************/
 .example-card .rx-skeleton.on-dark {
-    -rx-base-color: rgba(255, 255, 255, 0.12);
+    -rx-base-fill: rgba(255, 255, 255, 0.12);
 }
 
 .example-card .dark-card {

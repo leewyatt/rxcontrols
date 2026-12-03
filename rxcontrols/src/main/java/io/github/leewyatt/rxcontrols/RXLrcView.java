@@ -73,7 +73,7 @@ public class RXLrcView extends Control {
     /**
      * Default setting for mouse drag lyric browsing.
      */
-    private static final boolean DEFAULT_MANUAL_BROWSE_ENABLED = true;
+    private static final boolean DEFAULT_DRAG_BROWSE_ENABLED = true;
 
     /**
      * Default setting for mouse wheel lyric browsing.
@@ -427,18 +427,18 @@ public class RXLrcView extends Control {
         currentLineScale.set(value);
     }
 
-    // ==================== Manual Browse Enabled ====================
+    // ==================== Drag Browse Enabled ====================
 
-    private final BooleanProperty manualBrowseEnabled =
-            new SimpleBooleanProperty(this, "manualBrowseEnabled", DEFAULT_MANUAL_BROWSE_ENABLED);
+    private final BooleanProperty dragBrowseEnabled =
+            new SimpleBooleanProperty(this, "dragBrowseEnabled", DEFAULT_DRAG_BROWSE_ENABLED);
 
     /**
      * Whether mouse drag browsing is enabled.
      *
-     * @return the manual browse enabled property
+     * @return the drag-browse-enabled property
      */
-    public final BooleanProperty manualBrowseEnabledProperty() {
-        return manualBrowseEnabled;
+    public final BooleanProperty dragBrowseEnabledProperty() {
+        return dragBrowseEnabled;
     }
 
     /**
@@ -446,8 +446,8 @@ public class RXLrcView extends Control {
      *
      * @return {@code true} if mouse drag browsing is enabled
      */
-    public final boolean isManualBrowseEnabled() {
-        return manualBrowseEnabled.get();
+    public final boolean isDragBrowseEnabled() {
+        return dragBrowseEnabled.get();
     }
 
     /**
@@ -455,8 +455,8 @@ public class RXLrcView extends Control {
      *
      * @param value {@code true} to enable mouse drag browsing
      */
-    public final void setManualBrowseEnabled(boolean value) {
-        manualBrowseEnabled.set(value);
+    public final void setDragBrowseEnabled(boolean value) {
+        dragBrowseEnabled.set(value);
     }
 
     // ==================== Mouse Wheel Browse Enabled ====================

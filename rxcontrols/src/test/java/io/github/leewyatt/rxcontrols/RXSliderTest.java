@@ -98,7 +98,7 @@ public class RXSliderTest {
         assertTrue(properties.contains("-rx-indicator-display"));
         assertTrue(properties.contains("-rx-indicator-position"));
         assertTrue(properties.contains("-rx-ripple-enabled"));
-        assertTrue(properties.contains("-rx-ripple-state-overlay-enabled"));
+        assertTrue(properties.contains("-rx-state-overlay-enabled"));
         assertTrue(properties.contains("-rx-ripple-fill"));
         assertTrue(properties.contains("-rx-animated"));
         assertTrue(properties.contains("-fx-orientation"));

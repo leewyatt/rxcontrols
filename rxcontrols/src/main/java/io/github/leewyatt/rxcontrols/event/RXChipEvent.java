@@ -9,7 +9,7 @@ import javafx.event.EventType;
  * input, was removed from a chip input or chip set, or a chip-set selection changed.
  *
  * <p>Removal is vetoable — a handler may {@link Event#consume() consume} the
- * {@link #REMOVE} event to cancel the removal (the chip-input equivalent of
+ * {@link #REMOVE_REQUEST} event to cancel the removal (the chip-input equivalent of
  * {@code Stage.setOnCloseRequest}). {@link #ADDED} / {@link #REMOVED} /
  * {@link #SELECTION_CHANGED} are pure post-notifications.</p>
  *
@@ -28,7 +28,7 @@ public class RXChipEvent extends Event {
      * Fired before a chip is removed; {@link Event#consume() consuming} it vetoes
      * the removal.
      */
-    public static final EventType<RXChipEvent> REMOVE = new EventType<>(ANY, "RX_CHIP_REMOVE");
+    public static final EventType<RXChipEvent> REMOVE_REQUEST = new EventType<>(ANY, "RX_CHIP_REMOVE_REQUEST");
 
     /**
      * Fired after a chip (item) was added to a chip input.

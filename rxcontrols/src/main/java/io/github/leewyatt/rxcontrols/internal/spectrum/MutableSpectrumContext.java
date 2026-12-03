@@ -19,7 +19,7 @@ public final class MutableSpectrumContext implements SpectrumContext {
     private int bandCount;
     private double[] levels;
     private double[] peaks;
-    private boolean showPeaks;
+    private boolean peaksVisible;
     private Paint barFill;
     private Paint peakFill;
     private double gapRatio;
@@ -40,14 +40,14 @@ public final class MutableSpectrumContext implements SpectrumContext {
      * @param bandCount the number of visual bands
      * @param levels the smoothed band levels
      * @param peaks the peak-cap levels
-     * @param showPeaks whether peak caps should be drawn
+     * @param peaksVisible whether peak caps should be drawn
      * @param barFill the bar paint, or {@code null} for the default
      * @param peakFill the peak paint, or {@code null} for the default
      * @param gapRatio the bar gap ratio
      * @param deltaSeconds the frame duration in seconds
      */
     public void update(GraphicsContext graphicsContext, double width, double height, int bandCount,
-                       double[] levels, double[] peaks, boolean showPeaks,
+                       double[] levels, double[] peaks, boolean peaksVisible,
                        Paint barFill, Paint peakFill, double gapRatio, double deltaSeconds) {
         this.graphicsContext = graphicsContext;
         this.width = width;
@@ -55,7 +55,7 @@ public final class MutableSpectrumContext implements SpectrumContext {
         this.bandCount = bandCount;
         this.levels = levels;
         this.peaks = peaks;
-        this.showPeaks = showPeaks;
+        this.peaksVisible = peaksVisible;
         // GraphicsContext.setFill(null) silently keeps the previous paint
         // (stateful trap), so null is resolved to the default here instead.
         this.barFill = barFill == null ? RXAudioSpectrum.DEFAULT_BAR_FILL : barFill;
@@ -118,8 +118,8 @@ public final class MutableSpectrumContext implements SpectrumContext {
      * {@inheritDoc}
      */
     @Override
-    public boolean showPeaks() {
-        return showPeaks;
+    public boolean peaksVisible() {
+        return peaksVisible;
     }
 
     /**

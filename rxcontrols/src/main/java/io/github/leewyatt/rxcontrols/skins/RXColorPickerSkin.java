@@ -205,7 +205,7 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
             }
         });
 
-        disposer.registerListener(control.showTextProperty(), live(this::updateDisplay));
+        disposer.registerListener(control.colorLabelVisibleProperty(), live(this::updateDisplay));
         disposer.registerListener(control.promptTextProperty(), live(this::updateDisplay));
         disposer.registerListener(control.alphaEnabledProperty(), live(this::updateDisplay));
         disposer.registerListener(control.copyButtonVisibleProperty(), live(this::updateDisplay));
@@ -326,10 +326,10 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
         boolean arrowShown = control.isArrowVisible();
         arrowButton.setManaged(arrowShown);
         arrowButton.setVisible(arrowShown);
-        boolean showText = control.isShowText();
-        text.setVisible(showText);
-        text.setManaged(showText);
-        if (showText) {
+        boolean colorLabelVisible = control.isColorLabelVisible();
+        text.setVisible(colorLabelVisible);
+        text.setManaged(colorLabelVisible);
+        if (colorLabelVisible) {
             RXColorFormat format = control.getFormat();
             text.setText(value == null ? control.getPromptText() : ColorMath.toText(value, format));
             text.reserve(format, control.isAlphaEnabled(), control.getPromptText());

@@ -31,12 +31,12 @@ public class RXPopoverEvent extends Event {
      * the focus has moved into its content if the content has a focusable node and
      * the popover has not already stepped back.
      */
-    public static final EventType<RXPopoverEvent> POPOVER_SHOWN = new EventType<>(ANY, "RX_POPOVER_SHOWN");
+    public static final EventType<RXPopoverEvent> SHOWN = new EventType<>(ANY, "RX_POPOVER_SHOWN");
 
     /**
      * Fired once the popover has hidden, carrying the {@link #getReason() reason}.
      */
-    public static final EventType<RXPopoverEvent> POPOVER_HIDDEN = new EventType<>(ANY, "RX_POPOVER_HIDDEN");
+    public static final EventType<RXPopoverEvent> HIDDEN = new EventType<>(ANY, "RX_POPOVER_HIDDEN");
 
     private final transient Node anchor;
     private final transient CloseReason reason;
@@ -46,8 +46,8 @@ public class RXPopoverEvent extends Event {
      *
      * @param eventType the specific event type
      * @param anchor    the node the popover is (or was) anchored to
-     * @param reason    the close reason for {@link #POPOVER_HIDDEN}; {@code null} for
-     *                  {@link #POPOVER_SHOWN}
+     * @param reason    the close reason for {@link #HIDDEN}; {@code null} for
+     *                  {@link #SHOWN}
      */
     public RXPopoverEvent(EventType<RXPopoverEvent> eventType, Node anchor, CloseReason reason) {
         super(eventType);
@@ -56,8 +56,8 @@ public class RXPopoverEvent extends Event {
     }
 
     /**
-     * Returns the node the popover is anchored to on {@link #POPOVER_SHOWN}, or was
-     * anchored to on {@link #POPOVER_HIDDEN}.
+     * Returns the node the popover is anchored to on {@link #SHOWN}, or was
+     * anchored to on {@link #HIDDEN}.
      *
      * @return the anchor node
      */
@@ -66,8 +66,8 @@ public class RXPopoverEvent extends Event {
     }
 
     /**
-     * Returns why the popover closed. Meaningful only on {@link #POPOVER_HIDDEN};
-     * {@code null} on {@link #POPOVER_SHOWN}.
+     * Returns why the popover closed. Meaningful only on {@link #HIDDEN};
+     * {@code null} on {@link #SHOWN}.
      *
      * @return the close reason, or {@code null}
      */

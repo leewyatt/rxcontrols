@@ -198,7 +198,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         // row plan whenever the derived list, the header toggle or the header
         // height change. (sectionKeyFactory changes flow through sectionsProperty.)
         disposer.registerListener(control.sectionsProperty(), this::onSectionsChanged);
-        disposer.registerListener(control.showSectionHeadersProperty(), this::requestLayoutPass);
+        disposer.registerListener(control.sectionHeadersVisibleProperty(), this::requestLayoutPass);
         disposer.registerListener(control.sectionHeaderHeightProperty(), this::requestLayoutPass);
         disposer.registerListener(control.sectionSpacingProperty(), this::requestLayoutPass);
         disposer.registerListener(control.sectionHeaderFactoryProperty(), this::onSectionHeaderFactoryChanged);
@@ -332,7 +332,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
 
     private TileRowPlan buildPlan(int columns) {
         RXTileView<T> control = getSkinnable();
-        RowPlanKey key = new RowPlanKey(rowPlanRevision, control.isShowSectionHeaders(), columns,
+        RowPlanKey key = new RowPlanKey(rowPlanRevision, control.isSectionHeadersVisible(), columns,
                 snapSizeY(sectionHeaderHeightOrDefault(control)), viewport.slotHeight(), itemCount(),
                 snapSizeY(gapOrZero(control.getSectionSpacing())));
         if (key.equals(primaryRowPlanKey)) {
@@ -347,7 +347,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
             secondaryRowPlan = oldPrimaryPlan;
             return primaryRowPlan;
         }
-        TileRowPlan plan = new TileRowPlan(control.getSections(), control.isShowSectionHeaders(), columns,
+        TileRowPlan plan = new TileRowPlan(control.getSections(), control.isSectionHeadersVisible(), columns,
                 key.headerHeight(), key.dataSlotHeight(), key.itemCount(), key.sectionSpacing());
         secondaryRowPlanKey = primaryRowPlanKey;
         secondaryRowPlan = primaryRowPlan;

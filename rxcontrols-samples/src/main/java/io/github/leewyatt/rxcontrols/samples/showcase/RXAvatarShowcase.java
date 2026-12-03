@@ -137,7 +137,7 @@ public class RXAvatarShowcase extends RXShowcaseApplication {
     private Node buildGeometryGrid() {
         ComboBox<ShapeType> shapeTypeBox = new ComboBox<>();
         shapeTypeBox.getItems().addAll(ShapeType.values());
-        shapeTypeBox.setValue(ShapeType.CIRCLE);
+        shapeTypeBox.setValue(ShapeType.CIRCULAR);
         shapeTypeBox.setMaxWidth(Double.MAX_VALUE);
         avatar.shapeTypeProperty().bind(shapeTypeBox.valueProperty());
 

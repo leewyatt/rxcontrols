@@ -72,12 +72,12 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
      *
      * @param startPromptText      the picker's start prompt text
      * @param endPromptText        the picker's end prompt text
-     * @param okText               the OK button text
+     * @param okButtonText               the OK button text
      * @param formatProperties     properties that change the text format
      * @param constraintProperties properties that change the constraints
      */
     protected final void initialize(ObservableValue<String> startPromptText, ObservableValue<String> endPromptText,
-                                    ObservableValue<String> okText, List<Observable> formatProperties,
+                                    ObservableValue<String> okButtonText, List<Observable> formatProperties,
                                     List<Observable> constraintProperties) {
         C control = getSkinnable();
         disposer.registerBinding(startEditor.promptTextProperty(), startPromptText);
@@ -87,7 +87,7 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
         disposer.registerEventFilter(endEditor, KeyEvent.KEY_PRESSED, this::handleFieldKey);
         disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, this::handleFieldPress);
 
-        okButton = footerButton("ok-button", okText, this::confirmFromButton);
+        okButton = footerButton("ok-button", okButtonText, this::confirmFromButton);
         install(List.of(startEditor, separator, endEditor), endpointView, okButton);
 
         disposer.registerListener(endpointView.valueProperty(), this::onViewValueChanged);

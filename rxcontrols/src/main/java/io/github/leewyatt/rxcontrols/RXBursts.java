@@ -37,7 +37,7 @@ import java.util.logging.Logger;
  * overlay pane, the oldest is ended.</p>
  *
  * <p>Because the overlay is above everything in its pane, a burst from a
- * node behind a dialog's scrim draws over the scrim, and nothing clips it
+ * node behind a dialog's backdrop draws over the backdrop, and nothing clips it
  * but the pane.</p>
  *
  * <p>Without a color in the options, the colors derive from the theme's

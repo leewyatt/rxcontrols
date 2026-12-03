@@ -109,7 +109,7 @@ public class RXFloatingActionButton extends RXButton {
 
     /**
      * The FAB size variant. The value is styleable through
-     * {@code -rx-fab-size} and drives the {@code :small} / {@code :large}
+     * {@code -rx-size} and drives the {@code :small} / {@code :large}
      * pseudo-classes; a {@code null} value is stored as-is and renders as the
      * standard size. It sets the default diameter: 40, 56 or 96 pixels for
      * {@code SMALL}, {@code STANDARD} and {@code LARGE}. A preferred size set
@@ -150,7 +150,7 @@ public class RXFloatingActionButton extends RXButton {
     private static class StyleableProperties {
 
         private static final CssMetaData<RXFloatingActionButton, Size> SIZE =
-                new CssMetaData<>("-rx-fab-size",
+                new CssMetaData<>("-rx-size",
                         new EnumConverter<>(Size.class), RXFloatingActionButton.Size.STANDARD) {
                     @Override
                     public boolean isSettable(RXFloatingActionButton node) {

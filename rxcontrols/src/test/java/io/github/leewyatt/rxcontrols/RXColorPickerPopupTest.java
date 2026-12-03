@@ -162,7 +162,7 @@ public class RXColorPickerPopupTest {
             assertEquals(Color.WHITE, picker.getValue());
             assertEquals("#FFFFFF", picker.queryAccessibleAttribute(AccessibleAttribute.TEXT));
             assertFalse(picker.lookup(".rx-color-picker > .display > .label").isVisible());
-            picker.setShowText(true);
+            picker.setColorLabelVisible(true);
             picker.setValue(Color.rgb(22, 119, 255, 128 / 255.0));
             assertEquals("#1677FF80", ((Label) picker.lookup(".rx-color-picker > .display > .label")).getText());
             picker.setFormat(RXColorFormat.RGB);
@@ -179,7 +179,7 @@ public class RXColorPickerPopupTest {
     public void theTriggerKeepsItsWidthWhileTheValueChanges() throws InterruptedException {
         runOnFx(() -> {
             show(new RXColorPicker());
-            picker.setShowText(true);
+            picker.setColorLabelVisible(true);
             picker.setPromptText("None");
             List<Color> values = List.of(Color.WHITE, Color.BLACK, Color.web("#1677FF"), Color.web("#DDDDDD"),
                     Color.web("#111111"), Color.rgb(22, 119, 255, 128 / 255.0), Color.rgb(0, 0, 0, 0.01),
@@ -210,7 +210,7 @@ public class RXColorPickerPopupTest {
         runOnFx(() -> {
             show(new RXColorPicker(Color.web("#1677FF")));
             picker.setCopyButtonVisible(true);
-            picker.setShowText(true);
+            picker.setColorLabelVisible(true);
             picker.setFormat(RXColorFormat.RGB);
             relayout();
             double rgbWidth = picker.getWidth();
@@ -220,7 +220,7 @@ public class RXColorPickerPopupTest {
             assertTrue(picker.getWidth() < rgbWidth, "a shorter format narrows the picker");
             assertEquals(picker.prefWidth(-1), picker.getWidth(), 0.0);
 
-            picker.setShowText(false);
+            picker.setColorLabelVisible(false);
             relayout();
             assertEquals(picker.prefWidth(-1), picker.getWidth(), 0.0, "without text only the swatch and the button");
         });
@@ -257,11 +257,11 @@ public class RXColorPickerPopupTest {
     public void theTextSitsOnTheBaselineOfTextBesideIt() throws InterruptedException {
         runOnFx(() -> {
             RXColorPicker withText = new RXColorPicker(Color.web("#1677FF"));
-            withText.setShowText(true);
+            withText.setColorLabelVisible(true);
             assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(withText), 0.5);
 
             RXColorPicker tall = new RXColorPicker(Color.web("#1677FF"));
-            tall.setShowText(true);
+            tall.setColorLabelVisible(true);
             tall.setPrefHeight(48.0);
             assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(tall), 0.5, "with a height set");
         });
@@ -408,7 +408,7 @@ public class RXColorPickerPopupTest {
         runOnFx(() -> {
             List<String> names = RXColorPicker.getClassCssMetaData().stream().map(CssMetaData::getProperty).toList();
             assertTrue(names.containsAll(List.of("-rx-ripple-fill", "-rx-ripple-opacity", "-rx-ripple-enabled",
-                    "-rx-ripple-state-overlay-enabled")));
+                    "-rx-state-overlay-enabled")));
             show(new RXColorPicker());
             assertTrue(picker.isRippleEnabled());
             assertFalse(picker.isStateOverlayEnabled(), "hover is the frame's own lightening");

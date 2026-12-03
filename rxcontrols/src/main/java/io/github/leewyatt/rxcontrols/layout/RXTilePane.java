@@ -60,7 +60,7 @@ import java.util.Objects;
  * {@link #vgapProperty() vgap}, which may be negative to overlap them;
  * spare row width is distributed per {@link #itemsJustifyProperty()
  * itemsJustify}; the row block is positioned vertically by
- * {@link #contentVAlignmentProperty() contentVAlignment}. Non-stretch rows keep
+ * {@link #contentValignmentProperty() contentValignment}. Non-stretch rows keep
  * their nominal tile width while space permits, while
  * {@link RXItemsJustify#STRETCH} grows tiles to fill spare row width. If a single
  * nominal-width tile is wider than the available row width, all modes shrink the
@@ -90,7 +90,7 @@ public class RXTilePane extends Pane {
     private static final double DEFAULT_MAX_TILE_WIDTH = 0.0;
     private static final int DEFAULT_MAX_COLUMNS = 0;
     private static final RXItemsJustify DEFAULT_ITEMS_JUSTIFY = RXItemsJustify.START;
-    private static final VPos DEFAULT_CONTENT_V_ALIGNMENT = VPos.TOP;
+    private static final VPos DEFAULT_CONTENT_VALIGNMENT = VPos.TOP;
     private static final Pos DEFAULT_TILE_ALIGNMENT = Pos.CENTER;
     private static final boolean DEFAULT_ANIMATED = true;
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(200.0);
@@ -724,8 +724,8 @@ public class RXTilePane extends Pane {
 
     // ==================== Content Vertical Alignment ====================
 
-    private final ObjectProperty<VPos> contentVAlignment =
-            new StyleableObjectProperty<>(DEFAULT_CONTENT_V_ALIGNMENT) {
+    private final ObjectProperty<VPos> contentValignment =
+            new StyleableObjectProperty<>(DEFAULT_CONTENT_VALIGNMENT) {
                 @Override
                 protected void invalidated() {
                     requestLayout();
@@ -733,7 +733,7 @@ public class RXTilePane extends Pane {
 
                 @Override
                 public CssMetaData<RXTilePane, VPos> getCssMetaData() {
-                    return StyleableProperties.CONTENT_V_ALIGNMENT;
+                    return StyleableProperties.CONTENT_VALIGNMENT;
                 }
 
                 @Override
@@ -743,7 +743,7 @@ public class RXTilePane extends Pane {
 
                 @Override
                 public String getName() {
-                    return "contentVAlignment";
+                    return "contentValignment";
                 }
             };
 
@@ -755,8 +755,8 @@ public class RXTilePane extends Pane {
      *
      * @return the content-vertical-alignment property
      */
-    public final ObjectProperty<VPos> contentVAlignmentProperty() {
-        return contentVAlignment;
+    public final ObjectProperty<VPos> contentValignmentProperty() {
+        return contentValignment;
     }
 
     /**
@@ -764,8 +764,8 @@ public class RXTilePane extends Pane {
      *
      * @return the content vertical alignment
      */
-    public final VPos getContentVAlignment() {
-        return contentVAlignment.get();
+    public final VPos getContentValignment() {
+        return contentValignment.get();
     }
 
     /**
@@ -773,8 +773,8 @@ public class RXTilePane extends Pane {
      *
      * @param value the vertical alignment, or {@code null} for the default
      */
-    public final void setContentVAlignment(VPos value) {
-        contentVAlignment.set(value);
+    public final void setContentValignment(VPos value) {
+        contentValignment.set(value);
     }
 
     // ==================== Tile Alignment ====================
@@ -1207,7 +1207,7 @@ public class RXTilePane extends Pane {
         double rowGapValue = rowGap(vgapValue, tileHeight);
         double rowBlockHeight = rows == 0 ? 0.0 : rows * tileHeight + (rows - 1) * rowGapValue;
         double startY = verticalContentOffset(
-                contentHeight, rowBlockHeight, contentVAlignmentOrDefault(getContentVAlignment()));
+                contentHeight, rowBlockHeight, contentValignmentOrDefault(getContentValignment()));
 
         boolean animate = isAnimated() && membership.continuesIn(scene) && isAnimationDurationPositive();
         // With animation off and nothing in flight the animator pass would be a
@@ -1734,8 +1734,8 @@ public class RXTilePane extends Pane {
         return value == null ? RXItemsJustify.START : value;
     }
 
-    private static VPos contentVAlignmentOrDefault(VPos value) {
-        return value == null || value == VPos.BASELINE ? DEFAULT_CONTENT_V_ALIGNMENT : value;
+    private static VPos contentValignmentOrDefault(VPos value) {
+        return value == null || value == VPos.BASELINE ? DEFAULT_CONTENT_VALIGNMENT : value;
     }
 
     private static double verticalContentOffset(double availableHeight, double contentHeight, VPos alignment) {
@@ -1876,18 +1876,18 @@ public class RXTilePane extends Pane {
                     }
                 };
 
-        private static final CssMetaData<RXTilePane, VPos> CONTENT_V_ALIGNMENT =
-                new CssMetaData<>("-rx-content-v-alignment",
-                        new EnumConverter<>(VPos.class), DEFAULT_CONTENT_V_ALIGNMENT) {
+        private static final CssMetaData<RXTilePane, VPos> CONTENT_VALIGNMENT =
+                new CssMetaData<>("-rx-content-valignment",
+                        new EnumConverter<>(VPos.class), DEFAULT_CONTENT_VALIGNMENT) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
-                        return !node.contentVAlignment.isBound();
+                        return !node.contentValignment.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<VPos> getStyleableProperty(RXTilePane node) {
-                        return (StyleableProperty<VPos>) node.contentVAlignmentProperty();
+                        return (StyleableProperty<VPos>) node.contentValignmentProperty();
                     }
                 };
 
@@ -1941,7 +1941,7 @@ public class RXTilePane extends Pane {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Pane.getClassCssMetaData());
             Collections.addAll(styleables, PREF_TILE_WIDTH, PREF_TILE_HEIGHT, MAX_TILE_WIDTH, PREF_COLUMNS, MAX_COLUMNS, HGAP, VGAP,
-                    ITEMS_JUSTIFY, CONTENT_V_ALIGNMENT, TILE_ALIGNMENT, ANIMATED, ANIMATION_DURATION);
+                    ITEMS_JUSTIFY, CONTENT_VALIGNMENT, TILE_ALIGNMENT, ANIMATED, ANIMATION_DURATION);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

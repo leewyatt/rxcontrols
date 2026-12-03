@@ -155,8 +155,8 @@ public class RXTileViewShowcase extends RXShowcaseApplication {
                 (obs, old, value) -> tile.setSectionSpacing(value.doubleValue()));
 
         CheckBox show = new CheckBox("Show section headers");
-        show.setSelected(tile.isShowSectionHeaders());
-        show.selectedProperty().addListener((obs, old, value) -> tile.setShowSectionHeaders(value));
+        show.setSelected(tile.isSectionHeadersVisible());
+        show.selectedProperty().addListener((obs, old, value) -> tile.setSectionHeadersVisible(value));
 
         CheckBox sticky = new CheckBox("Sticky section header");
         sticky.setSelected(tile.isStickySectionHeader());

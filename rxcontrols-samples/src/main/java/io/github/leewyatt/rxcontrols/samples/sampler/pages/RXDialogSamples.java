@@ -49,7 +49,7 @@ public final class RXDialogSamples {
     public static SampleContent create() {
         BooleanProperty dialogOpen = new SimpleBooleanProperty();
         return new SampleContent(
-                "A modal card over a dimmed scrim, shown inside the scene, with buttons that close it and deliver a result.",
+                "A modal card over a dimmed backdrop, shown inside the scene, with buttons that close it and deliver a result.",
                 List.of("Ask for a decision or a short input before going on: confirm a delete, rename, pick an option.",
                         "For a message that needs no answer, use RXSnackbarHost."),
                 List.of(
@@ -140,7 +140,7 @@ public final class RXDialogSamples {
                 request.consume();
             }
         });
-        dialog.setOnResult(type -> {
+        dialog.setResultHandler(type -> {
             if (type == saveType) {
                 workspaceName.setText(field.getText().trim());
                 status.setText("Workspace renamed to “" + workspaceName.getText() + "”");
@@ -169,7 +169,7 @@ public final class RXDialogSamples {
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.APPLY);
         dialog.setResultConverter(type -> type == ButtonType.APPLY && group.getSelectedToggle() != null
                 ? ((RXRadioButton) group.getSelectedToggle()).getText() : null);
-        dialog.setOnResult(name -> {
+        dialog.setResultHandler(name -> {
             if (name != null) {
                 currentPlan.setText(name);
                 status.setText("Plan changed to " + name);
@@ -190,7 +190,7 @@ public final class RXDialogSamples {
         dialog.setContent(content);
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, deleteType);
         dialog.setResultConverter(type -> type);
-        dialog.setOnResult(type -> status.setText(type == deleteType
+        dialog.setResultHandler(type -> status.setText(type == deleteType
                 ? "Delete requested for Northwind Studio" : "Workspace kept"));
         open(dialog, owner, dialogOpen);
     }
@@ -199,12 +199,12 @@ public final class RXDialogSamples {
 
     private static Node playground(BooleanProperty dialogOpen) {
         RXCheckBox closeButton = option("Close button", false);
-        RXCheckBox scrimClose = option("Scrim closes", true);
+        RXCheckBox backdropClose = option("Backdrop closes", true);
         RXCheckBox draggable = option("Draggable", false);
         RXCheckBox resizable = option("Resizable", false);
 
         RXFlowPane controls = new RXFlowPane(8.0, 8.0,
-                closeButton, scrimClose, draggable, resizable);
+                closeButton, backdropClose, draggable, resizable);
         controls.setAnimated(false);
         controls.getStyleClass().add("dialog-toolbar");
 
@@ -232,15 +232,15 @@ public final class RXDialogSamples {
         StackPane screen = screen(canvas, 340.0);
 
         setPreviewAction(top, RXDialog.TransitionOrigin.TOP, canvas, dialogOpen, result,
-                closeButton, scrimClose, draggable, resizable);
+                closeButton, backdropClose, draggable, resizable);
         setPreviewAction(right, RXDialog.TransitionOrigin.RIGHT, canvas, dialogOpen, result,
-                closeButton, scrimClose, draggable, resizable);
+                closeButton, backdropClose, draggable, resizable);
         setPreviewAction(bottom, RXDialog.TransitionOrigin.BOTTOM, canvas, dialogOpen, result,
-                closeButton, scrimClose, draggable, resizable);
+                closeButton, backdropClose, draggable, resizable);
         setPreviewAction(left, RXDialog.TransitionOrigin.LEFT, canvas, dialogOpen, result,
-                closeButton, scrimClose, draggable, resizable);
+                closeButton, backdropClose, draggable, resizable);
         setPreviewAction(center, RXDialog.TransitionOrigin.CENTER, canvas, dialogOpen, result,
-                closeButton, scrimClose, draggable, resizable);
+                closeButton, backdropClose, draggable, resizable);
 
         return new VBox(12.0, controls, screen);
     }
@@ -254,15 +254,15 @@ public final class RXDialogSamples {
 
     private static void setPreviewAction(RXButton button, RXDialog.TransitionOrigin origin, Node owner,
                                          BooleanProperty dialogOpen, Label result,
-                                         RXCheckBox closeButton, RXCheckBox scrimClose,
+                                         RXCheckBox closeButton, RXCheckBox backdropClose,
                                          RXCheckBox draggable, RXCheckBox resizable) {
         button.setOnAction(event -> showPreviewDialog(origin, owner, dialogOpen, result,
-                closeButton, scrimClose, draggable, resizable));
+                closeButton, backdropClose, draggable, resizable));
     }
 
     private static void showPreviewDialog(RXDialog.TransitionOrigin origin, Node owner,
                                           BooleanProperty dialogOpen, Label result,
-                                          RXCheckBox closeButton, RXCheckBox scrimClose,
+                                          RXCheckBox closeButton, RXCheckBox backdropClose,
                                           RXCheckBox draggable, RXCheckBox resizable) {
         RXDialogContent content = new RXDialogContent("Publish these changes?",
                 "Members will see the new workspace settings immediately after you publish.");
@@ -271,12 +271,12 @@ public final class RXDialogSamples {
         dialog.setContent(content);
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
         dialog.setTransitionOrigin(origin);
-        dialog.setShowCloseButton(closeButton.isSelected());
-        dialog.setCloseOnScrimClick(scrimClose.isSelected());
-        dialog.setEnableDraggable(draggable.isSelected());
-        dialog.setEnableResizable(resizable.isSelected());
+        dialog.setCloseButtonVisible(closeButton.isSelected());
+        dialog.setCloseOnBackdropClick(backdropClose.isSelected());
+        dialog.setDragEnabled(draggable.isSelected());
+        dialog.setResizeEnabled(resizable.isSelected());
         dialog.setResultConverter(type -> type);
-        dialog.setOnResult(type -> result.setText(type == ButtonType.OK
+        dialog.setResultHandler(type -> result.setText(type == ButtonType.OK
                 ? "Changes published" : "No changes published"));
         open(dialog, owner, dialogOpen);
     }

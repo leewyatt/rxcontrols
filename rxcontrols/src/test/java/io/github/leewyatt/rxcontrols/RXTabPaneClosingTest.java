@@ -29,8 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Closable-tab behaviour for {@link RXTabPane}: {@link TabClosingPolicy}
- * button visibility, the {@code TAB_CLOSE_REQUEST}/{@code TAB_CLOSED} event
- * pipeline (tab- and pane-level veto, the fresh-{@code TAB_CLOSED}-per-listener
+ * button visibility, the {@code CLOSE_REQUEST}/{@code CLOSED} event
+ * pipeline (tab- and pane-level veto, the fresh-{@code CLOSED}-per-listener
  * trap, fixed tab&rarr;pane order), and the mouse / keyboard close affordances.
  */
 public class RXTabPaneClosingTest {
@@ -171,7 +171,7 @@ public class RXTabPaneClosingTest {
 
             AtomicReference<EventTarget> target = new AtomicReference<>();
             AtomicReference<RXTab> eventTab = new AtomicReference<>();
-            pane.addEventHandler(RXTabEvent.TAB_CLOSE_REQUEST, e -> {
+            pane.addEventHandler(RXTabEvent.CLOSE_REQUEST, e -> {
                 target.set(e.getTarget());
                 eventTab.set(e.getTab());
             });
@@ -207,7 +207,7 @@ public class RXTabPaneClosingTest {
             RXTab a = tab("A");
             RXTabPane pane = new RXTabPane(a, tab("B"));
             pane.setTabClosingPolicy(TabClosingPolicy.ALL_TABS);
-            pane.addEventHandler(RXTabEvent.TAB_CLOSE_REQUEST, e -> e.consume());
+            pane.addEventHandler(RXTabEvent.CLOSE_REQUEST, e -> e.consume());
             laidOut(pane);
 
             closeButton(pane, 0).fire();
@@ -224,7 +224,7 @@ public class RXTabPaneClosingTest {
             a.setOnClosed(e -> closedRan[0] = true);
             RXTabPane pane = new RXTabPane(a, tab("B"));
             pane.setTabClosingPolicy(TabClosingPolicy.ALL_TABS);
-            pane.addEventHandler(RXTabEvent.TAB_CLOSED, e -> closedRan[0] = true);
+            pane.addEventHandler(RXTabEvent.CLOSED, e -> closedRan[0] = true);
             laidOut(pane);
 
             closeButton(pane, 0).fire();
@@ -232,7 +232,7 @@ public class RXTabPaneClosingTest {
         });
     }
 
-    // ==================== Close pipeline: TAB_CLOSED fresh-event trap ====================
+    // ==================== Close pipeline: CLOSED fresh-event trap ====================
 
     @Test
     public void consumingTabClosedDoesNotGagPaneHandler() throws Exception {
@@ -240,7 +240,7 @@ public class RXTabPaneClosingTest {
             RXTab a = tab("A");
             boolean[] tabClosedRan = {false};
             boolean[] paneClosedRan = {false};
-            // A consumed tab-level TAB_CLOSED must not suppress the pane handler:
+            // A consumed tab-level CLOSED must not suppress the pane handler:
             // the pipeline fires two FRESH events, one per listener.
             a.setOnClosed(e -> {
                 tabClosedRan[0] = true;
@@ -248,7 +248,7 @@ public class RXTabPaneClosingTest {
             });
             RXTabPane pane = new RXTabPane(a, tab("B"));
             pane.setTabClosingPolicy(TabClosingPolicy.ALL_TABS);
-            pane.addEventHandler(RXTabEvent.TAB_CLOSED, e -> paneClosedRan[0] = true);
+            pane.addEventHandler(RXTabEvent.CLOSED, e -> paneClosedRan[0] = true);
             laidOut(pane);
 
             closeButton(pane, 0).fire();
@@ -265,9 +265,9 @@ public class RXTabPaneClosingTest {
             RXTabPane pane = new RXTabPane(a, tab("B"));
             pane.setTabClosingPolicy(TabClosingPolicy.ALL_TABS);
             // The request handler removes the tab itself without consuming; the
-            // pipeline must not then fire a TAB_CLOSED for a tab it did not remove.
+            // pipeline must not then fire a CLOSED for a tab it did not remove.
             a.setOnCloseRequest(e -> pane.getTabs().remove(a));
-            pane.addEventHandler(RXTabEvent.TAB_CLOSED, e -> closedCount[0]++);
+            pane.addEventHandler(RXTabEvent.CLOSED, e -> closedCount[0]++);
             laidOut(pane);
 
             closeButton(pane, 0).fire();
@@ -284,7 +284,7 @@ public class RXTabPaneClosingTest {
             a.setOnClosed(e -> order.add("tab"));
             RXTabPane pane = new RXTabPane(a, tab("B"));
             pane.setTabClosingPolicy(TabClosingPolicy.ALL_TABS);
-            pane.addEventHandler(RXTabEvent.TAB_CLOSED, e -> order.add("pane"));
+            pane.addEventHandler(RXTabEvent.CLOSED, e -> order.add("pane"));
             laidOut(pane);
 
             closeButton(pane, 0).fire();

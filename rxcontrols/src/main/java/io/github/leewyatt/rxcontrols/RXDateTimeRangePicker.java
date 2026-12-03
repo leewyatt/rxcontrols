@@ -580,17 +580,17 @@ public class RXDateTimeRangePicker extends RXPickerBase<RXDateTimeRange> {
         wheelMultiplier.set(value);
     }
 
-    // ==================== Ok Text ====================
+    // ==================== Ok Button Text ====================
 
-    private final StringProperty okText = new SimpleStringProperty(this, "okText", "OK");
+    private final StringProperty okButtonText = new SimpleStringProperty(this, "okButtonText", "OK");
 
     /**
      * Text of the OK button. Defaults to {@code "OK"}.
      *
-     * @return the ok-text property
+     * @return the ok-button-text property
      */
-    public final StringProperty okTextProperty() {
-        return okText;
+    public final StringProperty okButtonTextProperty() {
+        return okButtonText;
     }
 
     /**
@@ -598,8 +598,8 @@ public class RXDateTimeRangePicker extends RXPickerBase<RXDateTimeRange> {
      *
      * @return the OK button text
      */
-    public final String getOkText() {
-        return okText.get();
+    public final String getOkButtonText() {
+        return okButtonText.get();
     }
 
     /**
@@ -607,7 +607,7 @@ public class RXDateTimeRangePicker extends RXPickerBase<RXDateTimeRange> {
      *
      * @param value the OK button text
      */
-    public final void setOkText(String value) {
-        okText.set(value);
+    public final void setOkButtonText(String value) {
+        okButtonText.set(value);
     }
 }

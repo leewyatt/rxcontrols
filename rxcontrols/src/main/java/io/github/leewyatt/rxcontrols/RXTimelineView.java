@@ -40,7 +40,7 @@ import java.util.List;
  * <p>The control owns the observable item list and a few view-level knobs
  * ({@link #orientationProperty() orientation}, {@link #positionProperty()
  * position}, {@link #reverseProperty() reverse}, {@link
- * #showOppositeContentProperty() showOppositeContent}). Layout, rendering, and
+ * #oppositeContentVisibleProperty() oppositeContentVisible}). Layout, rendering, and
  * the optional item-click interaction are handled by {@link RXTimelineViewSkin}.
  * Per-item visual configuration (title, type, color, custom content) lives on
  * {@link RXTimelineItem}.
@@ -138,7 +138,7 @@ public class RXTimelineView extends Control {
     /**
      * Default opposite-content visibility.
      */
-    private static final boolean DEFAULT_SHOW_OPPOSITE_CONTENT = false;
+    private static final boolean DEFAULT_OPPOSITE_CONTENT_VISIBLE = false;
 
     private static final PseudoClass EMPTY_PSEUDO_CLASS = PseudoClass.getPseudoClass("empty");
 
@@ -254,10 +254,10 @@ public class RXTimelineView extends Control {
         orientation.set(value);
     }
 
-    // ==================== Show Opposite Content ====================
+    // ==================== Opposite Content Visible ====================
 
-    private final BooleanProperty showOppositeContent =
-            new SimpleBooleanProperty(this, "showOppositeContent", DEFAULT_SHOW_OPPOSITE_CONTENT);
+    private final BooleanProperty oppositeContentVisible =
+            new SimpleBooleanProperty(this, "oppositeContentVisible", DEFAULT_OPPOSITE_CONTENT_VISIBLE);
 
     /**
      * Whether every item reserves a column on the far side of the axis for its
@@ -277,10 +277,10 @@ public class RXTimelineView extends Control {
      * {@link Position#LEFT}, left for {@link Position#RIGHT}, alternating for
      * {@link Position#ALTERNATE}), and the opposite content fills the other half.
      *
-     * @return the show-opposite-content property
+     * @return the opposite-content-visible property
      */
-    public final BooleanProperty showOppositeContentProperty() {
-        return showOppositeContent;
+    public final BooleanProperty oppositeContentVisibleProperty() {
+        return oppositeContentVisible;
     }
 
     /**
@@ -288,8 +288,8 @@ public class RXTimelineView extends Control {
      *
      * @return {@code true} if every item reserves an opposite column
      */
-    public final boolean isShowOppositeContent() {
-        return showOppositeContent.get();
+    public final boolean isOppositeContentVisible() {
+        return oppositeContentVisible.get();
     }
 
     /**
@@ -297,8 +297,8 @@ public class RXTimelineView extends Control {
      *
      * @param value {@code true} to reserve an opposite column on every item
      */
-    public final void setShowOppositeContent(boolean value) {
-        showOppositeContent.set(value);
+    public final void setOppositeContentVisible(boolean value) {
+        oppositeContentVisible.set(value);
     }
 
     // ==================== Dot Size ====================

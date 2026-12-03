@@ -1427,7 +1427,7 @@ public class RXCascaderViewSkinTest {
         runOnFx(() -> {
             List<String> names = RXCascaderCell.getClassCssMetaData().stream().map(CssMetaData::getProperty).toList();
             assertTrue(names.containsAll(List.of("-rx-ripple-fill", "-rx-ripple-opacity", "-rx-ripple-enabled",
-                    "-rx-ripple-state-overlay-enabled")));
+                    "-rx-state-overlay-enabled")));
             RXCascaderItem<String> a = item("a");
             RXCascaderView<String> view = new RXCascaderView<>();
             view.getRootItems().setAll(List.of(a));

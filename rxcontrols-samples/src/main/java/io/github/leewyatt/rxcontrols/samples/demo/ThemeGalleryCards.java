@@ -385,7 +385,7 @@ final class ThemeGalleryCards {
         Image image = new Image(ThemeGalleryCards.class.getResource("/images/scenery/1.png").toExternalForm(), true);
         RXAvatar avatar = new RXAvatar(image);
         avatar.setText("LW");
-        avatar.setShapeType(ShapeType.CIRCLE);
+        avatar.setShapeType(ShapeType.CIRCULAR);
         avatar.setPrefSize(96.0, 96.0);
         return avatar;
     }
@@ -1268,7 +1268,7 @@ final class ThemeGalleryCards {
         RXSpeedDialAction comment = speedDialAction("Comment", "M4 4 H16 V13 H8 L4 17 Z");
         RXSpeedDial dial = new RXSpeedDial(fabIcon("M8 2 H11 V8 H17 V11 H11 V17 H8 V11 H2 V8 H8 Z"),
                 archive, pin, comment);
-        dial.setLabelMode(RXSpeedDial.LabelMode.PERSISTENT);
+        dial.setLabelMode(RXSpeedDial.LabelMode.ALWAYS);
         dial.setCloseOnFocusLoss(false);
         dial.setCloseOnClickOutside(false);
 
@@ -1420,7 +1420,7 @@ final class ThemeGalleryCards {
         notified.setType(Type.INFO);
         notified.setOppositeContent(new Label("19:15"));
         RXTimelineView timeline = new RXTimelineView(placed, paid, stock, delayed, notified);
-        timeline.setShowOppositeContent(true);
+        timeline.setOppositeContentVisible(true);
         timeline.setPrefSize(300.0, 320.0);
         timeline.setMaxWidth(Double.MAX_VALUE);
         return timeline;
@@ -1450,7 +1450,7 @@ final class ThemeGalleryCards {
         RXTimelineView timeline = new RXTimelineView(intake, design, build, review);
         timeline.setOrientation(Orientation.HORIZONTAL);
         timeline.setPosition(Position.ALTERNATE);
-        timeline.setShowOppositeContent(true);
+        timeline.setOppositeContentVisible(true);
         timeline.setPrefSize(640.0, 260.0);
         timeline.setMaxSize(Double.MAX_VALUE, Region.USE_PREF_SIZE);
         return timeline;

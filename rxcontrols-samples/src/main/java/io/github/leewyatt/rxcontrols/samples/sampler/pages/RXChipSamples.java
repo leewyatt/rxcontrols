@@ -40,7 +40,7 @@ public final class RXChipSamples {
                                 "selectable chips toggle on a click and show a check while selected.",
                                 filters()),
                         SampleCard.large("Removable tags",
-                                "removable adds a close button; the onRemove handler takes the chip out of its row.",
+                                "removable adds a close button; the onRemoveRequest handler takes the chip out of its row.",
                                 tags()),
                         SampleCard.large("Icons and avatars",
                                 "Any node can be the graphic: an icon for an action, an avatar for a person.",
@@ -91,7 +91,7 @@ public final class RXChipSamples {
         for (String tag : TAGS) {
             RXChip chip = new RXChip(tag);
             chip.setRemovable(true);
-            chip.setOnRemove(event -> row.getChildren().remove(chip));
+            chip.setOnRemoveRequest(event -> row.getChildren().remove(chip));
             row.getChildren().add(chip);
         }
     }

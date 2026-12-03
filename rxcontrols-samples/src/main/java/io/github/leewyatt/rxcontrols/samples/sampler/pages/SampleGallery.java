@@ -18,7 +18,7 @@ public final class SampleGallery {
 
     // Thresholds are page-body widths, not window widths: the navigation takes the rest.
     private static final RXBreakpointProfile PROFILE = RXBreakpointProfile.builder()
-            .columns(24)
+            .columnCount(24)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.SM, 520.0)
             .breakpoint(RXBreakpoint.MD, 820.0)

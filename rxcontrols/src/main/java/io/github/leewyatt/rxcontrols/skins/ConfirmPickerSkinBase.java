@@ -53,21 +53,21 @@ abstract class ConfirmPickerSkinBase<T, C extends RXPickerBase<T>, V extends RXT
      * properties.
      *
      * @param promptText           the picker's prompt text
-     * @param showNow              whether the Now button is shown
-     * @param nowText              the Now button text
-     * @param okText               the OK button text
+     * @param nowButtonVisible              whether the Now button is shown
+     * @param nowButtonText              the Now button text
+     * @param okButtonText               the OK button text
      * @param formatProperties     properties that change the text format
      * @param constraintProperties properties that change the constraints or the current moment
      */
-    protected final void initialize(ObservableValue<String> promptText, ObservableValue<Boolean> showNow,
-                                    ObservableValue<String> nowText, ObservableValue<String> okText,
+    protected final void initialize(ObservableValue<String> promptText, ObservableValue<Boolean> nowButtonVisible,
+                                    ObservableValue<String> nowButtonText, ObservableValue<String> okButtonText,
                                     List<Observable> formatProperties, List<Observable> constraintProperties) {
         disposer.registerBinding(editor.promptTextProperty(), promptText);
-        nowButton = footerButton("now-button", nowText, this::commitNow);
+        nowButton = footerButton("now-button", nowButtonText, this::commitNow);
         nowButton.getStyleClass().add("link-button");
-        disposer.registerBinding(nowButton.visibleProperty(), showNow);
-        disposer.registerBinding(nowButton.managedProperty(), showNow);
-        okButton = footerButton("ok-button", okText, this::confirmFromButton);
+        disposer.registerBinding(nowButton.visibleProperty(), nowButtonVisible);
+        disposer.registerBinding(nowButton.managedProperty(), nowButtonVisible);
+        okButton = footerButton("ok-button", okButtonText, this::confirmFromButton);
         install(List.of(editor), view, nowButton, okButton);
 
         disposer.registerListener(view.valueProperty(), this::onDraftChanged);

@@ -52,7 +52,7 @@ public final class RXBreakpointProfile {
      * framework. Shares the XS..XL thresholds with {@link #BOOTSTRAP}.
      */
     public static final RXBreakpointProfile ANT_DESIGN = builder()
-            .columns(24)
+            .columnCount(24)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.SM, 576.0)
             .breakpoint(RXBreakpoint.MD, 768.0)
@@ -68,7 +68,7 @@ public final class RXBreakpointProfile {
      * fixed preset, not a live mirror of the framework.
      */
     public static final RXBreakpointProfile ELEMENT = builder()
-            .columns(24)
+            .columnCount(24)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.SM, 768.0)
             .breakpoint(RXBreakpoint.MD, 992.0)
@@ -82,7 +82,7 @@ public final class RXBreakpointProfile {
      * not a live mirror of the framework.
      */
     public static final RXBreakpointProfile BOOTSTRAP = builder()
-            .columns(12)
+            .columnCount(12)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.SM, 576.0)
             .breakpoint(RXBreakpoint.MD, 768.0)
@@ -91,12 +91,12 @@ public final class RXBreakpointProfile {
             .breakpoint(RXBreakpoint.XXL, 1400.0)
             .build();
 
-    private final int columns;
+    private final int columnCount;
     private final EnumMap<RXBreakpoint, Double> minWidths;
     private final List<RXBreakpoint> breakpoints;
 
-    private RXBreakpointProfile(int columns, EnumMap<RXBreakpoint, Double> minWidths) {
-        this.columns = columns;
+    private RXBreakpointProfile(int columnCount, EnumMap<RXBreakpoint, Double> minWidths) {
+        this.columnCount = columnCount;
         this.minWidths = minWidths;
         List<RXBreakpoint> sorted = new ArrayList<>(minWidths.keySet());
         sorted.sort(Comparator.comparingDouble((RXBreakpoint breakpoint) -> minWidths.get(breakpoint))
@@ -107,18 +107,18 @@ public final class RXBreakpointProfile {
     /**
      * Creates a profile with the given column count and tier thresholds.
      *
-     * @param columns   the default number of columns
+     * @param columnCount the default number of columns
      * @param minWidths the inclusive minimum width for each tier the profile uses
      * @return the profile
      * @throws NullPointerException     if {@code minWidths} or one of its keys or
      *                                  values is {@code null}
-     * @throws IllegalArgumentException if {@code columns <= 0}, the map is empty,
+     * @throws IllegalArgumentException if {@code columnCount <= 0}, the map is empty,
      *                                  or a width is not finite and non-negative
      */
-    public static RXBreakpointProfile of(int columns, Map<RXBreakpoint, Double> minWidths) {
+    public static RXBreakpointProfile of(int columnCount, Map<RXBreakpoint, Double> minWidths) {
         Objects.requireNonNull(minWidths, "minWidths cannot be null");
-        if (columns <= 0) {
-            throw new IllegalArgumentException("columns must be greater than zero");
+        if (columnCount <= 0) {
+            throw new IllegalArgumentException("columnCount must be greater than zero");
         }
         if (minWidths.isEmpty()) {
             throw new IllegalArgumentException("minWidths cannot be empty");
@@ -133,7 +133,7 @@ public final class RXBreakpointProfile {
             }
             copy.put(breakpoint, minWidth);
         }
-        return new RXBreakpointProfile(columns, copy);
+        return new RXBreakpointProfile(columnCount, copy);
     }
 
     /**
@@ -150,8 +150,8 @@ public final class RXBreakpointProfile {
      *
      * @return the column count
      */
-    public int getColumns() {
-        return columns;
+    public int getColumnCount() {
+        return columnCount;
     }
 
     /**
@@ -205,7 +205,7 @@ public final class RXBreakpointProfile {
      */
     public static final class Builder {
 
-        private int columns = -1;
+        private int columnCount = -1;
         private final EnumMap<RXBreakpoint, Double> minWidths = new EnumMap<>(RXBreakpoint.class);
 
         private Builder() {
@@ -214,15 +214,15 @@ public final class RXBreakpointProfile {
         /**
          * Sets the default column count.
          *
-         * @param columns the column count
+         * @param columnCount the column count
          * @return this builder
-         * @throws IllegalArgumentException if {@code columns <= 0}
+         * @throws IllegalArgumentException if {@code columnCount <= 0}
          */
-        public Builder columns(int columns) {
-            if (columns <= 0) {
-                throw new IllegalArgumentException("columns must be greater than zero");
+        public Builder columnCount(int columnCount) {
+            if (columnCount <= 0) {
+                throw new IllegalArgumentException("columnCount must be greater than zero");
             }
-            this.columns = columns;
+            this.columnCount = columnCount;
             return this;
         }
 
@@ -253,10 +253,10 @@ public final class RXBreakpointProfile {
          * @throws IllegalArgumentException if no tier was added
          */
         public RXBreakpointProfile build() {
-            if (columns <= 0) {
-                throw new IllegalStateException("columns must be set before build");
+            if (columnCount <= 0) {
+                throw new IllegalStateException("columnCount must be set before build");
             }
-            return RXBreakpointProfile.of(columns, minWidths);
+            return RXBreakpointProfile.of(columnCount, minWidths);
         }
     }
 }

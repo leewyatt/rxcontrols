@@ -144,7 +144,7 @@ public class RXChipSetTest {
     // ==================== Removal ====================
 
     /**
-     * Verifies a removable chip's remove request (a bubbling {@link RXChipEvent#REMOVE})
+     * Verifies a removable chip's remove request (a bubbling {@link RXChipEvent#REMOVE_REQUEST})
      * makes the set delete it from {@code chips} and fire {@link RXChipEvent#REMOVED}.
      *
      * @throws Exception if the FX-thread assertion fails
@@ -224,8 +224,8 @@ public class RXChipSetTest {
     }
 
     /**
-     * Verifies a chip-level veto (a {@code onRemove} handler that consumes the
-     * {@link RXChipEvent#REMOVE}) stops the set from removing it.
+     * Verifies a chip-level veto (an {@code onRemoveRequest} handler that consumes the
+     * {@link RXChipEvent#REMOVE_REQUEST}) stops the set from removing it.
      *
      * @throws Exception if the FX-thread assertion fails
      */
@@ -234,7 +234,7 @@ public class RXChipSetTest {
         runOnFx(() -> {
             RXChip a = new RXChip("a");
             a.setRemovable(true);
-            a.setOnRemove(RXChipEvent::consume);
+            a.setOnRemoveRequest(RXChipEvent::consume);
             RXChip b = new RXChip("b");
             RXChipSet set = attach(new RXChipSet(a, b));
 

@@ -151,7 +151,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     private FadeTransition nextButtonFade;
     private FadeTransition navigatorFade;
 
-    // Mouse hover state (for hoverPause interaction with keyboard navigation)
+    // Mouse hover state (for pauseOnHover interaction with keyboard navigation)
     private boolean mouseHovering;
 
     // Tree-showing state, created once the skin is installed
@@ -427,13 +427,13 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
             sync();
         });
 
-        // Circular mode change
-        disposer.registerListener(carousel.circularProperty(), (obs, oldVal, newVal) -> {
+        // Wrap-around change
+        disposer.registerListener(carousel.wrapAroundProperty(), (obs, oldVal, newVal) -> {
             if (disposed) {
                 return;
             }
             updateArrowDisabledState(carousel);
-            // Back to circular resumes an auto-play the last page had
+            // Back to wrap-around resumes an auto-play the last page had
             // stopped; away from it on the last page stops one running.
             refreshAutoplay(carousel);
             // The neighbours to prefetch change with the wrap-around.
@@ -441,11 +441,11 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
             sync();
         });
 
-        disposer.registerListener(carousel.hoverPauseProperty(), () -> {
+        disposer.registerListener(carousel.pauseOnHoverProperty(), () -> {
             if (disposed) {
                 return;
             }
-            if (mouseHovering && carousel.isHoverPause()) {
+            if (mouseHovering && carousel.isPauseOnHover()) {
                 pauseAutoplay();
             } else if (canRunAutoplay(carousel)) {
                 startAutoplay(carousel);
@@ -789,7 +789,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         if (id != transitionId || disposed) {
             return;
         }
-        getSkinnable().setPageTransitioning(true);
+        getSkinnable().setTransitioning(true);
         if (!disposed) {
             moveFocusOutOf(leaving);
         }
@@ -819,7 +819,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     }
 
     // Completes an ended transition: the outgoing page hides,
-    // pageTransitioning turns false, CLOSED goes to the outgoing page and
+    // transitioning turns false, CLOSED goes to the outgoing page and
     // OPENED to the incoming one, then only the incoming page stays attached.
     // A multi-page animation keeps the layout its finish action left.
     private void settle() {
@@ -840,7 +840,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         }
         layoutAnimation = multiPage ? used : null;
         idlePending = true;
-        getSkinnable().setPageTransitioning(false);
+        getSkinnable().setTransitioning(false);
         if (disposed) {
             return;
         }
@@ -1028,7 +1028,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
             return;
         }
 
-        if (carousel.isCircular()) {
+        if (carousel.isWrapAround()) {
             getOrCreatePage((currentIndex - 1 + count) % count, carousel);
             getOrCreatePage((currentIndex + 1) % count, carousel);
         } else {
@@ -1051,7 +1051,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         }
 
         int count = carousel.getPageCount();
-        boolean circular = carousel.isCircular();
+        boolean circular = carousel.isWrapAround();
         for (Page page : sortedPages()) {
             int gap = Math.abs(page.index - currentIndex);
             if (circular) {
@@ -1328,7 +1328,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     private void updateArrowVisibility(RXCarousel carousel) {
         RXCarousel.DisplayMode mode = carousel.getArrowDisplayMode();
         switch (mode) {
-            case SHOW:
+            case ALWAYS:
                 previousButton.setVisible(true);
                 previousButton.setManaged(true);
                 previousButton.setOpacity(1);
@@ -1336,7 +1336,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
                 nextButton.setManaged(true);
                 nextButton.setOpacity(1);
                 break;
-            case HIDE:
+            case NEVER:
                 previousButton.setVisible(false);
                 previousButton.setManaged(false);
                 nextButton.setVisible(false);
@@ -1354,7 +1354,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     }
 
     private void updateArrowDisabledState(RXCarousel carousel) {
-        if (carousel.isCircular()) {
+        if (carousel.isWrapAround()) {
             previousButton.setDisable(false);
             nextButton.setDisable(false);
         } else {
@@ -1421,12 +1421,12 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         }
         RXCarousel.DisplayMode mode = carousel.getNavigatorDisplayMode();
         switch (mode) {
-            case SHOW:
+            case ALWAYS:
                 navigatorNode.setVisible(true);
                 navigatorNode.setManaged(true);
                 navigatorNode.setOpacity(1);
                 break;
-            case HIDE:
+            case NEVER:
                 navigatorNode.setVisible(false);
                 navigatorNode.setManaged(false);
                 break;
@@ -1471,7 +1471,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         mouseHovering = true;
 
         // Hover pause: freeze progress at current value
-        if (carousel.isAutoPlay() && carousel.isHoverPause()) {
+        if (carousel.isAutoPlay() && carousel.isPauseOnHover()) {
             pauseAutoplay();
         }
 
@@ -1558,14 +1558,14 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         return carousel.isAutoPlay()
                 && treeShowing.get()
                 && !transitioning
-                && !(mouseHovering && carousel.isHoverPause())
+                && !(mouseHovering && carousel.isPauseOnHover())
                 && hasNextPage(carousel);
     }
 
     // Wrapping around needs another page too: next() does nothing with one.
     private static boolean hasNextPage(RXCarousel carousel) {
         int count = carousel.getPageCount();
-        return count > 1 && (carousel.isCircular() || carousel.getSelectedIndex() < count - 1);
+        return count > 1 && (carousel.isWrapAround() || carousel.getSelectedIndex() < count - 1);
     }
 
     // Starts the countdown when it may run; stops one running once no next
@@ -1709,7 +1709,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         settlePending = false;
         leaving = null;
         playing = null;
-        carousel.setPageTransitioning(false);
+        carousel.setTransitioning(false);
         for (Page page : pendingCached) {
             if (pageCache.get(page.index) == page) {
                 fire(RXPageLifecycleEvent.CACHED, page, carousel);

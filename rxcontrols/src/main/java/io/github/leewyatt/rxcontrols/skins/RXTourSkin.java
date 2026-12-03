@@ -72,7 +72,7 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Default skin of {@link RXTour}: a scrim with a rounded cut-out over the
+ * Default skin of {@link RXTour}: a backdrop with a rounded cut-out over the
  * current target, a transparent shield over the cut-out while the target
  * cannot be used, and one card that moves from step to step.
  *
@@ -109,7 +109,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
 
     private final TargetTracker tracker;
     private final MorphCard card = new MorphCard();
-    private final Path scrim = new Path();
+    private final Path backdrop = new Path();
     private final Region shield = new Region();
     // The path is built once; drawing the cut-out only moves its points.
     private final MoveTo outerStart = new MoveTo();
@@ -127,7 +127,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     private final CubicCurveTo holeTopLeft = new CubicCurveTo();
 
     private final Map<RXTourStep, StepView> views = new IdentityHashMap<>();
-    // Set once the card shows a step: before that the scrim has no cut-out
+    // Set once the card shows a step: before that the backdrop has no cut-out
     // and stays transparent.
     private final BooleanProperty holeShown = new SimpleBooleanProperty(this, "holeShown");
     private final InvalidationListener skinListener = observable -> activate();
@@ -195,13 +195,13 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     public RXTourSkin(RXTour control) {
         super(control);
         tracker = new TargetTracker(control);
-        scrim.getStyleClass().add("scrim");
-        scrim.setFillRule(FillRule.EVEN_ODD);
-        scrim.setStroke(null);
+        backdrop.getStyleClass().add("backdrop");
+        backdrop.setFillRule(FillRule.EVEN_ODD);
+        backdrop.setStroke(null);
         // Unmanaged: the cut-out moves on every frame of a change, and must
         // not ask the tour for a layout each time.
-        scrim.setManaged(false);
-        scrim.getElements().addAll(outerStart, outerTopRight, outerBottomRight, outerBottomLeft, new ClosePath(),
+        backdrop.setManaged(false);
+        backdrop.getElements().addAll(outerStart, outerTopRight, outerBottomRight, outerBottomLeft, new ClosePath(),
                 holeStart, holeTop, holeTopRight, holeRight, holeBottomRight, holeBottom, holeBottomLeft, holeLeft,
                 holeTopLeft, new ClosePath());
         shield.getStyleClass().add("shield");
@@ -225,18 +225,18 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             return;
         }
         activated = true;
-        scrim.setMouseTransparent(true);
+        backdrop.setMouseTransparent(true);
         shield.setMouseTransparent(true);
-        getChildren().addAll(scrim, shield, card);
+        getChildren().addAll(backdrop, shield, card);
         card.setOnLinkedMoved(this::drawHole);
         card.setOnContentResized(() -> markPendingShow(animated()));
         disposer.registerDisposeTask(() -> {
             card.setOnLinkedMoved(null);
             card.setOnContentResized(null);
         });
-        disposer.registerBinding(scrim.opacityProperty(), Bindings.createDoubleBinding(
-                () -> holeShown.get() && tour.isScrimVisible() ? card.getOpacity() : 0.0,
-                holeShown, tour.scrimVisibleProperty(), card.opacityProperty()));
+        disposer.registerBinding(backdrop.opacityProperty(), Bindings.createDoubleBinding(
+                () -> holeShown.get() && tour.isBackdropVisible() ? card.getOpacity() : 0.0,
+                holeShown, tour.backdropVisibleProperty(), card.opacityProperty()));
         disposer.registerListener(tour.showingProperty(), this::onShowingChanged);
         disposer.registerListener(tour.currentStepProperty(), this::onStepChanged);
         disposer.registerListener(tour.currentIndexProperty(), this::onStepChanged);
@@ -247,7 +247,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         disposer.registerListener(tour.spotlightRadiusProperty(), () -> drawHole(hole));
         disposer.registerListener(tour.targetInteractiveProperty(), this::updateShield);
         disposer.registerListener(controlTreeShowingProperty(), treeShowingListener);
-        disposer.registerEventHandler(scrim, MouseEvent.MOUSE_CLICKED, this::onScrimClicked);
+        disposer.registerEventHandler(backdrop, MouseEvent.MOUSE_CLICKED, this::onBackdropClicked);
         TourAccess.setExitAnimator(tour, this::exit);
         // A tour that runs already, while the previous skin was replaced: show
         // it again from the model once the CSS pass that may have installed
@@ -273,7 +273,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
      */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
-        // The scrim covers the tour: a new size moves its outer edge.
+        // The backdrop covers the tour: a new size moves its outer edge.
         drawHole(hole);
     }
 
@@ -622,7 +622,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         return new Rectangle2D(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight());
     }
 
-    // ==================== Scrim ====================
+    // ==================== Backdrop ====================
 
     // The card's linked rectangle: the cut-out, drawn on the frame the card
     // moves on. The shield covers the same rectangle.
@@ -684,17 +684,17 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         shield.setMouseTransparent(sessionScene == null || interactive(tour.getCurrentStep()));
     }
 
-    private void onScrimClicked(MouseEvent event) {
+    private void onBackdropClicked(MouseEvent event) {
         RXTour tour = getSkinnable();
-        if (event.getButton() == MouseButton.PRIMARY && tour.isShowing() && tour.isCloseOnScrimClick()) {
-            TourAccess.requestEnd(tour, RXTour.EndReason.SCRIM);
+        if (event.getButton() == MouseButton.PRIMARY && tour.isShowing() && tour.isCloseOnBackdropClick()) {
+            TourAccess.requestEnd(tour, RXTour.EndReason.BACKDROP);
         }
     }
 
     // ==================== Session ====================
 
     // While the tour runs: a pulse callback places the card. It ends when the
-    // tour starts to fade out; the scrim and the shield then let the mouse
+    // tour starts to fade out; the backdrop and the shield then let the mouse
     // through.
     private void startSession() {
         Scene scene = getSkinnable().getScene();
@@ -716,7 +716,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             sessionHost.addEventHandler(KeyEvent.KEY_PRESSED, enterHandler);
         }
         scene.focusOwnerProperty().addListener(focusListener);
-        scrim.setMouseTransparent(false);
+        backdrop.setMouseTransparent(false);
         updateShield();
     }
 
@@ -734,7 +734,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         serialStep = null;
         pendingShow = false;
         watchStep(null);
-        scrim.setMouseTransparent(true);
+        backdrop.setMouseTransparent(true);
         shield.setMouseTransparent(true);
     }
 
@@ -754,9 +754,9 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             event.consume();
             cycleFocus(event.isShiftDown());
         } else if (code == KeyCode.ESCAPE) {
-            if (tour.isCloseOnEsc() && !hasShortcutModifier(event)) {
+            if (tour.isCloseOnEscape() && !hasShortcutModifier(event)) {
                 event.consume();
-                TourAccess.requestEnd(tour, RXTour.EndReason.ESC);
+                TourAccess.requestEnd(tour, RXTour.EndReason.ESCAPE);
             }
         } else if (!hasShortcutModifier(event)) {
             onArrowKey(event);
@@ -764,7 +764,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     }
 
     // In the card, the arrow keys would move the focus along, possibly below
-    // the scrim: they are used up there, and Left and Right ask for a step.
+    // the backdrop: they are used up there, and Left and Right ask for a step.
     // A control that uses the arrow keys itself keeps them, and so does the
     // target.
     private void onArrowKey(KeyEvent event) {
@@ -800,7 +800,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         }
     }
 
-    // A default button below the scrim would take an Enter that nothing has
+    // A default button below the backdrop would take an Enter that nothing has
     // used, as the scene's shortcut for it.
     private void onEnterPressed(KeyEvent event) {
         if (event.getCode() == KeyCode.ENTER && !hasShortcutModifier(event) && getSkinnable().isShowing()) {
@@ -908,13 +908,13 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         }
     }
 
-    // The focus moved below the scrim: for example a dialog that an
+    // The focus moved below the backdrop: for example a dialog that an
     // interactive step opened gave it back to its button as it closed. Looked
     // at again after the events in progress, which may still change the step;
-    // still below the scrim, the focus goes back to the step's own. A focus
+    // still below the backdrop, the focus goes back to the step's own. A focus
     // outside the pane the tour covers stays where it is.
     private void onFocusMoved(Node oldOwner, Node newOwner) {
-        if (oldOwner != null && newOwner != null && belowScrim(newOwner)) {
+        if (oldOwner != null && newOwner != null && belowBackdrop(newOwner)) {
             Platform.runLater(this::guardFocus);
         }
     }
@@ -925,14 +925,14 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             return;
         }
         Node owner = sessionScene.getFocusOwner();
-        if (owner != null && belowScrim(owner)) {
+        if (owner != null && belowBackdrop(owner)) {
             focusStep(shownView, tour.getCurrentStep());
         }
     }
 
     // In the pane the tour covers, but neither in the card nor in the target
     // of an interactive step.
-    private boolean belowScrim(Node node) {
+    private boolean belowBackdrop(Node node) {
         RXTour tour = getSkinnable();
         RXTourStep step = tour.getCurrentStep();
         Node target = targetOf(step);
@@ -1033,7 +1033,7 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         endSession();
         card.hide(false, null);
         clearShown();
-        getChildren().removeAll(scrim, shield, card);
+        getChildren().removeAll(backdrop, shield, card);
     }
 
     // ==================== Step View ====================

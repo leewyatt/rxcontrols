@@ -426,7 +426,7 @@ public class RXDefaultStyleTest {
             RXTimelineView timeline = new RXTimelineView(new RXTimelineItem("First"), new RXTimelineItem("Second"));
             applyCss(scene(new StackPane(highlight, skeleton, timeline, surfaceVariant, outline), true));
             fills.put("highlight", highlight.getHighlightFill());
-            fills.put("skeleton", skeleton.getBaseColor());
+            fills.put("skeleton", skeleton.getBaseFill());
             fills.put("connector", background(lookupRegion(timeline, ".connector")));
         });
 
@@ -528,13 +528,13 @@ public class RXDefaultStyleTest {
             textView.setTextFill(Color.RED);
             textView.setSelectedTextFill(Color.BLUE);
             RXSkeleton skeleton = new RXSkeleton();
-            skeleton.setBaseColor(Color.RED);
+            skeleton.setBaseFill(Color.RED);
             for (Parent content : List.of(new StackPane(textView), new StackPane(skeleton))) {
                 applyCss(scene(content, true));
             }
             fills.put("text", textView.getTextFill());
             fills.put("selected text", textView.getSelectedTextFill());
-            fills.put("skeleton base", skeleton.getBaseColor());
+            fills.put("skeleton base", skeleton.getBaseFill());
         });
 
         assertEquals(Color.RED, fills.get("text"), "text fill set in code");

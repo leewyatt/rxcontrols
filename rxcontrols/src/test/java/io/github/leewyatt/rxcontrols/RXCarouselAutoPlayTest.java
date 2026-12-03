@@ -66,7 +66,7 @@ public class RXCarouselAutoPlayTest {
             carousel[0].setAutoPlayInterval(Duration.millis(400.0));
             carousel[0].setAutoPlay(true);
             boolean[] armed = {true};
-            carousel[0].pageTransitioningProperty().addListener((observable, was, is) -> {
+            carousel[0].transitioningProperty().addListener((observable, was, is) -> {
                 if (!is && armed[0]) {
                     armed[0] = false;
                     carousel[0].goToPage(2);
@@ -75,13 +75,13 @@ public class RXCarouselAutoPlayTest {
             carousel[0].goToPage(1);
             animation.finishNaturally();
 
-            assertTrue(carousel[0].isPageTransitioning());
+            assertTrue(carousel[0].isTransitioning());
             assertEquals(2, animation.contexts.size());
         });
         Thread.sleep(250L);
         try {
             onFx(() -> {
-                assertTrue(carousel[0].isPageTransitioning());
+                assertTrue(carousel[0].isTransitioning());
                 assertEquals(0.0, carousel[0].getAutoPlayProgress());
             });
         } finally {
@@ -94,7 +94,7 @@ public class RXCarouselAutoPlayTest {
         RXCarousel[] carousel = new RXCarousel[1];
         onFx(() -> {
             carousel[0] = showingCarousel(4);
-            carousel[0].setHoverPause(true);
+            carousel[0].setPauseOnHover(true);
             Event.fireEvent(carousel[0], mouse(MouseEvent.MOUSE_ENTERED));
             carousel[0].setAutoPlay(true);
         });
@@ -116,7 +116,7 @@ public class RXCarouselAutoPlayTest {
         RXCarousel[] carousel = new RXCarousel[1];
         onFx(() -> {
             carousel[0] = showingCarousel(4);
-            carousel[0].setHoverPause(true);
+            carousel[0].setPauseOnHover(true);
             carousel[0].setAutoPlayInterval(Duration.seconds(2.0));
             carousel[0].setAutoPlay(true);
         });
@@ -145,7 +145,7 @@ public class RXCarouselAutoPlayTest {
             carousel[0].setAutoPlayInterval(Duration.millis(400.0));
             carousel[0].setAutoPlay(true);
             carousel[0].goToPage(1);
-            assertTrue(carousel[0].isPageTransitioning());
+            assertTrue(carousel[0].isTransitioning());
 
             carousel[0].setAutoPlayInterval(Duration.millis(500.0));
             Node root = carousel[0].getScene().getRoot();
@@ -180,7 +180,7 @@ public class RXCarouselAutoPlayTest {
             onFx(() -> {
                 assertTrue(carousel[0].getAutoPlayProgress() > 0.0);
                 carousel[0].setAutoPlay(false);
-                carousel[0].setCircular(false);
+                carousel[0].setWrapAround(false);
                 carousel[0].setAutoPlay(true);
             });
             Thread.sleep(150L);
@@ -204,7 +204,7 @@ public class RXCarouselAutoPlayTest {
         try {
             onFx(() -> {
                 assertTrue(carousel[0].getAutoPlayProgress() > 0.0);
-                carousel[0].setCircular(false);
+                carousel[0].setWrapAround(false);
                 assertEquals(0.0, carousel[0].getAutoPlayProgress());
             });
             Thread.sleep(200L);
@@ -252,22 +252,22 @@ public class RXCarouselAutoPlayTest {
     }
 
     @Test
-    public void hoverPauseTurnedOffWhileHoveredResumesTheCountdown() throws Exception {
+    public void pauseOnHoverTurnedOffWhileHoveredResumesTheCountdown() throws Exception {
         RXCarousel[] carousel = new RXCarousel[1];
         double[] paused = new double[1];
         onFx(() -> {
             carousel[0] = showingCarousel(4);
-            carousel[0].setHoverPause(true);
+            carousel[0].setPauseOnHover(true);
             carousel[0].setAutoPlayInterval(Duration.seconds(2.0));
             carousel[0].setAutoPlay(true);
             Event.fireEvent(carousel[0], mouse(MouseEvent.MOUSE_ENTERED));
-            carousel[0].setHoverPause(false);
+            carousel[0].setPauseOnHover(false);
         });
         Thread.sleep(200L);
         try {
             onFx(() -> {
                 assertTrue(carousel[0].getAutoPlayProgress() > 0.0);
-                carousel[0].setHoverPause(true);
+                carousel[0].setPauseOnHover(true);
                 paused[0] = carousel[0].getAutoPlayProgress();
             });
             Thread.sleep(200L);
@@ -291,7 +291,7 @@ public class RXCarouselAutoPlayTest {
         }
         RXCarousel carousel = new RXCarousel();
         carousel.setPages(pages.toArray(new Node[0]));
-        carousel.setHoverPause(false);
+        carousel.setPauseOnHover(false);
         Stage stage = new Stage();
         stage.setScene(new Scene(new StackPane(carousel), 320.0, 200.0));
         stage.show();

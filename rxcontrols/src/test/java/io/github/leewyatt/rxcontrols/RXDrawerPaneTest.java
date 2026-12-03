@@ -87,7 +87,7 @@ public class RXDrawerPaneTest {
             assertNull(pane.getDrawerContent());
             assertTrue(pane.isBackdropVisible());
             assertTrue(pane.isCloseOnBackdropClick());
-            assertTrue(pane.isCloseOnEsc());
+            assertTrue(pane.isCloseOnEscape());
         });
     }
 

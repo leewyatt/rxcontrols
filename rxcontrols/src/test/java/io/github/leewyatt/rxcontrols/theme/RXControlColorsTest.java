@@ -1134,7 +1134,7 @@ public class RXControlColorsTest {
             TextField field = new TextField("Text");
             RXColorPicker plain = new RXColorPicker();
             RXColorPicker full = new RXColorPicker();
-            full.setShowText(true);
+            full.setColorLabelVisible(true);
             full.setCopyButtonVisible(true);
             VBox root = new VBox(field, plain, full);
             Scene scene = new Scene(root, 400, 300);

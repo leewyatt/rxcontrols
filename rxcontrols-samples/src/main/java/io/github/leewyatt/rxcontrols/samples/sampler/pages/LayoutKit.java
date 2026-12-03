@@ -39,7 +39,7 @@ final class LayoutKit {
      * SM from 360 px, MD from 500 px and LG from 720 px, on 24 columns.
      */
     static final RXBreakpointProfile COMPACT_PROFILE = RXBreakpointProfile.builder()
-            .columns(24)
+            .columnCount(24)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.SM, 360.0)
             .breakpoint(RXBreakpoint.MD, 500.0)

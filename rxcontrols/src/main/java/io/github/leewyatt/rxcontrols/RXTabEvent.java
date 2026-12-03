@@ -47,14 +47,14 @@ public class RXTabEvent extends Event {
     /**
      * Fired before a tab is closed. Consuming this event vetoes the close.
      */
-    public static final EventType<RXTabEvent> TAB_CLOSE_REQUEST =
+    public static final EventType<RXTabEvent> CLOSE_REQUEST =
             new EventType<>(ANY, "RX_TAB_CLOSE_REQUEST");
 
     /**
      * Fired after a tab has been removed from its pane. Consuming has no effect
      * (the close already happened).
      */
-    public static final EventType<RXTabEvent> TAB_CLOSED =
+    public static final EventType<RXTabEvent> CLOSED =
             new EventType<>(ANY, "RX_TAB_CLOSED");
 
     private final transient RXTab tab;

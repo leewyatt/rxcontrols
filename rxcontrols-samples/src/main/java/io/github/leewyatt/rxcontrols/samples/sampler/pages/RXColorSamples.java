@@ -53,7 +53,7 @@ public final class RXColorSamples {
 
     private static Node brand() {
         RXColorPicker picker = new RXColorPicker(Color.web("#1769AA"));
-        picker.setShowText(true);
+        picker.setColorLabelVisible(true);
         picker.setCopyButtonVisible(true);
         picker.setArrowVisible(false);
         picker.setAccessibleText("Brand color");
@@ -65,7 +65,7 @@ public final class RXColorSamples {
     private static Node highlight() {
         RXColorPicker picker = new RXColorPicker(null);
         picker.setClearable(true);
-        picker.setShowText(true);
+        picker.setColorLabelVisible(true);
         picker.setPromptText("No highlight");
         picker.setAccessibleText("Highlight color");
         picker.getPresets().add(new RXColorPresetGroup(null, Color.rgb(255, 235, 59, 0.5),

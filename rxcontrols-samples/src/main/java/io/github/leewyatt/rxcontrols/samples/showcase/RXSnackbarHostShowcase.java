@@ -107,7 +107,7 @@ public class RXSnackbarHostShowcase extends RXShowcaseApplication {
             builder.action("Undo", () -> lastEvent.set("action #" + n + " ran"));
         }
         if (withCloseIcon.isSelected()) {
-            builder.showCloseIcon(true);
+            builder.closeButtonVisible(true);
         }
         if (useKey.isSelected()) {
             builder.key("job");
@@ -191,9 +191,9 @@ public class RXSnackbarHostShowcase extends RXShowcaseApplication {
                 host.setMargin(new Insets(is.doubleValue())));
         Label marginValue = createValueLabel(margin, "%.0f px");
 
-        Slider maxWidth = createSlider(120.0, 900.0, host.getSnackbarMaxWidth());
+        Slider maxWidth = createSlider(120.0, 900.0, host.getMaxSnackbarWidth());
         maxWidth.valueProperty().addListener((observable, was, is) ->
-                host.setSnackbarMaxWidth(is.doubleValue()));
+                host.setMaxSnackbarWidth(is.doubleValue()));
         Label maxWidthValue = createValueLabel(maxWidth, "%.0f px");
 
         return createGrid(

@@ -65,7 +65,7 @@ public class RXAvatarTest {
     public void defaultsMatchTheContract() throws Exception {
         runOnFx(() -> {
             RXAvatar avatar = new RXAvatar();
-            assertEquals(ShapeType.CIRCLE, avatar.getShapeType());
+            assertEquals(ShapeType.CIRCULAR, avatar.getShapeType());
             assertEquals(RXAvatar.DEFAULT_SHAPE_TYPE, avatar.getShapeType());
             assertEquals(10.0, avatar.getArcWidth(), EPSILON);
             assertEquals(10.0, avatar.getArcHeight(), EPSILON);
@@ -212,7 +212,7 @@ public class RXAvatarTest {
                 () -> avatar.setImage(null),
                 () -> avatar.setText(null),
                 () -> avatar.setImage(image),
-                () -> avatar.setShapeType(ShapeType.CIRCLE),
+                () -> avatar.setShapeType(ShapeType.CIRCULAR),
             };
             for (Runnable step : steps) {
                 step.run();

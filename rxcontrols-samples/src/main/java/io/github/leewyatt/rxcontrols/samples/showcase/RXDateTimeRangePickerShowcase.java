@@ -56,7 +56,7 @@ public class RXDateTimeRangePickerShowcase extends DateTimeShowcase {
                 section("Selectable date-times", dateTimeLimitGrid(picker.minDateTimeProperty(),
                         picker.maxDateTimeProperty(), picker.dateFilterProperty(), picker.timeFilterProperty())),
                 section("Footer", createGrid(
-                        textRow("OK text", picker.okTextProperty()))));
+                        textRow("OK text", picker.okButtonTextProperty()))));
     }
 
     /**

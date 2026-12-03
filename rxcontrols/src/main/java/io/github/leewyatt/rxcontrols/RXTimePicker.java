@@ -413,19 +413,19 @@ public class RXTimePicker extends RXPickerBase<LocalTime> {
         timeFilter.set(value);
     }
 
-    // ==================== Show Now ====================
+    // ==================== Now Button Visible ====================
 
-    private final BooleanProperty showNow = new SimpleBooleanProperty(this, "showNow", true);
+    private final BooleanProperty nowButtonVisible = new SimpleBooleanProperty(this, "nowButtonVisible", true);
 
     /**
      * Whether the popup shows a Now button that commits the current time, truncated to
      * the steps. The button is disabled when that time is not selectable. Defaults to
      * {@code true}.
      *
-     * @return the show-now property
+     * @return the now-button-visible property
      */
-    public final BooleanProperty showNowProperty() {
-        return showNow;
+    public final BooleanProperty nowButtonVisibleProperty() {
+        return nowButtonVisible;
     }
 
     /**
@@ -433,8 +433,8 @@ public class RXTimePicker extends RXPickerBase<LocalTime> {
      *
      * @return whether the Now button is shown
      */
-    public final boolean isShowNow() {
-        return showNow.get();
+    public final boolean isNowButtonVisible() {
+        return nowButtonVisible.get();
     }
 
     /**
@@ -442,21 +442,21 @@ public class RXTimePicker extends RXPickerBase<LocalTime> {
      *
      * @param value whether the Now button is shown
      */
-    public final void setShowNow(boolean value) {
-        showNow.set(value);
+    public final void setNowButtonVisible(boolean value) {
+        nowButtonVisible.set(value);
     }
 
-    // ==================== Now Text ====================
+    // ==================== Now Button Text ====================
 
-    private final StringProperty nowText = new SimpleStringProperty(this, "nowText", "Now");
+    private final StringProperty nowButtonText = new SimpleStringProperty(this, "nowButtonText", "Now");
 
     /**
      * Text of the Now button. Defaults to {@code "Now"}.
      *
-     * @return the now-text property
+     * @return the now-button-text property
      */
-    public final StringProperty nowTextProperty() {
-        return nowText;
+    public final StringProperty nowButtonTextProperty() {
+        return nowButtonText;
     }
 
     /**
@@ -464,8 +464,8 @@ public class RXTimePicker extends RXPickerBase<LocalTime> {
      *
      * @return the Now button text
      */
-    public final String getNowText() {
-        return nowText.get();
+    public final String getNowButtonText() {
+        return nowButtonText.get();
     }
 
     /**
@@ -473,21 +473,21 @@ public class RXTimePicker extends RXPickerBase<LocalTime> {
      *
      * @param value the Now button text
      */
-    public final void setNowText(String value) {
-        nowText.set(value);
+    public final void setNowButtonText(String value) {
+        nowButtonText.set(value);
     }
 
-    // ==================== Ok Text ====================
+    // ==================== Ok Button Text ====================
 
-    private final StringProperty okText = new SimpleStringProperty(this, "okText", "OK");
+    private final StringProperty okButtonText = new SimpleStringProperty(this, "okButtonText", "OK");
 
     /**
      * Text of the OK button. Defaults to {@code "OK"}.
      *
-     * @return the ok-text property
+     * @return the ok-button-text property
      */
-    public final StringProperty okTextProperty() {
-        return okText;
+    public final StringProperty okButtonTextProperty() {
+        return okButtonText;
     }
 
     /**
@@ -495,8 +495,8 @@ public class RXTimePicker extends RXPickerBase<LocalTime> {
      *
      * @return the OK button text
      */
-    public final String getOkText() {
-        return okText.get();
+    public final String getOkButtonText() {
+        return okButtonText.get();
     }
 
     /**
@@ -504,7 +504,7 @@ public class RXTimePicker extends RXPickerBase<LocalTime> {
      *
      * @param value the OK button text
      */
-    public final void setOkText(String value) {
-        okText.set(value);
+    public final void setOkButtonText(String value) {
+        okButtonText.set(value);
     }
 }

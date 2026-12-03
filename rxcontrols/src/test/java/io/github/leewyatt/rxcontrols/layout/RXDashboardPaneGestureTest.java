@@ -219,7 +219,7 @@ public class RXDashboardPaneGestureTest {
             locked.a.setLocked(true);
             assertNoDrag(locked);
             Board fixed = new Board();
-            fixed.a.setMoveEnabled(false);
+            fixed.a.setDragEnabled(false);
             assertNoDrag(fixed);
             Board readOnly = new Board();
             readOnly.pane.setEditable(false);
@@ -1670,7 +1670,7 @@ public class RXDashboardPaneGestureTest {
             assertCancelledBy(board -> board.pane.compact());
             assertCancelledBy(board -> board.pane.setCollisionPolicy(CollisionPolicy.BLOCK));
             assertCancelledBy(board -> board.a.setLocked(true));
-            assertCancelledBy(board -> board.a.setMoveEnabled(false));
+            assertCancelledBy(board -> board.a.setDragEnabled(false));
             assertCancelledBy(board -> board.b.setCardId("B2"));
             assertCancelledBy(board -> ((StackPane) board.pane.getScene().getRoot()).getChildren().clear());
         });

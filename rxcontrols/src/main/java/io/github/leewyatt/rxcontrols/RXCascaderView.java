@@ -628,8 +628,8 @@ public class RXCascaderView<T> extends Control {
 
     // ==================== Children Load Error ====================
 
-    private final ObjectProperty<BiConsumer<RXCascaderItem<T>, Throwable>> onChildrenLoadError =
-            new SimpleObjectProperty<>(this, "onChildrenLoadError");
+    private final ObjectProperty<BiConsumer<RXCascaderItem<T>, Throwable>> childrenLoadErrorHandler =
+            new SimpleObjectProperty<>(this, "childrenLoadErrorHandler");
 
     /**
      * Optional callback invoked on the JavaFX thread when a lazy children load
@@ -642,8 +642,8 @@ public class RXCascaderView<T> extends Control {
      *
      * @return children-load-error callback property
      */
-    public final ObjectProperty<BiConsumer<RXCascaderItem<T>, Throwable>> onChildrenLoadErrorProperty() {
-        return onChildrenLoadError;
+    public final ObjectProperty<BiConsumer<RXCascaderItem<T>, Throwable>> childrenLoadErrorHandlerProperty() {
+        return childrenLoadErrorHandler;
     }
 
     /**
@@ -651,8 +651,8 @@ public class RXCascaderView<T> extends Control {
      *
      * @return callback, or {@code null}
      */
-    public final BiConsumer<RXCascaderItem<T>, Throwable> getOnChildrenLoadError() {
-        return onChildrenLoadError.get();
+    public final BiConsumer<RXCascaderItem<T>, Throwable> getChildrenLoadErrorHandler() {
+        return childrenLoadErrorHandler.get();
     }
 
     /**
@@ -660,8 +660,8 @@ public class RXCascaderView<T> extends Control {
      *
      * @param value callback, or {@code null}
      */
-    public final void setOnChildrenLoadError(BiConsumer<RXCascaderItem<T>, Throwable> value) {
-        onChildrenLoadError.set(value);
+    public final void setChildrenLoadErrorHandler(BiConsumer<RXCascaderItem<T>, Throwable> value) {
+        childrenLoadErrorHandler.set(value);
     }
 
     // ==================== Public Operations ====================
@@ -1319,7 +1319,7 @@ public class RXCascaderView<T> extends Control {
             }
             pruneClearedDetachedSeedItems();
             item.setLoadState(LoadState.FAILED);
-            BiConsumer<RXCascaderItem<T>, Throwable> handler = getOnChildrenLoadError();
+            BiConsumer<RXCascaderItem<T>, Throwable> handler = getChildrenLoadErrorHandler();
             if (handler != null) {
                 handler.accept(item, resolvedError);
             }

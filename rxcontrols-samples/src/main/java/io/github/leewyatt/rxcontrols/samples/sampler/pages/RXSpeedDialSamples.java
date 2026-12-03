@@ -53,10 +53,10 @@ public final class RXSpeedDialSamples {
         shareDial.setLabelPlacement(RXSpeedDial.LabelPlacement.END);
 
         StackPane canvas = new StackPane(status,
-                place(dial(RXSpeedDial.Direction.UP, RXSpeedDial.LabelMode.PERSISTENT, "add-icon", null),
+                place(dial(RXSpeedDial.Direction.UP, RXSpeedDial.LabelMode.ALWAYS, "add-icon", null),
                         Pos.BOTTOM_RIGHT, title),
                 place(shareDial, Pos.TOP_RIGHT, title),
-                place(dial(RXSpeedDial.Direction.DOWN, RXSpeedDial.LabelMode.NONE, "note-icon", "orange"),
+                place(dial(RXSpeedDial.Direction.DOWN, RXSpeedDial.LabelMode.NEVER, "note-icon", "orange"),
                         Pos.TOP_LEFT, title),
                 place(hoverDial(), Pos.BOTTOM_LEFT, title));
         canvas.setPrefHeight(420.0);

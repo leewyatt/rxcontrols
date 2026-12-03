@@ -80,7 +80,7 @@ public final class RXSnackbarHostSamples {
         RXOverlayPane overlay = new RXOverlayPane(content);
         RXSnackbarHost host = overlay.getOrCreateSnackbarHost();
         host.setMargin(new Insets(12.0));
-        host.setSnackbarMaxWidth(SCREEN_WIDTH - 24.0);
+        host.setMaxSnackbarWidth(SCREEN_WIDTH - 24.0);
         return FeedbackKit.screen(SCREEN_WIDTH, SCREEN_HEIGHT, overlay);
     }
 
@@ -204,7 +204,7 @@ public final class RXSnackbarHostSamples {
         lose.setOnAction(event -> RXSnackbars.show(content, RXSnackbarRequest.builder("You are offline")
                 .severity(RXSnackbarSeverity.WARNING)
                 .duration(Duration.INDEFINITE)
-                .showCloseIcon(true)
+                .closeButtonVisible(true)
                 .key(OFFLINE_KEY)
                 .strategy(RXSnackbarStrategy.REPLACE)
                 .build()));
