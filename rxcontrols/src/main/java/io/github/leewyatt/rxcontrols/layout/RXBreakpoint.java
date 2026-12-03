@@ -1,7 +1,5 @@
 package io.github.leewyatt.rxcontrols.layout;
 
-import java.util.Locale;
-
 /**
  * Responsive breakpoint tiers, ordered from narrowest to widest.
  *
@@ -25,33 +23,37 @@ public enum RXBreakpoint {
     /**
      * Extra small tier.
      */
-    XS,
+    XS("xs"),
     /**
      * Small tier.
      */
-    SM,
+    SM("sm"),
     /**
      * Medium tier.
      */
-    MD,
+    MD("md"),
     /**
      * Large tier.
      */
-    LG,
+    LG("lg"),
     /**
      * Extra large tier.
      */
-    XL,
+    XL("xl"),
     /**
      * Double extra large tier.
      */
-    XXL,
+    XXL("xxl"),
     /**
      * Triple extra large tier.
      */
-    XXXL;
+    XXXL("xxxl");
 
-    private final String cssName = name().toLowerCase(Locale.ROOT);
+    private final String cssName;
+
+    RXBreakpoint(String cssName) {
+        this.cssName = cssName;
+    }
 
     /**
      * Returns the lowercase CSS pseudo-class name for this tier (for example
