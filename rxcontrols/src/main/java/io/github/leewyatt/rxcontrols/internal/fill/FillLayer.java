@@ -16,105 +16,95 @@ import javafx.scene.layout.Region;
 import javafx.util.Duration;
 
 /**
- * The fill sweep decoration shared by fill hosts ({@code RXFillButton},
+ * The fill sweep layer shared by fill hosts ({@code RXFillButton},
  * {@code RXFillLabel}): an unmanaged layer revealing a fill color through a
  * progress clip, bounded to the host's painted geometry.
  *
  * <p>The trigger state and reversible timing live in the shared
- * {@link DecorationProgress}; this class renders the clip geometry as a pure
+ * {@link DecorationProgress}; this layer renders the clip geometry as a pure
  * function of its progress. While any fill is visible the {@code :filling}
  * pseudo-class is active on the host.</p>
  *
- * <p>The owning skin inserts {@link #getLayer()} into its children (below
- * label content), calls {@link #layout(double, double)} from
+ * <p>The owning skin inserts the layer into its children (below label
+ * content), calls {@link #layoutOverHost(double, double)} from
  * {@code layoutChildren} and {@link #dispose()} from its dispose chain
  * (children removal stays with the skin).</p>
  */
-public final class FillDecoration {
+public final class FillLayer extends Pane {
 
     private static final PseudoClass FILLING_PSEUDO_CLASS = PseudoClass.getPseudoClass("filling");
 
     private static final FillAnimation DEFAULT_ANIMATION = FillAnimation.LEFT_TO_RIGHT;
 
     private final Control host;
-    private final ObjectProperty<FillAnimation> animation;
-    private final ObjectProperty<Insets> insets;
-    private final ObjectProperty<CornerRadii> radius;
+    private final ObjectProperty<FillAnimation> fillAnimation;
+    private final ObjectProperty<Insets> fillInsets;
+    private final ObjectProperty<CornerRadii> fillCornerRadius;
 
     private final RXSkinDisposer disposer = new RXSkinDisposer();
     private final DecorationProgress progress;
-    private final Pane fillLayer = new Pane();
     private final Pane fillContent = new Pane();
     private final Region fillRegion = new Region();
-    private final BoundedClipSupport boundedClip = new BoundedClipSupport(fillLayer);
+    private final BoundedClipSupport boundedClip = new BoundedClipSupport(this);
 
     private FillAnimation appliedAnimation;
     private Node fillClip;
 
     /**
-     * Creates the decoration and wires its triggers on the host.
+     * Creates the layer and wires its triggers on the host.
      *
-     * @param host      the control carrying the fill
-     * @param animation the fill animation property
-     * @param trigger   the animation trigger property
-     * @param duration  the animation duration property
-     * @param insets    the fill insets property
-     * @param radius    the fill radius property
+     * @param host             the control carrying the fill
+     * @param fillAnimation    the fill animation property
+     * @param trigger          the animation trigger property
+     * @param duration         the animation duration property
+     * @param fillInsets       the fill insets property
+     * @param fillCornerRadius the fill corner radius property
      */
-    public FillDecoration(Control host,
-                          ObjectProperty<FillAnimation> animation,
-                          ObjectProperty<RXAnimationTrigger> trigger,
-                          ObjectProperty<Duration> duration,
-                          ObjectProperty<Insets> insets,
-                          ObjectProperty<CornerRadii> radius) {
+    public FillLayer(Control host,
+                     ObjectProperty<FillAnimation> fillAnimation,
+                     ObjectProperty<RXAnimationTrigger> trigger,
+                     ObjectProperty<Duration> duration,
+                     ObjectProperty<Insets> fillInsets,
+                     ObjectProperty<CornerRadii> fillCornerRadius) {
         this.host = host;
-        this.animation = animation;
-        this.insets = insets;
-        this.radius = radius;
+        this.fillAnimation = fillAnimation;
+        this.fillInsets = fillInsets;
+        this.fillCornerRadius = fillCornerRadius;
 
-        fillLayer.getStyleClass().add("fill-layer");
-        fillLayer.setManaged(false);
-        fillLayer.setMouseTransparent(true);
+        getStyleClass().add("fill-layer");
+        setManaged(false);
+        setMouseTransparent(true);
         fillContent.getStyleClass().add("fill-content");
         fillContent.setManaged(false);
         fillRegion.getStyleClass().add("fill-region");
         fillRegion.setManaged(false);
         fillContent.getChildren().add(fillRegion);
-        fillLayer.getChildren().add(fillContent);
+        getChildren().add(fillContent);
 
         progress = new DecorationProgress(host, trigger, duration);
 
         disposer.registerListener(progress.progressProperty(), this::updateFillGeometry);
-        disposer.registerListener(animation, this::updateFillGeometry);
+        disposer.registerListener(fillAnimation, this::updateFillGeometry);
         // Border width changes relayout via the insets chain on their own.
-        disposer.registerListener(insets, host::requestLayout);
-        disposer.registerListener(radius, host::requestLayout);
+        disposer.registerListener(fillInsets, host::requestLayout);
+        disposer.registerListener(fillCornerRadius, host::requestLayout);
     }
 
     /**
-     * Returns the fill layer for the owning skin to insert into its children.
-     *
-     * @return the fill layer
-     */
-    public Pane getLayer() {
-        return fillLayer;
-    }
-
-    /**
-     * Lays out the fill layer over the host bounds and refreshes both clips.
+     * Lays the layer out over the host bounds and refreshes both clips.
      *
      * @param width  the host width
      * @param height the host height
      */
-    public void layout(double width, double height) {
-        Insets fillInsets = insets.get();
-        Insets effective = fillInsets != null
-                ? fillInsets
+    public void layoutOverHost(double width, double height) {
+        Insets explicitInsets = fillInsets.get();
+        Insets effective = explicitInsets != null
+                ? explicitInsets
                 : BoundedClipSupport.borderInsetsOf(host);
         double areaW = Math.max(0.0, width - effective.getLeft() - effective.getRight());
         double areaH = Math.max(0.0, height - effective.getTop() - effective.getBottom());
-        fillLayer.resizeRelocate(0.0, 0.0, width, height);
-        boundedClip.updateClipFor(host, width, height, fillInsets, radius.get());
+        resizeRelocate(0.0, 0.0, width, height);
+        boundedClip.updateClipFor(host, width, height, explicitInsets, fillCornerRadius.get());
         fillContent.resizeRelocate(effective.getLeft(), effective.getTop(), areaW, areaH);
         fillRegion.resizeRelocate(0.0, 0.0, areaW, areaH);
         updateFillGeometry();
@@ -122,7 +112,7 @@ public final class FillDecoration {
 
     /**
      * Stops the fill animation and unregisters all listeners; the owning skin
-     * removes {@link #getLayer()} from its children itself.
+     * removes the layer from its children itself.
      */
     public void dispose() {
         progress.dispose();
@@ -138,7 +128,7 @@ public final class FillDecoration {
 
     private void updateFillGeometry() {
         // The fill area is the (possibly inset) fillContent box, sized by
-        // layout(...) from the insets property or the host border.
+        // layoutOverHost(...) from the insets property or the host border.
         double areaW = fillContent.getWidth();
         double areaH = fillContent.getHeight();
         if (areaW <= 0.0 || areaH <= 0.0
@@ -163,12 +153,12 @@ public final class FillDecoration {
     }
 
     private void setFilling(boolean filling) {
-        fillLayer.setVisible(filling);
+        setVisible(filling);
         host.pseudoClassStateChanged(FILLING_PSEUDO_CLASS, filling);
     }
 
     private FillAnimation animationOrDefault() {
-        FillAnimation value = animation.get();
+        FillAnimation value = fillAnimation.get();
         return value == null ? DEFAULT_ANIMATION : value;
     }
 }

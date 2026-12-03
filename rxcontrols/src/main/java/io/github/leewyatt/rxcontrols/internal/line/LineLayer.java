@@ -22,24 +22,24 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The line decoration shared by line hosts ({@code RXLineButton},
+ * The line layer shared by line hosts ({@code RXLineButton},
  * {@code RXLineLabel}): an unmanaged, unclipped layer carrying {@code .line}
  * bars positioned by a {@link LineAnimation} around a reference box.
  *
  * <p>The trigger state and reversible timing live in the shared
- * {@link DecorationProgress}; this class renders the bars as a pure function
+ * {@link DecorationProgress}; this layer renders the bars as a pure function
  * of its progress. Bars may extend beyond the host bounds — the layer is a
  * pure visual overlay that never participates in layout or picking. While any
  * line is visible the {@code :line-showing} pseudo-class is active on the
  * host.</p>
  *
- * <p>The owning skin inserts {@link #getLayer()} into its children (below
- * label content), calls {@link #layout(double, double, Bounds)} from
+ * <p>The owning skin inserts the layer into its children (below label
+ * content), calls {@link #layoutOverHost(double, double, Bounds)} from
  * {@code layoutChildren} with the content reference box and
  * {@link #dispose()} from its dispose chain (children removal stays with the
  * skin).</p>
  */
-public final class LineDecoration {
+public final class LineLayer extends Pane {
 
     private static final PseudoClass LINE_SHOWING_PSEUDO_CLASS =
             PseudoClass.getPseudoClass("line-showing");
@@ -53,14 +53,13 @@ public final class LineDecoration {
 
     private final RXSkinDisposer disposer = new RXSkinDisposer();
     private final DecorationProgress progress;
-    private final Pane lineLayer = new Pane();
     private final List<Region> bars = new ArrayList<>();
 
     private LineAnimation appliedAnimation;
     private Bounds reference;
 
     /**
-     * Creates the decoration and wires its triggers on the host.
+     * Creates the layer and wires its triggers on the host.
      *
      * @param host      the control carrying the lines
      * @param animation the line animation property
@@ -69,20 +68,20 @@ public final class LineDecoration {
      * @param thickness the line thickness property
      * @param gap       the line gap property
      */
-    public LineDecoration(Control host,
-                          ObjectProperty<LineAnimation> animation,
-                          ObjectProperty<RXAnimationTrigger> trigger,
-                          ObjectProperty<Duration> duration,
-                          DoubleProperty thickness,
-                          DoubleProperty gap) {
+    public LineLayer(Control host,
+                     ObjectProperty<LineAnimation> animation,
+                     ObjectProperty<RXAnimationTrigger> trigger,
+                     ObjectProperty<Duration> duration,
+                     DoubleProperty thickness,
+                     DoubleProperty gap) {
         this.host = host;
         this.animation = animation;
         this.thickness = thickness;
         this.gap = gap;
 
-        lineLayer.getStyleClass().add("line-layer");
-        lineLayer.setManaged(false);
-        lineLayer.setMouseTransparent(true);
+        getStyleClass().add("line-layer");
+        setManaged(false);
+        setMouseTransparent(true);
 
         progress = new DecorationProgress(host, trigger, duration);
 
@@ -93,24 +92,15 @@ public final class LineDecoration {
     }
 
     /**
-     * Returns the line layer for the owning skin to insert into its children.
-     *
-     * @return the line layer
-     */
-    public Pane getLayer() {
-        return lineLayer;
-    }
-
-    /**
-     * Lays out the line layer over the host bounds and repositions the bars
+     * Lays the layer out over the host bounds and repositions the bars
      * around the given reference box.
      *
      * @param width     the host width
      * @param height    the host height
      * @param reference the content reference box in host-local coordinates
      */
-    public void layout(double width, double height, Bounds reference) {
-        lineLayer.resizeRelocate(0.0, 0.0, width, height);
+    public void layoutOverHost(double width, double height, Bounds reference) {
+        resizeRelocate(0.0, 0.0, width, height);
         this.reference = snapReference(reference);
         updateLineGeometry();
     }
@@ -157,7 +147,7 @@ public final class LineDecoration {
 
     /**
      * Stops the line animation and unregisters all listeners; the owning skin
-     * removes {@link #getLayer()} from its children itself.
+     * removes the layer from its children itself.
      */
     public void dispose() {
         progress.dispose();
@@ -173,7 +163,7 @@ public final class LineDecoration {
                 || !Double.isFinite(box.getWidth()) || !Double.isFinite(box.getHeight())) {
             appliedAnimation = null;
             bars.clear();
-            lineLayer.getChildren().clear();
+            getChildren().clear();
             setLineShowing(false);
             return;
         }
@@ -193,7 +183,7 @@ public final class LineDecoration {
 
     private void rebuildBars(int count) {
         bars.clear();
-        lineLayer.getChildren().clear();
+        getChildren().clear();
         for (int i = 0; i < count; i++) {
             Region line = new Region();
             line.getStyleClass().add("line");
@@ -201,11 +191,11 @@ public final class LineDecoration {
             line.setMouseTransparent(true);
             bars.add(line);
         }
-        lineLayer.getChildren().addAll(bars);
+        getChildren().addAll(bars);
     }
 
     private void setLineShowing(boolean showing) {
-        lineLayer.setVisible(showing);
+        setVisible(showing);
         host.pseudoClassStateChanged(LINE_SHOWING_PSEUDO_CLASS, showing);
     }
 
