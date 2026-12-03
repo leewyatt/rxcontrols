@@ -131,7 +131,7 @@ public class RXRow extends Pane {
 
     private static final Logger LOGGER = Logger.getLogger(RXRow.class.getName());
 
-    private final BreakpointSupport breakpointSupport = new BreakpointSupport();
+    private final BreakpointSupport breakpointSupport = new BreakpointSupport(this);
     private final Map<Node, SpecWarningKey> coercedSpecWarnings = new IdentityHashMap<>();
     private final Map<RXCol, ResponsiveHiddenState> responsiveHiddenStates = new IdentityHashMap<>();
     private boolean columnsExplicitlySet;
@@ -1301,8 +1301,7 @@ public class RXRow extends Pane {
     }
 
     private void updateActiveBreakpoint(double width) {
-        RXBreakpoint next = breakpointSupport.update(breakpointProfileOrDefault(), width,
-                this::pseudoClassStateChanged);
+        RXBreakpoint next = breakpointSupport.update(breakpointProfileOrDefault(), width);
         if (Objects.equals(next, getActiveBreakpoint())) {
             return;
         }

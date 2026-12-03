@@ -1006,7 +1006,7 @@ public class RXMasonryPane extends Pane {
 
     // ==================== RXBreakpoint Profile ====================
 
-    private final BreakpointSupport breakpointSupport = new BreakpointSupport();
+    private final BreakpointSupport breakpointSupport = new BreakpointSupport(this);
     private final Map<RXBreakpoint, Integer> breakpointColumns = new EnumMap<>(RXBreakpoint.class);
 
     private final ObjectProperty<RXBreakpointProfile> breakpointProfile =
@@ -1081,8 +1081,7 @@ public class RXMasonryPane extends Pane {
 
     private void updateActiveBreakpoint() {
         double contentWidth = Math.max(0.0, getWidth() - snappedLeftInset() - snappedRightInset());
-        RXBreakpoint breakpoint = breakpointSupport.update(breakpointProfileOrDefault(), contentWidth,
-                this::pseudoClassStateChanged);
+        RXBreakpoint breakpoint = breakpointSupport.update(breakpointProfileOrDefault(), contentWidth);
         if (!Objects.equals(activeBreakpoint.get(), breakpoint)) {
             activeBreakpoint.set(breakpoint);
         }

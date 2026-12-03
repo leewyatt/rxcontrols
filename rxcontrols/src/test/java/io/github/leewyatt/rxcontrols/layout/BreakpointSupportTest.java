@@ -1,14 +1,15 @@
 package io.github.leewyatt.rxcontrols.layout;
 
 import javafx.css.PseudoClass;
+import javafx.scene.Node;
+import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link BreakpointSupport}, the shared breakpoint resolution and
@@ -31,60 +32,47 @@ public class BreakpointSupportTest {
      */
     @Test
     public void firstUpdateActivatesPseudoClass() {
-        BreakpointSupport support = new BreakpointSupport();
-        RecordingApplier applier = new RecordingApplier();
+        Region owner = new Region();
+        BreakpointSupport support = new BreakpointSupport(owner);
 
-        RXBreakpoint resolved = support.update(RXBreakpointProfile.ELEMENT, 100.0, applier);
+        RXBreakpoint resolved = support.update(RXBreakpointProfile.ELEMENT, 100.0);
 
         assertEquals(RXBreakpoint.XS, resolved);
-        assertEquals(1, applier.calls.size());
-        applier.assertCall(0, "xs", true);
+        assertEquals(Set.of("xs"), pseudoClassNames(owner));
     }
 
     /**
-     * Verifies an unchanged breakpoint does not re-apply the pseudo-class.
+     * Verifies an unchanged breakpoint keeps its single pseudo-class.
      */
     @Test
-    public void unchangedBreakpointDoesNotReapply() {
-        BreakpointSupport support = new BreakpointSupport();
-        RecordingApplier applier = new RecordingApplier();
+    public void unchangedBreakpointKeepsPseudoClass() {
+        Region owner = new Region();
+        BreakpointSupport support = new BreakpointSupport(owner);
 
-        support.update(RXBreakpointProfile.ELEMENT, 100.0, applier);
-        support.update(RXBreakpointProfile.ELEMENT, 200.0, applier);
+        support.update(RXBreakpointProfile.ELEMENT, 100.0);
+        support.update(RXBreakpointProfile.ELEMENT, 200.0);
 
-        assertEquals(1, applier.calls.size());
+        assertEquals(Set.of("xs"), pseudoClassNames(owner));
     }
 
     /**
-     * Verifies a changed breakpoint clears the old pseudo-class then sets the new.
+     * Verifies a changed breakpoint clears the old pseudo-class and sets the new.
      */
     @Test
     public void changedBreakpointSwapsPseudoClass() {
-        BreakpointSupport support = new BreakpointSupport();
-        RecordingApplier applier = new RecordingApplier();
+        Region owner = new Region();
+        BreakpointSupport support = new BreakpointSupport(owner);
 
-        support.update(RXBreakpointProfile.ELEMENT, 100.0, applier);
-        RXBreakpoint resolved = support.update(RXBreakpointProfile.ELEMENT, 1000.0, applier);
+        support.update(RXBreakpointProfile.ELEMENT, 100.0);
+        RXBreakpoint resolved = support.update(RXBreakpointProfile.ELEMENT, 1000.0);
 
         assertEquals(RXBreakpoint.MD, resolved);
-        assertEquals(3, applier.calls.size());
-        applier.assertCall(0, "xs", true);
-        applier.assertCall(1, "xs", false);
-        applier.assertCall(2, "md", true);
+        assertEquals(Set.of("md"), pseudoClassNames(owner));
     }
 
-    private static final class RecordingApplier implements BreakpointSupport.PseudoClassApplier {
-
-        private final List<String> calls = new ArrayList<>();
-
-        @Override
-        public void apply(PseudoClass pseudoClass, boolean active) {
-            calls.add(pseudoClass.getPseudoClassName() + "=" + active);
-        }
-
-        private void assertCall(int index, String pseudoClass, boolean active) {
-            assertTrue(index < calls.size(), "missing call " + index);
-            assertEquals(pseudoClass + "=" + active, calls.get(index));
-        }
+    private static Set<String> pseudoClassNames(Node node) {
+        return node.getPseudoClassStates().stream()
+                .map(PseudoClass::getPseudoClassName)
+                .collect(Collectors.toSet());
     }
 }
