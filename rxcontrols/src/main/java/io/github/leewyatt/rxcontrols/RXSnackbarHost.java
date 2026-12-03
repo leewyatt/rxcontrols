@@ -58,7 +58,7 @@ import java.util.function.BiConsumer;
  * <p>Requests are immutable {@link RXSnackbarRequest} values. While a snackbar is
  * displayed, new requests wait in a bounded FIFO queue (see
  * {@link #maxQueueSizeProperty() maxQueueSize}); when the displayed bar leaves,
- * the next request is promoted. Every removal path — timeout, action, close icon,
+ * the next request is promoted. Every removal path — timeout, action, close button,
  * programmatic dismissal, replacement, overflow, duplicate rejection — funnels
  * through one dismiss gate that notifies exactly once per request: first the
  * request's own {@code onDismissed} callback, then a {@code DISMISSED}
@@ -85,7 +85,7 @@ public class RXSnackbarHost extends Control {
      *
      * <p>A request that was displayed maps to {@link #PROGRAMMATIC} unless a more
      * specific interactive reason applies ({@link #TIMEOUT} / {@link #ACTION} /
-     * {@link #CLOSE_ICON} / {@link #REPLACED}); a request that never displayed maps
+     * {@link #CLOSE_BUTTON} / {@link #REPLACED}); a request that never displayed maps
      * to {@link #DISCARDED} unless it was superseded by a same-key update
      * ({@link #REPLACED}) or rejected by duplicate prevention ({@link #DUPLICATE}).</p>
      */
@@ -97,8 +97,8 @@ public class RXSnackbarHost extends Control {
         /** The action button was activated. */
         ACTION,
 
-        /** The close icon was activated (mouse or keyboard). */
-        CLOSE_ICON,
+        /** The close button was activated (mouse or keyboard). */
+        CLOSE_BUTTON,
 
         /**
          * Dismissed through the API ({@code dismiss()} / {@code dismiss(key)} /
@@ -973,7 +973,7 @@ public class RXSnackbarHost extends Control {
     /**
      * Requests the displayed snackbar to leave for the given reason — the single
      * dismiss gate every exit path funnels into. Used by the skin for
-     * user-driven exits (timeout, action, close icon, ESC); applications normally
+     * user-driven exits (timeout, action, close button, ESC); applications normally
      * call {@link #dismiss()} instead. A no-op when nothing is displayed, an exit
      * is already in flight, or a settlement pass is running — so a same-frame
      * double trigger (say, timeout racing an action click) dismisses exactly once.
@@ -1052,18 +1052,18 @@ public class RXSnackbarHost extends Control {
     }
 
     /**
-     * Resolves whether the bar rendered for the request shows a close icon: the
-     * request's own {@link RXSnackbarRequest#isShowCloseIcon() showCloseIcon}, or
+     * Resolves whether the bar rendered for the request shows a close button: the
+     * request's own {@link RXSnackbarRequest#isCloseButtonVisible() closeButtonVisible}, or
      * forced {@code true} when the request is effectively persistent and carries
      * no action — so every bar keeps a non-programmatic way to leave. A rendering
      * decision only; the request value is never rewritten.
      *
      * @param request the request to resolve
-     * @return whether the rendered bar shows a close icon
+     * @return whether the rendered bar shows a close button
      */
-    public final boolean effectiveShowCloseIcon(RXSnackbarRequest request) {
+    public final boolean effectiveCloseButtonVisible(RXSnackbarRequest request) {
         Objects.requireNonNull(request, "request");
-        if (request.isShowCloseIcon()) {
+        if (request.isCloseButtonVisible()) {
             return true;
         }
         return isPersistent(effectiveDuration(request)) && !request.hasAction();
@@ -1071,7 +1071,7 @@ public class RXSnackbarHost extends Control {
 
     // Kept the exact complement of RXSnackbarHostSkin#isPositiveFinite: a duration
     // this method calls persistent is exactly one the skin starts no timer for, so
-    // the forced close icon and the missing timer can never disagree.
+    // the forced close button and the missing timer can never disagree.
     private static boolean isPersistent(Duration duration) {
         return duration == null || duration.isUnknown() || duration.isIndefinite()
                 || duration.lessThanOrEqualTo(Duration.ZERO);

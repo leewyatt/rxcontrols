@@ -222,7 +222,7 @@ public class RXMaterialTextFieldUITest {
             root.layout();
 
             StackPane clear = clearButton(field);
-            assertNotNull(clear, "clear button must be present (editable + showClearButton)");
+            assertNotNull(clear, "clear button must be present (editable + clearable)");
             assertEquals(0.0, clear.getOpacity(), 0.001, "empty -> clear hidden");
 
             // Crossing the boundary while showing + animated must run the fade,

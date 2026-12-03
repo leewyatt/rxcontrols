@@ -175,11 +175,11 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
     }
 
     private Node buildActionsGrid() {
-        CheckBox showClear = new CheckBox("showClearButton");
-        showClear.selectedProperty().bindBidirectional(selectionBox.showClearButtonProperty());
+        CheckBox showClear = new CheckBox("clearButtonVisible");
+        showClear.selectedProperty().bindBidirectional(selectionBox.clearButtonVisibleProperty());
 
-        CheckBox showSelectAll = new CheckBox("showSelectAllButton (multiple only)");
-        showSelectAll.selectedProperty().bindBidirectional(selectionBox.showSelectAllButtonProperty());
+        CheckBox showSelectAll = new CheckBox("selectAllButtonVisible (multiple only)");
+        showSelectAll.selectedProperty().bindBidirectional(selectionBox.selectAllButtonVisibleProperty());
 
         return createGrid(
                 row(showClear),

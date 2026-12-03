@@ -196,8 +196,8 @@ public class RXListViewShowcase extends RXShowcaseApplication {
                 list.setSectionKeyFactory(on ? value -> value / 100 : null));
 
         CheckBox headers = new CheckBox("Show headers");
-        headers.setSelected(list.isShowSectionHeaders());
-        headers.selectedProperty().addListener((obs, old, on) -> list.setShowSectionHeaders(on));
+        headers.setSelected(list.isSectionHeadersVisible());
+        headers.selectedProperty().addListener((obs, old, on) -> list.setSectionHeadersVisible(on));
 
         CheckBox sticky = new CheckBox("Sticky header");
         sticky.setSelected(list.isStickySectionHeader());

@@ -1563,7 +1563,7 @@ public class RXTileViewSkinTest {
             assertNotNull(shown.getVisibleSection());
 
             RXTileView<String> hidden = grouped4();
-            hidden.setShowSectionHeaders(false);
+            hidden.setSectionHeadersVisible(false);
             pump(host(hidden, 400, 600));
             assertEquals(0, headers(hidden).size(), "C: factory + hide -> no header rows");
             assertEquals(2, hidden.getSections().size(), "C: sections still computed");
@@ -1580,7 +1580,7 @@ public class RXTileViewSkinTest {
             RXTileView<String> view = new RXTileView<>(items);
             view.setMaxColumns(3);
             view.setSectionKeyFactory(s -> s.substring(0, 1));
-            view.setShowSectionHeaders(false);
+            view.setSectionHeadersVisible(false);
             pump(host(view, 400, 600));
             RXTileCell<?> a4 = cellByIndex(view, 4);
             RXTileCell<?> b0 = cellByIndex(view, 5);
@@ -1817,7 +1817,7 @@ public class RXTileViewSkinTest {
             RXTileView<String> view = new RXTileView<>(FXCollections.observableArrayList("a", "b"));
             view.setMaxColumns(3);
             view.setSectionKeyFactory(s -> s);
-            view.setShowSectionHeaders(false);
+            view.setSectionHeadersVisible(false);
             pump(host(view, 400, 600));
             assertEquals(2, view.getSections().size());
             assertEquals(2, view.getRowCount(),
@@ -3903,7 +3903,7 @@ public class RXTileViewSkinTest {
         onFx(() -> {
             RXTileView<String> view = grouped4();
             view.setStickySectionHeader(true);
-            view.setShowSectionHeaders(false);
+            view.setSectionHeadersVisible(false);
             pump(host(view, 400, 600));
             Node node = view.lookup(".rx-tile-section-header-cell.sticky");
             assertNotNull(node, "enabled -> node exists");

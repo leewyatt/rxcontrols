@@ -289,7 +289,7 @@ public class RXTourSkinTest {
             Node scrim = tour.lookup(".scrim");
             assertSame(scrim, pick(new Point2D(20.0, 580.0)), "the scrim around it");
 
-            tour.setScrimVisible(false);
+            tour.setBackdropVisible(false);
             assertEquals(0.0, scrim.getOpacity(), EPS);
             assertSame(scrim, pick(new Point2D(20.0, 580.0)), "an invisible scrim still takes the mouse");
 

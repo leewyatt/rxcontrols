@@ -90,7 +90,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     private final VBox panel = new VBox();
     private final StackPane contentWrapper = new StackPane();
     // Dialog chrome: an optional close (X) overlaid at the content's trailing top corner,
-    // shown only while showCloseButton is set. Works over any content (see updateContent).
+    // shown only while closeButtonVisible is set. Works over any content (see updateContent).
     private final StackPane closeButton = createCloseButton();
     // The action bar (a ButtonBar for PLATFORM, else an RXBox), rebuilt when buttonTypes
     // or actionsLayout change; null when there are no buttons.
@@ -205,10 +205,10 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             }
         });
 
-        // Close (X) button: shown only while showCloseButton is set; a click closes through
+        // Close (X) button: shown only while closeButtonVisible is set; a click closes through
         // the vetoable gate (reason CLOSE_BUTTON).
-        disposer.registerBinding(closeButton.visibleProperty(), control.showCloseButtonProperty());
-        disposer.registerBinding(closeButton.managedProperty(), control.showCloseButtonProperty());
+        disposer.registerBinding(closeButton.visibleProperty(), control.closeButtonVisibleProperty());
+        disposer.registerBinding(closeButton.managedProperty(), control.closeButtonVisibleProperty());
         disposer.registerEventHandler(closeButton, MouseEvent.MOUSE_CLICKED, event -> {
             getSkinnable().requestClose(null, CloseReason.CLOSE_BUTTON);
             event.consume();
@@ -280,7 +280,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     private void updateContent() {
         Node content = getSkinnable().getContent();
         // The close (X) stays on top of the content (last child), so it overlays whatever
-        // content node is set; it only paints / picks while showCloseButton is set.
+        // content node is set; it only paints / picks while closeButtonVisible is set.
         if (content == null) {
             contentWrapper.getChildren().setAll(closeButton);
         } else {

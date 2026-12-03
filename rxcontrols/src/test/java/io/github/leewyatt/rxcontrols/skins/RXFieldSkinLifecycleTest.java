@@ -314,8 +314,8 @@ public class RXFieldSkinLifecycleTest {
     /**
      * Verifies the Material password skin tears down its extra disposer-owned
      * resources cleanly: the shared {@code PasswordMaskSupport}, the reveal-button
-     * handler, and the {@code showRevealButton} listener. Toggling reveal /
-     * showRevealButton after dispose must not reach a dangling listener.
+     * handler, and the {@code revealButtonVisible} listener. Toggling reveal /
+     * revealButtonVisible after dispose must not reach a dangling listener.
      */
     @Test
     public void materialPasswordRevealLifecycleIsClean() {
@@ -328,13 +328,13 @@ public class RXFieldSkinLifecycleTest {
 
             field.setRevealPassword(true);
             field.setRevealPassword(false);
-            field.setShowRevealButton(false);
-            field.setShowRevealButton(true);
+            field.setRevealButtonVisible(false);
+            field.setRevealButtonVisible(true);
 
             skin.dispose();
             // Toggling after dispose must not reach a dangling listener.
             field.setRevealPassword(true);
-            field.setShowRevealButton(false);
+            field.setRevealButtonVisible(false);
         });
     }
 

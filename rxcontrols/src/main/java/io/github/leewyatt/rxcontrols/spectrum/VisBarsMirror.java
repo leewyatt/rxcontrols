@@ -57,7 +57,7 @@ public class VisBarsMirror extends SpectrumVisualizationBase {
         }
         gc.setGlobalAlpha(1.0);
 
-        if (context.showPeaks()) {
+        if (context.peaksVisible()) {
             gc.setFill(context.peakFill());
             for (int i = 0; i < n; i++) {
                 double peakHeight = context.peak(i) * midY;

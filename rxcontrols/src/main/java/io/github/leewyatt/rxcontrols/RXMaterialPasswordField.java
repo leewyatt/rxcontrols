@@ -71,10 +71,10 @@ public class RXMaterialPasswordField extends PasswordField {
     private static final boolean DEFAULT_FLOATING_LABEL = true;
     /** Default of {@link #animatedProperty()}. */
     private static final boolean DEFAULT_ANIMATED = true;
-    /** Default of {@link #showClearButtonProperty()}. */
-    private static final boolean DEFAULT_SHOW_CLEAR_BUTTON = true;
-    /** Default of {@link #showRevealButtonProperty()}. */
-    private static final boolean DEFAULT_SHOW_REVEAL_BUTTON = true;
+    /** Default of {@link #clearableProperty()}. */
+    private static final boolean DEFAULT_CLEARABLE = true;
+    /** Default of {@link #revealButtonVisibleProperty()}. */
+    private static final boolean DEFAULT_REVEAL_BUTTON_VISIBLE = true;
     /** Default of {@link #animationDurationProperty()}. */
     public static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(180.0);
     /** Default of {@link #labelGapProperty()}. */
@@ -607,19 +607,19 @@ public class RXMaterialPasswordField extends PasswordField {
         trailing.set(value);
     }
 
-    // ==================== showClearButton ====================
+    // ==================== clearable ====================
 
-    private final BooleanProperty showClearButton =
-            new SimpleBooleanProperty(this, "showClearButton", DEFAULT_SHOW_CLEAR_BUTTON);
+    private final BooleanProperty clearable =
+            new SimpleBooleanProperty(this, "clearable", DEFAULT_CLEARABLE);
 
     /**
      * Whether the built-in clear button is offered (shown only while the field
      * is editable and non-empty).
      *
-     * @return the show-clear-button property
+     * @return the clearable property
      */
-    public final BooleanProperty showClearButtonProperty() {
-        return showClearButton;
+    public final BooleanProperty clearableProperty() {
+        return clearable;
     }
 
     /**
@@ -627,8 +627,8 @@ public class RXMaterialPasswordField extends PasswordField {
      *
      * @return whether the clear button is offered
      */
-    public final boolean isShowClearButton() {
-        return showClearButton.get();
+    public final boolean isClearable() {
+        return clearable.get();
     }
 
     /**
@@ -636,22 +636,22 @@ public class RXMaterialPasswordField extends PasswordField {
      *
      * @param value whether the clear button is offered
      */
-    public final void setShowClearButton(boolean value) {
-        showClearButton.set(value);
+    public final void setClearable(boolean value) {
+        clearable.set(value);
     }
 
-    // ==================== showRevealButton ====================
+    // ==================== revealButtonVisible ====================
 
-    private final BooleanProperty showRevealButton =
-            new SimpleBooleanProperty(this, "showRevealButton", DEFAULT_SHOW_REVEAL_BUTTON);
+    private final BooleanProperty revealButtonVisible =
+            new SimpleBooleanProperty(this, "revealButtonVisible", DEFAULT_REVEAL_BUTTON_VISIBLE);
 
     /**
      * Whether the built-in reveal (eye) button is offered.
      *
-     * @return the show-reveal-button property
+     * @return the reveal-button-visible property
      */
-    public final BooleanProperty showRevealButtonProperty() {
-        return showRevealButton;
+    public final BooleanProperty revealButtonVisibleProperty() {
+        return revealButtonVisible;
     }
 
     /**
@@ -659,8 +659,8 @@ public class RXMaterialPasswordField extends PasswordField {
      *
      * @return whether the reveal button is offered
      */
-    public final boolean isShowRevealButton() {
-        return showRevealButton.get();
+    public final boolean isRevealButtonVisible() {
+        return revealButtonVisible.get();
     }
 
     /**
@@ -668,8 +668,8 @@ public class RXMaterialPasswordField extends PasswordField {
      *
      * @param value whether the reveal button is offered
      */
-    public final void setShowRevealButton(boolean value) {
-        showRevealButton.set(value);
+    public final void setRevealButtonVisible(boolean value) {
+        revealButtonVisible.set(value);
     }
 
     // ==================== revealPassword ====================

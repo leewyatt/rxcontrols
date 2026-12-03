@@ -1420,7 +1420,7 @@ final class ThemeGalleryCards {
         notified.setType(Type.INFO);
         notified.setOppositeContent(new Label("19:15"));
         RXTimelineView timeline = new RXTimelineView(placed, paid, stock, delayed, notified);
-        timeline.setShowOppositeContent(true);
+        timeline.setOppositeContentVisible(true);
         timeline.setPrefSize(300.0, 320.0);
         timeline.setMaxWidth(Double.MAX_VALUE);
         return timeline;
@@ -1450,7 +1450,7 @@ final class ThemeGalleryCards {
         RXTimelineView timeline = new RXTimelineView(intake, design, build, review);
         timeline.setOrientation(Orientation.HORIZONTAL);
         timeline.setPosition(Position.ALTERNATE);
-        timeline.setShowOppositeContent(true);
+        timeline.setOppositeContentVisible(true);
         timeline.setPrefSize(640.0, 260.0);
         timeline.setMaxSize(Double.MAX_VALUE, Region.USE_PREF_SIZE);
         return timeline;

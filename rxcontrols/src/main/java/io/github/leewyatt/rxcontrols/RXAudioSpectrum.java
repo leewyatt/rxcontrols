@@ -444,7 +444,7 @@ public class RXAudioSpectrum extends Control {
 
     // ==================== Show Peaks ====================
 
-    private final BooleanProperty showPeaks = new StyleableBooleanProperty(true) {
+    private final BooleanProperty peaksVisible = new StyleableBooleanProperty(true) {
         @Override
         public Object getBean() {
             return RXAudioSpectrum.this;
@@ -452,12 +452,12 @@ public class RXAudioSpectrum extends Control {
 
         @Override
         public String getName() {
-            return "showPeaks";
+            return "peaksVisible";
         }
 
         @Override
         public CssMetaData<RXAudioSpectrum, Boolean> getCssMetaData() {
-            return StyleableProperties.SHOW_PEAKS;
+            return StyleableProperties.PEAKS_VISIBLE;
         }
     };
 
@@ -466,18 +466,18 @@ public class RXAudioSpectrum extends Control {
      * may ignore this if peak caps have no meaning for their shape (e.g. a
      * line visualization).
      *
-     * @return the show-peaks property
+     * @return the peaks-visible property
      */
-    public final BooleanProperty showPeaksProperty() {
-        return showPeaks;
+    public final BooleanProperty peaksVisibleProperty() {
+        return peaksVisible;
     }
 
-    public final boolean isShowPeaks() {
-        return showPeaks.get();
+    public final boolean isPeaksVisible() {
+        return peaksVisible.get();
     }
 
-    public final void setShowPeaks(boolean value) {
-        showPeaks.set(value);
+    public final void setPeaksVisible(boolean value) {
+        peaksVisible.set(value);
     }
 
     // ==================== Glow ====================
@@ -693,17 +693,17 @@ public class RXAudioSpectrum extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXAudioSpectrum, Boolean> SHOW_PEAKS =
-                new CssMetaData<>("-rx-show-peaks", BooleanConverter.getInstance(), Boolean.TRUE) {
+        private static final CssMetaData<RXAudioSpectrum, Boolean> PEAKS_VISIBLE =
+                new CssMetaData<>("-rx-peaks-visible", BooleanConverter.getInstance(), Boolean.TRUE) {
                     @Override
                     public boolean isSettable(RXAudioSpectrum n) {
-                        return !n.showPeaks.isBound();
+                        return !n.peaksVisible.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Boolean> getStyleableProperty(RXAudioSpectrum n) {
-                        return (StyleableProperty<Boolean>) n.showPeaksProperty();
+                        return (StyleableProperty<Boolean>) n.peaksVisibleProperty();
                     }
                 };
 
@@ -732,7 +732,7 @@ public class RXAudioSpectrum extends Control {
                     PEAK_FILL,
                     BAR_GAP_RATIO,
                     SMOOTHING,
-                    SHOW_PEAKS,
+                    PEAKS_VISIBLE,
                     GLOW);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }

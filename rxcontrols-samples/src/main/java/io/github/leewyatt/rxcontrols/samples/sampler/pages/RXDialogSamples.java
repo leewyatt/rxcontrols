@@ -271,7 +271,7 @@ public final class RXDialogSamples {
         dialog.setContent(content);
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
         dialog.setTransitionOrigin(origin);
-        dialog.setShowCloseButton(closeButton.isSelected());
+        dialog.setCloseButtonVisible(closeButton.isSelected());
         dialog.setCloseOnScrimClick(scrimClose.isSelected());
         dialog.setEnableDraggable(draggable.isSelected());
         dialog.setEnableResizable(resizable.isSelected());

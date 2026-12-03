@@ -107,7 +107,7 @@ public class RXSnackbarHostShowcase extends RXShowcaseApplication {
             builder.action("Undo", () -> lastEvent.set("action #" + n + " ran"));
         }
         if (withCloseIcon.isSelected()) {
-            builder.showCloseIcon(true);
+            builder.closeButtonVisible(true);
         }
         if (useKey.isSelected()) {
             builder.key("job");

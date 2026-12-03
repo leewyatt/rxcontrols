@@ -357,7 +357,7 @@ public class RXTimelineViewTest {
     }
 
     @Test
-    public void showOppositeContentKeepsAxisAlignedAcrossMixedRows() {
+    public void oppositeContentVisibleKeepsAxisAlignedAcrossMixedRows() {
         // Three rows, only some carrying an opposite node: the axis must land on the
         // same x on every row (the whole reason centering is a view-wide decision).
         RXTimelineItem withA = new RXTimelineItem("Alpha", "09:00");
@@ -366,7 +366,7 @@ public class RXTimelineViewTest {
         RXTimelineItem withC = new RXTimelineItem("Charlie", "09:10");
         withC.setOppositeContent(new Label("09:10"));
         RXTimelineView view = new RXTimelineView(withA, none, withC);
-        view.setShowOppositeContent(true);
+        view.setOppositeContentVisible(true);
         showInScene(view);
 
         List<Node> nodes = itemNodes(view);
@@ -380,9 +380,9 @@ public class RXTimelineViewTest {
     }
 
     @Test
-    public void showOppositeContentHorizontalDoesNotCollapseContent() {
+    public void oppositeContentVisibleHorizontalDoesNotCollapseContent() {
         // Regression for the layoutChildren/applyPosition divergence: a horizontal
-        // centered row (showOppositeContent, non-ALTERNATE) must fill the height so the
+        // centered row (oppositeContentVisible, non-ALTERNATE) must fill the height so the
         // centered axis has room — otherwise content collapses to height 0.
         Region tall = new Region();
         tall.setMinSize(80.0, 120.0);
@@ -393,7 +393,7 @@ public class RXTimelineViewTest {
         other.setOppositeContent(new Label("09:05"));
         RXTimelineView view = new RXTimelineView(withContent, other);
         view.setOrientation(Orientation.HORIZONTAL);
-        view.setShowOppositeContent(true);
+        view.setOppositeContentVisible(true);
         StackPane root = new StackPane(view);
         new Scene(root, 800.0, 400.0);
         root.applyCss();
@@ -436,7 +436,7 @@ public class RXTimelineViewTest {
         second.setContent(fixedRegion(80.0, 30.0));
         RXTimelineView view = new RXTimelineView(first, second);
         view.setOrientation(Orientation.HORIZONTAL);
-        view.setShowOppositeContent(true);
+        view.setOppositeContentVisible(true);
         showAtPrefSize(view);
 
         List<Node> items = itemNodes(view);
@@ -483,7 +483,7 @@ public class RXTimelineViewTest {
         for (Position position : List.of(Position.LEFT, Position.ALTERNATE)) {
             RXTimelineView view = textTimeline();
             view.setPosition(position);
-            view.setShowOppositeContent(position == Position.ALTERNATE);
+            view.setOppositeContentVisible(position == Position.ALTERNATE);
             // Too short for the items, and too narrow for any of the text.
             showSqueezed(new VBox(new HBox(view)), 30.0, 40.0);
 
@@ -497,7 +497,7 @@ public class RXTimelineViewTest {
             RXTimelineView view = textTimeline();
             view.setOrientation(Orientation.HORIZONTAL);
             view.setPosition(position);
-            view.setShowOppositeContent(position == Position.ALTERNATE);
+            view.setOppositeContentVisible(position == Position.ALTERNATE);
             showSqueezed(new HBox(new VBox(view)), 40.0, 30.0);
 
             assertKeepsContent(view, position + " horizontal");
@@ -554,7 +554,7 @@ public class RXTimelineViewTest {
         odd.setOppositeContent(stamp1);
         RXTimelineView view = new RXTimelineView(even, odd);
         view.setPosition(Position.ALTERNATE);
-        view.setShowOppositeContent(true);
+        view.setOppositeContentVisible(true);
         showInScene(view);
 
         RXBox evenRow = (RXBox) itemNodes(view).get(0);
@@ -572,13 +572,13 @@ public class RXTimelineViewTest {
     public void oppositeContentRuntimeChangeRehosts() {
         RXTimelineItem item = new RXTimelineItem("a");
         RXTimelineView view = new RXTimelineView(item);
-        view.setShowOppositeContent(true);
+        view.setOppositeContentVisible(true);
         showInScene(view);
 
         RXBox row = (RXBox) itemNodes(view).get(0);
         Parent holder = (Parent) row.lookup(".opposite-slot");
         assertNotNull(holder);
-        // showOppositeContent on but no node yet: the column is reserved but empty.
+        // oppositeContentVisible on but no node yet: the column is reserved but empty.
         assertTrue(holder.getChildrenUnmodifiable().isEmpty());
 
         Label stamp = new Label("09:00");
@@ -592,7 +592,7 @@ public class RXTimelineViewTest {
         view.getParent().applyCss();
         view.getParent().layout();
         assertTrue(holder.getChildrenUnmodifiable().isEmpty());
-        // The column is still reserved while showOppositeContent stays on.
+        // The column is still reserved while oppositeContentVisible stays on.
         assertEquals(3, row.getChildrenUnmodifiable().size());
     }
 
@@ -602,7 +602,7 @@ public class RXTimelineViewTest {
         RXTimelineItem survivor = new RXTimelineItem("a");
         survivor.setOppositeContent(stamp);
         RXTimelineView view = new RXTimelineView(survivor);
-        view.setShowOppositeContent(true);
+        view.setOppositeContentVisible(true);
         showInScene(view);
 
         Parent oldHolder = (Parent) itemNodes(view).get(0).lookup(".opposite-slot");
@@ -914,7 +914,7 @@ public class RXTimelineViewTest {
         RXTimelineView view = new RXTimelineView(paid, next);
         view.setOrientation(Orientation.HORIZONTAL);
         view.setPosition(Position.ALTERNATE);
-        view.setShowOppositeContent(true);
+        view.setOppositeContentVisible(true);
         view.setItemSpacing(28.0);
         StackPane root = new StackPane(view);
         new Scene(root, 900, 400);
@@ -1058,12 +1058,12 @@ public class RXTimelineViewTest {
     }
 
     @Test
-    public void showOppositeContentWithRightPosition() {
+    public void oppositeContentVisibleWithRightPosition() {
         RXTimelineItem item = new RXTimelineItem("a", "09:00");
         item.setOppositeContent(new Label("09:00"));
         RXTimelineView view = new RXTimelineView(item);
         view.setPosition(Position.RIGHT);
-        view.setShowOppositeContent(true);
+        view.setOppositeContentVisible(true);
         showInScene(view);
 
         // RIGHT + centered mirrors LEFT: content leads, axis centers, opposite trails; :right.

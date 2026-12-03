@@ -48,7 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * labelFloatScale robustness to non-finite / negative values,
  * prompt-text label fallback, accessible name, hit-test correctness, snapped
  * animation end-values, and the built-in clear button (presence by editable +
- * showClearButton, opacity following text, stable reserved width, pickability,
+ * clearable, opacity following text, stable reserved width, pickability,
  * coexistence with a trailing node, and click-to-clear). The snap-vs-animate
  * gate while showing lives in {@link RXMaterialTextFieldUITest}.
  */
@@ -85,7 +85,7 @@ public class RXMaterialTextFieldTest {
             RXMaterialTextField field = new RXMaterialTextField();
             assertTrue(field.isFloatingLabel());
             assertTrue(field.isAnimated());
-            assertTrue(field.isShowClearButton());
+            assertTrue(field.isClearable());
             assertFalse(field.isInvalid());
             assertEquals(Duration.millis(180.0), field.getAnimationDuration());
             assertEquals(0.85, field.getLabelFloatScale(), 0.0);
@@ -101,7 +101,7 @@ public class RXMaterialTextFieldTest {
             field.setAnimated(false);
             field.setAnimationDuration(Duration.millis(90));
             field.setLabelFloatScale(0.7);
-            field.setShowClearButton(false);
+            field.setClearable(false);
             Label leading = new Label("@");
             field.setLeading(leading);
             Label trailing = new Label("x");
@@ -116,7 +116,7 @@ public class RXMaterialTextFieldTest {
             assertFalse(field.isAnimated());
             assertEquals(Duration.millis(90), field.getAnimationDuration());
             assertEquals(0.7, field.getLabelFloatScale(), 0.0);
-            assertFalse(field.isShowClearButton());
+            assertFalse(field.isClearable());
             assertEquals(leading, field.getLeading());
             assertEquals(trailing, field.getTrailing());
             assertEquals(padding, field.getTextPadding());
@@ -626,10 +626,10 @@ public class RXMaterialTextFieldTest {
     public void bottomTextPaddingSuppliesTheTextToLineGap() {
         runOnFx(() -> {
             RXMaterialTextField ua = new RXMaterialTextField();
-            ua.setShowClearButton(false); // base tier: no :has-trailing
+            ua.setClearable(false); // base tier: no :has-trailing
             inScene(ua);
             RXMaterialTextField zeroed = new RXMaterialTextField();
-            zeroed.setShowClearButton(false);
+            zeroed.setClearable(false);
             zeroed.setTextPadding(Insets.EMPTY);
             inScene(zeroed);
             assertTrue(zeroed.prefHeight(-1) < ua.prefHeight(-1),
@@ -959,7 +959,7 @@ public class RXMaterialTextFieldTest {
             field.setLabelText("Name");
             inScene(field);
             StackPane clear = clearButton(field);
-            assertNotNull(clear, "clear button must be present when editable + showClearButton");
+            assertNotNull(clear, "clear button must be present when editable + clearable");
             assertTrue(clear.isManaged(), "clear button reserves space while the affordance is active");
             assertEquals(0.0, clear.getOpacity(), 0.001, "empty field -> clear faded out");
 
@@ -1013,7 +1013,7 @@ public class RXMaterialTextFieldTest {
     }
 
     @Test
-    public void clearButtonAbsentWhenNotEditableOrShowClearButtonFalse() {
+    public void clearButtonAbsentWhenNotEditableOrNotClearable() {
         runOnFx(() -> {
             RXMaterialTextField field = new RXMaterialTextField("abc");
             field.setLabelText("Name");
@@ -1024,8 +1024,8 @@ public class RXMaterialTextFieldTest {
             assertNull(clearButton(field), "non-editable field must not offer a clear button");
 
             field.setEditable(true);
-            field.setShowClearButton(false);
-            assertNull(clearButton(field), "showClearButton=false removes the clear button");
+            field.setClearable(false);
+            assertNull(clearButton(field), "clearable=false removes the clear button");
         });
     }
 
@@ -1095,7 +1095,7 @@ public class RXMaterialTextFieldTest {
             inScene(field, 320, 120);
             double withClear = field.prefWidth(-1);
 
-            field.setShowClearButton(false);
+            field.setClearable(false);
             double withoutClear = field.prefWidth(-1);
             assertTrue(withoutClear < withClear,
                     "deactivating the clear button must reclaim its reserved width even with a "
@@ -1195,10 +1195,10 @@ public class RXMaterialTextFieldTest {
             assertTrue(field.getPseudoClassStates().contains(hasLeft), "leading node -> :has-leading");
 
             // The built-in trailing affordance container is the effective trailing slot,
-            // so a default (editable + showClearButton) field has :has-trailing.
+            // so a default (editable + clearable) field has :has-trailing.
             assertTrue(field.getPseudoClassStates().contains(hasRight),
                     "active clear affordance occupies the trailing slot -> :has-trailing");
-            field.setShowClearButton(false);
+            field.setClearable(false);
             assertFalse(field.getPseudoClassStates().contains(hasRight),
                     "no trailing node and no clear affordance -> no :has-trailing");
             field.setTrailing(new Label("x"));
@@ -1321,7 +1321,7 @@ public class RXMaterialTextFieldTest {
 
     private static RXMaterialTextField tierField(boolean leading, boolean trailing) {
         RXMaterialTextField field = new RXMaterialTextField();
-        field.setShowClearButton(false);
+        field.setClearable(false);
         if (leading) {
             field.setLeading(tinyNode());
         }
@@ -1357,7 +1357,7 @@ public class RXMaterialTextFieldTest {
             // An application that turns the built-in clear button off and puts its own,
             // named the same way, in the trailing slot beside where the built-in one sits.
             RXMaterialTextField field = new RXMaterialTextField();
-            field.setShowClearButton(false);
+            field.setClearable(false);
             Region icon = new Region();
             icon.getStyleClass().add("icon");
             StackPane button = new StackPane(icon);

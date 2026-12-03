@@ -331,16 +331,16 @@ public class RXDatePicker extends RXPickerBase<LocalDate> {
 
     // ==================== Show Today ====================
 
-    private final BooleanProperty showToday = new SimpleBooleanProperty(this, "showToday", true);
+    private final BooleanProperty todayButtonVisible = new SimpleBooleanProperty(this, "todayButtonVisible", true);
 
     /**
      * Whether the popup shows a Today button that commits today's date. The button is
      * disabled when today is not selectable. Defaults to {@code true}.
      *
-     * @return the show-today property
+     * @return the today-button-visible property
      */
-    public final BooleanProperty showTodayProperty() {
-        return showToday;
+    public final BooleanProperty todayButtonVisibleProperty() {
+        return todayButtonVisible;
     }
 
     /**
@@ -348,8 +348,8 @@ public class RXDatePicker extends RXPickerBase<LocalDate> {
      *
      * @return whether the Today button is shown
      */
-    public final boolean isShowToday() {
-        return showToday.get();
+    public final boolean isTodayButtonVisible() {
+        return todayButtonVisible.get();
     }
 
     /**
@@ -357,8 +357,8 @@ public class RXDatePicker extends RXPickerBase<LocalDate> {
      *
      * @param value whether the Today button is shown
      */
-    public final void setShowToday(boolean value) {
-        showToday.set(value);
+    public final void setTodayButtonVisible(boolean value) {
+        todayButtonVisible.set(value);
     }
 
     // ==================== Today Text ====================

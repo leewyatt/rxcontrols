@@ -513,7 +513,7 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             pump(root);
             press(header(view, 2), false, false);
             pump(root);
-            view.setShowSectionHeaders(false);
+            view.setSectionHeadersVisible(false);
             assertEquals(20, view.getFocusedIndex());
         });
     }

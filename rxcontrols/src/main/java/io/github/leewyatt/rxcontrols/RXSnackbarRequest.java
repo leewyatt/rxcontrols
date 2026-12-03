@@ -28,7 +28,7 @@ public final class RXSnackbarRequest {
     private final Duration duration;
     private final String actionLabel;
     private final Runnable actionHandler;
-    private final boolean showCloseIcon;
+    private final boolean closeButtonVisible;
     private final String key;
     private final RXSnackbarStrategy strategy;
     private final BiConsumer<RXSnackbarRequest, DismissReason> onDismissed;
@@ -41,7 +41,7 @@ public final class RXSnackbarRequest {
         this.duration = builder.duration;
         this.actionLabel = builder.actionLabel;
         this.actionHandler = builder.actionHandler;
-        this.showCloseIcon = builder.showCloseIcon;
+        this.closeButtonVisible = builder.closeButtonVisible;
         this.key = builder.key;
         this.strategy = builder.strategy;
         this.onDismissed = builder.onDismissed;
@@ -68,7 +68,7 @@ public final class RXSnackbarRequest {
 
     /**
      * Returns the optional custom content node. When non-{@code null} it replaces
-     * the graphic + message area; the action and close icon are still managed by
+     * the graphic + message area; the action and close button are still managed by
      * the host so the bar always stays dismissable.
      *
      * @return the custom content node, or {@code null}
@@ -118,15 +118,15 @@ public final class RXSnackbarRequest {
     }
 
     /**
-     * Returns whether this request asks for a close icon. The host may still
+     * Returns whether this request asks for a close button. The host may still
      * render one it did not ask for (a persistent request with no action gets a
-     * forced close icon so it can always be dismissed) — that guard is a rendering
+     * forced close button so it can always be dismissed) — that guard is a rendering
      * decision and never rewrites this value.
      *
-     * @return whether a close icon was requested
+     * @return whether a close button was requested
      */
-    public boolean isShowCloseIcon() {
-        return showCloseIcon;
+    public boolean isCloseButtonVisible() {
+        return closeButtonVisible;
     }
 
     /**
@@ -192,7 +192,7 @@ public final class RXSnackbarRequest {
         private Duration duration;
         private String actionLabel;
         private Runnable actionHandler;
-        private boolean showCloseIcon;
+        private boolean closeButtonVisible;
         private String key;
         private RXSnackbarStrategy strategy;
         private BiConsumer<RXSnackbarRequest, DismissReason> onDismissed;
@@ -214,7 +214,7 @@ public final class RXSnackbarRequest {
 
         /**
          * Sets a custom content node replacing the graphic + message area. The
-         * action and close icon remain host-managed.
+         * action and close button remain host-managed.
          *
          * @param value the content node, or {@code null}
          * @return this builder
@@ -264,13 +264,13 @@ public final class RXSnackbarRequest {
         }
 
         /**
-         * Sets whether the bar shows a close icon.
+         * Sets whether the bar shows a close button.
          *
-         * @param value whether to show a close icon
+         * @param value whether to show a close button
          * @return this builder
          */
-        public Builder showCloseIcon(boolean value) {
-            this.showCloseIcon = value;
+        public Builder closeButtonVisible(boolean value) {
+            this.closeButtonVisible = value;
             return this;
         }
 
@@ -310,7 +310,7 @@ public final class RXSnackbarRequest {
 
         /**
          * Builds the immutable request. No coercion happens here beyond severity
-         * {@code null} → {@code NONE}; persistence (and the forced-close-icon
+         * {@code null} → {@code NONE}; persistence (and the forced-close-button
          * guard) is resolved by the host at show time, where the host default
          * duration is known.
          *

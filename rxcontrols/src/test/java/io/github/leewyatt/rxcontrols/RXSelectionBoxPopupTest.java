@@ -449,7 +449,7 @@ public class RXSelectionBoxPopupTest {
         runOnFx(() -> {
             RXSelectionBox<String> box = newShownBox("apple", "apricot", "banana", "cherry");
             box.setSelectionMode(SelectionMode.MULTIPLE);
-            box.setShowSelectAllButton(true);
+            box.setSelectAllButtonVisible(true);
             box.getSelectionModel().select(3);
             box.show();
             box.setSearchText("ap");
@@ -582,7 +582,7 @@ public class RXSelectionBoxPopupTest {
     public void codeSetColorInsideThePopupIsKept() throws InterruptedException {
         runOnFx(() -> {
             RXSelectionBox<String> box = newShownBox("a", "b");
-            box.setShowClearButton(true);
+            box.setClearButtonVisible(true);
             box.show();
 
             PopupControl popup = findPopup();

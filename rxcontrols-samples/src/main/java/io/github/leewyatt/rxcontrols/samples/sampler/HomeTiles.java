@@ -346,7 +346,7 @@ final class HomeTiles {
                 event("09:31", "Paid", "Payment confirmed", RXTimelineItem.Type.SUCCESS),
                 event("13:40", "Delayed", "Hub closed", RXTimelineItem.Type.WARNING),
                 event("19:15", "Notified", "Email sent", RXTimelineItem.Type.INFO));
-        timeline.setShowOppositeContent(true);
+        timeline.setOppositeContentVisible(true);
         timeline.setItemSpacing(6.0);
         return timeline;
     }

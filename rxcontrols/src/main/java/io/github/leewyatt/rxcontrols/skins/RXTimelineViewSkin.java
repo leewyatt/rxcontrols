@@ -87,7 +87,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         disposer.registerListener(control.connectorGapProperty(), metricsAction);
         disposer.registerListener(control.positionProperty(), positionAction);
         disposer.registerListener(control.orientationProperty(), orientationAction);
-        disposer.registerListener(control.showOppositeContentProperty(), oppositeAction);
+        disposer.registerListener(control.oppositeContentVisibleProperty(), oppositeAction);
         disposer.registerListener(control.placeholderProperty(), placeholderListener);
         disposer.registerEventHandler(itemsBox, MouseEvent.MOUSE_CLICKED, clickHandler);
 
@@ -107,7 +107,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         } else if (orientationOrDefault() == Orientation.HORIZONTAL) {
             // Non-centered LEFT/RIGHT: size the row to its preferred height (not the
             // full area) so the axis and content stay together. A centered form
-            // (ALTERNATE or showOppositeContent) splits the height for the centered
+            // (ALTERNATE or oppositeContentVisible) splits the height for the centered
             // axis, so it must fill the height; fillCrossAxis then makes every item
             // that tall, keeping the centered axis line aligned across rows.
             boolean centered = isCentered();
@@ -288,12 +288,12 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
     }
 
     // The axis is centered between two equal halves (rather than pinned to one edge)
-    // whenever ALTERNATE or the view-wide showOppositeContent switch is in effect.
+    // whenever ALTERNATE or the view-wide oppositeContentVisible switch is in effect.
     // Both layoutChildren and ItemNode.applyPosition must agree on this, or a centered
     // row can be sized as if it were edge-pinned and collapse its content.
     private boolean isCentered() {
         return positionOrDefault() == RXTimelineView.Position.ALTERNATE
-                || getSkinnable().isShowOppositeContent();
+                || getSkinnable().isOppositeContentVisible();
     }
 
     // ==================== Opposite Content ====================
@@ -416,7 +416,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         private final StackPane dot = new StackPane();
         private final VBox content = new VBox();
         // Hosts the optional opposite-side content; also reserves the opposite half
-        // (empty) whenever the axis is centered (ALTERNATE, or showOppositeContent),
+        // (empty) whenever the axis is centered (ALTERNATE, or oppositeContentVisible),
         // so the axis stays aligned across rows even when this item has none.
         private final StackPane oppositeSlot = new StackPane();
         private final Label title = new Label();
@@ -500,7 +500,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         }
 
         // Re-hosts the opposite node and re-runs the position layout; called when the
-        // item's oppositeContent changes or the view's showOppositeContent toggles.
+        // item's oppositeContent changes or the view's oppositeContentVisible toggles.
         private void refreshOpposite() {
             updateOpposite(item.getOppositeContent());
             applyPosition(position);
@@ -509,7 +509,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         private void updateOpposite(Node oppositeContent) {
             // Opposite content is only hosted when the view-wide switch is on; otherwise
             // the holder stays empty (and unused), so a per-item node never shows alone.
-            if (oppositeContent != null && control.isShowOppositeContent()) {
+            if (oppositeContent != null && control.isOppositeContentVisible()) {
                 oppositeSlot.getChildren().setAll(oppositeContent);
             } else {
                 oppositeSlot.getChildren().clear();
@@ -707,7 +707,7 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         // Places content relative to the axis. LEFT / RIGHT pin the axis to one
         // cross-side with content filling the rest; ALTERNATE centers the axis
         // between equal-width halves and puts content on the leading or trailing
-        // half by display-order parity. The view-wide showOppositeContent switch
+        // half by display-order parity. The view-wide oppositeContentVisible switch
         // also forces the centered three-slot form (content one half, opposite the
         // other) on every row, so the axis stays aligned. Content text hugs the axis.
         private void applyPosition(RXTimelineView.Position position) {
@@ -715,8 +715,8 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
             boolean vertical = orientation == Orientation.VERTICAL;
             boolean alternate = position == RXTimelineView.Position.ALTERNATE;
             // Centering is a view-wide decision so the axis stays aligned on every row:
-            // ALTERNATE always centers; showOppositeContent centers every row uniformly.
-            boolean centered = alternate || control.isShowOppositeContent();
+            // ALTERNATE always centers; oppositeContentVisible centers every row uniformly.
+            boolean centered = alternate || control.isOppositeContentVisible();
             boolean leftSide;
             boolean contentBeforeAxis;
             if (alternate) {

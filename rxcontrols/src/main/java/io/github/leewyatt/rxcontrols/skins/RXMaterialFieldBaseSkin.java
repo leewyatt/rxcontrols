@@ -99,7 +99,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     private final ObservableValue<Number> labelFloatScale;
     private final ObservableValue<Number> labelGap;
     private final ObservableValue<Number> supportingGap;
-    private final ObservableValue<Boolean> showClearButton;
+    private final ObservableValue<Boolean> clearable;
 
     /**
      * Skin-controlled relay handed to the base as its effective-trailing node: set
@@ -161,7 +161,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
      * @param labelFloatScale   floated-label scale observable
      * @param labelGap          floated-label-to-editor gap observable
      * @param supportingGap     line-to-supporting-text gap observable
-     * @param showClearButton   built-in clear-button-enabled observable
+     * @param clearable         built-in clear-button-enabled observable
      */
     protected RXMaterialFieldBaseSkin(TextField control,
                                       ObservableValue<Node> userLeading,
@@ -178,13 +178,13 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
                                       ObservableValue<Number> labelFloatScale,
                                       ObservableValue<Number> labelGap,
                                       ObservableValue<Number> supportingGap,
-                                      ObservableValue<Boolean> showClearButton) {
+                                      ObservableValue<Boolean> clearable) {
         // The effective-right relay must exist before super(...) and cannot
         // reference this; a private constructor receives it and wires the
         // trailing composition afterward.
         this(control, userLeading, userTrailing, userTextPadding, labelText, labelGraphic,
                 helperText, errorText, invalid, floatingLabel, animated, animationDuration,
-                labelFloatScale, labelGap, supportingGap, showClearButton,
+                labelFloatScale, labelGap, supportingGap, clearable,
                 new SimpleObjectProperty<>());
     }
 
@@ -203,12 +203,12 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
                                     ObservableValue<Number> labelFloatScale,
                                     ObservableValue<Number> labelGap,
                                     ObservableValue<Number> supportingGap,
-                                    ObservableValue<Boolean> showClearButton,
+                                    ObservableValue<Boolean> clearable,
                                     ObjectProperty<Node> effectiveTrailing) {
         super(control, userLeading, effectiveTrailing, userTextPadding);
         this.effectiveTrailing = effectiveTrailing;
         this.userTrailing = userTrailing;
-        this.showClearButton = showClearButton;
+        this.clearable = clearable;
         this.labelText = labelText;
         this.labelGraphic = labelGraphic;
         this.helperText = helperText;
@@ -309,7 +309,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         disposer.registerListener(labelGap, this::onLayoutChanged);
         disposer.registerListener(supportingGap, this::onLayoutChanged);
         disposer.registerListener(userTrailing, this::updateTrailing);
-        disposer.registerListener(showClearButton, this::updateTrailing);
+        disposer.registerListener(clearable, this::updateTrailing);
         disposer.registerListener(control.editableProperty(), this::updateTrailing);
         disposer.registerEventHandler(clearButton, MouseEvent.MOUSE_CLICKED, this::onClearClicked);
         shieldFromEditorMouse(clearButton);
@@ -554,11 +554,11 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         // re-runs this check; a bind or unbind that keeps the text shows on the next
         // text change.
         TextField control = getSkinnable();
-        return control.isEditable() && !control.textProperty().isBound() && showClearButtonEnabled();
+        return control.isEditable() && !control.textProperty().isBound() && isClearable();
     }
 
-    private boolean showClearButtonEnabled() {
-        Boolean v = showClearButton.getValue();
+    private boolean isClearable() {
+        Boolean v = clearable.getValue();
         return v == null || v;
     }
 

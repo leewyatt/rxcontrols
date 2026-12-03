@@ -64,8 +64,8 @@ public class RXMaterialTextField extends TextField {
     private static final boolean DEFAULT_FLOATING_LABEL = true;
     /** Default of {@link #animatedProperty()}. */
     private static final boolean DEFAULT_ANIMATED = true;
-    /** Default of {@link #showClearButtonProperty()}. */
-    private static final boolean DEFAULT_SHOW_CLEAR_BUTTON = true;
+    /** Default of {@link #clearableProperty()}. */
+    private static final boolean DEFAULT_CLEARABLE = true;
     /** Default of {@link #animationDurationProperty()}. */
     public static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(180.0);
     /** Default of {@link #labelGapProperty()}. */
@@ -592,19 +592,19 @@ public class RXMaterialTextField extends TextField {
         trailing.set(value);
     }
 
-    // ==================== showClearButton ====================
+    // ==================== clearable ====================
 
-    private final BooleanProperty showClearButton =
-            new SimpleBooleanProperty(this, "showClearButton", DEFAULT_SHOW_CLEAR_BUTTON);
+    private final BooleanProperty clearable =
+            new SimpleBooleanProperty(this, "clearable", DEFAULT_CLEARABLE);
 
     /**
      * Whether the built-in clear button is offered (shown only while the field
      * is editable and non-empty).
      *
-     * @return the show-clear-button property
+     * @return the clearable property
      */
-    public final BooleanProperty showClearButtonProperty() {
-        return showClearButton;
+    public final BooleanProperty clearableProperty() {
+        return clearable;
     }
 
     /**
@@ -612,8 +612,8 @@ public class RXMaterialTextField extends TextField {
      *
      * @return whether the clear button is offered
      */
-    public final boolean isShowClearButton() {
-        return showClearButton.get();
+    public final boolean isClearable() {
+        return clearable.get();
     }
 
     /**
@@ -621,8 +621,8 @@ public class RXMaterialTextField extends TextField {
      *
      * @param value whether the clear button is offered
      */
-    public final void setShowClearButton(boolean value) {
-        showClearButton.set(value);
+    public final void setClearable(boolean value) {
+        clearable.set(value);
     }
 
     // ==================== textPadding ====================

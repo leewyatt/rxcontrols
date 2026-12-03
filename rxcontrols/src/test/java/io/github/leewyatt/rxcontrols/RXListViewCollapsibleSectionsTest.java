@@ -174,10 +174,10 @@ public class RXListViewCollapsibleSectionsTest {
             StackPane root = host(view);
             pump(root);
             assertEquals(23, view.getRowCount());
-            view.setShowSectionHeaders(false);
+            view.setSectionHeadersVisible(false);
             pump(root);
             assertEquals(30, view.getRowCount(), "without headers nothing collapses");
-            view.setShowSectionHeaders(true);
+            view.setSectionHeadersVisible(true);
             pump(root);
             assertEquals(23, view.getRowCount(), "showing headers restores the collapsed section");
         });
@@ -357,14 +357,14 @@ public class RXListViewCollapsibleSectionsTest {
         onFx(() -> {
             RXListView<Integer> view = grouped(60, 20, false);
             view.setCollapsibleSections(true);
-            view.setShowSectionHeaders(false);
+            view.setSectionHeadersVisible(false);
             view.setSectionExpanded(0, false);
             StackPane root = host(view);
             pump(root);
             view.scrollTo(25, RXScrollAlignment.START);
             pump(root);
             assertEquals(25, view.getVisibleRange().firstIndex(), "precondition: headers hidden, item 25 on top");
-            view.setShowSectionHeaders(true);
+            view.setSectionHeadersVisible(true);
             pump(root);
             assertEquals(1, view.getVisibleSection().key());
             int first = view.getVisibleRange().firstIndex();

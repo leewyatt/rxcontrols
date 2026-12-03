@@ -185,7 +185,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         if (request.hasAction()) {
             children.add(createActionButton(request));
         }
-        boolean showClose = getSkinnable().effectiveShowCloseIcon(request);
+        boolean showClose = getSkinnable().effectiveCloseButtonVisible(request);
         if (showClose) {
             children.add(createCloseButton());
         }
@@ -229,7 +229,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         return actionButton;
     }
 
-    // The close icon: a Button, focusable and pressable from the keyboard and by
+    // The close button: a Button, focusable and pressable from the keyboard and by
     // assistive technology, unlike the dialog's close (X): for a persistent bar with
     // no action it is the keyboard user's only way out. Sized by the stylesheet: a
     // button with no text is still as tall as a line of text.
@@ -242,7 +242,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         closeButton.setGraphic(icon);
         closeButton.setAccessibleText("Close");
         closeButton.addEventHandler(ActionEvent.ACTION,
-                event -> getSkinnable().requestDismiss(DismissReason.CLOSE_ICON));
+                event -> getSkinnable().requestDismiss(DismissReason.CLOSE_BUTTON));
         return closeButton;
     }
 
@@ -516,7 +516,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
 
     // Kept the exact complement of RXSnackbarHost#isPersistent: a duration the
     // host calls persistent is exactly one this skin starts no timer for, so the
-    // forced close icon and the missing timer can never disagree.
+    // forced close button and the missing timer can never disagree.
     private static boolean isPositiveFinite(Duration duration) {
         return duration != null && !duration.isUnknown() && !duration.isIndefinite()
                 && duration.greaterThan(Duration.ZERO);
@@ -528,7 +528,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         stopAutoHide();
         Duration total = getSkinnable().effectiveDuration(request);
         if (!isPositiveFinite(total)) {
-            // Persistent bar: no timer (the host's close-icon guard keeps it closable).
+            // Persistent bar: no timer (the host's close-button guard keeps it closable).
             return;
         }
         autoHideTotalMs = total.toMillis();

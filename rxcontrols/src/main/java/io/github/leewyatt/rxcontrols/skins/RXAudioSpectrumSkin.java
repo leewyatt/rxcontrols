@@ -185,7 +185,7 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
         disposer.registerListener(control.barFillProperty(), this::redrawOnce);
         disposer.registerListener(control.peakFillProperty(), this::redrawOnce);
         disposer.registerListener(control.barGapRatioProperty(), this::redrawOnce);
-        disposer.registerListener(control.showPeaksProperty(), this::redrawOnce);
+        disposer.registerListener(control.peaksVisibleProperty(), this::redrawOnce);
         disposer.registerListener(control.smoothingProperty(), this::redrawOnce);
 
         disposer.registerListener(control.glowProperty(), this::updateGlow);
@@ -360,7 +360,7 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
         RXAudioSpectrum control = getSkinnable();
         GraphicsContext gc = canvas.getGraphicsContext2D();
         context.update(gc, width, height, target.length, displayed, peak,
-                control.isShowPeaks(), control.getBarFill(), control.getPeakFill(),
+                control.isPeaksVisible(), control.getBarFill(), control.getPeakFill(),
                 control.getBarGapRatio(), dt);
         gc.save();
         gc.clearRect(0.0, 0.0, width, height);

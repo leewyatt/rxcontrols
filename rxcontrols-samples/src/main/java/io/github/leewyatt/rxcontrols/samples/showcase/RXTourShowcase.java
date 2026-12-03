@@ -236,7 +236,7 @@ public class RXTourShowcase extends RXShowcaseApplication {
                 .then(NodeOrientation.RIGHT_TO_LEFT)
                 .otherwise(NodeOrientation.LEFT_TO_RIGHT));
         return createGrid(
-                row(check("Scrim", tour.isScrimVisible(), box -> tour.scrimVisibleProperty().bind(box.selectedProperty()))),
+                row(check("Scrim", tour.isBackdropVisible(), box -> tour.backdropVisibleProperty().bind(box.selectedProperty()))),
                 row(check("Animated", tour.isAnimated(), box -> tour.animatedProperty().bind(box.selectedProperty()))),
                 row(check("Arrow", tour.isArrowVisible(), box -> tour.arrowVisibleProperty().bind(box.selectedProperty()))),
                 row(check("Close button", tour.isCloseButtonVisible(),

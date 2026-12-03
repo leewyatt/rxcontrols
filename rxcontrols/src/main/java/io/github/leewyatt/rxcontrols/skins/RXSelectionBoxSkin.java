@@ -262,11 +262,11 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         disposer.registerListener(control.popupHeaderProperty(), this::updateHeader);
         disposer.registerListener(control.popupFooterProperty(), this::updateFooter);
         disposer.registerListener(control.visibleRowCountProperty(), this::invalidatePopupHeight);
-        disposer.registerListener(control.showClearButtonProperty(), this::updateActions);
-        disposer.registerListener(control.showSelectAllButtonProperty(), this::updateActions);
+        disposer.registerListener(control.clearButtonVisibleProperty(), this::updateActions);
+        disposer.registerListener(control.selectAllButtonVisibleProperty(), this::updateActions);
         disposer.registerListener(control.disabledProperty(), this::onDisabledChanged);
         disposer.registerListener(control.sectionKeyFactoryProperty(), this::invalidatePopupHeight);
-        disposer.registerListener(popupList.showSectionHeadersProperty(), this::invalidatePopupHeight);
+        disposer.registerListener(popupList.sectionHeadersVisibleProperty(), this::invalidatePopupHeight);
         disposer.registerListener(popupList.sectionHeaderHeightProperty(), this::invalidatePopupHeight);
         disposer.registerListener(popupList.sectionSpacingProperty(), this::invalidatePopupHeight);
         disposer.registerListener(popupList.fixedCellSizeProperty(), this::invalidatePopupHeight);
@@ -477,8 +477,8 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     private void updateActions() {
         RXSelectionBox<T> control = getSkinnable();
         boolean multiple = control.getSelectionMode() == SelectionMode.MULTIPLE;
-        boolean showClear = control.isShowClearButton();
-        boolean showSelectAll = control.isShowSelectAllButton() && multiple;
+        boolean showClear = control.isClearButtonVisible();
+        boolean showSelectAll = control.isSelectAllButtonVisible() && multiple;
         setVisibleManaged(clearButton, showClear);
         setVisibleManaged(selectAllButton, showSelectAll);
         setVisibleManaged(actions, showClear || showSelectAll);
@@ -616,7 +616,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
      */
     private double visibleRowsExtent(RXSelectionBox<T> control, double cellSize) {
         int maxRows = Math.max(1, control.getVisibleRowCount());
-        Callback<T, Object> keyFactory = popupList.isShowSectionHeaders() ? control.getSectionKeyFactory() : null;
+        Callback<T, Object> keyFactory = popupList.isSectionHeadersVisible() ? control.getSectionKeyFactory() : null;
         double extent = 0.0;
         int rows = 0;
         Object previousKey = null;

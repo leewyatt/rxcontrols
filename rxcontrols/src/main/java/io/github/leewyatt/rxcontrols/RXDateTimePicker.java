@@ -544,17 +544,17 @@ public class RXDateTimePicker extends RXPickerBase<LocalDateTime> {
 
     // ==================== Show Now ====================
 
-    private final BooleanProperty showNow = new SimpleBooleanProperty(this, "showNow", true);
+    private final BooleanProperty nowButtonVisible = new SimpleBooleanProperty(this, "nowButtonVisible", true);
 
     /**
      * Whether the popup shows a Now button that commits the current date and time,
      * truncated to the steps. The button is disabled when that moment is not
      * selectable. Defaults to {@code true}.
      *
-     * @return the show-now property
+     * @return the now-button-visible property
      */
-    public final BooleanProperty showNowProperty() {
-        return showNow;
+    public final BooleanProperty nowButtonVisibleProperty() {
+        return nowButtonVisible;
     }
 
     /**
@@ -562,8 +562,8 @@ public class RXDateTimePicker extends RXPickerBase<LocalDateTime> {
      *
      * @return whether the Now button is shown
      */
-    public final boolean isShowNow() {
-        return showNow.get();
+    public final boolean isNowButtonVisible() {
+        return nowButtonVisible.get();
     }
 
     /**
@@ -571,8 +571,8 @@ public class RXDateTimePicker extends RXPickerBase<LocalDateTime> {
      *
      * @param value whether the Now button is shown
      */
-    public final void setShowNow(boolean value) {
-        showNow.set(value);
+    public final void setNowButtonVisible(boolean value) {
+        nowButtonVisible.set(value);
     }
 
     // ==================== Now Text ====================

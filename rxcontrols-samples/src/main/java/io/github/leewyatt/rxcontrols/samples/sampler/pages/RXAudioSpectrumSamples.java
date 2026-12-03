@@ -130,7 +130,7 @@ public final class RXAudioSpectrumSamples {
         RXAudioSpectrum spectrum = spectrum(48, 11L, life);
         spectrum.setVisualization(new VisBarsMirror());
         spectrum.getStyleClass().add("sunset");
-        spectrum.setShowPeaks(false);
+        spectrum.setPeaksVisible(false);
         return spectrum;
     }
 
@@ -224,7 +224,7 @@ public final class RXAudioSpectrumSamples {
         spectrum.setVisualization(ring);
         spectrum.setBandLayout(BandLayout.CENTER_FOLD);
         spectrum.setGlow(true);
-        spectrum.setShowPeaks(false);
+        spectrum.setPeaksVisible(false);
         spectrum.getStyleClass().add("sun");
         spectrum.setPrefSize(FLOWER_SIZE, FLOWER_SIZE);
         return spectrum;

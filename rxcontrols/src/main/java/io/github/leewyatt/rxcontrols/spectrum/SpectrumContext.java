@@ -66,7 +66,7 @@ public interface SpectrumContext {
      *
      * @return {@code true} if peak caps are enabled
      */
-    boolean showPeaks();
+    boolean peaksVisible();
 
     /**
      * Returns the bar paint, never {@code null}.

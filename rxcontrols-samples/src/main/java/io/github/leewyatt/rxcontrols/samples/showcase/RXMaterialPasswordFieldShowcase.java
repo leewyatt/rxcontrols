@@ -105,8 +105,8 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
         field.invalidProperty().bind(invalidBox.selectedProperty());
 
         CheckBox clearBox = new CheckBox();
-        clearBox.setSelected(field.isShowClearButton());
-        field.showClearButtonProperty().bind(clearBox.selectedProperty());
+        clearBox.setSelected(field.isClearable());
+        field.clearableProperty().bind(clearBox.selectedProperty());
 
         CheckBox leadingBox = new CheckBox();
         leadingBox.setSelected(field.getLeading() != null);
@@ -166,8 +166,8 @@ public class RXMaterialPasswordFieldShowcase extends RXShowcaseApplication {
     private Node buildPasswordGrid() {
 
         CheckBox revealButtonBox = new CheckBox();
-        revealButtonBox.setSelected(field.isShowRevealButton());
-        field.showRevealButtonProperty().bind(revealButtonBox.selectedProperty());
+        revealButtonBox.setSelected(field.isRevealButtonVisible());
+        field.revealButtonVisibleProperty().bind(revealButtonBox.selectedProperty());
 
         ComboBox<Character> echoBox = new ComboBox<>();
         echoBox.getItems().setAll('●', '•', '*', '✱');

@@ -114,7 +114,7 @@ public class RXTileView<T> extends Control {
     private static final int DEFAULT_PREF_COLUMNS = 3;
     private static final int DEFAULT_MAX_COLUMNS = 0;
     private static final RXItemsJustify DEFAULT_ITEMS_JUSTIFY = RXItemsJustify.START;
-    private static final boolean DEFAULT_SHOW_SECTION_HEADERS = true;
+    private static final boolean DEFAULT_SECTION_HEADERS_VISIBLE = true;
     private static final boolean DEFAULT_STICKY_SECTION_HEADER = true;
     private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
     private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
@@ -924,8 +924,8 @@ public class RXTileView<T> extends Control {
 
     // ==================== Show Section Headers ====================
 
-    private final BooleanProperty showSectionHeaders =
-            new SimpleBooleanProperty(this, "showSectionHeaders", DEFAULT_SHOW_SECTION_HEADERS);
+    private final BooleanProperty sectionHeadersVisible =
+            new SimpleBooleanProperty(this, "sectionHeadersVisible", DEFAULT_SECTION_HEADERS_VISIBLE);
 
     /**
      * Whether section headers are shown. Three-state when combined with
@@ -935,10 +935,10 @@ public class RXTileView<T> extends Control {
      * still computed (so {@code scrollToSection} / {@code visibleSection} work)
      * but no header rows are rendered.
      *
-     * @return the show-section-headers property
+     * @return the section-headers-visible property
      */
-    public final BooleanProperty showSectionHeadersProperty() {
-        return showSectionHeaders;
+    public final BooleanProperty sectionHeadersVisibleProperty() {
+        return sectionHeadersVisible;
     }
 
     /**
@@ -946,8 +946,8 @@ public class RXTileView<T> extends Control {
      *
      * @return whether section headers are shown
      */
-    public final boolean isShowSectionHeaders() {
-        return showSectionHeaders.get();
+    public final boolean isSectionHeadersVisible() {
+        return sectionHeadersVisible.get();
     }
 
     /**
@@ -955,8 +955,8 @@ public class RXTileView<T> extends Control {
      *
      * @param value whether section headers are shown
      */
-    public final void setShowSectionHeaders(boolean value) {
-        showSectionHeaders.set(value);
+    public final void setSectionHeadersVisible(boolean value) {
+        sectionHeadersVisible.set(value);
     }
 
     // ==================== Sticky Section Header ====================
@@ -984,7 +984,7 @@ public class RXTileView<T> extends Control {
      * arrives to replace it (a "sticky subheader"). On by
      * default, like the whole view family. Only has a visible effect when a
      * {@link #sectionKeyFactoryProperty() sectionKeyFactory} is set,
-     * {@link #showSectionHeadersProperty() showSectionHeaders} is {@code true} and
+     * {@link #sectionHeadersVisibleProperty() sectionHeadersVisible} is {@code true} and
      * at least one section exists. While disabled it adds no extra node.
      *
      * @return the sticky-section-header property

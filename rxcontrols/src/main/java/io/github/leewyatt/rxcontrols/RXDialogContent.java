@@ -40,7 +40,7 @@ import javafx.scene.layout.VBox;
  * <p>The header's trailing slot ({@link #headerTrailingProperty() headerTrailing}) takes
  * a custom node such as a menu or a bespoke close button — wire it through
  * {@link #getDialog()}. The default close (X) is dialog chrome, toggled with
- * {@link RXDialog#showCloseButtonProperty()}.</p>
+ * {@link RXDialog#closeButtonVisibleProperty()}.</p>
  *
  * <pre>{@code
  * RXDialogContent layout = new RXDialogContent("Delete file?", "This cannot be undone.");
@@ -196,7 +196,7 @@ public class RXDialogContent extends RXDialogContentBase {
      * in left-to-right, mirrored under RTL). Use it for header controls such as a custom
      * close button or a menu; a node placed here can reach the hosting dialog through
      * {@link #getDialog()}. May be {@code null}. The default close (X) is dialog chrome,
-     * toggled separately with {@link RXDialog#showCloseButtonProperty()}.
+     * toggled separately with {@link RXDialog#closeButtonVisibleProperty()}.
      *
      * @return the header-trailing property
      */

@@ -100,7 +100,7 @@ public class RXTourTest {
             assertSame(RXTour.DEFAULT_PLACEMENT, tour.getPlacement());
             assertTrue(tour.isCloseButtonVisible());
             assertTrue(tour.isIndicatorsVisible());
-            assertTrue(tour.isScrimVisible());
+            assertTrue(tour.isBackdropVisible());
             assertTrue(tour.isAnimated());
             assertTrue(tour.isArrowVisible());
             assertEquals(6.0, tour.getSpotlightPadding());
@@ -136,18 +136,18 @@ public class RXTourTest {
             for (CssMetaData<? extends Styleable, ?> meta : RXTour.getClassCssMetaData()) {
                 names.add(meta.getProperty());
             }
-            for (String name : List.of("-rx-scrim-visible", "-rx-animated", "-rx-arrow-visible",
+            for (String name : List.of("-rx-backdrop-visible", "-rx-animated", "-rx-arrow-visible",
                     "-rx-spotlight-padding", "-rx-spotlight-radius")) {
                 assertTrue(names.contains(name), name + " in " + names);
             }
             RXTour tour = new RXTour();
             assertTrue(tour.getCssMetaData().containsAll(RXTour.getClassCssMetaData()));
-            tour.scrimVisibleProperty().bind(new SimpleBooleanProperty(true));
+            tour.backdropVisibleProperty().bind(new SimpleBooleanProperty(true));
             tour.spotlightRadiusProperty().bind(new SimpleDoubleProperty(4.0));
             for (CssMetaData<? extends Styleable, ?> meta : RXTour.getClassCssMetaData()) {
                 @SuppressWarnings("unchecked")
                 CssMetaData<RXTour, ?> own = (CssMetaData<RXTour, ?>) meta;
-                if (meta.getProperty().equals("-rx-scrim-visible") || meta.getProperty().equals("-rx-spotlight-radius")) {
+                if (meta.getProperty().equals("-rx-backdrop-visible") || meta.getProperty().equals("-rx-spotlight-radius")) {
                     assertFalse(own.isSettable(tour), meta.getProperty() + " is bound");
                 } else if (meta.getProperty().startsWith("-rx-")) {
                     assertTrue(own.isSettable(tour), meta.getProperty());

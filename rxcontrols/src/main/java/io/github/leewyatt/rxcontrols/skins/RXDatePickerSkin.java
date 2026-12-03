@@ -52,7 +52,7 @@ public class RXDatePickerSkin extends PickerSkinBase<LocalDate, RXDatePicker> {
         disposer.registerListener(control.maxDateProperty(), this::onConstraintsChanged);
         disposer.registerListener(control.dateFilterProperty(), this::onConstraintsChanged);
         disposer.registerListener(control.clockProperty(), this::updateTodayButton);
-        disposer.registerListener(control.showTodayProperty(), this::updateTodayButton);
+        disposer.registerListener(control.todayButtonVisibleProperty(), this::updateTodayButton);
         updateTodayButton();
         updateInvalid();
     }
@@ -120,7 +120,7 @@ public class RXDatePickerSkin extends PickerSkinBase<LocalDate, RXDatePicker> {
 
     private void updateTodayButton() {
         RXDatePicker control = getSkinnable();
-        setFooterShown(control.isShowToday());
+        setFooterShown(control.isTodayButtonVisible());
         todayButton.setDisable(!isAllowed(today()));
     }
 

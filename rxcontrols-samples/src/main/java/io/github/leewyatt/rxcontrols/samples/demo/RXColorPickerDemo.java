@@ -25,7 +25,7 @@ public class RXColorPickerDemo extends Application {
     @Override
     public void start(Stage primaryStage) {
         RXColorPicker picker = new RXColorPicker(Color.web("#1769AA"));
-        picker.setShowText(true);
+        picker.setColorLabelVisible(true);
         picker.setAccessibleText("Brand color");
         picker.getPresets().add(new RXColorPresetGroup("Brand",
                 Color.web("#1769AA"), Color.web("#F57C00"), Color.web("#2E7D32"), Color.web("#C62828")));

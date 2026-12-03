@@ -92,7 +92,7 @@ public class RXDialogDemo extends Application {
 
         RXDialog<ButtonType> dialog = new RXDialog<>();
         dialog.setContent(layout);
-        dialog.setShowCloseButton(true);
+        dialog.setCloseButtonVisible(true);
         dialog.setTransitionOrigin(RXDialog.TransitionOrigin.TOP);
         dialog.getButtonTypes().setAll(ButtonType.CLOSE);
         dialog.setOnResult(result -> status.set("Report dismissed."));

@@ -120,8 +120,8 @@ public class RXMaterialIntegerFieldShowcase extends RXShowcaseApplication {
         field.animatedProperty().bind(animatedBox.selectedProperty());
 
         CheckBox clearBox = new CheckBox("Clear button");
-        clearBox.setSelected(field.isShowClearButton());
-        field.showClearButtonProperty().bind(clearBox.selectedProperty());
+        clearBox.setSelected(field.isClearable());
+        field.clearableProperty().bind(clearBox.selectedProperty());
 
         HBox stateRow = new HBox(18.0, invalidBox, floatingBox);
         stateRow.getStyleClass().add("toggle-row");

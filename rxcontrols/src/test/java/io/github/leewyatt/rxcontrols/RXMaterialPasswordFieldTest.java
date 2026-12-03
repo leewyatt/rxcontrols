@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Headless unit tests for {@link RXMaterialPasswordField}: defaults / plumbing of
- * the password-specific properties (revealPassword, echoChar, showRevealButton),
+ * the password-specific properties (revealPassword, echoChar, revealButtonVisible),
  * the {@code :revealed} pseudo-class, the built-in reveal button (presence,
  * click-toggles-reveal, coexistence with the clear button), the mask / reveal
  * display behavior (masked by default, plain when revealed, custom echo char),
@@ -78,7 +78,7 @@ public class RXMaterialPasswordFieldTest {
             // shared Material defaults — must stay in parity with RXMaterialTextField
             assertTrue(field.isFloatingLabel());
             assertTrue(field.isAnimated());
-            assertTrue(field.isShowClearButton());
+            assertTrue(field.isClearable());
             assertEquals(Duration.millis(180.0), field.getAnimationDuration());
             assertEquals(0.85, field.getLabelFloatScale(), 0.0);
             assertEquals(4.0, field.getLabelGap(), 0.0);
@@ -87,34 +87,34 @@ public class RXMaterialPasswordFieldTest {
             assertEquals(Insets.EMPTY, field.getTextPadding());
             // password-specific defaults
             assertFalse(field.isRevealPassword());
-            assertTrue(field.isShowRevealButton());
+            assertTrue(field.isRevealButtonVisible());
             assertEquals('●', field.getEchoChar());
 
             field.setFloatingLabel(false);
             field.setAnimated(false);
             field.setAnimationDuration(Duration.millis(90));
             field.setLabelFloatScale(0.7);
-            field.setShowClearButton(false);
+            field.setClearable(false);
             field.setLabelText("Password");
             field.setHelperText("8+ chars");
             field.setErrorText("too short");
             Insets padding = new Insets(0, 4, 0, 6);
             field.setTextPadding(padding);
             field.setRevealPassword(true);
-            field.setShowRevealButton(false);
+            field.setRevealButtonVisible(false);
             field.setEchoChar('*');
 
             assertFalse(field.isFloatingLabel());
             assertFalse(field.isAnimated());
             assertEquals(Duration.millis(90), field.getAnimationDuration());
             assertEquals(0.7, field.getLabelFloatScale(), 0.0);
-            assertFalse(field.isShowClearButton());
+            assertFalse(field.isClearable());
             assertEquals("Password", field.getLabelText());
             assertEquals("8+ chars", field.getHelperText());
             assertEquals("too short", field.getErrorText());
             assertEquals(padding, field.getTextPadding());
             assertTrue(field.isRevealPassword());
-            assertFalse(field.isShowRevealButton());
+            assertFalse(field.isRevealButtonVisible());
             assertEquals('*', field.getEchoChar());
         });
     }
@@ -185,8 +185,8 @@ public class RXMaterialPasswordFieldTest {
             reveal.fireEvent(click());
             assertFalse(field.isRevealPassword(), "clicking reveal again must re-mask");
 
-            field.setShowRevealButton(false);
-            assertNull(revealButton(field), "showRevealButton=false must remove the reveal button");
+            field.setRevealButtonVisible(false);
+            assertNull(revealButton(field), "revealButtonVisible=false must remove the reveal button");
         });
     }
 
@@ -451,7 +451,7 @@ public class RXMaterialPasswordFieldTest {
             // An application that turns the built-in reveal button off and puts its own,
             // named the same way, in the trailing slot beside where the built-in one sits.
             RXMaterialPasswordField field = new RXMaterialPasswordField();
-            field.setShowRevealButton(false);
+            field.setRevealButtonVisible(false);
             Region icon = new Region();
             icon.getStyleClass().add("icon");
             StackPane button = new StackPane(icon);

@@ -216,7 +216,7 @@ public class RXTour extends Control {
     private static final boolean DEFAULT_SCROLL_INTO_VIEW = true;
     private static final boolean DEFAULT_CLOSE_BUTTON_VISIBLE = true;
     private static final boolean DEFAULT_INDICATORS_VISIBLE = true;
-    private static final boolean DEFAULT_SCRIM_VISIBLE = true;
+    private static final boolean DEFAULT_BACKDROP_VISIBLE = true;
     private static final boolean DEFAULT_ANIMATED = true;
     private static final boolean DEFAULT_ARROW_VISIBLE = true;
     private static final double DEFAULT_SPOTLIGHT_PADDING = 6.0;
@@ -1012,10 +1012,10 @@ public class RXTour extends Control {
 
     // ==================== Scrim Visible ====================
 
-    private final BooleanProperty scrimVisible = new StyleableBooleanProperty(DEFAULT_SCRIM_VISIBLE) {
+    private final BooleanProperty backdropVisible = new StyleableBooleanProperty(DEFAULT_BACKDROP_VISIBLE) {
         @Override
         public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-            return StyleableProperties.SCRIM_VISIBLE;
+            return StyleableProperties.BACKDROP_VISIBLE;
         }
 
         @Override
@@ -1025,19 +1025,19 @@ public class RXTour extends Control {
 
         @Override
         public String getName() {
-            return "scrimVisible";
+            return "backdropVisible";
         }
     };
 
     /**
      * Whether the scrim is drawn. Initial value is {@code true}; CSS:
-     * {@code -rx-scrim-visible}. When {@code false}, the scrim is only
+     * {@code -rx-backdrop-visible}. When {@code false}, the scrim is only
      * invisible: it still keeps the mouse from the page around the target.
      *
      * @return the scrim visible property
      */
-    public final BooleanProperty scrimVisibleProperty() {
-        return scrimVisible;
+    public final BooleanProperty backdropVisibleProperty() {
+        return backdropVisible;
     }
 
     /**
@@ -1045,8 +1045,8 @@ public class RXTour extends Control {
      *
      * @return {@code true} if the scrim is drawn
      */
-    public final boolean isScrimVisible() {
-        return scrimVisible.get();
+    public final boolean isBackdropVisible() {
+        return backdropVisible.get();
     }
 
     /**
@@ -1054,8 +1054,8 @@ public class RXTour extends Control {
      *
      * @param value {@code true} to draw the scrim
      */
-    public final void setScrimVisible(boolean value) {
-        scrimVisible.set(value);
+    public final void setBackdropVisible(boolean value) {
+        backdropVisible.set(value);
     }
 
     // ==================== Animated ====================
@@ -1570,17 +1570,17 @@ public class RXTour extends Control {
 
     private static final class StyleableProperties {
 
-        private static final CssMetaData<RXTour, Boolean> SCRIM_VISIBLE =
-                new CssMetaData<>("-rx-scrim-visible", BooleanConverter.getInstance(), DEFAULT_SCRIM_VISIBLE) {
+        private static final CssMetaData<RXTour, Boolean> BACKDROP_VISIBLE =
+                new CssMetaData<>("-rx-backdrop-visible", BooleanConverter.getInstance(), DEFAULT_BACKDROP_VISIBLE) {
                     @Override
                     public boolean isSettable(RXTour node) {
-                        return !node.scrimVisible.isBound();
+                        return !node.backdropVisible.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Boolean> getStyleableProperty(RXTour node) {
-                        return (StyleableProperty<Boolean>) node.scrimVisibleProperty();
+                        return (StyleableProperty<Boolean>) node.backdropVisibleProperty();
                     }
                 };
 
@@ -1644,7 +1644,7 @@ public class RXTour extends Control {
 
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables = new ArrayList<>(Control.getClassCssMetaData());
-            styleables.add(SCRIM_VISIBLE);
+            styleables.add(BACKDROP_VISIBLE);
             styleables.add(ANIMATED);
             styleables.add(ARROW_VISIBLE);
             styleables.add(SPOTLIGHT_PADDING);

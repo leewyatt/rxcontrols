@@ -41,7 +41,7 @@ public class VisBars extends SpectrumVisualizationBase {
             gc.fillRect(barX[i], height - barHeight, barWidth[i], barHeight);
         }
 
-        if (context.showPeaks()) {
+        if (context.peaksVisible()) {
             gc.setFill(context.peakFill());
             for (int i = 0; i < n; i++) {
                 double peakHeight = context.peak(i) * height;

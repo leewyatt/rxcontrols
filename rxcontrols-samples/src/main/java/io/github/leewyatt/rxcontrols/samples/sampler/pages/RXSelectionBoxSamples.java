@@ -98,8 +98,8 @@ public final class RXSelectionBoxSamples {
         box.setSelectionMode(SelectionMode.MULTIPLE);
         box.setPromptText("Add labels");
         box.setPlaceholder(noMatches("labels"));
-        box.setShowSelectAllButton(true);
-        box.setShowClearButton(true);
+        box.setSelectAllButtonVisible(true);
+        box.setClearButtonVisible(true);
         box.setSelectedItemsConverter(new StringConverter<>() {
             @Override
             public String toString(List<String> items) {

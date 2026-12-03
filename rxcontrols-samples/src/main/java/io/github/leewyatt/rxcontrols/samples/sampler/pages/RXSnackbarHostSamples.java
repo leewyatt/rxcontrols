@@ -204,7 +204,7 @@ public final class RXSnackbarHostSamples {
         lose.setOnAction(event -> RXSnackbars.show(content, RXSnackbarRequest.builder("You are offline")
                 .severity(RXSnackbarSeverity.WARNING)
                 .duration(Duration.INDEFINITE)
-                .showCloseIcon(true)
+                .closeButtonVisible(true)
                 .key(OFFLINE_KEY)
                 .strategy(RXSnackbarStrategy.REPLACE)
                 .build()));

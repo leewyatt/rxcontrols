@@ -187,7 +187,7 @@ public class RXDialogShowcase extends RXShowcaseApplication {
                     .title("Unsaved changes").message("Save your changes before closing?")
                     .buttons(ButtonType.CANCEL, discard, save)
                     .actionsLayout(RXDialog.ActionsLayout.PLATFORM)
-                    .closeButton(true).draggable(true)
+                    .closeButtonVisible(true).draggable(true)
                     .show()
                     .thenAccept(result -> lastResult.set(
                             "builder → " + (result == null ? "—" : result.getText())));
@@ -200,7 +200,7 @@ public class RXDialogShowcase extends RXShowcaseApplication {
                     .title("Terms").content(content)
                     .buttons(ButtonType.CANCEL, ButtonType.OK)
                     .validWhen(agree.selectedProperty())
-                    .closeButton(true)
+                    .closeButtonVisible(true)
                     .draggable(true)
                     .show()
                     .thenAccept(result -> lastResult.set(
@@ -277,7 +277,7 @@ public class RXDialogShowcase extends RXShowcaseApplication {
                 checkBox("Close on scrim click", dialog.isCloseOnScrimClick(), dialog::setCloseOnScrimClick),
                 checkBox("Show graphic", layout.getGraphic() != null,
                         show -> layout.setGraphic(show ? graphic : null)),
-                checkBox("Show close (X) button", dialog.isShowCloseButton(), dialog::setShowCloseButton),
+                checkBox("Show close (X) button", dialog.isCloseButtonVisible(), dialog::setCloseButtonVisible),
                 checkBox("Enable resizable (drag edges)", dialog.isEnableResizable(), dialog::setEnableResizable),
                 checkBox("Enable draggable (drag title)", dialog.isEnableDraggable(), dialog::setEnableDraggable));
     }

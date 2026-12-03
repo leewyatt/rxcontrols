@@ -62,7 +62,7 @@ public class RXAudioSpectrumTest {
         assertSame(RXAudioSpectrum.DEFAULT_PEAK_FILL, spectrum.getPeakFill());
         assertEquals(RXAudioSpectrum.DEFAULT_BAR_GAP_RATIO, spectrum.getBarGapRatio());
         assertEquals(RXAudioSpectrum.DEFAULT_SMOOTHING, spectrum.getSmoothing());
-        assertTrue(spectrum.isShowPeaks());
+        assertTrue(spectrum.isPeaksVisible());
         assertFalse(spectrum.isGlow());
         assertFalse(spectrum.isActive());
         assertEquals(0, spectrum.getMagnitudeCount());
@@ -207,7 +207,7 @@ public class RXAudioSpectrumTest {
         properties.put("-rx-peak-fill", RXAudioSpectrum::peakFillProperty);
         properties.put("-rx-bar-gap-ratio", RXAudioSpectrum::barGapRatioProperty);
         properties.put("-rx-smoothing", RXAudioSpectrum::smoothingProperty);
-        properties.put("-rx-show-peaks", RXAudioSpectrum::showPeaksProperty);
+        properties.put("-rx-peaks-visible", RXAudioSpectrum::peaksVisibleProperty);
         properties.put("-rx-glow", RXAudioSpectrum::glowProperty);
 
         properties.forEach((name, accessor) -> {

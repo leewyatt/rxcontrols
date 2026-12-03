@@ -344,8 +344,8 @@ public class RXAudioSpectrumShowcase extends RXShowcaseApplication {
         spectrum.bandLayoutProperty().bind(layoutBox.valueProperty());
 
         CheckBox peaksBox = new CheckBox("Show peaks");
-        peaksBox.setSelected(spectrum.isShowPeaks());
-        spectrum.showPeaksProperty().bind(peaksBox.selectedProperty());
+        peaksBox.setSelected(spectrum.isPeaksVisible());
+        spectrum.peaksVisibleProperty().bind(peaksBox.selectedProperty());
 
         CheckBox glowBox = new CheckBox("Glow");
         glowBox.setSelected(spectrum.isGlow());

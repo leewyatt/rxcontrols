@@ -492,14 +492,14 @@ public class RXDialogTest {
             RXDialog<ButtonType> dialog = newDialog(ButtonType.OK);
             List<RXDialogEvent> events = recordEvents(dialog);
             dialog.setContent(new RXDialogContent("Title", "Body"));
-            dialog.setShowCloseButton(true);
+            dialog.setCloseButtonVisible(true);
 
             Region owner = new Region();
             new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
             dialog.show(owner);
 
             Node closeButton = dialog.lookup(".close-button");
-            assertNotNull(closeButton, "showCloseButton overlays a close (X) — dialog chrome, over any content");
+            assertNotNull(closeButton, "closeButtonVisible overlays a close (X) — dialog chrome, over any content");
             closeButton.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0,
                     MouseButton.PRIMARY, 1, false, false, false, false, true, false, false,
                     false, false, false, null));
@@ -853,12 +853,12 @@ public class RXDialogTest {
     public void pressOnCloseButtonDoesNotDragTheCard() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setShowCloseButton(true);
+            dialog.setCloseButtonVisible(true);
             dialog.setEnableDraggable(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             Node closeButton = dialog.lookup(".close-button");
-            assertNotNull(closeButton, "showCloseButton adds the close button");
+            assertNotNull(closeButton, "closeButtonVisible adds the close button");
             double x0 = card.getLayoutX();
 
             // A press-drag starting on the close (X) button must be excluded from dragging.

@@ -235,8 +235,8 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
             card.setOnContentResized(null);
         });
         disposer.registerBinding(scrim.opacityProperty(), Bindings.createDoubleBinding(
-                () -> holeShown.get() && tour.isScrimVisible() ? card.getOpacity() : 0.0,
-                holeShown, tour.scrimVisibleProperty(), card.opacityProperty()));
+                () -> holeShown.get() && tour.isBackdropVisible() ? card.getOpacity() : 0.0,
+                holeShown, tour.backdropVisibleProperty(), card.opacityProperty()));
         disposer.registerListener(tour.showingProperty(), this::onShowingChanged);
         disposer.registerListener(tour.currentStepProperty(), this::onStepChanged);
         disposer.registerListener(tour.currentIndexProperty(), this::onStepChanged);

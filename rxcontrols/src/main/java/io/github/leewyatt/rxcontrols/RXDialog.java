@@ -55,7 +55,7 @@ import java.util.function.Consumer;
  * {@link RXDialogContent}, or any bare {@code Node}) above an action bar the skin
  * builds from {@link #getButtonTypes() buttonTypes}. Clicking an action button,
  * pressing ESC, clicking the scrim, or clicking the optional
- * {@link #showCloseButtonProperty() close (X) button} all flow
+ * {@link #closeButtonVisibleProperty() close (X) button} all flow
  * through one vetoable gate: a {@code CLOSE_REQUEST}
  * {@link RXDialogEvent} fires first (consume it to keep the dialog open); if not
  * vetoed, the {@link #resultProperty() result} is computed from the candidate
@@ -213,7 +213,7 @@ public class RXDialog<R> extends Control {
     private static final boolean DEFAULT_MODAL = true;
     private static final boolean DEFAULT_CLOSE_ON_ESC = true;
     private static final boolean DEFAULT_CLOSE_ON_SCRIM_CLICK = true;
-    private static final boolean DEFAULT_SHOW_CLOSE_BUTTON = false;
+    private static final boolean DEFAULT_CLOSE_BUTTON_VISIBLE = false;
     private static final boolean DEFAULT_ENABLE_RESIZABLE = false;
     private static final boolean DEFAULT_ENABLE_DRAGGABLE = false;
 
@@ -686,10 +686,10 @@ public class RXDialog<R> extends Control {
 
     // ==================== Show Close Button ====================
 
-    private final BooleanProperty showCloseButton = new StyleableBooleanProperty(DEFAULT_SHOW_CLOSE_BUTTON) {
+    private final BooleanProperty closeButtonVisible = new StyleableBooleanProperty(DEFAULT_CLOSE_BUTTON_VISIBLE) {
         @Override
         public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-            return StyleableProperties.SHOW_CLOSE_BUTTON;
+            return StyleableProperties.CLOSE_BUTTON_VISIBLE;
         }
 
         @Override
@@ -699,7 +699,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "showCloseButton";
+            return "closeButtonVisible";
         }
     };
 
@@ -711,10 +711,10 @@ public class RXDialog<R> extends Control {
      * affordance, hide this and place your own node in a content's trailing slot (for
      * example {@link RXDialogContent#headerTrailingProperty() RXDialogContent.headerTrailing}).
      *
-     * @return the show-close-button property
+     * @return the close-button-visible property
      */
-    public final BooleanProperty showCloseButtonProperty() {
-        return showCloseButton;
+    public final BooleanProperty closeButtonVisibleProperty() {
+        return closeButtonVisible;
     }
 
     /**
@@ -722,8 +722,8 @@ public class RXDialog<R> extends Control {
      *
      * @return whether the close button is shown
      */
-    public final boolean isShowCloseButton() {
-        return showCloseButton.get();
+    public final boolean isCloseButtonVisible() {
+        return closeButtonVisible.get();
     }
 
     /**
@@ -731,8 +731,8 @@ public class RXDialog<R> extends Control {
      *
      * @param value whether the close button is shown
      */
-    public final void setShowCloseButton(boolean value) {
-        showCloseButton.set(value);
+    public final void setCloseButtonVisible(boolean value) {
+        closeButtonVisible.set(value);
     }
 
     // ==================== Enable Resizable ====================
@@ -1748,18 +1748,18 @@ public class RXDialog<R> extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Boolean> SHOW_CLOSE_BUTTON =
-                new CssMetaData<>("-rx-show-close-button",
-                        BooleanConverter.getInstance(), DEFAULT_SHOW_CLOSE_BUTTON) {
+        private static final CssMetaData<RXDialog<?>, Boolean> CLOSE_BUTTON_VISIBLE =
+                new CssMetaData<>("-rx-close-button-visible",
+                        BooleanConverter.getInstance(), DEFAULT_CLOSE_BUTTON_VISIBLE) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.showCloseButton.isBound();
+                        return !node.closeButtonVisible.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Boolean> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Boolean>) node.showCloseButtonProperty();
+                        return (StyleableProperty<Boolean>) node.closeButtonVisibleProperty();
                     }
                 };
 
@@ -1870,7 +1870,7 @@ public class RXDialog<R> extends Control {
             styleables.add(TRANSITION_ORIGIN);
             styleables.add(ACTIONS_LAYOUT);
             styleables.add(ANIMATED);
-            styleables.add(SHOW_CLOSE_BUTTON);
+            styleables.add(CLOSE_BUTTON_VISIBLE);
             styleables.add(ANIMATION_DURATION);
             styleables.add(CARD_MIN_WIDTH);
             styleables.add(CARD_PREF_WIDTH);

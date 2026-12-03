@@ -316,12 +316,12 @@ public class RXDialogsTest {
 
             // Extra knobs configured by chaining — no new factory overload needed.
             RXDialogs.create(owner).type(RXDialogs.Type.INFORMATION).title("T").message("M")
-                    .actionsLayout(RXDialog.ActionsLayout.PLATFORM).closeButton(true).show();
+                    .actionsLayout(RXDialog.ActionsLayout.PLATFORM).closeButtonVisible(true).show();
             RXDialog<?> dialog = shownDialog(scene);
 
             assertEquals(RXDialog.ActionsLayout.PLATFORM, dialog.getActionsLayout(),
                     "actionsLayout flows to the dialog");
-            assertTrue(dialog.isShowCloseButton(),
+            assertTrue(dialog.isCloseButtonVisible(),
                     "closeButton(true) shows the dialog's close (X)");
 
             dialog.setAnimated(false);

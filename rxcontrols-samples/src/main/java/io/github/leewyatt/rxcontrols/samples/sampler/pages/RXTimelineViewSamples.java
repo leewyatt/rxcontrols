@@ -55,7 +55,7 @@ public final class RXTimelineViewSamples {
                                 "Types color the dots, a dotGraphic marks finished steps and hollow dots show steps still to come.",
                                 order()),
                         SampleCard.large("Activity feed",
-                                "showOppositeContent puts each time on the other side of the line.",
+                                "oppositeContentVisible puts each time on the other side of the line.",
                                 activity()),
                         SampleCard.large("Release history",
                                 "Position ALTERNATE centers the line and switches sides; click a release to fire onItemClicked.",
@@ -108,7 +108,7 @@ public final class RXTimelineViewSamples {
                 feed("11:30", "Lee Wyatt pushed 2 commits", null, Type.INFO),
                 feed("12:02", "Mia Chen approved", null, Type.SUCCESS),
                 feed("12:10", "Merged into develop", null, Type.PRIMARY));
-        timeline.setShowOppositeContent(true);
+        timeline.setOppositeContentVisible(true);
         timeline.setPrefWidth(440.0);
         return timeline;
     }

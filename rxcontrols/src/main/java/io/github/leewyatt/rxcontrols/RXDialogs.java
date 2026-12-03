@@ -316,7 +316,7 @@ public final class RXDialogs {
         private Boolean draggable;
         private Boolean resizable;
         private RXDialog.ActionsLayout actionsLayout;
-        private Boolean closeButton;
+        private Boolean closeButtonVisible;
         private ObservableValue<Boolean> validCondition;
 
         Builder(Node owner) {
@@ -454,8 +454,8 @@ public final class RXDialogs {
          * @param value {@code true} to show the close (X) button
          * @return this builder
          */
-        public Builder closeButton(boolean value) {
-            this.closeButton = value;
+        public Builder closeButtonVisible(boolean value) {
+            this.closeButtonVisible = value;
             return this;
         }
 
@@ -481,8 +481,8 @@ public final class RXDialogs {
         public CompletableFuture<ButtonType> show() {
             RXDialog<ButtonType> dialog = new RXDialog<>();
             dialog.setContent(content != null ? content : new RXDialogContent(title, message));
-            if (closeButton != null) {
-                dialog.setShowCloseButton(closeButton);
+            if (closeButtonVisible != null) {
+                dialog.setCloseButtonVisible(closeButtonVisible);
             }
             if (buttons.isEmpty()) {
                 dialog.getButtonTypes().setAll(ButtonType.OK);

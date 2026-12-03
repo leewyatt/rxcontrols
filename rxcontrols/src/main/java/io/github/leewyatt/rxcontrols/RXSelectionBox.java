@@ -768,16 +768,16 @@ public class RXSelectionBox<T> extends Control {
 
     // ==================== Show Clear Button ====================
 
-    private final BooleanProperty showClearButton = new SimpleBooleanProperty(this, "showClearButton", false);
+    private final BooleanProperty clearButtonVisible = new SimpleBooleanProperty(this, "clearButtonVisible", false);
 
     /**
      * Whether a Clear button is shown in the popup footer. The button clears the
      * whole selection, including items an active search hides.
      *
-     * @return the show-clear-button property
+     * @return the clear-button-visible property
      */
-    public final BooleanProperty showClearButtonProperty() {
-        return showClearButton;
+    public final BooleanProperty clearButtonVisibleProperty() {
+        return clearButtonVisible;
     }
 
     /**
@@ -785,8 +785,8 @@ public class RXSelectionBox<T> extends Control {
      *
      * @return whether the Clear button is shown
      */
-    public final boolean isShowClearButton() {
-        return showClearButton.get();
+    public final boolean isClearButtonVisible() {
+        return clearButtonVisible.get();
     }
 
     /**
@@ -794,23 +794,23 @@ public class RXSelectionBox<T> extends Control {
      *
      * @param value {@code true} to show the Clear button
      */
-    public final void setShowClearButton(boolean value) {
-        showClearButton.set(value);
+    public final void setClearButtonVisible(boolean value) {
+        clearButtonVisible.set(value);
     }
 
     // ==================== Show Select All Button ====================
 
-    private final BooleanProperty showSelectAllButton = new SimpleBooleanProperty(this, "showSelectAllButton", false);
+    private final BooleanProperty selectAllButtonVisible = new SimpleBooleanProperty(this, "selectAllButtonVisible", false);
 
     /**
      * Whether a Select All button is shown in the popup footer. Only effective in
      * {@link SelectionMode#MULTIPLE}. The button adds the items the popup currently
      * shows to the selection: all items, or only the matches of an active search.
      *
-     * @return the show-select-all-button property
+     * @return the select-all-button-visible property
      */
-    public final BooleanProperty showSelectAllButtonProperty() {
-        return showSelectAllButton;
+    public final BooleanProperty selectAllButtonVisibleProperty() {
+        return selectAllButtonVisible;
     }
 
     /**
@@ -818,8 +818,8 @@ public class RXSelectionBox<T> extends Control {
      *
      * @return whether the Select All button is shown
      */
-    public final boolean isShowSelectAllButton() {
-        return showSelectAllButton.get();
+    public final boolean isSelectAllButtonVisible() {
+        return selectAllButtonVisible.get();
     }
 
     /**
@@ -827,8 +827,8 @@ public class RXSelectionBox<T> extends Control {
      *
      * @param value {@code true} to show the Select All button
      */
-    public final void setShowSelectAllButton(boolean value) {
-        showSelectAllButton.set(value);
+    public final void setSelectAllButtonVisible(boolean value) {
+        selectAllButtonVisible.set(value);
     }
 
     // ==================== Clear Button Text ====================
