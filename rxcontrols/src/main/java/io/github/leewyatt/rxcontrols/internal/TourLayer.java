@@ -2,9 +2,6 @@ package io.github.leewyatt.rxcontrols.internal;
 
 import io.github.leewyatt.rxcontrols.RXTour;
 
-import javafx.application.Platform;
-import javafx.collections.ObservableList;
-import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
@@ -56,22 +53,9 @@ public final class TourLayer extends Region {
      * @param tour the tour to detach
      */
     public static void detach(RXTour tour) {
-        if (!(tour.getParent() instanceof TourLayer layer)) {
-            return;
+        if (tour.getParent() instanceof TourLayer layer) {
+            layer.getChildren().remove(tour);
         }
-        ObservableList<Node> children = layer.getChildren();
-        if (layer.getScene() != null) {
-            children.remove(tour);
-            return;
-        }
-        // Off its scene, the layer may be leaving it right now, with JavaFX
-        // walking this child list by index to tell each child. Removing one
-        // here would shift the rest and make the walk skip the next one. An
-        // empty node keeps the tour's place instead, and is removed once that
-        // is over.
-        Node placeholder = new Group();
-        children.set(children.indexOf(tour), placeholder);
-        Platform.runLater(() -> children.remove(placeholder));
     }
 
     /**
