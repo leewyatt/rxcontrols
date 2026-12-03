@@ -1,26 +1,26 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXFillButton;
-import io.github.leewyatt.rxcontrols.internal.fill.FillDecoration;
+import io.github.leewyatt.rxcontrols.internal.fill.FillLayer;
 
 /**
  * Skin for {@link RXFillButton}: the {@link RXButtonSkin} plus a
- * {@link FillDecoration} layer between the button background and the ripple
- * layer. See the decoration for the progress model, triggers and the
+ * {@link FillLayer} between the button background and the ripple
+ * layer. See the layer for the progress model, triggers and the
  * {@code :filling} pseudo-class contract.
  */
 public class RXFillButtonSkin extends RXButtonSkin {
 
-    private final FillDecoration fill;
+    private final FillLayer fillLayer;
 
     /**
-     * Creates the skin and wires the fill decoration layer.
+     * Creates the skin and wires the fill layer.
      *
      * @param button the button this skin is attached to
      */
     public RXFillButtonSkin(RXFillButton button) {
         super(button);
-        fill = new FillDecoration(button,
+        fillLayer = new FillLayer(button,
                 button.fillAnimationProperty(),
                 button.animationTriggerProperty(),
                 button.animationDurationProperty(),
@@ -34,15 +34,15 @@ public class RXFillButtonSkin extends RXButtonSkin {
         super.updateChildren();
         // The first calls come from superclass constructors, before this
         // skin's fields are initialized.
-        if (fill != null) {
-            getChildren().add(0, fill.getLayer());
+        if (fillLayer != null) {
+            getChildren().add(0, fillLayer);
         }
     }
 
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);
-        fill.layout(getSkinnable().getWidth(), getSkinnable().getHeight());
+        fillLayer.layoutOverHost(getSkinnable().getWidth(), getSkinnable().getHeight());
     }
 
     /**
@@ -58,7 +58,7 @@ public class RXFillButtonSkin extends RXButtonSkin {
     }
 
     private void disposeFill() {
-        fill.dispose();
-        getChildren().remove(fill.getLayer());
+        fillLayer.dispose();
+        getChildren().remove(fillLayer);
     }
 }

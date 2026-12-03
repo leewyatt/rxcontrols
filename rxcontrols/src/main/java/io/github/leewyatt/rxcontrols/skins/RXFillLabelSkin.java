@@ -1,26 +1,26 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXFillLabel;
-import io.github.leewyatt.rxcontrols.internal.fill.FillDecoration;
+import io.github.leewyatt.rxcontrols.internal.fill.FillLayer;
 import javafx.scene.control.skin.LabelSkin;
 
 /**
  * Skin for {@link RXFillLabel}: the standard {@link LabelSkin} plus a
- * {@link FillDecoration} layer below the text. See the decoration for the
+ * {@link FillLayer} below the text. See the layer for the
  * progress model, triggers and the {@code :filling} pseudo-class contract.
  */
 public class RXFillLabelSkin extends LabelSkin {
 
-    private final FillDecoration fill;
+    private final FillLayer fillLayer;
 
     /**
-     * Creates the skin and wires the fill decoration layer.
+     * Creates the skin and wires the fill layer.
      *
      * @param label the label this skin is attached to
      */
     public RXFillLabelSkin(RXFillLabel label) {
         super(label);
-        fill = new FillDecoration(label,
+        fillLayer = new FillLayer(label,
                 label.fillAnimationProperty(),
                 label.animationTriggerProperty(),
                 label.animationDurationProperty(),
@@ -34,15 +34,15 @@ public class RXFillLabelSkin extends LabelSkin {
         super.updateChildren();
         // The first call comes from the LabeledSkinBase constructor, before
         // this skin's fields are initialized.
-        if (fill != null) {
-            getChildren().add(0, fill.getLayer());
+        if (fillLayer != null) {
+            getChildren().add(0, fillLayer);
         }
     }
 
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);
-        fill.layout(getSkinnable().getWidth(), getSkinnable().getHeight());
+        fillLayer.layoutOverHost(getSkinnable().getWidth(), getSkinnable().getHeight());
     }
 
     /**
@@ -58,7 +58,7 @@ public class RXFillLabelSkin extends LabelSkin {
     }
 
     private void disposeFill() {
-        fill.dispose();
-        getChildren().remove(fill.getLayer());
+        fillLayer.dispose();
+        getChildren().remove(fillLayer);
     }
 }

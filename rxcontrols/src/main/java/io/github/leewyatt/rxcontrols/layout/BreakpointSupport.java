@@ -1,38 +1,33 @@
 package io.github.leewyatt.rxcontrols.layout;
 
 import javafx.css.PseudoClass;
+import javafx.scene.Node;
 
 /**
  * Shared breakpoint resolution and {@code :<name>} pseudo-class management for
  * responsive RX layout panes such as {@link RXRow} and
  * {@link RXMasonryPane}.
  *
- * <p>Centralizes the swap logic so each pane does not reimplement it. Because
- * {@code Node.pseudoClassStateChanged} is protected, the owning pane passes a
- * {@link PseudoClassApplier} bound to its own method reference; this helper only
- * decides when to flip which pseudo-class.</p>
+ * <p>Centralizes the swap logic so each pane does not reimplement it: the
+ * helper resolves the tier and flips the pseudo-classes on its owning pane.</p>
  *
  * <p>The pseudo-class is the tier's lowercase name (e.g. {@code :md}); the fixed
  * {@link RXBreakpoint} names never collide with JavaFX built-in pseudo-classes.</p>
  */
 final class BreakpointSupport {
 
-    /**
-     * Applies a pseudo-class state on the owning node.
-     */
-    @FunctionalInterface
-    interface PseudoClassApplier {
-
-        /**
-         * Sets or clears a pseudo-class on the owning node.
-         *
-         * @param pseudoClass the pseudo-class
-         * @param active      whether the pseudo-class is active
-         */
-        void apply(PseudoClass pseudoClass, boolean active);
-    }
+    private final Node owner;
 
     private PseudoClass activePseudoClass;
+
+    /**
+     * Creates the helper for a pane.
+     *
+     * @param owner the pane carrying the breakpoint pseudo-classes
+     */
+    BreakpointSupport(Node owner) {
+        this.owner = owner;
+    }
 
     /**
      * Returns the pseudo-class for a breakpoint, e.g. {@code md} for {@link RXBreakpoint#MD}.
@@ -46,21 +41,20 @@ final class BreakpointSupport {
 
     /**
      * Resolves the active breakpoint for {@code width} and swaps the pseudo-class
-     * on the owning node when it changes.
+     * on the owning pane when it changes.
      *
-     * @param profile  the breakpoint profile
-     * @param width    the width to resolve against
-     * @param applier  applies the pseudo-class state on the owning node
+     * @param profile the breakpoint profile
+     * @param width   the width to resolve against
      * @return the resolved breakpoint
      */
-    RXBreakpoint update(RXBreakpointProfile profile, double width, PseudoClassApplier applier) {
+    RXBreakpoint update(RXBreakpointProfile profile, double width) {
         RXBreakpoint breakpoint = profile.resolve(width);
         PseudoClass next = pseudoClassFor(breakpoint);
         if (next != activePseudoClass) {
             if (activePseudoClass != null) {
-                applier.apply(activePseudoClass, false);
+                owner.pseudoClassStateChanged(activePseudoClass, false);
             }
-            applier.apply(next, true);
+            owner.pseudoClassStateChanged(next, true);
             activePseudoClass = next;
         }
         return breakpoint;
