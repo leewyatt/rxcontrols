@@ -94,7 +94,7 @@ public class RXDialogShowcase extends RXShowcaseApplication {
     }
 
     // Pops four independent dialogs in the same overlay pane, ~450ms apart, to show stacking: they
-    // share its dialog layer (one merged scrim, focus trapped in the top one), the cards
+    // share its dialog layer (one merged backdrop, focus trapped in the top one), the cards
     // nest (decreasing width), and closing / dragging the top reveals the one below.
     private void showStackedDialogs(Node owner) {
         int count = 4;
@@ -112,13 +112,13 @@ public class RXDialogShowcase extends RXShowcaseApplication {
     private void showOneStacked(Node owner, int index, int count, double prefWidth) {
         RXDialog<ButtonType> stacked = new RXDialog<>();
         stacked.setContent(new RXDialogContent("Dialog " + index + " of " + count,
-                "Stacked above the previous ones — drag me aside, or close me (OK / ESC / scrim) "
+                "Stacked above the previous ones — drag me aside, or close me (OK / ESC / backdrop) "
                         + "to reveal the dialog below."));
         stacked.getButtonTypes().setAll(ButtonType.OK);
         stacked.setCardPrefWidth(prefWidth);
         stacked.setDragEnabled(true);
         stacked.setResizeEnabled(true);
-        stacked.setCloseOnScrimClick(false);
+        stacked.setCloseOnBackdropClick(false);
         stacked.show(owner);
     }
 
@@ -272,9 +272,9 @@ public class RXDialogShowcase extends RXShowcaseApplication {
     private Node behaviourBox() {
         Region graphic = demoGraphic();
         return new VBox(10.0,
-                checkBox("Modal (scrim + focus trap)", dialog.isModal(), dialog::setModal),
-                checkBox("Close on ESC", dialog.isCloseOnEsc(), dialog::setCloseOnEsc),
-                checkBox("Close on scrim click", dialog.isCloseOnScrimClick(), dialog::setCloseOnScrimClick),
+                checkBox("Modal (backdrop + focus trap)", dialog.isModal(), dialog::setModal),
+                checkBox("Close on ESC", dialog.isCloseOnEscape(), dialog::setCloseOnEscape),
+                checkBox("Close on backdrop click", dialog.isCloseOnBackdropClick(), dialog::setCloseOnBackdropClick),
                 checkBox("Show graphic", layout.getGraphic() != null,
                         show -> layout.setGraphic(show ? graphic : null)),
                 checkBox("Show close (X) button", dialog.isCloseButtonVisible(), dialog::setCloseButtonVisible),

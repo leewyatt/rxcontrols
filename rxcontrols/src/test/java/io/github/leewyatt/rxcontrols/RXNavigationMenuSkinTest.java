@@ -119,7 +119,7 @@ public class RXNavigationMenuSkinTest {
     public void hoverOpensAfterTheOpenDelayAndLeavingTheItemFirstCancelsIt() throws Exception {
         onFx(() -> {
             showMenu();
-            menu.setOpenDelay(Duration.millis(120.0));
+            menu.setShowDelay(Duration.millis(120.0));
             enter(products);
             assertNull(menu.getActiveItem(), "waiting for the delay");
             exit(products);
@@ -134,7 +134,7 @@ public class RXNavigationMenuSkinTest {
         });
         waitUntil(() -> menu.getActiveItem() == null && !panelShown());
         onFx(() -> {
-            menu.setOpenDelay(Duration.INDEFINITE);
+            menu.setShowDelay(Duration.INDEFINITE);
             enter(menu);
             enter(products);
             assertNull(menu.getActiveItem(), "an indefinite delay never opens on hover");
@@ -147,7 +147,7 @@ public class RXNavigationMenuSkinTest {
     public void enteringAnItemShortlyAfterACloseOpensAtOnce() throws Exception {
         onFx(() -> {
             showMenu();
-            menu.setOpenDelay(Duration.seconds(10.0));
+            menu.setShowDelay(Duration.seconds(10.0));
             enter(menu);
             press(products);
             assertSame(products, menu.getActiveItem());
@@ -497,7 +497,7 @@ public class RXNavigationMenuSkinTest {
             onFx(() -> {
                 products = RXNavigationMenuItem.of("Products", sized(300.0, 120.0));
                 menu = new RXNavigationMenu(products);
-                menu.setOpenDelay(Duration.ZERO);
+                menu.setShowDelay(Duration.ZERO);
                 stage = new Stage();
                 stage.setScene(new Scene(new StackPane(menu), 600.0, 400.0));
                 stage.show();
@@ -768,8 +768,8 @@ public class RXNavigationMenuSkinTest {
         developers = RXNavigationMenuItem.of("Developers", sized(400.0, 100.0));
         menu = new RXNavigationMenu(products, solutions, pricing, developers);
         menu.setAnimated(false);
-        menu.setOpenDelay(Duration.ZERO);
-        menu.setCloseDelay(Duration.ZERO);
+        menu.setShowDelay(Duration.ZERO);
+        menu.setHideDelay(Duration.ZERO);
         field = new TextField("page");
         page = new VBox(menu, field);
         pane = new RXOverlayPane(page);

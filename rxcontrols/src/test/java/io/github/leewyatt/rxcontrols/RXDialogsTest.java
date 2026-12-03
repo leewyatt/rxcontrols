@@ -132,7 +132,7 @@ public class RXDialogsTest {
             dialog.setAnimated(false);
 
             // ESC carries no explicit candidate; a confirmation resolves it to its Cancel button.
-            dialog.requestClose(null, CloseReason.ESC);
+            dialog.requestClose(null, CloseReason.ESCAPE);
             assertEquals(ButtonType.CANCEL, result.getNow(null),
                     "dismissing a confirmation yields Cancel, not OK");
         });
@@ -151,8 +151,8 @@ public class RXDialogsTest {
             dialog.setAnimated(false);
 
             // No cancel-type button exists, so a dismissal must yield null — never OK / Report,
-            // so a stray ESC / scrim can't trigger an affirmative action.
-            dialog.requestClose(null, CloseReason.SCRIM);
+            // so a stray ESC / backdrop can't trigger an affirmative action.
+            dialog.requestClose(null, CloseReason.BACKDROP);
             assertTrue(result.isDone(), "the dismissal still completes the future");
             assertNull(result.getNow(report), "dismissal yields null, not an affirmative button");
         });
@@ -225,7 +225,7 @@ public class RXDialogsTest {
     }
 
     @Test
-    public void busyIgnoresEscAndScrimAndCloseHidesIt() throws Exception {
+    public void busyIgnoresEscAndBackdropAndCloseHidesIt() throws Exception {
         runOnFx(() -> {
             Region owner = new Region();
             Scene scene = new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
@@ -234,8 +234,8 @@ public class RXDialogsTest {
             RXDialog<?> dialog = shownDialog(scene);
 
             assertTrue(busy.isShowing(), "the busy dialog is up");
-            assertFalse(dialog.isCloseOnEsc(), "busy ignores ESC");
-            assertFalse(dialog.isCloseOnScrimClick(), "busy ignores scrim clicks");
+            assertFalse(dialog.isCloseOnEscape(), "busy ignores ESC");
+            assertFalse(dialog.isCloseOnBackdropClick(), "busy ignores backdrop clicks");
 
             dialog.setAnimated(false);
             busy.close();
@@ -282,7 +282,7 @@ public class RXDialogsTest {
             dialog.setAnimated(false);
 
             // Even with only OK + invalid, a dismissal (ESC) is never trapped by the gate.
-            dialog.requestClose(null, CloseReason.ESC);
+            dialog.requestClose(null, CloseReason.ESCAPE);
             assertTrue(result.isDone(), "ESC dismisses a validation-gated dialog");
             assertFalse(dialog.isShowing(), "the dialog closed on ESC");
         });
@@ -295,11 +295,11 @@ public class RXDialogsTest {
             Scene scene = new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
 
             RXDialogs.create(owner).title("T").message("M")
-                    .modal(false).closeOnEsc(false).dragEnabled(true).resizeEnabled(true).show();
+                    .modal(false).closeOnEscape(false).dragEnabled(true).resizeEnabled(true).show();
             RXDialog<?> dialog = shownDialog(scene);
 
             assertFalse(dialog.isModal(), "modal override applied");
-            assertFalse(dialog.isCloseOnEsc(), "closeOnEsc override applied");
+            assertFalse(dialog.isCloseOnEscape(), "closeOnEscape override applied");
             assertTrue(dialog.isDragEnabled(), "draggable override applied");
             assertTrue(dialog.isResizeEnabled(), "resizable override applied");
 

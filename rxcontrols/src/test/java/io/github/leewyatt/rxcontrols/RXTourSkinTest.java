@@ -65,8 +65,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests for {@link RXTourSkin} in a shown window with real pulses: the first
  * frame of a step, the nodes and style classes and the themes, what the mouse
- * reaches through the scrim and the cut-out, where the card goes, the cut-out
- * and the scrim moving with the card, following a target, a target that
+ * reaches through the backdrop and the cut-out, where the card goes, the cut-out
+ * and the backdrop moving with the card, following a target, a target that
  * disappears, the end, skin replacement and the content given back.
  */
 public class RXTourSkinTest {
@@ -156,7 +156,7 @@ public class RXTourSkinTest {
         onFx(() -> {
             List<String> kinds = tour.getChildrenUnmodifiable().stream()
                     .map(child -> String.join(" ", child.getStyleClass())).toList();
-            assertEquals(List.of("scrim", "shield", "morph-card"), kinds);
+            assertEquals(List.of("backdrop", "shield", "morph-card"), kinds);
             for (Node child : tour.getChildrenUnmodifiable()) {
                 assertFalse(child.isManaged(), "moves without asking the tour for a layout");
             }
@@ -193,7 +193,7 @@ public class RXTourSkinTest {
     }
 
     // A light AtlantaFX theme's shadow color is an opaque light gray, a white haze
-    // on the scrim, so the card casts a translucent black shadow instead.
+    // on the backdrop, so the card casts a translucent black shadow instead.
     @Test
     public void onALightAtlantaFXThemeTheTourCardCastsABlackShadow() throws Exception {
         AtomicReference<RXTour> tourRef = new AtomicReference<>();
@@ -248,11 +248,11 @@ public class RXTourSkinTest {
         assertTrue(unresolved(atlantafx).isEmpty(), "unresolved: " + unresolved(atlantafx));
     }
 
-    // A dialog's scrim lightens a dark AtlantaFX theme, as AtlantaFX's own modal
+    // A dialog's backdrop lightens a dark AtlantaFX theme, as AtlantaFX's own modal
     // overlay does. The tour's stays black, so its target is the brightest part of
     // the window, and its card is lifted above the theme's raised surface.
     @Test
-    public void onADarkAtlantaFXThemeTheTourKeepsABlackScrimAndALiftedCard() throws Exception {
+    public void onADarkAtlantaFXThemeTheTourKeepsABlackBackdropAndALiftedCard() throws Exception {
         AtomicReference<RXTour> tourRef = new AtomicReference<>();
         try {
             onFx(() -> {
@@ -264,9 +264,9 @@ public class RXTourSkinTest {
             });
             waitUntil(() -> shownView(tourRef.get()) != null);
             onFx(() -> {
-                Color scrim = (Color) ((Path) tourRef.get().lookup(".scrim")).getFill();
-                assertEquals(0.0, scrim.getRed() + scrim.getGreen() + scrim.getBlue(), EPS, "a black scrim");
-                assertEquals(0.6, scrim.getOpacity(), EPS, "at 60%");
+                Color backdrop = (Color) ((Path) tourRef.get().lookup(".backdrop")).getFill();
+                assertEquals(0.0, backdrop.getRed() + backdrop.getGreen() + backdrop.getBlue(), EPS, "a black backdrop");
+                assertEquals(0.6, backdrop.getOpacity(), EPS, "at 60%");
                 List<BackgroundFill> fills = card(tourRef.get()).getBackground().getFills();
                 Color fill = (Color) fills.get(fills.size() - 1).getFill();
                 assertTrue(fill.getBrightness() > Color.web("#161b22").getBrightness(),
@@ -280,18 +280,18 @@ public class RXTourSkinTest {
     // ==================== Picking ====================
 
     @Test
-    public void theMouseReachesTheTargetThroughTheCutOutAndTheScrimEverywhereElse() throws Exception {
+    public void theMouseReachesTheTargetThroughTheCutOutAndTheBackdropEverywhereElse() throws Exception {
         RXTour tour = startedTour(false);
         onFx(() -> {
             Button target = (Button) tour.getSteps().get(0).getTarget();
             Point2D inHole = target.localToScene(5.0, 5.0);
             assertTrue(isInside(pick(inHole), target), "the target, through the cut-out: " + pick(inHole));
-            Node scrim = tour.lookup(".scrim");
-            assertSame(scrim, pick(new Point2D(20.0, 580.0)), "the scrim around it");
+            Node backdrop = tour.lookup(".backdrop");
+            assertSame(backdrop, pick(new Point2D(20.0, 580.0)), "the backdrop around it");
 
             tour.setBackdropVisible(false);
-            assertEquals(0.0, scrim.getOpacity(), EPS);
-            assertSame(scrim, pick(new Point2D(20.0, 580.0)), "an invisible scrim still takes the mouse");
+            assertEquals(0.0, backdrop.getOpacity(), EPS);
+            assertSame(backdrop, pick(new Point2D(20.0, 580.0)), "an invisible backdrop still takes the mouse");
 
             tour.setTargetInteractive(false);
             Node shield = tour.lookup(".shield");
@@ -313,20 +313,20 @@ public class RXTourSkinTest {
     }
 
     @Test
-    public void aClickOnTheScrimEndsOnlyWhenAskedAndTheShieldNever() throws Exception {
+    public void aClickOnTheBackdropEndsOnlyWhenAskedAndTheShieldNever() throws Exception {
         RXTour tour = startedTour(false);
         List<String> events = new ArrayList<>();
         onFx(() -> {
             tour.addEventFilter(RXTourEvent.ANY, event -> events.add(event.getEventType().getName()));
-            Node scrim = tour.lookup(".scrim");
+            Node backdrop = tour.lookup(".backdrop");
             Node shield = tour.lookup(".shield");
-            click(scrim);
-            assertTrue(tour.isShowing(), "closeOnScrimClick is off");
-            tour.setCloseOnScrimClick(true);
+            click(backdrop);
+            assertTrue(tour.isShowing(), "closeOnBackdropClick is off");
+            tour.setCloseOnBackdropClick(true);
             tour.setTargetInteractive(false);
             click(shield);
-            assertTrue(tour.isShowing(), "the shield is not the scrim");
-            click(scrim);
+            assertTrue(tour.isShowing(), "the shield is not the backdrop");
+            click(backdrop);
             assertFalse(tour.isShowing());
             assertEquals(List.of("RX_TOUR_END_REQUEST", "RX_TOUR_ENDED"), events);
         });
@@ -340,7 +340,7 @@ public class RXTourSkinTest {
             tour.end();
             assertNotNull(tour.getParent(), "fading out");
             Node hit = pick(new Point2D(20.0, 580.0));
-            assertFalse(isInside(hit, tour), "the scrim lets the mouse through: " + hit);
+            assertFalse(isInside(hit, tour), "the backdrop lets the mouse through: " + hit);
         });
     }
 
@@ -451,7 +451,7 @@ public class RXTourSkinTest {
     // ==================== In step with the card ====================
 
     @Test
-    public void theCutOutIsTheCardsLinkedRectangleAndTheScrimFadesWithTheCard() throws Exception {
+    public void theCutOutIsTheCardsLinkedRectangleAndTheBackdropFadesWithTheCard() throws Exception {
         RXTour tour = startedTour(true);
         onFx(() -> {
             MorphCard card = card(tour);
@@ -460,7 +460,7 @@ public class RXTourSkinTest {
             seek(opening, 75.0);
             double opacity = card.getOpacity();
             assertTrue(opacity > 0.0 && opacity < 1.0, "half way: " + opacity);
-            assertEquals(opacity, tour.lookup(".scrim").getOpacity(), EPS, "the scrim fades in with it");
+            assertEquals(opacity, tour.lookup(".backdrop").getOpacity(), EPS, "the backdrop fades in with it");
             seek(opening, 150.0);
             opening.getOnFinished().handle(null);
             opening.stop();
@@ -477,7 +477,7 @@ public class RXTourSkinTest {
                 assertEquals(linked.getMinX(), hole.getMinX(), EPS, "at " + millis);
                 assertEquals(linked.getMinY(), hole.getMinY(), EPS);
                 assertEquals(linked.getWidth(), hole.getWidth(), EPS);
-                assertEquals(1.0, tour.lookup(".scrim").getOpacity(), EPS, "the scrim stays while the card moves");
+                assertEquals(1.0, tour.lookup(".backdrop").getOpacity(), EPS, "the backdrop stays while the card moves");
             }
         });
     }
@@ -502,8 +502,8 @@ public class RXTourSkinTest {
         onFx(() -> stage.setWidth(600.0));
         waitUntil(() -> tour.getWidth() < 700.0
                 && Math.abs(card(tour).getLayoutX() + card(tour).getWidth() / 2.0 - tour.getWidth() / 2.0) < 1.0);
-        onFx(() -> assertEquals(tour.getWidth(), ((Path) tour.lookup(".scrim")).getLayoutBounds().getWidth(), 1.0,
-                "the scrim covers the resized pane"));
+        onFx(() -> assertEquals(tour.getWidth(), ((Path) tour.lookup(".backdrop")).getLayoutBounds().getWidth(), 1.0,
+                "the backdrop covers the resized pane"));
     }
 
     @Test

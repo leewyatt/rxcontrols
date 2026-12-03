@@ -161,7 +161,7 @@ public class RXDrawerPaneShowcase extends RXShowcaseApplication {
                 drawer::setBackdropVisible);
         CheckBox click = checkBox("Close on backdrop click", drawer.isCloseOnBackdropClick(),
                 drawer::setCloseOnBackdropClick);
-        CheckBox esc = checkBox("Close on ESC", drawer.isCloseOnEsc(), drawer::setCloseOnEsc);
+        CheckBox esc = checkBox("Close on ESC", drawer.isCloseOnEscape(), drawer::setCloseOnEscape);
 
         return createGrid(
                 row(visible),

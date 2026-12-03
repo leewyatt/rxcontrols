@@ -18,7 +18,7 @@ import java.io.Serializable;
  * </pre>
  *
  * <p>Only what the user does fires a request: the buttons of the card, the
- * arrow keys, the close button, Escape, a click on the scrim and the
+ * arrow keys, the close button, Escape, a click on the backdrop and the
  * {@code advanceOn} event of a step. Consuming {@link #STEP_CHANGE_REQUEST}
  * or {@link #END_REQUEST} keeps the tour where it is, also in a handler on a
  * parent of the tour, which gets a copy of the event: consuming any copy

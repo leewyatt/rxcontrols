@@ -212,10 +212,10 @@ public class RXTourShowcase extends RXShowcaseApplication {
         return createGrid(
                 row(check("Target can be used", tour.targetInteractiveProperty().get(),
                         box -> tour.targetInteractiveProperty().bind(box.selectedProperty()))),
-                row(check("Escape ends the tour", tour.isCloseOnEsc(),
-                        box -> tour.closeOnEscProperty().bind(box.selectedProperty()))),
-                row(check("A click on the scrim ends it", tour.isCloseOnScrimClick(),
-                        box -> tour.closeOnScrimClickProperty().bind(box.selectedProperty()))),
+                row(check("Escape ends the tour", tour.isCloseOnEscape(),
+                        box -> tour.closeOnEscapeProperty().bind(box.selectedProperty()))),
+                row(check("A click on the backdrop ends it", tour.isCloseOnBackdropClick(),
+                        box -> tour.closeOnBackdropClickProperty().bind(box.selectedProperty()))),
                 row(check("Arrow keys move between steps", tour.isKeyboardNavigation(),
                         box -> tour.keyboardNavigationProperty().bind(box.selectedProperty()))),
                 row(check("Scroll targets into view", tour.isScrollIntoView(),
@@ -236,7 +236,7 @@ public class RXTourShowcase extends RXShowcaseApplication {
                 .then(NodeOrientation.RIGHT_TO_LEFT)
                 .otherwise(NodeOrientation.LEFT_TO_RIGHT));
         return createGrid(
-                row(check("Scrim", tour.isBackdropVisible(), box -> tour.backdropVisibleProperty().bind(box.selectedProperty()))),
+                row(check("Backdrop", tour.isBackdropVisible(), box -> tour.backdropVisibleProperty().bind(box.selectedProperty()))),
                 row(check("Animated", tour.isAnimated(), box -> tour.animatedProperty().bind(box.selectedProperty()))),
                 row(check("Arrow", tour.isArrowVisible(), box -> tour.arrowVisibleProperty().bind(box.selectedProperty()))),
                 row(check("Close button", tour.isCloseButtonVisible(),

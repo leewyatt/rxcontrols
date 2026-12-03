@@ -104,8 +104,8 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
         mode.setMaxWidth(Double.MAX_VALUE);
         mode.valueProperty().bindBidirectional(selectionBox.selectionModeProperty());
 
-        CheckBox autoHide = new CheckBox("autoHideOnSelection");
-        autoHide.selectedProperty().bindBidirectional(selectionBox.autoHideOnSelectionProperty());
+        CheckBox autoHide = new CheckBox("hideOnSelect");
+        autoHide.selectedProperty().bindBidirectional(selectionBox.hideOnSelectProperty());
 
         return createGrid(
                 row("Mode", mode),

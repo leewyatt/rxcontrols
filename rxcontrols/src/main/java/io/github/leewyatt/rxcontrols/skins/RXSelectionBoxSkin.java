@@ -891,7 +891,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
             }
         } else {
             model.clearAndSelect(sourceIndex);
-            if (control.isAutoHideOnSelection()) {
+            if (control.isHideOnSelect()) {
                 control.hide();
             }
         }

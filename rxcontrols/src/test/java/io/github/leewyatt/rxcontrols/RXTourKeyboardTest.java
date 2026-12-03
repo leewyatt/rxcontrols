@@ -224,7 +224,7 @@ public class RXTourKeyboardTest {
             assertEquals(0, tour.getCurrentIndex(), "the target's own key");
             first.requestFocus();
             key(KeyCode.UP);
-            assertSame(starter, scene.getFocusOwner(), "the target's key moved the focus below the scrim");
+            assertSame(starter, scene.getFocusOwner(), "the target's key moved the focus below the backdrop");
         });
         // ...from where the tour brings it back.
         waitUntil(() -> scene.getFocusOwner() == nextButton());
@@ -248,18 +248,18 @@ public class RXTourKeyboardTest {
             field.requestFocus();
             events.clear();
             assertTrue(key(KeyCode.ESCAPE));
-            assertEquals(List.of("END_REQUEST 1>-1 ESC", "ENDED 1>-1 ESC"), events);
+            assertEquals(List.of("END_REQUEST 1>-1 ESCAPE", "ENDED 1>-1 ESCAPE"), events);
         });
         start();
         onFx(() -> {
-            tour.setCloseOnEsc(false);
+            tour.setCloseOnEscape(false);
             assertFalse(key(KeyCode.ESCAPE), "left to the focused node, and nothing uses it");
             assertTrue(tour.isShowing());
         });
     }
 
     @Test
-    public void anEnterThatNothingUsesNeverFiresTheDefaultButtonBelowTheScrim() throws Exception {
+    public void anEnterThatNothingUsesNeverFiresTheDefaultButtonBelowTheBackdrop() throws Exception {
         start();
         onFx(() -> {
             assertTrue(key(KeyCode.ENTER));
@@ -387,7 +387,7 @@ public class RXTourKeyboardTest {
 
     // Open a dialog from an interactive step, point the next step at its
     // field, close it: the dialog gives the focus back to the button below
-    // the scrim, and the tour brings it back to the card.
+    // the backdrop, and the tour brings it back to the card.
     @Test
     public void afterAnInteractiveStepsDialogClosesTheFocusComesBackToTheCard() throws Exception {
         TextField dialogField = new TextField();
@@ -522,15 +522,15 @@ public class RXTourKeyboardTest {
             }
             events.clear();
             assertTrue(key(KeyCode.ESCAPE));
-            assertEquals(List.of("END_REQUEST 0>-1 ESC", "ENDED 0>-1 ESC"), events);
+            assertEquals(List.of("END_REQUEST 0>-1 ESCAPE", "ENDED 0>-1 ESCAPE"), events);
             assertTrue(dialogRef.get().isShowing(), "the dialog stays open");
         });
     }
 
-    // A SubScene in the pane is below the scrim as well, and in the target
+    // A SubScene in the pane is below the backdrop as well, and in the target
     // when the target holds it.
     @Test
-    public void aSubSceneInThePaneIsBelowTheScrimOrInTheTarget() throws Exception {
+    public void aSubSceneInThePaneIsBelowTheBackdropOrInTheTarget() throws Exception {
         Button inSubScene = new Button("In a sub-scene");
         AtomicReference<Pane> editorRef = new AtomicReference<>();
         onFx(() -> {
@@ -556,7 +556,7 @@ public class RXTourKeyboardTest {
             assertSame(inSubScene, scene.getFocusOwner(), "in the target, the focus stays");
             events.clear();
             assertTrue(key(KeyCode.ESCAPE));
-            assertEquals(List.of("END_REQUEST 1>-1 ESC", "ENDED 1>-1 ESC"), events);
+            assertEquals(List.of("END_REQUEST 1>-1 ESCAPE", "ENDED 1>-1 ESCAPE"), events);
         });
     }
 

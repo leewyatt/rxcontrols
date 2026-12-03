@@ -72,7 +72,7 @@ public class RXSelectionBoxTest {
         assertEquals(SelectionMode.SINGLE, box.getSelectionMode());
         assertFalse(box.isShowing());
         assertTrue(box.isSearchable());
-        assertTrue(box.isAutoHideOnSelection());
+        assertTrue(box.isHideOnSelect());
         assertTrue(box.isClearSearchOnHide());
         assertFalse(box.isReadOnly());
         assertEquals(RXSelectionBox.DEFAULT_VISIBLE_ROW_COUNT, box.getVisibleRowCount());

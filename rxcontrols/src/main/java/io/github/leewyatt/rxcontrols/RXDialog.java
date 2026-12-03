@@ -47,14 +47,14 @@ import java.util.function.Consumer;
  * An in-scene, modal-by-default overlay dialog. {@code RXDialog} is not added to
  * the scene graph by the application; it is shown through {@link #show(Node)},
  * which puts it into the nearest {@link RXOverlayPane} above the given node, as a
- * centered card on a dimmed scrim that covers that pane. Showing state is the
+ * centered card on a dimmed backdrop that covers that pane. Showing state is the
  * read-only source of truth {@link #showingProperty() showing}, driven by
  * {@code show*} / {@code close*}.
  *
  * <p>The card hosts the {@link #contentProperty() content} node (often an
  * {@link RXDialogContent}, or any bare {@code Node}) above an action bar the skin
  * builds from {@link #getButtonTypes() buttonTypes}. Clicking an action button,
- * pressing ESC, clicking the scrim, or clicking the optional
+ * pressing ESC, clicking the backdrop, or clicking the optional
  * {@link #closeButtonVisibleProperty() close (X) button} all flow
  * through one vetoable gate: a {@code CLOSE_REQUEST}
  * {@link RXDialogEvent} fires first (consume it to keep the dialog open); if not
@@ -101,14 +101,14 @@ public class RXDialog<R> extends Control {
          * The user pressed ESC. The candidate button type is the cancel-type button
          * in {@code buttonTypes}, if any, else {@code null}.
          */
-        ESC,
+        ESCAPE,
 
         /**
-         * The user clicked the dimmed scrim outside the card. The candidate button
+         * The user clicked the dimmed backdrop outside the card. The candidate button
          * type is the cancel-type button in {@code buttonTypes}, if any, else
          * {@code null}.
          */
-        SCRIM,
+        BACKDROP,
 
         /**
          * The user clicked the card's close (X) button. The candidate button type is
@@ -211,8 +211,8 @@ public class RXDialog<R> extends Control {
     public static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
 
     private static final boolean DEFAULT_MODAL = true;
-    private static final boolean DEFAULT_CLOSE_ON_ESC = true;
-    private static final boolean DEFAULT_CLOSE_ON_SCRIM_CLICK = true;
+    private static final boolean DEFAULT_CLOSE_ON_ESCAPE = true;
+    private static final boolean DEFAULT_CLOSE_ON_BACKDROP_CLICK = true;
     private static final boolean DEFAULT_CLOSE_BUTTON_VISIBLE = false;
     private static final boolean DEFAULT_RESIZE_ENABLED = false;
     private static final boolean DEFAULT_DRAG_ENABLED = false;
@@ -257,7 +257,7 @@ public class RXDialog<R> extends Control {
         // this scene-filling control would swallow every mouse event even when
         // non-modal. With it off, picking falls back to geometry — the control
         // paints no background, so blocking is owned by the parts that should own
-        // it: the scrim (mouse-transparent unless modal + top-most) and the card.
+        // it: the backdrop (mouse-transparent unless modal + top-most) and the card.
         setPickOnBounds(false);
     }
 
@@ -358,7 +358,7 @@ public class RXDialog<R> extends Control {
      * {@link ButtonType} via {@link #resultConverterProperty() resultConverter}, or
      * pre-set by the application. Unlike the native {@code Dialog}, setting it does
      * <strong>not</strong> close the dialog — closing is always explicit (an action
-     * button, ESC, scrim, close button, or {@code close*}).
+     * button, ESC, backdrop, close button, or {@code close*}).
      *
      * @return the result property
      */
@@ -393,7 +393,7 @@ public class RXDialog<R> extends Control {
      * Maps the candidate {@link ButtonType} of a close to the dialog's result. When
      * {@code null}, the candidate button type is used as the result directly (an
      * unchecked cast, valid when {@code R} is {@code ButtonType} / {@code Object}).
-     * The candidate may be {@code null} (ESC / scrim / programmatic close with no
+     * The candidate may be {@code null} (ESC / backdrop / programmatic close with no
      * cancel button), in which case the converter receives {@code null}.
      *
      * @return the result converter property
@@ -590,9 +590,9 @@ public class RXDialog<R> extends Control {
 
     /**
      * Whether the dialog is modal. A modal dialog shows the dimmed, input-blocking
-     * scrim, traps focus, and steals focus on show / restores it on hide; focus that
+     * backdrop, traps focus, and steals focus on show / restores it on hide; focus that
      * has moved outside the dialog's {@link RXOverlayPane} by then stays where it is,
-     * unless it went into a {@code SubScene}. A non-modal dialog shows no scrim and
+     * unless it went into a {@code SubScene}. A non-modal dialog shows no backdrop and
      * leaves the content below it interactive.
      *
      * @return the modal property
@@ -619,18 +619,18 @@ public class RXDialog<R> extends Control {
         modal.set(value);
     }
 
-    // ==================== Close On Esc ====================
+    // ==================== Close On Escape ====================
 
-    private final BooleanProperty closeOnEsc =
-            new SimpleBooleanProperty(this, "closeOnEsc", DEFAULT_CLOSE_ON_ESC);
+    private final BooleanProperty closeOnEscape =
+            new SimpleBooleanProperty(this, "closeOnEscape", DEFAULT_CLOSE_ON_ESCAPE);
 
     /**
      * Whether pressing ESC while the dialog is shown requests a close.
      *
-     * @return the close-on-esc property
+     * @return the close-on-escape property
      */
-    public final BooleanProperty closeOnEscProperty() {
-        return closeOnEsc;
+    public final BooleanProperty closeOnEscapeProperty() {
+        return closeOnEscape;
     }
 
     /**
@@ -638,8 +638,8 @@ public class RXDialog<R> extends Control {
      *
      * @return whether ESC closes the dialog
      */
-    public final boolean isCloseOnEsc() {
-        return closeOnEsc.get();
+    public final boolean isCloseOnEscape() {
+        return closeOnEscape.get();
     }
 
     /**
@@ -647,41 +647,41 @@ public class RXDialog<R> extends Control {
      *
      * @param value whether ESC closes the dialog
      */
-    public final void setCloseOnEsc(boolean value) {
-        closeOnEsc.set(value);
+    public final void setCloseOnEscape(boolean value) {
+        closeOnEscape.set(value);
     }
 
-    // ==================== Close On Scrim Click ====================
+    // ==================== Close On Backdrop Click ====================
 
-    private final BooleanProperty closeOnScrimClick =
-            new SimpleBooleanProperty(this, "closeOnScrimClick", DEFAULT_CLOSE_ON_SCRIM_CLICK);
-
-    /**
-     * Whether clicking the scrim (the dimmed area outside the card) requests a
-     * close. Only effective while modal (a non-modal dialog has no scrim).
-     *
-     * @return the close-on-scrim-click property
-     */
-    public final BooleanProperty closeOnScrimClickProperty() {
-        return closeOnScrimClick;
-    }
+    private final BooleanProperty closeOnBackdropClick =
+            new SimpleBooleanProperty(this, "closeOnBackdropClick", DEFAULT_CLOSE_ON_BACKDROP_CLICK);
 
     /**
-     * Returns whether a scrim click requests a close.
+     * Whether clicking the backdrop (the dimmed area outside the card) requests a
+     * close. Only effective while modal (a non-modal dialog has no backdrop).
      *
-     * @return whether a scrim click closes the dialog
+     * @return the close-on-backdrop-click property
      */
-    public final boolean isCloseOnScrimClick() {
-        return closeOnScrimClick.get();
+    public final BooleanProperty closeOnBackdropClickProperty() {
+        return closeOnBackdropClick;
     }
 
     /**
-     * Sets whether a scrim click requests a close.
+     * Returns whether a backdrop click requests a close.
      *
-     * @param value whether a scrim click closes the dialog
+     * @return whether a backdrop click closes the dialog
      */
-    public final void setCloseOnScrimClick(boolean value) {
-        closeOnScrimClick.set(value);
+    public final boolean isCloseOnBackdropClick() {
+        return closeOnBackdropClick.get();
+    }
+
+    /**
+     * Sets whether a backdrop click requests a close.
+     *
+     * @param value whether a backdrop click closes the dialog
+     */
+    public final void setCloseOnBackdropClick(boolean value) {
+        closeOnBackdropClick.set(value);
     }
 
     // ==================== Close Button Visible ====================
@@ -739,7 +739,7 @@ public class RXDialog<R> extends Control {
 
     // Named resizeEnabled, not resizable: Node.isResizable() is an existing layout-contract
     // method (Region returns true so the DialogLayer can stretch this control to fill the
-    // overlay pane). Overriding it with a user-gesture flag would collapse the scrim, so the
+    // overlay pane). Overriding it with a user-gesture flag would collapse the backdrop, so the
     // end-user-resize capability gets its own name.
     private final BooleanProperty resizeEnabled =
             new SimpleBooleanProperty(this, "resizeEnabled", DEFAULT_RESIZE_ENABLED);
@@ -827,7 +827,7 @@ public class RXDialog<R> extends Control {
     // These six properties drive the dialog card's own min / pref / max width and height
     // (the skin binds the card's size properties to them), so they bound an interactive
     // resize and set the card's initial size. They are the card's bounds, deliberately NOT
-    // the control's Region min/max (the control fills its overlay pane to back the scrim). A value
+    // the control's Region min/max (the control fills its overlay pane to back the backdrop). A value
     // of USE_COMPUTED_SIZE (-1) means "compute from content" (pref) / "no bound" (max); the
     // skin clamps with the same boundedSize contract used for layout, so an inverted
     // min > max never throws (min wins).
@@ -1413,7 +1413,7 @@ public class RXDialog<R> extends Control {
      * hide transition (the result is delivered to {@code onResult} only after the
      * dialog has fully hidden). A no-op when already hidden.
      *
-     * <p>For ESC / scrim / close-button reasons with a {@code null} candidate, the
+     * <p>For ESC / backdrop / close-button reasons with a {@code null} candidate, the
      * cancel-type button in {@link #getButtonTypes() buttonTypes} (if any) becomes
      * the candidate. Used by the skin to attribute each dismissal path; applications
      * normally call {@link #close()} / {@link #close(ButtonType)} instead.</p>
@@ -1493,7 +1493,7 @@ public class RXDialog<R> extends Control {
     }
 
     private static boolean isDismissReason(CloseReason reason) {
-        return reason == CloseReason.ESC || reason == CloseReason.SCRIM || reason == CloseReason.CLOSE_BUTTON;
+        return reason == CloseReason.ESCAPE || reason == CloseReason.BACKDROP || reason == CloseReason.CLOSE_BUTTON;
     }
 
     private ButtonType findCancelButtonType() {

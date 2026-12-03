@@ -56,7 +56,7 @@ import java.util.function.Predicate;
  *
  * <p>Selection cardinality is chosen by {@link #selectionModeProperty()}: in
  * {@link SelectionMode#SINGLE} the display shows the chosen item and picking
- * closes the popup (see {@link #autoHideOnSelectionProperty()}); in
+ * closes the popup (see {@link #hideOnSelectProperty()}); in
  * {@link SelectionMode#MULTIPLE} each row carries a checkbox, picking toggles the
  * item and the popup stays open, and the display shows a summary
  * (default {@code "N selected"}, overridable via
@@ -636,19 +636,19 @@ public class RXSelectionBox<T> extends Control {
         readOnly.set(value);
     }
 
-    // ==================== Auto Hide On Selection ====================
+    // ==================== Hide On Select ====================
 
-    private final BooleanProperty autoHideOnSelection = new SimpleBooleanProperty(this, "autoHideOnSelection", true);
+    private final BooleanProperty hideOnSelect = new SimpleBooleanProperty(this, "hideOnSelect", true);
 
     /**
      * Whether picking an item in {@link SelectionMode#SINGLE} hides the popup.
      * Has no effect in {@link SelectionMode#MULTIPLE}, where toggling items keeps
      * the popup open.
      *
-     * @return the auto-hide-on-selection property
+     * @return the hide-on-select property
      */
-    public final BooleanProperty autoHideOnSelectionProperty() {
-        return autoHideOnSelection;
+    public final BooleanProperty hideOnSelectProperty() {
+        return hideOnSelect;
     }
 
     /**
@@ -656,8 +656,8 @@ public class RXSelectionBox<T> extends Control {
      *
      * @return whether picking hides the popup in single-selection mode
      */
-    public final boolean isAutoHideOnSelection() {
-        return autoHideOnSelection.get();
+    public final boolean isHideOnSelect() {
+        return hideOnSelect.get();
     }
 
     /**
@@ -665,8 +665,8 @@ public class RXSelectionBox<T> extends Control {
      *
      * @param value {@code true} to hide on pick
      */
-    public final void setAutoHideOnSelection(boolean value) {
-        autoHideOnSelection.set(value);
+    public final void setHideOnSelect(boolean value) {
+        hideOnSelect.set(value);
     }
 
     // ==================== Visible Row Count ====================

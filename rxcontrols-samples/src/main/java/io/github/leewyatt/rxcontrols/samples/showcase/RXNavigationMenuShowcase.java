@@ -131,16 +131,16 @@ public class RXNavigationMenuShowcase extends RXShowcaseApplication {
         trigger.setMaxWidth(Double.MAX_VALUE);
         menu.openTriggerProperty().bind(trigger.valueProperty());
 
-        Slider openDelay = createSlider(0.0, 1000.0, menu.getOpenDelay().toMillis());
-        menu.openDelayProperty().bind(Bindings.createObjectBinding(
-                () -> Duration.millis(openDelay.getValue()), openDelay.valueProperty()));
-        Slider closeDelay = createSlider(0.0, 1000.0, menu.getCloseDelay().toMillis());
-        menu.closeDelayProperty().bind(Bindings.createObjectBinding(
-                () -> Duration.millis(closeDelay.getValue()), closeDelay.valueProperty()));
+        Slider showDelay = createSlider(0.0, 1000.0, menu.getShowDelay().toMillis());
+        menu.showDelayProperty().bind(Bindings.createObjectBinding(
+                () -> Duration.millis(showDelay.getValue()), showDelay.valueProperty()));
+        Slider hideDelay = createSlider(0.0, 1000.0, menu.getHideDelay().toMillis());
+        menu.hideDelayProperty().bind(Bindings.createObjectBinding(
+                () -> Duration.millis(hideDelay.getValue()), hideDelay.valueProperty()));
         return createGrid(
                 row("Open on", trigger),
-                row("Open delay", openDelay, createValueLabel(openDelay, "%.0f ms")),
-                row("Close delay", closeDelay, createValueLabel(closeDelay, "%.0f ms")));
+                row("Show delay", showDelay, createValueLabel(showDelay, "%.0f ms")),
+                row("Hide delay", hideDelay, createValueLabel(hideDelay, "%.0f ms")));
     }
 
     private Node buildPanelGrid() {

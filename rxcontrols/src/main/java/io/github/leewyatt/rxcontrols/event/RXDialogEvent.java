@@ -105,7 +105,7 @@ public class RXDialogEvent extends Event {
     /**
      * Returns the candidate button type that drove this close, if any. The action
      * button's own type for {@link CloseReason#ACTION_BUTTON}; the cancel-type
-     * button (or {@code null}) for ESC / scrim / close-button dismissals; whatever
+     * button (or {@code null}) for ESC / backdrop / close-button dismissals; whatever
      * was passed for a programmatic close. Always {@code null} on {@link #SHOWING}
      * / {@link #SHOWN}.
      *

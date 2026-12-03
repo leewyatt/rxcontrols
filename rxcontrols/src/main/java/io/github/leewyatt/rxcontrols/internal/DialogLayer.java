@@ -6,7 +6,7 @@ import javafx.scene.layout.StackPane;
 
 /**
  * The layer of an {@code RXOverlayPane} that carries its open dialogs. Each
- * dialog fills the layer, so its skin can paint a scrim over the whole pane
+ * dialog fills the layer, so its skin can paint a backdrop over the whole pane
  * and a centered card; the last child is the top-most dialog, and stacking,
  * focus and ESC are scoped to it by the dialogs' own skins.
  *

@@ -47,12 +47,12 @@ import java.util.concurrent.CompletionStage;
  * to the same control (custom content, button sets, modality, and validity-gated
  * confirmation).</p>
  *
- * <p><b>Dismissal.</b> ESC and scrim clicks dismiss every dialog except {@link #busy}.
+ * <p><b>Dismissal.</b> ESC and backdrop clicks dismiss every dialog except {@link #busy}.
  * A dismissal resolves to the dialog's cancel-type button if it has one ({@code confirm}'s
  * Cancel), otherwise to {@code null} — a dismissal never activates an affirmative button,
- * so a stray ESC or scrim click cannot trigger an action. (A confirmation that must force an
- * explicit choice can switch this off via {@link Builder#closeOnEsc(boolean)} /
- * {@link Builder#closeOnScrimClick(boolean)}.)</p>
+ * so a stray ESC or backdrop click cannot trigger an action. (A confirmation that must force an
+ * explicit choice can switch this off via {@link Builder#closeOnEscape(boolean)} /
+ * {@link Builder#closeOnBackdropClick(boolean)}.)</p>
  */
 public final class RXDialogs {
 
@@ -244,8 +244,8 @@ public final class RXDialogs {
     }
 
     /**
-     * Shows a non-dismissable busy dialog (a spinner over a scrim) and returns a
-     * handle to close it when the work finishes. The dialog ignores ESC and scrim
+     * Shows a non-dismissable busy dialog (a spinner over a backdrop) and returns a
+     * handle to close it when the work finishes. The dialog ignores ESC and backdrop
      * clicks, so it stays up until {@link Busy#close()} is called.
      *
      * @param owner   a node inside the target overlay pane
@@ -264,8 +264,8 @@ public final class RXDialogs {
 
         RXDialog<Void> dialog = new RXDialog<>();
         dialog.setContent(busyContent);
-        dialog.setCloseOnEsc(false);
-        dialog.setCloseOnScrimClick(false);
+        dialog.setCloseOnEscape(false);
+        dialog.setCloseOnBackdropClick(false);
         dialog.show(owner);
         return new Busy(dialog);
     }
@@ -311,8 +311,8 @@ public final class RXDialogs {
         private Node content;
         private final List<ButtonType> buttons = new ArrayList<>();
         private Boolean modal;
-        private Boolean closeOnEsc;
-        private Boolean closeOnScrimClick;
+        private Boolean closeOnEscape;
+        private Boolean closeOnBackdropClick;
         private Boolean dragEnabled;
         private Boolean resizeEnabled;
         private RXDialog.ActionsLayout actionsLayout;
@@ -397,19 +397,19 @@ public final class RXDialogs {
          * @param value {@code true} to close on ESC
          * @return this builder
          */
-        public Builder closeOnEsc(boolean value) {
-            this.closeOnEsc = value;
+        public Builder closeOnEscape(boolean value) {
+            this.closeOnEscape = value;
             return this;
         }
 
         /**
-         * Overrides whether a scrim click closes the dialog.
+         * Overrides whether a backdrop click closes the dialog.
          *
-         * @param value {@code true} to close on scrim click
+         * @param value {@code true} to close on backdrop click
          * @return this builder
          */
-        public Builder closeOnScrimClick(boolean value) {
-            this.closeOnScrimClick = value;
+        public Builder closeOnBackdropClick(boolean value) {
+            this.closeOnBackdropClick = value;
             return this;
         }
 
@@ -462,7 +462,7 @@ public final class RXDialogs {
         /**
          * Gates the affirmative (default / first non-cancel) button on a validity
          * condition: while {@code condition} is not {@code true}, clicking that button
-         * is vetoed and the dialog stays open. Other buttons (Cancel, ESC, scrim) are
+         * is vetoed and the dialog stays open. Other buttons (Cancel, ESC, backdrop) are
          * unaffected.
          *
          * @param condition the validity condition
@@ -499,11 +499,11 @@ public final class RXDialogs {
             if (modal != null) {
                 dialog.setModal(modal);
             }
-            if (closeOnEsc != null) {
-                dialog.setCloseOnEsc(closeOnEsc);
+            if (closeOnEscape != null) {
+                dialog.setCloseOnEscape(closeOnEscape);
             }
-            if (closeOnScrimClick != null) {
-                dialog.setCloseOnScrimClick(closeOnScrimClick);
+            if (closeOnBackdropClick != null) {
+                dialog.setCloseOnBackdropClick(closeOnBackdropClick);
             }
             if (dragEnabled != null) {
                 dialog.setDragEnabled(dragEnabled);
@@ -516,7 +516,7 @@ public final class RXDialogs {
             if (validCondition != null) {
                 ButtonType affirmative = affirmativeButton(dialog.getButtonTypes());
                 dialog.addEventHandler(RXDialogEvent.CLOSE_REQUEST, event -> {
-                    // Gate only an explicit affirmative button click; ESC / scrim / close-X
+                    // Gate only an explicit affirmative button click; ESC / backdrop / close-X
                     // (any non-ACTION_BUTTON reason) always dismiss, so a gated dialog is never stuck.
                     if (event.getCloseReason() == CloseReason.ACTION_BUTTON
                             && event.getButtonType() == affirmative

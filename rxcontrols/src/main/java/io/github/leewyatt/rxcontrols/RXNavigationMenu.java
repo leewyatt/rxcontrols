@@ -110,7 +110,7 @@ import java.util.logging.Logger;
  * <h2>Two menus</h2>
  * Each menu closes its own panel by the rules above, so a press in one menu,
  * or the focus moving into it, closes the open panel of another. Hovering
- * does not: a panel opened on hover closes after its close delay and can
+ * does not: a panel opened on hover closes after its hide delay and can
  * overlap briefly with the other menu's, and one opened on a click, the
  * keyboard or {@code show} stays open beside it until such a press or focus
  * move.
@@ -123,9 +123,9 @@ public class RXNavigationMenu extends Control {
      */
     public enum OpenTrigger {
         /**
-         * Resting the pointer on an item for the {@link #openDelayProperty()
-         * openDelay} opens its panel, and leaving the items and the panel closes
-         * it after the {@link #closeDelayProperty() closeDelay}. A click or the
+         * Resting the pointer on an item for the {@link #showDelayProperty()
+         * showDelay} opens its panel, and leaving the items and the panel closes
+         * it after the {@link #hideDelayProperty() hideDelay}. A click or the
          * keyboard opens it too, and then leaving does not close it.
          */
         HOVER,
@@ -148,13 +148,13 @@ public class RXNavigationMenu extends Control {
      */
     public static final OpenTrigger DEFAULT_OPEN_TRIGGER = OpenTrigger.HOVER;
     /**
-     * Default open delay, also the {@code null} fallback.
+     * Default show delay, also the {@code null} fallback.
      */
-    public static final Duration DEFAULT_OPEN_DELAY = Duration.millis(150.0);
+    public static final Duration DEFAULT_SHOW_DELAY = Duration.millis(150.0);
     /**
-     * Default close delay, also the {@code null} fallback.
+     * Default hide delay, also the {@code null} fallback.
      */
-    public static final Duration DEFAULT_CLOSE_DELAY = Duration.millis(200.0);
+    public static final Duration DEFAULT_HIDE_DELAY = Duration.millis(200.0);
 
     private static final boolean DEFAULT_HIDE_ON_ACTION = true;
     private static final boolean DEFAULT_ANIMATED = true;
@@ -394,10 +394,10 @@ public class RXNavigationMenu extends Control {
         openTrigger.set(value);
     }
 
-    // ==================== Open Delay ====================
+    // ==================== Show Delay ====================
 
-    private final ObjectProperty<Duration> openDelay =
-            new SimpleObjectProperty<>(this, "openDelay", DEFAULT_OPEN_DELAY);
+    private final ObjectProperty<Duration> showDelay =
+            new SimpleObjectProperty<>(this, "showDelay", DEFAULT_SHOW_DELAY);
 
     /**
      * How long the pointer rests on an item before its panel opens on hover.
@@ -408,34 +408,34 @@ public class RXNavigationMenu extends Control {
      * shortly after a panel has closed opens at once. A change applies from the
      * next time the pointer enters an item.
      *
-     * @return the open delay property
+     * @return the show delay property
      */
-    public final ObjectProperty<Duration> openDelayProperty() {
-        return openDelay;
+    public final ObjectProperty<Duration> showDelayProperty() {
+        return showDelay;
     }
 
     /**
-     * Returns the open delay.
+     * Returns the show delay.
      *
      * @return the delay, or {@code null}
      */
-    public final Duration getOpenDelay() {
-        return openDelay.get();
+    public final Duration getShowDelay() {
+        return showDelay.get();
     }
 
     /**
-     * Sets the open delay.
+     * Sets the show delay.
      *
      * @param value the delay; {@code null} means 150 ms
      */
-    public final void setOpenDelay(Duration value) {
-        openDelay.set(value);
+    public final void setShowDelay(Duration value) {
+        showDelay.set(value);
     }
 
-    // ==================== Close Delay ====================
+    // ==================== Hide Delay ====================
 
-    private final ObjectProperty<Duration> closeDelay =
-            new SimpleObjectProperty<>(this, "closeDelay", DEFAULT_CLOSE_DELAY);
+    private final ObjectProperty<Duration> hideDelay =
+            new SimpleObjectProperty<>(this, "hideDelay", DEFAULT_HIDE_DELAY);
 
     /**
      * How long a panel opened on hover stays open after the pointer has left
@@ -444,28 +444,28 @@ public class RXNavigationMenu extends Control {
      * once, and {@link Duration#INDEFINITE} keeps it open until it closes
      * another way.
      *
-     * @return the close delay property
+     * @return the hide delay property
      */
-    public final ObjectProperty<Duration> closeDelayProperty() {
-        return closeDelay;
+    public final ObjectProperty<Duration> hideDelayProperty() {
+        return hideDelay;
     }
 
     /**
-     * Returns the close delay.
+     * Returns the hide delay.
      *
      * @return the delay, or {@code null}
      */
-    public final Duration getCloseDelay() {
-        return closeDelay.get();
+    public final Duration getHideDelay() {
+        return hideDelay.get();
     }
 
     /**
-     * Sets the close delay.
+     * Sets the hide delay.
      *
      * @param value the delay; {@code null} means 200 ms
      */
-    public final void setCloseDelay(Duration value) {
-        closeDelay.set(value);
+    public final void setHideDelay(Duration value) {
+        hideDelay.set(value);
     }
 
     // ==================== Hide On Action ====================

@@ -92,8 +92,8 @@ public class RXTourTest {
             assertEquals(-1, tour.getCurrentIndex());
             assertNull(tour.getCurrentStep());
             assertTrue(tour.isTargetInteractive());
-            assertTrue(tour.isCloseOnEsc());
-            assertFalse(tour.isCloseOnScrimClick());
+            assertTrue(tour.isCloseOnEscape());
+            assertFalse(tour.isCloseOnBackdropClick());
             assertTrue(tour.isKeyboardNavigation());
             assertTrue(tour.isScrollIntoView());
             assertEquals(RXPlacement.BOTTOM, tour.getPlacement());
@@ -286,8 +286,8 @@ public class RXTourTest {
     @Test
     public void eachUserEndRequestCarriesItsReason() throws Exception {
         onFx(() -> {
-            for (EndReason reason : List.of(EndReason.FINISHED, EndReason.CLOSE_BUTTON, EndReason.ESC,
-                    EndReason.SCRIM)) {
+            for (EndReason reason : List.of(EndReason.FINISHED, EndReason.CLOSE_BUTTON, EndReason.ESCAPE,
+                    EndReason.BACKDROP)) {
                 RXTour tour = threeSteps();
                 tour.setAnimated(false);
                 List<String> events = record(tour);
@@ -503,7 +503,7 @@ public class RXTourTest {
             // An end request whose handler goes to another step is void.
             events.clear();
             tour.setOnEndRequest(event -> tour.goTo(2));
-            TourAccess.requestEnd(tour, EndReason.ESC);
+            TourAccess.requestEnd(tour, EndReason.ESCAPE);
             assertTrue(tour.isShowing());
             assertEquals(2, tour.getCurrentIndex());
             tour.setOnEndRequest(null);

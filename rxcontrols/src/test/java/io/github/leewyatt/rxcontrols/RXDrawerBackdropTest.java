@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests for the backdrop and ESC behavior of
  * {@link RXDrawerPane}: backdrop visibility/pickability across open/close,
- * {@code backdropVisible} / {@code closeOnBackdropClick} / {@code closeOnEsc},
+ * {@code backdropVisible} / {@code closeOnBackdropClick} / {@code closeOnEscape},
  * backdrop click close, and ESC close, both vetoable.
  * The dim level itself is CSS (the {@code .backdrop} background), so the node's
  * opacity is just animated between 0 and 1.
@@ -185,12 +185,12 @@ public class RXDrawerBackdropTest {
         runOnFx(() -> {
             RXDrawerPane pane = new RXDrawerPane();
             pane.setAnimated(false);
-            pane.setCloseOnEsc(false);
+            pane.setCloseOnEscape(false);
             attach(pane);
             pane.open();
 
             fireKey(pane, KeyCode.ESCAPE);
-            assertTrue(pane.isShowing(), "ESC ignored when closeOnEsc is false");
+            assertTrue(pane.isShowing(), "ESC ignored when closeOnEscape is false");
         });
     }
 
