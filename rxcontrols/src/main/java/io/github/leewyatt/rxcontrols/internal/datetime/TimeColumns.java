@@ -49,7 +49,18 @@ public final class TimeColumns extends HBox {
     private static final int HALF_DAY = 12;
     private static final int PAGE_ITEMS = 5;
 
-    private enum Kind { HOUR, MINUTE, SECOND, MERIDIEM }
+    private enum Kind {
+        HOUR("hour-column"),
+        MINUTE("minute-column"),
+        SECOND("second-column"),
+        MERIDIEM("meridiem-column");
+
+        private final String styleClass;
+
+        Kind(String styleClass) {
+            this.styleClass = styleClass;
+        }
+    }
 
     private final Column hourColumn = new Column(Kind.HOUR, 24);
     private final Column minuteColumn = new Column(Kind.MINUTE, 60);
@@ -363,7 +374,7 @@ public final class TimeColumns extends HBox {
         Column(Kind kind, int capacity) {
             this.kind = kind;
             this.itemValues = new int[capacity];
-            timeColumn.getStyleClass().addAll("time-column", kind.name().toLowerCase(Locale.ROOT) + "-column");
+            timeColumn.getStyleClass().addAll("time-column", kind.styleClass);
             timeColumn.setFocusTraversable(false);
             timeColumn.setFitToWidth(true);
             timeColumn.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);

@@ -24,7 +24,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 
 import java.util.EnumMap;
-import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -90,20 +89,22 @@ final class ColorInputRow extends HBox {
     private static final int LARGE_STEP = 10;
 
     private enum Channel {
-        HEX("Hex", HEX_MAX_DIGITS),
-        RED("Red", BYTE_MAX),
-        GREEN("Green", BYTE_MAX),
-        BLUE("Blue", BYTE_MAX),
-        HUE("Hue", (int) ColorMath.MAX_HUE),
-        SATURATION("Saturation", PERCENT_MAX),
-        BRIGHTNESS("Brightness", PERCENT_MAX),
-        ALPHA("Alpha", PERCENT_MAX);
+        HEX("Hex", "hex-field", HEX_MAX_DIGITS),
+        RED("Red", "red-field", BYTE_MAX),
+        GREEN("Green", "green-field", BYTE_MAX),
+        BLUE("Blue", "blue-field", BYTE_MAX),
+        HUE("Hue", "hue-field", (int) ColorMath.MAX_HUE),
+        SATURATION("Saturation", "saturation-field", PERCENT_MAX),
+        BRIGHTNESS("Brightness", "brightness-field", PERCENT_MAX),
+        ALPHA("Alpha", "alpha-field", PERCENT_MAX);
 
         private final String label;
+        private final String styleClass;
         private final int max;
 
-        Channel(String label, int max) {
+        Channel(String label, String styleClass, int max) {
             this.label = label;
+            this.styleClass = styleClass;
             this.max = max;
         }
     }
@@ -267,7 +268,7 @@ final class ColorInputRow extends HBox {
                 suffix.getStyleClass().add("suffix");
                 input.setTrailing(suffix);
             }
-            input.getStyleClass().add(channel.name().toLowerCase(Locale.ROOT) + "-field");
+            input.getStyleClass().add(channel.styleClass);
             input.setTextFormatter(new TextFormatter<String>(this::filter));
         }
 
