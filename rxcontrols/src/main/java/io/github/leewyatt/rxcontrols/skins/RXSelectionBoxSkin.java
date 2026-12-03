@@ -145,7 +145,6 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     private final WeakListChangeListener<T> weakFilteredListener =
             new WeakListChangeListener<>(filteredListener);
 
-    private boolean suppressReopen;
     private boolean popupWasShowing;
     /** Set while the popup closes because the focus of the control's window moved on. */
     private boolean focusMovedAway;
@@ -696,8 +695,6 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     private void onPopupHidden() {
         focusWatch.stop();
         getSkinnable().hide();
-        suppressReopen = true;
-        Platform.runLater(() -> suppressReopen = false);
     }
 
     // Closes the way a press outside does and leaves the focus where it was moved.
@@ -726,7 +723,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         }
         if (control.isShowing()) {
             control.hide();
-        } else if (!suppressReopen) {
+        } else {
             control.show();
         }
         event.consume();

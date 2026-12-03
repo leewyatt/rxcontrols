@@ -1510,6 +1510,44 @@ public class RXSpeedDialTest {
     }
 
     /**
+     * Verifies a hover dial closed by an action stays closed when the pointer
+     * leaves during the closing animation and the focus then moves from the
+     * hidden action to the main button.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void hoverActionCloseStaysClosedWhenThePointerLeavesDuringTheAnimation() throws Exception {
+        RXSpeedDial[] dialRef = new RXSpeedDial[1];
+
+        runOnFx(() -> {
+            RXSpeedDial dial = new RXSpeedDial(new Region(), new RXSpeedDialAction("Run", new Region()));
+            dial.setAnimated(false);
+            dial.setAnimationDuration(Duration.millis(60.0));
+            dial.setStaggerDelay(Duration.ZERO);
+            dial.setOpenTrigger(OpenTrigger.HOVER);
+            showInStage(dial);
+            dial.open();
+            applyCssAndLayout(dial);
+            dial.setAnimated(true);
+            RXFloatingActionButton actionFab = visibleActionFabs(dial).get(0);
+            actionFab.requestFocus();
+            actionFab.fire();
+            dial.fireEvent(mouse(MouseEvent.MOUSE_EXITED, 0.0, 0.0));
+
+            assertFalse(dial.isShowing());
+            dialRef[0] = dial;
+        });
+        Thread.sleep(300);
+        runOnFx(() -> {
+            RXSpeedDial dial = dialRef[0];
+            assertSame(mainFab(dial), dial.getScene().getFocusOwner(),
+                    "precondition: the focus left the hidden action for the main button");
+            assertFalse(dial.isShowing(), "the dial does not open again on its own");
+        });
+    }
+
+    /**
      * Verifies closeOnAction=false keeps the dial open.
      *
      * @throws Exception if the FX-thread assertion fails

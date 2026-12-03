@@ -76,7 +76,6 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
     // whether a handler already answered it.
     private long pathVersion;
     private MenuTrigger menuTrigger;
-    private MenuTrigger suppressReopen;
     private FocusSlot pendingFocus;
     private boolean focusRestoreScheduled;
     private boolean rebuilding;
@@ -415,17 +414,16 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
     }
 
     // Closes whatever menu is showing and reports whether the trigger should go on
-    // to open its own: not when the activation was the toggle that closed it, and
-    // not when the press that auto-hid its menu is now being released.
+    // to open its own: not when the activation was the toggle that closed it. A
+    // press on the trigger does not auto-hide its own menu, the trigger being the
+    // menu's owner.
     private boolean beginMenu(MenuTrigger trigger) {
         if (menu.isShowing()) {
             boolean sameTrigger = menuTrigger == trigger;
             menu.hide();
-            if (sameTrigger) {
-                return false;
-            }
+            return !sameTrigger;
         }
-        return suppressReopen != trigger;
+        return true;
     }
 
     private void showMenu(MenuTrigger trigger, List<RXMenuItem> entries) {
@@ -444,14 +442,7 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
         boolean showing = menu.isShowing();
         menuTrigger.pseudoClassStateChanged(SHOWING_PSEUDO_CLASS, showing);
         if (!showing) {
-            MenuTrigger closed = menuTrigger;
             menuTrigger = null;
-            suppressReopen = closed;
-            Platform.runLater(() -> {
-                if (suppressReopen == closed) {
-                    suppressReopen = null;
-                }
-            });
         }
     }
 
@@ -849,7 +840,6 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
         observeItems(null);
         menu.dispose();
         menuTrigger = null;
-        suppressReopen = null;
         pendingFocus = null;
         crumbs.clear();
     }

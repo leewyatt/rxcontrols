@@ -46,9 +46,7 @@ import java.util.function.BooleanSupplier;
  * started fire nothing. {@link #valueChangingProperty() valueChanging} is
  * {@code true} while the pointer is pressed on the area or a slider; use it
  * only to defer expensive work during a drag, not as a commit signal. An edit
- * that ends because the view's window closes (a popup hosting it, say) reports
- * its action after the close has completed; one that ends because the view is
- * hidden in a window that stays open reports it at once.
+ * that ends because the view is hidden or its window closes fires it at once.
  *
  * <p><b>Input fields.</b> A field applies its text while the user types, as
  * soon as it is a complete value: six or eight hex digits (eight include the

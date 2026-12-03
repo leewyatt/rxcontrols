@@ -216,23 +216,6 @@ public class RXPopoverTest {
     // ==================== Re-entrant callbacks ====================
 
     @Test
-    public void showFromOnHiddenOpensAgain() throws InterruptedException {
-        runOnFx(() -> {
-            showOwner();
-            RXPopover popover = recorded(new RXPopover(new Label("text")));
-            popover.show(anchor);
-            popover.setOnHidden(e -> {
-                log.add("HIDDEN " + idOf(e.getAnchor()) + " " + e.getReason());
-                popover.show(other);
-            });
-            popover.hide();
-            assertTrue(popover.isShowing());
-            assertSame(other, popover.getAnchor());
-            assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC", "SHOWN other"), log);
-        });
-    }
-
-    @Test
     public void hideFromOnShownCloses() throws InterruptedException {
         runOnFx(() -> {
             showOwner();
@@ -245,72 +228,6 @@ public class RXPopoverTest {
             assertFalse(popover.isShowing());
             assertNull(popover.getAnchor());
             assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC"), log);
-        });
-    }
-
-    @Test
-    public void showFromAShowingListenerOpensAgain() throws InterruptedException {
-        runOnFx(() -> {
-            showOwner();
-            other.requestFocus();
-            RXPopover popover = recorded(new RXPopover(new VBox(new Slider())));
-            popover.show(anchor);
-            AtomicInteger reopened = new AtomicInteger();
-            popover.showingProperty().addListener((obs, was, now) -> {
-                if (!now && reopened.getAndIncrement() == 0) {
-                    popover.show(other);
-                }
-            });
-            key(KeyCode.ESCAPE);
-            assertTrue(popover.isShowing());
-            assertSame(other, popover.getAnchor());
-            assertEquals(List.of("SHOWN open", "SHOWN other", "HIDDEN open ESCAPE"), log,
-                    "a showing listener runs before onHidden");
-            assertSame(other, ownerScene.getFocusOwner(), "the focus is not handed back to the closed anchor");
-        });
-    }
-
-    @Test
-    public void reopenedFromOnHiddenStillClosesWhenTheAnchorLeaves() throws InterruptedException {
-        runOnFx(() -> {
-            showOwner();
-            RXPopover popover = recorded(new RXPopover(new Label("text")));
-            popover.show(anchor);
-            AtomicInteger reopened = new AtomicInteger();
-            popover.setOnHidden(e -> {
-                log.add("HIDDEN " + idOf(e.getAnchor()) + " " + e.getReason());
-                if (reopened.getAndIncrement() == 0) {
-                    popover.show(other);
-                }
-            });
-            press(ownerField);
-            assertSame(other, popover.getAnchor());
-            ((VBox) ownerScene.getRoot()).getChildren().remove(other);
-            assertFalse(popover.isShowing());
-            assertEquals(List.of("SHOWN open", "HIDDEN open OUTSIDE", "SHOWN other", "HIDDEN other OWNER_DETACHED"),
-                    log);
-            popover.show(anchor);
-            key(KeyCode.ESCAPE);
-            assertEquals("HIDDEN open ESCAPE", log.get(log.size() - 1), "the popover still works afterwards");
-        });
-    }
-
-    @Test
-    public void onHiddenThatOpensElsewhereDuringASwitchWins() throws InterruptedException {
-        runOnFx(() -> {
-            showOwner();
-            RXPopover popover = recorded(new RXPopover(new Label("text")));
-            popover.show(anchor);
-            AtomicInteger reopened = new AtomicInteger();
-            popover.setOnHidden(e -> {
-                log.add("HIDDEN " + idOf(e.getAnchor()) + " " + e.getReason());
-                if (reopened.getAndIncrement() == 0) {
-                    popover.show(ownerField);
-                }
-            });
-            popover.show(other);
-            assertSame(ownerField, popover.getAnchor());
-            assertEquals(List.of("SHOWN open", "HIDDEN open PROGRAMMATIC", "SHOWN ownerField"), log);
         });
     }
 

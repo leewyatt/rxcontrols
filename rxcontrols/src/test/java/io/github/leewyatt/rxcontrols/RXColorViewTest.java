@@ -477,16 +477,15 @@ public class RXColorViewTest {
     }
 
     @Test
-    public void hidingMidDragEndsTheGestureAndActsAfterTheHide() throws InterruptedException {
+    public void hidingMidDragEndsTheGestureAndActsAtOnce() throws InterruptedException {
         runOnFx(() -> {
             show(new RXColorView());
             Region area = part(".area");
             mouse(area, MouseEvent.MOUSE_PRESSED, 0.5, 0.5);
             stage.hide();
             assertFalse(view.isValueChanging());
-            assertEquals(0, actions.get());
+            assertEquals(1, actions.get());
         });
-        runOnFx(() -> assertEquals(1, actions.get()));
     }
 
     @Test

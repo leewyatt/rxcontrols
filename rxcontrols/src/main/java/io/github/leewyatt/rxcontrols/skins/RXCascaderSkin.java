@@ -8,7 +8,6 @@ import io.github.leewyatt.rxcontrols.internal.CascaderText;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
-import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.css.PseudoClass;
@@ -67,8 +66,6 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
 
     /** Positioning + lifecycle for the popup shell hosting {@link #view}. */
     private final PopupSupport popupSupport;
-
-    private boolean suppressReopen;
 
     /** Items of the currently displayed path(s) whose value the field text mirrors. */
     private final List<RXCascaderItem<T>> observedPathItems = new ArrayList<>();
@@ -174,10 +171,7 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
         control.requestFocus();
         if (control.isShowing()) {
             control.hide();
-        } else if (!suppressReopen) {
-            // Guard against the auto-hide/reopen race: a press on the display
-            // can auto-hide the popup before this click runs, which would
-            // otherwise immediately reopen it.
+        } else {
             control.show();
         }
         event.consume();
@@ -301,13 +295,10 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
 
     /**
      * Driven by the popup support on every hide path (auto-hide, Escape,
-     * programmatic hide, owner detach): pull the control's showing state back and
-     * arm the reopen guard for the current pulse.
+     * programmatic hide, owner detach): pull the control's showing state back.
      */
     private void onPopupHidden() {
         getSkinnable().hide();
-        suppressReopen = true;
-        Platform.runLater(() -> suppressReopen = false);
     }
 
     private void handleSelectionChanged(RXCascader<T> control) {

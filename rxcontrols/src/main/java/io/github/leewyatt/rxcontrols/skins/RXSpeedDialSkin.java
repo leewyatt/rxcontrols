@@ -67,7 +67,11 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
     private boolean terminalEventPending;
     private RXSpeedDial.CloseReason pendingHiddenReason;
     private boolean disposed;
-    private boolean hoverOpenSuppressed;
+    // A hover dial closed for any reason but the pointer leaving does not open
+    // again from what is left over: the pointer still on it, or the focus still
+    // inside. Each one opens it again only after it has left.
+    private boolean pointerOpenSuppressed;
+    private boolean focusOpenSuppressed;
 
     // ==================== Constructors ====================
 
@@ -465,7 +469,8 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         pendingHiddenReason = event.getCloseReason();
         if (openTriggerOrDefault() == RXSpeedDial.OpenTrigger.HOVER
                 && event.getCloseReason() != RXSpeedDial.CloseReason.MOUSE_EXIT) {
-            hoverOpenSuppressed = true;
+            pointerOpenSuppressed = getSkinnable().isHover();
+            focusOpenSuppressed = isFocusWithin();
         }
     }
 
@@ -484,11 +489,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
     }
 
     private void handleMouseEntered(MouseEvent event) {
-        if (openTriggerOrDefault() != RXSpeedDial.OpenTrigger.HOVER) {
-            return;
-        }
-        if (hoverOpenSuppressed) {
-            clearHoverOpenSuppressionLater();
+        if (openTriggerOrDefault() != RXSpeedDial.OpenTrigger.HOVER || pointerOpenSuppressed) {
             return;
         }
         getSkinnable().open();
@@ -496,7 +497,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
 
     private void handleMouseExited(MouseEvent event) {
         if (openTriggerOrDefault() == RXSpeedDial.OpenTrigger.HOVER) {
-            clearHoverOpenSuppressionLater();
+            pointerOpenSuppressed = false;
             if (getSkinnable().isShowing() && !isFocusWithin()) {
                 getSkinnable().close(RXSpeedDial.CloseReason.MOUSE_EXIT);
             }
@@ -516,11 +517,11 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         }
         RXSpeedDial control = getSkinnable();
         if (!isFocusWithin()) {
-            hoverOpenSuppressed = false;
+            focusOpenSuppressed = false;
         }
         if (openTriggerOrDefault() == RXSpeedDial.OpenTrigger.HOVER
                 && isFocusWithin()
-                && !hoverOpenSuppressed) {
+                && !focusOpenSuppressed) {
             control.open();
             return;
         }
@@ -529,18 +530,6 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         if (!isFocusWithin() && hasExternalFocusOwner && control.isShowing() && control.isCloseOnFocusLoss()) {
             control.close(RXSpeedDial.CloseReason.FOCUS_LOST);
         }
-    }
-
-    private void clearHoverOpenSuppressionLater() {
-        if (!hoverOpenSuppressed) {
-            return;
-        }
-        // Keep same-pulse focus and synthetic mouse events from reopening after an action close.
-        Platform.runLater(() -> Platform.runLater(() -> {
-            if (!disposed) {
-                hoverOpenSuppressed = false;
-            }
-        }));
     }
 
     private void updateCellLabelVisibility() {

@@ -56,8 +56,8 @@ import java.util.List;
  * completed user edit that changed the value, with the view's rules: a drag on
  * release, a keyboard change when its key is released, a field on Enter or
  * when it loses focus, a preset or the clear button at once. An edit that
- * ends because the popup closes reports its action after the popup has closed,
- * so the handler may open it again. Setting the value from code fires nothing.
+ * ends because the popup closes fires it as the popup closes. Setting the value
+ * from code fires nothing.
  * While the value is bound the popup takes no input.
  *
  * <p><b>Keyboard.</b> On the picker, Space, Down, Alt+Down, Alt+Up and F4 open
@@ -447,10 +447,9 @@ public class RXColorPicker extends Control {
     };
 
     /**
-     * Whether the popup is open. When the popup is closed from the window side
-     * (a click outside, the focus of the window moving to another node, the
-     * window losing its owner) and a listener reopens it at once, the popup
-     * appears again a moment later, after the close has finished.
+     * Whether the popup is open. Opening the popup again from a listener on this
+     * property while it closes is not supported; to reopen it after a close, defer
+     * the call with {@code Platform.runLater}.
      *
      * @return the read-only showing property
      */
