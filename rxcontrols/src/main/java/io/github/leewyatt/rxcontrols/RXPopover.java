@@ -631,11 +631,11 @@ public class RXPopover {
     /**
      * Whether the popover is open. It turns {@code true} once the popover is on
      * the screen, before {@code onShown}, and {@code false} before
-     * {@code onHidden}. To close the popover in response to its opening, use
-     * {@code onShown}: a hide from a listener on this property runs before the
-     * opening has finished. Opening it again while it closes, from a listener on
-     * this property or from {@code onHidden}, is not supported; defer such a call
-     * with {@code Platform.runLater}.
+     * {@code onHidden}. Closing the popover from a listener on this property
+     * while it opens is not supported; close it from {@code onShown} instead.
+     * Opening it again while it closes, from a listener on this property or from
+     * {@code onHidden}, is not supported either; defer such a call with
+     * {@code Platform.runLater}.
      *
      * @return the read-only showing property
      */
@@ -819,8 +819,7 @@ public class RXPopover {
 
     /**
      * Handler called once the popover is open. {@link #isShowing()} is already
-     * {@code true}, unless a listener on {@link #showingProperty()} has closed the
-     * popover again.
+     * {@code true}.
      *
      * @return the on-shown property
      */
