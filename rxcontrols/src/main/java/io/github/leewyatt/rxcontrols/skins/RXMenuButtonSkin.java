@@ -9,7 +9,6 @@ import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.utils.RXMouse;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
-import javafx.application.Platform;
 import javafx.geometry.Point2D;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.skin.LabeledSkinBase;
@@ -30,8 +29,8 @@ import javafx.scene.layout.Region;
  * ripple follows {@code armed}); a click, or {@code SPACE} / {@code ENTER},
  * toggles the menu; {@code DOWN} opens it. The popup's own close paths (Escape, an
  * item activation, an outside click) pull {@code showing} back through the popup's
- * showing property, with a short {@code suppressReopen} guard so the closing click
- * does not immediately re-open.
+ * showing property. The button is the popup's owner, so a press on it does not
+ * auto-hide the menu: the click that follows finds it open and closes it.
  */
 public class RXMenuButtonSkin extends LabeledSkinBase<RXMenuButton> {
 
@@ -47,7 +46,6 @@ public class RXMenuButtonSkin extends LabeledSkinBase<RXMenuButton> {
     private final MenuAcceleratorSupport accelerators;
 
     private boolean keyDown;
-    private boolean suppressReopen;
 
     /**
      * Creates the skin and wires the ripple, arrow, popup, and button behavior.
@@ -118,11 +116,9 @@ public class RXMenuButtonSkin extends LabeledSkinBase<RXMenuButton> {
     private void syncControlShowing() {
         RXMenuButton control = getSkinnable();
         // The popup closed on its own (Escape, an item, an outside click): pull the
-        // control's truth back and briefly guard against the same click re-opening.
+        // control's truth back.
         if (!popupMenu.isShowing() && control.isShowing()) {
             control.hide();
-            suppressReopen = true;
-            Platform.runLater(() -> suppressReopen = false);
         }
     }
 
@@ -130,7 +126,7 @@ public class RXMenuButtonSkin extends LabeledSkinBase<RXMenuButton> {
         RXMenuButton control = getSkinnable();
         if (control.isShowing()) {
             control.hide();
-        } else if (!suppressReopen && !control.isDisabled()) {
+        } else if (!control.isDisabled()) {
             control.show();
         }
     }

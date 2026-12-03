@@ -123,8 +123,6 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
     /** Set while the popup window's hide call reports the close. */
     private boolean inPopupHide;
     private boolean reopenScheduled;
-    /** Set briefly after a window-side close, so the click that caused it does not reopen. */
-    private boolean suppressReopen;
     /** Set when the close should hand the focus back to the picker. */
     private boolean returnFocus;
 
@@ -497,8 +495,6 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
         } finally {
             inPopupHide = false;
         }
-        suppressReopen = true;
-        Platform.runLater(() -> suppressReopen = false);
     }
 
     // Closes the way a press outside does, so the focus stays where it was moved.
@@ -528,7 +524,7 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
         }
         if (control.isShowing()) {
             control.hide();
-        } else if (!suppressReopen) {
+        } else {
             control.show();
         }
     }

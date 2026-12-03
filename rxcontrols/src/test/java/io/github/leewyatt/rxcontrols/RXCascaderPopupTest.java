@@ -30,8 +30,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Window-dependent popup behavior tests for {@link RXCascader} and its skin: the
- * display-click toggle and the suppressReopen auto-hide race, keyboard toggling,
- * and the scene-leave guard.
+ * display-click toggle, a press on the display leaving the popup open, keyboard
+ * toggling, and the scene-leave guard.
  *
  * <p>These need a real shown {@link Stage}: without a window the skin bounces
  * {@code show()} straight back to hidden, so the popup logic cannot be exercised
@@ -106,37 +106,26 @@ public class RXCascaderPopupTest {
     }
 
     /**
-     * Verifies the suppressReopen guard: a click that arrives in the same pulse
-     * as a popup auto-hide must not immediately reopen the popup, while a click
-     * after the guard resets (next pulse) reopens it normally.
+     * Verifies a press on the display, the popup's owner, does not auto-hide the
+     * popup, so the click that follows closes it and nothing reopens it.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
     @Test
-    public void popupAutoHideDoesNotInstantlyReopen() throws InterruptedException {
-        AtomicReference<RXCascader<String>> ref = new AtomicReference<>();
+    public void pressAndClickOnTheDisplayCloseTheOpenPopup() throws InterruptedException {
         runOnFx(() -> {
             RXCascader<String> cascader = newShownCascader();
-            ref.set(cascader);
+            Node display = cascader.lookup(".display");
             cascader.show();
-            assertTrue(cascader.isShowing(), "precondition: popup is open");
             PopupControl popup = findCascaderPopup();
-            assertNotNull(popup, "popup window should be present");
+            assertNotNull(popup, "precondition: popup window is present");
 
-            // Simulate the auto-hide (a press outside hides the popup window),
-            // which arms suppressReopen for the current pulse.
-            popup.hide();
-            assertFalse(cascader.isShowing(), "auto-hide closes the control");
+            firePress(display);
+            assertTrue(popup.isShowing(), "a press on the owner does not auto-hide the popup");
 
-            // The same press lands on the display: it must NOT reopen the popup.
-            fireClick(cascader.lookup(".display"));
-            assertFalse(cascader.isShowing(), "a click in the auto-hide pulse must not reopen the popup");
-        });
-        // The guard resets on the next pulse: a later display click reopens.
-        runOnFx(() -> {
-            RXCascader<String> cascader = ref.get();
-            fireClick(cascader.lookup(".display"));
-            assertTrue(cascader.isShowing(), "after the guard resets, a display click reopens the popup");
+            fireClick(display);
+            assertFalse(cascader.isShowing(), "the click closes the popup");
+            assertFalse(popup.isShowing());
         });
     }
 
@@ -412,6 +401,14 @@ public class RXCascaderPopupTest {
             }
         }
         return null;
+    }
+
+    private static void firePress(Node node) {
+        node.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0,
+                MouseButton.PRIMARY, 1,
+                false, false, false, false,
+                true, false, false,
+                false, false, true, null));
     }
 
     private static void fireClick(Node node) {
