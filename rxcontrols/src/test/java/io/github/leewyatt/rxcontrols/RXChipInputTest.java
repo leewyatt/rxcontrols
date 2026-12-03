@@ -290,7 +290,7 @@ public class RXChipInputTest {
     // ==================== Delete event flow ====================
 
     /**
-     * Verifies a consumed REMOVE vetoes removal, and an un-consumed one removes the
+     * Verifies a consumed REMOVE_REQUEST vetoes removal, and an un-consumed one removes the
      * chip and fires REMOVED / not the added handler.
      *
      * @throws Exception if the FX-thread assertion fails
@@ -307,7 +307,7 @@ public class RXChipInputTest {
             // Veto the first chip's removal.
             nodes.get(0).setOnRemoveRequest(Event::consume);
             nodes.get(0).remove();
-            assertEquals(List.of("a", "b"), input.getChips(), "consumed REMOVE vetoes removal");
+            assertEquals(List.of("a", "b"), input.getChips(), "consumed REMOVE_REQUEST vetoes removal");
             assertEquals(0, removedCount.get());
 
             // The second removes normally.

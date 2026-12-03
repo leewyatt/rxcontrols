@@ -101,7 +101,7 @@ public class RXChipSet extends Control {
     public RXChipSet() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         chips.addListener((ListChangeListener<RXChip>) this::onChipsListChanged);
-        // Honor a removable chip's remove affordance: a REMOVE bubbling from a chip
+        // Honor a removable chip's remove affordance: a REMOVE_REQUEST bubbling from a chip
         // node deletes it from this set (unless a chip-level handler vetoed it).
         addEventHandler(RXChipEvent.REMOVE_REQUEST, this::onChipRemoveRequested);
     }
@@ -312,7 +312,7 @@ public class RXChipSet extends Control {
      * BACKSPACE on a focused chip, fires a vetoable {@link RXChipEvent#REMOVE_REQUEST}), the
      * set removes it from {@link #getChips() chips} — which fires
      * {@link RXChipEvent#REMOVED} and reconciles the selection. A handler that
-     * {@link javafx.event.Event#consume() consumes} the {@code REMOVE} on the chip
+     * {@link javafx.event.Event#consume() consumes} the {@code REMOVE_REQUEST} on the chip
      * vetoes it — this handler never runs. Removal is structural and ignores
      * {@link #allowEmptySelectionProperty() allowEmptySelection}: deleting the sole
      * selected chip is allowed and simply leaves the selection empty (that floor only

@@ -107,7 +107,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         // are steered here (with a focus direction) before the chip removes itself.
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::onChipNavKey);
 
-        // Removal veto flow: a REMOVE bubbling from a chip node removes its item.
+        // Removal veto flow: a REMOVE_REQUEST bubbling from a chip node removes its item.
         disposer.registerEventHandler(control, RXChipEvent.REMOVE_REQUEST, this::onChipRemoveRequested);
 
         // A press on empty space focuses the editor, so the whole field behaves like a text
