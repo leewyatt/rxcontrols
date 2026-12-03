@@ -50,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * / {@code indeterminate} / {@code allowIndeterminate}, {@code fire()} cycle,
  * {@code ActionEvent} contract), mouse and keyboard (SPACE / ENTER) activation,
  * {@code CHECK_BOX} accessibility, mark scale animation, the state-layer halo and
- * press ink, box / label layout, and the Should-have features — boxSide, animation
+ * press ink, box / label layout, and the Should-have features — boxPosition, animation
  * interpolator, transparent hit area.
  */
 public class RXCheckBoxTest {
@@ -98,14 +98,14 @@ public class RXCheckBoxTest {
         assertFalse(control.isAllowIndeterminate());
         assertTrue(control.isFocusTraversable());
         assertSame(AccessibleRole.CHECK_BOX, control.getAccessibleRole());
-        assertSame(HorizontalDirection.LEFT, control.getBoxSide());
+        assertSame(HorizontalDirection.LEFT, control.getBoxPosition());
         assertEquals(RXCheckBox.DEFAULT_ANIMATION_DURATION, control.getAnimationDuration());
 
         Set<String> properties = RXCheckBox.getClassCssMetaData().stream()
                 .map(metadata -> metadata.getProperty())
                 .collect(Collectors.toSet());
-        assertTrue(properties.contains("-rx-box-side"));
-        assertTrue(properties.contains("-rx-mark-animation-duration"));
+        assertTrue(properties.contains("-rx-box-position"));
+        assertTrue(properties.contains("-rx-animation-duration"));
         // An inherited Labeled styleable is still present (the base list was kept).
         assertTrue(properties.contains("-fx-font"));
     }
@@ -558,16 +558,16 @@ public class RXCheckBoxTest {
      * to {@code :right} updates it, and {@code null} falls back to LEFT.
      */
     @Test
-    public void boxSideDrivesPseudoClasses() {
+    public void boxPositionDrivesPseudoClasses() {
         RXCheckBox control = new RXCheckBox("OK");
         assertTrue(control.getPseudoClassStates().contains(LEFT));
         assertFalse(control.getPseudoClassStates().contains(RIGHT));
 
-        control.setBoxSide(HorizontalDirection.RIGHT);
+        control.setBoxPosition(HorizontalDirection.RIGHT);
         assertTrue(control.getPseudoClassStates().contains(RIGHT));
         assertFalse(control.getPseudoClassStates().contains(LEFT));
 
-        control.setBoxSide(null);
+        control.setBoxPosition(null);
         assertTrue(control.getPseudoClassStates().contains(LEFT), "null falls back to LEFT");
         assertFalse(control.getPseudoClassStates().contains(RIGHT));
     }
@@ -883,11 +883,11 @@ public class RXCheckBoxTest {
      * @throws Exception if the FX-thread assertion fails
      */
     @Test
-    public void boxSidePlacesBox() throws Exception {
+    public void boxPositionPlacesBox() throws Exception {
         runOnFx(() -> {
             RXCheckBox left = attach(new RXCheckBox("Remember me"));   // default LEFT
             RXCheckBox right = new RXCheckBox("Remember me");
-            right.setBoxSide(HorizontalDirection.RIGHT);
+            right.setBoxPosition(HorizontalDirection.RIGHT);
             attach(right);
 
             assertTrue(box(left).getLayoutX() < box(right).getLayoutX(),

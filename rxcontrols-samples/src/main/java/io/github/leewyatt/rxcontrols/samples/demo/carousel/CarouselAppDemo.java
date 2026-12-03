@@ -69,7 +69,7 @@ public class CarouselAppDemo extends Application {
     public void start(Stage stage) {
         // ===== Main RXCarousel (page container) =====
         RXCarousel mainCarousel = new RXCarousel();
-        mainCarousel.setArrowDisplayMode(RXCarousel.DisplayMode.HIDE);
+        mainCarousel.setArrowDisplayMode(RXCarousel.DisplayMode.NEVER);
         mainCarousel.setNavigator(null);
         mainCarousel.setAnimationDuration(Duration.millis(400));
 
@@ -195,9 +195,9 @@ public class CarouselAppDemo extends Application {
 
     private StackPane createHomePage() {
         homePageCarousel = new RXCarousel();
-        homePageCarousel.setArrowDisplayMode(RXCarousel.DisplayMode.HIDE);
+        homePageCarousel.setArrowDisplayMode(RXCarousel.DisplayMode.NEVER);
         homePageCarousel.setNavigator(null);
-        homePageCarousel.setCircular(false);
+        homePageCarousel.setWrapAround(false);
 
 
         String[] features = {"Dashboard", "Analytics", "Reports", "Messages"};
@@ -353,7 +353,7 @@ public class CarouselAppDemo extends Application {
         String[][] messages = {
                 {"Nested Carousels", "This app uses nested Carousels — the sidebar switches main pages via Slide animation, while the Home page has its own Banner and sub-page Carousels."},
                 {"70+ Animations", "CarouselFX ships with 70+ built-in transition animations: Slide, Fade, Flip, Box, Blinds, Wipe, Rotate, Zoom, and many more."},
-                {"Auto Play", "Enable auto-play with configurable interval and hover-pause. The Home banner above demonstrates this feature."},
+                {"Auto Play", "Enable auto-play with configurable interval and pause-on-hover. The Home banner above demonstrates this feature."},
                 {"Keyboard Navigation", "Press Left/Right arrow keys to switch pages when the RXCarousel has focus. Click any arrow button or navigator to grab focus."},
                 {"Custom Navigator", "Replace the built-in dot navigator with your own implementation via the CarouselNavigator interface."},
                 {"Resize Safe", "Most animations are progress-based and adapt seamlessly during window resize — no jumpToEnd needed."},

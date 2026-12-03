@@ -185,7 +185,7 @@ public class RXRadioButton extends RadioButton {
      * Duration of the dot grow / shrink scale animation. {@code null} falls back to
      * {@link #DEFAULT_ANIMATION_DURATION} (the initial value, 180ms); a non-positive
      * ({@code <= 0}) duration makes the skin skip the animation and snap to the
-     * target. Settable from CSS via {@code -rx-radio-animation-duration}.
+     * target. Settable from CSS via {@code -rx-animation-duration}.
      *
      * @return the animation duration property
      */
@@ -289,7 +289,7 @@ public class RXRadioButton extends RadioButton {
                 };
 
         private static final CssMetaData<RXRadioButton, Duration> ANIMATION_DURATION =
-                new CssMetaData<>("-rx-radio-animation-duration",
+                new CssMetaData<>("-rx-animation-duration",
                         DurationConverter.getInstance(), DEFAULT_ANIMATION_DURATION) {
                     @Override
                     public boolean isSettable(RXRadioButton control) {

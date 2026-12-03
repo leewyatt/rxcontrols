@@ -60,7 +60,7 @@ import java.util.Objects;
  * {@link #vgapProperty() vgap}, which may be negative to overlap them;
  * spare row width is distributed per {@link #itemsJustifyProperty()
  * itemsJustify}; the row block is positioned vertically by
- * {@link #contentVAlignmentProperty() contentVAlignment}. Non-stretch rows keep
+ * {@link #contentValignmentProperty() contentValignment}. Non-stretch rows keep
  * their nominal tile width while space permits, while
  * {@link RXItemsJustify#STRETCH} grows tiles to fill spare row width. If a single
  * nominal-width tile is wider than the available row width, all modes shrink the
@@ -724,7 +724,7 @@ public class RXTilePane extends Pane {
 
     // ==================== Content Vertical Alignment ====================
 
-    private final ObjectProperty<VPos> contentVAlignment =
+    private final ObjectProperty<VPos> contentValignment =
             new StyleableObjectProperty<>(DEFAULT_CONTENT_V_ALIGNMENT) {
                 @Override
                 protected void invalidated() {
@@ -743,7 +743,7 @@ public class RXTilePane extends Pane {
 
                 @Override
                 public String getName() {
-                    return "contentVAlignment";
+                    return "contentValignment";
                 }
             };
 
@@ -755,8 +755,8 @@ public class RXTilePane extends Pane {
      *
      * @return the content-vertical-alignment property
      */
-    public final ObjectProperty<VPos> contentVAlignmentProperty() {
-        return contentVAlignment;
+    public final ObjectProperty<VPos> contentValignmentProperty() {
+        return contentValignment;
     }
 
     /**
@@ -764,8 +764,8 @@ public class RXTilePane extends Pane {
      *
      * @return the content vertical alignment
      */
-    public final VPos getContentVAlignment() {
-        return contentVAlignment.get();
+    public final VPos getContentValignment() {
+        return contentValignment.get();
     }
 
     /**
@@ -773,8 +773,8 @@ public class RXTilePane extends Pane {
      *
      * @param value the vertical alignment, or {@code null} for the default
      */
-    public final void setContentVAlignment(VPos value) {
-        contentVAlignment.set(value);
+    public final void setContentValignment(VPos value) {
+        contentValignment.set(value);
     }
 
     // ==================== Tile Alignment ====================
@@ -1207,7 +1207,7 @@ public class RXTilePane extends Pane {
         double rowGapValue = rowGap(vgapValue, tileHeight);
         double rowBlockHeight = rows == 0 ? 0.0 : rows * tileHeight + (rows - 1) * rowGapValue;
         double startY = verticalContentOffset(
-                contentHeight, rowBlockHeight, contentVAlignmentOrDefault(getContentVAlignment()));
+                contentHeight, rowBlockHeight, contentVAlignmentOrDefault(getContentValignment()));
 
         boolean animate = isAnimated() && membership.continuesIn(scene) && isAnimationDurationPositive();
         // With animation off and nothing in flight the animator pass would be a
@@ -1877,17 +1877,17 @@ public class RXTilePane extends Pane {
                 };
 
         private static final CssMetaData<RXTilePane, VPos> CONTENT_V_ALIGNMENT =
-                new CssMetaData<>("-rx-content-v-alignment",
+                new CssMetaData<>("-rx-content-valignment",
                         new EnumConverter<>(VPos.class), DEFAULT_CONTENT_V_ALIGNMENT) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
-                        return !node.contentVAlignment.isBound();
+                        return !node.contentValignment.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<VPos> getStyleableProperty(RXTilePane node) {
-                        return (StyleableProperty<VPos>) node.contentVAlignmentProperty();
+                        return (StyleableProperty<VPos>) node.contentValignmentProperty();
                     }
                 };
 

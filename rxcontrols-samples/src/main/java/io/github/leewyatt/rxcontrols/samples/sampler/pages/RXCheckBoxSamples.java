@@ -51,7 +51,7 @@ public final class RXCheckBoxSamples {
                                 "-rx-primary on each box gives every project its own color; done tasks are struck through.",
                                 todo()),
                         SampleCard.large("Box on the right",
-                                "boxSide RIGHT puts the box after the label, so a list of options lines up on the edge.",
+                                "boxPosition RIGHT puts the box after the label, so a list of options lines up on the edge.",
                                 rightSide()),
                         SampleCard.wide("Role permissions",
                                 "Each row is a role and each column what it may do; boxes without labels fill the grid, and owners can do everything, so their row is locked.",
@@ -184,7 +184,7 @@ public final class RXCheckBoxSamples {
 
     private static Node trailing(String title, String iconClass, boolean selected) {
         RXCheckBox box = new RXCheckBox(title, icon(iconClass));
-        box.setBoxSide(HorizontalDirection.RIGHT);
+        box.setBoxPosition(HorizontalDirection.RIGHT);
         box.setSelected(selected);
         box.setMaxWidth(Double.MAX_VALUE);
         box.getStyleClass().add("trailing");

@@ -32,7 +32,7 @@ public class SegmentedProgressNavigatorDemo extends Application {
         carousel.setAnimationDuration(Duration.millis(450.0));
         carousel.setAutoPlay(true);
         carousel.setAutoPlayInterval(DISPLAY_INTERVAL);
-        carousel.setHoverPause(false);
+        carousel.setPauseOnHover(false);
         carousel.setArrowDisplayMode(RXCarousel.DisplayMode.AUTO);
 
         SegmentedProgressNavigator navigator = new SegmentedProgressNavigator();

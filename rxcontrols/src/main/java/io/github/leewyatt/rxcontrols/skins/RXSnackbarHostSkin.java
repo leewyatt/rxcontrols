@@ -361,9 +361,9 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
     // Lenient max width: non-positive / NaN falls back to the default; positive
     // infinity is the single "no cap" entry (still bounded by the available width).
     private double effectiveMaxWidth() {
-        double value = getSkinnable().getSnackbarMaxWidth();
+        double value = getSkinnable().getMaxSnackbarWidth();
         if (Double.isNaN(value) || value <= 0.0) {
-            return RXSnackbarHost.DEFAULT_SNACKBAR_MAX_WIDTH;
+            return RXSnackbarHost.DEFAULT_MAX_SNACKBAR_WIDTH;
         }
         return value;
     }

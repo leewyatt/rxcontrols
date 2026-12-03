@@ -276,7 +276,7 @@ public class RXSegmentedControlPixelGridTest {
         }
         control.setBlock(block);
         control.setEqualSegmentWidth(equal);
-        control.setSegmentSpacing(spacing);
+        control.setSegmentGap(spacing);
         control.setAnimated(false);
         control.setPadding(new Insets(3.0, 7.5, 3.5, 4.25));
         control.selectIndex(2);

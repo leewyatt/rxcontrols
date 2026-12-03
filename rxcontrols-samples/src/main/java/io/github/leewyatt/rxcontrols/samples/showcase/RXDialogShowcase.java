@@ -66,9 +66,9 @@ public class RXDialogShowcase extends RXShowcaseApplication {
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
         // Seed the card bounds so the "Card bounds" sliders start consistent with the card:
         // it opens at 380 wide and (when resizable) can grow to 600 x 420.
-        dialog.setCardPrefWidth(380);
-        dialog.setCardMaxWidth(600);
-        dialog.setCardMaxHeight(420);
+        dialog.setPrefCardWidth(380);
+        dialog.setMaxCardWidth(600);
+        dialog.setMaxCardHeight(420);
         dialog.setResultConverter(buttonType -> buttonType);
         dialog.setResultHandler(result -> lastResult.set(result == null ? "—" : result.getText()));
         dialog.addEventHandler(RXDialogEvent.ANY, event -> lastEvent.set(event.getEventType().getName()));
@@ -115,7 +115,7 @@ public class RXDialogShowcase extends RXShowcaseApplication {
                 "Stacked above the previous ones — drag me aside, or close me (OK / ESC / backdrop) "
                         + "to reveal the dialog below."));
         stacked.getButtonTypes().setAll(ButtonType.OK);
-        stacked.setCardPrefWidth(prefWidth);
+        stacked.setPrefCardWidth(prefWidth);
         stacked.setDragEnabled(true);
         stacked.setResizeEnabled(true);
         stacked.setCloseOnBackdropClick(false);
@@ -223,14 +223,14 @@ public class RXDialogShowcase extends RXShowcaseApplication {
     }
 
     private Node cardBoundsGrid() {
-        Slider prefWidth = createSlider(280.0, 760.0, dialog.getCardPrefWidth());
-        prefWidth.valueProperty().addListener((obs, old, value) -> dialog.setCardPrefWidth(value.doubleValue()));
+        Slider prefWidth = createSlider(280.0, 760.0, dialog.getPrefCardWidth());
+        prefWidth.valueProperty().addListener((obs, old, value) -> dialog.setPrefCardWidth(value.doubleValue()));
 
-        Slider maxWidth = createSlider(280.0, 900.0, dialog.getCardMaxWidth());
-        maxWidth.valueProperty().addListener((obs, old, value) -> dialog.setCardMaxWidth(value.doubleValue()));
+        Slider maxWidth = createSlider(280.0, 900.0, dialog.getMaxCardWidth());
+        maxWidth.valueProperty().addListener((obs, old, value) -> dialog.setMaxCardWidth(value.doubleValue()));
 
-        Slider maxHeight = createSlider(160.0, 640.0, dialog.getCardMaxHeight());
-        maxHeight.valueProperty().addListener((obs, old, value) -> dialog.setCardMaxHeight(value.doubleValue()));
+        Slider maxHeight = createSlider(160.0, 640.0, dialog.getMaxCardHeight());
+        maxHeight.valueProperty().addListener((obs, old, value) -> dialog.setMaxCardHeight(value.doubleValue()));
 
         // Enable "User-resizable" in Behaviour, then drag the card's edges to see these bounds.
         return createGrid(

@@ -38,8 +38,8 @@ public class RXDateTimePickerSkin extends ConfirmPickerSkinBase<LocalDateTime, R
         disposer.registerBinding(view.minuteStepProperty(), control.minuteStepProperty());
         disposer.registerBinding(view.secondStepProperty(), control.secondStepProperty());
         disposer.registerBinding(view.wheelMultiplierProperty(), control.wheelMultiplierProperty());
-        initialize(control.promptTextProperty(), control.nowButtonVisibleProperty(), control.nowTextProperty(),
-                control.okTextProperty(),
+        initialize(control.promptTextProperty(), control.nowButtonVisibleProperty(), control.nowButtonTextProperty(),
+                control.okButtonTextProperty(),
                 List.of(control.converterProperty(), control.localeProperty(), control.showSecondsProperty(),
                         control.twelveHourClockProperty()),
                 List.of(control.minDateTimeProperty(), control.maxDateTimeProperty(), control.dateFilterProperty(),

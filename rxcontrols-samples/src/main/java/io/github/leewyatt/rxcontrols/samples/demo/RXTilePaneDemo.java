@@ -32,7 +32,7 @@ public class RXTilePaneDemo extends Application {
         tiles.setVgap(14);
         tiles.setStyle("-fx-padding: 10px; -fx-background-color: #c2cce0ab;");
         tiles.setItemsJustify(RXItemsJustify.CENTER);
-        tiles.setContentVAlignment(VPos.CENTER);
+        tiles.setContentValignment(VPos.CENTER);
         for (int i = 0; i < CARD_COUNT; i++) {
             tiles.getChildren().add(card(i));
         }

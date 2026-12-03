@@ -39,7 +39,7 @@ public class RXTimeRangePickerSkin
         disposer.registerBinding(view.minTimeProperty(), control.minTimeProperty());
         disposer.registerBinding(view.maxTimeProperty(), control.maxTimeProperty());
         disposer.registerBinding(view.timeFilterProperty(), control.timeFilterProperty());
-        initialize(control.startPromptTextProperty(), control.endPromptTextProperty(), control.okTextProperty(),
+        initialize(control.startPromptTextProperty(), control.endPromptTextProperty(), control.okButtonTextProperty(),
                 List.of(control.converterProperty(), control.localeProperty(), control.showSecondsProperty(),
                         control.twelveHourClockProperty()),
                 List.of(control.minTimeProperty(), control.maxTimeProperty(), control.timeFilterProperty()));

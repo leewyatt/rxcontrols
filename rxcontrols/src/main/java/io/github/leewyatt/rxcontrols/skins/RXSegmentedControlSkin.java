@@ -116,7 +116,7 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
             control.requestLayout();
         });
         disposer.registerListener(control.equalSegmentWidthProperty(), control::requestLayout);
-        disposer.registerListener(control.segmentSpacingProperty(), control::requestLayout);
+        disposer.registerListener(control.segmentGapProperty(), control::requestLayout);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
     }
 
@@ -535,7 +535,7 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
     // Measure and layout share the spacing snapped to the pixel grid, so a strip sized to
     // its own minimum or preferred width fits it exactly.
     private double effectiveSpacing() {
-        return snapSpaceX(Math.max(0.0, getSkinnable().getSegmentSpacing()));
+        return snapSpaceX(Math.max(0.0, getSkinnable().getSegmentGap()));
     }
 
     // ==================== Dispose ====================

@@ -53,7 +53,7 @@ import java.util.logging.Logger;
  * default {@link RXBreakpointProfile#ANT_DESIGN} profile, 12 by
  * {@link RXBreakpointProfile#BOOTSTRAP}) that automatically wraps its child
  * {@link RXCol} instances onto multiple visual rows whenever their
- * combined spans exceed {@link #columnsProperty() columns}. The {@code Row}
+ * combined spans exceed {@link #columnCountProperty() columnCount}. The {@code Row}
  * naming follows the web grid convention, where a single row element can wrap
  * into many visual rows. Add columns
  * directly to {@link #getChildren()}; there is no separate "add a new row" step.</p>
@@ -80,7 +80,7 @@ import java.util.logging.Logger;
  * <p>With {@link #animatedProperty() animated} on (off by default), columns glide
  * to their new slots when the row's <em>structure</em> changes: a breakpoint switch
  * that moves a column to another line, start column or span; a change to
- * {@link #columnsProperty() columns}, {@link #justifyProperty() justify},
+ * {@link #columnCountProperty() columnCount}, {@link #justifyProperty() justify},
  * {@link #alignProperty() align} or a column's order; or a column entering or
  * leaving the layout. Entering and re-shown columns fade in where they land, and a
  * column hidden by its spec fades out in place while the others close the gap; one
@@ -113,7 +113,7 @@ public class RXRow extends Pane {
     /**
      * Default column count from the default Ant Design-style profile.
      */
-    private static final int DEFAULT_COLUMNS = RXBreakpointProfile.ANT_DESIGN.getColumns();
+    private static final int DEFAULT_COLUMN_COUNT = RXBreakpointProfile.ANT_DESIGN.getColumnCount();
 
     /**
      * Default horizontal gutter.
@@ -254,17 +254,17 @@ public class RXRow extends Pane {
         STRETCH
     }
 
-    // ==================== Columns ====================
+    // ==================== Column Count ====================
 
-    private final IntegerProperty columns = new StyleableIntegerProperty(DEFAULT_COLUMNS) {
+    private final IntegerProperty columnCount = new StyleableIntegerProperty(DEFAULT_COLUMN_COUNT) {
         @Override
         protected void invalidated() {
             int value = get();
             if (value <= 0) {
                 if (!isBound()) {
-                    set(DEFAULT_COLUMNS);
+                    set(DEFAULT_COLUMN_COUNT);
                 }
-                throw new IllegalArgumentException("columns must be greater than zero");
+                throw new IllegalArgumentException("columnCount must be greater than zero");
             }
             if (!updatingColumnsFromProfile) {
                 columnsExplicitlySet = true;
@@ -274,7 +274,7 @@ public class RXRow extends Pane {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.COLUMNS;
+            return StyleableProperties.COLUMN_COUNT;
         }
 
         @Override
@@ -284,7 +284,7 @@ public class RXRow extends Pane {
 
         @Override
         public String getName() {
-            return "columns";
+            return "columnCount";
         }
     };
 
@@ -293,10 +293,10 @@ public class RXRow extends Pane {
      * explicitly set or bound, it follows {@link #breakpointProfileProperty()}
      * when the profile changes.
      *
-     * @return the columns property
+     * @return the column-count property
      */
-    public final IntegerProperty columnsProperty() {
-        return columns;
+    public final IntegerProperty columnCountProperty() {
+        return columnCount;
     }
 
     /**
@@ -304,8 +304,8 @@ public class RXRow extends Pane {
      *
      * @return the column count
      */
-    public final int getColumns() {
-        return columns.get();
+    public final int getColumnCount() {
+        return columnCount.get();
     }
 
     /**
@@ -314,8 +314,8 @@ public class RXRow extends Pane {
      * @param value the column count
      * @throws IllegalArgumentException if {@code value <= 0}
      */
-    public final void setColumns(int value) {
-        columns.set(value);
+    public final void setColumnCount(int value) {
+        columnCount.set(value);
     }
 
     // ==================== Gutter ====================
@@ -545,8 +545,8 @@ public class RXRow extends Pane {
 
     /**
      * RXBreakpoint profile used to resolve active breakpoint and mobile-first
-     * column specs. Changing the profile also updates {@link #columnsProperty()}
-     * while columns is still using the profile default. A {@code null} value is
+     * column specs. Changing the profile also updates {@link #columnCountProperty()}
+     * while columnCount is still using the profile default. A {@code null} value is
      * not rejected; it resolves to the default at the use site.
      *
      * @return the breakpoint profile property
@@ -1225,8 +1225,8 @@ public class RXRow extends Pane {
         if (shouldWarnSpecCoercion(span, offset, coercedSpan, coercedOffset, columnsCount)) {
             SpecWarningKey warningKey = new SpecWarningKey(span, offset, columnsCount);
             if (!warningKey.equals(coercedSpecWarnings.put(child, warningKey))) {
-                LOGGER.warning("Responsive column spec exceeds row columns and was clamped: span="
-                        + span + ", offset=" + offset + ", columns=" + columnsCount);
+                LOGGER.warning("Responsive column spec exceeds row columnCount and was clamped: span="
+                        + span + ", offset=" + offset + ", columnCount=" + columnsCount);
             }
         } else {
             coercedSpecWarnings.remove(child);
@@ -1332,8 +1332,8 @@ public class RXRow extends Pane {
     }
 
     private int columnsOrDefault() {
-        int value = getColumns();
-        return value > 0 ? value : breakpointProfileOrDefault().getColumns();
+        int value = getColumnCount();
+        return value > 0 ? value : breakpointProfileOrDefault().getColumnCount();
     }
 
     private double snappedGutter() {
@@ -1373,16 +1373,16 @@ public class RXRow extends Pane {
     }
 
     private void syncColumnsWithProfile(RXBreakpointProfile profile) {
-        if (columnsExplicitlySet || columns.isBound()) {
+        if (columnsExplicitlySet || columnCount.isBound()) {
             return;
         }
-        int profileColumns = profile.getColumns();
-        if (getColumns() == profileColumns) {
+        int profileColumns = profile.getColumnCount();
+        if (getColumnCount() == profileColumns) {
             return;
         }
         updatingColumnsFromProfile = true;
         try {
-            columns.set(profileColumns);
+            columnCount.set(profileColumns);
         } finally {
             updatingColumnsFromProfile = false;
         }
@@ -1413,17 +1413,17 @@ public class RXRow extends Pane {
     // ==================== CSS Metadata ====================
 
     private static class StyleableProperties {
-        private static final CssMetaData<RXRow, Number> COLUMNS =
-                new CssMetaData<>("-rx-columns", SizeConverter.getInstance(), DEFAULT_COLUMNS) {
+        private static final CssMetaData<RXRow, Number> COLUMN_COUNT =
+                new CssMetaData<>("-rx-column-count", SizeConverter.getInstance(), DEFAULT_COLUMN_COUNT) {
                     @Override
                     public boolean isSettable(RXRow row) {
-                        return !row.columns.isBound();
+                        return !row.columnCount.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXRow row) {
-                        return (StyleableProperty<Number>) row.columnsProperty();
+                        return (StyleableProperty<Number>) row.columnCountProperty();
                     }
                 };
 
@@ -1519,7 +1519,7 @@ public class RXRow extends Pane {
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Pane.getClassCssMetaData());
-            styleables.add(COLUMNS);
+            styleables.add(COLUMN_COUNT);
             styleables.add(GUTTER);
             styleables.add(ROW_GAP);
             styleables.add(JUSTIFY);
@@ -1552,7 +1552,7 @@ public class RXRow extends Pane {
     private record EffectiveSpec(int span, int offset, int order, boolean hidden) {
     }
 
-    private record SpecWarningKey(int span, int offset, int columns) {
+    private record SpecWarningKey(int span, int offset, int columnCount) {
     }
 
     private record LayoutCandidate(Node child, EffectiveSpec spec, int index) {
@@ -1564,7 +1564,7 @@ public class RXRow extends Pane {
     private record SlotKey(int line, int startColumn, int span) {
     }
 
-    private record LayoutSignature(int columns, Justify justify, Align align,
+    private record LayoutSignature(int columnCount, Justify justify, Align align,
                                    Map<Node, SlotKey> slots) {
     }
 

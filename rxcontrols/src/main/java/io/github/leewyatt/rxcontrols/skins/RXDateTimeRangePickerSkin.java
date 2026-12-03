@@ -50,7 +50,7 @@ public class RXDateTimeRangePickerSkin
         disposer.registerBinding(view.minuteStepProperty(), control.minuteStepProperty());
         disposer.registerBinding(view.secondStepProperty(), control.secondStepProperty());
         disposer.registerBinding(view.wheelMultiplierProperty(), control.wheelMultiplierProperty());
-        initialize(control.startPromptTextProperty(), control.endPromptTextProperty(), control.okTextProperty(),
+        initialize(control.startPromptTextProperty(), control.endPromptTextProperty(), control.okButtonTextProperty(),
                 List.of(control.converterProperty(), control.localeProperty(), control.showSecondsProperty(),
                         control.twelveHourClockProperty()),
                 List.of(control.minDateTimeProperty(), control.maxDateTimeProperty(), control.dateFilterProperty(),

@@ -94,7 +94,7 @@ public class RXSwitchButtonTest {
         Set<String> properties = RXSwitchButton.getClassCssMetaData().stream()
                 .map(metadata -> metadata.getProperty())
                 .collect(Collectors.toSet());
-        assertTrue(properties.contains("-rx-thumb-animation-duration"));
+        assertTrue(properties.contains("-rx-animation-duration"));
         assertTrue(properties.contains("-fx-font"));
     }
 
@@ -498,7 +498,7 @@ public class RXSwitchButtonTest {
                 .map(metadata -> metadata.getProperty())
                 .collect(Collectors.toSet());
         assertTrue(properties.contains("-rx-switch-position"));
-        assertTrue(properties.contains("-rx-thumb-animation-duration"));
+        assertTrue(properties.contains("-rx-animation-duration"));
     }
 
     /**

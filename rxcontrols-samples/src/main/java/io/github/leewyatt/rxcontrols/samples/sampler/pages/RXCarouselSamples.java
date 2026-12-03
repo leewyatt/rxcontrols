@@ -92,7 +92,7 @@ public final class RXCarouselSamples {
                                 productGallery()),
                         SampleCard.large("Hero banner",
                                 "autoPlay with AnimSelector.random: each change picks fade, wipe, blinds, flip, "
-                                        + "shatter or cube. hoverPause (on by default) stops it while the pointer "
+                                        + "shatter or cube. pauseOnHover (on by default) stops it while the pointer "
                                         + "is over the banner.",
                                 hero()),
                         SampleCard.large("Stories",
@@ -452,7 +452,7 @@ public final class RXCarouselSamples {
         carousel.setPageCount(images.size());
         carousel.setPageFactory(index -> product(images.get(index), PLACES[index][0], prices[index]));
         carousel.setAnimation(new AnimSlide());
-        carousel.setCircular(false);
+        carousel.setWrapAround(false);
         carousel.setNavigator(new ThumbnailNavigator(images));
         carousel.getStyleClass().add("dark");
         return frame(FRAME_WIDTH, FRAME_HEIGHT, carousel);
@@ -551,7 +551,7 @@ public final class RXCarouselSamples {
         carousel.setAnimationDuration(Duration.millis(450.0));
         carousel.setAutoPlay(true);
         carousel.setAutoPlayInterval(Duration.seconds(3.0));
-        carousel.setHoverPause(false);
+        carousel.setPauseOnHover(false);
         SegmentedProgressNavigator navigator = new SegmentedProgressNavigator();
         navigator.setClickToJump(true);
         carousel.setNavigator(navigator);
@@ -585,8 +585,8 @@ public final class RXCarouselSamples {
                         "people-icon", "violet"},
                 {"Book together", "Split costs as you go; the app keeps the totals fair.", "card-icon", "teal"}};
         RXCarousel carousel = new RXCarousel();
-        carousel.setCircular(false);
-        carousel.setArrowDisplayMode(RXCarousel.DisplayMode.HIDE);
+        carousel.setWrapAround(false);
+        carousel.setArrowDisplayMode(RXCarousel.DisplayMode.NEVER);
         carousel.setAnimation(new AnimSlide());
         carousel.setPageCount(steps.length);
         carousel.getStyleClass().add("light");

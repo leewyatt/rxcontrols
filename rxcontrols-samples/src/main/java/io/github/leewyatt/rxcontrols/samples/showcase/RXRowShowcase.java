@@ -178,7 +178,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
         configureIntegerSlider(columnsSlider);
         columnsSlider.setMajorTickUnit(4.0);
         columnsSlider.valueProperty().addListener((obs, oldV, newV) -> {
-            row.setColumns(newV.intValue());
+            row.setColumnCount(newV.intValue());
             configureMdOffsetSlider();
             applyProfileSpecs(false);
             syncBaseSpanSlider();
@@ -276,7 +276,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
     }
 
     private Node buildBaseSpanControls() {
-        baseSpanSlider = createSlider(0.0, row.getColumns(), baseCol.getSpan());
+        baseSpanSlider = createSlider(0.0, row.getColumnCount(), baseCol.getSpan());
         configureIntegerSlider(baseSpanSlider);
         baseSpanSlider.valueProperty().addListener((obs, oldV, newV) ->
                 baseCol.setSpan(newV.intValue()));
@@ -285,11 +285,11 @@ public class RXRowShowcase extends RXShowcaseApplication {
         Label hint = createHint("");
         hint.textProperty().bind(Bindings.createStringBinding(
                 () -> "Each card in the preview is one RXCol. Sets how many of the row's "
-                        + row.getColumns() + " grid columns the \"Base span\" card occupies. "
+                        + row.getColumnCount() + " grid columns the \"Base span\" card occupies. "
                         + "That card has no breakpoint specs, so "
                         + "the value applies at every width; 0 hides the card and frees its "
                         + "slot. A card that no longer fits on the current line wraps to the next.",
-                row.columnsProperty()));
+                row.columnCountProperty()));
 
         return new VBox(10.0,
                 createGrid(row("Span", baseSpanSlider, baseSpanValue)),
@@ -447,7 +447,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
     // ==================== Responsive spec helpers ====================
 
     private void applyProfileSpecs(boolean resetBaseSpan) {
-        int full = row.getColumns();
+        int full = row.getColumnCount();
         int half = Math.max(1, full / 2);
         int third = Math.max(1, full / 3);
         int quarter = Math.max(1, full / 4);
@@ -481,7 +481,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
         if (imageCol == null) {
             return;
         }
-        int quarter = Math.max(1, row.getColumns() / 4);
+        int quarter = Math.max(1, row.getColumnCount() / 4);
         boolean hideImage = hideImageLgBox != null && hideImageLgBox.isSelected();
         imageCol.setLg(RXColSpec.builder()
                 .span(quarter)
@@ -493,7 +493,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
         if (shapeCol == null) {
             return;
         }
-        int third = Math.max(1, row.getColumns() / 3);
+        int third = Math.max(1, row.getColumnCount() / 3);
         int offset = mdOffsetSlider == null ? 0 : (int) Math.round(mdOffsetSlider.getValue());
         int order = mdOrderSlider == null ? 0 : (int) Math.round(mdOrderSlider.getValue());
         RXColSpec.Builder md = RXColSpec.builder()
@@ -512,7 +512,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
         }
         // lg restates the base offset and order so the md overrides stay inside the md range
         // instead of cascading to every wider breakpoint.
-        int quarter = Math.max(1, row.getColumns() / 4);
+        int quarter = Math.max(1, row.getColumnCount() / 4);
         shapeCol.setLg(RXColSpec.builder()
                 .span(quarter)
                 .offset(0)
@@ -571,7 +571,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
         if (baseSpanSlider == null) {
             return;
         }
-        baseSpanSlider.setMax(row.getColumns());
+        baseSpanSlider.setMax(row.getColumnCount());
         if (baseSpanSlider.getValue() > baseSpanSlider.getMax()) {
             baseSpanSlider.setValue(baseSpanSlider.getMax());
         }
@@ -601,7 +601,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
     }
 
     private double mdOffsetMax() {
-        return Math.max(0.0, row.getColumns() / 6.0);
+        return Math.max(0.0, row.getColumnCount() / 6.0);
     }
 
     /**
@@ -631,7 +631,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
         }
 
         private int columns() {
-            return profile.getColumns();
+            return profile.getColumnCount();
         }
 
         @Override

@@ -222,7 +222,7 @@ public class RXDialog<R> extends Control {
      * wrapped content reflows horizontally, so this prevents a sliver-narrow card without
      * risking overflow.
      */
-    public static final double DEFAULT_CARD_MIN_WIDTH = 280.0;
+    public static final double DEFAULT_MIN_CARD_WIDTH = 280.0;
     private static final boolean DEFAULT_SHOWING = false;
 
     private static final String DEFAULT_STYLE_CLASS = "rx-dialog";
@@ -748,8 +748,8 @@ public class RXDialog<R> extends Control {
      * Whether the user can resize the card by dragging its edges and corners
      * ({@code false} by default). The skin shows the eight resize cursors over the
      * border zones and grows / shrinks the card within its
-     * {@link #cardMinWidthProperty() card size bounds} ({@code cardMinWidth} /
-     * {@code cardMaxWidth} / {@code cardMinHeight} / {@code cardMaxHeight}) and the
+     * {@link #minCardWidthProperty() card size bounds} ({@code minCardWidth} /
+     * {@code maxCardWidth} / {@code minCardHeight} / {@code maxCardHeight}) and the
      * available scene; the elevation shadow is never clipped. Only effective while the
      * dialog is shown and not animating. Turning it
      * off cancels an in-progress resize and stops new ones, but keeps the card at its
@@ -832,7 +832,7 @@ public class RXDialog<R> extends Control {
     // skin clamps with the same boundedSize contract used for layout, so an inverted
     // min > max never throws (min wins).
 
-    private final DoubleProperty cardMinWidth = new StyleableDoubleProperty(DEFAULT_CARD_MIN_WIDTH) {
+    private final DoubleProperty minCardWidth = new StyleableDoubleProperty(DEFAULT_MIN_CARD_WIDTH) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -840,7 +840,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.CARD_MIN_WIDTH;
+            return StyleableProperties.MIN_CARD_WIDTH;
         }
 
         @Override
@@ -850,19 +850,19 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "cardMinWidth";
+            return "minCardWidth";
         }
     };
 
     /**
      * The card's minimum width — the lower bound when the user shrinks the card by
-     * dragging. Defaults to {@link #DEFAULT_CARD_MIN_WIDTH}. {@code USE_COMPUTED_SIZE}
+     * dragging. Defaults to {@link #DEFAULT_MIN_CARD_WIDTH}. {@code USE_COMPUTED_SIZE}
      * ({@code -1}) lets the content drive the minimum.
      *
      * @return the card minimum-width property
      */
-    public final DoubleProperty cardMinWidthProperty() {
-        return cardMinWidth;
+    public final DoubleProperty minCardWidthProperty() {
+        return minCardWidth;
     }
 
     /**
@@ -870,8 +870,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card minimum width
      */
-    public final double getCardMinWidth() {
-        return cardMinWidth.get();
+    public final double getMinCardWidth() {
+        return minCardWidth.get();
     }
 
     /**
@@ -879,11 +879,11 @@ public class RXDialog<R> extends Control {
      *
      * @param value the card minimum width, or {@code USE_COMPUTED_SIZE} to compute from content
      */
-    public final void setCardMinWidth(double value) {
-        cardMinWidth.set(value);
+    public final void setMinCardWidth(double value) {
+        minCardWidth.set(value);
     }
 
-    private final DoubleProperty cardPrefWidth = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
+    private final DoubleProperty prefCardWidth = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -891,7 +891,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.CARD_PREF_WIDTH;
+            return StyleableProperties.PREF_CARD_WIDTH;
         }
 
         @Override
@@ -901,7 +901,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "cardPrefWidth";
+            return "prefCardWidth";
         }
     };
 
@@ -911,8 +911,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card preferred-width property
      */
-    public final DoubleProperty cardPrefWidthProperty() {
-        return cardPrefWidth;
+    public final DoubleProperty prefCardWidthProperty() {
+        return prefCardWidth;
     }
 
     /**
@@ -920,8 +920,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card preferred width
      */
-    public final double getCardPrefWidth() {
-        return cardPrefWidth.get();
+    public final double getPrefCardWidth() {
+        return prefCardWidth.get();
     }
 
     /**
@@ -929,11 +929,11 @@ public class RXDialog<R> extends Control {
      *
      * @param value the card preferred width, or {@code USE_COMPUTED_SIZE} to size to content
      */
-    public final void setCardPrefWidth(double value) {
-        cardPrefWidth.set(value);
+    public final void setPrefCardWidth(double value) {
+        prefCardWidth.set(value);
     }
 
-    private final DoubleProperty cardMaxWidth = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
+    private final DoubleProperty maxCardWidth = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -941,7 +941,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.CARD_MAX_WIDTH;
+            return StyleableProperties.MAX_CARD_WIDTH;
         }
 
         @Override
@@ -951,7 +951,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "cardMaxWidth";
+            return "maxCardWidth";
         }
     };
 
@@ -962,8 +962,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card maximum-width property
      */
-    public final DoubleProperty cardMaxWidthProperty() {
-        return cardMaxWidth;
+    public final DoubleProperty maxCardWidthProperty() {
+        return maxCardWidth;
     }
 
     /**
@@ -971,8 +971,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card maximum width
      */
-    public final double getCardMaxWidth() {
-        return cardMaxWidth.get();
+    public final double getMaxCardWidth() {
+        return maxCardWidth.get();
     }
 
     /**
@@ -980,11 +980,11 @@ public class RXDialog<R> extends Control {
      *
      * @param value the card maximum width, or {@code USE_COMPUTED_SIZE} for no bound
      */
-    public final void setCardMaxWidth(double value) {
-        cardMaxWidth.set(value);
+    public final void setMaxCardWidth(double value) {
+        maxCardWidth.set(value);
     }
 
-    private final DoubleProperty cardMinHeight = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
+    private final DoubleProperty minCardHeight = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -992,7 +992,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.CARD_MIN_HEIGHT;
+            return StyleableProperties.MIN_CARD_HEIGHT;
         }
 
         @Override
@@ -1002,7 +1002,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "cardMinHeight";
+            return "minCardHeight";
         }
     };
 
@@ -1015,8 +1015,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card minimum-height property
      */
-    public final DoubleProperty cardMinHeightProperty() {
-        return cardMinHeight;
+    public final DoubleProperty minCardHeightProperty() {
+        return minCardHeight;
     }
 
     /**
@@ -1024,8 +1024,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card minimum height
      */
-    public final double getCardMinHeight() {
-        return cardMinHeight.get();
+    public final double getMinCardHeight() {
+        return minCardHeight.get();
     }
 
     /**
@@ -1033,11 +1033,11 @@ public class RXDialog<R> extends Control {
      *
      * @param value the card minimum height, or {@code USE_COMPUTED_SIZE} to compute from content
      */
-    public final void setCardMinHeight(double value) {
-        cardMinHeight.set(value);
+    public final void setMinCardHeight(double value) {
+        minCardHeight.set(value);
     }
 
-    private final DoubleProperty cardPrefHeight = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
+    private final DoubleProperty prefCardHeight = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -1045,7 +1045,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.CARD_PREF_HEIGHT;
+            return StyleableProperties.PREF_CARD_HEIGHT;
         }
 
         @Override
@@ -1055,7 +1055,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "cardPrefHeight";
+            return "prefCardHeight";
         }
     };
 
@@ -1065,8 +1065,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card preferred-height property
      */
-    public final DoubleProperty cardPrefHeightProperty() {
-        return cardPrefHeight;
+    public final DoubleProperty prefCardHeightProperty() {
+        return prefCardHeight;
     }
 
     /**
@@ -1074,8 +1074,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card preferred height
      */
-    public final double getCardPrefHeight() {
-        return cardPrefHeight.get();
+    public final double getPrefCardHeight() {
+        return prefCardHeight.get();
     }
 
     /**
@@ -1083,11 +1083,11 @@ public class RXDialog<R> extends Control {
      *
      * @param value the card preferred height, or {@code USE_COMPUTED_SIZE} to size to content
      */
-    public final void setCardPrefHeight(double value) {
-        cardPrefHeight.set(value);
+    public final void setPrefCardHeight(double value) {
+        prefCardHeight.set(value);
     }
 
-    private final DoubleProperty cardMaxHeight = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
+    private final DoubleProperty maxCardHeight = new StyleableDoubleProperty(Region.USE_COMPUTED_SIZE) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -1095,7 +1095,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.CARD_MAX_HEIGHT;
+            return StyleableProperties.MAX_CARD_HEIGHT;
         }
 
         @Override
@@ -1105,7 +1105,7 @@ public class RXDialog<R> extends Control {
 
         @Override
         public String getName() {
-            return "cardMaxHeight";
+            return "maxCardHeight";
         }
     };
 
@@ -1116,8 +1116,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card maximum-height property
      */
-    public final DoubleProperty cardMaxHeightProperty() {
-        return cardMaxHeight;
+    public final DoubleProperty maxCardHeightProperty() {
+        return maxCardHeight;
     }
 
     /**
@@ -1125,8 +1125,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the card maximum height
      */
-    public final double getCardMaxHeight() {
-        return cardMaxHeight.get();
+    public final double getMaxCardHeight() {
+        return maxCardHeight.get();
     }
 
     /**
@@ -1134,8 +1134,8 @@ public class RXDialog<R> extends Control {
      *
      * @param value the card maximum height, or {@code USE_COMPUTED_SIZE} for no bound
      */
-    public final void setCardMaxHeight(double value) {
-        cardMaxHeight.set(value);
+    public final void setMaxCardHeight(double value) {
+        maxCardHeight.set(value);
     }
 
     // ==================== Transition Origin ====================
@@ -1778,87 +1778,87 @@ public class RXDialog<R> extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Number> CARD_MIN_WIDTH =
-                new CssMetaData<>("-rx-card-min-width", SizeConverter.getInstance(), DEFAULT_CARD_MIN_WIDTH) {
+        private static final CssMetaData<RXDialog<?>, Number> MIN_CARD_WIDTH =
+                new CssMetaData<>("-rx-min-card-width", SizeConverter.getInstance(), DEFAULT_MIN_CARD_WIDTH) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.cardMinWidth.isBound();
+                        return !node.minCardWidth.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Number>) node.cardMinWidthProperty();
+                        return (StyleableProperty<Number>) node.minCardWidthProperty();
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Number> CARD_PREF_WIDTH =
-                new CssMetaData<>("-rx-card-pref-width", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
+        private static final CssMetaData<RXDialog<?>, Number> PREF_CARD_WIDTH =
+                new CssMetaData<>("-rx-pref-card-width", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.cardPrefWidth.isBound();
+                        return !node.prefCardWidth.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Number>) node.cardPrefWidthProperty();
+                        return (StyleableProperty<Number>) node.prefCardWidthProperty();
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Number> CARD_MAX_WIDTH =
-                new CssMetaData<>("-rx-card-max-width", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
+        private static final CssMetaData<RXDialog<?>, Number> MAX_CARD_WIDTH =
+                new CssMetaData<>("-rx-max-card-width", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.cardMaxWidth.isBound();
+                        return !node.maxCardWidth.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Number>) node.cardMaxWidthProperty();
+                        return (StyleableProperty<Number>) node.maxCardWidthProperty();
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Number> CARD_MIN_HEIGHT =
-                new CssMetaData<>("-rx-card-min-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
+        private static final CssMetaData<RXDialog<?>, Number> MIN_CARD_HEIGHT =
+                new CssMetaData<>("-rx-min-card-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.cardMinHeight.isBound();
+                        return !node.minCardHeight.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Number>) node.cardMinHeightProperty();
+                        return (StyleableProperty<Number>) node.minCardHeightProperty();
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Number> CARD_PREF_HEIGHT =
-                new CssMetaData<>("-rx-card-pref-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
+        private static final CssMetaData<RXDialog<?>, Number> PREF_CARD_HEIGHT =
+                new CssMetaData<>("-rx-pref-card-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.cardPrefHeight.isBound();
+                        return !node.prefCardHeight.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Number>) node.cardPrefHeightProperty();
+                        return (StyleableProperty<Number>) node.prefCardHeightProperty();
                     }
                 };
 
-        private static final CssMetaData<RXDialog<?>, Number> CARD_MAX_HEIGHT =
-                new CssMetaData<>("-rx-card-max-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
+        private static final CssMetaData<RXDialog<?>, Number> MAX_CARD_HEIGHT =
+                new CssMetaData<>("-rx-max-card-height", SizeConverter.getInstance(), Region.USE_COMPUTED_SIZE) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
-                        return !node.cardMaxHeight.isBound();
+                        return !node.maxCardHeight.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXDialog<?> node) {
-                        return (StyleableProperty<Number>) node.cardMaxHeightProperty();
+                        return (StyleableProperty<Number>) node.maxCardHeightProperty();
                     }
                 };
 
@@ -1872,12 +1872,12 @@ public class RXDialog<R> extends Control {
             styleables.add(ANIMATED);
             styleables.add(CLOSE_BUTTON_VISIBLE);
             styleables.add(ANIMATION_DURATION);
-            styleables.add(CARD_MIN_WIDTH);
-            styleables.add(CARD_PREF_WIDTH);
-            styleables.add(CARD_MAX_WIDTH);
-            styleables.add(CARD_MIN_HEIGHT);
-            styleables.add(CARD_PREF_HEIGHT);
-            styleables.add(CARD_MAX_HEIGHT);
+            styleables.add(MIN_CARD_WIDTH);
+            styleables.add(PREF_CARD_WIDTH);
+            styleables.add(MAX_CARD_WIDTH);
+            styleables.add(MIN_CARD_HEIGHT);
+            styleables.add(PREF_CARD_HEIGHT);
+            styleables.add(MAX_CARD_HEIGHT);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

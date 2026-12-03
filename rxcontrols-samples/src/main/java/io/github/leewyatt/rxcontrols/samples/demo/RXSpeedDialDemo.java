@@ -66,7 +66,7 @@ public class RXSpeedDialDemo extends Application {
         RXSpeedDial dial = new RXSpeedDial(icon("M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"),
                 save, duplicate, share, delete);
         dial.setDirection(RXSpeedDial.Direction.UP);
-        dial.setLabelMode(RXSpeedDial.LabelMode.PERSISTENT);
+        dial.setLabelMode(RXSpeedDial.LabelMode.ALWAYS);
         return dial;
     }
 

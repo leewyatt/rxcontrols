@@ -74,7 +74,7 @@ public class RXTilePaneTest {
         assertEquals(0, pane.getMaxColumns());
         assertEquals(0.0, pane.getMaxTileWidth(), EPSILON);
         assertSame(RXItemsJustify.START, pane.getItemsJustify());
-        assertSame(VPos.TOP, pane.getContentVAlignment());
+        assertSame(VPos.TOP, pane.getContentValignment());
         assertSame(Pos.CENTER, pane.getTileAlignment());
         assertTrue(pane.isAnimated(), "reorder animation is on by default");
         assertEquals(Duration.millis(200), pane.getAnimationDuration());
@@ -444,7 +444,7 @@ public class RXTilePaneTest {
     }
 
     @Test
-    public void contentVAlignmentPositionsRowsWithinExtraHeight() {
+    public void contentValignmentPositionsRowsWithinExtraHeight() {
         RXTilePane pane = filledPane(3);
         pane.setPrefTileWidth(100);
         pane.setPrefTileHeight(100);
@@ -456,29 +456,29 @@ public class RXTilePaneTest {
         assertEquals(0.0, pane.getChildren().get(0).getLayoutY(), EPSILON,
                 "TOP is the default row-block alignment");
 
-        pane.setContentVAlignment(VPos.CENTER);
+        pane.setContentValignment(VPos.CENTER);
         layout(pane, 220, 400);
         assertEquals(95.0, pane.getChildren().get(0).getLayoutY(), EPSILON,
                 "CENTER uses half of the spare vertical space");
 
-        pane.setContentVAlignment(VPos.BOTTOM);
+        pane.setContentValignment(VPos.BOTTOM);
         layout(pane, 220, 400);
         assertEquals(190.0, pane.getChildren().get(0).getLayoutY(), EPSILON,
                 "BOTTOM uses all spare vertical space before the first row");
     }
 
     @Test
-    public void contentVAlignmentTreatsNullAndBaselineAsTop() {
+    public void contentValignmentTreatsNullAndBaselineAsTop() {
         RXTilePane pane = filledPane(1);
         pane.setPrefTileWidth(100);
         pane.setPrefTileHeight(100);
 
-        pane.setContentVAlignment(null);
+        pane.setContentValignment(null);
         layout(pane, 120, 300);
         assertEquals(0.0, pane.getChildren().get(0).getLayoutY(), EPSILON,
-                "null contentVAlignment falls back to TOP");
+                "null contentValignment falls back to TOP");
 
-        pane.setContentVAlignment(VPos.BASELINE);
+        pane.setContentValignment(VPos.BASELINE);
         layout(pane, 120, 300);
         assertEquals(0.0, pane.getChildren().get(0).getLayoutY(), EPSILON,
                 "BASELINE has no row-block meaning and falls back to TOP");
@@ -831,7 +831,7 @@ public class RXTilePaneTest {
         assertTrue(hasProperty(metadata, "-rx-hgap"));
         assertTrue(hasProperty(metadata, "-rx-vgap"));
         assertTrue(hasProperty(metadata, "-rx-items-justify"));
-        assertTrue(hasProperty(metadata, "-rx-content-v-alignment"));
+        assertTrue(hasProperty(metadata, "-rx-content-valignment"));
         assertTrue(hasProperty(metadata, "-rx-tile-alignment"));
         assertTrue(hasProperty(metadata, "-rx-animated"));
         assertTrue(hasProperty(metadata, "-rx-animation-duration"));
@@ -1895,7 +1895,7 @@ public class RXTilePaneTest {
     public void heightResizeOfCentredRowsDoesNotGlide() throws Exception {
         onFx(() -> {
             RXTilePane pane = filledPane(3);
-            pane.setContentVAlignment(VPos.CENTER);
+            pane.setContentValignment(VPos.CENTER);
             new Scene(pane, 400, 400);
             pane.applyCss();
             layout(pane, 400, 400);

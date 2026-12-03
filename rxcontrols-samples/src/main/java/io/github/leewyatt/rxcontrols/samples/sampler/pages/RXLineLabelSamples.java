@@ -151,7 +151,7 @@ public final class RXLineLabelSamples {
         VBox box = new VBox(12.0,
                 colored("Download the report", "download-icon", "sky"),
                 colored("Share with the team", "share-icon", "pink"),
-                colored("Open in the browser", "open-icon", "lime"));
+                colored("Open in the browser", "open-graphic", "lime"));
         box.setAlignment(Pos.CENTER_LEFT);
         return fixedWidth(box, 200.0);
     }

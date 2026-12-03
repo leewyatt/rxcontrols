@@ -156,7 +156,7 @@ public class RXSnackbarHost extends Control {
     /**
      * Default maximum bar width (the Material snackbar upper bound).
      */
-    public static final double DEFAULT_SNACKBAR_MAX_WIDTH = 568.0;
+    public static final double DEFAULT_MAX_SNACKBAR_WIDTH = 568.0;
 
     /**
      * Default enter / exit transition duration.
@@ -361,7 +361,7 @@ public class RXSnackbarHost extends Control {
      * accepted and interpreted as physical positions (no RTL flipping); a single
      * bar is shown regardless of position — corner positions do not stack.
      * {@code null} falls back to {@link #DEFAULT_POSITION} at the use site.
-     * Styleable via {@code -rx-snackbar-position}.
+     * Styleable via {@code -rx-position}.
      *
      * @return the position property
      */
@@ -415,7 +415,7 @@ public class RXSnackbarHost extends Control {
      * The gap between the bar and the host's edges, resolved at layout time:
      * {@code null} falls back to {@link #DEFAULT_MARGIN}, and a negative,
      * {@code NaN}, or infinite component is treated as {@code 0}. Styleable via
-     * {@code -rx-snackbar-margin}.
+     * {@code -rx-margin}.
      *
      * @return the margin property
      */
@@ -441,9 +441,9 @@ public class RXSnackbarHost extends Control {
         margin.set(value);
     }
 
-    // ==================== Snackbar Max Width ====================
+    // ==================== Max Snackbar Width ====================
 
-    private final DoubleProperty snackbarMaxWidth = new StyleableDoubleProperty(DEFAULT_SNACKBAR_MAX_WIDTH) {
+    private final DoubleProperty maxSnackbarWidth = new StyleableDoubleProperty(DEFAULT_MAX_SNACKBAR_WIDTH) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -451,7 +451,7 @@ public class RXSnackbarHost extends Control {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.SNACKBAR_MAX_WIDTH;
+            return StyleableProperties.MAX_SNACKBAR_WIDTH;
         }
 
         @Override
@@ -461,22 +461,22 @@ public class RXSnackbarHost extends Control {
 
         @Override
         public String getName() {
-            return "snackbarMaxWidth";
+            return "maxSnackbarWidth";
         }
     };
 
     /**
      * The bar's maximum width, clamped by the skin at layout time: a
      * non-positive or {@code NaN} value falls back to
-     * {@link #DEFAULT_SNACKBAR_MAX_WIDTH}, and {@code POSITIVE_INFINITY} removes
+     * {@link #DEFAULT_MAX_SNACKBAR_WIDTH}, and {@code POSITIVE_INFINITY} removes
      * the cap (the bar is still bounded by the available width). Styleable via
-     * {@code -rx-snackbar-max-width}. Named {@code snackbarMaxWidth} because
+     * {@code -rx-max-snackbar-width}. Named {@code maxSnackbarWidth} because
      * {@code maxWidth} is the control's own {@code Region} sizing property.
      *
      * @return the snackbar max-width property
      */
-    public final DoubleProperty snackbarMaxWidthProperty() {
-        return snackbarMaxWidth;
+    public final DoubleProperty maxSnackbarWidthProperty() {
+        return maxSnackbarWidth;
     }
 
     /**
@@ -484,8 +484,8 @@ public class RXSnackbarHost extends Control {
      *
      * @return the bar's maximum width
      */
-    public final double getSnackbarMaxWidth() {
-        return snackbarMaxWidth.get();
+    public final double getMaxSnackbarWidth() {
+        return maxSnackbarWidth.get();
     }
 
     /**
@@ -493,8 +493,8 @@ public class RXSnackbarHost extends Control {
      *
      * @param value the maximum width; non-positive or {@code NaN} falls back to the default
      */
-    public final void setSnackbarMaxWidth(double value) {
-        snackbarMaxWidth.set(value);
+    public final void setMaxSnackbarWidth(double value) {
+        maxSnackbarWidth.set(value);
     }
 
     // ==================== Default Duration ====================
@@ -1278,7 +1278,7 @@ public class RXSnackbarHost extends Control {
                 };
 
         private static final CssMetaData<RXSnackbarHost, Insets> MARGIN =
-                new CssMetaData<>("-rx-snackbar-margin", InsetsConverter.getInstance(), DEFAULT_MARGIN) {
+                new CssMetaData<>("-rx-margin", InsetsConverter.getInstance(), DEFAULT_MARGIN) {
                     @Override
                     public boolean isSettable(RXSnackbarHost node) {
                         return !node.margin.isBound();
@@ -1292,7 +1292,7 @@ public class RXSnackbarHost extends Control {
                 };
 
         private static final CssMetaData<RXSnackbarHost, Pos> POSITION =
-                new CssMetaData<>("-rx-snackbar-position",
+                new CssMetaData<>("-rx-position",
                         new EnumConverter<>(Pos.class), DEFAULT_POSITION) {
                     @Override
                     public boolean isSettable(RXSnackbarHost node) {
@@ -1306,18 +1306,18 @@ public class RXSnackbarHost extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXSnackbarHost, Number> SNACKBAR_MAX_WIDTH =
-                new CssMetaData<>("-rx-snackbar-max-width",
-                        SizeConverter.getInstance(), DEFAULT_SNACKBAR_MAX_WIDTH) {
+        private static final CssMetaData<RXSnackbarHost, Number> MAX_SNACKBAR_WIDTH =
+                new CssMetaData<>("-rx-max-snackbar-width",
+                        SizeConverter.getInstance(), DEFAULT_MAX_SNACKBAR_WIDTH) {
                     @Override
                     public boolean isSettable(RXSnackbarHost node) {
-                        return !node.snackbarMaxWidth.isBound();
+                        return !node.maxSnackbarWidth.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXSnackbarHost node) {
-                        return (StyleableProperty<Number>) node.snackbarMaxWidthProperty();
+                        return (StyleableProperty<Number>) node.maxSnackbarWidthProperty();
                     }
                 };
 
@@ -1330,7 +1330,7 @@ public class RXSnackbarHost extends Control {
             styleables.add(ANIMATION_DURATION);
             styleables.add(MARGIN);
             styleables.add(POSITION);
-            styleables.add(SNACKBAR_MAX_WIDTH);
+            styleables.add(MAX_SNACKBAR_WIDTH);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

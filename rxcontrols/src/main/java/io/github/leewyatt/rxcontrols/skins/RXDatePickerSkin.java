@@ -42,7 +42,7 @@ public class RXDatePickerSkin extends PickerSkinBase<LocalDate, RXDatePicker> {
         disposer.registerBinding(calendar.showWeekNumbersProperty(), control.showWeekNumbersProperty());
         disposer.registerBinding(calendar.showAdjacentDaysProperty(), control.showAdjacentDaysProperty());
 
-        todayButton = footerButton("today-button", control.todayTextProperty(), this::commitToday);
+        todayButton = footerButton("today-button", control.todayButtonTextProperty(), this::commitToday);
         todayButton.getStyleClass().add("link-button");
         install(List.of(editor), calendar, todayButton);
 

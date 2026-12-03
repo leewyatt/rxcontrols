@@ -153,9 +153,9 @@ public class RXFloatingActionButtonTest {
 
             assertEquals(propertyNames.size(), properties.size());
             assertEquals(1L, propertyNames.stream()
-                    .filter("-rx-fab-size"::equals)
+                    .filter("-rx-size"::equals)
                     .count());
-            assertTrue(properties.contains("-rx-fab-size"));
+            assertTrue(properties.contains("-rx-size"));
             assertTrue(properties.contains("-rx-ripple-fill"));
             assertTrue(properties.contains("-rx-ripple-centered"));
             assertTrue(properties.contains("-fx-font"));
@@ -180,8 +180,8 @@ public class RXFloatingActionButtonTest {
     public void cssAppliesFabSize() throws Exception {
         runOnFx(() -> {
             assertCssFabSize(null, Size.STANDARD, null, 56.0);
-            assertCssFabSize("-rx-fab-size: small;", Size.SMALL, SMALL, 40.0);
-            assertCssFabSize("-rx-fab-size: large;", Size.LARGE, LARGE, 96.0);
+            assertCssFabSize("-rx-size: small;", Size.SMALL, SMALL, 40.0);
+            assertCssFabSize("-rx-size: large;", Size.LARGE, LARGE, 96.0);
         });
     }
 

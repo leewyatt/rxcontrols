@@ -575,17 +575,17 @@ public class RXDateTimePicker extends RXPickerBase<LocalDateTime> {
         nowButtonVisible.set(value);
     }
 
-    // ==================== Now Text ====================
+    // ==================== Now Button Text ====================
 
-    private final StringProperty nowText = new SimpleStringProperty(this, "nowText", "Now");
+    private final StringProperty nowButtonText = new SimpleStringProperty(this, "nowButtonText", "Now");
 
     /**
      * Text of the Now button. Defaults to {@code "Now"}.
      *
-     * @return the now-text property
+     * @return the now-button-text property
      */
-    public final StringProperty nowTextProperty() {
-        return nowText;
+    public final StringProperty nowButtonTextProperty() {
+        return nowButtonText;
     }
 
     /**
@@ -593,8 +593,8 @@ public class RXDateTimePicker extends RXPickerBase<LocalDateTime> {
      *
      * @return the Now button text
      */
-    public final String getNowText() {
-        return nowText.get();
+    public final String getNowButtonText() {
+        return nowButtonText.get();
     }
 
     /**
@@ -602,21 +602,21 @@ public class RXDateTimePicker extends RXPickerBase<LocalDateTime> {
      *
      * @param value the Now button text
      */
-    public final void setNowText(String value) {
-        nowText.set(value);
+    public final void setNowButtonText(String value) {
+        nowButtonText.set(value);
     }
 
-    // ==================== Ok Text ====================
+    // ==================== Ok Button Text ====================
 
-    private final StringProperty okText = new SimpleStringProperty(this, "okText", "OK");
+    private final StringProperty okButtonText = new SimpleStringProperty(this, "okButtonText", "OK");
 
     /**
      * Text of the OK button. Defaults to {@code "OK"}.
      *
-     * @return the ok-text property
+     * @return the ok-button-text property
      */
-    public final StringProperty okTextProperty() {
-        return okText;
+    public final StringProperty okButtonTextProperty() {
+        return okButtonText;
     }
 
     /**
@@ -624,8 +624,8 @@ public class RXDateTimePicker extends RXPickerBase<LocalDateTime> {
      *
      * @return the OK button text
      */
-    public final String getOkText() {
-        return okText.get();
+    public final String getOkButtonText() {
+        return okButtonText.get();
     }
 
     /**
@@ -633,7 +633,7 @@ public class RXDateTimePicker extends RXPickerBase<LocalDateTime> {
      *
      * @param value the OK button text
      */
-    public final void setOkText(String value) {
-        okText.set(value);
+    public final void setOkButtonText(String value) {
+        okButtonText.set(value);
     }
 }

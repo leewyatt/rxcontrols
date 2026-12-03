@@ -57,8 +57,8 @@ public class RXDateTimePickerShowcase extends DateTimeShowcase {
                         picker.maxDateTimeProperty(), picker.dateFilterProperty(), picker.timeFilterProperty())),
                 section("Footer", createGrid(
                         flagRow("nowButtonVisible", picker.nowButtonVisibleProperty()),
-                        textRow("Now text", picker.nowTextProperty()),
-                        textRow("OK text", picker.okTextProperty()))));
+                        textRow("Now text", picker.nowButtonTextProperty()),
+                        textRow("OK text", picker.okButtonTextProperty()))));
     }
 
     /**

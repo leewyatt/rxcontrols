@@ -61,7 +61,7 @@ public class RXSnackbarHostTest {
             assertEquals(RXSnackbarStrategy.QUEUE, host.getStrategy());
             assertEquals(Pos.BOTTOM_LEFT, host.getPosition());
             assertEquals(new Insets(24.0), host.getMargin());
-            assertEquals(568.0, host.getSnackbarMaxWidth());
+            assertEquals(568.0, host.getMaxSnackbarWidth());
             assertEquals(Duration.seconds(4.0), host.getDefaultDuration());
             assertEquals(5, host.getMaxQueueSize());
             assertFalse(host.isPreventDuplicate());
@@ -111,15 +111,15 @@ public class RXSnackbarHostTest {
             }
             assertTrue(names.contains("-rx-animated"));
             assertTrue(names.contains("-rx-animation-duration"));
-            assertTrue(names.contains("-rx-snackbar-margin"));
-            assertTrue(names.contains("-rx-snackbar-max-width"));
+            assertTrue(names.contains("-rx-margin"));
+            assertTrue(names.contains("-rx-max-snackbar-width"));
 
             StackPane root = new StackPane(host);
             new Scene(root, 400.0, 300.0);
-            host.setStyle("-rx-snackbar-max-width: 300; -rx-animated: false; "
-                    + "-rx-snackbar-margin: 8; -rx-animation-duration: 100ms;");
+            host.setStyle("-rx-max-snackbar-width: 300; -rx-animated: false; "
+                    + "-rx-margin: 8; -rx-animation-duration: 100ms;");
             host.applyCss();
-            assertEquals(300.0, host.getSnackbarMaxWidth());
+            assertEquals(300.0, host.getMaxSnackbarWidth());
             assertFalse(host.isAnimated());
             assertEquals(new Insets(8.0), host.getMargin());
             assertEquals(Duration.millis(100.0), host.getAnimationDuration());

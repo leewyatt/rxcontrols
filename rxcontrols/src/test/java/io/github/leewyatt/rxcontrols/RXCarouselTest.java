@@ -77,7 +77,7 @@ public class RXCarouselTest {
             carousel.goToPage(1, false);
 
             assertEquals(0, recording.contexts.size());
-            assertFalse(carousel.isPageTransitioning());
+            assertFalse(carousel.isTransitioning());
             assertEquals(List.of("CLOSING:0", "CLOSED:0", "OPENING:1", "OPENED:1"), events);
         } finally {
             carousel.getSkin().dispose();
@@ -96,7 +96,7 @@ public class RXCarouselTest {
             carousel.goToPage(1, true);
 
             assertEquals(0, recording.contexts.size());
-            assertFalse(carousel.isPageTransitioning());
+            assertFalse(carousel.isTransitioning());
             assertEquals(List.of("CLOSING:0", "CLOSED:0", "OPENING:1", "OPENED:1"), events);
         } finally {
             carousel.getSkin().dispose();
@@ -119,7 +119,7 @@ public class RXCarouselTest {
             // OPENING fire synchronously from getAnimation, CLOSED and OPENED
             // from the zero-duration animation's onFinished.
             assertEquals(List.of("CLOSING:0", "OPENING:1", "CLOSED:0", "OPENED:1"), events);
-            assertFalse(carousel.isPageTransitioning());
+            assertFalse(carousel.isTransitioning());
         } finally {
             carousel.getSkin().dispose();
         }
@@ -136,7 +136,7 @@ public class RXCarouselTest {
 
         try {
             runOnFx(() -> carousel.goToPage(1, true));
-            assertTrue(carousel.isPageTransitioning());
+            assertTrue(carousel.isTransitioning());
             assertEquals(1, recording.contexts.size());
 
             runOnFx(() -> carousel.goToPage(2, true));
@@ -145,7 +145,7 @@ public class RXCarouselTest {
             // fires the whole sequence itself.
             assertEquals(1, recording.jumpToEndCalls);
             assertEquals(2, recording.contexts.size());
-            assertTrue(carousel.isPageTransitioning());
+            assertTrue(carousel.isTransitioning());
             assertEquals(List.of("CLOSING:0", "OPENING:1", "CLOSED:0", "OPENED:1", "CLOSING:1", "OPENING:2"),
                     events);
         } finally {
@@ -156,15 +156,15 @@ public class RXCarouselTest {
     // ==================== Dispose ====================
 
     @Test
-    public void removingTheSkinMidTransitionClearsPageTransitioning() {
+    public void removingTheSkinMidTransitionClearsTransitioning() {
         RXCarousel carousel = createLaidOutCarousel(3);
         carousel.setAnimation(new RecordingAnimation(Duration.seconds(30.0)));
         carousel.goToPage(1, true);
-        assertTrue(carousel.isPageTransitioning());
+        assertTrue(carousel.isTransitioning());
 
         carousel.setSkin(null);
 
-        assertFalse(carousel.isPageTransitioning());
+        assertFalse(carousel.isTransitioning());
     }
 
     // ==================== Duration Gating ====================
@@ -183,7 +183,7 @@ public class RXCarouselTest {
                 carousel.goToPage(1, true);
 
                 assertEquals(0, recording.contexts.size(), () -> "duration " + duration);
-                assertFalse(carousel.isPageTransitioning(), () -> "duration " + duration);
+                assertFalse(carousel.isTransitioning(), () -> "duration " + duration);
                 assertEquals(List.of("CLOSING:0", "CLOSED:0", "OPENING:1", "OPENED:1"),
                         events, () -> "duration " + duration);
             } finally {
@@ -320,7 +320,7 @@ public class RXCarouselTest {
                 nextButton.requestFocus();
                 carousel.next();
 
-                assertTrue(carousel.isPageTransitioning());
+                assertTrue(carousel.isTransitioning());
                 assertSame(field, carousel.getScene().getFocusOwner());
             });
         } finally {
@@ -376,7 +376,7 @@ public class RXCarouselTest {
         late.revealIncomingAtEnd = true;
         carousel.setAnimation(late);
         CountDownLatch settled = new CountDownLatch(1);
-        carousel.pageTransitioningProperty().addListener((observable, was, is) -> {
+        carousel.transitioningProperty().addListener((observable, was, is) -> {
             if (!is) {
                 settled.countDown();
             }

@@ -71,7 +71,7 @@ public class RXSegmentedControlTest {
         assertTrue(control.isAnimated());
         assertFalse(control.isBlock());
         assertFalse(control.isEqualSegmentWidth());
-        assertEquals(0.0, control.getSegmentSpacing(), EPSILON);
+        assertEquals(0.0, control.getSegmentGap(), EPSILON);
         assertEquals(-1, control.getSelectedIndex());
         assertNull(control.getSelectedItem());
         assertNull(control.getValue());
@@ -581,11 +581,11 @@ public class RXSegmentedControlTest {
     }
 
     @Test
-    public void segmentSpacingAddsGaps() throws Exception {
+    public void segmentGapAddsGaps() throws Exception {
         runOnFx(() -> {
             RXSegmentedControl<String> control = styledDaily(600.0, 60.0);
             control.setEqualSegmentWidth(true);
-            control.setSegmentSpacing(20.0);
+            control.setSegmentGap(20.0);
             relayout(control, 600.0, 60.0);
 
             double gap = cell(control, 1).getLayoutX()

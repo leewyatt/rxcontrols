@@ -94,7 +94,7 @@ public class RXCarouselLifecycleTest {
                 }
                 Parent wrapper = e.getPage().getParent();
                 boolean attached = wrapper != null && wrapper.getParent() == carousel.lookup(".pages");
-                states.add(describe(e) + " t=" + carousel.isPageTransitioning()
+                states.add(describe(e) + " t=" + carousel.isTransitioning()
                         + " attached=" + attached + " visible=" + (attached && wrapper.isVisible()));
             });
 
@@ -144,7 +144,7 @@ public class RXCarouselLifecycleTest {
                 assertEquals(List.of("CLOSING:0", "OPENING:1", "transitioning=true",
                         "transitioning=false", "CLOSED:0", "OPENED:1",
                         "CLOSING:1", "CLOSED:1", "OPENING:2", "OPENED:2"), openClose(recorder.take()), name);
-                assertFalse(carousel.isPageTransitioning(), name);
+                assertFalse(carousel.isTransitioning(), name);
                 assertTrue(shownPages(carousel).contains("P2"), name);
                 carousel.setSkin(null);
             }
@@ -173,7 +173,7 @@ public class RXCarouselLifecycleTest {
                 assertSame(page(carousel, 1).getParent(), running.getCurrentPage(), trigger);
                 assertSame(page(carousel, 2).getParent(), running.getNextPage(), trigger);
                 assertEquals(List.of("P1", "P2"), attachedPages(carousel), trigger);
-                assertTrue(carousel.isPageTransitioning(), trigger);
+                assertTrue(carousel.isTransitioning(), trigger);
             });
         }
     }
@@ -334,7 +334,7 @@ public class RXCarouselLifecycleTest {
             carousel[0].setAnimationDuration(Duration.seconds(30.0));
             recorder[0] = new Recorder(carousel[0]);
             carousel[0].goToPage(1);
-            assertTrue(carousel[0].isPageTransitioning());
+            assertTrue(carousel[0].isTransitioning());
 
             Parent root = carousel[0].getParent();
             ((StackPane) root).resize(420.0, 260.0);
@@ -343,7 +343,7 @@ public class RXCarouselLifecycleTest {
         onFx(() -> {
             assertEquals(List.of("CLOSING:0", "OPENING:1", "transitioning=true",
                     "transitioning=false", "CLOSED:0", "OPENED:1"), openClose(recorder[0].take()));
-            assertFalse(carousel[0].isPageTransitioning());
+            assertFalse(carousel[0].isTransitioning());
             assertEquals(List.of("P1"), attachedPages(carousel[0]));
             carousel[0].setSkin(null);
         });
@@ -367,7 +367,7 @@ public class RXCarouselLifecycleTest {
 
             assertEquals(1, reported.size());
             assertEquals("page failed to start", reported.get(0).getMessage());
-            assertFalse(carousel.isPageTransitioning());
+            assertFalse(carousel.isTransitioning());
             assertEquals(List.of("CLOSING:0", "OPENING:1", "transitioning=true",
                     "transitioning=false", "CLOSED:0", "OPENED:1"), openClose(recorder.take()));
             assertEquals(List.of("P1"), shownPages(carousel));
@@ -644,7 +644,7 @@ public class RXCarouselLifecycleTest {
             carousel.goToPage(1);
 
             assertEquals(0, animation.contexts.size());
-            assertFalse(carousel.isPageTransitioning());
+            assertFalse(carousel.isTransitioning());
         });
     }
 
@@ -782,7 +782,7 @@ public class RXCarouselLifecycleTest {
         }
     }
 
-    /** Records the carousel's page events and pageTransitioning flips, in order. */
+    /** Records the carousel's page events and transitioning flips, in order. */
     private static final class Recorder {
 
         private final List<String> log = new ArrayList<>();
@@ -798,7 +798,7 @@ public class RXCarouselLifecycleTest {
                     RXPageLifecycleEvent.CLOSED, RXPageLifecycleEvent.EVICTED)) {
                 carousel.addEventHandler(type, e -> add(describe(e)));
             }
-            carousel.pageTransitioningProperty().addListener(
+            carousel.transitioningProperty().addListener(
                     (observable, was, is) -> add("transitioning=" + is));
         }
 

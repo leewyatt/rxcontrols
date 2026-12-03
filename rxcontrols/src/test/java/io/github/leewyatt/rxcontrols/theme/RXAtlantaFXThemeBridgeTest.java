@@ -441,21 +441,21 @@ public class RXAtlantaFXThemeBridgeTest {
      * @throws Exception if the FX action fails
      */
     @Test
-    public void skeletonBaseColorUnderTheBridge() throws Exception {
+    public void skeletonBaseFillUnderTheBridge() throws Exception {
         Map<String, Paint> fills = new LinkedHashMap<>();
         Region reference = probeFx(
                 "ladder(-rx-surface, -rx-surface-variant 45%, derive(-rx-surface-variant, -8%) 46%)");
         runOnFx(() -> {
             RXSkeleton plain = new RXSkeleton();
             RXSkeleton coded = new RXSkeleton();
-            coded.setBaseColor(Color.RED);
+            coded.setBaseFill(Color.RED);
             // One scene each: on JavaFX 17-23 a default sibling's cached style overrides values set in code.
             for (StackPane host : new StackPane[]{new StackPane(plain, reference), new StackPane(coded)}) {
                 RXAtlantaFXThemeBridge.install(new Scene(host, 200, 80));
                 host.applyCss();
             }
-            fills.put("default", plain.getBaseColor());
-            fills.put("code-set", coded.getBaseColor());
+            fills.put("default", plain.getBaseFill());
+            fills.put("code-set", coded.getBaseFill());
         });
         assertEquals(reference.getBackground().getFills().get(0).getFill(), fills.get("default"),
                 "default base follows the baseline rule on Primer Light");

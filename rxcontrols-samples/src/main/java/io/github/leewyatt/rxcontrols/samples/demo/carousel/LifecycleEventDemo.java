@@ -53,7 +53,7 @@ public class LifecycleEventDemo extends Application {
         carousel.setAnimation(new AnimWipe());
         carousel.setAnimationDuration(Duration.millis(2000));
         carousel.setAutoPlay(true);
-        carousel.setHoverPause(false);
+        carousel.setPauseOnHover(false);
 
         carousel.setPageCount(COLORS.length);
         carousel.setPageFactory(this::createPage);

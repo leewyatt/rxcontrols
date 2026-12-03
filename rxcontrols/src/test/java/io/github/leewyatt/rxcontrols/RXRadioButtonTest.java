@@ -447,7 +447,7 @@ public class RXRadioButtonTest {
                 .map(CssMetaData::getProperty)
                 .collect(Collectors.toSet());
         assertTrue(properties.contains("-rx-radio-position"));
-        assertTrue(properties.contains("-rx-radio-animation-duration"));
+        assertTrue(properties.contains("-rx-animation-duration"));
         assertTrue(properties.contains("-fx-font"), "the inherited Labeled styleables are kept");
     }
 

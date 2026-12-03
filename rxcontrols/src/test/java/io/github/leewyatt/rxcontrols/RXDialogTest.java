@@ -934,13 +934,13 @@ public class RXDialogTest {
     public void cardSizeBoundsDefaults() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = new RXDialog<>();
-            assertEquals(RXDialog.DEFAULT_CARD_MIN_WIDTH, dialog.getCardMinWidth(), 0.0);
-            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getCardMinHeight(), 0.0,
+            assertEquals(RXDialog.DEFAULT_MIN_CARD_WIDTH, dialog.getMinCardWidth(), 0.0);
+            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getMinCardHeight(), 0.0,
                     "min height defaults to content-driven so the card never shrinks below its content");
-            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getCardPrefWidth(), 0.0, "pref defaults to computed");
-            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getCardPrefHeight(), 0.0);
-            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getCardMaxWidth(), 0.0, "max defaults to unbounded");
-            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getCardMaxHeight(), 0.0);
+            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getPrefCardWidth(), 0.0, "pref defaults to computed");
+            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getPrefCardHeight(), 0.0);
+            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getMaxCardWidth(), 0.0, "max defaults to unbounded");
+            assertEquals(Region.USE_COMPUTED_SIZE, dialog.getMaxCardHeight(), 0.0);
         });
     }
 
@@ -950,33 +950,33 @@ public class RXDialogTest {
             RXDialog<ButtonType> dialog = new RXDialog<>();
             StackPane root = new StackPane(dialog);
             new Scene(root, 400, 300);
-            dialog.setStyle("-rx-card-max-width: 444; -rx-card-min-height: 99;");
+            dialog.setStyle("-rx-max-card-width: 444; -rx-min-card-height: 99;");
             root.applyCss();
 
-            assertEquals(444, dialog.getCardMaxWidth(), 0.0, "-rx-card-max-width resolves from CSS");
-            assertEquals(99, dialog.getCardMinHeight(), 0.0, "-rx-card-min-height resolves from CSS");
+            assertEquals(444, dialog.getMaxCardWidth(), 0.0, "-rx-max-card-width resolves from CSS");
+            assertEquals(99, dialog.getMinCardHeight(), 0.0, "-rx-min-card-height resolves from CSS");
         });
     }
 
     @Test
-    public void cardPrefWidthSetsTheInitialCardWidth() throws Exception {
+    public void prefCardWidthSetsTheInitialCardWidth() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setCardPrefWidth(380);
+            dialog.setPrefCardWidth(380);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 
-            assertEquals(380, card.getWidth(), 1.0, "the card opens at cardPrefWidth");
+            assertEquals(380, card.getWidth(), 1.0, "the card opens at prefCardWidth");
             dialog.close();
         });
     }
 
     @Test
-    public void cardMaxWidthCapsResizeWithoutShrinkingTheControl() throws Exception {
+    public void maxCardWidthCapsResizeWithoutShrinkingTheControl() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
             dialog.setResizeEnabled(true);
-            dialog.setCardMaxWidth(420);
+            dialog.setMaxCardWidth(420);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 
@@ -985,25 +985,25 @@ public class RXDialogTest {
 
             pressDragRelease(card, card.getWidth() - 3, card.getHeight() / 2, 1000, 0); // grow east, far
 
-            assertEquals(420, card.getWidth(), 1.0, "resize is capped at cardMaxWidth");
+            assertEquals(420, card.getWidth(), 1.0, "resize is capped at maxCardWidth");
             dialog.close();
         });
     }
 
     @Test
-    public void cardMinWidthBoundsTheShrink() throws Exception {
+    public void minCardWidthBoundsTheShrink() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
             dialog.setResizeEnabled(true);
-            dialog.setCardPrefWidth(500);
-            dialog.setCardMinWidth(320);
+            dialog.setPrefCardWidth(500);
+            dialog.setMinCardWidth(320);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
-            assertEquals(500, card.getWidth(), 1.0, "opens at cardPrefWidth");
+            assertEquals(500, card.getWidth(), 1.0, "opens at prefCardWidth");
 
             pressDragRelease(card, card.getWidth() - 3, card.getHeight() / 2, -400, 0); // shrink east edge
 
-            assertEquals(320, card.getWidth(), 1.0, "shrink is bounded by cardMinWidth");
+            assertEquals(320, card.getWidth(), 1.0, "shrink is bounded by minCardWidth");
             dialog.close();
         });
     }
@@ -1012,9 +1012,9 @@ public class RXDialogTest {
     public void invertedCardBoundsClampToMinWithoutThrowing() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setCardMinWidth(550);
-            dialog.setCardMaxWidth(350); // min > max (unreasonable)
-            dialog.setCardPrefWidth(400);
+            dialog.setMinCardWidth(550);
+            dialog.setMaxCardWidth(350); // min > max (unreasonable)
+            dialog.setPrefCardWidth(400);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 
@@ -1025,11 +1025,11 @@ public class RXDialogTest {
     }
 
     @Test
-    public void cardMaxHeightCapsResizeWithoutShrinkingTheControl() throws Exception {
+    public void maxCardHeightCapsResizeWithoutShrinkingTheControl() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
             dialog.setResizeEnabled(true);
-            dialog.setCardMaxHeight(420);
+            dialog.setMaxCardHeight(420);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 
@@ -1038,26 +1038,26 @@ public class RXDialogTest {
 
             pressDragRelease(card, card.getWidth() / 2, card.getHeight() - 3, 0, 1000); // grow south, far
 
-            assertEquals(420, card.getHeight(), 1.0, "height resize is capped at cardMaxHeight");
+            assertEquals(420, card.getHeight(), 1.0, "height resize is capped at maxCardHeight");
             dialog.close();
         });
     }
 
     @Test
-    public void cardMaxWidthZeroCollapsesToMinConsistently() throws Exception {
+    public void maxCardWidthZeroCollapsesToMinConsistently() throws Exception {
         // A degenerate 0 max (not the USE_COMPUTED_SIZE -1 sentinel) must clamp the card to its
         // min in BOTH the skin clamp and layoutInArea, so the card cannot grow and never slides —
         // the skin's boundedSize mirrors Region.boundedSize exactly (no max<=0 "unbounded" quirk).
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
             dialog.setResizeEnabled(true);
-            dialog.setCardPrefWidth(400);
-            dialog.setCardMaxWidth(0);
+            dialog.setPrefCardWidth(400);
+            dialog.setMaxCardWidth(0);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double w0 = card.getWidth();
             double x0 = card.getLayoutX();
-            assertEquals(RXDialog.DEFAULT_CARD_MIN_WIDTH, w0, 1.0, "a 0 max collapses the card to its min");
+            assertEquals(RXDialog.DEFAULT_MIN_CARD_WIDTH, w0, 1.0, "a 0 max collapses the card to its min");
 
             pressDragRelease(card, card.getWidth() - 3, card.getHeight() / 2, 200, 0); // try to grow east
 
@@ -1069,7 +1069,7 @@ public class RXDialogTest {
 
     @Test
     public void heightShrinkKeepsActionsInsideTheCard() throws Exception {
-        // Regression for devdoc/dialog/img_2.png: with cardMinHeight content-driven by default,
+        // Regression for devdoc/dialog/img_2.png: with minCardHeight content-driven by default,
         // dragging the top edge up cannot shrink the card below the height its content needs, so
         // the action bar can't be pushed past the card's bottom edge.
         runOnFx(() -> {

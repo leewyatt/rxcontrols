@@ -48,7 +48,7 @@ public class RXDatePickerShowcase extends DateTimeShowcase {
                         picker.dateFilterProperty())),
                 section("Footer", createGrid(
                         flagRow("todayButtonVisible", picker.todayButtonVisibleProperty()),
-                        textRow("Today text", picker.todayTextProperty()))));
+                        textRow("Today text", picker.todayButtonTextProperty()))));
     }
 
     /**

@@ -44,7 +44,7 @@ import java.util.List;
  * by the {@code :selected} / {@code :indeterminate} CSS pseudo-classes. Sizes and
  * colours are entirely CSS driven (the {@code .box} / {@code .mark} sub-structures
  * and {@code -rx-*} role tokens); the only Java styleables this control adds are
- * {@link #boxSideProperty() boxSide} and {@link #animationDurationProperty()
+ * {@link #boxPositionProperty() boxPosition} and {@link #animationDurationProperty()
  * animationDuration}, plus the plain {@link #animationInterpolatorProperty()
  * animationInterpolator}.</p>
  *
@@ -63,9 +63,9 @@ public class RXCheckBox extends CheckBox {
     /**
      * Default side the box sits on relative to the label (box leading, label
      * trailing). Public because the skin reads it to default a {@code null}
-     * {@link #boxSideProperty() boxSide}.
+     * {@link #boxPositionProperty() boxPosition}.
      */
-    public static final HorizontalDirection DEFAULT_BOX_SIDE = HorizontalDirection.LEFT;
+    public static final HorizontalDirection DEFAULT_BOX_POSITION = HorizontalDirection.LEFT;
 
     /**
      * Default mark appear / morph duration. Public because the skin reads it
@@ -117,16 +117,16 @@ public class RXCheckBox extends CheckBox {
         // AccessibleRole (CHECK_BOX) and mnemonicParsing are correct by inheritance.
         // invalidated() only fires on a change; sync the initial position pseudo-class
         // explicitly so .rx-check-box:left styling applies for the default value.
-        boolean left = getBoxSide() != HorizontalDirection.RIGHT;
+        boolean left = getBoxPosition() != HorizontalDirection.RIGHT;
         pseudoClassStateChanged(LEFT_PSEUDO_CLASS, left);
         pseudoClassStateChanged(RIGHT_PSEUDO_CLASS, !left);
     }
 
-    // ==================== Box Side ====================
+    // ==================== Box Position ====================
 
-    private final ObjectProperty<HorizontalDirection> boxSide =
-            new SimpleStyleableObjectProperty<>(StyleableProperties.BOX_SIDE,
-                    this, "boxSide", DEFAULT_BOX_SIDE) {
+    private final ObjectProperty<HorizontalDirection> boxPosition =
+            new SimpleStyleableObjectProperty<>(StyleableProperties.BOX_POSITION,
+                    this, "boxPosition", DEFAULT_BOX_POSITION) {
                 @Override
                 protected void invalidated() {
                     boolean left = get() != HorizontalDirection.RIGHT;   // null -> treated as LEFT
@@ -140,12 +140,12 @@ public class RXCheckBox extends CheckBox {
      * {@link HorizontalDirection#LEFT} (the default) puts the box first and the
      * label trailing, {@link HorizontalDirection#RIGHT} the reverse. Drives the
      * {@code :left} / {@code :right} pseudo-classes and is settable from CSS via
-     * {@code -rx-box-side}. {@code null} is treated as the default.
+     * {@code -rx-box-position}. {@code null} is treated as the default.
      *
      * @return the box side property
      */
-    public final ObjectProperty<HorizontalDirection> boxSideProperty() {
-        return boxSide;
+    public final ObjectProperty<HorizontalDirection> boxPositionProperty() {
+        return boxPosition;
     }
 
     /**
@@ -153,8 +153,8 @@ public class RXCheckBox extends CheckBox {
      *
      * @return the box side, or {@code null}
      */
-    public final HorizontalDirection getBoxSide() {
-        return boxSide.get();
+    public final HorizontalDirection getBoxPosition() {
+        return boxPosition.get();
     }
 
     /**
@@ -162,8 +162,8 @@ public class RXCheckBox extends CheckBox {
      *
      * @param value the box side, or {@code null} for the default
      */
-    public final void setBoxSide(HorizontalDirection value) {
-        boxSide.set(value);
+    public final void setBoxPosition(HorizontalDirection value) {
+        boxPosition.set(value);
     }
 
     // ==================== Animation Duration ====================
@@ -177,7 +177,7 @@ public class RXCheckBox extends CheckBox {
      * back to {@link #DEFAULT_ANIMATION_DURATION} (the initial value, 150ms); a
      * non-positive ({@code <= 0}) duration makes the skin skip the animation and
      * snap to the target. Settable from CSS via
-     * {@code -rx-mark-animation-duration}.
+     * {@code -rx-animation-duration}.
      *
      * @return the animation duration property
      */
@@ -265,23 +265,23 @@ public class RXCheckBox extends CheckBox {
 
     private static class StyleableProperties {
 
-        private static final CssMetaData<RXCheckBox, HorizontalDirection> BOX_SIDE =
-                new CssMetaData<>("-rx-box-side",
-                        new EnumConverter<>(HorizontalDirection.class), DEFAULT_BOX_SIDE) {
+        private static final CssMetaData<RXCheckBox, HorizontalDirection> BOX_POSITION =
+                new CssMetaData<>("-rx-box-position",
+                        new EnumConverter<>(HorizontalDirection.class), DEFAULT_BOX_POSITION) {
                     @Override
                     public boolean isSettable(RXCheckBox control) {
-                        return !control.boxSide.isBound();
+                        return !control.boxPosition.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<HorizontalDirection> getStyleableProperty(RXCheckBox control) {
-                        return (StyleableProperty<HorizontalDirection>) control.boxSideProperty();
+                        return (StyleableProperty<HorizontalDirection>) control.boxPositionProperty();
                     }
                 };
 
         private static final CssMetaData<RXCheckBox, Duration> MARK_ANIMATION_DURATION =
-                new CssMetaData<>("-rx-mark-animation-duration",
+                new CssMetaData<>("-rx-animation-duration",
                         DurationConverter.getInstance(), DEFAULT_ANIMATION_DURATION) {
                     @Override
                     public boolean isSettable(RXCheckBox control) {
@@ -300,7 +300,7 @@ public class RXCheckBox extends CheckBox {
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(CheckBox.getClassCssMetaData());
-            styleables.add(BOX_SIDE);
+            styleables.add(BOX_POSITION);
             styleables.add(MARK_ANIMATION_DURATION);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }

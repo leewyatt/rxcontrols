@@ -147,12 +147,12 @@ public class RXCarousel extends Control {
         /**
          * Always show the element.
          */
-        SHOW,
+        ALWAYS,
 
         /**
          * Always hide the element.
          */
-        HIDE,
+        NEVER,
 
         /**
          * Show the element while the carousel is hovered, and hide it otherwise.
@@ -408,16 +408,16 @@ public class RXCarousel extends Control {
         autoPlayInterval.set(interval);
     }
 
-    private final BooleanProperty hoverPause =
-            new SimpleBooleanProperty(this, "hoverPause", true);
+    private final BooleanProperty pauseOnHover =
+            new SimpleBooleanProperty(this, "pauseOnHover", true);
 
     /**
      * Whether auto play pauses when the mouse hovers over the carousel.
      *
      * @return the hover pause property
      */
-    public final BooleanProperty hoverPauseProperty() {
-        return hoverPause;
+    public final BooleanProperty pauseOnHoverProperty() {
+        return pauseOnHover;
     }
 
     /**
@@ -425,8 +425,8 @@ public class RXCarousel extends Control {
      *
      * @return true if hover pause is enabled
      */
-    public final boolean isHoverPause() {
-        return hoverPause.get();
+    public final boolean isPauseOnHover() {
+        return pauseOnHover.get();
     }
 
     /**
@@ -434,22 +434,22 @@ public class RXCarousel extends Control {
      *
      * @param value true to enable hover pause
      */
-    public final void setHoverPause(boolean value) {
-        hoverPause.set(value);
+    public final void setPauseOnHover(boolean value) {
+        pauseOnHover.set(value);
     }
 
     // ==================== Behavior ====================
 
-    private final BooleanProperty circular =
-            new SimpleBooleanProperty(this, "circular", true);
+    private final BooleanProperty wrapAround =
+            new SimpleBooleanProperty(this, "wrapAround", true);
 
     /**
      * Whether the carousel wraps around from the last page to the first and vice versa.
      *
-     * @return the circular property
+     * @return the wrap-around property
      */
-    public final BooleanProperty circularProperty() {
-        return circular;
+    public final BooleanProperty wrapAroundProperty() {
+        return wrapAround;
     }
 
     /**
@@ -458,8 +458,8 @@ public class RXCarousel extends Control {
      *
      * @return true if circular navigation is enabled
      */
-    public final boolean isCircular() {
-        return circular.get();
+    public final boolean isWrapAround() {
+        return wrapAround.get();
     }
 
     /**
@@ -468,8 +468,8 @@ public class RXCarousel extends Control {
      *
      * @param value true to enable circular navigation
      */
-    public final void setCircular(boolean value) {
-        circular.set(value);
+    public final void setWrapAround(boolean value) {
+        wrapAround.set(value);
     }
 
     // ==================== Navigation Arrows ====================
@@ -539,7 +539,7 @@ public class RXCarousel extends Control {
     }
 
     private final ObjectProperty<DisplayMode> navigatorDisplayMode =
-            new SimpleObjectProperty<>(this, "navigatorDisplayMode", DisplayMode.SHOW);
+            new SimpleObjectProperty<>(this, "navigatorDisplayMode", DisplayMode.ALWAYS);
 
     /**
      * Controls the visibility of the bottom navigator.
@@ -686,10 +686,10 @@ public class RXCarousel extends Control {
         autoPlayProgress.set(value);
     }
 
-    // ==================== Page Transitioning ====================
+    // ==================== Transitioning ====================
 
-    private final ReadOnlyBooleanWrapper pageTransitioning =
-            new ReadOnlyBooleanWrapper(this, "pageTransitioning", false);
+    private final ReadOnlyBooleanWrapper transitioning =
+            new ReadOnlyBooleanWrapper(this, "transitioning", false);
 
     /**
      * Whether a page transition animation is currently playing (read-only).
@@ -703,13 +703,13 @@ public class RXCarousel extends Control {
      *
      * <p>Typical usage — disable controls while animating:</p>
      * <pre>{@code
-     * button.disableProperty().bind(carousel.pageTransitioningProperty());
+     * button.disableProperty().bind(carousel.transitioningProperty());
      * }</pre>
      *
      * @return the page transitioning property
      */
-    public final ReadOnlyBooleanProperty pageTransitioningProperty() {
-        return pageTransitioning.getReadOnlyProperty();
+    public final ReadOnlyBooleanProperty transitioningProperty() {
+        return transitioning.getReadOnlyProperty();
     }
 
     /**
@@ -717,8 +717,8 @@ public class RXCarousel extends Control {
      *
      * @return true if a page transition is in progress
      */
-    public final boolean isPageTransitioning() {
-        return pageTransitioning.get();
+    public final boolean isTransitioning() {
+        return transitioning.get();
     }
 
     /**
@@ -728,8 +728,8 @@ public class RXCarousel extends Control {
      *
      * @param value true if a page transition is in progress
      */
-    public final void setPageTransitioning(boolean value) {
-        pageTransitioning.set(value);
+    public final void setTransitioning(boolean value) {
+        transitioning.set(value);
     }
 
     // ==================== Internal transition flags ====================
@@ -775,7 +775,7 @@ public class RXCarousel extends Control {
         }
         int current = getSelectedIndex();
         int target;
-        if (isCircular()) {
+        if (isWrapAround()) {
             target = (current + 1) % count;
         } else if (current < count - 1) {
             target = current + 1;
@@ -801,7 +801,7 @@ public class RXCarousel extends Control {
         }
         int current = getSelectedIndex();
         int target;
-        if (isCircular()) {
+        if (isWrapAround()) {
             target = (current - 1 + count) % count;
         } else if (current > 0) {
             target = current - 1;

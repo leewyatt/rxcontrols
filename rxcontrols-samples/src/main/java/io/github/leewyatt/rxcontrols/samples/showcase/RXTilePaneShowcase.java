@@ -132,8 +132,8 @@ public class RXTilePaneShowcase extends RXShowcaseApplication {
 
         ChoiceBox<VPos> vAlign = new ChoiceBox<>(
                 FXCollections.observableArrayList(VPos.TOP, VPos.CENTER, VPos.BOTTOM));
-        vAlign.setValue(tiles.getContentVAlignment());
-        vAlign.valueProperty().addListener((obs, old, value) -> tiles.setContentVAlignment(value));
+        vAlign.setValue(tiles.getContentValignment());
+        vAlign.valueProperty().addListener((obs, old, value) -> tiles.setContentValignment(value));
 
         ChoiceBox<Pos> tileAlign = new ChoiceBox<>(FXCollections.observableArrayList(
                 Pos.TOP_LEFT, Pos.TOP_CENTER, Pos.TOP_RIGHT,

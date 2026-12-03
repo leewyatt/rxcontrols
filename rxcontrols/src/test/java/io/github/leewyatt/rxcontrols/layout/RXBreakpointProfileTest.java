@@ -21,7 +21,7 @@ public class RXBreakpointProfileTest {
 
     @Test
     public void antDesignHasSevenBreakpointsEndingInXxxl() {
-        assertEquals(24, RXBreakpointProfile.ANT_DESIGN.getColumns());
+        assertEquals(24, RXBreakpointProfile.ANT_DESIGN.getColumnCount());
         assertEquals(7, RXBreakpointProfile.ANT_DESIGN.getBreakpoints().size());
         assertEquals(RXBreakpoint.XXXL,
                 RXBreakpointProfile.ANT_DESIGN.getBreakpoints().get(6));

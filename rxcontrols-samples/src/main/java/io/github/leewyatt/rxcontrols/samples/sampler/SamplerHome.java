@@ -78,7 +78,7 @@ final class SamplerHome extends ScrollPane {
 
     // Side by side needs room for the panel's two columns of cards next to the text.
     private static final RXBreakpointProfile HERO_PROFILE = RXBreakpointProfile.builder()
-            .columns(24)
+            .columnCount(24)
             .breakpoint(RXBreakpoint.XS, 0.0)
             .breakpoint(RXBreakpoint.MD, 1000.0)
             .build();

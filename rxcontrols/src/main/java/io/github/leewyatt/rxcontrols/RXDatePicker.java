@@ -361,17 +361,17 @@ public class RXDatePicker extends RXPickerBase<LocalDate> {
         todayButtonVisible.set(value);
     }
 
-    // ==================== Today Text ====================
+    // ==================== Today Button Text ====================
 
-    private final StringProperty todayText = new SimpleStringProperty(this, "todayText", "Today");
+    private final StringProperty todayButtonText = new SimpleStringProperty(this, "todayButtonText", "Today");
 
     /**
      * Text of the Today button. Defaults to {@code "Today"}.
      *
-     * @return the today-text property
+     * @return the today-button-text property
      */
-    public final StringProperty todayTextProperty() {
-        return todayText;
+    public final StringProperty todayButtonTextProperty() {
+        return todayButtonText;
     }
 
     /**
@@ -379,8 +379,8 @@ public class RXDatePicker extends RXPickerBase<LocalDate> {
      *
      * @return the Today button text
      */
-    public final String getTodayText() {
-        return todayText.get();
+    public final String getTodayButtonText() {
+        return todayButtonText.get();
     }
 
     /**
@@ -388,7 +388,7 @@ public class RXDatePicker extends RXPickerBase<LocalDate> {
      *
      * @param value the Today button text
      */
-    public final void setTodayText(String value) {
-        todayText.set(value);
+    public final void setTodayButtonText(String value) {
+        todayButtonText.set(value);
     }
 }

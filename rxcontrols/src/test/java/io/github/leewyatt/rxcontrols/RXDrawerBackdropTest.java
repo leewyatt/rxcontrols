@@ -181,7 +181,7 @@ public class RXDrawerBackdropTest {
     }
 
     @Test
-    public void closeOnEscFalseDoesNotClose() throws Exception {
+    public void closeOnEscapeFalseDoesNotClose() throws Exception {
         runOnFx(() -> {
             RXDrawerPane pane = new RXDrawerPane();
             pane.setAnimated(false);

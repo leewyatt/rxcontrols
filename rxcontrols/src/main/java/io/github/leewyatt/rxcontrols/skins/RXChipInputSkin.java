@@ -87,8 +87,8 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     public RXChipInputSkin(RXChipInput<T> control) {
         super(control);
 
-        editor = new ChipEditor(control::getEditorMinWidth);
-        content = new ChipFlowLayout(editor, control::getEditorMinWidth, control::getHgap, control::getVgap);
+        editor = new ChipEditor(control::getMinEditorWidth);
+        content = new ChipFlowLayout(editor, control::getMinEditorWidth, control::getHgap, control::getVgap);
         content.getStyleClass().add(CONTENT_STYLE_CLASS);
 
         // Editor <-> control wiring.
@@ -121,7 +121,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         disposer.registerDisposeTask(() -> control.getChips().removeListener(chipsListener));
 
         disposer.registerListener(control.maxRowsProperty(), this::updateContentStructure);
-        disposer.registerListener(control.editorMinWidthProperty(), content::requestLayout);
+        disposer.registerListener(control.minEditorWidthProperty(), content::requestLayout);
         disposer.registerListener(control.hgapProperty(), content::requestLayout);
         disposer.registerListener(control.vgapProperty(), content::requestLayout);
 

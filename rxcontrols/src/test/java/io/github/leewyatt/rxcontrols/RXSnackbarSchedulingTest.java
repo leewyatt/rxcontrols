@@ -37,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Headless tests for snackbar scheduling beyond plain FIFO — the REPLACE
  * strategy with its action protection, same-key in-place updates (displayed and
  * queued) with the fixed event order, duplicate prevention by key and by
- * message, severity style classes on the bar, the {@code -rx-snackbar-position}
+ * message, severity style classes on the bar, the {@code -rx-position}
  * CSS hook, and the {@code RXSnackbars} facade (the host of the nearest
  * {@link RXOverlayPane}, a host configured up front, a request from a node
  * that is in no scene, and a pane that left its scene).
@@ -339,7 +339,7 @@ public class RXSnackbarSchedulingTest {
         runOnFx(() -> {
             RXSnackbarHost host = skinnedHost();
             assertEquals(RXSnackbarHost.DEFAULT_POSITION, host.getPosition());
-            host.setStyle("-rx-snackbar-position: top-center;");
+            host.setStyle("-rx-position: top-center;");
             host.applyCss();
             assertEquals(Pos.TOP_CENTER, host.getPosition());
         });

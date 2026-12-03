@@ -4727,7 +4727,7 @@
  ******************************************************************************/
 .rx-skeleton {
     /* -8% measured to match the former #e0e0e0 under default Modena */
-    -rx-base-color: ladder(-rx-surface, -rx-surface-variant 45%, derive(-rx-surface-variant, -8%) 46%);
+    -rx-base-fill: ladder(-rx-surface, -rx-surface-variant 45%, derive(-rx-surface-variant, -8%) 46%);
 }
 
 /*******************************************************************************

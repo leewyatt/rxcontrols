@@ -267,12 +267,12 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // RXMath.clamp and layoutInArea both read these card size properties, so binding
         // keeps them consistent. (These are the card's bounds, not the control's Region min/max,
         // which must stay unbounded so the control fills the scene to back the backdrop.)
-        disposer.registerBinding(panel.minWidthProperty(), control.cardMinWidthProperty());
-        disposer.registerBinding(panel.prefWidthProperty(), control.cardPrefWidthProperty());
-        disposer.registerBinding(panel.maxWidthProperty(), control.cardMaxWidthProperty());
-        disposer.registerBinding(panel.minHeightProperty(), control.cardMinHeightProperty());
-        disposer.registerBinding(panel.prefHeightProperty(), control.cardPrefHeightProperty());
-        disposer.registerBinding(panel.maxHeightProperty(), control.cardMaxHeightProperty());
+        disposer.registerBinding(panel.minWidthProperty(), control.minCardWidthProperty());
+        disposer.registerBinding(panel.prefWidthProperty(), control.prefCardWidthProperty());
+        disposer.registerBinding(panel.maxWidthProperty(), control.maxCardWidthProperty());
+        disposer.registerBinding(panel.minHeightProperty(), control.minCardHeightProperty());
+        disposer.registerBinding(panel.prefHeightProperty(), control.prefCardHeightProperty());
+        disposer.registerBinding(panel.maxHeightProperty(), control.maxCardHeightProperty());
     }
 
     // ==================== Slots ====================

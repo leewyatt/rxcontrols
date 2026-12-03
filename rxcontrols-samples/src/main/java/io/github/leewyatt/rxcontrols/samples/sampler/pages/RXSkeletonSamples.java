@@ -64,7 +64,7 @@ public final class RXSkeletonSamples {
                                 "Every tile is its own skeleton pane, so photos appear one by one.",
                                 photos()),
                         SampleCard.large("On a dark card",
-                                "-rx-base-color and a shimmerFill from createShimmerGradient fit the skeleton to a dark surface.",
+                                "-rx-base-fill and a shimmerFill from createShimmerGradient fit the skeleton to a dark surface.",
                                 darkCard())),
                 FeedbackKit.STYLESHEET);
     }

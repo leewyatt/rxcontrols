@@ -160,8 +160,8 @@ public class RXAvatarSkin extends RXSkinBase<RXAvatar> {
         ring.setY(cy);
         ring.setWidth(size);
         ring.setHeight(size);
-        ring.setArcWidth(type == ShapeType.CIRCLE ? size : arcW);
-        ring.setArcHeight(type == ShapeType.CIRCLE ? size : arcH);
+        ring.setArcWidth(type == ShapeType.CIRCULAR ? size : arcW);
+        ring.setArcHeight(type == ShapeType.CIRCULAR ? size : arcH);
 
         if (imageWrapper.isVisible()) {
             layoutImage(cx, cy, size);
@@ -182,7 +182,7 @@ public class RXAvatarSkin extends RXSkinBase<RXAvatar> {
 
     private void applyClip(Node node, double size, ShapeType type,
                            double arcW, double arcH) {
-        if (type == ShapeType.CIRCLE) {
+        if (type == ShapeType.CIRCULAR) {
             double r = size / 2;
             clipCircle.setCenterX(r);
             clipCircle.setCenterY(r);

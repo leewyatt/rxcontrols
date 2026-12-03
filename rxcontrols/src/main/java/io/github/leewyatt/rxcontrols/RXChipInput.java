@@ -52,7 +52,7 @@ import java.util.function.Predicate;
  *
  * <p>A {@link Control}; its skin owns a custom chip-flow-editor layout (the editor
  * fills the remainder of the current row and wraps to a fresh row when the remainder
- * drops below {@code -rx-editor-min-width}), the index-aligned chip-node mapping and
+ * drops below {@code -rx-min-editor-width}), the index-aligned chip-node mapping and
  * the suggestion popup. Every row is one line tall, the editor's height, and the
  * default stylesheet draws the chips compact enough to fit in it, so the input keeps
  * its height when the first chip is added. This control owns the model and the commit decision, so
@@ -69,8 +69,8 @@ public class RXChipInput<T> extends Control {
 
     private static final String DEFAULT_STYLE_CLASS = "rx-chip-input";
 
-    /** Default {@link #editorMinWidthProperty() editor min width}, in pixels. */
-    public static final double DEFAULT_EDITOR_MIN_WIDTH = 60.0;
+    /** Default {@link #minEditorWidthProperty() editor min width}, in pixels. */
+    public static final double DEFAULT_MIN_EDITOR_WIDTH = 60.0;
 
     /** Default {@link #hgapProperty() horizontal chip gap}, in pixels. */
     public static final double DEFAULT_HGAP = 6.0;
@@ -503,19 +503,19 @@ public class RXChipInput<T> extends Control {
         editorText.set(value);
     }
 
-    // ==================== Editor Min Width (styleable) ====================
+    // ==================== Min Editor Width (styleable) ====================
 
-    private final DoubleProperty editorMinWidth = new SimpleStyleableDoubleProperty(
-            StyleableProperties.EDITOR_MIN_WIDTH, this, "editorMinWidth", DEFAULT_EDITOR_MIN_WIDTH);
+    private final DoubleProperty minEditorWidth = new SimpleStyleableDoubleProperty(
+            StyleableProperties.MIN_EDITOR_WIDTH, this, "minEditorWidth", DEFAULT_MIN_EDITOR_WIDTH);
 
     /**
      * The editor's minimum usable width in pixels. Settable from CSS via
-     * {@code -rx-editor-min-width}. Below this remainder the editor wraps to a new row.
+     * {@code -rx-min-editor-width}. Below this remainder the editor wraps to a new row.
      *
-     * @return the editor-min-width property
+     * @return the min-editor-width property
      */
-    public final DoubleProperty editorMinWidthProperty() {
-        return editorMinWidth;
+    public final DoubleProperty minEditorWidthProperty() {
+        return minEditorWidth;
     }
 
     /**
@@ -523,8 +523,8 @@ public class RXChipInput<T> extends Control {
      *
      * @return the editor minimum width
      */
-    public final double getEditorMinWidth() {
-        return editorMinWidth.get();
+    public final double getMinEditorWidth() {
+        return minEditorWidth.get();
     }
 
     /**
@@ -532,8 +532,8 @@ public class RXChipInput<T> extends Control {
      *
      * @param value the editor minimum width
      */
-    public final void setEditorMinWidth(double value) {
-        editorMinWidth.set(value);
+    public final void setMinEditorWidth(double value) {
+        minEditorWidth.set(value);
     }
 
     // ==================== Chip gaps (styleable) ====================
@@ -1076,17 +1076,17 @@ public class RXChipInput<T> extends Control {
 
     private static class StyleableProperties {
 
-        private static final CssMetaData<RXChipInput<?>, Number> EDITOR_MIN_WIDTH =
-                new CssMetaData<>("-rx-editor-min-width", SizeConverter.getInstance(), DEFAULT_EDITOR_MIN_WIDTH) {
+        private static final CssMetaData<RXChipInput<?>, Number> MIN_EDITOR_WIDTH =
+                new CssMetaData<>("-rx-min-editor-width", SizeConverter.getInstance(), DEFAULT_MIN_EDITOR_WIDTH) {
                     @Override
                     public boolean isSettable(RXChipInput<?> input) {
-                        return !input.editorMinWidth.isBound();
+                        return !input.minEditorWidth.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXChipInput<?> input) {
-                        return (StyleableProperty<Number>) input.editorMinWidthProperty();
+                        return (StyleableProperty<Number>) input.minEditorWidthProperty();
                     }
                 };
 
@@ -1137,7 +1137,7 @@ public class RXChipInput<T> extends Control {
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Control.getClassCssMetaData());
-            styleables.add(EDITOR_MIN_WIDTH);
+            styleables.add(MIN_EDITOR_WIDTH);
             styleables.add(HGAP);
             styleables.add(VGAP);
             styleables.add(MAX_ROWS);

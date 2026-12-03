@@ -120,8 +120,8 @@ public class RXSpeedDialTest {
             assertTrue(dial.getStyleClass().contains("rx-speed-dial"));
             assertNotNull(dial.getUserAgentStylesheet());
             assertTrue(dial.getSkin() instanceof RXSpeedDialSkin);
-            assertSame(icon, dial.getIcon());
-            assertNull(dial.getOpenIcon());
+            assertSame(icon, dial.getGraphic());
+            assertNull(dial.getOpenGraphic());
             assertEquals(Direction.UP, dial.getDirection());
             assertEquals(OpenTrigger.CLICK, dial.getOpenTrigger());
             assertEquals(LabelMode.HOVER, dial.getLabelMode());
@@ -154,7 +154,7 @@ public class RXSpeedDialTest {
      * actions element, next to the icon.
      */
     @Test
-    public void fxmlFillsIconAndActions() throws Exception {
+    public void fxmlFillsGraphicAndActions() throws Exception {
         runOnFx(() -> {
             String actions = "<RXSpeedDialAction text=\"Copy\"/><RXSpeedDialAction text=\"Paste\"/>";
             for (String body : List.of(actions, "<actions>" + actions + "</actions>")) {
@@ -164,11 +164,11 @@ public class RXSpeedDialTest {
                         <?import io.github.leewyatt.rxcontrols.RXSpeedDialAction?>
                         <?import javafx.scene.layout.Region?>
                         <RXSpeedDial xmlns="http://javafx.com/javafx/17">
-                            <icon><Region/></icon>
+                            <graphic><Region/></graphic>
                             %s
                         </RXSpeedDial>
                         """.formatted(body));
-                assertInstanceOf(Region.class, dial.getIcon(), body);
+                assertInstanceOf(Region.class, dial.getGraphic(), body);
                 assertEquals(List.of("Copy", "Paste"),
                         dial.getActions().stream().map(RXSpeedDialAction::getText).toList(), body);
             }
@@ -412,12 +412,12 @@ public class RXSpeedDialTest {
             assertEquals(1, actionLabels(dial).size());
             assertEquals(0, visibleActionLabels(dial).size());
 
-            dial.setLabelMode(LabelMode.PERSISTENT);
+            dial.setLabelMode(LabelMode.ALWAYS);
             applyCssAndLayout(dial);
             assertEquals(1, actionLabels(dial).size());
             assertEquals(1, visibleActionLabels(dial).size());
 
-            dial.setLabelMode(LabelMode.NONE);
+            dial.setLabelMode(LabelMode.NEVER);
             applyCssAndLayout(dial);
             assertEquals(0, actionLabels(dial).size());
             assertEquals(0, visibleActionLabels(dial).size());
@@ -452,15 +452,15 @@ public class RXSpeedDialTest {
     }
 
     /**
-     * Verifies openIcon morph state for null and non-null open icons.
+     * Verifies openGraphic morph state for null and non-null open icons.
      *
      * @throws Exception if the FX-thread assertion fails
      */
     @Test
-    public void openIconMorphSnapsToTerminalState() throws Exception {
+    public void openGraphicMorphSnapsToTerminalState() throws Exception {
         runOnFx(() -> {
             Region closedIcon = new Region();
-            Region openIcon = new Region();
+            Region openGraphic = new Region();
             RXSpeedDial dial = new RXSpeedDial(closedIcon);
             dial.setAnimated(false);
             attachAndApplyCss(dial);
@@ -475,25 +475,25 @@ public class RXSpeedDialTest {
             assertEquals(1.0, closedIcon.getOpacity(), EPSILON);
 
             dial.close();
-            dial.setOpenIcon(openIcon);
+            dial.setOpenGraphic(openGraphic);
             applyCssAndLayout(dial);
             assertEquals(2, iconMorph(dial).getChildrenUnmodifiable().size());
             assertSame(closedIcon, iconLayer(dial, 0).getChildrenUnmodifiable().get(0));
-            assertSame(openIcon, iconLayer(dial, 1).getChildrenUnmodifiable().get(0));
+            assertSame(openGraphic, iconLayer(dial, 1).getChildrenUnmodifiable().get(0));
 
             dial.open();
             assertEquals(45.0, iconMorph(dial).getRotate(), EPSILON);
             assertEquals(0.0, iconLayer(dial, 0).getOpacity(), EPSILON);
             assertEquals(1.0, iconLayer(dial, 1).getOpacity(), EPSILON);
             assertEquals(1.0, closedIcon.getOpacity(), EPSILON);
-            assertEquals(1.0, openIcon.getOpacity(), EPSILON);
+            assertEquals(1.0, openGraphic.getOpacity(), EPSILON);
 
             dial.close();
             assertEquals(0.0, iconMorph(dial).getRotate(), EPSILON);
             assertEquals(1.0, iconLayer(dial, 0).getOpacity(), EPSILON);
             assertEquals(0.0, iconLayer(dial, 1).getOpacity(), EPSILON);
             assertEquals(1.0, closedIcon.getOpacity(), EPSILON);
-            assertEquals(1.0, openIcon.getOpacity(), EPSILON);
+            assertEquals(1.0, openGraphic.getOpacity(), EPSILON);
         });
     }
 
@@ -506,9 +506,9 @@ public class RXSpeedDialTest {
     public void animatedOpenStartsFromClosedMorphPose() throws Exception {
         runOnFx(() -> {
             Region closedIcon = new Region();
-            Region openIcon = new Region();
+            Region openGraphic = new Region();
             RXSpeedDial dial = new RXSpeedDial(closedIcon, new RXSpeedDialAction("Run", new Region()));
-            dial.setOpenIcon(openIcon);
+            dial.setOpenGraphic(openGraphic);
             dial.setAnimationDuration(Duration.seconds(5.0));
             attachAndApplyCss(dial);
             List<String> log = new ArrayList<>();
@@ -522,7 +522,7 @@ public class RXSpeedDialTest {
             assertEquals(1.0, iconLayer(dial, 0).getOpacity(), EPSILON);
             assertEquals(0.0, iconLayer(dial, 1).getOpacity(), EPSILON);
             assertEquals(1.0, closedIcon.getOpacity(), EPSILON);
-            assertEquals(1.0, openIcon.getOpacity(), EPSILON);
+            assertEquals(1.0, openGraphic.getOpacity(), EPSILON);
             dial.skinProperty().set(null);
         });
     }
@@ -533,32 +533,32 @@ public class RXSpeedDialTest {
      * @throws Exception if the FX-thread assertion fails
      */
     @Test
-    public void openIconMorphDoesNotMutateReplacedIconOpacity() throws Exception {
+    public void openGraphicMorphDoesNotMutateReplacedGraphicOpacity() throws Exception {
         runOnFx(() -> {
             Region closedIcon = new Region();
-            Region openIcon = new Region();
+            Region openGraphic = new Region();
             Region replacementIcon = new Region();
             closedIcon.setOpacity(0.42);
-            openIcon.setOpacity(0.73);
+            openGraphic.setOpacity(0.73);
             replacementIcon.setOpacity(0.31);
             RXSpeedDial dial = new RXSpeedDial(closedIcon);
-            dial.setOpenIcon(openIcon);
+            dial.setOpenGraphic(openGraphic);
             dial.setAnimated(false);
             attachAndApplyCss(dial);
 
             dial.open();
             applyCssAndLayout(dial);
             assertEquals(0.42, closedIcon.getOpacity(), EPSILON);
-            assertEquals(0.73, openIcon.getOpacity(), EPSILON);
+            assertEquals(0.73, openGraphic.getOpacity(), EPSILON);
 
-            dial.setIcon(replacementIcon);
+            dial.setGraphic(replacementIcon);
             applyCssAndLayout(dial);
 
             assertNull(closedIcon.getParent());
             assertSame(replacementIcon, iconLayer(dial, 0).getChildrenUnmodifiable().get(0));
-            assertSame(openIcon, iconLayer(dial, 1).getChildrenUnmodifiable().get(0));
+            assertSame(openGraphic, iconLayer(dial, 1).getChildrenUnmodifiable().get(0));
             assertEquals(0.42, closedIcon.getOpacity(), EPSILON);
-            assertEquals(0.73, openIcon.getOpacity(), EPSILON);
+            assertEquals(0.73, openGraphic.getOpacity(), EPSILON);
             assertEquals(0.31, replacementIcon.getOpacity(), EPSILON);
         });
     }
@@ -569,14 +569,14 @@ public class RXSpeedDialTest {
      * @throws Exception if the FX-thread assertion fails
      */
     @Test
-    public void openIconMorphDisposeDoesNotMutateIconOpacity() throws Exception {
+    public void openGraphicMorphDisposeDoesNotMutateGraphicOpacity() throws Exception {
         runOnFx(() -> {
             Region closedIcon = new Region();
-            Region openIcon = new Region();
+            Region openGraphic = new Region();
             closedIcon.setOpacity(0.42);
-            openIcon.setOpacity(0.73);
+            openGraphic.setOpacity(0.73);
             RXSpeedDial dial = new RXSpeedDial(closedIcon, new RXSpeedDialAction("Run", new Region()));
-            dial.setOpenIcon(openIcon);
+            dial.setOpenGraphic(openGraphic);
             dial.setAnimationDuration(Duration.seconds(5.0));
             attachAndApplyCss(dial);
 
@@ -584,9 +584,9 @@ public class RXSpeedDialTest {
             dial.skinProperty().set(null);
 
             assertNull(closedIcon.getParent());
-            assertNull(openIcon.getParent());
+            assertNull(openGraphic.getParent());
             assertEquals(0.42, closedIcon.getOpacity(), EPSILON);
-            assertEquals(0.73, openIcon.getOpacity(), EPSILON);
+            assertEquals(0.73, openGraphic.getOpacity(), EPSILON);
         });
     }
 
@@ -974,7 +974,7 @@ public class RXSpeedDialTest {
             RXSpeedDialAction action = new RXSpeedDialAction();
             RXSpeedDial dial = new RXSpeedDial(new Region(), action);
             dial.setAnimated(false);
-            dial.setLabelMode(LabelMode.PERSISTENT);
+            dial.setLabelMode(LabelMode.ALWAYS);
             attachAndApplyCss(dial);
             dial.open();
             applyCssAndLayout(dial);
@@ -1099,7 +1099,7 @@ public class RXSpeedDialTest {
             RXSpeedDial dial = new RXSpeedDial(new Region(),
                     new RXSpeedDialAction("Named", new Region()));
             dial.setAnimated(false);
-            dial.setLabelMode(LabelMode.PERSISTENT);
+            dial.setLabelMode(LabelMode.ALWAYS);
             attachAndApplyCss(dial);
             dial.open();
             applyCssAndLayout(dial);
@@ -1152,7 +1152,7 @@ public class RXSpeedDialTest {
             RXSpeedDial dial = new RXSpeedDial(new Region(),
                     new RXSpeedDialAction("Long horizontal action label", new Region()));
             dial.setAnimated(false);
-            dial.setLabelMode(LabelMode.PERSISTENT);
+            dial.setLabelMode(LabelMode.ALWAYS);
             attachAndApplyCss(dial);
             dial.open();
 
@@ -1183,7 +1183,7 @@ public class RXSpeedDialTest {
             RXSpeedDial dial = new RXSpeedDial(new Region(),
                     new RXSpeedDialAction("Named", new Region()));
             dial.setAnimated(false);
-            dial.setLabelMode(LabelMode.PERSISTENT);
+            dial.setLabelMode(LabelMode.ALWAYS);
             attachAndApplyCss(dial);
             dial.open();
 
@@ -1228,7 +1228,7 @@ public class RXSpeedDialTest {
                     new RXSpeedDialAction("Very long second action label", new Region()));
             dial.setAnimated(false);
             dial.setDirection(Direction.RIGHT);
-            dial.setLabelMode(LabelMode.PERSISTENT);
+            dial.setLabelMode(LabelMode.ALWAYS);
             attachAndApplyCss(dial);
             dial.open();
             applyCssAndLayout(dial);
@@ -1349,7 +1349,7 @@ public class RXSpeedDialTest {
                     new RXSpeedDialAction("Tall\nsecond\nlabel\nitem", new Region()));
             dial.setAnimated(false);
             dial.setDirection(Direction.UP);
-            dial.setLabelMode(LabelMode.PERSISTENT);
+            dial.setLabelMode(LabelMode.ALWAYS);
             attachAndApplyCss(dial);
             dial.open();
             applyCssAndLayout(dial);
@@ -1369,7 +1369,7 @@ public class RXSpeedDialTest {
     @Test
     public void labeledActionAnimationScaleUsesFabCenter() throws Exception {
         runOnFx(() -> {
-            for (LabelMode mode : List.of(LabelMode.PERSISTENT, LabelMode.HOVER)) {
+            for (LabelMode mode : List.of(LabelMode.ALWAYS, LabelMode.HOVER)) {
                 RXSpeedDial dial = new RXSpeedDial(new Region(),
                         new RXSpeedDialAction("Very long action label", new Region()));
                 dial.setAnimated(false);
@@ -1430,7 +1430,7 @@ public class RXSpeedDialTest {
      */
     @Test
     public void persistentActionCloseKeepsCurrentLabelVisibleDuringClosingAnimationAfterFocusLoss() throws Exception {
-        assertActionCloseLabelVisibilityDuringClosingAnimationAfterFocusLoss(LabelMode.PERSISTENT, true);
+        assertActionCloseLabelVisibilityDuringClosingAnimationAfterFocusLoss(LabelMode.ALWAYS, true);
     }
 
     /**
