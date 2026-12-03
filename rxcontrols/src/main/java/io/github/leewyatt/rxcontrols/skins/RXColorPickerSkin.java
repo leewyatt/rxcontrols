@@ -120,9 +120,6 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
     private boolean disposed;
     /** Set while the picker and the view write each other. */
     private boolean syncing;
-    /** Set while the popup window's hide call reports the close. */
-    private boolean inPopupHide;
-    private boolean reopenScheduled;
     /** Set when the close should hand the focus back to the picker. */
     private boolean returnFocus;
 
@@ -443,11 +440,6 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
     private void syncPopup() {
         RXColorPicker control = getSkinnable();
         if (control.isShowing()) {
-            if (inPopupHide) {
-                // Reopening inside the window's hide call would be undone by its rest.
-                scheduleReopen();
-                return;
-            }
             if (popupSupport.isShowing()) {
                 return;
             }
@@ -470,31 +462,13 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
         }
     }
 
-    private void scheduleReopen() {
-        if (reopenScheduled) {
-            return;
-        }
-        reopenScheduled = true;
-        Platform.runLater(() -> {
-            reopenScheduled = false;
-            if (!disposed) {
-                syncPopup();
-            }
-        });
-    }
-
     /** Every close path ends here, through the popup window's hidden event. */
     private void onPopupHidden() {
         focusWatch.stop();
         if (disposed) {
             return;
         }
-        inPopupHide = true;
-        try {
-            getSkinnable().hide();
-        } finally {
-            inPopupHide = false;
-        }
+        getSkinnable().hide();
     }
 
     // Closes the way a press outside does, so the focus stays where it was moved.

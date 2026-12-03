@@ -10,7 +10,6 @@ import io.github.leewyatt.rxcontrols.internal.color.ColorSwatch;
 import io.github.leewyatt.rxcontrols.internal.color.ColorViewAccess;
 import io.github.leewyatt.rxcontrols.internal.color.HsbaCursor;
 import io.github.leewyatt.rxcontrols.utils.RXMouse;
-import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.event.ActionEvent;
@@ -30,7 +29,6 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.CycleMethod;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Stop;
-import javafx.stage.Window;
 
 import java.util.Objects;
 
@@ -405,18 +403,6 @@ public class RXColorViewSkin extends RXSkinBase<RXColorView> {
         baseline = null;
         RXColorView control = getSkinnable();
         if (disposed || Objects.equals(start, control.getValue())) {
-            return;
-        }
-        Scene scene = control.getScene();
-        Window window = scene == null ? null : scene.getWindow();
-        if (window == null || !window.isShowing()) {
-            // The window is still inside its hide call (a popup closing): firing now
-            // would let a handler reopen it before the close has finished.
-            Platform.runLater(() -> {
-                if (!disposed) {
-                    control.fireEvent(new ActionEvent());
-                }
-            });
             return;
         }
         control.fireEvent(new ActionEvent());

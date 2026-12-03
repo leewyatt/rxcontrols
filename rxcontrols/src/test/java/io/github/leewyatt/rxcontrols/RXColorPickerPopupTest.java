@@ -714,48 +714,15 @@ public class RXColorPickerPopupTest {
     // ==================== Window-side close ====================
 
     @Test
-    public void reopeningWhenTheWindowClosesThePopupWorks() throws InterruptedException {
+    public void anEditEndedByTheCloseActsAsThePopupCloses() throws InterruptedException {
         runOnFx(() -> {
             show(new RXColorPicker());
-            AtomicBoolean reopened = new AtomicBoolean();
-            picker.showingProperty().addListener((obs, was, is) -> {
-                if (!is && !reopened.get()) {
-                    reopened.set(true);
-                    picker.show();
-                }
-            });
-            open();
-            List<Throwable> errors = uncaughtDuring(() -> popup("rx-color-picker-popup").hide());
-            assertTrue(errors.isEmpty(), errors.toString());
-        });
-        runOnFx(() -> {
-            assertTrue(picker.isShowing());
-            assertNotNull(popup("rx-color-picker-popup"));
-            List<Throwable> errors = uncaughtDuring(() -> popup("rx-color-picker-popup").hide());
-            assertTrue(errors.isEmpty(), errors.toString());
-            assertFalse(picker.isShowing());
-        });
-    }
-
-    @Test
-    public void anEditEndedByTheCloseActsAfterItAndMayReopen() throws InterruptedException {
-        runOnFx(() -> {
-            show(new RXColorPicker());
-            picker.setOnAction(event -> picker.show());
             open();
             Region area = (Region) popupView().lookup(".area");
             mouse(area, MouseEvent.MOUSE_PRESSED, 0.5, 0.5);
-            List<Throwable> errors = uncaughtDuring(() -> popup("rx-color-picker-popup").hide());
-            assertTrue(errors.isEmpty(), errors.toString());
+            popup("rx-color-picker-popup").hide();
             assertFalse(picker.isShowing());
-            assertEquals(0, actions.get());
-        });
-        runOnFx(() -> {
             assertEquals(1, actions.get());
-        });
-        runOnFx(() -> {
-            assertTrue(picker.isShowing());
-            assertNotNull(popup("rx-color-picker-popup"));
         });
     }
 
