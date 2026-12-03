@@ -831,29 +831,29 @@ public class RXOverlayPaneTest {
         AtomicReference<RXOverlayPane> pane = new AtomicReference<>();
         AtomicReference<RXDialog<ButtonType>> lower = new AtomicReference<>();
         AtomicReference<RXDialog<ButtonType>> upper = new AtomicReference<>();
-        AtomicInteger lowerHidden = new AtomicInteger();
+        CountDownLatch lowerHidden = new CountDownLatch(1);
         onFx(() -> {
             Button owner = new Button("owner");
             pane.set(new RXOverlayPane(new StackPane(owner)));
             Scene scene = new Scene(pane.get(), 400.0, 300.0);
             lower.set(dialog());
             upper.set(dialog());
-            lower.get().addEventHandler(RXDialogEvent.HIDDEN, event -> lowerHidden.incrementAndGet());
+            lower.get().addEventHandler(RXDialogEvent.HIDDEN, event -> lowerHidden.countDown());
             lower.get().show(owner);
             upper.get().show(owner);
             pane.get().applyCss();
             pane.get().layout();
             lower.get().setAnimated(true);
             lower.get().close();
-            assertEquals(0, lowerHidden.get(), "the lower dialog is in its close transition");
 
             Parent layer = upper.get().getParent();
             scene.setRoot(new StackPane());
             assertNull(upper.get().getScene(), "the upper dialog learns that it left the scene");
             assertTrue(upper.get().isShowing());
             assertSame(layer, upper.get().getParent());
-            assertEquals(1, lowerHidden.get(), "the close of the lower dialog is settled at once");
+            assertEquals(1L, lowerHidden.getCount(), "the lower dialog plays its close on");
         });
+        assertTrue(lowerHidden.await(5L, TimeUnit.SECONDS), "and settles it when the transition ends");
         onFx(() -> {
             Parent layer = upper.get().getParent();
             assertNull(lower.get().getParent());
@@ -866,102 +866,33 @@ public class RXOverlayPaneTest {
     }
 
     @Test
-    public void aDialogShownElsewhereFromHiddenDoesNotHideTheSceneLossEither() throws Exception {
-        onFx(() -> {
-            Button owner = new Button("owner");
-            Button other = new Button("other");
-            RXOverlayPane leaving = new RXOverlayPane(new StackPane(owner));
-            RXOverlayPane staying = new RXOverlayPane(new StackPane(other));
-            StackPane holder = new StackPane(leaving);
-            HBox root = new HBox(holder, staying);
-            Scene scene = new Scene(root, 600.0, 300.0);
-            RXDialog<ButtonType> lower = dialog();
-            RXDialog<ButtonType> upper = dialog();
-            lower.show(owner);
-            upper.show(owner);
-            root.applyCss();
-            root.layout();
-            lower.addEventHandler(RXDialogEvent.HIDDEN, event -> {
-                lower.setAnimated(false);
-                lower.show(other);
-            });
-            lower.setAnimated(true);
-            lower.close();
-
-            holder.getChildren().clear();
-            assertNull(upper.getScene(), "the upper dialog learns that it left the scene");
-            assertTrue(upper.isShowing());
-            assertTrue(lower.isShowing());
-            assertSame(staying, lower.getParent().getParent(), "the lower dialog shows in the other pane");
-            assertSame(scene, lower.getScene());
-        });
-    }
-
-    @Test
     public void aDialogClosedOffSceneLeavesItsLayer() throws Exception {
-        AtomicReference<RXDialog<ButtonType>> closed = new AtomicReference<>();
-        AtomicReference<RXDialog<ButtonType>> shownAgain = new AtomicReference<>();
         onFx(() -> {
             Button owner = new Button("owner");
             Scene scene = new Scene(new RXOverlayPane(new StackPane(owner)), 400.0, 300.0);
-            closed.set(dialog());
+            RXDialog<ButtonType> closed = dialog();
             AtomicInteger hidden = new AtomicInteger();
-            closed.get().addEventHandler(RXDialogEvent.HIDDEN, event -> hidden.incrementAndGet());
-            closed.get().show(owner);
+            closed.addEventHandler(RXDialogEvent.HIDDEN, event -> hidden.incrementAndGet());
+            closed.show(owner);
             scene.setRoot(new StackPane());
-            closed.get().close(ButtonType.OK);
-            assertFalse(closed.get().isShowing());
+            closed.close(ButtonType.OK);
+            assertFalse(closed.isShowing());
             assertEquals(1, hidden.get());
-            assertSame(ButtonType.OK, closed.get().getResult());
+            assertSame(ButtonType.OK, closed.getResult());
+            assertNull(closed.getParent(), "a dialog closed off the scene leaves its layer at once");
 
             Button again = new Button("again");
             RXOverlayPane pane = new RXOverlayPane(new StackPane(again));
             Scene other = new Scene(pane, 400.0, 300.0);
-            shownAgain.set(dialog());
-            shownAgain.get().show(again);
+            RXDialog<ButtonType> shownAgain = dialog();
+            shownAgain.show(again);
             other.setRoot(new StackPane());
-            shownAgain.get().close();
+            shownAgain.close();
             other.setRoot(pane);
-            shownAgain.get().show(again);
-        });
-        onFx(() -> {
-            assertNull(closed.get().getParent(), "a dialog closed off the scene is out of its layer one turn later");
-            assertTrue(shownAgain.get().isShowing(), "one shown again in the same turn stays");
-            assertInstanceOf(DialogLayer.class, shownAgain.get().getParent());
-            assertEquals(List.of(shownAgain.get()), shownAgain.get().getParent().getChildrenUnmodifiable());
-        });
-    }
-
-    @Test
-    public void aCloseOffSceneDoesNotCutTheNextCloseShort() throws Exception {
-        AtomicReference<RXDialog<ButtonType>> dialog = new AtomicReference<>();
-        AtomicReference<StackPane> holder = new AtomicReference<>();
-        AtomicInteger hidden = new AtomicInteger();
-        onFx(() -> {
-            Button owner = new Button("owner");
-            RXOverlayPane pane = new RXOverlayPane(new StackPane(owner));
-            holder.set(new StackPane(pane));
-            new Scene(holder.get(), 400.0, 300.0);
-            dialog.set(dialog());
-            dialog.get().show(owner);
-            holder.get().getChildren().clear();
-            dialog.get().close();
-            holder.get().getChildren().add(pane);
-            dialog.get().show(owner);
-            holder.get().applyCss();
-            holder.get().layout();
-
-            dialog.get().addEventHandler(RXDialogEvent.HIDDEN, event -> hidden.incrementAndGet());
-            dialog.get().setAnimated(true);
-            dialog.get().setAnimationDuration(Duration.seconds(20.0));
-            dialog.get().close();
-        });
-        onFx(() -> {
-            assertEquals(0, hidden.get(), "one turn later the second close is still in its transition");
-            assertInstanceOf(DialogLayer.class, dialog.get().getParent());
-            // Leaving the scene settles the close, so the transition does not outlive the test.
-            holder.get().getChildren().clear();
-            assertEquals(1, hidden.get());
+            shownAgain.show(again);
+            assertTrue(shownAgain.isShowing());
+            assertInstanceOf(DialogLayer.class, shownAgain.getParent());
+            assertEquals(List.of(shownAgain), shownAgain.getParent().getChildrenUnmodifiable());
         });
     }
 

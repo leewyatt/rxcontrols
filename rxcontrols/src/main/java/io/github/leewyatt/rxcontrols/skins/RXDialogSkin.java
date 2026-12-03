@@ -237,8 +237,12 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // Track stacking position so only the top-most dialog shows its scrim. The dialog's
         // parent is the shared DialogLayer (a StackPane) whose last child is the top-most
         // dialog; observe the parent and its child list to follow that position.
-        disposer.registerListener(control.parentProperty(),
-                (obs, oldParent, newParent) -> onParentChanged(newParent));
+        disposer.registerListener(control.parentProperty(), (obs, oldParent, newParent) -> {
+            onParentChanged(newParent);
+            if (newParent == null) {
+                settleTransition();
+            }
+        });
         disposer.registerDisposeTask(this::detachStackListener);
         onParentChanged(control.getParent());
         // transition / animated / animationDuration / animationInterpolator are read
@@ -564,24 +568,12 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         }
     }
 
-    // The dialog left its scene by some path other than the normal close gate (the app
-    // swapped the scene root, removed an ancestor, or a re-show pulled it off a still-running
-    // close). Settle the in-flight transition so a close still fires HIDDEN / delivers the
-    // result / restores focus instead of stranding; finalize* is idempotent via the inFlight
-    // guards, so the normal detach (which also nulls the scene) is a harmless no-op here.
+    // Leaving the scene with its pane changes nothing structural: a transition in flight
+    // plays on and settles as usual. Only drag/resize geometry is dropped, so a pane that
+    // comes back shows the dialog centered and auto-sized.
     private void onSceneChanged(Scene newScene) {
-        if (newScene != null) {
-            return;
-        }
-        stopAnimation();
-        // Torn out of the scene: drop drag/resize geometry so a later re-attach starts
-        // centered / auto-sized. finalizeClose resets too, but finalizeOpen does not, so
-        // resetting here also covers the scene-yank-while-showing branch.
-        resetCardGeometry();
-        if (getSkinnable().isShowing()) {
-            finalizeOpen();
-        } else {
-            finalizeClose();
+        if (newScene == null) {
+            resetCardGeometry();
         }
     }
 
@@ -703,6 +695,19 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             newParent.getChildrenUnmodifiable().addListener(stackListener);
         }
         refreshTopMost();
+    }
+
+    // Taken out of its layer outside the close gate (a re-show while a close is still
+    // running): settle that transition, so the close still fires HIDDEN and delivers its
+    // result. finalize* is idempotent via the inFlight guards, so the detach at the end of a
+    // normal close changes nothing here.
+    private void settleTransition() {
+        stopAnimation();
+        if (getSkinnable().isShowing()) {
+            finalizeOpen();
+        } else {
+            finalizeClose();
+        }
     }
 
     private void detachStackListener() {

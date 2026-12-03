@@ -2,10 +2,6 @@ package io.github.leewyatt.rxcontrols.internal;
 
 import io.github.leewyatt.rxcontrols.RXDialog;
 
-import javafx.application.Platform;
-import javafx.collections.ObservableList;
-import javafx.scene.Group;
-import javafx.scene.Node;
 import javafx.scene.layout.StackPane;
 
 /**
@@ -49,21 +45,8 @@ public final class DialogLayer extends StackPane {
      * @param dialog the dialog to detach
      */
     public static void detach(RXDialog<?> dialog) {
-        if (!(dialog.getParent() instanceof DialogLayer layer)) {
-            return;
+        if (dialog.getParent() instanceof DialogLayer layer) {
+            layer.getChildren().remove(dialog);
         }
-        ObservableList<Node> children = layer.getChildren();
-        if (layer.getScene() != null) {
-            children.remove(dialog);
-            return;
-        }
-        // Off its scene, the layer may be leaving it right now, with JavaFX
-        // walking this child list by index to tell each dialog. Removing one
-        // here would shift the rest and make the walk skip the next dialog,
-        // which would then never learn that it left the scene. An empty node
-        // keeps the dialog's place instead, and is removed once that is over.
-        Node placeholder = new Group();
-        children.set(children.indexOf(dialog), placeholder);
-        Platform.runLater(() -> children.remove(placeholder));
     }
 }
