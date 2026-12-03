@@ -239,15 +239,17 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // dialog; observe the parent and its child list to follow that position.
         disposer.registerListener(control.parentProperty(), (obs, oldParent, newParent) -> {
             onParentChanged(newParent);
-            if (newParent == null) {
-                settleTransition();
+            // A show during the close transition takes the dialog out of its layer first:
+            // settle that close now, so it still fires HIDDEN and delivers its result.
+            if (newParent == null && closeInFlight) {
+                stopAnimation();
+                finalizeClose();
             }
         });
         disposer.registerDisposeTask(this::detachStackListener);
         onParentChanged(control.getParent());
         // transition / animated / animationDuration / animationInterpolator are read
         // at play time, so a change applies to the next transition.
-        disposer.registerListener(control.sceneProperty(), (obs, oldScene, newScene) -> onSceneChanged(newScene));
 
         // Move / resize gestures on the card. Handlers (not filters) so they run on the
         // bubbling phase after interactive children; a gesture only starts (and consumes)
@@ -568,15 +570,6 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         }
     }
 
-    // Leaving the scene with its pane changes nothing structural: a transition in flight
-    // plays on and settles as usual. Only drag/resize geometry is dropped, so a pane that
-    // comes back shows the dialog centered and auto-sized.
-    private void onSceneChanged(Scene newScene) {
-        if (newScene == null) {
-            resetCardGeometry();
-        }
-    }
-
     // ==================== Pose ====================
 
     private void applyPose(double rawProgress) {
@@ -695,19 +688,6 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             newParent.getChildrenUnmodifiable().addListener(stackListener);
         }
         refreshTopMost();
-    }
-
-    // Taken out of its layer outside the close gate (a re-show while a close is still
-    // running): settle that transition, so the close still fires HIDDEN and delivers its
-    // result. finalize* is idempotent via the inFlight guards, so the detach at the end of a
-    // normal close changes nothing here.
-    private void settleTransition() {
-        stopAnimation();
-        if (getSkinnable().isShowing()) {
-            finalizeOpen();
-        } else {
-            finalizeClose();
-        }
     }
 
     private void detachStackListener() {
