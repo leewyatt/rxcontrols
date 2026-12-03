@@ -57,10 +57,7 @@ import java.util.Set;
  *
  * <p>Keys the popup does not consume are redirected by JavaFX to the owner
  * scene's focus owner, the picker; the popup consumes the keys the picker or a
- * dialog would act on. A window-side close (a click outside, the owner going
- * away) runs inside the popup window's hide call, and reopening the same popup
- * there would be undone by the rest of that call: a show requested during it
- * is carried out once the call has returned.
+ * dialog would act on.
  */
 public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
 
