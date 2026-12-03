@@ -427,13 +427,13 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
             sync();
         });
 
-        // Circular mode change
+        // Wrap-around change
         disposer.registerListener(carousel.wrapAroundProperty(), (obs, oldVal, newVal) -> {
             if (disposed) {
                 return;
             }
             updateArrowDisabledState(carousel);
-            // Back to circular resumes an auto-play the last page had
+            // Back to wrap-around resumes an auto-play the last page had
             // stopped; away from it on the last page stops one running.
             refreshAutoplay(carousel);
             // The neighbours to prefetch change with the wrap-around.

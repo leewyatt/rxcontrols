@@ -174,7 +174,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
         profileBox.setValue(profilePreset);
         profileBox.setMaxWidth(Double.MAX_VALUE);
 
-        Slider columnsSlider = createSlider(4.0, 24.0, profilePreset.columns());
+        Slider columnsSlider = createSlider(4.0, 24.0, profilePreset.columnCount());
         configureIntegerSlider(columnsSlider);
         columnsSlider.setMajorTickUnit(4.0);
         columnsSlider.valueProperty().addListener((obs, oldV, newV) -> {
@@ -197,7 +197,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
             }
             profilePreset = newPreset;
             row.setBreakpointProfile(newPreset.profile());
-            columnsSlider.setValue(newPreset.columns());
+            columnsSlider.setValue(newPreset.columnCount());
             applyProfileSpecs(true);
             syncBaseSpanSlider();
             syncBaseSpanValue();
@@ -630,7 +630,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
             return profile;
         }
 
-        private int columns() {
+        private int columnCount() {
             return profile.getColumnCount();
         }
 

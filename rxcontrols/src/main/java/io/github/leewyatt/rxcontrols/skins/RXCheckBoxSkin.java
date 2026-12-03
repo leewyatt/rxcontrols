@@ -171,7 +171,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         double boxH = snapSizeY(box.prefHeight(-1));
 
         double labelW = Math.max(0.0, w - boxW);
-        boolean boxOnLeft = boxSideOrDefault() != HorizontalDirection.RIGHT;
+        boolean boxOnLeft = boxPositionOrDefault() != HorizontalDirection.RIGHT;
         double boxX = snapPositionX(boxOnLeft ? x : x + labelW);
         double labelX = boxOnLeft ? x + boxW : x;
 
@@ -298,7 +298,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         return value == null ? RXCheckBox.DEFAULT_ANIMATION_INTERPOLATOR : value;
     }
 
-    private HorizontalDirection boxSideOrDefault() {
+    private HorizontalDirection boxPositionOrDefault() {
         HorizontalDirection value = getSkinnable().getBoxPosition();
         return value == null ? RXCheckBox.DEFAULT_BOX_POSITION : value;
     }

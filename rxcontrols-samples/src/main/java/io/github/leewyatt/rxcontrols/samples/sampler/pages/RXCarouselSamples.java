@@ -88,7 +88,7 @@ public final class RXCarouselSamples {
                                 slideshow()),
                         SampleCard.large("Product gallery",
                                 "A custom CarouselNavigator shows a thumbnail of every page and marks the "
-                                        + "current one; click a thumbnail to jump. circular false stops at both ends.",
+                                        + "current one; click a thumbnail to jump. wrapAround false stops at both ends.",
                                 productGallery()),
                         SampleCard.large("Hero banner",
                                 "autoPlay with AnimSelector.random: each change picks fade, wipe, blinds, flip, "

@@ -169,7 +169,7 @@ public class RXCheckBox extends CheckBox {
     // ==================== Animation Duration ====================
 
     private final ObjectProperty<Duration> animationDuration =
-            new SimpleStyleableObjectProperty<>(StyleableProperties.MARK_ANIMATION_DURATION,
+            new SimpleStyleableObjectProperty<>(StyleableProperties.ANIMATION_DURATION,
                     this, "animationDuration", DEFAULT_ANIMATION_DURATION);
 
     /**
@@ -280,7 +280,7 @@ public class RXCheckBox extends CheckBox {
                     }
                 };
 
-        private static final CssMetaData<RXCheckBox, Duration> MARK_ANIMATION_DURATION =
+        private static final CssMetaData<RXCheckBox, Duration> ANIMATION_DURATION =
                 new CssMetaData<>("-rx-animation-duration",
                         DurationConverter.getInstance(), DEFAULT_ANIMATION_DURATION) {
                     @Override
@@ -301,7 +301,7 @@ public class RXCheckBox extends CheckBox {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(CheckBox.getClassCssMetaData());
             styleables.add(BOX_POSITION);
-            styleables.add(MARK_ANIMATION_DURATION);
+            styleables.add(ANIMATION_DURATION);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

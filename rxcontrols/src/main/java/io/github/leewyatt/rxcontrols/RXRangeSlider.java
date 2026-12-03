@@ -1113,7 +1113,7 @@ public class RXRangeSlider extends Control {
             new StyleableBooleanProperty(RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                 @Override
                 public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-                    return StyleableProperties.RIPPLE_STATE_OVERLAY_ENABLED;
+                    return StyleableProperties.STATE_OVERLAY_ENABLED;
                 }
 
                 @Override
@@ -1433,7 +1433,7 @@ public class RXRangeSlider extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXRangeSlider, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
+        private static final CssMetaData<RXRangeSlider, Boolean> STATE_OVERLAY_ENABLED =
                 new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
@@ -1493,7 +1493,7 @@ public class RXRangeSlider extends Control {
             styleables.add(INDICATOR_DISPLAY);
             styleables.add(INDICATOR_POSITION);
             styleables.add(RIPPLE_ENABLED);
-            styleables.add(RIPPLE_STATE_OVERLAY_ENABLED);
+            styleables.add(STATE_OVERLAY_ENABLED);
             styleables.add(RIPPLE_FILL);
             styleables.add(ANIMATED);
             STYLEABLES = Collections.unmodifiableList(styleables);

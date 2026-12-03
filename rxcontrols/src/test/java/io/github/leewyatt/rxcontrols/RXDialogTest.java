@@ -575,7 +575,7 @@ public class RXDialogTest {
     // The animated transitions, the eight resize cursors, and touch are real-device checks.
 
     @Test
-    public void enableResizableAndEnableDraggableDefaultFalse() throws Exception {
+    public void resizeEnabledAndDragEnabledDefaultFalse() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = new RXDialog<>();
             assertFalse(dialog.isResizeEnabled(), "resizeEnabled defaults to false");

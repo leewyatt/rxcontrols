@@ -101,7 +101,7 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
     };
     private final Runnable scaleInvalidationAction =
             () -> snapEmphasis(getSkinnable().getCurrentLineIndex());
-    private final Runnable manualBrowseEnabledInvalidationAction = () -> {
+    private final Runnable dragBrowseEnabledInvalidationAction = () -> {
         if (!getSkinnable().isDragBrowseEnabled()) {
             stopDraggingAndRecover();
         }
@@ -145,7 +145,7 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
         disposer.registerListener(control.lineSpacingProperty(), metricsInvalidationAction);
         disposer.registerListener(control.currentLinePositionProperty(), metricsInvalidationAction);
         disposer.registerListener(control.currentLineScaleProperty(), scaleInvalidationAction);
-        disposer.registerListener(control.dragBrowseEnabledProperty(), manualBrowseEnabledInvalidationAction);
+        disposer.registerListener(control.dragBrowseEnabledProperty(), dragBrowseEnabledInvalidationAction);
         disposer.registerListener(autoTranslateY, translateInvalidationAction);
         disposer.registerListener(manualOffsetY, translateInvalidationAction);
         disposer.registerEventHandler(content, MouseEvent.MOUSE_CLICKED, lineClickHandler);

@@ -261,13 +261,13 @@ public class RXCarouselShowcase extends RXShowcaseApplication {
         HBox autoPlayRow = new HBox(6, autoPlayCb, spacer, progressIndicator);
         autoPlayRow.setAlignment(Pos.CENTER_LEFT);
 
-        CheckBox hoverPauseCb = new CheckBox("Hover Pause");
-        hoverPauseCb.selectedProperty().bindBidirectional(carousel.pauseOnHoverProperty());
+        CheckBox pauseOnHoverCb = new CheckBox("Pause On Hover");
+        pauseOnHoverCb.selectedProperty().bindBidirectional(carousel.pauseOnHoverProperty());
 
-        CheckBox circularCb = new CheckBox("Circular");
-        circularCb.selectedProperty().bindBidirectional(carousel.wrapAroundProperty());
+        CheckBox wrapAroundCb = new CheckBox("Wrap Around");
+        wrapAroundCb.selectedProperty().bindBidirectional(carousel.wrapAroundProperty());
 
-        return new VBox(6, autoPlayRow, hoverPauseCb, circularCb);
+        return new VBox(6, autoPlayRow, pauseOnHoverCb, wrapAroundCb);
     }
 
     private Node createDisplaySection() {

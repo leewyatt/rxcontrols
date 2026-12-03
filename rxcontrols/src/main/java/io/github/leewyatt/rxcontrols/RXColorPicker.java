@@ -680,7 +680,7 @@ public class RXColorPicker extends Control {
             new StyleableBooleanProperty(RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                 @Override
                 public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-                    return StyleableProperties.RIPPLE_STATE_OVERLAY_ENABLED;
+                    return StyleableProperties.STATE_OVERLAY_ENABLED;
                 }
 
                 @Override
@@ -802,7 +802,7 @@ public class RXColorPicker extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXColorPicker, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
+        private static final CssMetaData<RXColorPicker, Boolean> STATE_OVERLAY_ENABLED =
                 new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
@@ -825,7 +825,7 @@ public class RXColorPicker extends Control {
             styleables.add(RIPPLE_FILL);
             styleables.add(RIPPLE_OPACITY);
             styleables.add(RIPPLE_ENABLED);
-            styleables.add(RIPPLE_STATE_OVERLAY_ENABLED);
+            styleables.add(STATE_OVERLAY_ENABLED);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

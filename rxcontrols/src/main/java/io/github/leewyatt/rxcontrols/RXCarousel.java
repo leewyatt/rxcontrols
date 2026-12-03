@@ -456,7 +456,7 @@ public class RXCarousel extends Control {
      * Returns whether the carousel wraps around from the last page to the first
      * and vice versa.
      *
-     * @return true if circular navigation is enabled
+     * @return true if the carousel wraps around
      */
     public final boolean isWrapAround() {
         return wrapAround.get();
@@ -466,7 +466,7 @@ public class RXCarousel extends Control {
      * Sets whether the carousel wraps around from the last page to the first
      * and vice versa.
      *
-     * @param value true to enable circular navigation
+     * @param value true to wrap around
      */
     public final void setWrapAround(boolean value) {
         wrapAround.set(value);
@@ -580,7 +580,7 @@ public class RXCarousel extends Control {
      *   <li>{@code -1} (default): no eviction by distance</li>
      *   <li>{@code 0}: only keep the current page</li>
      *   <li>{@code N}: keep the pages at most N away from the current page,
-     *       up to 2N+1 in total; in circular mode the distance is counted the
+     *       up to 2N+1 in total; with wrap-around the distance is counted the
      *       shorter way round, so every page stays once 2N+1 reaches the page
      *       count</li>
      * </ul>
@@ -765,7 +765,7 @@ public class RXCarousel extends Control {
     // ==================== Public API ====================
 
     /**
-     * Advances to the next page. In non-circular mode, does nothing if already
+     * Advances to the next page. Without wrap-around, does nothing if already
      * on the last page.
      */
     public void next() {
@@ -791,7 +791,7 @@ public class RXCarousel extends Control {
     }
 
     /**
-     * Goes back to the previous page. In non-circular mode, does nothing if
+     * Goes back to the previous page. Without wrap-around, does nothing if
      * already on the first page.
      */
     public void previous() {

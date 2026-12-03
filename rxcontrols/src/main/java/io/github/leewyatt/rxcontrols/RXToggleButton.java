@@ -273,7 +273,7 @@ public class RXToggleButton extends ToggleButton {
             new StyleableBooleanProperty(RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                 @Override
                 public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-                    return StyleableProperties.RIPPLE_STATE_OVERLAY_ENABLED;
+                    return StyleableProperties.STATE_OVERLAY_ENABLED;
                 }
 
                 @Override
@@ -472,7 +472,7 @@ public class RXToggleButton extends ToggleButton {
                     }
                 };
 
-        private static final CssMetaData<RXToggleButton, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
+        private static final CssMetaData<RXToggleButton, Boolean> STATE_OVERLAY_ENABLED =
                 new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
@@ -524,7 +524,7 @@ public class RXToggleButton extends ToggleButton {
             styleables.add(RIPPLE_FILL);
             styleables.add(RIPPLE_OPACITY);
             styleables.add(RIPPLE_ENABLED);
-            styleables.add(RIPPLE_STATE_OVERLAY_ENABLED);
+            styleables.add(STATE_OVERLAY_ENABLED);
             styleables.add(RIPPLE_CENTERED);
             styleables.add(RIPPLE_CORNER_RADIUS);
             STYLEABLES = Collections.unmodifiableList(styleables);

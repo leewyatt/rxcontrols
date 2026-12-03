@@ -46,7 +46,7 @@ public class SegmentedProgressNavigator implements CarouselNavigator {
             (obs, oldValue, newValue) -> updateProgress();
     private final ChangeListener<Boolean> circularListener =
             (obs, oldValue, newValue) -> updateProgress();
-    private final ChangeListener<Boolean> pageTransitioningListener =
+    private final ChangeListener<Boolean> transitioningListener =
             (obs, oldValue, newValue) -> updateProgress();
     private final EventHandler<RXSegmentInteractionEvent> segmentClickedHandler = this::handleSegmentClicked;
     private final EventHandler<RXSegmentInteractionEvent> segmentEnteredHandler = this::handleSegmentEntered;
@@ -165,7 +165,7 @@ public class SegmentedProgressNavigator implements CarouselNavigator {
         carousel.autoPlayProgressProperty().addListener(autoPlayProgressListener);
         carousel.autoPlayProperty().addListener(autoPlayListener);
         carousel.wrapAroundProperty().addListener(circularListener);
-        carousel.transitioningProperty().addListener(pageTransitioningListener);
+        carousel.transitioningProperty().addListener(transitioningListener);
 
         updateClickHandler();
         updateHoverHandler();
@@ -195,7 +195,7 @@ public class SegmentedProgressNavigator implements CarouselNavigator {
             carousel.autoPlayProgressProperty().removeListener(autoPlayProgressListener);
             carousel.autoPlayProperty().removeListener(autoPlayListener);
             carousel.wrapAroundProperty().removeListener(circularListener);
-            carousel.transitioningProperty().removeListener(pageTransitioningListener);
+            carousel.transitioningProperty().removeListener(transitioningListener);
         }
         if (indicator != null) {
             indicator.setOnSegmentClicked(null);

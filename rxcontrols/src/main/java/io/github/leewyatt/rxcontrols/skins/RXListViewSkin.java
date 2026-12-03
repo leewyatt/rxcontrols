@@ -206,7 +206,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         // flag / heights / spacing flow through the row-plan key; a section-header
         // factory change rebuilds the header pool.
         disposer.registerListener(control.sectionsProperty(), this::onSectionsChanged);
-        disposer.registerListener(control.sectionHeadersVisibleProperty(), this::onShowSectionHeadersChanged);
+        disposer.registerListener(control.sectionHeadersVisibleProperty(), this::onSectionHeadersVisibleChanged);
         disposer.registerListener(control.sectionHeaderHeightProperty(), this::requestLayoutPass);
         disposer.registerListener(control.sectionSpacingProperty(), this::requestLayoutPass);
         disposer.registerListener(control.sectionHeaderFactoryProperty(), this::onSectionHeaderFactoryChanged);
@@ -327,7 +327,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         requestLayoutPass();
     }
 
-    private void onShowSectionHeadersChanged() {
+    private void onSectionHeadersVisibleChanged() {
         // Showing or hiding the headers also switches collapsing on or off.
         RXListView<T> control = getSkinnable();
         if (control.isCollapsibleSections() && !control.getCollapsedSectionKeys().isEmpty()) {

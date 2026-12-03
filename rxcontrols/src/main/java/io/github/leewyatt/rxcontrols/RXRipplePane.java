@@ -373,7 +373,7 @@ public class RXRipplePane extends Region {
             new StyleableBooleanProperty(DEFAULT_STATE_OVERLAY_ENABLED) {
                 @Override
                 public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
-                    return StyleableProperties.RIPPLE_STATE_OVERLAY_ENABLED;
+                    return StyleableProperties.STATE_OVERLAY_ENABLED;
                 }
 
                 @Override
@@ -844,7 +844,7 @@ public class RXRipplePane extends Region {
                     }
                 };
 
-        private static final CssMetaData<RXRipplePane, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
+        private static final CssMetaData<RXRipplePane, Boolean> STATE_OVERLAY_ENABLED =
                 new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
@@ -926,7 +926,7 @@ public class RXRipplePane extends Region {
             styleables.add(RIPPLE_FILL);
             styleables.add(RIPPLE_OPACITY);
             styleables.add(RIPPLE_ENABLED);
-            styleables.add(RIPPLE_STATE_OVERLAY_ENABLED);
+            styleables.add(STATE_OVERLAY_ENABLED);
             styleables.add(RIPPLE_CENTERED);
             styleables.add(RIPPLE_INSETS);
             styleables.add(RIPPLE_CORNER_RADIUS);

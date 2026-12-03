@@ -1548,7 +1548,7 @@ public class RXTileViewSkinTest {
     }
 
     @Test
-    public void threeStateShowSectionHeaders() throws Exception {
+    public void threeStateSectionHeadersVisible() throws Exception {
         onFx(() -> {
             RXTileView<String> flat = tiles(4);
             flat.setMaxColumns(2);

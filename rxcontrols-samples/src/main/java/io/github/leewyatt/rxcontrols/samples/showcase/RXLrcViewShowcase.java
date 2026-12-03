@@ -163,9 +163,9 @@ public class RXLrcViewShowcase extends RXShowcaseApplication {
     }
 
     private Node buildBrowseGrid() {
-        CheckBox manualBrowseBox = new CheckBox("Enable drag browse");
-        manualBrowseBox.setSelected(lrcView.isDragBrowseEnabled());
-        lrcView.dragBrowseEnabledProperty().bind(manualBrowseBox.selectedProperty());
+        CheckBox dragBrowseBox = new CheckBox("Enable drag browse");
+        dragBrowseBox.setSelected(lrcView.isDragBrowseEnabled());
+        lrcView.dragBrowseEnabledProperty().bind(dragBrowseBox.selectedProperty());
 
         CheckBox wheelBrowseBox = new CheckBox("Enable wheel browse");
         wheelBrowseBox.setSelected(lrcView.isMouseWheelBrowseEnabled());
@@ -178,7 +178,7 @@ public class RXLrcViewShowcase extends RXShowcaseApplication {
                 recoverSlider.valueProperty()));
 
         return createGrid(
-                row(manualBrowseBox),
+                row(dragBrowseBox),
                 row(wheelBrowseBox),
                 row("Recover delay", recoverSlider, createValueLabel(recoverSlider, "%.1f s")));
     }
