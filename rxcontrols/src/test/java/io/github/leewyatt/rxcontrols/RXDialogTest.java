@@ -159,7 +159,7 @@ public class RXDialogTest {
             RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
             List<RXDialogEvent> events = recordEvents(dialog);
             AtomicReference<ButtonType> delivered = new AtomicReference<>();
-            dialog.setOnResult(delivered::set);
+            dialog.setResultHandler(delivered::set);
 
             Region owner = new Region();
             Scene scene = new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
@@ -175,7 +175,7 @@ public class RXDialogTest {
             assertFalse(dialog.isShowing(), "hidden after close");
             assertNull(dialog.getScene(), "detached from the scene after hide");
             assertEquals(ButtonType.OK, dialog.getResult());
-            assertEquals(ButtonType.OK, delivered.get(), "onResult received the result");
+            assertEquals(ButtonType.OK, delivered.get(), "resultHandler received the result");
 
             assertEquals(
                     List.of(RXDialogEvent.SHOWING, RXDialogEvent.SHOWN,
@@ -190,7 +190,7 @@ public class RXDialogTest {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = newDialog(ButtonType.OK);
             AtomicReference<ButtonType> delivered = new AtomicReference<>();
-            dialog.setOnResult(delivered::set);
+            dialog.setResultHandler(delivered::set);
             EventHandler<RXDialogEvent> veto = Event::consume;
             dialog.addEventHandler(RXDialogEvent.CLOSE_REQUEST, veto);
 
@@ -202,7 +202,7 @@ public class RXDialogTest {
 
             assertTrue(dialog.isShowing(), "veto keeps the dialog open");
             assertNull(dialog.getResult(), "no result is set on a vetoed close");
-            assertNull(delivered.get(), "onResult is not called on a vetoed close");
+            assertNull(delivered.get(), "resultHandler is not called on a vetoed close");
 
             // Lift the veto and close so no shown dialog leaks into a later test.
             dialog.removeEventHandler(RXDialogEvent.CLOSE_REQUEST, veto);
@@ -275,16 +275,16 @@ public class RXDialogTest {
             new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
 
             AtomicInteger reshows = new AtomicInteger();
-            dialog.setOnResult(result -> {
+            dialog.setResultHandler(result -> {
                 if (reshows.getAndIncrement() == 0) {
                     dialog.show(owner); // chain a new dialog from the result callback
                 }
             });
 
             dialog.show(owner);
-            dialog.close(ButtonType.OK); // -> hide completes -> onResult re-shows once
+            dialog.close(ButtonType.OK); // -> hide completes -> resultHandler re-shows once
 
-            assertTrue(dialog.isShowing(), "a re-show from onResult must leave the dialog shown");
+            assertTrue(dialog.isShowing(), "a re-show from resultHandler must leave the dialog shown");
             assertNotNull(dialog.getScene(), "the re-shown dialog must stay attached (not torn out by a trailing detach)");
 
             dialog.close(ButtonType.OK); // cleanup: second result does not re-show
@@ -301,7 +301,7 @@ public class RXDialogTest {
             new Scene(pane, 400, 300);
             List<Object> delivered = new ArrayList<>();
             dialog.addEventHandler(RXDialogEvent.HIDDEN, event -> delivered.add(event.getEventType()));
-            dialog.setOnResult(delivered::add);
+            dialog.setResultHandler(delivered::add);
             dialog.show(owner);
             dialog.setAnimated(true);
             dialog.setAnimationDuration(Duration.minutes(10.0));

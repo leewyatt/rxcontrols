@@ -552,7 +552,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         panel.setMouseTransparent(true);
         restoreFocus();
         // Reset drag / resize geometry now that the hide animation is done (decision 3.4
-        // #5), and before hideCompleted so a re-show chained from a HIDDEN / onResult
+        // #5), and before hideCompleted so a re-show chained from a HIDDEN / resultHandler
         // handler starts centered and auto-sized rather than at the last dragged pose.
         resetCardGeometry();
         if (closeInFlight) {

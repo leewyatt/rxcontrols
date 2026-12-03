@@ -108,7 +108,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         disposer.registerListener(control.labelModeProperty(), this::onLabelModeChanged);
         disposer.registerListener(control.showingProperty(), this::onShowingChanged);
         disposer.registerListener(control.sceneProperty(), this::onSceneChanged);
-        disposer.registerEventHandler(control, RXSpeedDialEvent.HIDING, this::onHiding);
+        disposer.registerEventHandler(control, RXSpeedDialEvent.CLOSING, this::onClosing);
         disposer.registerEventHandler(mainFab, ActionEvent.ACTION, event -> control.toggle());
         disposer.registerEventHandler(control, MouseEvent.MOUSE_ENTERED, this::handleMouseEntered);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_EXITED, this::handleMouseExited);
@@ -456,16 +456,16 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         terminalEventPending = false;
         RXSpeedDial control = getSkinnable();
         if (showing) {
-            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.SHOWN, null));
+            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.OPENED, null));
         } else {
             RXSpeedDial.CloseReason reason =
                     pendingHiddenReason == null ? RXSpeedDial.CloseReason.TOGGLE : pendingHiddenReason;
             pendingHiddenReason = null;
-            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.HIDDEN, reason));
+            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.CLOSED, reason));
         }
     }
 
-    private void onHiding(RXSpeedDialEvent event) {
+    private void onClosing(RXSpeedDialEvent event) {
         pendingHiddenReason = event.getCloseReason();
         if (openTriggerOrDefault() == RXSpeedDial.OpenTrigger.HOVER
                 && event.getCloseReason() != RXSpeedDial.CloseReason.MOUSE_EXIT) {

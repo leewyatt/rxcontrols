@@ -103,7 +103,7 @@ public class RXChipSet extends Control {
         chips.addListener((ListChangeListener<RXChip>) this::onChipsListChanged);
         // Honor a removable chip's remove affordance: a REMOVE bubbling from a chip
         // node deletes it from this set (unless a chip-level handler vetoed it).
-        addEventHandler(RXChipEvent.REMOVE, this::onChipRemoveRequested);
+        addEventHandler(RXChipEvent.REMOVE_REQUEST, this::onChipRemoveRequested);
     }
 
     /**
@@ -309,7 +309,7 @@ public class RXChipSet extends Control {
     /**
      * Honors a chip's remove affordance. When a {@link RXChip#removableProperty()
      * removable} chip in this set requests removal (its close button, or DELETE /
-     * BACKSPACE on a focused chip, fires a vetoable {@link RXChipEvent#REMOVE}), the
+     * BACKSPACE on a focused chip, fires a vetoable {@link RXChipEvent#REMOVE_REQUEST}), the
      * set removes it from {@link #getChips() chips} — which fires
      * {@link RXChipEvent#REMOVED} and reconciles the selection. A handler that
      * {@link javafx.event.Event#consume() consumes} the {@code REMOVE} on the chip

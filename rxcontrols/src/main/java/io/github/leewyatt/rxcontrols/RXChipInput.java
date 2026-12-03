@@ -966,7 +966,7 @@ public class RXChipInput<T> extends Control {
 
     /**
      * Removes the first chip equal to {@code item} (by {@code T.equals}). When a skin
-     * is attached the removal runs through the vetoable {@link RXChipEvent#REMOVE}
+     * is attached the removal runs through the vetoable {@link RXChipEvent#REMOVE_REQUEST}
      * flow on the chip node and fires {@link RXChipEvent#REMOVED} on success; without
      * a skin the item is removed directly and no {@code REMOVED} event is fired (that
      * event originates in the skin).

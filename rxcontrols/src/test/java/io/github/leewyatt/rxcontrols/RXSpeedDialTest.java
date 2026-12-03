@@ -386,9 +386,9 @@ public class RXSpeedDialTest {
                 assertEquals(0.0, cell.getOpacity(), EPSILON);
                 assertEquals(0.6, actionScale(cell).getX(), EPSILON);
                 assertEquals(0.6, actionScale(cell).getY(), EPSILON);
-                assertEquals(List.of("RX_SPEED_DIAL_SHOWING:null", "RX_SPEED_DIAL_SHOWN:null",
-                        "RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_HIDING:TOGGLE",
-                        "RX_SPEED_DIAL_HIDDEN:TOGGLE"), log);
+                assertEquals(List.of("RX_SPEED_DIAL_OPENING:null", "RX_SPEED_DIAL_OPENED:null",
+                        "RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_CLOSING:TOGGLE",
+                        "RX_SPEED_DIAL_CLOSED:TOGGLE"), log);
             }
         });
     }
@@ -498,7 +498,7 @@ public class RXSpeedDialTest {
     }
 
     /**
-     * Verifies animated open starts from the closed morph pose and defers SHOWN.
+     * Verifies animated open starts from the closed morph pose and defers OPENED.
      *
      * @throws Exception if the FX-thread assertion fails
      */
@@ -517,7 +517,7 @@ public class RXSpeedDialTest {
             dial.open();
 
             assertTrue(dial.isShowing());
-            assertEquals(List.of("RX_SPEED_DIAL_SHOWING:null"), log);
+            assertEquals(List.of("RX_SPEED_DIAL_OPENING:null"), log);
             assertEquals(0.0, iconMorph(dial).getRotate(), EPSILON);
             assertEquals(1.0, iconLayer(dial, 0).getOpacity(), EPSILON);
             assertEquals(0.0, iconLayer(dial, 1).getOpacity(), EPSILON);
@@ -620,9 +620,9 @@ public class RXSpeedDialTest {
             assertFalse(cell.isVisible());
             assertEquals(0.0, cell.getOpacity(), EPSILON);
             assertEquals(0.6, actionScale(cell).getX(), EPSILON);
-            assertEquals(List.of("RX_SPEED_DIAL_SHOWING:null",
-                    "RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_HIDING:TOGGLE",
-                    "RX_SPEED_DIAL_HIDDEN:TOGGLE"), log);
+            assertEquals(List.of("RX_SPEED_DIAL_OPENING:null",
+                    "RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_CLOSING:TOGGLE",
+                    "RX_SPEED_DIAL_CLOSED:TOGGLE"), log);
         });
     }
 
@@ -647,7 +647,7 @@ public class RXSpeedDialTest {
         });
         Thread.sleep(140);
         runOnFx(() -> {
-            assertEquals(List.of("RX_SPEED_DIAL_SHOWING:null", "RX_SPEED_DIAL_SHOWN:null"), log);
+            assertEquals(List.of("RX_SPEED_DIAL_OPENING:null", "RX_SPEED_DIAL_OPENED:null"), log);
             log.clear();
             RXSpeedDial dial = dialRef[0];
             dial.close();
@@ -659,8 +659,8 @@ public class RXSpeedDialTest {
             assertTrue(dial.isShowing());
             assertTrue(actionsLayer(dial).isVisible());
             assertFalse(actionsLayer(dial).isMouseTransparent());
-            assertEquals(List.of("RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_HIDING:TOGGLE",
-                    "RX_SPEED_DIAL_SHOWING:null", "RX_SPEED_DIAL_SHOWN:null"), log);
+            assertEquals(List.of("RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_CLOSING:TOGGLE",
+                    "RX_SPEED_DIAL_OPENING:null", "RX_SPEED_DIAL_OPENED:null"), log);
         });
     }
 
@@ -701,12 +701,12 @@ public class RXSpeedDialTest {
             dial.toggle();
             assertFalse(dial.isShowing());
 
-            assertEquals(List.of("RX_SPEED_DIAL_SHOWING:null", "RX_SPEED_DIAL_SHOWN:null",
-                    "RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_HIDING:TOGGLE",
-                    "RX_SPEED_DIAL_HIDDEN:TOGGLE",
-                    "RX_SPEED_DIAL_SHOWING:null", "RX_SPEED_DIAL_SHOWN:null",
-                    "RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_HIDING:TOGGLE",
-                    "RX_SPEED_DIAL_HIDDEN:TOGGLE"), log);
+            assertEquals(List.of("RX_SPEED_DIAL_OPENING:null", "RX_SPEED_DIAL_OPENED:null",
+                    "RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_CLOSING:TOGGLE",
+                    "RX_SPEED_DIAL_CLOSED:TOGGLE",
+                    "RX_SPEED_DIAL_OPENING:null", "RX_SPEED_DIAL_OPENED:null",
+                    "RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_CLOSING:TOGGLE",
+                    "RX_SPEED_DIAL_CLOSED:TOGGLE"), log);
         });
     }
 
@@ -728,9 +728,9 @@ public class RXSpeedDialTest {
             dial.close();
             assertFalse(dial.isShowing());
 
-            assertEquals(List.of("RX_SPEED_DIAL_SHOWING:null", "RX_SPEED_DIAL_SHOWN:null",
-                    "RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_HIDING:TOGGLE",
-                    "RX_SPEED_DIAL_HIDDEN:TOGGLE"), log);
+            assertEquals(List.of("RX_SPEED_DIAL_OPENING:null", "RX_SPEED_DIAL_OPENED:null",
+                    "RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_CLOSING:TOGGLE",
+                    "RX_SPEED_DIAL_CLOSED:TOGGLE"), log);
         });
     }
 
@@ -746,7 +746,7 @@ public class RXSpeedDialTest {
             dial.setAnimated(false);
             attachAndApplyCss(dial);
             List<RXSpeedDial.CloseReason> reasons = new ArrayList<>();
-            dial.addEventHandler(RXSpeedDialEvent.HIDDEN, event -> reasons.add(event.getCloseReason()));
+            dial.addEventHandler(RXSpeedDialEvent.CLOSED, event -> reasons.add(event.getCloseReason()));
             RXFloatingActionButton mainFab = mainFab(dial);
 
             mainFab.fire();
@@ -777,14 +777,14 @@ public class RXSpeedDialTest {
 
             dial.open();
             dial.open();
-            assertEquals(List.of("RX_SPEED_DIAL_SHOWING", "RX_SPEED_DIAL_SHOWN"), log);
+            assertEquals(List.of("RX_SPEED_DIAL_OPENING", "RX_SPEED_DIAL_OPENED"), log);
 
             dial.close();
             dial.setDisable(true);
             dial.open();
             assertFalse(dial.isShowing());
-            assertEquals(List.of("RX_SPEED_DIAL_SHOWING", "RX_SPEED_DIAL_SHOWN",
-                    "RX_SPEED_DIAL_CLOSE_REQUEST", "RX_SPEED_DIAL_HIDING", "RX_SPEED_DIAL_HIDDEN"), log);
+            assertEquals(List.of("RX_SPEED_DIAL_OPENING", "RX_SPEED_DIAL_OPENED",
+                    "RX_SPEED_DIAL_CLOSE_REQUEST", "RX_SPEED_DIAL_CLOSING", "RX_SPEED_DIAL_CLOSED"), log);
         });
     }
 
@@ -824,20 +824,20 @@ public class RXSpeedDialTest {
             EventHandler<RXSpeedDialEvent> handler = event -> {
             };
 
-            dial.setOnShowing(handler);
-            dial.setOnShown(handler);
+            dial.setOnOpening(handler);
+            dial.setOnOpened(handler);
             dial.setOnCloseRequest(handler);
-            dial.setOnHiding(handler);
-            dial.setOnHidden(handler);
+            dial.setOnClosing(handler);
+            dial.setOnClosed(handler);
 
-            assertSame(handler, dial.getOnShowing());
-            assertSame(handler, dial.getOnShown());
+            assertSame(handler, dial.getOnOpening());
+            assertSame(handler, dial.getOnOpened());
             assertSame(handler, dial.getOnCloseRequest());
-            assertSame(handler, dial.getOnHiding());
-            assertSame(handler, dial.getOnHidden());
+            assertSame(handler, dial.getOnClosing());
+            assertSame(handler, dial.getOnClosed());
 
-            dial.setOnHidden(null);
-            assertNull(dial.getOnHidden());
+            dial.setOnClosed(null);
+            assertNull(dial.getOnClosed());
         });
     }
 
@@ -897,7 +897,7 @@ public class RXSpeedDialTest {
 
             assertTrue(dial.isShowing());
             assertNull(graphic.getParent());
-            assertEquals(List.of("RX_SPEED_DIAL_SHOWING:null", "RX_SPEED_DIAL_SHOWN:null"), log);
+            assertEquals(List.of("RX_SPEED_DIAL_OPENING:null", "RX_SPEED_DIAL_OPENED:null"), log);
         });
     }
 
@@ -1411,7 +1411,7 @@ public class RXSpeedDialTest {
             dial.setAnimated(false);
             attachAndApplyCss(dial);
             List<RXSpeedDial.CloseReason> reasons = new ArrayList<>();
-            dial.addEventHandler(RXSpeedDialEvent.HIDDEN, event -> reasons.add(event.getCloseReason()));
+            dial.addEventHandler(RXSpeedDialEvent.CLOSED, event -> reasons.add(event.getCloseReason()));
 
             dial.open();
             applyCssAndLayout(dial);
@@ -1604,7 +1604,7 @@ public class RXSpeedDialTest {
             dial.setAnimated(false);
             attachAndApplyCss(dial);
             List<RXSpeedDial.CloseReason> reasons = new ArrayList<>();
-            dial.addEventHandler(RXSpeedDialEvent.HIDDEN, event -> reasons.add(event.getCloseReason()));
+            dial.addEventHandler(RXSpeedDialEvent.CLOSED, event -> reasons.add(event.getCloseReason()));
 
             dial.open();
             KeyEvent escape = keyPressed(KeyCode.ESCAPE);
@@ -1668,7 +1668,7 @@ public class RXSpeedDialTest {
         runOnFx(() -> {
             RXSpeedDial dial = new RXSpeedDial(new Region(), new RXSpeedDialAction("Run", new Region()));
             dial.setAnimated(false);
-            dial.addEventHandler(RXSpeedDialEvent.HIDDEN, event -> reasons.add(event.getCloseReason()));
+            dial.addEventHandler(RXSpeedDialEvent.CLOSED, event -> reasons.add(event.getCloseReason()));
             showInStage(dial);
             dial.open();
             applyCssAndLayout(dial);
@@ -1760,7 +1760,7 @@ public class RXSpeedDialTest {
         runOnFx(() -> {
             RXSpeedDial dial = new RXSpeedDial(new Region(), new RXSpeedDialAction("Run", new Region()));
             dial.setAnimated(false);
-            dial.addEventHandler(RXSpeedDialEvent.HIDDEN, event -> reasons.add(event.getCloseReason()));
+            dial.addEventHandler(RXSpeedDialEvent.CLOSED, event -> reasons.add(event.getCloseReason()));
             Button outside = new Button("outside");
             showInStage(dial, outside);
             dial.open();
@@ -1797,7 +1797,7 @@ public class RXSpeedDialTest {
             RXSpeedDial dial = new RXSpeedDial(new Region(), new RXSpeedDialAction("Run", new Region()));
             dial.setAnimated(false);
             dial.setCloseOnFocusLoss(false);
-            dial.addEventHandler(RXSpeedDialEvent.HIDDEN, event -> reasons.add(event.getCloseReason()));
+            dial.addEventHandler(RXSpeedDialEvent.CLOSED, event -> reasons.add(event.getCloseReason()));
             Button outside = new Button("outside");
             showInStage(dial, outside);
             dial.open();
@@ -1831,7 +1831,7 @@ public class RXSpeedDialTest {
             dial.setAnimated(false);
             attachAndApplyCss(dial);
             List<RXSpeedDial.CloseReason> reasons = new ArrayList<>();
-            dial.addEventHandler(RXSpeedDialEvent.HIDDEN, event -> reasons.add(event.getCloseReason()));
+            dial.addEventHandler(RXSpeedDialEvent.CLOSED, event -> reasons.add(event.getCloseReason()));
 
             dial.open();
             dial.getScene().getRoot().fireEvent(mouse(MouseEvent.MOUSE_PRESSED, 1.0, 1.0));
@@ -1858,7 +1858,7 @@ public class RXSpeedDialTest {
             dial.setAnimated(false);
             attachAndApplyCss(dial);
             List<RXSpeedDial.CloseReason> reasons = new ArrayList<>();
-            dial.addEventHandler(RXSpeedDialEvent.HIDDEN, event -> reasons.add(event.getCloseReason()));
+            dial.addEventHandler(RXSpeedDialEvent.CLOSED, event -> reasons.add(event.getCloseReason()));
 
             dial.open();
             applyCssAndLayout(dial);
@@ -1946,7 +1946,7 @@ public class RXSpeedDialTest {
 
             assertTrue(dial.isShowing());
             assertTrue(actionsLayer(dial).isVisible());
-            assertEquals(List.of("RX_SPEED_DIAL_SHOWING:null", "RX_SPEED_DIAL_SHOWN:null"), log);
+            assertEquals(List.of("RX_SPEED_DIAL_OPENING:null", "RX_SPEED_DIAL_OPENED:null"), log);
         });
     }
 
@@ -1994,8 +1994,8 @@ public class RXSpeedDialTest {
             dial.skinProperty().set(null);
 
             assertFalse(dial.isShowing());
-            assertEquals(List.of("RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_HIDING:TOGGLE",
-                    "RX_SPEED_DIAL_HIDDEN:TOGGLE"), log);
+            assertEquals(List.of("RX_SPEED_DIAL_CLOSE_REQUEST:TOGGLE", "RX_SPEED_DIAL_CLOSING:TOGGLE",
+                    "RX_SPEED_DIAL_CLOSED:TOGGLE"), log);
         });
     }
 

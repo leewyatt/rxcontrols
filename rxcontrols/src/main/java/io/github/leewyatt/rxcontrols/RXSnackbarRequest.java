@@ -15,7 +15,7 @@ import java.util.function.BiConsumer;
  * <pre>{@code
  * host.show(RXSnackbarRequest.builder("File deleted")
  *         .action("Undo", () -> restore(file))
- *         .onDismissed((request, reason) -> log(reason))
+ *         .dismissHandler((request, reason) -> log(reason))
  *         .build());
  * }</pre>
  */
@@ -31,7 +31,7 @@ public final class RXSnackbarRequest {
     private final boolean closeButtonVisible;
     private final String key;
     private final RXSnackbarStrategy strategy;
-    private final BiConsumer<RXSnackbarRequest, DismissReason> onDismissed;
+    private final BiConsumer<RXSnackbarRequest, DismissReason> dismissHandler;
 
     private RXSnackbarRequest(Builder builder) {
         this.message = builder.message;
@@ -44,7 +44,7 @@ public final class RXSnackbarRequest {
         this.closeButtonVisible = builder.closeButtonVisible;
         this.key = builder.key;
         this.strategy = builder.strategy;
-        this.onDismissed = builder.onDismissed;
+        this.dismissHandler = builder.dismissHandler;
     }
 
     /**
@@ -153,10 +153,10 @@ public final class RXSnackbarRequest {
      * Returns the callback invoked exactly once when this request is removed,
      * displayed or not. It receives this request and the {@link DismissReason}.
      *
-     * @return the dismissed callback, or {@code null}
+     * @return the dismiss handler, or {@code null}
      */
-    public BiConsumer<RXSnackbarRequest, DismissReason> getOnDismissed() {
-        return onDismissed;
+    public BiConsumer<RXSnackbarRequest, DismissReason> getDismissHandler() {
+        return dismissHandler;
     }
 
     /**
@@ -195,7 +195,7 @@ public final class RXSnackbarRequest {
         private boolean closeButtonVisible;
         private String key;
         private RXSnackbarStrategy strategy;
-        private BiConsumer<RXSnackbarRequest, DismissReason> onDismissed;
+        private BiConsumer<RXSnackbarRequest, DismissReason> dismissHandler;
 
         private Builder(String message) {
             this.message = message;
@@ -303,8 +303,8 @@ public final class RXSnackbarRequest {
          * @param value the callback, or {@code null}
          * @return this builder
          */
-        public Builder onDismissed(BiConsumer<RXSnackbarRequest, DismissReason> value) {
-            this.onDismissed = value;
+        public Builder dismissHandler(BiConsumer<RXSnackbarRequest, DismissReason> value) {
+            this.dismissHandler = value;
             return this;
         }
 

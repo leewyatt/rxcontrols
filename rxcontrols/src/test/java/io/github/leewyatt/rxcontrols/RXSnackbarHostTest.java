@@ -159,7 +159,7 @@ public class RXSnackbarHostTest {
             List<String> discarded = new ArrayList<>();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a").build();
             RXSnackbarRequest b = RXSnackbarRequest.builder("b")
-                    .onDismissed((request, reason) -> discarded.add("b:" + reason)).build();
+                    .dismissHandler((request, reason) -> discarded.add("b:" + reason)).build();
             RXSnackbarRequest c = RXSnackbarRequest.builder("c").build();
             RXSnackbarRequest d = RXSnackbarRequest.builder("d").build();
             host.show(a);
@@ -185,7 +185,7 @@ public class RXSnackbarHostTest {
             host.show(RXSnackbarRequest.builder("current").build());
             for (int i = 0; i < 7; i++) {
                 host.show(RXSnackbarRequest.builder("q" + i)
-                        .onDismissed((request, reason) -> {
+                        .dismissHandler((request, reason) -> {
                             if (reason == DismissReason.DISCARDED) {
                                 discardedCount.incrementAndGet();
                             }
@@ -233,9 +233,9 @@ public class RXSnackbarHostTest {
             RXSnackbarHost host = new RXSnackbarHost();
             List<String> log = new ArrayList<>();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a").key("ka")
-                    .onDismissed((request, reason) -> log.add("a:" + reason)).build();
+                    .dismissHandler((request, reason) -> log.add("a:" + reason)).build();
             RXSnackbarRequest b = RXSnackbarRequest.builder("b").key("kb")
-                    .onDismissed((request, reason) -> log.add("b:" + reason)).build();
+                    .dismissHandler((request, reason) -> log.add("b:" + reason)).build();
             host.show(a);
             host.show(b);
             assertTrue(host.dismiss("kb"), "queued match");
@@ -272,7 +272,7 @@ public class RXSnackbarHostTest {
             RXSnackbarHost host = new RXSnackbarHost();
             AtomicInteger settlements = new AtomicInteger();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a")
-                    .onDismissed((request, reason) -> {
+                    .dismissHandler((request, reason) -> {
                         settlements.incrementAndGet();
                         // Re-entrant dismissal from the callback must be a no-op.
                         host.dismiss();
@@ -292,7 +292,7 @@ public class RXSnackbarHostTest {
             RXSnackbarHost host = new RXSnackbarHost();
             RXSnackbarRequest x = RXSnackbarRequest.builder("x").build();
             RXSnackbarRequest a = RXSnackbarRequest.builder("a")
-                    .onDismissed((request, reason) -> host.show(x)).build();
+                    .dismissHandler((request, reason) -> host.show(x)).build();
             RXSnackbarRequest b = RXSnackbarRequest.builder("b").build();
             host.show(a);
             host.show(b);
@@ -448,7 +448,7 @@ public class RXSnackbarHostTest {
 
     private static RXSnackbarRequest request(String message, List<String> log) {
         return RXSnackbarRequest.builder(message)
-                .onDismissed((request, reason) -> log.add("cb:" + message + ":" + reason))
+                .dismissHandler((request, reason) -> log.add("cb:" + message + ":" + reason))
                 .build();
     }
 

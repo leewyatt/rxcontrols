@@ -244,7 +244,7 @@ public class RXPopupMenu {
         }
         setInvoker(anchor);
         support.setPlacement(placement);
-        fire(getOnShowing(), RXMenuEvent.MENU_SHOWING, null);
+        fire(getOnShowing(), RXMenuEvent.SHOWING, null);
         support.show(anchor);
         confirmShown();
     }
@@ -279,7 +279,7 @@ public class RXPopupMenu {
         // Pin a stable placement so the menu opens below-right of the cursor point
         // regardless of any placement a prior anchored show() left on the support.
         support.setPlacement(RXPlacement.BOTTOM_START);
-        fire(getOnShowing(), RXMenuEvent.MENU_SHOWING, null);
+        fire(getOnShowing(), RXMenuEvent.SHOWING, null);
         support.show(owner, screenX, screenY);
         confirmShown();
     }
@@ -303,7 +303,7 @@ public class RXPopupMenu {
         Platform.runLater(this::focusInitialSafe);
         // Only once the opening is complete: a close from here on finds settled state.
         focusWatch.watch(invoker);
-        fire(getOnShown(), RXMenuEvent.MENU_SHOWN, null);
+        fire(getOnShown(), RXMenuEvent.SHOWN, null);
     }
 
     /**
@@ -337,7 +337,7 @@ public class RXPopupMenu {
         if (!showing.get()) {
             return;
         }
-        RXMenuEvent hiding = fire(getOnHiding(), RXMenuEvent.MENU_HIDING, reason);
+        RXMenuEvent hiding = fire(getOnHiding(), RXMenuEvent.HIDING, reason);
         if (hiding.isConsumed()) {
             return;
         }
@@ -381,7 +381,7 @@ public class RXPopupMenu {
                 && invoker != null) {
             invoker.requestFocus();
         }
-        fire(getOnHidden(), RXMenuEvent.MENU_HIDDEN, reason);
+        fire(getOnHidden(), RXMenuEvent.HIDDEN, reason);
     }
 
     // Reassign the current invoker, moving the disabled-owner watch off the previous

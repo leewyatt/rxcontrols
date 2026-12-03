@@ -20,14 +20,14 @@ public class RXSpeedDialEvent extends Event {
     /**
      * Fired before the dial expands.
      */
-    public static final EventType<RXSpeedDialEvent> SHOWING =
-            new EventType<>(ANY, "RX_SPEED_DIAL_SHOWING");
+    public static final EventType<RXSpeedDialEvent> OPENING =
+            new EventType<>(ANY, "RX_SPEED_DIAL_OPENING");
 
     /**
      * Fired after the dial has expanded.
      */
-    public static final EventType<RXSpeedDialEvent> SHOWN =
-            new EventType<>(ANY, "RX_SPEED_DIAL_SHOWN");
+    public static final EventType<RXSpeedDialEvent> OPENED =
+            new EventType<>(ANY, "RX_SPEED_DIAL_OPENED");
 
     /**
      * Fired before any close proceeds; consuming it aborts the close.
@@ -38,14 +38,14 @@ public class RXSpeedDialEvent extends Event {
     /**
      * Fired before the dial collapses after close was not vetoed.
      */
-    public static final EventType<RXSpeedDialEvent> HIDING =
-            new EventType<>(ANY, "RX_SPEED_DIAL_HIDING");
+    public static final EventType<RXSpeedDialEvent> CLOSING =
+            new EventType<>(ANY, "RX_SPEED_DIAL_CLOSING");
 
     /**
      * Fired after the dial has collapsed.
      */
-    public static final EventType<RXSpeedDialEvent> HIDDEN =
-            new EventType<>(ANY, "RX_SPEED_DIAL_HIDDEN");
+    public static final EventType<RXSpeedDialEvent> CLOSED =
+            new EventType<>(ANY, "RX_SPEED_DIAL_CLOSED");
 
     private final RXSpeedDial.CloseReason closeReason;
 

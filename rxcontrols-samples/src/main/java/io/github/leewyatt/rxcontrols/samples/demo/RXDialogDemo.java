@@ -25,12 +25,12 @@ import javafx.stage.Stage;
  * Compact demo for {@link RXDialog}: two realistic, in-scene modal dialogs shown
  * over the page. "Delete file…" opens a centered confirmation built from an
  * {@link RXDialogContent} with {@code Cancel} / {@code Delete} actions and reports
- * the choice through {@code onResult}; "Show report…" opens a sliding dialog with
+ * the choice through {@code resultHandler}; "Show report…" opens a sliding dialog with
  * a close (X) button and a composed, collapsible "details" region (a {@code TitledPane}
  * set as the content).
  *
  * <p>Everything uses only the public API — {@code content} + {@code buttonTypes} +
- * {@code resultConverter} + the asynchronous {@code onResult} — to keep the demo an
+ * {@code resultConverter} + the asynchronous {@code resultHandler} — to keep the demo an
  * honest illustration of the control's surface.</p>
  */
 public class RXDialogDemo extends Application {
@@ -68,7 +68,7 @@ public class RXDialogDemo extends Application {
         ButtonType delete = new ButtonType("Delete", ButtonData.OK_DONE);
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, delete);
         dialog.setResultConverter(buttonType -> buttonType);
-        dialog.setOnResult(result -> status.set(
+        dialog.setResultHandler(result -> status.set(
                 result == delete ? "File deleted." : "Deletion cancelled."));
         dialog.show(owner);
     }
@@ -95,7 +95,7 @@ public class RXDialogDemo extends Application {
         dialog.setCloseButtonVisible(true);
         dialog.setTransitionOrigin(RXDialog.TransitionOrigin.TOP);
         dialog.getButtonTypes().setAll(ButtonType.CLOSE);
-        dialog.setOnResult(result -> status.set("Report dismissed."));
+        dialog.setResultHandler(result -> status.set("Report dismissed."));
         dialog.show(owner);
     }
 

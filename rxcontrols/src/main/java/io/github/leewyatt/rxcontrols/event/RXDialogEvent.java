@@ -56,7 +56,7 @@ public class RXDialogEvent extends Event {
 
     /**
      * Fired when a close transition has fully completed, just before the result is
-     * delivered to {@code onResult}.
+     * delivered to {@code resultHandler}.
      */
     public static final EventType<RXDialogEvent> HIDDEN = new EventType<>(ANY, "RX_DIALOG_HIDDEN");
 

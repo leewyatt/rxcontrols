@@ -179,7 +179,7 @@ public final class RXDialogs {
         dialog.setResultConverter(buttonType -> buttonType == ButtonType.OK ? field.getText() : null);
 
         CompletableFuture<String> future = new CompletableFuture<>();
-        dialog.setOnResult(future::complete);
+        dialog.setResultHandler(future::complete);
         dialog.show(owner);
         field.requestFocus();
         field.selectAll();
@@ -221,7 +221,7 @@ public final class RXDialogs {
         dialog.setResultConverter(buttonType -> buttonType == ButtonType.OK ? combo.getValue() : null);
 
         CompletableFuture<T> future = new CompletableFuture<>();
-        dialog.setOnResult(future::complete);
+        dialog.setResultHandler(future::complete);
         dialog.show(owner);
         return future;
     }
@@ -527,7 +527,7 @@ public final class RXDialogs {
             }
 
             CompletableFuture<ButtonType> future = new CompletableFuture<>();
-            dialog.setOnResult(future::complete);
+            dialog.setResultHandler(future::complete);
             dialog.show(owner);
             return future;
         }

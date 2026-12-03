@@ -237,21 +237,21 @@ public class RXChipTest {
     }
 
     /**
-     * Verifies {@code remove()} fires a {@link RXChipEvent#REMOVE} that reaches the
-     * {@code onRemove} handler and can be vetoed with {@code consume()} (the chip
+     * Verifies {@code remove()} fires a {@link RXChipEvent#REMOVE_REQUEST} that reaches the
+     * {@code onRemoveRequest} handler and can be vetoed with {@code consume()} (the chip
      * never removes itself either way).
      */
     @Test
     public void removeFiresVetoableRemoveEvent() {
         RXChip chip = removableChip("x");
         AtomicReference<RXChipEvent> seen = new AtomicReference<>();
-        chip.setOnRemove(event -> {
+        chip.setOnRemoveRequest(event -> {
             seen.set(event);
             event.consume();
         });
 
         chip.remove();
-        assertNotNull(seen.get(), "remove() fires RXChipEvent.REMOVE to onRemove");
+        assertNotNull(seen.get(), "remove() fires RXChipEvent.REMOVE_REQUEST to onRemoveRequest");
         assertSame(chip, seen.get().getChip());
         assertTrue(seen.get().isConsumed(), "a handler may veto by consuming");
     }
@@ -298,7 +298,7 @@ public class RXChipTest {
             assertNotNull(closeButton);
             RippleLayer ripple = (RippleLayer) chip.lookup(".ripple-layer");
             AtomicInteger removed = new AtomicInteger();
-            chip.addEventHandler(RXChipEvent.REMOVE, event -> removed.incrementAndGet());
+            chip.addEventHandler(RXChipEvent.REMOVE_REQUEST, event -> removed.incrementAndGet());
             AtomicInteger fired = new AtomicInteger();
             chip.setOnAction(event -> fired.incrementAndGet());
 
@@ -404,7 +404,7 @@ public class RXChipTest {
         runOnFx(() -> {
             RXChip removable = attach(removableChip("x"));
             AtomicInteger removed = new AtomicInteger();
-            removable.addEventHandler(RXChipEvent.REMOVE, event -> removed.incrementAndGet());
+            removable.addEventHandler(RXChipEvent.REMOVE_REQUEST, event -> removed.incrementAndGet());
             removable.fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.DELETE));
             assertEquals(1, removed.get());
             removable.fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.BACK_SPACE));
@@ -412,7 +412,7 @@ public class RXChipTest {
 
             RXChip plain = attach(new RXChip("y"));
             AtomicInteger plainRemoved = new AtomicInteger();
-            plain.addEventHandler(RXChipEvent.REMOVE, event -> plainRemoved.incrementAndGet());
+            plain.addEventHandler(RXChipEvent.REMOVE_REQUEST, event -> plainRemoved.incrementAndGet());
             plain.fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.DELETE));
             assertEquals(0, plainRemoved.get(), "a non-removable chip ignores DELETE");
         });

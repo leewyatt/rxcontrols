@@ -174,9 +174,9 @@ public class RXSnackbarHostSkinTest {
             assertNotNull(host.getSkin());
             List<String> log = new ArrayList<>();
             host.show(RXSnackbarRequest.builder("a")
-                    .onDismissed((request, reason) -> log.add("a:" + reason)).build());
+                    .dismissHandler((request, reason) -> log.add("a:" + reason)).build());
             host.show(RXSnackbarRequest.builder("b")
-                    .onDismissed((request, reason) -> log.add("b:" + reason)).build());
+                    .dismissHandler((request, reason) -> log.add("b:" + reason)).build());
             root.getChildren().remove(host);
             assertEquals(List.of("b:DISCARDED", "a:PROGRAMMATIC"), log);
             assertFalse(host.isShowing());
@@ -191,7 +191,7 @@ public class RXSnackbarHostSkinTest {
         runOnFx(() -> {
             host.setAnimated(false);
             host.show(RXSnackbarRequest.builder("a")
-                    .onDismissed((request, reason) -> dismissals.incrementAndGet()).build());
+                    .dismissHandler((request, reason) -> dismissals.incrementAndGet()).build());
             host.setAnimated(true);
             host.setAnimationDuration(Duration.minutes(10.0));
             // Start an exit that will never finish, then kill its skin mid-flight.

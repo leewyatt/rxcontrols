@@ -566,9 +566,9 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     }
 
     /**
-     * Runs the close pipeline for a tab: fire {@code TAB_CLOSE_REQUEST} (a
+     * Runs the close pipeline for a tab: fire {@code CLOSE_REQUEST} (a
      * single event, so either the tab or pane handler can veto by consuming),
-     * and if not vetoed remove the tab and fire two fresh {@code TAB_CLOSED}
+     * and if not vetoed remove the tab and fire two fresh {@code CLOSED}
      * events (so a consumed tab handler cannot gag the pane handler).
      */
     private void requestClose(RXTab tab) {
@@ -577,7 +577,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         // survives dispatch via RXTabEvent's shared consumedFlag (in-scene dispatch
         // still copyFor()-clones per hop and resets the inherited consumed field), so
         // isConsumed() below reflects a consume on any copy — see RXTabEvent.
-        RXTabEvent closeRequest = new RXTabEvent(tab, pane, RXTabEvent.TAB_CLOSE_REQUEST);
+        RXTabEvent closeRequest = new RXTabEvent(tab, pane, RXTabEvent.CLOSE_REQUEST);
         EventHandler<RXTabEvent> onCloseRequest = tab.getOnCloseRequest();
         if (onCloseRequest != null) {
             onCloseRequest.handle(closeRequest);
@@ -589,7 +589,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         if (closeRequest.isConsumed()) {
             return;
         }
-        // Only fire TAB_CLOSED when this pipeline actually removed the tab; a
+        // Only fire CLOSED when this pipeline actually removed the tab; a
         // request handler may have already removed it without consuming, and a
         // CLOSED for a tab this pipeline did not remove would be spurious.
         if (!pane.getTabs().remove(tab)) {
@@ -599,9 +599,9 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         // tab handler does not short-circuit the pane's dispatch.
         EventHandler<RXTabEvent> onClosed = tab.getOnClosed();
         if (onClosed != null) {
-            onClosed.handle(new RXTabEvent(tab, pane, RXTabEvent.TAB_CLOSED));
+            onClosed.handle(new RXTabEvent(tab, pane, RXTabEvent.CLOSED));
         }
-        pane.fireEvent(new RXTabEvent(tab, pane, RXTabEvent.TAB_CLOSED));
+        pane.fireEvent(new RXTabEvent(tab, pane, RXTabEvent.CLOSED));
     }
 
     // ==================== Keyboard navigation ====================

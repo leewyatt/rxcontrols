@@ -61,17 +61,17 @@ import java.util.function.Consumer;
  * vetoed, the {@link #resultProperty() result} is computed from the candidate
  * {@link ButtonType} via {@link #resultConverterProperty() resultConverter}, a
  * {@code HIDING} event fires, the close transition plays, and only after
- * {@code HIDDEN} is the result delivered to {@link #onResultProperty() onResult}.</p>
+ * {@code HIDDEN} is the result delivered to {@link #resultHandlerProperty() resultHandler}.</p>
  *
  * <pre>{@code
  * RXDialog<ButtonType> dialog = new RXDialog<>();
  * dialog.setContent(new RXDialogContent("Delete file?", "This cannot be undone."));
  * dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
- * dialog.setOnResult(result -> { if (result == ButtonType.OK) delete(); });
+ * dialog.setResultHandler(result -> { if (result == ButtonType.OK) delete(); });
  * dialog.show(anyNodeInTheScene);
  * }</pre>
  *
- * <p>The result is delivered asynchronously through {@code onResult} rather than a
+ * <p>The result is delivered asynchronously through {@code resultHandler} rather than a
  * blocking {@code showAndWait()}: an in-scene overlay animates, and a blocking
  * nested event loop cannot run during animation. A future {@code RXStageDialog}
  * may offer the blocking, cross-window variant.</p>
@@ -233,7 +233,7 @@ public class RXDialog<R> extends Control {
 
     // Captured when a non-vetoed close starts (requestClose) and replayed once the
     // close transition completes (hideCompleted), so HIDDEN carries the same payload
-    // and onResult receives the result computed at close time.
+    // and resultHandler receives the result computed at close time.
     private ButtonType pendingButtonType;
     private CloseReason pendingCloseReason;
     private R pendingResult;
@@ -422,35 +422,35 @@ public class RXDialog<R> extends Control {
 
     // ==================== On Result ====================
 
-    private final ObjectProperty<Consumer<R>> onResult = new SimpleObjectProperty<>(this, "onResult");
+    private final ObjectProperty<Consumer<R>> resultHandler = new SimpleObjectProperty<>(this, "resultHandler");
 
     /**
      * Called once with the result after the dialog has fully hidden ({@code HIDDEN}
      * has fired). Never called for a vetoed close. This is the asynchronous
      * replacement for a blocking {@code showAndWait()}.
      *
-     * @return the on-result property
+     * @return the result-handler property
      */
-    public final ObjectProperty<Consumer<R>> onResultProperty() {
-        return onResult;
+    public final ObjectProperty<Consumer<R>> resultHandlerProperty() {
+        return resultHandler;
     }
 
     /**
-     * Returns the on-result callback.
+     * Returns the result handler.
      *
-     * @return the on-result callback, or {@code null}
+     * @return the result handler, or {@code null}
      */
-    public final Consumer<R> getOnResult() {
-        return onResult.get();
+    public final Consumer<R> getResultHandler() {
+        return resultHandler.get();
     }
 
     /**
-     * Sets the on-result callback.
+     * Sets the result handler.
      *
-     * @param value the on-result callback, or {@code null}
+     * @param value the result handler, or {@code null}
      */
-    public final void setOnResult(Consumer<R> value) {
-        onResult.set(value);
+    public final void setResultHandler(Consumer<R> value) {
+        resultHandler.set(value);
     }
 
     // ==================== Button Types ====================
@@ -1410,7 +1410,7 @@ public class RXDialog<R> extends Control {
      * The single close gate every dismissal path flows through. Resolves the
      * candidate button type, fires a vetoable {@code CLOSE_REQUEST}, and — if not
      * vetoed — computes and sets the result, fires {@code HIDING}, and starts the
-     * hide transition (the result is delivered to {@code onResult} only after the
+     * hide transition (the result is delivered to {@code resultHandler} only after the
      * dialog has fully hidden). A no-op when already hidden.
      *
      * <p>For ESC / backdrop / close-button reasons with a {@code null} candidate, the
@@ -1460,7 +1460,7 @@ public class RXDialog<R> extends Control {
     /**
      * Invoked by the skin when the hide transition has fully completed: fires
      * {@code HIDDEN} with the close payload, delivers the result to
-     * {@code onResult}, and detaches the dialog from its overlay layer. Not intended
+     * {@code resultHandler}, and detaches the dialog from its overlay layer. Not intended
      * to be called by applications.
      */
     public final void hideCompleted() {
@@ -1475,11 +1475,11 @@ public class RXDialog<R> extends Control {
         clearPendingClose();
 
         // Detach (fully commit the close) BEFORE notifying, so a re-show triggered
-        // from a HIDDEN handler or the onResult callback (dialog chaining) re-attaches
+        // from a HIDDEN handler or the resultHandler callback (dialog chaining) re-attaches
         // cleanly and is not undone by a trailing detach.
         DialogLayer.detach(this);
         fireEvent(new RXDialogEvent(RXDialogEvent.HIDDEN, this, bt, reason));
-        Consumer<R> callback = getOnResult();
+        Consumer<R> callback = getResultHandler();
         if (callback != null) {
             callback.accept(delivered);
         }
@@ -1651,7 +1651,7 @@ public class RXDialog<R> extends Control {
 
     /**
      * Handler called when a close transition has fully completed, just before the
-     * result is delivered to {@link #onResultProperty() onResult}.
+     * result is delivered to {@link #resultHandlerProperty() resultHandler}.
      *
      * @return the onHidden property
      */

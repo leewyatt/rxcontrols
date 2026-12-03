@@ -935,7 +935,7 @@ public class RXPopover {
             // already made the popover step back.
             focusContent();
         }
-        fire(getOnShown(), RXPopoverEvent.POPOVER_SHOWN, newAnchor, null);
+        fire(getOnShown(), RXPopoverEvent.SHOWN, newAnchor, null);
     }
 
     // Shows the window, or moves it while it is open.
@@ -1020,7 +1020,7 @@ public class RXPopover {
         if (returnFocus) {
             closedAnchor.requestFocus();
         }
-        fire(getOnHidden(), RXPopoverEvent.POPOVER_HIDDEN, closedAnchor, reason);
+        fire(getOnHidden(), RXPopoverEvent.HIDDEN, closedAnchor, reason);
     }
 
     private boolean ownsKeys() {

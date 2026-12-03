@@ -61,7 +61,7 @@ import java.util.function.BiConsumer;
  * the next request is promoted. Every removal path — timeout, action, close button,
  * programmatic dismissal, replacement, overflow, duplicate rejection — funnels
  * through one dismiss gate that notifies exactly once per request: first the
- * request's own {@code onDismissed} callback, then a {@code DISMISSED}
+ * request's own {@code dismissHandler} callback, then a {@code DISMISSED}
  * {@link RXSnackbarEvent}, after which the host drops its reference to the
  * request.</p>
  *
@@ -80,7 +80,7 @@ public class RXSnackbarHost extends Control {
 
     /**
      * Why a snackbar request left an {@code RXSnackbarHost} — delivered to the
-     * request's {@code onDismissed} callback and carried by the {@code DISMISSED}
+     * request's {@code dismissHandler} callback and carried by the {@code DISMISSED}
      * {@link RXSnackbarEvent}.
      *
      * <p>A request that was displayed maps to {@link #PROGRAMMATIC} unless a more
@@ -187,7 +187,7 @@ public class RXSnackbarHost extends Control {
     private DismissReason pendingDismissReason;
 
     // True while the settlement pass of notifyDismissed() runs, so re-entrant
-    // show()/dismiss() calls from onDismissed callbacks queue up instead of
+    // show()/dismiss() calls from dismissHandler callbacks queue up instead of
     // colliding with the in-progress promotion.
     private boolean closeGateActive;
 
@@ -803,32 +803,32 @@ public class RXSnackbarHost extends Control {
         onShownProperty().set(value);
     }
 
-    private ObjectProperty<EventHandler<RXSnackbarEvent>> onDismissed;
+    private ObjectProperty<EventHandler<RXSnackbarEvent>> dismissHandler;
 
     /**
      * Handler called exactly once per removed request, after the request's own
-     * {@code onDismissed} callback.
+     * {@code dismissHandler} callback.
      *
-     * @return the onDismissed property
+     * @return the dismissHandler property
      */
     public final ObjectProperty<EventHandler<RXSnackbarEvent>> onDismissedProperty() {
-        if (onDismissed == null) {
-            onDismissed = newHandlerProperty("onDismissed", RXSnackbarEvent.DISMISSED);
+        if (dismissHandler == null) {
+            dismissHandler = newHandlerProperty("dismissHandler", RXSnackbarEvent.DISMISSED);
         }
-        return onDismissed;
+        return dismissHandler;
     }
 
     /**
-     * Returns the onDismissed handler.
+     * Returns the dismissHandler handler.
      *
-     * @return the onDismissed handler, or {@code null}
+     * @return the dismissHandler handler, or {@code null}
      */
-    public final EventHandler<RXSnackbarEvent> getOnDismissed() {
-        return onDismissed == null ? null : onDismissed.get();
+    public final EventHandler<RXSnackbarEvent> getDismissHandler() {
+        return dismissHandler == null ? null : dismissHandler.get();
     }
 
     /**
-     * Sets the onDismissed handler.
+     * Sets the dismissHandler handler.
      *
      * @param value the handler, or {@code null} to clear
      */
@@ -876,7 +876,7 @@ public class RXSnackbarHost extends Control {
      */
     public void show(RXSnackbarRequest request) {
         Objects.requireNonNull(request, "request");
-        // A settlement pass is running (an onDismissed / SHOWING callback
+        // A settlement pass is running (a dismissHandler / SHOWING callback
         // re-entered show): queue up unconditionally. No key update or REPLACE
         // preemption may touch the request being settled, or it would be settled
         // twice — the same guard philosophy as requestDismiss.
@@ -1011,7 +1011,7 @@ public class RXSnackbarHost extends Control {
 
     /**
      * Invoked by the skin when the exit transition has fully completed: settles
-     * the leaving request (its {@code onDismissed} callback, then the
+     * the leaving request (its {@code dismissHandler} callback, then the
      * {@code DISMISSED} event), drops its reference, and promotes the next pending
      * request. Not intended to be called by applications — a stray call while no
      * exit is in flight is a no-op and never fabricates a notification.
@@ -1218,7 +1218,7 @@ public class RXSnackbarHost extends Control {
     // consistent) when the callback throws; the exception propagates to the caller.
     private void settle(RXSnackbarRequest request, DismissReason reason) {
         try {
-            BiConsumer<RXSnackbarRequest, DismissReason> callback = request.getOnDismissed();
+            BiConsumer<RXSnackbarRequest, DismissReason> callback = request.getDismissHandler();
             if (callback != null) {
                 callback.accept(request, reason);
             }

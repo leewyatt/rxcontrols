@@ -40,7 +40,7 @@ import java.util.function.Predicate;
  *
  * <p>The control owns the model and the commit decision; this skin renders it and
  * orchestrates removal. Removing a chip (close click, Backspace on an empty editor,
- * or {@code removeChip}) fires the vetoable {@link RXChipEvent#REMOVE} on the chip
+ * or {@code removeChip}) fires the vetoable {@link RXChipEvent#REMOVE_REQUEST} on the chip
  * node; if not consumed the skin removes the item at that node's index, and the
  * chip-list listener detaches the node and fires {@link RXChipEvent#REMOVED}. Because
  * the mapping is by index (not {@code equals}), duplicate items are removed exactly.</p>
@@ -108,7 +108,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::onChipNavKey);
 
         // Removal veto flow: a REMOVE bubbling from a chip node removes its item.
-        disposer.registerEventHandler(control, RXChipEvent.REMOVE, this::onChipRemoveRequested);
+        disposer.registerEventHandler(control, RXChipEvent.REMOVE_REQUEST, this::onChipRemoveRequested);
 
         // A press on empty space focuses the editor, so the whole field behaves like a text
         // input; a press on a chip body is handled by the chip itself (which takes focus).

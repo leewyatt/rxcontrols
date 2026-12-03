@@ -41,7 +41,7 @@ import java.util.Locale;
  * wheel), the selection contract (roving keyboard focus, {@code selectionFollowsFocus},
  * whole-control and per-tab disabled), the closable pipeline ({@code tabClosingPolicy}
  * with the close button / middle-click / Delete and the CLOSE_REQUEST veto /
- * TAB_CLOSED lifecycle events), the text / text+icon / icon-only content variants,
+ * CLOSED lifecycle events), the text / text+icon / icon-only content variants,
  * the CSS-driven animation duration, and the {@code tabMinWidth}/{@code tabMaxWidth}
  * sizing bounds. The Content section drives the Should-tier {@code contentAnimation}
  * page transition, {@code tabAlignment}, and the {@code preserveContent} /
@@ -103,9 +103,9 @@ public class RXTabPaneShowcase extends RXShowcaseApplication {
         eventReadout = new Label("No close events yet.");
         eventReadout.getStyleClass().add("hint-label");
         // Pane-level lifecycle handlers: prove the close pipeline fires on the pane.
-        tabPane.addEventHandler(RXTabEvent.TAB_CLOSE_REQUEST, e ->
+        tabPane.addEventHandler(RXTabEvent.CLOSE_REQUEST, e ->
                 eventReadout.setText("CLOSE_REQUEST: " + text(e.getTab())));
-        tabPane.addEventHandler(RXTabEvent.TAB_CLOSED, e ->
+        tabPane.addEventHandler(RXTabEvent.CLOSED, e ->
                 eventReadout.setText("CLOSED: " + text(e.getTab())));
 
         VBox preview = new VBox(16.0, tabPane, selectionReadout, eventReadout);

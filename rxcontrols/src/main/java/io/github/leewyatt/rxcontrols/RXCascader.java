@@ -37,7 +37,7 @@ import java.util.function.Function;
  *
  * <p>Configuration properties declared here ({@code selectionMode},
  * {@code converter}, {@code visibleRowCount}, {@code cellFactory},
- * {@code childrenLoader}, {@code onChildrenLoadError}) drive the embedded view
+ * {@code childrenLoader}, {@code childrenLoadErrorHandler}) drive the embedded view
  * through one-way bindings; the read-only {@code selectedPath} mirrors it back.
  * Each property's bean is this control, per the JavaFX convention. The root item
  * and result lists are the embedded view's own lists, shared directly.
@@ -102,7 +102,7 @@ public class RXCascader<T> extends Control {
         view.emptyTextProperty().bind(emptyText);
         view.cellFactoryProperty().bind(cellFactory);
         view.childrenLoaderProperty().bind(childrenLoader);
-        view.onChildrenLoadErrorProperty().bind(onChildrenLoadError);
+        view.childrenLoadErrorHandlerProperty().bind(childrenLoadErrorHandler);
         selectedPath.bind(view.selectedPathProperty());
     }
 
@@ -650,8 +650,8 @@ public class RXCascader<T> extends Control {
 
     // ==================== Children Load Error ====================
 
-    private final ObjectProperty<BiConsumer<RXCascaderItem<T>, Throwable>> onChildrenLoadError =
-            new SimpleObjectProperty<>(this, "onChildrenLoadError");
+    private final ObjectProperty<BiConsumer<RXCascaderItem<T>, Throwable>> childrenLoadErrorHandler =
+            new SimpleObjectProperty<>(this, "childrenLoadErrorHandler");
 
     /**
      * Optional callback invoked on the JavaFX thread when a lazy children load
@@ -660,8 +660,8 @@ public class RXCascader<T> extends Control {
      *
      * @return children-load-error callback property
      */
-    public final ObjectProperty<BiConsumer<RXCascaderItem<T>, Throwable>> onChildrenLoadErrorProperty() {
-        return onChildrenLoadError;
+    public final ObjectProperty<BiConsumer<RXCascaderItem<T>, Throwable>> childrenLoadErrorHandlerProperty() {
+        return childrenLoadErrorHandler;
     }
 
     /**
@@ -669,8 +669,8 @@ public class RXCascader<T> extends Control {
      *
      * @return callback, or {@code null}
      */
-    public final BiConsumer<RXCascaderItem<T>, Throwable> getOnChildrenLoadError() {
-        return onChildrenLoadError.get();
+    public final BiConsumer<RXCascaderItem<T>, Throwable> getChildrenLoadErrorHandler() {
+        return childrenLoadErrorHandler.get();
     }
 
     /**
@@ -678,8 +678,8 @@ public class RXCascader<T> extends Control {
      *
      * @param value callback, or {@code null}
      */
-    public final void setOnChildrenLoadError(BiConsumer<RXCascaderItem<T>, Throwable> value) {
-        onChildrenLoadError.set(value);
+    public final void setChildrenLoadErrorHandler(BiConsumer<RXCascaderItem<T>, Throwable> value) {
+        childrenLoadErrorHandler.set(value);
     }
 
     // ==================== Operations ====================

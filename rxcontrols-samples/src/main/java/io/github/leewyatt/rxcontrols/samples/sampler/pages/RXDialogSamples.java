@@ -140,7 +140,7 @@ public final class RXDialogSamples {
                 request.consume();
             }
         });
-        dialog.setOnResult(type -> {
+        dialog.setResultHandler(type -> {
             if (type == saveType) {
                 workspaceName.setText(field.getText().trim());
                 status.setText("Workspace renamed to “" + workspaceName.getText() + "”");
@@ -169,7 +169,7 @@ public final class RXDialogSamples {
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.APPLY);
         dialog.setResultConverter(type -> type == ButtonType.APPLY && group.getSelectedToggle() != null
                 ? ((RXRadioButton) group.getSelectedToggle()).getText() : null);
-        dialog.setOnResult(name -> {
+        dialog.setResultHandler(name -> {
             if (name != null) {
                 currentPlan.setText(name);
                 status.setText("Plan changed to " + name);
@@ -190,7 +190,7 @@ public final class RXDialogSamples {
         dialog.setContent(content);
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, deleteType);
         dialog.setResultConverter(type -> type);
-        dialog.setOnResult(type -> status.setText(type == deleteType
+        dialog.setResultHandler(type -> status.setText(type == deleteType
                 ? "Delete requested for Northwind Studio" : "Workspace kept"));
         open(dialog, owner, dialogOpen);
     }
@@ -276,7 +276,7 @@ public final class RXDialogSamples {
         dialog.setDragEnabled(draggable.isSelected());
         dialog.setResizeEnabled(resizable.isSelected());
         dialog.setResultConverter(type -> type);
-        dialog.setOnResult(type -> result.setText(type == ButtonType.OK
+        dialog.setResultHandler(type -> result.setText(type == ButtonType.OK
                 ? "Changes published" : "No changes published"));
         open(dialog, owner, dialogOpen);
     }

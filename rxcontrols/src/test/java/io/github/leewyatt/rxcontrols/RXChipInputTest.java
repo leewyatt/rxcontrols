@@ -305,7 +305,7 @@ public class RXChipInputTest {
             List<RXChip> nodes = chipNodesOf(input);
 
             // Veto the first chip's removal.
-            nodes.get(0).setOnRemove(Event::consume);
+            nodes.get(0).setOnRemoveRequest(Event::consume);
             nodes.get(0).remove();
             assertEquals(List.of("a", "b"), input.getChips(), "consumed REMOVE vetoes removal");
             assertEquals(0, removedCount.get());

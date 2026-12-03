@@ -70,7 +70,7 @@ public class RXDialogShowcase extends RXShowcaseApplication {
         dialog.setCardMaxWidth(600);
         dialog.setCardMaxHeight(420);
         dialog.setResultConverter(buttonType -> buttonType);
-        dialog.setOnResult(result -> lastResult.set(result == null ? "—" : result.getText()));
+        dialog.setResultHandler(result -> lastResult.set(result == null ? "—" : result.getText()));
         dialog.addEventHandler(RXDialogEvent.ANY, event -> lastEvent.set(event.getEventType().getName()));
 
         Label heading = new Label("Preview");

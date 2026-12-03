@@ -190,7 +190,7 @@ public class RXSpeedDial extends Control {
         if (isShowing() || isDisabled()) {
             return;
         }
-        fireSpeedDialEvent(RXSpeedDialEvent.SHOWING, null);
+        fireSpeedDialEvent(RXSpeedDialEvent.OPENING, null);
         terminalEventPending = true;
         pendingTerminalCloseReason = null;
         showing.set(true);
@@ -222,7 +222,7 @@ public class RXSpeedDial extends Control {
         }
         terminalEventPending = true;
         pendingTerminalCloseReason = effectiveReason;
-        fireSpeedDialEvent(RXSpeedDialEvent.HIDING, effectiveReason);
+        fireSpeedDialEvent(RXSpeedDialEvent.CLOSING, effectiveReason);
         showing.set(false);
         if (getSkin() == null) {
             completeShowingTransition(false);
@@ -258,12 +258,12 @@ public class RXSpeedDial extends Control {
         }
         terminalEventPending = false;
         if (showingState) {
-            fireSpeedDialEvent(RXSpeedDialEvent.SHOWN, null);
+            fireSpeedDialEvent(RXSpeedDialEvent.OPENED, null);
             return;
         }
         CloseReason reason = pendingTerminalCloseReason == null ? CloseReason.TOGGLE : pendingTerminalCloseReason;
         pendingTerminalCloseReason = null;
-        fireSpeedDialEvent(RXSpeedDialEvent.HIDDEN, reason);
+        fireSpeedDialEvent(RXSpeedDialEvent.CLOSED, reason);
     }
 
     // ==================== Direction ====================
@@ -803,68 +803,68 @@ public class RXSpeedDial extends Control {
 
     // ==================== Events ====================
 
-    private ObjectProperty<EventHandler<RXSpeedDialEvent>> onShowing;
+    private ObjectProperty<EventHandler<RXSpeedDialEvent>> onOpening;
 
     /**
      * Handler called before the dial expands.
      *
-     * @return the onShowing property
+     * @return the onOpening property
      */
-    public final ObjectProperty<EventHandler<RXSpeedDialEvent>> onShowingProperty() {
-        if (onShowing == null) {
-            onShowing = newHandlerProperty("onShowing", RXSpeedDialEvent.SHOWING);
+    public final ObjectProperty<EventHandler<RXSpeedDialEvent>> onOpeningProperty() {
+        if (onOpening == null) {
+            onOpening = newHandlerProperty("onOpening", RXSpeedDialEvent.OPENING);
         }
-        return onShowing;
+        return onOpening;
     }
 
     /**
-     * Returns the onShowing handler.
+     * Returns the onOpening handler.
      *
-     * @return the onShowing handler, or {@code null}
+     * @return the onOpening handler, or {@code null}
      */
-    public final EventHandler<RXSpeedDialEvent> getOnShowing() {
-        return onShowing == null ? null : onShowing.get();
+    public final EventHandler<RXSpeedDialEvent> getOnOpening() {
+        return onOpening == null ? null : onOpening.get();
     }
 
     /**
-     * Sets the onShowing handler.
+     * Sets the onOpening handler.
      *
      * @param value the handler, or {@code null}
      */
-    public final void setOnShowing(EventHandler<RXSpeedDialEvent> value) {
-        onShowingProperty().set(value);
+    public final void setOnOpening(EventHandler<RXSpeedDialEvent> value) {
+        onOpeningProperty().set(value);
     }
 
-    private ObjectProperty<EventHandler<RXSpeedDialEvent>> onShown;
+    private ObjectProperty<EventHandler<RXSpeedDialEvent>> onOpened;
 
     /**
      * Handler called after the dial expands.
      *
-     * @return the onShown property
+     * @return the onOpened property
      */
-    public final ObjectProperty<EventHandler<RXSpeedDialEvent>> onShownProperty() {
-        if (onShown == null) {
-            onShown = newHandlerProperty("onShown", RXSpeedDialEvent.SHOWN);
+    public final ObjectProperty<EventHandler<RXSpeedDialEvent>> onOpenedProperty() {
+        if (onOpened == null) {
+            onOpened = newHandlerProperty("onOpened", RXSpeedDialEvent.OPENED);
         }
-        return onShown;
+        return onOpened;
     }
 
     /**
-     * Returns the onShown handler.
+     * Returns the onOpened handler.
      *
-     * @return the onShown handler, or {@code null}
+     * @return the onOpened handler, or {@code null}
      */
-    public final EventHandler<RXSpeedDialEvent> getOnShown() {
-        return onShown == null ? null : onShown.get();
+    public final EventHandler<RXSpeedDialEvent> getOnOpened() {
+        return onOpened == null ? null : onOpened.get();
     }
 
     /**
-     * Sets the onShown handler.
+     * Sets the onOpened handler.
      *
      * @param value the handler, or {@code null}
      */
-    public final void setOnShown(EventHandler<RXSpeedDialEvent> value) {
-        onShownProperty().set(value);
+    public final void setOnOpened(EventHandler<RXSpeedDialEvent> value) {
+        onOpenedProperty().set(value);
     }
 
     private ObjectProperty<EventHandler<RXSpeedDialEvent>> onCloseRequest;
@@ -900,68 +900,68 @@ public class RXSpeedDial extends Control {
         onCloseRequestProperty().set(value);
     }
 
-    private ObjectProperty<EventHandler<RXSpeedDialEvent>> onHiding;
+    private ObjectProperty<EventHandler<RXSpeedDialEvent>> onClosing;
 
     /**
      * Handler called before the dial collapses after close was not vetoed.
      *
-     * @return the onHiding property
+     * @return the onClosing property
      */
-    public final ObjectProperty<EventHandler<RXSpeedDialEvent>> onHidingProperty() {
-        if (onHiding == null) {
-            onHiding = newHandlerProperty("onHiding", RXSpeedDialEvent.HIDING);
+    public final ObjectProperty<EventHandler<RXSpeedDialEvent>> onClosingProperty() {
+        if (onClosing == null) {
+            onClosing = newHandlerProperty("onClosing", RXSpeedDialEvent.CLOSING);
         }
-        return onHiding;
+        return onClosing;
     }
 
     /**
-     * Returns the onHiding handler.
+     * Returns the onClosing handler.
      *
-     * @return the onHiding handler, or {@code null}
+     * @return the onClosing handler, or {@code null}
      */
-    public final EventHandler<RXSpeedDialEvent> getOnHiding() {
-        return onHiding == null ? null : onHiding.get();
+    public final EventHandler<RXSpeedDialEvent> getOnClosing() {
+        return onClosing == null ? null : onClosing.get();
     }
 
     /**
-     * Sets the onHiding handler.
+     * Sets the onClosing handler.
      *
      * @param value the handler, or {@code null}
      */
-    public final void setOnHiding(EventHandler<RXSpeedDialEvent> value) {
-        onHidingProperty().set(value);
+    public final void setOnClosing(EventHandler<RXSpeedDialEvent> value) {
+        onClosingProperty().set(value);
     }
 
-    private ObjectProperty<EventHandler<RXSpeedDialEvent>> onHidden;
+    private ObjectProperty<EventHandler<RXSpeedDialEvent>> onClosed;
 
     /**
      * Handler called after the dial collapses.
      *
-     * @return the onHidden property
+     * @return the onClosed property
      */
-    public final ObjectProperty<EventHandler<RXSpeedDialEvent>> onHiddenProperty() {
-        if (onHidden == null) {
-            onHidden = newHandlerProperty("onHidden", RXSpeedDialEvent.HIDDEN);
+    public final ObjectProperty<EventHandler<RXSpeedDialEvent>> onClosedProperty() {
+        if (onClosed == null) {
+            onClosed = newHandlerProperty("onClosed", RXSpeedDialEvent.CLOSED);
         }
-        return onHidden;
+        return onClosed;
     }
 
     /**
-     * Returns the onHidden handler.
+     * Returns the onClosed handler.
      *
-     * @return the onHidden handler, or {@code null}
+     * @return the onClosed handler, or {@code null}
      */
-    public final EventHandler<RXSpeedDialEvent> getOnHidden() {
-        return onHidden == null ? null : onHidden.get();
+    public final EventHandler<RXSpeedDialEvent> getOnClosed() {
+        return onClosed == null ? null : onClosed.get();
     }
 
     /**
-     * Sets the onHidden handler.
+     * Sets the onClosed handler.
      *
      * @param value the handler, or {@code null}
      */
-    public final void setOnHidden(EventHandler<RXSpeedDialEvent> value) {
-        onHiddenProperty().set(value);
+    public final void setOnClosed(EventHandler<RXSpeedDialEvent> value) {
+        onClosedProperty().set(value);
     }
 
     private ObjectProperty<EventHandler<RXSpeedDialEvent>> newHandlerProperty(String name,

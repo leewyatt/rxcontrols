@@ -87,7 +87,7 @@ public class RXSnackbarBarContentTest {
                     .action("Explode", () -> {
                         throw new IllegalStateException("handler failure");
                     })
-                    .onDismissed((request, reason) -> reasons.add(reason))
+                    .dismissHandler((request, reason) -> reasons.add(reason))
                     .build());
             RXButton action = (RXButton) host.lookup(".action-button");
             assertThrows(IllegalStateException.class, action::fire,
@@ -142,7 +142,7 @@ public class RXSnackbarBarContentTest {
             RXSnackbarHost host = skinnedHost();
             List<DismissReason> reasons = new ArrayList<>();
             host.show(RXSnackbarRequest.builder("closable").closeButtonVisible(true)
-                    .onDismissed((request, reason) -> reasons.add(reason))
+                    .dismissHandler((request, reason) -> reasons.add(reason))
                     .build());
             // The button handles keys and the mouse once it has its skin.
             host.applyCss();
@@ -164,7 +164,7 @@ public class RXSnackbarBarContentTest {
             RXSnackbarHost host = skinnedHost();
             List<DismissReason> reasons = new ArrayList<>();
             host.show(RXSnackbarRequest.builder("closable").closeButtonVisible(true)
-                    .onDismissed((request, reason) -> reasons.add(reason))
+                    .dismissHandler((request, reason) -> reasons.add(reason))
                     .build());
             // The button handles keys and the mouse once it has its skin.
             host.applyCss();
@@ -178,7 +178,7 @@ public class RXSnackbarBarContentTest {
 
             reasons.clear();
             host.show(RXSnackbarRequest.builder("again").closeButtonVisible(true)
-                    .onDismissed((request, reason) -> reasons.add(reason))
+                    .dismissHandler((request, reason) -> reasons.add(reason))
                     .build());
             host.lookup(".close-button").executeAccessibleAction(AccessibleAction.FIRE);
             assertEquals(List.of(DismissReason.CLOSE_BUTTON), reasons);
@@ -251,7 +251,7 @@ public class RXSnackbarBarContentTest {
                     .action("OK", () -> {
                     })
                     .closeButtonVisible(true)
-                    .onDismissed((request, reason) -> reasons.add(reason))
+                    .dismissHandler((request, reason) -> reasons.add(reason))
                     .build());
             assertSame(host, ancestorHost(custom), "custom content is mounted");
             assertNull(host.lookup(".message"), "the default message area is replaced");
@@ -305,7 +305,7 @@ public class RXSnackbarBarContentTest {
             RXSnackbarHost host = skinnedHost();
             List<DismissReason> reasons = new ArrayList<>();
             host.show(RXSnackbarRequest.builder("esc").closeButtonVisible(true)
-                    .onDismissed((request, reason) -> reasons.add(reason))
+                    .dismissHandler((request, reason) -> reasons.add(reason))
                     .build());
             // ESC bubbling from a focused descendant (the close button) reaches the bar.
             host.lookup(".close-button").fireEvent(key(KeyEvent.KEY_PRESSED, KeyCode.ESCAPE));
