@@ -293,6 +293,32 @@ public class RXDialogTest {
     }
 
     @Test
+    public void showDuringTheCloseTransitionDeliversThatClose() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.OK);
+            Region owner = new Region();
+            RXOverlayPane pane = new RXOverlayPane(new StackPane(owner));
+            new Scene(pane, 400, 300);
+            List<Object> delivered = new ArrayList<>();
+            dialog.addEventHandler(RXDialogEvent.HIDDEN, event -> delivered.add(event.getEventType()));
+            dialog.setOnResult(delivered::add);
+            dialog.show(owner);
+            dialog.setAnimated(true);
+            dialog.setAnimationDuration(Duration.minutes(10.0));
+            dialog.close(ButtonType.OK);
+            assertTrue(delivered.isEmpty(), "the close is in its transition");
+
+            dialog.show(owner);
+            assertEquals(List.of(RXDialogEvent.HIDDEN, ButtonType.OK), delivered,
+                    "showing again settles the running close first");
+            assertTrue(dialog.isShowing());
+            assertSame(pane, dialog.getParent().getParent());
+
+            stopAndClose(dialog);
+        });
+    }
+
+    @Test
     public void reentrantCloseFromHandlerDoesNotDoubleClose() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = newDialog(ButtonType.OK);

@@ -237,13 +237,19 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // Track stacking position so only the top-most dialog shows its scrim. The dialog's
         // parent is the shared DialogLayer (a StackPane) whose last child is the top-most
         // dialog; observe the parent and its child list to follow that position.
-        disposer.registerListener(control.parentProperty(),
-                (obs, oldParent, newParent) -> onParentChanged(newParent));
+        disposer.registerListener(control.parentProperty(), (obs, oldParent, newParent) -> {
+            onParentChanged(newParent);
+            // A show during the close transition takes the dialog out of its layer first:
+            // settle that close now, so it still fires HIDDEN and delivers its result.
+            if (newParent == null && closeInFlight) {
+                stopAnimation();
+                finalizeClose();
+            }
+        });
         disposer.registerDisposeTask(this::detachStackListener);
         onParentChanged(control.getParent());
         // transition / animated / animationDuration / animationInterpolator are read
         // at play time, so a change applies to the next transition.
-        disposer.registerListener(control.sceneProperty(), (obs, oldScene, newScene) -> onSceneChanged(newScene));
 
         // Move / resize gestures on the card. Handlers (not filters) so they run on the
         // bubbling phase after interactive children; a gesture only starts (and consumes)
@@ -561,27 +567,6 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if (animation != null) {
             animation.stop();
             animation = null;
-        }
-    }
-
-    // The dialog left its scene by some path other than the normal close gate (the app
-    // swapped the scene root, removed an ancestor, or a re-show pulled it off a still-running
-    // close). Settle the in-flight transition so a close still fires HIDDEN / delivers the
-    // result / restores focus instead of stranding; finalize* is idempotent via the inFlight
-    // guards, so the normal detach (which also nulls the scene) is a harmless no-op here.
-    private void onSceneChanged(Scene newScene) {
-        if (newScene != null) {
-            return;
-        }
-        stopAnimation();
-        // Torn out of the scene: drop drag/resize geometry so a later re-attach starts
-        // centered / auto-sized. finalizeClose resets too, but finalizeOpen does not, so
-        // resetting here also covers the scene-yank-while-showing branch.
-        resetCardGeometry();
-        if (getSkinnable().isShowing()) {
-            finalizeOpen();
-        } else {
-            finalizeClose();
         }
     }
 
