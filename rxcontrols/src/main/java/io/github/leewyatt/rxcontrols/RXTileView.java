@@ -922,7 +922,7 @@ public class RXTileView<T> extends Control {
         placeholder.set(value);
     }
 
-    // ==================== Show Section Headers ====================
+    // ==================== Section Headers Visible ====================
 
     private final BooleanProperty sectionHeadersVisible =
             new SimpleBooleanProperty(this, "sectionHeadersVisible", DEFAULT_SECTION_HEADERS_VISIBLE);

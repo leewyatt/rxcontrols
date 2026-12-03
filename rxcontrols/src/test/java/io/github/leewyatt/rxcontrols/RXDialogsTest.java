@@ -295,13 +295,13 @@ public class RXDialogsTest {
             Scene scene = new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
 
             RXDialogs.create(owner).title("T").message("M")
-                    .modal(false).closeOnEsc(false).draggable(true).resizable(true).show();
+                    .modal(false).closeOnEsc(false).dragEnabled(true).resizeEnabled(true).show();
             RXDialog<?> dialog = shownDialog(scene);
 
             assertFalse(dialog.isModal(), "modal override applied");
             assertFalse(dialog.isCloseOnEsc(), "closeOnEsc override applied");
-            assertTrue(dialog.isEnableDraggable(), "draggable override applied");
-            assertTrue(dialog.isEnableResizable(), "resizable override applied");
+            assertTrue(dialog.isDragEnabled(), "draggable override applied");
+            assertTrue(dialog.isResizeEnabled(), "resizable override applied");
 
             dialog.setAnimated(false);
             dialog.close();

@@ -691,7 +691,7 @@ public class RXMenuList extends Control {
                 };
 
         private static final CssMetaData<RXMenuList, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXMenuList control) {

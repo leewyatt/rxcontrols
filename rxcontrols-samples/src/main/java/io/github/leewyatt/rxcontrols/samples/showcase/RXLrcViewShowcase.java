@@ -164,8 +164,8 @@ public class RXLrcViewShowcase extends RXShowcaseApplication {
 
     private Node buildBrowseGrid() {
         CheckBox manualBrowseBox = new CheckBox("Enable drag browse");
-        manualBrowseBox.setSelected(lrcView.isManualBrowseEnabled());
-        lrcView.manualBrowseEnabledProperty().bind(manualBrowseBox.selectedProperty());
+        manualBrowseBox.setSelected(lrcView.isDragBrowseEnabled());
+        lrcView.dragBrowseEnabledProperty().bind(manualBrowseBox.selectedProperty());
 
         CheckBox wheelBrowseBox = new CheckBox("Enable wheel browse");
         wheelBrowseBox.setSelected(lrcView.isMouseWheelBrowseEnabled());

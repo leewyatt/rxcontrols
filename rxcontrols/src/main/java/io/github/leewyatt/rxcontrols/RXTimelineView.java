@@ -254,7 +254,7 @@ public class RXTimelineView extends Control {
         orientation.set(value);
     }
 
-    // ==================== Show Opposite Content ====================
+    // ==================== Opposite Content Visible ====================
 
     private final BooleanProperty oppositeContentVisible =
             new SimpleBooleanProperty(this, "oppositeContentVisible", DEFAULT_OPPOSITE_CONTENT_VISIBLE);

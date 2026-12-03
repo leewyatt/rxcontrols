@@ -215,7 +215,7 @@ public class RXSelectionBoxTest {
         assertTrue(names.contains("-rx-ripple-fill"));
         assertTrue(names.contains("-rx-ripple-opacity"));
         assertTrue(names.contains("-rx-ripple-enabled"));
-        assertTrue(names.contains("-rx-ripple-state-overlay-enabled"));
+        assertTrue(names.contains("-rx-state-overlay-enabled"));
     }
 
     // ==================== Display summary (skinned) ====================

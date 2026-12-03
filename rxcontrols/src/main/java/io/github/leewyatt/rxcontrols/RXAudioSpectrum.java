@@ -442,7 +442,7 @@ public class RXAudioSpectrum extends Control {
         smoothing.set(value);
     }
 
-    // ==================== Show Peaks ====================
+    // ==================== Peaks Visible ====================
 
     private final BooleanProperty peaksVisible = new StyleableBooleanProperty(true) {
         @Override

@@ -408,7 +408,7 @@ public class RXColorPickerPopupTest {
         runOnFx(() -> {
             List<String> names = RXColorPicker.getClassCssMetaData().stream().map(CssMetaData::getProperty).toList();
             assertTrue(names.containsAll(List.of("-rx-ripple-fill", "-rx-ripple-opacity", "-rx-ripple-enabled",
-                    "-rx-ripple-state-overlay-enabled")));
+                    "-rx-state-overlay-enabled")));
             show(new RXColorPicker());
             assertTrue(picker.isRippleEnabled());
             assertFalse(picker.isStateOverlayEnabled(), "hover is the frame's own lightening");

@@ -313,8 +313,8 @@ public final class RXDialogs {
         private Boolean modal;
         private Boolean closeOnEsc;
         private Boolean closeOnScrimClick;
-        private Boolean draggable;
-        private Boolean resizable;
+        private Boolean dragEnabled;
+        private Boolean resizeEnabled;
         private RXDialog.ActionsLayout actionsLayout;
         private Boolean closeButtonVisible;
         private ObservableValue<Boolean> validCondition;
@@ -419,8 +419,8 @@ public final class RXDialogs {
          * @param value {@code true} to allow dragging
          * @return this builder
          */
-        public Builder draggable(boolean value) {
-            this.draggable = value;
+        public Builder dragEnabled(boolean value) {
+            this.dragEnabled = value;
             return this;
         }
 
@@ -430,8 +430,8 @@ public final class RXDialogs {
          * @param value {@code true} to allow resizing
          * @return this builder
          */
-        public Builder resizable(boolean value) {
-            this.resizable = value;
+        public Builder resizeEnabled(boolean value) {
+            this.resizeEnabled = value;
             return this;
         }
 
@@ -505,11 +505,11 @@ public final class RXDialogs {
             if (closeOnScrimClick != null) {
                 dialog.setCloseOnScrimClick(closeOnScrimClick);
             }
-            if (draggable != null) {
-                dialog.setEnableDraggable(draggable);
+            if (dragEnabled != null) {
+                dialog.setDragEnabled(dragEnabled);
             }
-            if (resizable != null) {
-                dialog.setEnableResizable(resizable);
+            if (resizeEnabled != null) {
+                dialog.setResizeEnabled(resizeEnabled);
             }
             dialog.setResultConverter(buttonType -> buttonType);
 

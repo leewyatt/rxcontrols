@@ -49,7 +49,7 @@ public final class RXRangeSliderSamples {
                                 "minGap keeps the shift at least 4 hours long; the thumbs stop instead of crossing.",
                                 workingHours()),
                         SampleCard.large("Drag the band",
-                                "Drag the colored band to move the clip as a whole; rangeDraggable is on by default.",
+                                "Drag the colored band to move the clip as a whole; rangeDragEnabled is on by default.",
                                 trim()),
                         SampleCard.large("Ticks and snapping",
                                 "Tick marks and labels every 10 years, with snapToTicks on.",

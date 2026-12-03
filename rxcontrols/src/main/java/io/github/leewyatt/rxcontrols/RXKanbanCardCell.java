@@ -490,7 +490,7 @@ public class RXKanbanCardCell<T> extends IndexedCell<T> {
                 };
 
         private static final CssMetaData<RXKanbanCardCell<?>, Boolean> STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXKanbanCardCell<?> cell) {

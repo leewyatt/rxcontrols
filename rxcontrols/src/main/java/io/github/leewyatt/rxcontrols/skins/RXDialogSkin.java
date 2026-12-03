@@ -259,8 +259,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         disposer.registerEventHandler(panel, MouseEvent.MOUSE_DRAGGED, this::onCardMouseDragged);
         disposer.registerEventHandler(panel, MouseEvent.MOUSE_RELEASED, this::onCardMouseReleased);
         disposer.registerEventHandler(panel, MouseEvent.MOUSE_EXITED, this::onCardMouseExited);
-        disposer.registerListener(control.enableDraggableProperty(), this::onGestureEnablementChanged);
-        disposer.registerListener(control.enableResizableProperty(), this::onGestureEnablementChanged);
+        disposer.registerListener(control.dragEnabledProperty(), this::onGestureEnablementChanged);
+        disposer.registerListener(control.resizeEnabledProperty(), this::onGestureEnablementChanged);
 
         // Drive the card's own min / pref / max size from the control's card-bounds properties,
         // so a resize is clamped to them and the card opens at the pref — the existing
@@ -893,13 +893,13 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             return null;
         }
         Point2D local = panel.sceneToLocal(event.getSceneX(), event.getSceneY());
-        if (getSkinnable().isEnableResizable()) {
+        if (getSkinnable().isResizeEnabled()) {
             Cursor resize = resizeCursor(hitResizeEdges(local));
             if (resize != null) {
                 return resize;
             }
         }
-        if (getSkinnable().isEnableDraggable() && inDragBand(local) && !isInteractiveTarget(event.getTarget())) {
+        if (getSkinnable().isDragEnabled() && inDragBand(local) && !isInteractiveTarget(event.getTarget())) {
             return Cursor.MOVE;
         }
         return null;
@@ -976,7 +976,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         Point2D local = panel.sceneToLocal(event.getSceneX(), event.getSceneY());
         // Resize wins over drag (so the top border band resizes north rather than dragging),
         // and corners win over edges inside resizeCursor / beginResize.
-        if (getSkinnable().isEnableResizable()) {
+        if (getSkinnable().isResizeEnabled()) {
             int edges = hitResizeEdges(local);
             if (edges != 0) {
                 beginResize(edges, event);
@@ -984,7 +984,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
                 return;
             }
         }
-        if (getSkinnable().isEnableDraggable() && inDragBand(local) && !isInteractiveTarget(event.getTarget())) {
+        if (getSkinnable().isDragEnabled() && inDragBand(local) && !isInteractiveTarget(event.getTarget())) {
             beginDrag(event);
             event.consume();
         }
@@ -1095,14 +1095,14 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         return false;
     }
 
-    // Disabling enableDraggable / enableResizable cancels the matching in-flight gesture and stops
+    // Disabling dragEnabled / resizeEnabled cancels the matching in-flight gesture and stops
     // new ones, but keeps geometry (decision 3.4 #10); the cursor is cleared so the next hover
     // recomputes it.
     private void onGestureEnablementChanged() {
-        if (!getSkinnable().isEnableDraggable()) {
+        if (!getSkinnable().isDragEnabled()) {
             dragActive = false;
         }
-        if (!getSkinnable().isEnableResizable()) {
+        if (!getSkinnable().isResizeEnabled()) {
             resizeActive = false;
         }
         panel.setCursor(null);

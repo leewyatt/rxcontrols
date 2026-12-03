@@ -103,7 +103,7 @@ public class RXTransitionButtonTest {
             if ("-rx-animation-duration".equals(metaData.getProperty())) {
                 durationStyleable = true;
             }
-            if ("-rx-ripple-state-overlay-enabled".equals(metaData.getProperty())) {
+            if ("-rx-state-overlay-enabled".equals(metaData.getProperty())) {
                 hoverOverlayStyleable = true;
             }
             assertFalse("-rx-translation-dir".equals(metaData.getProperty()));
@@ -123,7 +123,7 @@ public class RXTransitionButtonTest {
 
         assertFalse(button.isStateOverlayEnabled());
 
-        button.setStyle("-rx-ripple-state-overlay-enabled: true;");
+        button.setStyle("-rx-state-overlay-enabled: true;");
         root.applyCss();
 
         assertTrue(button.isStateOverlayEnabled());

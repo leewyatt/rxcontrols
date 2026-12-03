@@ -116,8 +116,8 @@ public class RXDialogShowcase extends RXShowcaseApplication {
                         + "to reveal the dialog below."));
         stacked.getButtonTypes().setAll(ButtonType.OK);
         stacked.setCardPrefWidth(prefWidth);
-        stacked.setEnableDraggable(true);
-        stacked.setEnableResizable(true);
+        stacked.setDragEnabled(true);
+        stacked.setResizeEnabled(true);
         stacked.setCloseOnScrimClick(false);
         stacked.show(owner);
     }
@@ -187,7 +187,7 @@ public class RXDialogShowcase extends RXShowcaseApplication {
                     .title("Unsaved changes").message("Save your changes before closing?")
                     .buttons(ButtonType.CANCEL, discard, save)
                     .actionsLayout(RXDialog.ActionsLayout.PLATFORM)
-                    .closeButtonVisible(true).draggable(true)
+                    .closeButtonVisible(true).dragEnabled(true)
                     .show()
                     .thenAccept(result -> lastResult.set(
                             "builder → " + (result == null ? "—" : result.getText())));
@@ -201,7 +201,7 @@ public class RXDialogShowcase extends RXShowcaseApplication {
                     .buttons(ButtonType.CANCEL, ButtonType.OK)
                     .validWhen(agree.selectedProperty())
                     .closeButtonVisible(true)
-                    .draggable(true)
+                    .dragEnabled(true)
                     .show()
                     .thenAccept(result -> lastResult.set(
                             "terms → " + (result == null ? "—" : result.getText())));
@@ -278,8 +278,8 @@ public class RXDialogShowcase extends RXShowcaseApplication {
                 checkBox("Show graphic", layout.getGraphic() != null,
                         show -> layout.setGraphic(show ? graphic : null)),
                 checkBox("Show close (X) button", dialog.isCloseButtonVisible(), dialog::setCloseButtonVisible),
-                checkBox("Enable resizable (drag edges)", dialog.isEnableResizable(), dialog::setEnableResizable),
-                checkBox("Enable draggable (drag title)", dialog.isEnableDraggable(), dialog::setEnableDraggable));
+                checkBox("Enable resizable (drag edges)", dialog.isResizeEnabled(), dialog::setResizeEnabled),
+                checkBox("Enable draggable (drag title)", dialog.isDragEnabled(), dialog::setDragEnabled));
     }
 
     // A 24px info glyph for the "Show graphic" toggle, so the heading's leading graphic slot

@@ -72,7 +72,7 @@ public class RXLrcViewTest {
         assertEquals(-1, view.getCurrentLineIndex());
         assertNull(view.getCurrentLine());
         assertTrue(view.isAnimated());
-        assertTrue(view.isManualBrowseEnabled());
+        assertTrue(view.isDragBrowseEnabled());
         assertTrue(view.isMouseWheelBrowseEnabled());
         assertEquals(RXLrcView.DEFAULT_BROWSE_RECOVER_DELAY, view.getBrowseRecoverDelay());
 
@@ -92,11 +92,11 @@ public class RXLrcViewTest {
     public void manualBrowseApiIsPassThrough() {
         RXLrcView view = new RXLrcView();
 
-        view.setManualBrowseEnabled(false);
+        view.setDragBrowseEnabled(false);
         view.setMouseWheelBrowseEnabled(false);
         view.setBrowseRecoverDelay(null);
 
-        assertFalse(view.isManualBrowseEnabled());
+        assertFalse(view.isDragBrowseEnabled());
         assertFalse(view.isMouseWheelBrowseEnabled());
         assertNull(view.getBrowseRecoverDelay());
 
@@ -196,7 +196,7 @@ public class RXLrcViewTest {
     @Test
     public void dragDisabledDoesNotBrowseOrConsume() {
         RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(4.0));
-        view.setManualBrowseEnabled(false);
+        view.setDragBrowseEnabled(false);
         Pane content = content(view);
         Node viewport = viewport(view);
         double before = content.getTranslateY();

@@ -413,7 +413,7 @@ public class RXTimePicker extends RXPickerBase<LocalTime> {
         timeFilter.set(value);
     }
 
-    // ==================== Show Now ====================
+    // ==================== Now Button Visible ====================
 
     private final BooleanProperty nowButtonVisible = new SimpleBooleanProperty(this, "nowButtonVisible", true);
 

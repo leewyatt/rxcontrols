@@ -273,8 +273,8 @@ public final class RXDialogSamples {
         dialog.setTransitionOrigin(origin);
         dialog.setCloseButtonVisible(closeButton.isSelected());
         dialog.setCloseOnScrimClick(scrimClose.isSelected());
-        dialog.setEnableDraggable(draggable.isSelected());
-        dialog.setEnableResizable(resizable.isSelected());
+        dialog.setDragEnabled(draggable.isSelected());
+        dialog.setResizeEnabled(resizable.isSelected());
         dialog.setResultConverter(type -> type);
         dialog.setOnResult(type -> result.setText(type == ButtonType.OK
                 ? "Changes published" : "No changes published"));

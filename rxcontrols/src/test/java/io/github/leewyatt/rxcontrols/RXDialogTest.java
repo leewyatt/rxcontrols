@@ -578,8 +578,8 @@ public class RXDialogTest {
     public void enableResizableAndEnableDraggableDefaultFalse() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = new RXDialog<>();
-            assertFalse(dialog.isEnableResizable(), "enableResizable defaults to false");
-            assertFalse(dialog.isEnableDraggable(), "enableDraggable defaults to false");
+            assertFalse(dialog.isResizeEnabled(), "resizeEnabled defaults to false");
+            assertFalse(dialog.isDragEnabled(), "dragEnabled defaults to false");
         });
     }
 
@@ -587,7 +587,7 @@ public class RXDialogTest {
     public void dragMovesCardByTheDelta() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableDraggable(true);
+            dialog.setDragEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double x0 = card.getLayoutX();
@@ -605,7 +605,7 @@ public class RXDialogTest {
     public void dragClampsCardWithinTheScene() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableDraggable(true);
+            dialog.setDragEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 
@@ -624,7 +624,7 @@ public class RXDialogTest {
     public void sceneShrinkReclampsADraggedCard() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableDraggable(true);
+            dialog.setDragEnabled(true);
             Region root = showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             pressDragRelease(card, card.getWidth() / 2, 24, 300, 200);
@@ -644,7 +644,7 @@ public class RXDialogTest {
     public void resizeEastGrowsWidthAroundTheCenter() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double centerX0 = card.getLayoutX() + card.getWidth() / 2.0;
@@ -665,7 +665,7 @@ public class RXDialogTest {
     public void resizeWestGrowsWidthAroundTheCenter() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double centerX0 = card.getLayoutX() + card.getWidth() / 2.0;
@@ -684,7 +684,7 @@ public class RXDialogTest {
     public void resizeNorthGrowsHeightAroundTheCenter() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double centerY0 = card.getLayoutY() + card.getHeight() / 2.0;
@@ -705,7 +705,7 @@ public class RXDialogTest {
     public void resizeSouthGrowsHeightAroundTheCenter() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double centerY0 = card.getLayoutY() + card.getHeight() / 2.0;
@@ -724,7 +724,7 @@ public class RXDialogTest {
     public void resizeSouthEastCornerGrowsBothAroundTheCenter() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double centerX0 = card.getLayoutX() + card.getWidth() / 2.0;
@@ -747,8 +747,8 @@ public class RXDialogTest {
     public void resizeKeepsTheCardsCurrentCenterEvenWhenDraggedOffCenter() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
-            dialog.setEnableDraggable(true);
+            dialog.setResizeEnabled(true);
+            dialog.setDragEnabled(true);
             // A roomy scene so the off-centre + grown card stays clear of the edges (otherwise the
             // per-frame scene clamp would correctly pull it in and shift the centre).
             showAndLayout(dialog, 1200, 800);
@@ -781,8 +781,8 @@ public class RXDialogTest {
         // re-clears, so it would not by itself catch a missing release-time reset).
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
-            dialog.setEnableDraggable(true);
+            dialog.setResizeEnabled(true);
+            dialog.setDragEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double w0 = card.getWidth();
@@ -808,8 +808,8 @@ public class RXDialogTest {
         // to clear resizeActive, this body drag would run updateResize from stale anchors.
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
-            dialog.setEnableDraggable(true);
+            dialog.setResizeEnabled(true);
+            dialog.setDragEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 
@@ -830,7 +830,7 @@ public class RXDialogTest {
     public void tinySceneResizeNeverThrows() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             // A scene smaller than the card's CSS min is a degenerate case: layoutInArea keeps
             // the card at its min so it overflows (centered), but layout + a resize gesture must
             // stay well-defined and never throw (spec §3.4 #1 uses boundedSize + Math.min/max,
@@ -854,7 +854,7 @@ public class RXDialogTest {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
             dialog.setCloseButtonVisible(true);
-            dialog.setEnableDraggable(true);
+            dialog.setDragEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             Node closeButton = dialog.lookup(".close-button");
@@ -878,7 +878,7 @@ public class RXDialogTest {
     public void disablingDraggableMidDragCancelsButKeepsPosition() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableDraggable(true);
+            dialog.setDragEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double x0 = card.getLayoutX();
@@ -890,7 +890,7 @@ public class RXDialogTest {
             assertEquals(x0 + 100, card.getLayoutX(), 2.0, "card follows the drag");
 
             // Disabling mid-drag cancels the gesture but keeps the current position (§3.4 #10).
-            dialog.setEnableDraggable(false);
+            dialog.setDragEnabled(false);
             fire(card, MouseEvent.MOUSE_DRAGGED, press.getX() + 200, press.getY(), MouseButton.NONE, true);
             layoutTree((Region) card.getScene().getRoot(), 800, 600);
             assertEquals(x0 + 100, card.getLayoutX(), 2.0,
@@ -905,7 +905,7 @@ public class RXDialogTest {
     public void disablingResizableMidResizeCancelsButKeepsSize() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
             double w0 = card.getWidth();
@@ -917,7 +917,7 @@ public class RXDialogTest {
             assertEquals(w0 + 200, card.getWidth(), 2.0, "card grows during the resize (twice the drag)");
 
             // Disabling mid-resize cancels the gesture but keeps the current size (§3.4 #10).
-            dialog.setEnableResizable(false);
+            dialog.setResizeEnabled(false);
             fire(card, MouseEvent.MOUSE_DRAGGED, press.getX() + 200, press.getY(), MouseButton.NONE, true);
             layoutTree((Region) card.getScene().getRoot(), 800, 600);
             assertEquals(w0 + 200, card.getWidth(), 2.0,
@@ -975,7 +975,7 @@ public class RXDialogTest {
     public void cardMaxWidthCapsResizeWithoutShrinkingTheControl() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             dialog.setCardMaxWidth(420);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
@@ -994,7 +994,7 @@ public class RXDialogTest {
     public void cardMinWidthBoundsTheShrink() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             dialog.setCardPrefWidth(500);
             dialog.setCardMinWidth(320);
             showAndLayout(dialog, 800, 600);
@@ -1028,7 +1028,7 @@ public class RXDialogTest {
     public void cardMaxHeightCapsResizeWithoutShrinkingTheControl() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             dialog.setCardMaxHeight(420);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
@@ -1050,7 +1050,7 @@ public class RXDialogTest {
         // the skin's boundedSize mirrors Region.boundedSize exactly (no max<=0 "unbounded" quirk).
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             dialog.setCardPrefWidth(400);
             dialog.setCardMaxWidth(0);
             showAndLayout(dialog, 800, 600);
@@ -1074,7 +1074,7 @@ public class RXDialogTest {
         // the action bar can't be pushed past the card's bottom edge.
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
-            dialog.setEnableResizable(true);
+            dialog.setResizeEnabled(true);
             showAndLayout(dialog, 800, 600);
             Region card = card(dialog);
 

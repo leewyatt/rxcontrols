@@ -85,7 +85,7 @@ import java.util.List;
  *
  * <p>A press on the row plays a ripple, styled with {@code -rx-ripple-fill},
  * {@code -rx-ripple-opacity}, {@code -rx-ripple-enabled} and
- * {@code -rx-ripple-state-overlay-enabled}; the default skin is
+ * {@code -rx-state-overlay-enabled}; the default skin is
  * {@link RXCascaderCellSkin}.
  *
  * @param <T> application value type
@@ -681,7 +681,7 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
                 };
 
         private static final CssMetaData<RXCascaderCell<?>, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXCascaderCell<?> cell) {

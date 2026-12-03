@@ -54,9 +54,9 @@ import java.util.Objects;
  * The card needs a background fill, transparent or not, for presses on its empty parts to reach it; the default style
  * gives it one, and makes a card being dragged slightly translucent. Style class {@code rx-dashboard-card};
  * pseudo-classes {@code :draggable} (the user can drag the card now: its dashboard is
- * {@link RXDashboardPane#editableProperty() editable}, it is {@link #moveEnabledProperty() move-enabled} and not
+ * {@link RXDashboardPane#editableProperty() editable}, it is {@link #dragEnabledProperty() drag-enabled} and not
  * {@link #lockedProperty() locked}), {@code :resizable} (likewise, with {@link #resizeEnabledProperty() resizeEnabled}
- * in place of moveEnabled), {@code :dragging}, {@code :resizing}, {@code :locked}.</p>
+ * in place of dragEnabled), {@code :dragging}, {@code :resizing}, {@code :locked}.</p>
  *
  * <p>A resize grip, style class {@code resize-grip}, marks the card's bottom-right corner, where the user pulls to
  * resize it. It takes no part in layout and never receives mouse events, and the style sheet alone decides when it
@@ -432,18 +432,18 @@ public class RXDashboardCard extends Region {
         locked.set(value);
     }
 
-    // ==================== Move Enabled ====================
+    // ==================== Drag Enabled ====================
 
-    private final BooleanProperty moveEnabled = gestureSwitch("moveEnabled");
+    private final BooleanProperty dragEnabled = gestureSwitch("dragEnabled");
 
     /**
      * Whether the user can drag the card. When off, the card still makes room when another card is pushed onto it,
      * and code can still move it. On by default.
      *
-     * @return the move-enabled property
+     * @return the drag-enabled property
      */
-    public final BooleanProperty moveEnabledProperty() {
-        return moveEnabled;
+    public final BooleanProperty dragEnabledProperty() {
+        return dragEnabled;
     }
 
     /**
@@ -451,8 +451,8 @@ public class RXDashboardCard extends Region {
      *
      * @return whether dragging is enabled
      */
-    public final boolean isMoveEnabled() {
-        return moveEnabled.get();
+    public final boolean isDragEnabled() {
+        return dragEnabled.get();
     }
 
     /**
@@ -460,8 +460,8 @@ public class RXDashboardCard extends Region {
      *
      * @param value whether dragging is enabled
      */
-    public final void setMoveEnabled(boolean value) {
-        moveEnabled.set(value);
+    public final void setDragEnabled(boolean value) {
+        dragEnabled.set(value);
     }
 
     // ==================== Resize Enabled ====================
@@ -781,7 +781,7 @@ public class RXDashboardCard extends Region {
     // Sets :draggable and :resizable from the card's dashboard, its switches and its lock; the pane calls it when the
     // card joins or leaves it and when its editable state changes.
     void updateGestureStates() {
-        pseudoClassStateChanged(DRAGGABLE_PSEUDO_CLASS, canEdit() && isMoveEnabled());
+        pseudoClassStateChanged(DRAGGABLE_PSEUDO_CLASS, canEdit() && isDragEnabled());
         pseudoClassStateChanged(RESIZABLE_PSEUDO_CLASS, canResize());
     }
 

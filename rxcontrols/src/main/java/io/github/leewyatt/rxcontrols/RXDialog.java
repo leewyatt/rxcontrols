@@ -214,8 +214,8 @@ public class RXDialog<R> extends Control {
     private static final boolean DEFAULT_CLOSE_ON_ESC = true;
     private static final boolean DEFAULT_CLOSE_ON_SCRIM_CLICK = true;
     private static final boolean DEFAULT_CLOSE_BUTTON_VISIBLE = false;
-    private static final boolean DEFAULT_ENABLE_RESIZABLE = false;
-    private static final boolean DEFAULT_ENABLE_DRAGGABLE = false;
+    private static final boolean DEFAULT_RESIZE_ENABLED = false;
+    private static final boolean DEFAULT_DRAG_ENABLED = false;
 
     /**
      * Default card minimum width (the lower bound of a width resize). A fixed floor —
@@ -684,7 +684,7 @@ public class RXDialog<R> extends Control {
         closeOnScrimClick.set(value);
     }
 
-    // ==================== Show Close Button ====================
+    // ==================== Close Button Visible ====================
 
     private final BooleanProperty closeButtonVisible = new StyleableBooleanProperty(DEFAULT_CLOSE_BUTTON_VISIBLE) {
         @Override
@@ -735,14 +735,14 @@ public class RXDialog<R> extends Control {
         closeButtonVisible.set(value);
     }
 
-    // ==================== Enable Resizable ====================
+    // ==================== Resize Enabled ====================
 
-    // Named enableResizable, not resizable: Node.isResizable() is an existing layout-contract
+    // Named resizeEnabled, not resizable: Node.isResizable() is an existing layout-contract
     // method (Region returns true so the DialogLayer can stretch this control to fill the
     // overlay pane). Overriding it with a user-gesture flag would collapse the scrim, so the
     // end-user-resize capability gets its own name.
-    private final BooleanProperty enableResizable =
-            new SimpleBooleanProperty(this, "enableResizable", DEFAULT_ENABLE_RESIZABLE);
+    private final BooleanProperty resizeEnabled =
+            new SimpleBooleanProperty(this, "resizeEnabled", DEFAULT_RESIZE_ENABLED);
 
     /**
      * Whether the user can resize the card by dragging its edges and corners
@@ -755,13 +755,13 @@ public class RXDialog<R> extends Control {
      * off cancels an in-progress resize and stops new ones, but keeps the card at its
      * current size; the size resets to automatic only when the dialog has fully hidden.
      *
-     * <p>Named {@code enableResizable} (not {@code resizable}) so it does not override
+     * <p>Named {@code resizeEnabled} (not {@code resizable}) so it does not override
      * {@link javafx.scene.Node#isResizable()}, the unrelated layout-contract method.</p>
      *
      * @return the user-resizable property
      */
-    public final BooleanProperty enableResizableProperty() {
-        return enableResizable;
+    public final BooleanProperty resizeEnabledProperty() {
+        return resizeEnabled;
     }
 
     /**
@@ -769,8 +769,8 @@ public class RXDialog<R> extends Control {
      *
      * @return whether the card is user-resizable
      */
-    public final boolean isEnableResizable() {
-        return enableResizable.get();
+    public final boolean isResizeEnabled() {
+        return resizeEnabled.get();
     }
 
     /**
@@ -778,16 +778,16 @@ public class RXDialog<R> extends Control {
      *
      * @param value whether the card is user-resizable
      */
-    public final void setEnableResizable(boolean value) {
-        enableResizable.set(value);
+    public final void setResizeEnabled(boolean value) {
+        resizeEnabled.set(value);
     }
 
-    // ==================== Enable Draggable ====================
+    // ==================== Drag Enabled ====================
 
-    // Named enableDraggable for symmetry with enableResizable (both are end-user mouse
+    // Named dragEnabled for symmetry with resizeEnabled (both are end-user mouse
     // gestures); Node has no draggable member, so the name is otherwise free.
-    private final BooleanProperty enableDraggable =
-            new SimpleBooleanProperty(this, "enableDraggable", DEFAULT_ENABLE_DRAGGABLE);
+    private final BooleanProperty dragEnabled =
+            new SimpleBooleanProperty(this, "dragEnabled", DEFAULT_DRAG_ENABLED);
 
     /**
      * Whether the user can move the card by dragging its top (title) band
@@ -800,8 +800,8 @@ public class RXDialog<R> extends Control {
      *
      * @return the user-draggable property
      */
-    public final BooleanProperty enableDraggableProperty() {
-        return enableDraggable;
+    public final BooleanProperty dragEnabledProperty() {
+        return dragEnabled;
     }
 
     /**
@@ -809,8 +809,8 @@ public class RXDialog<R> extends Control {
      *
      * @return whether the card is user-draggable
      */
-    public final boolean isEnableDraggable() {
-        return enableDraggable.get();
+    public final boolean isDragEnabled() {
+        return dragEnabled.get();
     }
 
     /**
@@ -818,8 +818,8 @@ public class RXDialog<R> extends Control {
      *
      * @param value whether the card is user-draggable
      */
-    public final void setEnableDraggable(boolean value) {
-        enableDraggable.set(value);
+    public final void setDragEnabled(boolean value) {
+        dragEnabled.set(value);
     }
 
     // ==================== Card size bounds ====================

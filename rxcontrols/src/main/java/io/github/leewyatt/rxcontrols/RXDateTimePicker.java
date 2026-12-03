@@ -542,7 +542,7 @@ public class RXDateTimePicker extends RXPickerBase<LocalDateTime> {
         wheelMultiplier.set(value);
     }
 
-    // ==================== Show Now ====================
+    // ==================== Now Button Visible ====================
 
     private final BooleanProperty nowButtonVisible = new SimpleBooleanProperty(this, "nowButtonVisible", true);
 

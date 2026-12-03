@@ -1010,7 +1010,7 @@ public class RXTour extends Control {
         indicatorsVisible.set(value);
     }
 
-    // ==================== Scrim Visible ====================
+    // ==================== Backdrop Visible ====================
 
     private final BooleanProperty backdropVisible = new StyleableBooleanProperty(DEFAULT_BACKDROP_VISIBLE) {
         @Override

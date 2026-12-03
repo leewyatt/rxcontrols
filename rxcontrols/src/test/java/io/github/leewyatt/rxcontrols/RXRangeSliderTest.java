@@ -102,7 +102,7 @@ public class RXRangeSliderTest {
         assertTrue(properties.containsAll(Set.of("-fx-orientation", "-fx-block-increment",
                 "-fx-major-tick-unit", "-fx-minor-tick-count", "-fx-snap-to-ticks",
                 "-fx-show-tick-marks", "-fx-show-tick-labels", "-rx-indicator-display",
-                "-rx-indicator-position", "-rx-ripple-enabled", "-rx-ripple-state-overlay-enabled",
+                "-rx-indicator-position", "-rx-ripple-enabled", "-rx-state-overlay-enabled",
                 "-rx-ripple-fill", "-rx-animated")));
     }
 
@@ -685,7 +685,7 @@ public class RXRangeSliderTest {
     /**
      * Verifies dragging the active band moves both values together (flagging
      * both {@code *Changing}) under a grab cursor that closes while dragging, and
-     * that disabling {@code rangeDraggable} makes the fill mouse-transparent.
+     * that disabling {@code rangeDragEnabled} makes the fill mouse-transparent.
      *
      * @throws Exception if the FX action fails
      */
@@ -723,7 +723,7 @@ public class RXRangeSliderTest {
             slider.applyCss();
             assertEquals(Cursor.OPEN_HAND, fill.getCursor());
 
-            slider.setRangeDraggable(false);
+            slider.setRangeDragEnabled(false);
             assertTrue(fill.isMouseTransparent());
         });
     }

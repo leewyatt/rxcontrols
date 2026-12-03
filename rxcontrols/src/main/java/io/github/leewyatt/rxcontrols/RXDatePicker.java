@@ -329,7 +329,7 @@ public class RXDatePicker extends RXPickerBase<LocalDate> {
         showAdjacentDays.set(value);
     }
 
-    // ==================== Show Today ====================
+    // ==================== Today Button Visible ====================
 
     private final BooleanProperty todayButtonVisible = new SimpleBooleanProperty(this, "todayButtonVisible", true);
 

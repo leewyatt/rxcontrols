@@ -766,7 +766,7 @@ public class RXSelectionBox<T> extends Control {
         popupFooter.set(value);
     }
 
-    // ==================== Show Clear Button ====================
+    // ==================== Clear Button Visible ====================
 
     private final BooleanProperty clearButtonVisible = new SimpleBooleanProperty(this, "clearButtonVisible", false);
 
@@ -798,7 +798,7 @@ public class RXSelectionBox<T> extends Control {
         clearButtonVisible.set(value);
     }
 
-    // ==================== Show Select All Button ====================
+    // ==================== Select All Button Visible ====================
 
     private final BooleanProperty selectAllButtonVisible = new SimpleBooleanProperty(this, "selectAllButtonVisible", false);
 
@@ -1247,7 +1247,7 @@ public class RXSelectionBox<T> extends Control {
                 };
 
         private static final CssMetaData<RXSelectionBox<?>, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXSelectionBox<?> box) {

@@ -845,7 +845,7 @@ public class RXRipplePane extends Region {
                 };
 
         private static final CssMetaData<RXRipplePane, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXRipplePane pane) {

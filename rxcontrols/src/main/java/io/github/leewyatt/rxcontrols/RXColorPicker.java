@@ -73,7 +73,7 @@ import java.util.List;
  * {@link RXCopyButton}) and the {@code .arrow-button} holding the {@code .arrow}.
  * A press on the picker plays a ripple, styled with
  * {@code -rx-ripple-fill}, {@code -rx-ripple-opacity}, {@code -rx-ripple-enabled}
- * and {@code -rx-ripple-state-overlay-enabled}. The popup has style class {@code rx-color-picker-popup} and
+ * and {@code -rx-state-overlay-enabled}. The popup has style class {@code rx-color-picker-popup} and
  * hosts an {@code .rx-color-view} on the card every popup shares ({@code .popup-card});
  * style the view with {@code .rx-color-picker-popup .rx-color-view}. Use the picker on the JavaFX
  * Application Thread.
@@ -289,7 +289,7 @@ public class RXColorPicker extends Control {
         return presets;
     }
 
-    // ==================== Show Text ====================
+    // ==================== Color Label Visible ====================
 
     private final BooleanProperty colorLabelVisible = new SimpleBooleanProperty(this, "colorLabelVisible", false);
 
@@ -803,7 +803,7 @@ public class RXColorPicker extends Control {
                 };
 
         private static final CssMetaData<RXColorPicker, Boolean> RIPPLE_STATE_OVERLAY_ENABLED =
-                new CssMetaData<>("-rx-ripple-state-overlay-enabled",
+                new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
                     public boolean isSettable(RXColorPicker picker) {
