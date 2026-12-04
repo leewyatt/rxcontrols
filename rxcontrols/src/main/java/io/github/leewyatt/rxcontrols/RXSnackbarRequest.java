@@ -130,9 +130,10 @@ public final class RXSnackbarRequest {
     }
 
     /**
-     * Returns the optional identity key, used for exact
-     * {@link RXSnackbarHost#dismiss(String) dismiss(key)}, in-place updates
-     * (showing a new request with the same key), and duplicate prevention.
+     * Returns the optional identity key, used for
+     * {@link RXSnackbarHost#dismiss(String) dismiss(key)} and in-place updates
+     * (showing a new request with the same key). A keyed request is never rejected
+     * as a duplicate.
      *
      * @return the key, or {@code null}
      */
@@ -275,8 +276,8 @@ public final class RXSnackbarRequest {
         }
 
         /**
-         * Sets the identity key used for {@code dismiss(key)}, in-place updates,
-         * and duplicate prevention.
+         * Sets the identity key used for {@code dismiss(key)} and in-place updates.
+         * A keyed request is never rejected as a duplicate.
          *
          * @param value the key, or {@code null}
          * @return this builder

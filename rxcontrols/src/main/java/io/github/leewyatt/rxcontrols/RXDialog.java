@@ -138,7 +138,7 @@ public class RXDialog<R> extends Control {
          * sub-structure: alignment ({@code -rx-alignment}), spacing ({@code -rx-spacing}),
          * and axis ({@code -rx-orientation}, e.g. a vertical full-width stack). For
          * equal-width buttons, give them an explicit {@code -fx-pref-width} in CSS. The
-         * default (centered + spaced out of the box).
+         * default; the theme aligns it to the trailing edge.
          */
         BOX,
 
@@ -268,7 +268,7 @@ public class RXDialog<R> extends Control {
         // this scene-filling control would swallow every mouse event even when
         // non-modal. With it off, picking falls back to geometry — the control
         // paints no background, so blocking is owned by the parts that should own
-        // it: the backdrop (mouse-transparent unless modal + top-most) and the card.
+        // it: the backdrop (mouse-transparent unless the top-most modal dialog's) and the card.
         setPickOnBounds(false);
     }
 
@@ -606,6 +606,11 @@ public class RXDialog<R> extends Control {
      * unless it went into a {@code SubScene}. A non-modal dialog shows no backdrop and
      * leaves the content below it interactive.
      *
+     * <p>Among dialogs stacked in one pane, only the top-most modal dialog shows the
+     * backdrop. A non-modal dialog shown above a modal one floats over that backdrop: it
+     * takes focus on show and gives it back on hide, and Tab stays in whichever card holds
+     * focus.</p>
+     *
      * @return the modal property
      */
     public final BooleanProperty modalProperty() {
@@ -677,7 +682,8 @@ public class RXDialog<R> extends Control {
 
     /**
      * Whether clicking the backdrop (the dimmed area outside the card) requests a
-     * close. Only effective while modal (a non-modal dialog has no backdrop).
+     * close. Only effective while modal (a non-modal dialog has no backdrop). With stacked
+     * dialogs, the setting of the dialog that shows the backdrop decides.
      *
      * @return the close-on-backdrop-click property
      */
@@ -1181,9 +1187,11 @@ public class RXDialog<R> extends Control {
      * Where the card appears from when the dialog opens, and leaves to when it
      * closes. A {@code null} value is not rejected; it resolves to
      * {@link #DEFAULT_TRANSITION_ORIGIN} at the use site. Read when the card starts
-     * moving from rest; a show / hide that reverses a transition still in flight keeps
-     * the origin in use, so the card retraces its path. A change made mid-transition
-     * therefore applies from the next show / hide that starts at rest.
+     * moving from rest. A close that interrupts an opening retraces its path with the
+     * origin in use; a show during a closing first completes that close (HIDDEN fires and
+     * the result is delivered) and then opens from rest with the current origin. A change
+     * made mid-transition therefore applies from the next show / close that starts at
+     * rest.
      *
      * @return the transition origin property
      */
@@ -1344,6 +1352,8 @@ public class RXDialog<R> extends Control {
     /**
      * Shows the dialog in the nearest {@link RXOverlayPane} above the previously set
      * {@link #ownerProperty() owner}, covering that pane. A no-op when already shown.
+     * Called during the close transition, it first completes that close (HIDDEN fires
+     * and the result is delivered), then opens from rest.
      *
      * @throws IllegalStateException if no owner is set, there is no overlay pane above
      *                               the owner, or that pane is not in a scene
@@ -1357,7 +1367,9 @@ public class RXDialog<R> extends Control {
 
     /**
      * Sets the owner and shows the dialog in the nearest {@link RXOverlayPane} above
-     * it, covering that pane. A no-op when already shown.
+     * it, covering that pane. A no-op when already shown. Called during the close
+     * transition, it first completes that close (HIDDEN fires and the result is
+     * delivered), then opens from rest.
      *
      * @param owner a node inside the target overlay pane, or the pane itself; if
      *              {@code null}, the current owner is used instead

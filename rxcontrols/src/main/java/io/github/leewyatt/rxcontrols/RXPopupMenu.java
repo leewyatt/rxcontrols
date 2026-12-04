@@ -40,8 +40,10 @@ import javafx.scene.input.KeyEvent;
  * closes the menu with {@link CloseReason#ACTION}, then its {@code onAction} fires,
  * so a handler that opens another menu or throws cannot leave this one stuck open.
  *
- * <p>Call {@link #dispose()} when done (an owning skin does this; a standalone
- * user must too) to release the support and unwire listeners.
+ * <p>A closed menu keeps no listeners on its anchor, so a standalone menu created
+ * for each context-menu request needs no further cleanup once it closes. Call
+ * {@link #dispose()} for a menu that will not be shown again to unwire it from its
+ * items as well (an owning skin does this).
  *
  * <p>Not thread-safe; use on the JavaFX Application Thread.
  */
@@ -56,7 +58,8 @@ public class RXPopupMenu {
      * from their explicit paths, {@link #OUTSIDE} vs {@link #OWNER_DETACHED}
      * distinguished on auto-hide by whether the invoker is still showing (in the
      * scene, visible, in a showing window), and {@link #ACCELERATOR} when a
-     * registered accelerator activates an item.
+     * registered accelerator activates an item; only the menu of an
+     * {@link RXMenuButton} registers accelerators, so a standalone menu never reports it.
      */
     public enum CloseReason {
         /** A command item was activated (close-then-fire). */
@@ -75,7 +78,7 @@ public class RXPopupMenu {
         PROGRAMMATIC,
         /** The owner left the scene, was hidden (it or an ancestor), or its window hid. */
         OWNER_DETACHED,
-        /** A registered accelerator activated an item. */
+        /** A registered accelerator activated an item (only on an {@link RXMenuButton}'s menu). */
         ACCELERATOR
     }
 
@@ -230,7 +233,9 @@ public class RXPopupMenu {
     /**
      * Shows the menu against the anchor with the given placement. A no-op if the
      * anchor is {@code null}, disabled, or not in a showing window, or if the menu
-     * has no focusable item (all separators / headers, or empty).
+     * has no focusable item (all separators / headers, or empty). When the menu is
+     * already open on this anchor, it only moves to the new placement: no lifecycle
+     * callback fires and the focused item stays.
      *
      * @param anchor    the node to anchor to
      * @param placement the preferred placement
@@ -240,6 +245,11 @@ public class RXPopupMenu {
         // touching the support (aligns with "owner has no scene / disabled owner ->
         // no-op").
         if (disposed || !isRealized(anchor) || anchor.isDisabled() || !hasFocusableItem()) {
+            return;
+        }
+        if (showing.get() && anchor == invoker) {
+            support.setPlacement(placement);
+            support.show(anchor);
             return;
         }
         setInvoker(anchor);
@@ -254,7 +264,9 @@ public class RXPopupMenu {
      * no-op under the same conditions as {@link #show(Node, RXPlacement)}. The
      * point is kept relative to the owner, so the menu moves with the owner and
      * its window. Also a no-op when the owner cannot map the point (an owner
-     * scaled to zero, for example): an open menu stays as it is.
+     * scaled to zero, for example): an open menu stays as it is. When the menu is
+     * already open on this owner, it only moves to the new point: no lifecycle
+     * callback fires and the focused item stays.
      *
      * <p>A mouse press on {@code owner} or any of its descendants does not close
      * the menu; presses elsewhere do. This matches JavaFX
@@ -275,9 +287,14 @@ public class RXPopupMenu {
                 || owner.screenToLocal(screenX, screenY) == null) {
             return;
         }
-        setInvoker(owner);
         // Pin a stable placement so the menu opens below-right of the cursor point
         // regardless of any placement a prior anchored show() left on the support.
+        if (showing.get() && owner == invoker) {
+            support.setPlacement(RXPlacement.BOTTOM_START);
+            support.show(owner, screenX, screenY);
+            return;
+        }
+        setInvoker(owner);
         support.setPlacement(RXPlacement.BOTTOM_START);
         fire(getOnShowing(), RXMenuEvent.SHOWING, null);
         support.show(owner, screenX, screenY);
@@ -349,6 +366,9 @@ public class RXPopupMenu {
     // here, so cleanup + focus-restore live in exactly one place.
     private void onSupportHidden() {
         focusWatch.stop();
+        // The support is no longer showing, so this only drops its anchor listeners:
+        // a closed menu must not be kept alive by the node it was shown on.
+        support.setAnchor(null);
         boolean hadFocus = popupHadFocus;
         if (invoker != null) {
             invoker.disabledProperty().removeListener(invokerDisabledListener);

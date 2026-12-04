@@ -195,7 +195,8 @@ public class RXTour extends Control {
          */
         PROGRAMMATIC,
         /**
-         * The pane of the tour left its scene, or its window was hidden.
+         * The pane of the tour stopped showing: it left its scene, it or a parent
+         * was hidden, or its window was hidden.
          */
         OWNER_DETACHED
     }
@@ -920,8 +921,9 @@ public class RXTour extends Control {
      * {@code BOTTOM}. Where the card does not fit, it goes to the other side;
      * where neither side has room, as above and below a tall target, it goes
      * beside the target instead, or below a wide one; and it is kept within
-     * the pane. {@code START} and {@code END} follow the target's
-     * orientation.
+     * the pane. For {@code TOP_*} and {@code BOTTOM_*}, {@code START} and
+     * {@code END} follow the target's orientation; {@code LEFT_*} and
+     * {@code RIGHT_*} are physical sides, aligned top to bottom.
      *
      * @return the placement property
      */

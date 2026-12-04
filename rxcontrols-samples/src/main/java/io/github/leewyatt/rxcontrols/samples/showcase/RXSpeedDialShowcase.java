@@ -298,7 +298,7 @@ public class RXSpeedDialShowcase extends RXShowcaseApplication {
             case "Star / Settings" -> {
                 speedDial.setGraphic(icon("M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63"
                         + " 2 9.24l5.46 4.73L5.82 21z"));
-                speedDial.setOpenGraphic(icon("M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98"
+                speedDial.setShowingGraphic(icon("M19.43 12.98c.04-.32.07-.64.07-.98s-.03-.66-.07-.98"
                         + "l2.11-1.65c.19-.15.24-.42.12-.64l-2-3.46c-.12-.22-.39-.3-.61-.22l-2.49 1"
                         + "c-.52-.4-1.08-.73-1.69-.98l-.38-2.65C14.46 2.18 14.25 2 14 2h-4"
                         + "c-.25 0-.46.18-.49.42l-.38 2.65c-.61.25-1.17.59-1.69.98l-2.49-1"
@@ -312,11 +312,11 @@ public class RXSpeedDialShowcase extends RXShowcaseApplication {
             case "Mail / Archive" -> {
                 speedDial.setGraphic(icon("M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6"
                         + "c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"));
-                speedDial.setOpenGraphic(icon(ARCHIVE_ICON));
+                speedDial.setShowingGraphic(icon(ARCHIVE_ICON));
             }
             default -> {
                 speedDial.setGraphic(icon(PLUS_ICON));
-                speedDial.setOpenGraphic(null);
+                speedDial.setShowingGraphic(null);
             }
         }
     }

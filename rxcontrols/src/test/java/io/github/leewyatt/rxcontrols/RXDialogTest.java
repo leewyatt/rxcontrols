@@ -10,22 +10,29 @@ import javafx.collections.FXCollections;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
 import javafx.scene.control.Control;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.SplitMenuButton;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.TreeItem;
@@ -72,8 +79,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * the focused control uses it first (an open picker, an edit, a text selection),
  * and only an unused Escape closes the dialog; a list or a table that is not
  * editing does not keep it. Animation is turned off so the gate
- * runs synchronously; the animated transitions, focus trap, backdrop, and stacking
- * are real-device checks.
+ * runs synchronously. Stacked dialogs (backdrop, focus, Tab) are checked in a shown
+ * window; the animated transitions are real-device checks.
  */
 public class RXDialogTest {
 
@@ -434,6 +441,144 @@ public class RXDialogTest {
     }
 
     @Test
+    public void aNonModalDialogAboveAModalOneLeavesTheBackdropWithTheModalOne() throws Exception {
+        AtomicReference<StackWindow> holder = new AtomicReference<>();
+        runOnFx(() -> {
+            StackWindow window = openStackWindow();
+            holder.set(window);
+            window.show(stackedDialog(true, "in lower"));
+            window.show(stackedDialog(false, "in upper"));
+        });
+        StackWindow window = holder.get();
+        try {
+            awaitPulses(window.scene());
+            runOnFx(() -> {
+                RXDialog<?> lower = window.dialogs().get(0);
+                RXDialog<?> upper = window.dialogs().get(1);
+                Node lowerBackdrop = backdrop(lower);
+                assertTrue(lowerBackdrop.isVisible(), "the modal dialog below keeps its backdrop");
+                assertFalse(lowerBackdrop.isMouseTransparent(), "and it still blocks the page");
+                assertFalse(backdrop(upper).isVisible(), "the non-modal dialog adds none");
+
+                lowerBackdrop.fireEvent(cornerClick());
+                assertFalse(lower.isShowing(), "a backdrop click closes the dialog that owns the backdrop");
+                assertTrue(upper.isShowing(), "the non-modal dialog stays");
+                upper.close();
+            });
+        } finally {
+            runOnFx(() -> window.stage().hide());
+        }
+    }
+
+    @Test
+    public void aNonModalDialogAboveAModalOneTakesFocusAndTabStaysInTheCards() throws Exception {
+        AtomicReference<StackWindow> holder = new AtomicReference<>();
+        AtomicReference<Node> focusedBelow = new AtomicReference<>();
+        runOnFx(() -> {
+            StackWindow window = openStackWindow();
+            holder.set(window);
+            window.show(stackedDialog(true, "in lower"));
+            focusedBelow.set(window.scene().getFocusOwner());
+            window.show(stackedDialog(false, "in upper"));
+        });
+        StackWindow window = holder.get();
+        try {
+            awaitPulses(window.scene());
+            runOnFx(() -> {
+                RXDialog<?> lower = window.dialogs().get(0);
+                RXDialog<?> upper = window.dialogs().get(1);
+                assertTrue(isInside(focusedBelow.get(), lower), "the modal dialog took focus first");
+                assertFocusStaysIn(window.scene(), upper, "the dialog shown on top takes focus");
+
+                // As a click into the dialog below would: the page behind its backdrop stays out of reach.
+                lower.lookup(".button").requestFocus();
+                assertFocusStaysIn(window.scene(), lower, "Tab stays in the modal dialog once focus is there");
+
+                upper.lookup(".button").requestFocus();
+                upper.close();
+                assertTrue(backdrop(lower).isVisible(), "the backdrop stays up after the dialog above closes");
+                assertSame(focusedBelow.get(), window.scene().getFocusOwner(),
+                        "focus goes back to where the dialog above took it from");
+                lower.close();
+            });
+            awaitPulses(window.scene());
+            runOnFx(() -> assertSame(window.owner(), window.scene().getFocusOwner(),
+                    "focus returns to where the stack was opened from"));
+        } finally {
+            runOnFx(() -> window.stage().hide());
+        }
+    }
+
+    @Test
+    public void closingAModalDialogBelowAnotherModalOneLeavesFocusAbove() throws Exception {
+        assertClosingTheLowerDialogFirstLeavesFocusAbove(true);
+    }
+
+    @Test
+    public void closingAModalDialogBelowANonModalOneLeavesFocusAbove() throws Exception {
+        assertClosingTheLowerDialogFirstLeavesFocusAbove(false);
+    }
+
+    @Test
+    public void theDialogBelowTakesTheBackdropBackWhenTheOneAboveTurnsNonModal() throws Exception {
+        AtomicReference<StackWindow> holder = new AtomicReference<>();
+        runOnFx(() -> {
+            StackWindow window = openStackWindow();
+            holder.set(window);
+            window.show(stackedDialog(true, "in lower"));
+            window.show(stackedDialog(true, "in upper"));
+        });
+        StackWindow window = holder.get();
+        try {
+            awaitPulses(window.scene());
+            runOnFx(() -> {
+                RXDialog<?> lower = window.dialogs().get(0);
+                RXDialog<?> upper = window.dialogs().get(1);
+                upper.setModal(false);
+                assertTrue(backdrop(lower).isVisible(), "the modal dialog below shows the backdrop again");
+                assertFalse(backdrop(lower).isMouseTransparent());
+                assertFalse(backdrop(upper).isVisible());
+
+                upper.setModal(true);
+                assertFalse(backdrop(lower).isVisible(), "one backdrop: the one above owns it again");
+                assertTrue(backdrop(upper).isVisible());
+                upper.close();
+                lower.close();
+            });
+        } finally {
+            runOnFx(() -> window.stage().hide());
+        }
+    }
+
+    // Opens a modal dialog and a dialog above it, closes the lower one first and checks that
+    // focus stays above, then closes the upper one and checks focus goes back to the page.
+    private static void assertClosingTheLowerDialogFirstLeavesFocusAbove(boolean upperModal) throws Exception {
+        AtomicReference<StackWindow> holder = new AtomicReference<>();
+        runOnFx(() -> {
+            StackWindow window = openStackWindow();
+            holder.set(window);
+            window.show(stackedDialog(true, "in lower"));
+            window.show(stackedDialog(upperModal, "in upper"));
+        });
+        StackWindow window = holder.get();
+        try {
+            awaitPulses(window.scene());
+            runOnFx(() -> window.dialogs().get(0).close());
+            awaitPulses(window.scene());
+            runOnFx(() -> {
+                RXDialog<?> upper = window.dialogs().get(1);
+                assertFocusStaysIn(window.scene(), upper, "closing the dialog below leaves focus above");
+                upper.close();
+            });
+            awaitPulses(window.scene());
+            runOnFx(() -> assertSame(window.owner(), window.scene().getFocusOwner(),
+                    "then focus returns to where the stack was opened from"));
+        } finally {
+            runOnFx(() -> window.stage().hide());
+        }
+    }
+
+    @Test
     public void awareContentReceivesDialogInjection() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = new RXDialog<>();
@@ -626,6 +771,35 @@ public class RXDialogTest {
 
             assertEquals(x0 + 120, card.getLayoutX(), 2.0, "drag moves the card right by the delta");
             assertEquals(y0 + 60, card.getLayoutY(), 2.0, "drag moves the card down by the delta");
+            dialog.close();
+        });
+    }
+
+    @Test
+    public void rtlDragAndResizeFollowThePointer() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = gestureDialog();
+            dialog.setDragEnabled(true);
+            dialog.setResizeEnabled(true);
+            Region root = showAndLayout(dialog, 800, 600);
+            root.getScene().setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            layoutTree(root, 800, 600);
+            Region card = card(dialog);
+            Bounds start = card.localToScene(card.getLayoutBounds());
+
+            pressDragRelease(card, card.getWidth() / 2, 24, 120, 60);
+            Bounds moved = card.localToScene(card.getLayoutBounds());
+            assertEquals(start.getMinX() + 120, moved.getMinX(), 2.0, "the card follows the pointer right");
+            assertEquals(start.getMinY() + 60, moved.getMinY(), 2.0, "and down");
+
+            // Local x 3 is the screen-right edge under RTL: pulling it out grows the card.
+            double w0 = card.getWidth();
+            pressDragRelease(card, 3, card.getHeight() / 2, 40, 0);
+            assertEquals(w0 + 80, card.getWidth(), 2.0, "pulling the right edge out grows the width");
+
+            Point2D topRight = card.localToScene(3, 3);
+            fire(card, MouseEvent.MOUSE_MOVED, topRight.getX(), topRight.getY(), MouseButton.NONE, false);
+            assertEquals(Cursor.NE_RESIZE, card.getCursor(), "the screen top-right corner shows NE");
             dialog.close();
         });
     }
@@ -1195,6 +1369,58 @@ public class RXDialogTest {
     // ==================== Escape ====================
 
     @Test
+    public void modalTabTrapLeavesCtrlTabToATabPane() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.OK);
+            TabPane tabs = new TabPane(new Tab("One", new Label("one")), new Tab("Two", new Label("two")));
+            Stage stage = showInWindow(dialog, tabs);
+            try {
+                tabs.requestFocus();
+                Event.fireEvent(tabs, new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "",
+                        KeyCode.TAB, false, true, false, false));
+                assertEquals(1, tabs.getSelectionModel().getSelectedIndex(), "Ctrl+Tab switches the tab");
+                assertSame(tabs, stage.getScene().getFocusOwner(), "Ctrl+Tab does not move focus");
+
+                Event.fireEvent(tabs, new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "",
+                        KeyCode.TAB, false, false, false, false));
+                Node owner = stage.getScene().getFocusOwner();
+                assertTrue(owner != tabs && isInside(owner, dialog), "a plain Tab stays trapped in the card");
+            } finally {
+                dialog.close();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void escapeInAFormattedTextAreaGoesToTheApplicationFirst() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+            TextArea area = new TextArea("note");
+            // A length limit: JavaFX's TextArea does not use Escape, formatter or not.
+            area.setTextFormatter(new TextFormatter<String>(change ->
+                    change.getControlNewText().length() <= 200 ? change : null));
+            AtomicInteger handled = new AtomicInteger();
+            area.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
+                if (event.getCode() == KeyCode.ESCAPE) {
+                    handled.incrementAndGet();
+                    event.consume();
+                }
+            });
+            Stage stage = showInWindow(dialog, new VBox(area));
+            try {
+                area.requestFocus();
+                pressEscape(area);
+                assertEquals(1, handled.get(), "the application's handler gets the Escape");
+                assertTrue(dialog.isShowing(), "and it keeps the dialog open by using it");
+            } finally {
+                dialog.close();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
     public void escapeFromAFocusedNodeClosesTheDialog() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
@@ -1494,6 +1720,76 @@ public class RXDialogTest {
         }
     }
 
+    // Asserts that focus is in the dialog, and that Tab and Shift+Tab keep it there.
+    private static void assertFocusStaysIn(Scene scene, RXDialog<?> dialog, String message) {
+        assertTrue(isInside(scene.getFocusOwner(), dialog), message);
+        for (int i = 0; i < 4; i++) {
+            pressTab(scene.getFocusOwner(), i % 2 == 1);
+            assertTrue(isInside(scene.getFocusOwner(), dialog), message + " (after Tab " + (i + 1) + ")");
+        }
+    }
+
+    private static void pressTab(Node node, boolean shift) {
+        Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "", KeyCode.TAB,
+                shift, false, false, false));
+    }
+
+    // A window with a button to open dialogs from and one more page button that Tab could reach.
+    private record StackWindow(Stage stage, Scene scene, Button owner, List<RXDialog<?>> dialogs) {
+
+        void show(RXDialog<?> dialog) {
+            dialogs.add(dialog);
+            dialog.show(owner);
+        }
+    }
+
+    private static StackWindow openStackWindow() {
+        Button owner = new Button("Open");
+        RXOverlayPane root = new RXOverlayPane(new VBox(new Button("page"), owner));
+        Stage stage = new Stage();
+        Scene scene = new Scene(root, 480, 360);
+        stage.setScene(scene);
+        stage.show();
+        owner.requestFocus();
+        return new StackWindow(stage, scene, owner, new ArrayList<>());
+    }
+
+    // A non-animated dialog whose card has a button and two action buttons to Tab between.
+    private static RXDialog<ButtonType> stackedDialog(boolean modal, String buttonText) {
+        RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+        dialog.setModal(modal);
+        dialog.setContent(new Button(buttonText));
+        return dialog;
+    }
+
+    private static Node backdrop(RXDialog<?> dialog) {
+        return dialog.lookup(".rx-dialog > .rx-backdrop");
+    }
+
+    // A primary click near the window's corner, outside every card.
+    private static MouseEvent cornerClick() {
+        return new MouseEvent(MouseEvent.MOUSE_CLICKED, 2.0, 2.0, 2.0, 2.0, MouseButton.PRIMARY, 1,
+                false, false, false, false, false, false, false, false, false, false, null);
+    }
+
+    // Waits for two pulses of the shown window, so CSS, layout and the scene's focus clean-up run.
+    private static void awaitPulses(Scene scene) throws Exception {
+        CountDownLatch pulses = new CountDownLatch(2);
+        Runnable listener = () -> {
+            pulses.countDown();
+            Platform.requestNextPulse();
+        };
+        runOnFx(() -> {
+            scene.addPostLayoutPulseListener(listener);
+            Platform.requestNextPulse();
+        });
+        try {
+            assertTrue(pulses.await(5, TimeUnit.SECONDS), "the window did not pulse");
+        } finally {
+            runOnFx(() -> scene.removePostLayoutPulseListener(listener));
+        }
+    }
+
     // Shows the dialog with the given content in a shown window, as the user meets it.
     private static Stage showInWindow(RXDialog<?> dialog, Node content) {
         dialog.setContent(content);
@@ -1506,6 +1802,15 @@ public class RXDialogTest {
         root.applyCss();
         root.layout();
         return stage;
+    }
+
+    private static boolean isInside(Node node, Parent ancestor) {
+        for (Node current = node; current != null; current = current.getParent()) {
+            if (current == ancestor) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Fired at the node, as the scene delivers a key to its focus owner.

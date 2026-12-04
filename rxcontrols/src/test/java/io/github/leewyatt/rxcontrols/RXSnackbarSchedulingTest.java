@@ -23,6 +23,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -88,6 +89,34 @@ public class RXSnackbarSchedulingTest {
             assertSame(urgent, host.getCurrentRequest(), "the replacement outranks the queue");
             host.dismiss();
             assertSame(queued, host.getCurrentRequest());
+        });
+    }
+
+    @Test
+    public void replaceDuringAnExitReplacesTheNextRequestAsWithoutAnimation() throws Exception {
+        List<String> log = new ArrayList<>();
+        AtomicReference<RXSnackbarHost> hostRef = new AtomicReference<>();
+        RXSnackbarRequest a = request("a", log);
+        RXSnackbarRequest b = request("b", log);
+        RXSnackbarRequest c = request("c", log);
+        runOnFx(() -> {
+            RXSnackbarHost host = skinnedHost();
+            host.setAnimated(true);
+            host.setAnimationDuration(Duration.millis(150.0));
+            host.setStrategy(RXSnackbarStrategy.REPLACE);
+            hostRef.set(host);
+            host.show(a);
+            host.show(b);
+            assertNull(host.getCurrentRequest(), "precondition: a's exit is playing");
+            host.show(c);
+            assertEquals(List.of("cb:b:REPLACED"), log, "c takes the place b was waiting in");
+        });
+        for (int i = 0; i < 60 && onFx(() -> hostRef.get().getCurrentRequest()) == null; i++) {
+            Thread.sleep(50);
+        }
+        runOnFx(() -> {
+            assertSame(c, hostRef.get().getCurrentRequest(), "the latest request displays after the exit");
+            assertEquals(List.of("cb:b:REPLACED", "cb:a:REPLACED"), log);
         });
     }
 
@@ -494,6 +523,12 @@ public class RXSnackbarSchedulingTest {
         return RXSnackbarRequest.builder(message)
                 .dismissHandler((request, reason) -> log.add("cb:" + message + ":" + reason))
                 .build();
+    }
+
+    private static <T> T onFx(Supplier<T> action) throws Exception {
+        AtomicReference<T> result = new AtomicReference<>();
+        runOnFx(() -> result.set(action.get()));
+        return result.get();
     }
 
     private static void runOnFx(Runnable action) throws Exception {

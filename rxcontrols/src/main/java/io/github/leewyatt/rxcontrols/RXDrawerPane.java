@@ -46,11 +46,9 @@ import java.util.List;
  * of truth {@link #showingProperty() showing}, a read-only state driven by
  * {@link #show()} / {@link #close()} / {@link #toggle()}.
  *
- * <p>The slide is a pure {@code translate} animation: layout always places the
- * panel at its open (edge-attached) position, and the closed state is expressed
- * by translating the panel off its edge. {@link #showingProperty() showing} is the
- * single source of truth (as in {@code ComboBoxBase}); queries never inspect the
- * transient translate value.</p>
+ * <p>{@link #showingProperty() showing} is the single source of truth (as in
+ * {@code ComboBoxBase}); a mid-slide toggle reverses from the current
+ * position.</p>
  *
  * <pre>{@code
  * RXDrawerPane drawer = new RXDrawerPane();
@@ -404,7 +402,8 @@ public class RXDrawerPane extends Control {
 
     /**
      * Whether open/close transitions animate. When {@code false}, transitions snap
-     * to their final state; turning it off mid-flight snaps the running transition.
+     * to their final state. A change applies to the next transition; one already
+     * running finishes.
      *
      * @return the animated property
      */
@@ -752,7 +751,7 @@ public class RXDrawerPane extends Control {
      * Toggles the drawer: shows it when closed, or requests a close — through the
      * {@code CLOSE_REQUEST} veto — when open. A mid-slide toggle reverses cleanly
      * because the committed {@link #showingProperty() showing} state, not the
-     * transient translate, decides the direction.
+     * panel's current position, decides the direction.
      */
     public final void toggle() {
         if (isShowing()) {

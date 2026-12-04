@@ -1,11 +1,15 @@
 package io.github.leewyatt.rxcontrols;
 
 import javafx.application.Platform;
+import javafx.event.Event;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -128,6 +132,26 @@ public class RXDrawerA11yTest {
     }
 
     @Test
+    public void tabFromTheContentGoesIntoANonModalDrawerPastItsWrapper() throws Exception {
+        onScene(pane -> {
+            pane.setBackdropVisible(false);
+            Button trigger = new Button("open");
+            Button inside = new Button("inside");
+            pane.setContent(trigger);
+            pane.setDrawerContent(new VBox(inside));
+            relayout(pane);
+            pane.show();
+            relayout(pane);
+            trigger.requestFocus();
+
+            Event.fireEvent(trigger, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB,
+                    false, false, false, false));
+            assertSame(inside, pane.getScene().getFocusOwner(),
+                    "Tab goes straight to the first control in the drawer");
+        });
+    }
+
+    @Test
     public void modalTabTrapKeepsFocusInsideDrawer() throws Exception {
         onScene(pane -> {
             pane.setDrawerContent(new VBox(new TextField(), new TextField()));
@@ -165,6 +189,23 @@ public class RXDrawerA11yTest {
             assertSame(second, pane.getScene().getFocusOwner(), "Shift+Tab wraps backward");
             fireTab(pane, true);
             assertSame(first, pane.getScene().getFocusOwner(), "Shift+Tab moves backward");
+        });
+    }
+
+    @Test
+    public void modalTabTrapLeavesCtrlTabToATabPane() throws Exception {
+        onScene(pane -> {
+            TabPane tabs = new TabPane(new Tab("One", new Label("one")), new Tab("Two", new Label("two")));
+            pane.setDrawerContent(new VBox(tabs, new TextField()));
+            relayout(pane);
+            pane.show();
+            relayout(pane);
+            tabs.requestFocus();
+
+            Event.fireEvent(tabs, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB,
+                    false, true, false, false));
+            assertEquals(1, tabs.getSelectionModel().getSelectedIndex(), "Ctrl+Tab switches the tab");
+            assertSame(tabs, pane.getScene().getFocusOwner(), "Ctrl+Tab does not move focus");
         });
     }
 

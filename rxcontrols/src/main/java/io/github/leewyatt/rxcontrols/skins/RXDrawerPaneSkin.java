@@ -93,10 +93,6 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         drawerWrapper.getStyleClass().add("drawer-wrapper");
         drawerWrapper.setPickOnBounds(false);
 
-        // The drawer wrapper is the last-resort focus target when modal and nothing
-        // inside is focusable.
-        drawerWrapper.setFocusTraversable(true);
-
         // z-order: content (bottom) → backdrop (middle) → drawer (top).
         getChildren().setAll(contentPane, backdrop, drawerWrapper);
         updateContent();
@@ -462,7 +458,8 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
     }
 
     private Node firstFocusTarget() {
-        // Discovery order: first focusable in drawerContent → the panel.
+        // Discovery order: first focusable in drawerContent → the panel. The panel is
+        // not focus traversable (no extra Tab stop); requestFocus does not need that.
         Node inContent = firstFocusableIn(getSkinnable().getDrawerContent());
         if (inContent != null) {
             return inContent;
@@ -490,6 +487,10 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
 
     private void handleTabTrap(KeyEvent event) {
         if (event.getCode() != KeyCode.TAB || !backdropActive() || !getSkinnable().isShowing()) {
+            return;
+        }
+        // Ctrl / Alt / Meta + Tab belong to the focused control (TabPane switches tabs).
+        if (event.isControlDown() || event.isAltDown() || event.isMetaDown()) {
             return;
         }
         Scene scene = getSkinnable().getScene();

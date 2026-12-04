@@ -41,11 +41,10 @@ import java.util.logging.Logger;
  * but the pane.</p>
  *
  * <p>Without a color in the options, the colors derive from the theme's
- * accent color: Modena's {@code -fx-accent}, or AtlantaFX's accent with the
- * AtlantaFX bridge installed. A stylesheet changes that default through the
- * overlay's style class, e.g.
- * {@code .root .burst-layer { -rx-burst-color: #ff5d73; }} (the
- * {@code .root} prefix outranks the AtlantaFX bridge's own mapping).</p>
+ * accent color (Modena's {@code -fx-accent}, or the accent of an installed theme
+ * bridge). A stylesheet changes that default through the overlay's style class,
+ * e.g. {@code .root .burst-layer { -rx-burst-color: #ff5d73; }} (the
+ * {@code .root} prefix outranks the theme bridge's own mapping).</p>
  *
  * <p>Call these methods on the JavaFX application thread. A node that is
  * not in a scene plays nothing.</p>
