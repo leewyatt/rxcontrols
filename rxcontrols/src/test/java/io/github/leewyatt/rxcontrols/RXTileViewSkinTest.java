@@ -1351,7 +1351,7 @@ public class RXTileViewSkinTest {
         });
     }
 
-    // ==================== Animation-hook inertness (PR2) ====================
+    // ==================== Animation-hook inertness ====================
 
     @Test
     public void noTranslationLeftOnCellsWithoutAnimation() throws Exception {
@@ -1550,7 +1550,7 @@ public class RXTileViewSkinTest {
         });
     }
 
-    // ==================== Sections (PR3) ====================
+    // ==================== Sections ====================
 
     @Test
     public void headerRowsRealizedWhenGrouped() throws Exception {
@@ -1892,7 +1892,7 @@ public class RXTileViewSkinTest {
         });
     }
 
-    // ==================== Selection / keyboard / mouse (PR4) ====================
+    // ==================== Selection / keyboard / mouse ====================
 
     @Test
     public void arrowKeysMoveFocusAndSelection() throws Exception {
@@ -3289,7 +3289,7 @@ public class RXTileViewSkinTest {
         });
     }
 
-    // ==================== Reorder animation (PR5) ====================
+    // ==================== Reorder animation ====================
 
     @Test
     public void actualColumnCountChangeWithAnimationEngagesGlide() throws Exception {

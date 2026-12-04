@@ -66,7 +66,7 @@ public class RXMasonryPaneShowcase extends RXShowcaseApplication {
 
     @Override
     protected String subtitle() {
-        return "Responsive shortest-column waterfall layout (V1)";
+        return "Responsive shortest-column waterfall layout";
     }
 
     @Override

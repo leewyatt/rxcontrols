@@ -42,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PR2 gate tests for {@link RXMenuListSkin}: roving keyboard focus (Down/Up
+ * Tests for {@link RXMenuListSkin}: roving keyboard focus (Down/Up
  * wrap, skip separators / headers / disabled items, Home/End), type-ahead
  * (jump, same-letter cycling), initial focus, Enter/Space activation, mouse
  * hover focus, and command-menu accessibility roles. Focus is asserted through
@@ -570,7 +570,7 @@ public class RXMenuListSkinTest {
         });
     }
 
-    // ==================== PR5: selectable / checked / danger / dense / disabled-focusable ====================
+    // ==================== Selectable / checked / danger / dense / disabled-focusable ====================
 
     /**
      * A selectable item renders a leading indicator slot; a plain command item

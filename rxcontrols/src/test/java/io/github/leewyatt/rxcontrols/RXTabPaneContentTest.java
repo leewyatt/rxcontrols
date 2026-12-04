@@ -28,7 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * P7 content behaviour for {@link RXTabPane}: the detach vs {@code preserveContent}
+ * Content behaviour for {@link RXTabPane}: the detach vs {@code preserveContent}
  * attach model and its pref-size consequences, {@code dynamicHeight}, the
  * {@code contentAnimation} gate (animate vs direct cut), {@code wheelScrollEnabled},
  * and {@code tabAlignment} placement.
@@ -321,7 +321,7 @@ public class RXTabPaneContentTest {
         });
     }
 
-    // ==================== Review-regression guards ====================
+    // ==================== Header width, content restore and transforms ====================
 
     @Test
     public void tabMaxWidthCapsHeaderPrefWidth() throws Exception {

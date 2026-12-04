@@ -45,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests for {@link RXSwitchButton}: selected state, {@code fire()} /
  * {@code ActionEvent} contract, mouse and keyboard (SPACE / ENTER) activation,
- * accessibility, snap / slide thumb geometry, and the Should-have features —
+ * accessibility, snap / slide thumb geometry, and the optional features —
  * switchPosition, animation interpolator, state-layer halo, on/off icon,
  * transparent hit area, and drag-to-toggle.
  */
@@ -466,7 +466,7 @@ public class RXSwitchButtonTest {
         });
     }
 
-    // ==================== Should-have: switchPosition ====================
+    // ==================== Switch position ====================
 
     /**
      * Verifies the default switch position drives the {@code :right} pseudo-class,
@@ -520,7 +520,7 @@ public class RXSwitchButtonTest {
         });
     }
 
-    // ==================== Should-have: interpolator / halo / icon ====================
+    // ==================== Interpolator / halo / icon ====================
 
     /**
      * Verifies the animation interpolator default and {@code null} tolerance.
@@ -655,7 +655,7 @@ public class RXSwitchButtonTest {
         });
     }
 
-    // ==================== Should-have: ENTER key ====================
+    // ==================== ENTER key ====================
 
     /**
      * Verifies ENTER toggles everywhere except macOS, matching {@code ButtonBehavior}.
@@ -746,7 +746,7 @@ public class RXSwitchButtonTest {
     // That path is verified by inspection (mirrors ButtonBehavior.focusChanged) and
     // is flagged for real-machine confirmation.
 
-    // ==================== Should-have: drag-to-toggle ====================
+    // ==================== Drag-to-toggle ====================
 
     /**
      * Verifies dragging the thumb past the half-way point commits to the far end

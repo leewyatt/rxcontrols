@@ -288,8 +288,8 @@ public class RXCascaderPopupTest {
      * {@code PopupWindow.show(ownerNode, ...)} tracks the owner node's
      * tree-showing and hides the popup when it leaves the scene, which then syncs
      * the control back to not-showing via {@code WINDOW_HIDDEN}. Locking the
-     * behavior in guards against a Phase 5 hardening regression (for example,
-     * switching the popup to a window owner would silently break it).
+     * behavior in guards against a skin change that would silently break it (for
+     * example, switching the popup to a window owner).
      *
      * @throws InterruptedException if the FX task is interrupted
      */

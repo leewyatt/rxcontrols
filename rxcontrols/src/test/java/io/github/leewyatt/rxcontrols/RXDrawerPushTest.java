@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for the PR6 PUSH mode of {@link RXDrawerPane}: the {@code drawerMode}
+ * Tests for the PUSH mode of {@link RXDrawerPane}: the {@code drawerMode}
  * property and its {@code :push} pseudo-class, the content-squeezing PUSH layout
  * (vs the unaffected OVERLAY content), PUSH being non-modal (no backdrop), and mode
  * switching re-snapping.

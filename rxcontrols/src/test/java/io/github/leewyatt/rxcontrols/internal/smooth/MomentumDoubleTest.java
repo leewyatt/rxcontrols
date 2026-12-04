@@ -88,7 +88,7 @@ public class MomentumDoubleTest {
 
     @Test
     public void pushTravelsItsDeltaAtAnyFrameRate() {
-        // A wheel step scrolls as far as without smooth scrolling, whatever the frame rate.
+        // A wheel step moves the content by its pixel delta, whatever the frame rate.
         for (long frameMillis : new long[]{8, 16, 33}) {
             AtomicLong now = new AtomicLong();
             MomentumDouble value = momentum(now, 0.0);

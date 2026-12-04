@@ -5882,7 +5882,7 @@
 /* When only the arrow opens the pane, its box becomes a round target that shows on hover. */
 .rx-titled-pane:indicator-trigger > .header > .row > .indicator-button {
     -fx-cursor: hand;
-    -fx-background-radius: 999px;
+    -fx-background-radius: 50%;
     -fx-padding: 0.5em 0.666667em; /* 6 8 */
 }
 

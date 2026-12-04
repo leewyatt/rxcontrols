@@ -894,7 +894,7 @@ public class RXDialogTest {
             double h0 = card.getHeight();
 
             // y=3 is in both the north resize band and the drag band, so this also covers the
-            // resize-wins-over-drag priority (spec §3.4 #3).
+            // rule that a resize band wins over the drag band where they overlap.
             pressDragRelease(card, card.getWidth() / 2, 3, 0, -100);
 
             assertEquals(h0 + 200, card.getHeight(), 2.0, "north resize grows the height by twice the drag");
@@ -1036,8 +1036,8 @@ public class RXDialogTest {
             dialog.setResizeEnabled(true);
             // A scene smaller than the card's CSS min is a degenerate case: layoutInArea keeps
             // the card at its min so it overflows (centered), but layout + a resize gesture must
-            // stay well-defined and never throw (spec §3.4 #1 uses boundedSize + Math.min/max,
-            // never RXMath.clamp which throws when min > max).
+            // stay well-defined and never throw (the gesture bounds the size with Math.min/max,
+            // never RXMath.clamp, which throws when min > max).
             showAndLayout(dialog, 120, 120);
             Region card = card(dialog);
             assertNotNull(card, "card lays out in a tiny scene");
@@ -1092,7 +1092,7 @@ public class RXDialogTest {
             layoutTree((Region) card.getScene().getRoot(), 800, 600);
             assertEquals(x0 + 100, card.getLayoutX(), 2.0, "card follows the drag");
 
-            // Disabling mid-drag cancels the gesture but keeps the current position (§3.4 #10).
+            // Disabling mid-drag cancels the gesture but keeps the current position.
             dialog.setDragEnabled(false);
             fire(card, MouseEvent.MOUSE_DRAGGED, press.getX() + 200, press.getY(), MouseButton.NONE, true);
             layoutTree((Region) card.getScene().getRoot(), 800, 600);
@@ -1119,7 +1119,7 @@ public class RXDialogTest {
             layoutTree((Region) card.getScene().getRoot(), 800, 600);
             assertEquals(w0 + 200, card.getWidth(), 2.0, "card grows during the resize (twice the drag)");
 
-            // Disabling mid-resize cancels the gesture but keeps the current size (§3.4 #10).
+            // Disabling mid-resize cancels the gesture but keeps the current size.
             dialog.setResizeEnabled(false);
             fire(card, MouseEvent.MOUSE_DRAGGED, press.getX() + 200, press.getY(), MouseButton.NONE, true);
             layoutTree((Region) card.getScene().getRoot(), 800, 600);
@@ -1272,9 +1272,9 @@ public class RXDialogTest {
 
     @Test
     public void heightShrinkKeepsActionsInsideTheCard() throws Exception {
-        // Regression for devdoc/dialog/img_2.png: with minCardHeight content-driven by default,
-        // dragging the top edge up cannot shrink the card below the height its content needs, so
-        // the action bar can't be pushed past the card's bottom edge.
+        // Guards against the action bar overflowing the card: with minCardHeight content-driven
+        // by default, dragging the bottom edge up cannot shrink the card below the height its
+        // content needs, so the action bar can't be pushed past the card's bottom edge.
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
             dialog.setResizeEnabled(true);

@@ -13,9 +13,9 @@ final class MomentumDouble {
     private static final double NANOS_PER_SECOND = 1_000_000_000.0;
     private static final double DEFAULT_DECELERATION = 4.6;
     // A push coasts velocity / deceleration, so with the gain set to this ratio times the
-    // deceleration a push travels the ratio times its delta. At 1 a wheel step travels as
-    // far as in TARGET mode or without smooth scrolling, so a wheel multiplier means the
-    // same in every mode.
+    // deceleration a push travels the ratio times its delta. At 1 a wheel step moves the
+    // content by the event's pixel delta, as in TARGET mode, so a wheel multiplier means
+    // the same in every mode.
     private static final double TRAVEL_RATIO = 1.0;
     private static final double DEFAULT_VELOCITY_GAIN = TRAVEL_RATIO * DEFAULT_DECELERATION;
     // Momentum ends once its remaining coast (velocity / deceleration) is under a quarter

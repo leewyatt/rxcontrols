@@ -413,7 +413,7 @@ public class RXMaterialTextFieldTest {
     // The snap-vs-animate gate while showing (animated flag / duration<=0) lives in
     // the @Tag("ui") RXMaterialTextFieldUITest. The focus-driven states — the focus
     // branch of :floated and the accent-line expansion to scaleX=1 / opacity=1 — are
-    // verified manually / via TestFX (design §19); headless focus is unreliable.
+    // verified on a real machine; headless focus is unreliable.
 
     // ==================== Height bands ====================
 

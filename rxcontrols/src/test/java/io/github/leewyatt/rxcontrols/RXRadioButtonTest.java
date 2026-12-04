@@ -50,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * exclusion / fire contract, mouse and keyboard activation through the inherited
  * {@code ToggleButtonBehavior}, {@code RADIO_BUTTON} accessibility, the self-drawn
  * ring / dot / halo sub-structure, the indicator-scoped state-layer halo, the
- * ring / label layout, and the Should-have features — {@code radioPosition} (pseudo
+ * ring / label layout, and the optional features — {@code radioPosition} (pseudo
  * classes, placement and metadata), the dot scale animation (snap / animate /
  * reversal) and the animation interpolator. The smooth dot animation feel, the
  * focus / pressed halo feel, the RTL mirror and the theme palettes are verified on
@@ -419,7 +419,7 @@ public class RXRadioButtonTest {
         });
     }
 
-    // ==================== Should: radio position / metadata ====================
+    // ==================== Radio position / metadata ====================
 
     /**
      * Verifies the default radio position drives the {@code :left} pseudo-class,
@@ -574,7 +574,7 @@ public class RXRadioButtonTest {
         });
     }
 
-    // ==================== Optional: M2 press ink ====================
+    // ==================== Press ink ====================
 
     /**
      * Verifies a primary press on the ring creates one expanding ripple ink circle, and
@@ -617,7 +617,7 @@ public class RXRadioButtonTest {
 
     /**
      * Verifies the press-ink colour is derived from the halo's CSS-resolved background
-     * (Pattern B: the ink follows {@code -rx-state-overlay-color}, no Control property).
+     * (the ink follows {@code -rx-state-overlay-color}; there is no Control property for it).
      *
      * @throws Exception if the FX-thread assertion fails
      */

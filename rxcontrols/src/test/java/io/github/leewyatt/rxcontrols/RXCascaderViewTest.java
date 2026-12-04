@@ -1032,8 +1032,7 @@ public class RXCascaderViewTest {
     /**
      * Verifies {@code cancelInFlight} is re-entrancy-safe: a {@code loadState}
      * listener that calls {@link RXCascaderView#reload()} while in-flight loads
-     * are being cancelled must not throw and must leave a consistent state (red
-     * team D2).
+     * are being cancelled must not throw and must leave a consistent state.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
@@ -1122,7 +1121,7 @@ public class RXCascaderViewTest {
     }
 
     /**
-     * Verifies seeded checks survive a later switch to MULTIPLE (red team B#3):
+     * Verifies seeded checks survive a later switch to MULTIPLE:
      * the natural build-tree -&gt; seed -&gt; setSelectionMode(MULTIPLE) order must
      * not wipe the seed when the mode is resolved.
      */
