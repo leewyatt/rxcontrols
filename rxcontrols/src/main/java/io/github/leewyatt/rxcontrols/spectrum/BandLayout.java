@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols.spectrum;
 
 /**
  * Defines how source frequency bands are arranged across the display slots of
- * an {@code RXAudioSpectrum}. The layout is a pure index permutation applied
+ * an {@code RXAudioSpectrum}. The layout is an index mapping applied
  * to the data before smoothing; it does not affect how a visualization draws.
  */
 public enum BandLayout {

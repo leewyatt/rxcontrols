@@ -44,8 +44,8 @@ import java.util.function.Supplier;
  * {@code Label} for a non-navigable current item), an optional branch arrow per
  * position, one shared overflow button and a pool of separators. The crumbs are
  * rebuilt only when the path or a rendering input changes; layout measures them,
- * asks {@link BreadcrumbFitter} which run to collapse, and only toggles visibility
- * and positions. One {@link RXPopupMenu} serves the overflow and every branch menu;
+ * decides which run to collapse into the overflow button, and only toggles
+ * visibility and positions. One {@link RXPopupMenu} serves the overflow and every branch menu;
  * its entries are created when it opens, which is also when a branch menu asks the
  * children factory for them.</p>
  *

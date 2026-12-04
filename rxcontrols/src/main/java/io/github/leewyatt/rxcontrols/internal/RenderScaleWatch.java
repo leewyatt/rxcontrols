@@ -29,7 +29,8 @@ public final class RenderScaleWatch {
     private Window window;
 
     /**
-     * Starts watching the node, running the action once for the window it is in now.
+     * Starts watching the node, running the action once right away when the node is
+     * already in a window.
      *
      * @param node   the node whose window is watched
      * @param action the action to run when the render scale may have changed

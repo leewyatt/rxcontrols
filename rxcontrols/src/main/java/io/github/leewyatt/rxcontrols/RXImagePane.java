@@ -241,7 +241,7 @@ public class RXImagePane extends Region {
 
     /**
      * Image fitting mode. A {@code null} value is not rejected; it resolves to
-     * the default {@link #DEFAULT_IMAGE_FIT} at the use site.
+     * the default {@link RXImageFit#COVER} at the use site.
      *
      * @return the image fit property
      */
@@ -364,7 +364,7 @@ public class RXImagePane extends Region {
     /**
      * Fixed-pixel radius used to round the rendered image area. Negative,
      * {@code NaN}, or infinite values are not rejected; they resolve to the
-     * default {@link #DEFAULT_IMAGE_RADIUS} at the use site.
+     * default {@code 0} at the use site.
      *
      * @return the image radius property
      */
@@ -392,11 +392,13 @@ public class RXImagePane extends Region {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     public Orientation getContentBias() {
         return overlayLayer.getContentBias();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         double top = snappedTopInset();
@@ -405,6 +407,7 @@ public class RXImagePane extends Region {
         return snappedLeftInset() + overlayLayer.minWidth(contentHeight) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         double left = snappedLeftInset();
@@ -413,6 +416,7 @@ public class RXImagePane extends Region {
         return snappedTopInset() + overlayLayer.minHeight(contentWidth) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         double top = snappedTopInset();
@@ -421,6 +425,7 @@ public class RXImagePane extends Region {
         return snappedLeftInset() + overlayLayer.prefWidth(contentHeight) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         double left = snappedLeftInset();
@@ -429,6 +434,7 @@ public class RXImagePane extends Region {
         return snappedTopInset() + overlayLayer.prefHeight(contentWidth) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         double left = snappedLeftInset();

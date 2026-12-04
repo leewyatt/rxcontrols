@@ -54,6 +54,7 @@ public class RXQuarterRangePicker extends RXPickerBase<RXQuarterRange> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXQuarterRangePickerSkin(this);

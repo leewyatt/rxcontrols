@@ -80,6 +80,7 @@ public class AnimCurtain extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -110,7 +111,6 @@ public class AnimCurtain extends PageAnimationBase {
             nextPage.setVisible(true);
             nextPage.toFront();
 
-            // Clip to prevent overflow during overshoot bounce
             clipRect = new Rectangle(contentPane.getWidth(), contentPane.getHeight());
             nextPage.setClip(clipRect);
         }
@@ -177,6 +177,7 @@ public class AnimCurtain extends PageAnimationBase {
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -193,6 +194,7 @@ public class AnimCurtain extends PageAnimationBase {
         clipRect = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         removeSizeListener();

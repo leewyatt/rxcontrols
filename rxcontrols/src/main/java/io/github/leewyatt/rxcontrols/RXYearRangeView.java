@@ -53,6 +53,7 @@ public class RXYearRangeView extends RXTemporalViewBase<RXYearRange> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXYearRangeViewSkin(this);

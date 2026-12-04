@@ -56,9 +56,7 @@ import java.util.Objects;
  * moves, resizes, or its window moves. Content-agnostic: the data model lives in
  * consumers (e.g. a cascader view or a suggestion list).
  *
- * <p>Extracted from {@code RXCascaderSkin} so the cascader and future anchored
- * popups (autocomplete, tag input, pickers) share one positioning + lifecycle
- * implementation. Positioning uses only public {@link Screen} API and the pure
+ * <p>Positioning uses only public {@link Screen} API and the pure
  * {@link PopupGeometry} resolver; it never touches {@code com.sun.*} or popup
  * skin internals.
  *
@@ -572,9 +570,12 @@ public final class PopupSupport {
     }
 
     /**
-     * Sets the callback invoked on every hide path (auto-hide, Escape, programmatic
-     * hide, owner detach), driven by the window's {@code WINDOW_HIDDEN} event. The
-     * host uses it to pull its own showing state back.
+     * Sets the callback run whenever the popup stops showing: every window hide
+     * (auto-hide, Escape, programmatic hide, owner detach), and a show or rebind
+     * that cannot proceed, which reports at once without a window event. It is not
+     * run for the hide inside an anchor rebind, nor after {@code dispose()}. On
+     * owner detach it runs while the anchor is being removed from the scene graph.
+     * The host uses it to pull its own showing state back.
      *
      * @param callback the hidden callback, or {@code null}
      */

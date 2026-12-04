@@ -38,9 +38,8 @@ import java.util.List;
  * an unmanaged, mouse-transparent {@code Region} drawn underneath the cells so a
  * selected segment's text stays readable on top of the pill.
  *
- * <p>The indicator slides between segments: {@link #indicatorX} and
- * {@link #indicatorWidth} are animated by a field-held {@link Timeline} rebuilt
- * on each selection change (latest-wins). Those values drive the indicator via a
+ * <p>The indicator slides between segments: the indicator's x and width are
+ * animated by a {@link Timeline} rebuilt on each selection change (latest-wins). Those values drive the indicator via a
  * {@code translateX} / {@code translateY} transform (plus an unmanaged
  * {@code resize} for the width), never via {@code layoutX}: an unmanaged node's
  * {@code layoutX} change still bubbles through {@code requestParentLayout}, so
@@ -50,10 +49,9 @@ import java.util.List;
  * non-animated change snap immediately; a resize / CSS relayout calibrates the
  * resting geometry (snapping when idle, retargeting an in-flight slide only when
  * the target really moved, so a {@code :selected} font-weight relayout cannot
- * kill the slide). The slide is a short one-shot tween, so it is not
- * tree-showing-paused (per the project animation guidance and the
- * {@code RXCircularProgressIndicatorSkin} progress-tween precedent); it settles
- * within its short duration regardless of visibility.
+ * kill the slide). The slide is a short one-shot tween, so it is not paused while
+ * the control is hidden; it settles within its short duration regardless of
+ * visibility.
  *
  * @param <T> application value type
  */
@@ -375,6 +373,7 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         int count = cells.size();
@@ -478,18 +477,21 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
         return widths;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + cellsWidth(true) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + cellsWidth(false) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -497,12 +499,14 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
         return getSkinnable().isBlock() ? Double.MAX_VALUE : getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return getSkinnable().prefHeight(width);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -515,6 +519,7 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
         return topInset + content + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -551,6 +556,7 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // The slide Timeline is rebuilt many times; stop the current one by

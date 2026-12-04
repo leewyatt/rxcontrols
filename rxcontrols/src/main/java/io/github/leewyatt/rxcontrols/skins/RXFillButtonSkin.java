@@ -4,10 +4,10 @@ import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.internal.fill.FillLayer;
 
 /**
- * Skin for {@link RXFillButton}: the {@link RXButtonSkin} plus a
- * {@link FillLayer} between the button background and the ripple
- * layer. See the layer for the progress model, triggers and the
- * {@code :filling} pseudo-class contract.
+ * Skin for {@link RXFillButton}: the {@link RXButtonSkin} plus a fill layer
+ * ({@code .fill-layer}) between the button background and the ripple layer. The
+ * {@code :filling} pseudo-class is active on the button while any fill is
+ * visible.
  */
 public class RXFillButtonSkin extends RXButtonSkin {
 
@@ -29,6 +29,7 @@ public class RXFillButtonSkin extends RXButtonSkin {
         updateChildren();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
@@ -39,6 +40,7 @@ public class RXFillButtonSkin extends RXButtonSkin {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);

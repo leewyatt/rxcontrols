@@ -571,6 +571,7 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         if (ripple != null) {
@@ -600,12 +601,14 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
         return width;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset,
                                       double leftInset) {
         return leftInset + display.prefWidth(-1) + trailingWidth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset,
                                        double leftInset) {
@@ -621,6 +624,7 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
     // From the content, not SkinBase's default, which measures from where the children
     // were last laid out: the copy button sits at the right edge, so a shorter text
     // would keep the minimum above the maximum and the picker could never narrow.
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset,
                                      double leftInset) {
@@ -630,12 +634,14 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
 
     // The picker's own preferred size rather than the content's, as in ComboBoxBaseSkin:
     // a size set on the picker in code or CSS must size it.
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset, double bottomInset,
                                      double leftInset) {
         return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset, double bottomInset,
                                       double leftInset) {
@@ -644,6 +650,7 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
 
     // The text's baseline: the display row centers it and, not being baseline aligned,
     // reports no baseline of its own. A swatch without text keeps the default.
+    /** {@inheritDoc} */
     @Override
     protected double computeBaselineOffset(double topInset, double rightInset, double bottomInset,
                                            double leftInset) {
@@ -656,6 +663,7 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         disposed = true;

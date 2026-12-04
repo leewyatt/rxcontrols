@@ -86,6 +86,7 @@ public class AnimComb extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -194,6 +195,7 @@ public class AnimComb extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -207,6 +209,7 @@ public class AnimComb extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

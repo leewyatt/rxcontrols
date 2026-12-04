@@ -21,10 +21,11 @@ import java.util.function.Function;
  * with type {@code V}, and this facade coerces the applied value into the
  * target property's type {@code T}.</p>
  *
- * <p>Style-origin precedence is preserved: direct writes to the target
- * property (Java setters, bindings) register as {@link StyleOrigin#USER}, so
- * user-agent styles do not override them — the same semantics as
- * {@code StyleableObjectProperty}.</p>
+ * <p>Direct writes to the target property (Java setters, bindings) register
+ * as {@link StyleOrigin#USER}, so user-agent styles do not override them. The
+ * write is noticed through an invalidation listener on the target: a write that
+ * arrives while the target is still invalid from an earlier write (nothing has
+ * read it since) is not noticed and keeps the earlier origin.</p>
  *
  * @param <V> the CSS-facing value type
  * @param <T> the target property type

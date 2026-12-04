@@ -131,11 +131,13 @@ public class RXSegmentedProgressBar extends ProgressIndicator {
         updateCompletedPseudoClass();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXSegmentedProgressBarSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -501,6 +503,7 @@ public class RXSegmentedProgressBar extends ProgressIndicator {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

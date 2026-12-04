@@ -125,7 +125,9 @@ public class RXLrcLineView extends Control {
             };
 
     /**
-     * Playback time used to locate the current lyric line.
+     * Playback time used to locate the current lyric line. While it is
+     * {@code null}, unknown, indefinite or otherwise not finite, there is no current
+     * line.
      *
      * @return the current time property
      */
@@ -163,6 +165,7 @@ public class RXLrcLineView extends Control {
 
     /**
      * Runtime lyric timing adjustment. Positive values make lyrics appear earlier.
+     * {@code null} is treated as zero.
      *
      * @return the time offset property
      */

@@ -69,6 +69,7 @@ public class RXSeekBar extends Control {
         return Resources.USER_AGENT_STYLESHEET;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXSeekBarSkin(this);

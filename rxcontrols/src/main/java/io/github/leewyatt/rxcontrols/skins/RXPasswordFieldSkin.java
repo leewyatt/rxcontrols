@@ -5,8 +5,8 @@ import io.github.leewyatt.rxcontrols.internal.PasswordMaskSupport;
 
 /**
  * Skin for {@link RXPasswordField}. It keeps the leading/trailing slot layout from
- * {@link RXFieldBaseSkin} and replaces JavaFX's internal text binding (via the
- * shared {@link PasswordMaskSupport}) so {@code revealPassword} and
+ * {@link RXFieldBaseSkin} and replaces JavaFX's internal text binding so
+ * {@code revealPassword} and
  * {@code echoChar} refresh the rendered text immediately.
  * <p>
  * Until that replacement binding is installed, {@link #maskText(String)} always
@@ -32,6 +32,7 @@ public class RXPasswordFieldSkin extends RXFieldBaseSkin {
         disposer.registerDisposeTask(maskSupport::dispose);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutEditor(Runnable editorLayout) {
         if (maskSupport == null) {
@@ -41,6 +42,7 @@ public class RXPasswordFieldSkin extends RXFieldBaseSkin {
         maskSupport.layoutEditor(editorLayout);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected String maskText(String txt) {
         // Use the argument supplied by JavaFX's text binding; reading

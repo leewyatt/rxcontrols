@@ -44,17 +44,15 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Default skin for {@link RXKanbanView}. It orchestrates the horizontal row of
- * columns, the board-level horizontal scroll chrome, the board placeholder and
- * (in later phases) the board-top drag overlay and the board-level
- * selection / focus — all built here, because the shared virtualizing viewport
- * base has no horizontal or board-level concepts.
+ * Default skin for {@link RXKanbanView}. It orchestrates the row of columns, the
+ * board-level horizontal scrolling, the board placeholder, the drag overlay and the
+ * board-level selection and focus.
  *
- * <p>Each column is a {@link KanbanColumnBox} holding a {@link KanbanColumnViewport}
- * (independent vertical scroll + fixed-height virtualization). The columns are laid
- * out left to right at {@link RXKanbanView#getPrefColumnWidth() prefColumnWidth}
- * inside the clipped {@code .columns} host; horizontal overflow is scrolled by
- * offsetting the boxes against a board-level horizontal {@link ScrollBar}.
+ * <p>Each {@code .column} virtualizes its cards with its own vertical scrolling. The
+ * columns are laid out left to right inside the clipped {@code .columns} host, sized
+ * from {@code prefColumnWidth}, {@code minColumnWidth}, {@code maxColumnWidth} and
+ * {@code columnsJustify}; horizontal overflow is scrolled with a board-level
+ * horizontal {@link ScrollBar}.
  *
  * @param <T> the card type
  */
@@ -941,6 +939,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
 
     // The shown columns side by side at their preferred width; an empty board is as wide
     // as one column, so its placeholder has room.
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -952,6 +951,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
     }
 
     // The tallest column chrome plus a card area that shows a few cards.
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -982,6 +982,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY, double contentWidth, double contentHeight) {
         placeholderRegion.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
@@ -1321,6 +1322,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         boardSmoothScrollEngine.dispose();

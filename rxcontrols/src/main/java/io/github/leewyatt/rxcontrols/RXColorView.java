@@ -78,18 +78,29 @@ import java.util.function.BooleanSupplier;
  * fields and the presets follow it.
  *
  * <p>CSS: style class {@code rx-color-view}; pseudo-classes {@code :empty}
- * (no color) and {@code :alpha-disabled}. Parts: {@code .area} with
- * {@code .layers} ({@code .hue-layer}, {@code .saturation-layer},
- * {@code .brightness-layer}) and {@code .handle}; {@code .sliders} with
- * {@code .hue-slider} and {@code .alpha-slider}, each holding a {@code .track}
- * and a {@code .thumb}; {@code .preview}; {@code .input-row} with the
- * {@code .format-button} (a button) and {@code .text-field}s; a {@code .header}
- * with the {@code .clear-button} (a button showing an empty swatch, its
- * {@code .icon}); {@code .preset-section} (a scroll pane) holding a
- * {@code .group} per preset group (an {@code .rx-titled-pane} when labeled)
- * of {@code .preset} swatches with {@code :selected}. The area and the sliders carry
+ * (no color) and {@code :alpha-disabled}. All parts sit in a {@code .content} box,
+ * top to bottom:</p>
+ * <ul>
+ *   <li>{@code .header} with the {@code .clear-button} (a button showing an empty
+ *       swatch, its {@code .icon});</li>
+ *   <li>{@code .area} with {@code .layers} ({@code .hue-layer},
+ *       {@code .saturation-layer}, {@code .brightness-layer}) and
+ *       {@code .handle};</li>
+ *   <li>{@code .slider-row} with {@code .sliders} ({@code .hue-slider} and
+ *       {@code .alpha-slider}, each holding a {@code .track}, an {@code .overlay}
+ *       and a {@code .thumb}) and the {@code .preview} swatch;</li>
+ *   <li>{@code .input-row} with the {@code .format-button} (a button), the
+ *       {@code .fields} box of {@code .text-field}s and the opacity field;</li>
+ *   <li>{@code .preset-section} (a scroll pane) holding a {@code .group} per preset
+ *       group (an {@code .rx-titled-pane} when labeled) of {@code .preset} swatches
+ *       with {@code :selected}; the keyboard cursor marks a swatch with
+ *       {@code :focused}.</li>
+ * </ul>
+ * <p>Every swatch (preview, clear icon, presets) carries {@code .swatch}, with a
+ * {@code .sample}, a {@code .slash} for no color and an {@code .outline} that draws
+ * its border. The area, the sliders and the clear button carry
  * {@code :focus-shown} while focused from the keyboard. Use the view on the
- * JavaFX Application Thread.
+ * JavaFX Application Thread.</p>
  */
 public class RXColorView extends Control {
 
@@ -144,6 +155,7 @@ public class RXColorView extends Control {
         return Resources.USER_AGENT_STYLESHEET;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXColorViewSkin(this);

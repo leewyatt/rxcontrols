@@ -23,9 +23,9 @@ public final class RXSmoothScrollOptions {
     public static final Interpolator DEFAULT_INTERPOLATOR = Interpolator.EASE_OUT;
 
     /**
-     * Default wheel multiplier: a wheel step scrolls as far as without smooth
-     * scrolling, in either {@link RXSmoothScrollMode} (with the exceptions described
-     * for {@link RXSmoothScrollMode#MOMENTUM}).
+     * Default wheel multiplier: a wheel step moves the content by the event's pixel
+     * delta, in either {@link RXSmoothScrollMode} (with the exceptions described for
+     * {@link RXSmoothScrollMode#MOMENTUM}).
      */
     public static final double DEFAULT_WHEEL_MULTIPLIER = 1.0;
 
@@ -210,7 +210,8 @@ public final class RXSmoothScrollOptions {
         /**
          * Sets the smooth wheel duration.
          *
-         * @param value the duration; invalid values are handled by the scroller
+         * @param value the duration; a {@code null}, non-positive, unknown or indefinite
+         *        value applies wheel input immediately
          * @return this builder
          */
         public Builder duration(Duration value) {

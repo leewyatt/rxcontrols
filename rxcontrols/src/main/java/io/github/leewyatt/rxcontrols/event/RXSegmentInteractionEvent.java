@@ -24,6 +24,7 @@ public class RXSegmentInteractionEvent extends Event {
      */
     public static final EventType<RXSegmentInteractionEvent> ENTERED = new EventType<>(ANY, "RX_SEGMENT_ENTERED");
 
+    /** Index of the segment the pointer interacted with. */
     private final int segmentIndex;
 
     /**

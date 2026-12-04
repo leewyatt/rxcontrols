@@ -55,6 +55,7 @@ public class RXMonthRangePicker extends RXPickerBase<RXMonthRange> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXMonthRangePickerSkin(this);

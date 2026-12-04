@@ -21,8 +21,8 @@ import javafx.util.Duration;
  * <p>Two page wrappers host the two persistent faces with fixed addressing:
  * the first face is always page A, the second always page B. A flip of the
  * control's {@code showingSecond} state plays a transition towards the target
- * face through the shared {@link TransitionPages} surface; the direction is
- * derived (forward to the second face, backward to the first). Unlike a
+ * face; the direction is derived (forward to the second face, backward to the
+ * first). Unlike a
  * value-follow pane, neither face is ever detached after a flip — both nodes
  * stay parented to their own page. Replacing a face's content updates that
  * page in place without playing a transition.</p>

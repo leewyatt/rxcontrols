@@ -135,10 +135,9 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
         // anchor-width lower bound.
         popupSupport.setPopupStyleClass("rx-cascader-popup");
         popupSupport.setWidthMode(PopupWidthMode.PREF_CONTENT);
-        // Preserve the cascader's historical close semantics: the event that
-        // auto-hides the popup is consumed (PopupWindow's own default), so it does
-        // not additionally act on whatever sits beneath the popup. PopupSupport
-        // defaults this to false (combo-box style) for other consumers.
+        // The event that auto-hides the popup is consumed (PopupWindow's own
+        // default), so it does not also act on whatever sits beneath the popup.
+        // PopupSupport defaults this to false (combo-box style) for other consumers.
         popupSupport.setConsumeAutoHidingEvents(true);
         popupSupport.setOnHidden(this::onPopupHidden);
         disposer.registerDisposeTask(focusWatch::stop);
@@ -216,7 +215,7 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
             // The popup never takes key focus, so column navigation is routed from
             // here into the view skin: arrows / Home / End move the keyboard focus,
             // Enter activates the focused item. An Enter with no keyboard focus
-            // falls back to the historical close-the-popup semantics below.
+            // closes the popup.
             if (navigateColumns(event)) {
                 event.consume();
             } else if (code == KeyCode.ENTER) {
@@ -224,7 +223,7 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
                 event.consume();
             }
             // Note: plain arrows on a CLOSED cascader deliberately do nothing
-            // (pinned behavior) — they stay available for form focus traversal;
+            // — they stay available for form focus traversal;
             // the dedicated openers are Space / F4 / Alt+Up / Alt+Down.
         } else if (code == KeyCode.ENTER) {
             // Enter mirrors ComboBox: it closes an open popup (consuming, so the same
@@ -450,6 +449,7 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         display.resizeRelocate(x, y, Math.max(0.0, w), Math.max(0.0, h));
@@ -458,24 +458,28 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
     // A fixed width rather than the text's, so the field keeps its width while the selection
     // changes and a long path is cut short. Only fixed parts that need more room than the
     // default widen it.
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + Math.max(DEFAULT_PREF_WIDTH, display.minWidth(height)) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return topInset + display.prefHeight(width) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -484,6 +488,7 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
 
     // The text's baseline: the display row centers it and, not being baseline aligned,
     // reports no baseline of its own.
+    /** {@inheritDoc} */
     @Override
     protected double computeBaselineOffset(double topInset, double rightInset, double bottomInset,
                                            double leftInset) {

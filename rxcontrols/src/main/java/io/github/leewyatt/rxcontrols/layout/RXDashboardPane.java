@@ -1989,6 +1989,7 @@ public class RXDashboardPane extends Region {
 
     // ==================== Sizing ====================
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         int columns = effectiveColumns;
@@ -1996,6 +1997,7 @@ public class RXDashboardPane extends Region {
         return PixelGrid.ceilX(this, snappedLeftInset() + content + snappedRightInset());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         int columns = effectiveColumns;
@@ -2003,6 +2005,7 @@ public class RXDashboardPane extends Region {
         return PixelGrid.ceilX(this, snappedLeftInset() + content + snappedRightInset());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         int rows = rowCount();
@@ -2012,6 +2015,7 @@ public class RXDashboardPane extends Region {
         return PixelGrid.ceilY(this, snappedTopInset() + content + snappedBottomInset());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         return computePrefHeight(width);
@@ -2034,6 +2038,7 @@ public class RXDashboardPane extends Region {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         // A count the CSS engine handed back and a preview worked out again change the preferred size from inside

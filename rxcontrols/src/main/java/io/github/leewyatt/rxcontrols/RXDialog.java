@@ -72,10 +72,8 @@ import java.util.function.Consumer;
  * dialog.show(anyNodeInTheScene);
  * }</pre>
  *
- * <p>The result is delivered asynchronously through {@code resultHandler} rather than a
- * blocking {@code showAndWait()}: an in-scene overlay animates, and a blocking
- * nested event loop cannot run during animation. A future {@code RXStageDialog}
- * may offer the blocking, cross-window variant.</p>
+ * <p>The result is delivered asynchronously through {@code resultHandler}; there is
+ * no blocking {@code showAndWait()}.</p>
  *
  * @param <R> the result type produced by {@link #resultConverterProperty() resultConverter}
  */
@@ -780,9 +778,6 @@ public class RXDialog<R> extends Control {
      * off cancels an in-progress resize and stops new ones, but keeps the card at its
      * current size; the size resets to automatic only when the dialog has fully hidden.
      *
-     * <p>Named {@code resizeEnabled} (not {@code resizable}) so it does not override
-     * {@link javafx.scene.Node#isResizable()}, the unrelated layout-contract method.</p>
-     *
      * @return the user-resizable property
      */
     public final BooleanProperty resizeEnabledProperty() {
@@ -809,8 +804,6 @@ public class RXDialog<R> extends Control {
 
     // ==================== Drag Enabled ====================
 
-    // Named dragEnabled for symmetry with resizeEnabled (both are end-user mouse
-    // gestures); Node has no draggable member, so the name is otherwise free.
     private final BooleanProperty dragEnabled =
             new SimpleBooleanProperty(this, "dragEnabled", DEFAULT_DRAG_ENABLED);
 

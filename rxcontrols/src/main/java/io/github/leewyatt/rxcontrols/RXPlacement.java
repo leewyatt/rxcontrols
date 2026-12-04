@@ -12,17 +12,61 @@ package io.github.leewyatt.rxcontrols;
  * right-to-left; the side family's vertical alignment is physical and does not
  * mirror.
  *
- * <p>{@link RXPopover#placementProperty()}, {@link RXMenuButton#placementProperty()}
- * and {@link RXPopupMenu#show(javafx.scene.Node, RXPlacement)} take all twelve
- * values. The library's drop-downs, such as pickers and suggestion lists, open in
- * the vertical family.
+ * <p>{@link RXPopover#placementProperty()}, {@link RXMenuButton#placementProperty()},
+ * {@link RXPopupMenu#show(javafx.scene.Node, RXPlacement)},
+ * {@link RXTour#placementProperty()} and {@link RXTourStep#placementProperty()}
+ * take all twelve values. The library's drop-downs, such as pickers and
+ * suggestion lists, open in the vertical family.
  */
 public enum RXPlacement {
 
-    TOP_START, TOP, TOP_END,
-    BOTTOM_START, BOTTOM, BOTTOM_END,
-    LEFT_START, LEFT, LEFT_END,
-    RIGHT_START, RIGHT, RIGHT_END;
+    /**
+     * Above the anchor, aligned to its start edge
+     * (its left edge, or its right edge under right-to-left).
+     */
+    TOP_START,
+
+    /** Above the anchor, centered horizontally. */
+    TOP,
+
+    /**
+     * Above the anchor, aligned to its end edge
+     * (its right edge, or its left edge under right-to-left).
+     */
+    TOP_END,
+
+    /**
+     * Below the anchor, aligned to its start edge
+     * (its left edge, or its right edge under right-to-left).
+     */
+    BOTTOM_START,
+
+    /** Below the anchor, centered horizontally. */
+    BOTTOM,
+
+    /**
+     * Below the anchor, aligned to its end edge
+     * (its right edge, or its left edge under right-to-left).
+     */
+    BOTTOM_END,
+
+    /** Left of the anchor, aligned to its top edge. */
+    LEFT_START,
+
+    /** Left of the anchor, centered vertically. */
+    LEFT,
+
+    /** Left of the anchor, aligned to its bottom edge. */
+    LEFT_END,
+
+    /** Right of the anchor, aligned to its top edge. */
+    RIGHT_START,
+
+    /** Right of the anchor, centered vertically. */
+    RIGHT,
+
+    /** Right of the anchor, aligned to its bottom edge. */
+    RIGHT_END;
 
     /**
      * Returns whether this placement belongs to the vertical family (the popup

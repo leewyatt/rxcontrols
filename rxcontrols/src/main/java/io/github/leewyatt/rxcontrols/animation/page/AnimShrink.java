@@ -98,6 +98,7 @@ public class AnimShrink extends PageAnimationBase {
         this.fadeStart = RXMath.clamp(fadeStart, 0.0, 0.95);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -170,6 +171,7 @@ public class AnimShrink extends PageAnimationBase {
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -185,6 +187,7 @@ public class AnimShrink extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

@@ -212,6 +212,7 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
         applySelectedTextFill();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         layoutInArea(textFlow, x, y, w, h, 0, HPos.CENTER, VPos.CENTER);
@@ -352,6 +353,7 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
     // (unbounded width), ignoring that TextFlow is HORIZONTAL content-biased — so
     // wrapped text would overflow. Delegate to the TextFlow at the actual wrap width.
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -359,6 +361,7 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
         return topInset + textFlow.prefHeight(contentWidth) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -367,6 +370,7 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         if (contextMenu != null) {

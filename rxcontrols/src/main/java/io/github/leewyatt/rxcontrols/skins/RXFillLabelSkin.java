@@ -5,9 +5,9 @@ import io.github.leewyatt.rxcontrols.internal.fill.FillLayer;
 import javafx.scene.control.skin.LabelSkin;
 
 /**
- * Skin for {@link RXFillLabel}: the standard {@link LabelSkin} plus a
- * {@link FillLayer} below the text. See the layer for the
- * progress model, triggers and the {@code :filling} pseudo-class contract.
+ * Skin for {@link RXFillLabel}: the standard {@link LabelSkin} plus a fill layer
+ * ({@code .fill-layer}) below the text. The {@code :filling} pseudo-class is
+ * active on the label while any fill is visible.
  */
 public class RXFillLabelSkin extends LabelSkin {
 
@@ -29,6 +29,7 @@ public class RXFillLabelSkin extends LabelSkin {
         updateChildren();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
@@ -39,6 +40,7 @@ public class RXFillLabelSkin extends LabelSkin {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);

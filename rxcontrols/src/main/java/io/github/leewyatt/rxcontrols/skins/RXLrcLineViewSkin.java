@@ -19,8 +19,7 @@ import javafx.util.Duration;
  *
  * <p>Two page wrappers are reused for all line transitions: the current page
  * shows (or is animating in) the current line, the spare page is the off-stage
- * node reused for the next transition. The double-page surface and transition
- * glue live in the shared {@link TransitionPages}.</p>
+ * node reused for the next transition.</p>
  */
 public class RXLrcLineViewSkin extends RXSkinBase<RXLrcLineView> {
 

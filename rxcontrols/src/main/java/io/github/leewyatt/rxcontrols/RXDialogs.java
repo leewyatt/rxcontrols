@@ -27,8 +27,7 @@ import java.util.concurrent.CompletionStage;
  * confirmation, text input and busy dialogs — without hand-assembling content,
  * buttons and a result converter each time. A thin facade: every method builds a
  * plain {@code RXDialog}, so anything not covered here is still done directly on
- * the control. There is no blocking variant (an in-scene overlay cannot nest an
- * event loop); results are delivered through a {@link CompletableFuture}.
+ * the control. Results are delivered through a {@link CompletableFuture}.
  *
  * <pre>{@code
  * RXDialogs.confirm(owner, "Delete?", "This cannot be undone.")
@@ -89,6 +88,9 @@ public final class RXDialogs {
      * @param message the body text
      * @param buttons the buttons to offer; empty for a single OK
      * @return a future completed with the clicked button (or the dismiss result)
+     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
+     *                               {@link RXOverlayPane} above it, or that pane is
+     *                               not in a scene
      */
     public static CompletableFuture<ButtonType> information(Node owner, String title, String message,
                                                             ButtonType... buttons) {
@@ -104,6 +106,9 @@ public final class RXDialogs {
      * @param message the body text
      * @param buttons the buttons to offer; empty for a single OK
      * @return a future completed with the clicked button (or the dismiss result)
+     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
+     *                               {@link RXOverlayPane} above it, or that pane is
+     *                               not in a scene
      */
     public static CompletableFuture<ButtonType> warning(Node owner, String title, String message,
                                                         ButtonType... buttons) {
@@ -119,6 +124,9 @@ public final class RXDialogs {
      * @param message the body text
      * @param buttons the buttons to offer; empty for a single OK
      * @return a future completed with the clicked button (or the dismiss result)
+     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
+     *                               {@link RXOverlayPane} above it, or that pane is
+     *                               not in a scene
      */
     public static CompletableFuture<ButtonType> error(Node owner, String title, String message,
                                                       ButtonType... buttons) {
@@ -132,6 +140,9 @@ public final class RXDialogs {
      * @param title   the heading text
      * @param message the body text
      * @return a future completed with the chosen button (or the dismiss result)
+     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
+     *                               {@link RXOverlayPane} above it, or that pane is
+     *                               not in a scene
      */
     public static CompletableFuture<ButtonType> confirm(Node owner, String title, String message) {
         return confirm(owner, title, message, ButtonType.CANCEL, ButtonType.OK);
@@ -145,6 +156,9 @@ public final class RXDialogs {
      * @param message the body text
      * @param buttons the buttons to offer
      * @return a future completed with the chosen button (or the dismiss result)
+     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
+     *                               {@link RXOverlayPane} above it, or that pane is
+     *                               not in a scene
      */
     public static CompletableFuture<ButtonType> confirm(Node owner, String title, String message,
                                                         ButtonType... buttons) {
@@ -159,6 +173,9 @@ public final class RXDialogs {
      * @param message     a prompt shown above the field, or {@code null}
      * @param initialText the field's initial text (selected for quick replacement), or {@code null}
      * @return a future completed with the entered text on OK, or {@code null} when cancelled / dismissed
+     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
+     *                               {@link RXOverlayPane} above it, or that pane is
+     *                               not in a scene
      */
     public static CompletableFuture<String> input(Node owner, String title, String message, String initialText) {
         TextField field = new TextField(initialText == null ? "" : initialText);
@@ -198,6 +215,9 @@ public final class RXDialogs {
      * @param choices       the available choices
      * @param <T>           the choice type
      * @return a future completed with the chosen value on OK, or {@code null} when cancelled / dismissed
+     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
+     *                               {@link RXOverlayPane} above it, or that pane is
+     *                               not in a scene
      */
     public static <T> CompletableFuture<T> choice(Node owner, String title, String message,
                                                   T defaultChoice, Collection<T> choices) {
@@ -236,6 +256,9 @@ public final class RXDialogs {
      * @param choices       the available choices
      * @param <T>           the choice type
      * @return a future completed with the chosen value on OK, or {@code null} when cancelled / dismissed
+     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
+     *                               {@link RXOverlayPane} above it, or that pane is
+     *                               not in a scene
      */
     @SafeVarargs
     public static <T> CompletableFuture<T> choice(Node owner, String title, String message,
@@ -251,6 +274,9 @@ public final class RXDialogs {
      * @param owner   a node inside the target overlay pane
      * @param message a label under the spinner, or {@code null}
      * @return a handle whose {@link Busy#close()} dismisses the dialog
+     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
+     *                               {@link RXOverlayPane} above it, or that pane is
+     *                               not in a scene
      */
     public static Busy busy(Node owner, String message) {
         VBox busyContent = new VBox(14.0, new RXBarSpinner());
@@ -278,6 +304,9 @@ public final class RXDialogs {
      * @param message a label under the spinner, or {@code null}
      * @param task    the work whose completion dismisses the dialog
      * @return the busy handle (already wired to {@code task}; may also be closed manually)
+     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
+     *                               {@link RXOverlayPane} above it, or that pane is
+     *                               not in a scene
      */
     public static Busy busy(Node owner, String message, CompletionStage<?> task) {
         Busy handle = busy(owner, message);
@@ -293,6 +322,7 @@ public final class RXDialogs {
      *
      * @param owner a node inside the target overlay pane
      * @return a new builder
+     * @throws NullPointerException if {@code owner} is {@code null}
      */
     public static Builder create(Node owner) {
         return new Builder(owner);
@@ -477,6 +507,8 @@ public final class RXDialogs {
          * Builds, shows and returns the dialog's result future.
          *
          * @return a future completed with the chosen button (or the dismiss result)
+         * @throws IllegalStateException if there is no {@link RXOverlayPane} above the
+         *                               owner, or that pane is not in a scene
          */
         public CompletableFuture<ButtonType> show() {
             RXDialog<ButtonType> dialog = new RXDialog<>();

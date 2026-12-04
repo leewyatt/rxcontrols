@@ -38,8 +38,7 @@ import java.util.List;
  * <p>The board owns the position of its card cells: each column lays them out
  * through {@code layoutX}/{@code layoutY} and animates their
  * {@code translateX}/{@code translateY} when cards move. Do not bind those
- * properties (JavaFX then rejects the board's next write with "A bound value cannot
- * be set"), and do not change the board's state or settings from listeners on them.
+ * properties, and do not change the board's state or settings from listeners on them.
  *
  * <p>A cell knows both the {@link #getColumn() column} it belongs to (injected by
  * the owning column viewport) and the {@link #getKanbanView() board} (for board-
@@ -242,6 +241,7 @@ public class RXKanbanCardCell<T> extends IndexedCell<T> {
         return item == null ? "" : item.toString();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXKanbanCardCellSkin<>(this);

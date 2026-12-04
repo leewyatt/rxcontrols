@@ -53,6 +53,7 @@ public class RXQuarterRangeView extends RXTemporalViewBase<RXQuarterRange> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXQuarterRangeViewSkin(this);

@@ -55,6 +55,7 @@ public class RXDateRangeView extends RXTemporalViewBase<RXDateRange> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXDateRangeViewSkin(this);

@@ -132,8 +132,9 @@ public class RXTabPane extends Control {
 
     /**
      * Alignment of the tab group within the header when the tabs do not fill it.
-     * Direction-independent: for horizontal sides START/CENTER/END read as
-     * left/center/right, for vertical sides as top/center/bottom. Applies to the
+     * On horizontal sides {@code START} and {@code END} follow the node orientation
+     * (left and right in a left-to-right layout, mirrored in right-to-left); on
+     * vertical sides they mean top and bottom. Applies to the
      * {@link Variant#STANDARD} variant; ignored when {@link Variant#SCROLLABLE}.
      */
     public enum TabAlignment {

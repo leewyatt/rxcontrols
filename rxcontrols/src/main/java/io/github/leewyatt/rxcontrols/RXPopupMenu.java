@@ -31,8 +31,8 @@ import javafx.scene.input.KeyEvent;
  * callbacks.
  *
  * <p>This is a plain composition object — <b>not</b> a {@code Control} / {@code Node}
- * / {@code EventTarget}. It holds one internal {@link PopupSupport} (borrowing
- * its flip / shift / collision / multi-screen / HiDPI / RTL positioning) and one
+ * / {@code EventTarget}. It holds one internal popup window (which provides the
+ * flip / shift / collision / multi-screen / HiDPI / RTL positioning) and one
  * {@link RXMenuList} (the keyboard / focus / rendering content). Lifecycle
  * callbacks are invoked directly, not dispatched through an event chain.
  *
@@ -165,7 +165,8 @@ public class RXPopupMenu {
 
     /**
      * Horizontal nudge (vertical placement family) or gap (side family) from the
-     * anchor.
+     * anchor. In the vertical family a positive nudge moves the menu right in both
+     * orientations; it is not mirrored under right-to-left.
      *
      * @return the offset-x property
      */
@@ -192,8 +193,7 @@ public class RXPopupMenu {
     }
 
     /**
-     * Vertical gap (vertical placement family) from the anchor. Default
-     * {@value #MENU_GAP}.
+     * Vertical gap (vertical placement family) from the anchor. Default {@code 4}.
      *
      * @return the offset-y property
      */

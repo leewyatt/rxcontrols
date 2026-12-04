@@ -96,6 +96,7 @@ public class AnimGallery extends PageAnimationBase {
         this.sideScale = Math.max(0.1, sideScale);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -195,6 +196,7 @@ public class AnimGallery extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -208,6 +210,7 @@ public class AnimGallery extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

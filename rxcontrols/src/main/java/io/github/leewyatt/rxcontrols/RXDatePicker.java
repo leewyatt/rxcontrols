@@ -60,6 +60,7 @@ public class RXDatePicker extends RXPickerBase<LocalDate> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXDatePickerSkin(this);

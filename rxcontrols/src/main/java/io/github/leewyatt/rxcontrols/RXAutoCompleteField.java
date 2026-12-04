@@ -24,7 +24,8 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * Text field with a local, synchronous autocomplete dropdown. As the user types,
+ * Text field with an autocomplete dropdown over a {@code String} suggestion list.
+ * As the user types,
  * {@link #getSuggestions() suggestions} are filtered by
  * {@link #filterFactoryProperty() filterFactory} and shown in an anchored popup;
  * choosing an item (mouse or keyboard) runs the
@@ -33,11 +34,10 @@ import java.util.function.Predicate;
  * {@link RXAutoCompleteEvent#COMPLETED}.
  *
  * <p>Focus stays in the editor while the popup is open — the dropdown is a passive
- * highlight surface driven by Down / Up / Enter / Escape. This is a minimal,
- * String-valued consumer of the shared suggestion-popup infrastructure; richer
- * value types, remote providers, and chip/tag inputs are separate controls. To
- * attach the same dropdown to an arbitrary {@code TextField} (or for non-String
- * suggestion types), use the {@link RXAutoCompletion} binding facade instead.
+ * highlight surface driven by Down / Up / Enter / Escape. To attach the same
+ * dropdown to an arbitrary {@code TextField} (or for non-String suggestion types),
+ * use the {@link RXAutoCompletion} binding facade instead; for chip / tag input,
+ * use {@link RXChipInput}.
  *
  * @see RXAutoCompletion
  */
@@ -89,6 +89,7 @@ public class RXAutoCompleteField extends RXTextField {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXAutoCompleteFieldSkin(this);
@@ -244,7 +245,8 @@ public class RXAutoCompleteField extends RXTextField {
 
     /**
      * Optional converter supplying each dropdown row's text. When {@code null},
-     * suggestions render as their own value.
+     * suggestions render as their own value. Only {@code toString} is used;
+     * {@code fromString} is never called.
      *
      * @return the converter property
      */

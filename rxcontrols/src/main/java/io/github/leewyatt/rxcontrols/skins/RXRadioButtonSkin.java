@@ -53,12 +53,10 @@ import javafx.util.Duration;
  * and plays a centred M2 ripple ink (the {@code .ripple-layer}, drawn behind the ring with
  * the halo, clipped to the touch circle); a press on the label does not. The halo's round
  * shape and colour come entirely from CSS ({@code -fx-background-radius:50%} +
- * {@code -rx-state-overlay-color}); the {@link StateOverlay} stays in its default
- * {@code ClipMode.NONE} and {@code setFill} is never called — doing so would run
- * {@code setBackground(null)}, pinning the USER style origin and blocking the
- * user-agent background so the halo would never paint (matching
- * {@link RXCheckBoxSkin} / {@link RXSwitchButtonSkin}). The ink colour follows that
- * CSS-resolved halo colour, with no Java property.</p>
+ * {@code -rx-state-overlay-color}); the skin never sets the halo's background in
+ * code, so the stylesheet always decides it (as in {@link RXCheckBoxSkin} /
+ * {@link RXSwitchButtonSkin}). The ink colour follows that CSS-resolved halo colour,
+ * with no Java property.</p>
  *
  * <p>Right-to-left layout is left to JavaFX's automatic node-orientation mirroring:
  * positions are computed in left-to-right layout space and the platform flips the
@@ -173,7 +171,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
         disposer.registerEventHandler(control, KeyEvent.KEY_RELEASED, this::onKeyReleased);
         disposer.registerListener(control.disabledProperty(), this::handleDisabledChanged);
         disposer.registerListener(control.radioPositionProperty(), control::requestLayout);
-        // The press ink shares the halo's CSS-resolved colour (Pattern B: no Control property).
+        // The press ink shares the halo's CSS-resolved colour; there is no Java property for it.
         disposer.registerListener(stateOverlay.backgroundProperty(), this::syncRippleFill);
         syncRippleFill();
 
@@ -193,6 +191,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
 
     // ==================== Children ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();   // installs text / graphic + the native .radio
@@ -213,6 +212,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         RXRadioButton control = getControl();
@@ -271,6 +271,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
     // reduce to the LabeledSkinBase label metrics, to which we add the self-drawn
     // indicator's size (matching the RXCheckBoxSkin structure).
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -278,6 +279,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
                 + snapSizeX(radio.minWidth(-1));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -286,6 +288,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
                 topInset + snapSizeY(radio.minHeight(-1)) + bottomInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -293,6 +296,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
                 + snapSizeX(radio.prefWidth(-1));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -385,8 +389,8 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
 
     private void updateHalo() {
         RXRadioButton control = getControl();
-        // No stateOverlayEnabled property (Pattern B): to turn the halo off, set the
-        // tier opacities to 0 via CSS. A disabled control shows no halo.
+        // The halo colour is CSS-only, so there is no enable property: to turn the halo
+        // off, set the tier opacities to 0 via CSS. A disabled control shows no halo.
         boolean enabled = !control.isDisabled();
         // Show the focus tier unless the focus came from a pointer click, even when the
         // click landed on the label.

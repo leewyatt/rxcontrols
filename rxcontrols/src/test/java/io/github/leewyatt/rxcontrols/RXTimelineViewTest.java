@@ -244,7 +244,7 @@ public class RXTimelineViewTest {
 
         // The discarded node leaves the items container, and its per-item bindings
         // were unbound: mutating the surviving model item must not reach the stale
-        // node's label. A leaked binding would still track the item (R6 / P0-1).
+        // node's label. A leaked binding would still track the item.
         assertFalse(itemNodes(view).contains(oldItem));
         survivor.setTitle("changed");
         assertEquals("original", oldTitle.getText());

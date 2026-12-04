@@ -38,7 +38,7 @@ import java.util.Objects;
  * Default skin for {@link RXBorderBeam}.
  *
  * <p>The content sits in a {@code content-slot} pane that fills the control.
- * Over it lies the {@code beams} layer, clipped to a ring on the border of the
+ * Over it lies the {@code beam-layer} layer, clipped to a ring on the border of the
  * content; each {@code beam} in it is a gradient square that one timeline
  * moves along a rounded track. The ring is rebuilt only when its geometry
  * changes; a frame of the animation moves and turns the squares and nothing

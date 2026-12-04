@@ -91,7 +91,7 @@ public final class RippleBehavior {
         double centerY = centered ? height / 2.0 : RXMath.clamp(y, 0.0, height);
         // The layer carries the radius knob: AUTO falls back to the hypot
         // center-to-bled-corner radius; an explicit value (small thumb controls)
-        // is used directly. The (layer, fill, opacity) ctor stays unchanged.
+        // is used directly.
         double explicitRadius = layer.getRippleRadius();
         double radius = explicitRadius >= 0.0 && Double.isFinite(explicitRadius)
                 ? explicitRadius

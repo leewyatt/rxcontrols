@@ -75,6 +75,7 @@ public class AnimGaussianBlur extends PageAnimationBase {
         this.radius = radius;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -131,6 +132,7 @@ public class AnimGaussianBlur extends PageAnimationBase {
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);

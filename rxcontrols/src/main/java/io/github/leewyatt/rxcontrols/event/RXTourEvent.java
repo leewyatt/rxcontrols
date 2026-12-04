@@ -70,11 +70,15 @@ public class RXTourEvent extends Event {
     public static final EventType<RXTourEvent> ENDED = new EventType<>(ANY, "RX_TOUR_ENDED");
 
     private final transient RXTour tour;
+    /** Index of the current step before the change, or -1. */
     private final int fromIndex;
+    /** Index of the step after the change, or -1. */
     private final int toIndex;
     private final transient EndReason reason;
-    // Shared by the copies JavaFX makes for the handlers of each parent, so a
-    // request consumed on the way up counts for the tour too.
+    /**
+     * Consumption state shared by the copies JavaFX makes for the handlers of each
+     * parent, so a request consumed on the way up counts for the tour too.
+     */
     private final Consumption consumption = new Consumption();
 
     /**

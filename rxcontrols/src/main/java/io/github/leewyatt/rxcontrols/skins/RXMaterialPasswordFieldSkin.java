@@ -15,8 +15,9 @@ import java.util.List;
  * {@link RXMaterialFieldBaseSkin} plus password masking and a built-in reveal
  * (eye) button composed into the trailing slot (before the clear button).
  * <p>
- * Masking reuses {@link PasswordMaskSupport} for the text-node discovery,
- * dynamic rebind, and graceful degradation; the {@link #maskText(String)}
+ * Masking works as in {@link RXPasswordFieldSkin}: the rendered text is rebound so
+ * {@code revealPassword} and {@code echoChar} apply immediately, falling back to
+ * permanent masking if the text node cannot be found. The {@link #maskText(String)}
  * override and the default-masked guard stay here because JavaFX invokes
  * {@code maskText} on the skin (including during {@code super(...)}, before this
  * skin's fields are assigned — hence the null guard).
@@ -72,6 +73,7 @@ public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
         disposer.registerDisposeTask(maskSupport::dispose);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected List<Node> builtinTrailingAffordances() {
         // Present only when enabled; withheld once the mask support has
@@ -82,6 +84,7 @@ public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
         return List.of(revealButton);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutEditor(Runnable editorLayout) {
         if (maskSupport == null) {
@@ -91,6 +94,7 @@ public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
         maskSupport.layoutEditor(editorLayout);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected String maskText(String txt) {
         txt = (txt == null) ? "" : txt;

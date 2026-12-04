@@ -1094,6 +1094,7 @@ public class RXChipInput<T> extends Control {
 
     // ==================== Control ====================
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXChipInputSkin<>(this);

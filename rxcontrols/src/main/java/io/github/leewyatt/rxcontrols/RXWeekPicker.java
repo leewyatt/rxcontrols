@@ -59,6 +59,7 @@ public class RXWeekPicker extends RXPickerBase<LocalDate> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXWeekPickerSkin(this);

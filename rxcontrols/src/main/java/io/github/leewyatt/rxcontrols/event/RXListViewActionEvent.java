@@ -22,6 +22,7 @@ public class RXListViewActionEvent<T> extends Event {
 
     private final transient RXListView<T> listView;
     private final transient T item;
+    /** Index of the activated item in the items list. */
     private final int index;
 
     /**

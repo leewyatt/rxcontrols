@@ -639,12 +639,14 @@ public class RXRipplePane extends Region {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     public Orientation getContentBias() {
         Node node = managedContent();
         return node == null ? null : node.getContentBias();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         double top = snappedTopInset();
@@ -654,6 +656,7 @@ public class RXRipplePane extends Region {
         return snappedLeftInset() + (node == null ? 0.0 : childMinWidth(node, contentHeight)) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         double left = snappedLeftInset();
@@ -663,6 +666,7 @@ public class RXRipplePane extends Region {
         return snappedTopInset() + (node == null ? 0.0 : childMinHeight(node, contentWidth)) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         double top = snappedTopInset();
@@ -672,6 +676,7 @@ public class RXRipplePane extends Region {
         return snappedLeftInset() + (node == null ? 0.0 : childPrefWidth(node, contentHeight)) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         double left = snappedLeftInset();
@@ -681,16 +686,19 @@ public class RXRipplePane extends Region {
         return snappedTopInset() + (node == null ? 0.0 : childPrefHeight(node, contentWidth)) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         double width = getWidth();

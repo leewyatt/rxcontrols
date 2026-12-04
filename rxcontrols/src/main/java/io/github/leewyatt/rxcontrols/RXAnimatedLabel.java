@@ -123,7 +123,7 @@ public abstract class RXAnimatedLabel extends Label {
 
     /**
      * State source driving the decoration animation. A {@code null} value
-     * falls back to {@link #DEFAULT_ANIMATION_TRIGGER} at render time, while
+     * falls back to {@link RXAnimationTrigger#HOVER} at render time, while
      * {@link RXAnimationTrigger#NONE} explicitly disables automatic
      * triggering so the decoration moves only via {@link #playAnimation()}.
      *
@@ -175,7 +175,7 @@ public abstract class RXAnimatedLabel extends Label {
      * Duration of a full decoration run. {@code Duration.ZERO} disables the
      * animation (the decoration snaps to the trigger state); {@code null},
      * negative or otherwise unusable values fall back to
-     * {@link #DEFAULT_ANIMATION_DURATION} at render time.
+     * 200 ms at render time.
      *
      * @return the animation duration property
      */

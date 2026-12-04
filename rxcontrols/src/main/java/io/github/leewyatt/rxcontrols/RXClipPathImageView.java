@@ -189,6 +189,7 @@ public class RXClipPathImageView extends Region {
         setImage(image);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -306,6 +307,7 @@ public class RXClipPathImageView extends Region {
         cachedClipBoundsHeight = bh;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         Insets insets = getInsets();
@@ -349,12 +351,14 @@ public class RXClipPathImageView extends Region {
         internalImageView.relocate(insets.getLeft(), insets.getTop());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         Insets insets = getInsets();
         return insets.getLeft() + DEFAULT_SIZE + insets.getRight();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         Insets insets = getInsets();
@@ -397,6 +401,7 @@ public class RXClipPathImageView extends Region {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
         return getClassCssMetaData();

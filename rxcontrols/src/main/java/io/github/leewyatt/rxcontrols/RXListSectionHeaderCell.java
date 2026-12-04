@@ -18,6 +18,11 @@ import javafx.scene.control.Skin;
  * {@link #updateSection(RXListSection)} to bind each one to the section it
  * currently represents.
  *
+ * <p>The list view owns the position and visibility of its header cells: it lays
+ * them out through {@code layoutX}/{@code layoutY} and hides parked ones through
+ * {@code visible}. Do not bind those properties, and do not change the view's state
+ * or settings from listeners on them.
+ *
  * <p>Override {@link #updateItem(RXListSection, boolean)} to render the header
  * and install the cell through
  * {@link RXListView#sectionHeaderFactoryProperty() sectionHeaderFactory}. The
@@ -79,6 +84,7 @@ public class RXListSectionHeaderCell extends Cell<RXListSection> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXListSectionHeaderCellSkin(this);

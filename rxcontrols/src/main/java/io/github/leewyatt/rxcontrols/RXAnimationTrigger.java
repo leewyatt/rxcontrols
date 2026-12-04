@@ -1,7 +1,8 @@
 package io.github.leewyatt.rxcontrols;
 
 /**
- * Trigger source for decorative button animations: the animation plays
+ * Trigger source for the decoration animations of buttons and labels
+ * ({@link RXAnimatedButton} and {@link RXAnimatedLabel} subclasses): the animation plays
  * forward while the trigger state is active and reverses from the current
  * progress when it turns inactive.
  */

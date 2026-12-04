@@ -36,7 +36,7 @@ import java.util.function.Function;
  * and tri-state check logic.
  *
  * <p>Configuration properties declared here ({@code selectionMode},
- * {@code converter}, {@code visibleRowCount}, {@code cellFactory},
+ * {@code converter}, {@code visibleRowCount}, {@code emptyText}, {@code cellFactory},
  * {@code childrenLoader}, {@code childrenLoadErrorHandler}) drive the embedded view
  * through one-way bindings; the read-only {@code selectedPath} mirrors it back.
  * Each property's bean is this control, per the JavaFX convention. The root item
@@ -111,11 +111,13 @@ public class RXCascader<T> extends Control {
         selectedPath.bind(view.selectedPathProperty());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXCascaderSkin<>(this, view);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -156,6 +158,9 @@ public class RXCascader<T> extends Control {
      * MULTIPLE} checks multiple paths with cascading tri-state check boxes (observe
      * {@link #getCheckedPaths()}). This is the cascader's own meaning of the shared
      * JavaFX {@link SelectionMode} enum, not the row multi-select of a list view.
+     * Switching to {@code MULTIPLE} clears the single selection; switching to
+     * {@code SINGLE} clears the checked state. {@code null} is treated as
+     * {@code SINGLE}.
      *
      * @return selection-mode property
      */

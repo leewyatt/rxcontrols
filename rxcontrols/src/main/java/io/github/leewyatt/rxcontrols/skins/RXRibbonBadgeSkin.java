@@ -11,7 +11,7 @@ import javafx.scene.layout.Region;
  * Default skin for {@link RXRibbonBadge}.
  *
  * <p>The content sits in a {@code content-slot} pane that fills the control. The
- * {@code ribbon} label lies over the top of the content and reaches past one of
+ * ribbon ({@code .label}) lies over the top of the content and reaches past one of
  * its sides; the {@code fold} triangle hangs under that reach. Neither takes
  * part in the size of the control.</p>
  */

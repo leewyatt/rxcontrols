@@ -344,6 +344,7 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY,
                                   double contentWidth, double contentHeight) {
@@ -389,12 +390,14 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
         refreshBars();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + computeRowWidth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -405,12 +408,14 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
         return topInset + RXMath.sanitizeNonNegative(getSkinnable().getBarHeight()) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + computeRowWidth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -421,12 +426,14 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
         return topInset + RXMath.sanitizeNonNegative(getSkinnable().getBarHeight()) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -446,6 +453,7 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // Timelines are rebuilt many times during the skin's life; stop the

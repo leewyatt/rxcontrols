@@ -22,6 +22,7 @@ public class RXMasonryViewActionEvent<T> extends Event {
 
     private final transient RXMasonryView<T> masonryView;
     private final transient T item;
+    /** Index of the activated item in the items list. */
     private final int index;
 
     /**

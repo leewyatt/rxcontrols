@@ -5,16 +5,16 @@ import javafx.scene.canvas.GraphicsContext;
 import java.util.Locale;
 
 /**
- * Strategy for the particle burst a control plays at a moment of success,
- * such as a reaction button being selected.
+ * Strategy for a particle burst, played by {@code RXBursts} or by a control
+ * such as {@code RXReactionButton} at a moment of success.
  *
  * <p>An implementation draws one frame of the burst on a canvas as a pure
  * function of a {@link BurstFrame}: progress, center, reach, colors and a
  * random seed. It keeps no state between frames, must leave nothing visible
  * at progress 1 and paints nothing farther from the center than the reach
  * plus 0.4 anchor sizes, which is all the canvas is sure to cover. The
- * timing (one linear timeline per play, cleared canvas before every frame)
- * lives in the control's skin.</p>
+ * player runs one linear timeline per play and clears the canvas before
+ * every frame.</p>
  *
  * <p>The built-in presets are exposed as constants and selectable from CSS
  * via {@code -rx-burst-animation} keywords; parameterized variants are

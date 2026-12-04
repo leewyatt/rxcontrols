@@ -49,9 +49,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * pointer and keyboard, live edits written to the picker with one action per
  * edit, value and format kept in step with the popup's view, a bound value
  * locking input, keys routed away from the picker and dialogs, a close when the
- * focus of the window moves to another node, Escape dropping
- * unfinished text, reopening from a window-side close, actions deferred past
- * the close, skin replacement, and the nested format menu.
+ * focus of the window moves to another node, Escape dropping unfinished text,
+ * an edit ended by a window-side close acting as the popup closes, skin
+ * replacement, and the nested format menu.
  */
 public class RXColorPickerPopupTest {
 

@@ -75,8 +75,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     }
 
     private void registerListeners(RXCascaderView<T> control) {
-        // Column structure: one explicit signal from the control replaces the old
-        // active-path / root-list / loader listeners and the frontier monitor.
+        // Column structure follows one explicit revision signal from the control.
         disposer.registerListener(CascaderViewAccess.columnsRevisionOf(control), this::syncColumns);
         // Selection / navigation / checked-path / mode changes are observed by
         // the cells themselves (see RXCascaderCell), so no ListView.refresh()
@@ -595,6 +594,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
         return navigateInto();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         disposeColumns();
@@ -602,6 +602,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         columns.resizeRelocate(x, y, Math.max(0.0, w), Math.max(0.0, h));
@@ -641,6 +642,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
         return -1;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -652,6 +654,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
         return leftInset + columns.prefWidth(height) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -672,7 +675,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
      * Height a column needs to show {@code visibleRowCount} fixed-size rows plus
      * its own vertical insets. Item count is intentionally not consulted: the
      * panel keeps a fixed row-slot height so expanding short/long columns does not
-     * make the popup jump (decision: fixed height, no shrink).
+     * make the popup jump.
      */
     private double columnContentHeight(ListView<RXCascaderItem<T>> column) {
         Insets in = column.getInsets();

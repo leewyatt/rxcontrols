@@ -46,6 +46,7 @@ public class RXQuarterView extends RXTemporalViewBase<RXYearQuarter> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXQuarterViewSkin(this);

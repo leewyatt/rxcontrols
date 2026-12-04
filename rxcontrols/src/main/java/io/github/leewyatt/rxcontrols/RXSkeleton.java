@@ -192,6 +192,7 @@ public class RXSkeleton extends Control {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXSkeletonSkin(this);
@@ -211,8 +212,7 @@ public class RXSkeleton extends Control {
     //
     // Named "variant" rather than "shape" because Region already defines a
     // final shapeProperty() (the -fx-shape SVG path used to clip a region
-    // into an arbitrary outline). The "variant" name aligns with Material UI
-    // conventions for the same concept.
+    // into an arbitrary outline).
 
     private final ObjectProperty<Variant> variant = new StyleableObjectProperty<>(DEFAULT_VARIANT) {
         @Override

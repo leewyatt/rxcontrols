@@ -150,6 +150,8 @@ public class RXHighlightTextView extends RXTextView {
 
     /**
      * How keywords are matched against the text (literal / regex, case sensitivity).
+     * Defaults to {@link MatchRules#LITERAL_IGNORE_CASE}; {@code null} is treated as
+     * the default.
      *
      * @return the match-rules property
      */
@@ -247,7 +249,7 @@ public class RXHighlightTextView extends RXTextView {
 
     /**
      * The background fill painted behind matched keywords. Styleable via
-     * {@code -rx-highlight-fill}. Initial value is {@link #DEFAULT_HIGHLIGHT_FILL}; setting
+     * {@code -rx-highlight-fill}. Initial value is yellow ({@code #ffff00}); setting
      * {@code null} renders no keyword background (transparent) per the JavaFX
      * {@code Shape.setFill} convention.
      *
@@ -357,6 +359,8 @@ public class RXHighlightTextView extends RXTextView {
         }
 
         /**
+         * Returns whether keywords are treated as regular expressions.
+         *
          * @return {@code true} if keywords are treated as regular expressions
          */
         public boolean isRegex() {
@@ -364,6 +368,8 @@ public class RXHighlightTextView extends RXTextView {
         }
 
         /**
+         * Returns whether matching ignores case.
+         *
          * @return {@code true} if matching ignores case
          */
         public boolean isIgnoreCase() {

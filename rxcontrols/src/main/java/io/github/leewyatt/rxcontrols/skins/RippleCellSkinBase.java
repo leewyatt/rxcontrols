@@ -34,8 +34,7 @@ import java.util.function.DoubleSupplier;
  * it back, and the height computations measure the label part at the width the
  * layout will actually hand it (leading slot and, in the fill branch, horizontal
  * label padding subtracted; a negative width is the unconstrained sentinel and
- * passes through). Do not change one side without the other — this invariant is
- * pinned by mutation-verified tests on both concrete skins.</li>
+ * passes through). Do not change one side without the other.</li>
  * </ul>
  *
  * <p>Subclasses contribute an optional leading slot through the
@@ -262,9 +261,8 @@ abstract class RippleCellSkinBase<C extends IndexedCell<?>> extends CellSkinBase
     // ==================== Dispose ====================
 
     /**
-     * Runs the dispose chain: {@link #disposeSkinExtras()} (subclass detach work),
-     * then the ripple, then the shared {@link #disposer}, then the standard
-     * {@link CellSkinBase} cleanup.
+     * Runs the subclass detach work, disposes the ripple and every registered
+     * listener, then performs the standard cell skin cleanup.
      */
     @Override
     public void dispose() {

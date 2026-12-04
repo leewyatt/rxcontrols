@@ -96,6 +96,8 @@ import java.util.List;
  * behavior: the wrapper continues to reserve space for the (possibly
  * invisible) node. If you need a "visually present" predicate, combine the
  * pseudo-class with a class toggled by your own visibility logic.
+ * {@code :has-no-slots} is active while both slots are empty; it is the hook for a
+ * rule that applies only to a field without side nodes.
  */
 public class RXTextField extends TextField {
 

@@ -38,7 +38,7 @@ import java.util.Objects;
 /**
  * Default skin for {@link RXColorView}.
  *
- * <p>The skin keeps an {@link HsbaCursor} next to the view's value: the cursor
+ * <p>The skin keeps an HSBA cursor next to the view's value: the cursor
  * is where the panel stands, the value is the color it reports. A value that
  * equals the cursor's color leaves the cursor in place, so hue and saturation
  * survive grays and black; any other value moves the cursor.
@@ -731,6 +731,7 @@ public class RXColorViewSkin extends RXSkinBase<RXColorView> {
         return Math.max(0.0, overhang() - inset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         RXColorView control = getSkinnable();
@@ -741,12 +742,14 @@ public class RXColorViewSkin extends RXSkinBase<RXColorView> {
         content.resizeRelocate(x + left, y + top, Math.max(0.0, w - left - right), Math.max(0.0, h - top - bottom));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset,
                                       double leftInset) {
         return Math.max(leftInset, overhang()) + content.prefWidth(-1) + Math.max(rightInset, overhang());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset,
                                        double leftInset) {
@@ -756,12 +759,14 @@ public class RXColorViewSkin extends RXSkinBase<RXColorView> {
         return Math.max(topInset, overhang()) + content.prefHeight(contentWidth) + Math.max(bottomInset, overhang());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset,
                                      double leftInset) {
         return Math.max(leftInset, overhang()) + content.minWidth(-1) + Math.max(rightInset, overhang());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset,
                                       double leftInset) {
@@ -770,6 +775,7 @@ public class RXColorViewSkin extends RXSkinBase<RXColorView> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // Only the skin holding the gesture set the flag; one never installed must not clear it.

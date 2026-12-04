@@ -6,13 +6,11 @@ import io.github.leewyatt.rxcontrols.internal.AutoCompleteFieldAccess;
 import io.github.leewyatt.rxcontrols.internal.popup.AutoCompletionSupport;
 
 /**
- * Default skin for {@link RXAutoCompleteField}. Extends the text-field skin and
- * delegates the dropdown wiring to a String-valued {@link AutoCompletionSupport}:
- * text changes filter (debounced) and open / close the dropdown; Down / Up / Enter
- * / Escape drive the highlight cursor with focus kept in the editor; a chosen item
- * runs the control's {@code completionHandler} write-back and fires
- * {@link RXAutoCompleteEvent#COMPLETED}. The skin's own job is mirroring the
- * control's configuration properties into the support.
+ * Default skin for {@link RXAutoCompleteField}. Extends the text-field skin with a
+ * dropdown of suggestions: text changes filter (debounced) and open / close the
+ * dropdown; Down / Up / Enter / Escape drive the highlight cursor with focus kept in
+ * the editor; a chosen item runs the control's {@code completionHandler} write-back
+ * and fires {@link RXAutoCompleteEvent#COMPLETED}.
  */
 public class RXAutoCompleteFieldSkin extends RXTextFieldSkin {
 

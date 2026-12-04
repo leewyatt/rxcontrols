@@ -148,11 +148,13 @@ public class RXDotPulse extends Control {
         setAnimationMode(animationMode == null ? DEFAULT_ANIMATION_MODE : animationMode);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXDotPulseSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -180,10 +182,6 @@ public class RXDotPulse extends Control {
     /**
      * Animation variant. A {@code null} value is not rejected; it resolves to
      * the default {@link #DEFAULT_ANIMATION_MODE} at the use site.
-     *
-     * <p>The name is {@code animationMode} rather than {@code style} to avoid
-     * shadowing {@link javafx.scene.Node#styleProperty()}, which is final and
-     * typed as {@code StringProperty}.
      *
      * @return the animation-mode property
      */
@@ -239,10 +237,20 @@ public class RXDotPulse extends Control {
         return dotCount;
     }
 
+    /**
+     * Returns the dot count.
+     *
+     * @return the dot count
+     */
     public final int getDotCount() {
         return dotCount.get();
     }
 
+    /**
+     * Sets the dot count.
+     *
+     * @param value the dot count
+     */
     public final void setDotCount(int value) {
         dotCount.set(value);
     }
@@ -278,10 +286,20 @@ public class RXDotPulse extends Control {
         return dotSize;
     }
 
+    /**
+     * Returns the dot size.
+     *
+     * @return the dot size
+     */
     public final double getDotSize() {
         return dotSize.get();
     }
 
+    /**
+     * Sets the dot size.
+     *
+     * @param value the dot size
+     */
     public final void setDotSize(double value) {
         dotSize.set(value);
     }
@@ -315,10 +333,20 @@ public class RXDotPulse extends Control {
         return dotGap;
     }
 
+    /**
+     * Returns the dot gap.
+     *
+     * @return the dot gap
+     */
     public final double getDotGap() {
         return dotGap.get();
     }
 
+    /**
+     * Sets the dot gap.
+     *
+     * @param value the dot gap
+     */
     public final void setDotGap(double value) {
         dotGap.set(value);
     }
@@ -355,10 +383,20 @@ public class RXDotPulse extends Control {
         return cycleDuration;
     }
 
+    /**
+     * Returns the cycle duration.
+     *
+     * @return the cycle duration
+     */
     public final Duration getCycleDuration() {
         return cycleDuration.get();
     }
 
+    /**
+     * Sets the cycle duration.
+     *
+     * @param value the cycle duration
+     */
     public final void setCycleDuration(Duration value) {
         cycleDuration.set(value);
     }
@@ -400,10 +438,20 @@ public class RXDotPulse extends Control {
         return amplitude;
     }
 
+    /**
+     * Returns the amplitude.
+     *
+     * @return the amplitude
+     */
     public final double getAmplitude() {
         return amplitude.get();
     }
 
+    /**
+     * Sets the amplitude.
+     *
+     * @param value the amplitude
+     */
     public final void setAmplitude(double value) {
         amplitude.set(value);
     }
@@ -549,6 +597,7 @@ public class RXDotPulse extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

@@ -137,6 +137,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code text} property.
+     *
      * @return the text, or {@code null}
      */
     public final String getText() {
@@ -144,6 +146,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Sets the value of the {@code text} property.
+     *
      * @param value the text, or {@code null}
      */
     public final void setText(String value) {
@@ -166,6 +170,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code graphic} property.
+     *
      * @return the graphic, or {@code null}
      */
     public final Node getGraphic() {
@@ -173,6 +179,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Sets the value of the {@code graphic} property.
+     *
      * @param value the graphic, or {@code null}
      */
     public final void setGraphic(Node value) {
@@ -194,6 +202,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code trailing} property.
+     *
      * @return the trailing node, or {@code null}
      */
     public final Node getTrailing() {
@@ -201,6 +211,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Sets the value of the {@code trailing} property.
+     *
      * @param value the trailing node, or {@code null}
      */
     public final void setTrailing(Node value) {
@@ -223,6 +235,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code tooltip} property.
+     *
      * @return the tooltip, or {@code null}
      */
     public final Tooltip getTooltip() {
@@ -230,6 +244,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Sets the value of the {@code tooltip} property.
+     *
      * @param value the tooltip, or {@code null}
      */
     public final void setTooltip(Tooltip value) {
@@ -251,6 +267,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code accessibleText} property.
+     *
      * @return the accessible text, or {@code null}
      */
     public final String getAccessibleText() {
@@ -258,6 +276,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Sets the value of the {@code accessibleText} property.
+     *
      * @param value the accessible text, or {@code null}
      */
     public final void setAccessibleText(String value) {
@@ -279,6 +299,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code disable} property.
+     *
      * @return whether the item is disabled
      */
     public final boolean isDisable() {
@@ -286,6 +308,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Sets the value of the {@code disable} property.
+     *
      * @param value whether the item is disabled
      */
     public final void setDisable(boolean value) {
@@ -313,6 +337,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code selectable} property.
+     *
      * @return whether activating the item selects it
      */
     public final boolean isSelectable() {
@@ -320,6 +346,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Sets the value of the {@code selectable} property.
+     *
      * @param value whether activating the item selects it
      */
     public final void setSelectable(boolean value) {
@@ -343,6 +371,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code expanded} property.
+     *
      * @return whether the group shows its child items
      */
     public final boolean isExpanded() {
@@ -350,6 +380,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Sets the value of the {@code expanded} property.
+     *
      * @param value whether the group shows its child items
      */
     public final void setExpanded(boolean value) {
@@ -372,6 +404,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code onAction} property.
+     *
      * @return the handler, or {@code null}
      */
     public final EventHandler<ActionEvent> getOnAction() {
@@ -379,6 +413,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Sets the value of the {@code onAction} property.
+     *
      * @param value the handler, or {@code null}
      */
     public final void setOnAction(EventHandler<ActionEvent> value) {
@@ -425,6 +461,8 @@ public class RXSidebarItem extends RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code selected} property.
+     *
      * @return whether this item is selected
      */
     public final boolean isSelected() {

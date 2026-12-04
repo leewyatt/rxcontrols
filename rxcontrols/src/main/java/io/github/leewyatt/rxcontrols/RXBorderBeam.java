@@ -168,6 +168,7 @@ public class RXBorderBeam extends Control {
         setContent(content);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXBorderBeamSkin(this);
@@ -812,6 +813,7 @@ public class RXBorderBeam extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

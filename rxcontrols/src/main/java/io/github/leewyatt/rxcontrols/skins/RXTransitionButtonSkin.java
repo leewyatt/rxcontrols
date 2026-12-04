@@ -32,7 +32,7 @@ import javafx.util.Duration;
  * face surface. The front face mirrors the button's own text and graphic in
  * an internal label; the alternate face hosts the
  * {@code alternateContent} node. Face changes are driven by the trigger
- * state and played through the shared {@link TransitionPages} surface.
+ * state and played as a page transition between the two faces.
  *
  * <p>This skin does not extend {@code ButtonSkin} (the faces need to own the
  * text and graphic nodes, which {@code LabeledSkinBase} would compete for),

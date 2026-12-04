@@ -77,6 +77,7 @@ public class AnimShatterRadial extends AnimShatter {
         this.randomOrigin = true;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void computeFlightData(List<double[]> triangles,
                                       double paneWidth, double paneHeight,

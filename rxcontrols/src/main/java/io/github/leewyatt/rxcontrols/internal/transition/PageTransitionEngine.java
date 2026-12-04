@@ -136,7 +136,8 @@ public final class PageTransitionEngine {
      * {@code jumpToEnd}) skips {@code onFinished} and runs
      * {@code onExternalStop} instead, during {@code Animation.stop()} and so
      * before the animation's finish action restores visual properties — hosts
-     * must not remove pages in {@code onExternalStop}.</p>
+     * must not remove pages or synchronously start a new transition in
+     * {@code onExternalStop}.</p>
      *
      * <p>One exception: a run that completes inside {@code Animation.play()}
      * and is interrupted, replaced or disposed from its {@code onStarted}

@@ -596,26 +596,31 @@ public class RXBox extends Pane {
         return hasBaseline ? max + snappedTopInset() : Node.BASELINE_OFFSET_SAME_AS_HEIGHT;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         return computeWidth(height, true);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         return computeHeight(width, true);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         return computeWidth(height, false);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         return computeHeight(width, false);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         List<Node> managed = getManagedChildren();
