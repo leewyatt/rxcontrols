@@ -6,7 +6,7 @@ import javafx.animation.AnimationTimer;
 import java.util.function.DoubleConsumer;
 import java.util.function.LongSupplier;
 
-final class MomentumDouble implements AutoCloseable {
+final class MomentumDouble {
 
     // ==================== Constants ====================
 
@@ -62,10 +62,6 @@ final class MomentumDouble implements AutoCloseable {
 
     double currentValue() {
         return currentValue;
-    }
-
-    double velocity() {
-        return velocity;
     }
 
     boolean isRunning() {
@@ -127,12 +123,6 @@ final class MomentumDouble implements AutoCloseable {
         running = false;
         disposed = true;
         onUpdate = null;
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public void close() {
-        dispose();
     }
 
     // ==================== Pulse ====================

@@ -6,6 +6,9 @@ import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.internal.BoundedClipSupport;
 import io.github.leewyatt.rxcontrols.internal.FeedbackSignals;
+import io.github.leewyatt.rxcontrols.internal.feedback.AccessibleNames;
+import io.github.leewyatt.rxcontrols.internal.feedback.CaptionBinding;
+import io.github.leewyatt.rxcontrols.internal.feedback.FeedbackDurations;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
 import io.github.leewyatt.rxcontrols.internal.transition.TransitionPages;
 import io.github.leewyatt.rxcontrols.utils.RXMouse;
@@ -200,17 +203,7 @@ public class RXHoldButtonSkin extends RXSkinBase<RXHoldButton> {
     }
 
     private void bindAppearance(Label caption, RXHoldButton button) {
-        disposer.registerBinding(caption.fontProperty(), button.fontProperty());
-        disposer.registerBinding(caption.textFillProperty(), button.textFillProperty());
-        disposer.registerBinding(caption.ellipsisStringProperty(), button.ellipsisStringProperty());
-        disposer.registerBinding(caption.contentDisplayProperty(), button.contentDisplayProperty());
-        disposer.registerBinding(caption.graphicTextGapProperty(), button.graphicTextGapProperty());
-        disposer.registerBinding(caption.alignmentProperty(), button.alignmentProperty());
-        disposer.registerBinding(caption.textAlignmentProperty(), button.textAlignmentProperty());
-        disposer.registerBinding(caption.textOverrunProperty(), button.textOverrunProperty());
-        disposer.registerBinding(caption.wrapTextProperty(), button.wrapTextProperty());
-        disposer.registerBinding(caption.underlineProperty(), button.underlineProperty());
-        disposer.registerBinding(caption.lineSpacingProperty(), button.lineSpacingProperty());
+        CaptionBinding.bindAppearance(disposer, caption, button);
         // labelPadding pads the caption, as it pads the text and graphic of a
         // standard button.
         disposer.registerBinding(caption.paddingProperty(), button.labelPaddingProperty());
@@ -674,22 +667,15 @@ public class RXHoldButtonSkin extends RXSkinBase<RXHoldButton> {
     }
 
     private Duration feedbackDurationOrDefault() {
-        Duration duration = getSkinnable().getFeedbackDuration();
-        if (duration == null || duration.isUnknown() || duration.lessThan(Duration.ZERO)) {
-            return RXHoldButton.DEFAULT_FEEDBACK_DURATION;
-        }
-        return duration;
+        return FeedbackDurations.orDefault(getSkinnable().getFeedbackDuration(),
+                RXHoldButton.DEFAULT_FEEDBACK_DURATION);
     }
 
     // Only Duration.ZERO turns the animation off (it fails the engine gate and
     // falls back to a direct cut); unusable values still animate.
     private Duration animationDurationOrDefault() {
-        Duration duration = getSkinnable().getAnimationDuration();
-        if (duration == null || duration.isUnknown() || duration.isIndefinite()
-                || duration.lessThan(Duration.ZERO)) {
-            return RXHoldButton.DEFAULT_ANIMATION_DURATION;
-        }
-        return duration;
+        return FeedbackDurations.finiteOrDefault(getSkinnable().getAnimationDuration(),
+                RXHoldButton.DEFAULT_ANIMATION_DURATION);
     }
 
     // ==================== Input ====================
@@ -773,25 +759,9 @@ public class RXHoldButtonSkin extends RXSkinBase<RXHoldButton> {
     @Override
     protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.TEXT) {
-            RXHoldButton button = getSkinnable();
-            String accessibleText = button.getAccessibleText();
-            if (accessibleText != null && !accessibleText.isEmpty()) {
-                return accessibleText;
-            }
             // A face without text is a visual choice; the button still needs
             // a name, so it falls back to the idle text.
-            String faceText = currentCaption().getText();
-            if (faceText != null && !faceText.isEmpty()) {
-                return faceText;
-            }
-            String text = button.getText();
-            if (text != null && !text.isEmpty()) {
-                return text;
-            }
-            // Like a standard button, an icon-only button falls back to the
-            // accessible text of its graphic.
-            Node graphic = button.getGraphic();
-            return graphic == null ? text : graphic.queryAccessibleAttribute(AccessibleAttribute.TEXT);
+            return AccessibleNames.resolve(getSkinnable(), currentCaption().getText());
         }
         return super.queryAccessibleAttribute(attribute, parameters);
     }

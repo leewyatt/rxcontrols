@@ -782,6 +782,23 @@ public class RXCopyButtonTest {
         button.getSkin().dispose();
     }
 
+    @Test
+    public void aModifiedReleaseStaysUnconsumed() {
+        RXCopyButton button = laidOut(new RXCopyButton("Copy"));
+        AtomicInteger bubbled = new AtomicInteger();
+        button.getParent().addEventHandler(KeyEvent.KEY_RELEASED, event -> bubbled.incrementAndGet());
+
+        // A shortcut sees both halves of its key stroke.
+        Event.fireEvent(button, new KeyEvent(KeyEvent.KEY_RELEASED, "", "", KeyCode.SPACE,
+                false, true, false, false));
+        assertEquals(1, bubbled.get());
+
+        Event.fireEvent(button, keyEvent(KeyEvent.KEY_PRESSED, KeyCode.SPACE));
+        Event.fireEvent(button, keyEvent(KeyEvent.KEY_RELEASED, KeyCode.SPACE));
+        assertEquals(1, bubbled.get(), "the release of an activation is consumed");
+        button.getSkin().dispose();
+    }
+
     // Without a focused window Node.focused never turns true, so the test
     // drives it through the protected setter.
     private static final class FocusableCopyButton extends RXCopyButton {

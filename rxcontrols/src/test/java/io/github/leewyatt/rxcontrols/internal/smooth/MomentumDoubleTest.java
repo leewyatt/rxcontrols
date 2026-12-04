@@ -30,7 +30,7 @@ public class MomentumDoubleTest {
         value.handlePulse(now.get());
 
         assertTrue(value.currentValue() > 0.0, "momentum advances after a pulse");
-        assertTrue(value.velocity() > 0.0, "velocity decays but keeps direction");
+        assertTrue(value.isRunning(), "the motion decays but has not settled yet");
         assertFalse(updates.isEmpty(), "pulse writes an update");
     }
 
@@ -38,13 +38,18 @@ public class MomentumDoubleTest {
     public void shiftByMovesCurrentWithoutChangingVelocity() {
         AtomicLong now = new AtomicLong();
         MomentumDouble value = momentum(now, 10.0);
+        MomentumDouble reference = momentum(now, 10.0);
 
         value.push(100.0);
-        double velocity = value.velocity();
+        reference.push(100.0);
         value.shiftBy(25.0);
-
         assertEquals(35.0, value.currentValue(), 0.1);
-        assertEquals(velocity, value.velocity(), 0.1);
+
+        now.set(100 * MILLIS);
+        value.handlePulse(now.get());
+        reference.handlePulse(now.get());
+        assertEquals(reference.currentValue() + 25.0, value.currentValue(), 0.1,
+                "the shifted value keeps the same motion");
     }
 
     @Test
@@ -63,7 +68,10 @@ public class MomentumDoubleTest {
         value.handlePulse(now.get());
 
         assertTrue(value.isRunning(), "a fresh wheel push restarts the max-duration window");
-        assertTrue(value.velocity() > 0.0, "the second push remains active after the next pulse");
+        double before = value.currentValue();
+        now.set(1_276 * MILLIS);
+        value.handlePulse(now.get());
+        assertTrue(value.currentValue() > before, "the second push remains active after the next pulse");
     }
 
     @Test
@@ -154,7 +162,6 @@ public class MomentumDoubleTest {
         }
 
         assertFalse(value.isRunning(), "momentum stops within its maximum duration");
-        assertEquals(0.0, value.velocity(), 0.0);
     }
 
     @Test
@@ -169,8 +176,11 @@ public class MomentumDoubleTest {
 
         assertFalse(value.isRunning());
         assertEquals(40.0, value.currentValue(), 0.1);
-        assertEquals(0.0, value.velocity(), 0.1);
         assertTrue(updates.isEmpty(), "internal stopAt only syncs state");
+
+        value.push(100.0);
+        settle(value, now, 16);
+        assertEquals(140.0, value.currentValue(), 1.0, "stopAt drops the old velocity");
     }
 
     private static MomentumDouble momentum(AtomicLong now, double initial) {

@@ -105,23 +105,43 @@ public class RXTileView<T> extends Control {
 
     // ==================== Constants ====================
 
-    private static final double DEFAULT_PREF_TILE_WIDTH = 100.0;
-    private static final double DEFAULT_PREF_TILE_HEIGHT = 100.0;
+    /**
+     * Default preferred tile width, in pixels.
+     */
+    public static final double DEFAULT_PREF_TILE_WIDTH = 100.0;
+
+    /**
+     * Default preferred tile height, in pixels.
+     */
+    public static final double DEFAULT_PREF_TILE_HEIGHT = 100.0;
+
+    /**
+     * Default section-header row height, in pixels.
+     */
+    public static final double DEFAULT_SECTION_HEADER_HEIGHT = 32.0;
+
+    /**
+     * Default distribution of a row's tiles, {@code START}.
+     */
+    public static final RXItemsJustify DEFAULT_ITEMS_JUSTIFY = RXItemsJustify.START;
+
+    /**
+     * Default interpolator of the layout animation, {@code EASE_BOTH}.
+     */
+    public static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
+
     private static final double DEFAULT_HGAP = 10.0;
     private static final double DEFAULT_VGAP = 10.0;
-    private static final double DEFAULT_SECTION_HEADER_HEIGHT = 32.0;
     private static final double DEFAULT_SECTION_SPACING = 0.0;
     private static final double DEFAULT_MAX_TILE_WIDTH = 0.0;
     private static final int DEFAULT_PREF_COLUMNS = 3;
     private static final int DEFAULT_MAX_COLUMNS = 0;
-    private static final RXItemsJustify DEFAULT_ITEMS_JUSTIFY = RXItemsJustify.START;
     private static final boolean DEFAULT_SECTION_HEADERS_VISIBLE = true;
     private static final boolean DEFAULT_STICKY_SECTION_HEADER = true;
     private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
     private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
     private static final boolean DEFAULT_ANIMATED = true;
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(200.0);
-    private static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
 
     private static final String DEFAULT_STYLE_CLASS = "rx-tile-view";
 

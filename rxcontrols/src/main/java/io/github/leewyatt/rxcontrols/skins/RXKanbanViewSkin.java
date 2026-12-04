@@ -28,7 +28,6 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollBar;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -60,13 +59,6 @@ import java.util.Map;
  */
 public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
 
-    // Fallback sizing defaults (mirror RXKanbanView's private property defaults),
-    // applied when a styleable size is non-positive / non-finite at layout time.
-    private static final double DEFAULT_PREF_CARD_HEIGHT = 96.0;
-    private static final double DEFAULT_CARD_SPACING = 8.0;
-    private static final Insets DEFAULT_COLUMN_CONTENT_PADDING = new Insets(6.0);
-    private static final double DEFAULT_PREF_COLUMN_WIDTH = 280.0;
-    private static final double DEFAULT_COLUMN_SPACING = 12.0;
     // Cards per column a board shows at its preferred height, when it is given no
     // height of its own (a VBox without vgrow, a ScrollPane).
     private static final int DEFAULT_VISIBLE_CARD_COUNT = 4;
@@ -239,18 +231,18 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
     // ==================== Sizing helpers ====================
 
     static double prefCardHeightOrDefault(RXKanbanView<?> control) {
-        return finitePositiveOrDefault(control.getPrefCardHeight(), DEFAULT_PREF_CARD_HEIGHT);
+        return finitePositiveOrDefault(control.getPrefCardHeight(), RXKanbanView.DEFAULT_PREF_CARD_HEIGHT);
     }
 
     static double cardSpacingOrDefault(RXKanbanView<?> control) {
         double value = control.getCardSpacing();
-        return Double.isFinite(value) ? Math.max(0.0, value) : DEFAULT_CARD_SPACING;
+        return Double.isFinite(value) ? Math.max(0.0, value) : RXKanbanView.DEFAULT_CARD_SPACING;
     }
 
     static Insets columnContentPaddingOrDefault(RXKanbanView<?> control) {
         Insets value = control.getColumnContentPadding();
         if (value == null) {
-            return DEFAULT_COLUMN_CONTENT_PADDING;
+            return RXKanbanView.DEFAULT_COLUMN_CONTENT_PADDING;
         }
         // Runs on every column layout pass (scroll, drag, hide animation): reuse a valid
         // value instead of allocating a sanitized copy.
@@ -271,17 +263,17 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
     }
 
     static double prefColumnWidthOrDefault(RXKanbanView<?> control) {
-        return finitePositiveOrDefault(control.getPrefColumnWidth(), DEFAULT_PREF_COLUMN_WIDTH);
+        return finitePositiveOrDefault(control.getPrefColumnWidth(), RXKanbanView.DEFAULT_PREF_COLUMN_WIDTH);
     }
 
     static double columnSpacingOrDefault(RXKanbanView<?> control) {
         double value = control.getColumnSpacing();
-        return Double.isFinite(value) ? Math.max(0.0, value) : DEFAULT_COLUMN_SPACING;
+        return Double.isFinite(value) ? Math.max(0.0, value) : RXKanbanView.DEFAULT_COLUMN_SPACING;
     }
 
     static RXItemsJustify justifyOrDefault(RXKanbanView<?> control) {
         RXItemsJustify value = control.getColumnsJustify();
-        return value != null ? value : RXItemsJustify.START;
+        return value != null ? value : RXKanbanView.DEFAULT_COLUMNS_JUSTIFY;
     }
 
     // Shrink floor: a negative value (USE_COMPUTED_SIZE) or a non-finite value disables
@@ -1174,7 +1166,7 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         }
         Interpolator interpolator = getSkinnable().getAnimationInterpolator();
         columnAnimator.animate(box, fromX - newLayoutX, 0.0, getSkinnable().getAnimationDuration(),
-                interpolator == null ? Interpolator.EASE_BOTH : interpolator, node -> { });
+                interpolator == null ? RXKanbanView.DEFAULT_ANIMATION_INTERPOLATOR : interpolator, node -> { });
     }
 
     // Column glides are enabled only when the control opts in, is attached to a scene

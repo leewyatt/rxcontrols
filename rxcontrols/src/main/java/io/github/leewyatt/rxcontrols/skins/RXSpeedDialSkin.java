@@ -458,8 +458,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         if (showing) {
             control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.SHOWN, null));
         } else {
-            RXSpeedDial.CloseReason reason =
-                    pendingHiddenReason == null ? RXSpeedDial.CloseReason.TOGGLE : pendingHiddenReason;
+            RXSpeedDial.CloseReason reason = pendingHiddenReason;
             pendingHiddenReason = null;
             control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.HIDDEN, reason));
         }
@@ -505,6 +504,10 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
     }
 
     private void handleFocusChanged() {
+        // Read the focus once this change settles: when the focused action becomes
+        // ineligible, JavaFX first clears the scene's focus owner and only then moves
+        // it to the next node; acting on the transient null would clear
+        // focusOpenSuppressed too early and let the dial reopen itself.
         Platform.runLater(this::settleFocusChanged);
     }
 

@@ -443,6 +443,8 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
             popupSupport.show(control);
             if (popupSupport.isShowing()) {
                 focusWatch.watch(control);
+                // Move the focus into the view after the popup window realizes and
+                // takes focus.
                 Platform.runLater(() -> {
                     if (!disposed && popupSupport.isShowing()) {
                         view.requestFocus();

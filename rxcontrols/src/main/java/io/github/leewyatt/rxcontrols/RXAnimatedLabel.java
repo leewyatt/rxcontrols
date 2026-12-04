@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXAnimationEvent;
+import io.github.leewyatt.rxcontrols.internal.DecorationProgress;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import javafx.beans.property.ObjectProperty;
 import javafx.css.CssMetaData;
@@ -36,14 +37,14 @@ public abstract class RXAnimatedLabel extends Label {
     // ==================== Constants ====================
 
     /**
-     * Default animation trigger.
+     * Default animation trigger, {@code HOVER}.
      */
-    private static final RXAnimationTrigger DEFAULT_ANIMATION_TRIGGER = RXAnimationTrigger.HOVER;
+    private static final RXAnimationTrigger DEFAULT_ANIMATION_TRIGGER = DecorationProgress.DEFAULT_TRIGGER;
 
     /**
-     * Default animation duration.
+     * Default animation duration, 200 ms.
      */
-    private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(200.0);
+    private static final Duration DEFAULT_ANIMATION_DURATION = DecorationProgress.DEFAULT_DURATION;
 
     // ==================== Constructors ====================
 

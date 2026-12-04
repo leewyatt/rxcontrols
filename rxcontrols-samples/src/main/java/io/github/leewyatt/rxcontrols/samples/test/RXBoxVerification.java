@@ -3,7 +3,6 @@ package io.github.leewyatt.rxcontrols.samples.test;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
-import javafx.scene.Node;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 

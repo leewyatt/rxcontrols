@@ -56,6 +56,16 @@ public class RXBarSpinnerTest {
     }
 
     /**
+     * The class metadata starts from Control's list, so {@code -fx-skin} is styleable
+     * before any skin is installed.
+     */
+    @Test
+    public void classCssMetaDataIncludesTheSkinProperty() {
+        assertTrue(RXBarSpinner.getClassCssMetaData().stream()
+                .anyMatch(meta -> "-fx-skin".equals(meta.getProperty())));
+    }
+
+    /**
      * A running spinner animates its bars via transforms, so its parent must NOT be
      * relaid out on every pulse. Pre-fix the per-frame {@code resizeRelocate}
      * escalated {@code requestParentLayout()} ~60x/sec onto the parent.

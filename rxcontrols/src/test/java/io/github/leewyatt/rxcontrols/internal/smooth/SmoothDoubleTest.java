@@ -11,7 +11,6 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit tests for the internal retargetable double value driver used by smooth
@@ -56,42 +55,33 @@ public class SmoothDoubleTest {
     }
 
     @Test
-    public void stopDoesNotNotifyUpdateOrFinished() {
+    public void stopDoesNotNotifyUpdate() {
         AtomicLong now = new AtomicLong();
         SmoothDouble value = smooth(now, 0.0);
         AtomicInteger updates = new AtomicInteger();
-        AtomicInteger finished = new AtomicInteger();
         value.setOnUpdate(v -> updates.incrementAndGet());
-        value.setOnFinished(finished::incrementAndGet);
 
         value.animateTo(100.0);
         now.set(50 * MILLIS);
         value.stop();
 
         assertEquals(0, updates.get(), "stop does not write an update");
-        assertEquals(0, finished.get(), "stop does not finish");
         assertFalse(value.isRunning());
         assertEquals(value.currentValue(), value.targetValue(), 0.1);
     }
 
     @Test
-    public void snapToUpdatesWithoutFinishedAndFinishUpdatesWithFinished() {
+    public void snapToStopsTheRunAndUpdatesOnce() {
         AtomicLong now = new AtomicLong();
         SmoothDouble value = smooth(now, 0.0);
         List<Double> updates = new ArrayList<>();
-        AtomicInteger finished = new AtomicInteger();
         value.setOnUpdate(updates::add);
-        value.setOnFinished(finished::incrementAndGet);
 
         value.animateTo(100.0);
         value.snapTo(40.0);
         assertEquals(List.of(40.0), updates);
-        assertEquals(0, finished.get());
-
-        value.animateTo(80.0);
-        value.finish();
-        assertEquals(80.0, updates.get(updates.size() - 1), 0.1);
-        assertEquals(1, finished.get());
+        assertFalse(value.isRunning());
+        assertEquals(40.0, value.targetValue(), 0.0);
     }
 
     @Test

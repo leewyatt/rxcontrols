@@ -40,8 +40,7 @@ final class VirtualViewportSmoothScrollable implements SmoothScrollable {
     /** {@inheritDoc} */
     @Override
     public void setOffsetY(double value, boolean smoothFrame) {
-        viewport.setVerticalScrollOffset(value,
-                smoothFrame ? ScrollOffsetWriteReason.SMOOTH_FRAME : ScrollOffsetWriteReason.DIRECT_WHEEL);
+        viewport.setVerticalScrollOffset(value);
     }
 
     /** {@inheritDoc} */

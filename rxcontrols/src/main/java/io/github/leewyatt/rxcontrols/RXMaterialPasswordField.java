@@ -81,13 +81,13 @@ public class RXMaterialPasswordField extends PasswordField {
     /** Default of {@link #revealButtonVisibleProperty()}. */
     private static final boolean DEFAULT_REVEAL_BUTTON_VISIBLE = true;
     /** Default of {@link #animationDurationProperty()}. */
-    public static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(180.0);
+    public static final Duration DEFAULT_ANIMATION_DURATION = RXMaterialTextField.DEFAULT_ANIMATION_DURATION;
     /** Default of {@link #labelGapProperty()}. */
-    private static final double DEFAULT_LABEL_GAP = 4.0;
+    private static final double DEFAULT_LABEL_GAP = RXMaterialTextField.DEFAULT_LABEL_GAP;
     /** Default of {@link #supportingGapProperty()}. */
-    private static final double DEFAULT_SUPPORTING_GAP = 4.0;
+    private static final double DEFAULT_SUPPORTING_GAP = RXMaterialTextField.DEFAULT_SUPPORTING_GAP;
     /** Default of {@link #labelFloatScaleProperty()}. */
-    public static final double DEFAULT_LABEL_FLOAT_SCALE = 0.85;
+    public static final double DEFAULT_LABEL_FLOAT_SCALE = RXMaterialTextField.DEFAULT_LABEL_FLOAT_SCALE;
     /** Default mask character (U+25CF BLACK CIRCLE); this control's own constant. */
     public static final char DEFAULT_ECHO_CHAR = '●';
 

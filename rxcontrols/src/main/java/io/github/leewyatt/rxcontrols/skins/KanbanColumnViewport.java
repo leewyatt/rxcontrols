@@ -214,8 +214,7 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
         }
         double target = targetScrollFor(index * rowStride(), rowHeight(), h, alignment);
         stopSmoothScrolling();
-        setVerticalScrollOffset(RXMath.clamp(target, 0.0, cachedMaxScroll),
-                ScrollOffsetWriteReason.PROGRAMMATIC_JUMP);
+        setVerticalScrollOffset(RXMath.clamp(target, 0.0, cachedMaxScroll));
         requestLayout();
     }
 
@@ -488,7 +487,7 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
 
     private Interpolator interpolatorOrDefault() {
         Interpolator value = control.getAnimationInterpolator();
-        return value == null ? Interpolator.EASE_BOTH : value;
+        return value == null ? RXKanbanView.DEFAULT_ANIMATION_INTERPOLATOR : value;
     }
 
     // ==================== Accessibility ====================

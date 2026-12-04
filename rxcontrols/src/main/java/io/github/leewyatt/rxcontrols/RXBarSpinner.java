@@ -18,7 +18,6 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
-import javafx.scene.layout.Region;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
@@ -596,7 +595,7 @@ public class RXBarSpinner extends Control {
 
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
-                    new ArrayList<>(Region.getClassCssMetaData());
+                    new ArrayList<>(Control.getClassCssMetaData());
             Collections.addAll(styleables,
                     ANIMATION_MODE,
                     BAR_COUNT,

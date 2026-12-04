@@ -70,11 +70,6 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
     private static final PseudoClass EMPTY_PSEUDO_CLASS = PseudoClass.getPseudoClass("empty");
 
-    // Skin-local fallbacks coerce the control's lenient (non-positive / non-finite)
-    // sizing values at the use site; the control's own defaults stay private.
-    private static final double FALLBACK_COLUMN_WIDTH = 260.0;
-    private static final double FALLBACK_GAP = 8.0;
-    private static final double FALLBACK_ESTIMATED_CELL_HEIGHT = 200.0;
     private static final int DEFAULT_VISIBLE_ROWS = 3;
     private static final double MIN_VIEWPORT_CONTENT_WIDTH = 2.0;
 
@@ -1196,10 +1191,10 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     private PlacementResult buildPlacement(double breakpointWidth, double availableHeight) {
         RXMasonryView<T> control = getSkinnable();
         double snappedColumnWidth = snapSizeX(columnWidthOrDefault(control));
-        double snappedHgap = snapSpaceX(gapOrDefault(control.getHgap()));
+        double snappedHgap = snapSpaceX(gapOrDefault(control.getHgap(), RXMasonryView.DEFAULT_HGAP));
         // Clamp to zero: the per-column binary-search visibility query requires items
         // to stack monotonically, so the virtualized view does not overlap.
-        double snappedVgap = Math.max(0.0, snapSpaceY(gapOrDefault(control.getVgap())));
+        double snappedVgap = Math.max(0.0, snapSpaceY(gapOrDefault(control.getVgap(), RXMasonryView.DEFAULT_VGAP)));
         RXBreakpointProfile profile = breakpointProfileOrDefault(control);
         Map<RXBreakpoint, Integer> overrides = control.getBreakpointColumnOverrides();
 
@@ -1343,7 +1338,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
                                       double bottomInset, double leftInset) {
         RXMasonryView<T> control = getSkinnable();
         double columnWidth = snapSizeX(columnWidthOrDefault(control));
-        double gap = snapSpaceX(gapOrDefault(control.getHgap()));
+        double gap = snapSpaceX(gapOrDefault(control.getHgap(), RXMasonryView.DEFAULT_HGAP));
         // A forced columnCount takes priority over prefColumns, mirroring both the
         // layout resolution and RXMasonryPane, so under a forced count the view
         // never reports a pref width its own layout would then split into a
@@ -1360,7 +1355,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         RXMasonryView<T> control = getSkinnable();
-        double slot = estimatedCellHeightOrDefault(control) + gapOrDefault(control.getVgap());
+        double slot = estimatedCellHeightOrDefault(control) + gapOrDefault(control.getVgap(), RXMasonryView.DEFAULT_VGAP);
         return topInset + DEFAULT_VISIBLE_ROWS * slot + bottomInset;
     }
 
@@ -1472,26 +1467,26 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
     static double columnWidthOrDefault(RXMasonryView<?> control) {
         double value = control.getColumnWidth();
-        return Double.isFinite(value) && value > 0.0 ? value : FALLBACK_COLUMN_WIDTH;
+        return Double.isFinite(value) && value > 0.0 ? value : RXMasonryView.DEFAULT_COLUMN_WIDTH;
     }
 
     static double estimatedCellHeightOrDefault(RXMasonryView<?> control) {
         double value = control.getEstimatedCellHeight();
-        return Double.isFinite(value) && value > 0.0 ? value : FALLBACK_ESTIMATED_CELL_HEIGHT;
+        return Double.isFinite(value) && value > 0.0 ? value : RXMasonryView.DEFAULT_ESTIMATED_CELL_HEIGHT;
     }
 
-    static double gapOrDefault(double value) {
-        return Double.isFinite(value) ? value : FALLBACK_GAP;
+    static double gapOrDefault(double value, double fallback) {
+        return Double.isFinite(value) ? value : fallback;
     }
 
     private static Pos alignmentOrDefault(RXMasonryView<?> control) {
         Pos value = control.getAlignment();
-        return value == null ? Pos.TOP_LEFT : value;
+        return value == null ? RXMasonryView.DEFAULT_ALIGNMENT : value;
     }
 
     private static RXBreakpointProfile breakpointProfileOrDefault(RXMasonryView<?> control) {
         RXBreakpointProfile value = control.getBreakpointProfile();
-        return value == null ? RXBreakpointProfile.ANT_DESIGN : value;
+        return value == null ? RXMasonryView.DEFAULT_BREAKPOINT_PROFILE : value;
     }
 
     private static int capColumns(int columns, int maxColumns) {

@@ -241,8 +241,7 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
             if (nextTop - scrollY < stickyH) {
                 double maxScroll = Math.max(0.0, plan.contentHeight() - viewportHeight);
                 stopSmoothScrolling();
-                setVerticalScrollOffset(RXMath.clamp(nextTop - stickyH, 0.0, maxScroll),
-                        ScrollOffsetWriteReason.PROGRAMMATIC_JUMP);
+                setVerticalScrollOffset(RXMath.clamp(nextTop - stickyH, 0.0, maxScroll));
                 requestLayout();
             }
         }
@@ -303,7 +302,7 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
         double target = targetScrollFor(info.top(), info.height(), viewportHeight,
                 stickyOverlayHeight(plan), alignment);
         stopSmoothScrolling();
-        setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll), ScrollOffsetWriteReason.PROGRAMMATIC_JUMP);
+        setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll));
         requestLayout();
         return true;
     }
@@ -335,7 +334,7 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
         double maxScroll = Math.max(0.0, plan.contentHeight() - viewportHeight);
         double target = targetScrollFor(info.top(), info.height(), viewportHeight, alignment);
         stopSmoothScrolling();
-        setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll), ScrollOffsetWriteReason.PROGRAMMATIC_JUMP);
+        setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll));
         requestLayout();
         return true;
     }
