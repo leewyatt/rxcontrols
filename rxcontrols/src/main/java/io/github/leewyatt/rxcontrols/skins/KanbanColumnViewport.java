@@ -505,7 +505,7 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
 
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-        // The virtual-list attributes project the board-level position-key model onto
+        // The virtual-list attributes project the board-level selection and focus onto
         // this column's subset (this column only answers for its own cards).
         return switch (attribute) {
             case ITEM_COUNT -> column.getCards().size();

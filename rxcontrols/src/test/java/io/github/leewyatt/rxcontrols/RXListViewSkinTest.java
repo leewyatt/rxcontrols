@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.ListViewAccess;
+import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -13,6 +14,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.input.KeyCode;
@@ -23,6 +25,7 @@ import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -2317,6 +2320,87 @@ public class RXListViewSkinTest {
         });
     }
 
+    // ==================== Changes made from published properties ====================
+
+    @Test
+    public void pageAppendedFromVisibleRangeListenerIsLaidOut() throws Exception {
+        ObservableList<String> items = FXCollections.observableArrayList();
+        for (int i = 0; i < 40; i++) {
+            items.add("Item " + i);
+        }
+        AtomicReference<RXListView<String>> viewRef = new AtomicReference<>();
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>(items);
+            view.setFixedCellSize(24);
+            // Infinite scrolling: the next page loads once the last item is in view.
+            view.visibleRangeProperty().addListener((obs, oldRange, range) -> {
+                if (range.lastIndex() == items.size() - 1 && items.size() < 80) {
+                    List<String> page = new ArrayList<>();
+                    for (int i = items.size(); i < 80; i++) {
+                        page.add("Item " + i);
+                    }
+                    items.addAll(page);
+                }
+            });
+            // Left showing: hiding the last window would end the toolkit for the tests after it.
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new StackPane(view), 300, 300));
+            stage.show();
+            viewRef.set(view);
+        });
+        waitForFx(100);
+        onFx(() -> viewRef.get().scrollTo(39));
+        waitForFx(400);
+        onFx(() -> {
+            RXListView<String> view = viewRef.get();
+            assertEquals(80, items.size(), "setup: the listener loaded the next page");
+            assertEquals(80, view.getRowCount(), "the rows of the new page are laid out");
+        });
+    }
+
+    // ==================== Programmatic selection ====================
+
+    @Test
+    public void programmaticSelectionMovesKeyboardFocus() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = items(20);
+            StackPane root = host(view, 300, 600);
+            pump(root);
+            MultipleSelectionModel<String> sm = view.getSelectionModel();
+            press(cellByIndex(view, 3), false, false);
+            assertTrue(hasPseudo(cellByIndex(view, 3), "focused"));
+
+            sm.clearAndSelect(10);
+            pump(root);
+            assertTrue(hasPseudo(cellByIndex(view, 10), "focused"), "programmatic selection moves the keyboard focus");
+            assertFalse(hasPseudo(cellByIndex(view, 3), "focused"));
+            key(view, KeyCode.DOWN, false, false);
+            assertEquals(11, sm.getSelectedIndex(), "the next arrow continues from the selected item");
+        });
+    }
+
+    @Test
+    public void shortcutDeselectKeepsFocusOnTheClickedRow() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = items(20);
+            view.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 300, 600);
+            pump(root);
+            MultipleSelectionModel<String> sm = view.getSelectionModel();
+            press(cellByIndex(view, 2), false, false);
+            press(cellByIndex(view, 5), false, true);
+            press(cellByIndex(view, 5), false, true);   // Shortcut-click deselects
+            pump(root);
+            assertEquals(List.of(2), sm.getSelectedIndices());
+            assertTrue(hasPseudo(cellByIndex(view, 5), "focused"), "the focus stays on the deselected row");
+
+            key(view, KeyCode.A, false, true);
+            pump(root);
+            assertEquals(20, sm.getSelectedIndices().size());
+            assertTrue(hasPseudo(cellByIndex(view, 5), "focused"), "select-all leaves the focus where it is");
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static RXListView<String> items(int count) {
@@ -2499,6 +2583,18 @@ public class RXListViewSkinTest {
     private static void typeAhead(Node target, String ch) {
         target.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, ch, ch, KeyCode.UNDEFINED,
                 false, false, false, false));
+    }
+
+    private static void waitForFx(double millis) throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            PauseTransition pause = new PauseTransition(Duration.millis(millis));
+            pause.setOnFinished(event -> latch.countDown());
+            pause.play();
+        });
+        if (!latch.await(5, TimeUnit.SECONDS)) {
+            throw new AssertionError("Timed out waiting for JavaFX pulse");
+        }
     }
 
     private static void onFx(FxAction action) throws Exception {

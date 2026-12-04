@@ -22,6 +22,7 @@ import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.EventTarget;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -65,6 +66,9 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     private static final int MAX_RESOLVED_COLUMNS = 4096;
     private static final int DEFAULT_VISIBLE_ROWS = 4;
     private static final double MIN_VIEWPORT_CONTENT_WIDTH = 2.0;
+    // Bounds how often one layout pass lays the content out again for listeners of the
+    // published properties that keep changing the items.
+    private static final int MAX_CONTENT_LAYOUTS = 8;
 
     // Degenerate-case fallbacks for the geometry. prefTileWidth / prefTileHeight are
     // lenient (illegal values are accepted, not rejected), so these resolve a
@@ -101,7 +105,10 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     private final IndexedFocusModel<T> focusModel;
     private MultipleSelectionModel<T> observedSelectionModel;
     private final ListChangeListener<Integer> selectionListener = change -> onSelectionChanged();
-    private final ChangeListener<Number> selectedIndexListener = (obs, oldIndex, newIndex) -> syncFocusSelectionLead();
+    private final ChangeListener<Number> selectedIndexListener =
+            (obs, oldIndex, newIndex) -> onSelectedIndexChanged(newIndex.intValue());
+    // True while a gesture changes the selection without moving the focus (see keepingFocus).
+    private boolean keepFocus;
     private final ChangeListener<SelectionMode> selectionModeListener = (obs, oldMode, newMode) -> onSelectionModeChanged();
 
     private int preferredVerticalColumn = -1;
@@ -484,6 +491,26 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         double rightInset = Math.max(0.0, control.getWidth() - contentX - contentWidth);
         double bottomInset = Math.max(0.0, control.getHeight() - contentY - contentHeight);
         viewport.setChromeInsets(contentX, contentY, rightInset, bottomInset);
+        // A listener of a published property may change the items, for example to load the
+        // next page once the last item shows. The layout that change asks for is not taken
+        // while this pass runs, so lay the content out again with the new items.
+        for (int pass = 0; pass < MAX_CONTENT_LAYOUTS; pass++) {
+            int revision = rowPlanRevision;
+            layoutContent(contentX, contentY, contentWidth, contentHeight);
+            if (rowPlanRevision == revision) {
+                break;
+            }
+        }
+        layoutMarqueeRectangle();
+        if (focusItemUnrealized) {
+            focusItemUnrealized = false;
+            if (viewport.realizedCell(focusModel.getFocusedIndex()) != null) {
+                control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+            }
+        }
+    }
+
+    private void layoutContent(double contentX, double contentY, double contentWidth, double contentHeight) {
         updateColumns(contentWidth, contentHeight);
         viewport.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
         placeholderRegion.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
@@ -493,13 +520,6 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         viewport.layout();
         updateVisibleRange();
         updateVisibleSection();
-        layoutMarqueeRectangle();
-        if (focusItemUnrealized) {
-            focusItemUnrealized = false;
-            if (viewport.realizedCell(focusModel.getFocusedIndex()) != null) {
-                control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
-            }
-        }
     }
 
     @Override
@@ -649,6 +669,27 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         }
     }
 
+    // As in JavaFX's ListView, selecting an item from code moves the keyboard focus to it,
+    // so the next arrow key continues from there. The skin's own gestures place the focus
+    // themselves, and an items change leaves it to the focus model's own repair.
+    private void onSelectedIndexChanged(int lead) {
+        if (lead >= 0 && !keepFocus && !IndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
+            focusModel.focus(lead);
+        }
+        syncFocusSelectionLead();
+    }
+
+    // Runs a selection change from a gesture that leaves the focus where it is: toggling
+    // an item off or selecting everything moves the selection lead, not the focus.
+    private void keepingFocus(Runnable selectionChange) {
+        keepFocus = true;
+        try {
+            selectionChange.run();
+        } finally {
+            keepFocus = false;
+        }
+    }
+
     private void onSelectionModelSwapped() {
         finishMarquee();
         resetAnchor();
@@ -781,9 +822,11 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         int focus = focusModel.getFocusedIndex();
         boolean shift = event.isShiftDown();
         boolean shortcut = event.isShortcutDown();
+        // The arrows follow what the user sees: right-to-left mirrors the items.
+        int rightStep = isRightToLeft() ? -1 : 1;
         switch (event.getCode()) {
-            case LEFT, KP_LEFT -> consume(event, () -> horizontalArrow(focus, -1, shift, shortcut));
-            case RIGHT, KP_RIGHT -> consume(event, () -> horizontalArrow(focus, 1, shift, shortcut));
+            case LEFT, KP_LEFT -> consume(event, () -> horizontalArrow(focus, -rightStep, shift, shortcut));
+            case RIGHT, KP_RIGHT -> consume(event, () -> horizontalArrow(focus, rightStep, shift, shortcut));
             case UP, KP_UP -> consume(event, () -> verticalArrow(focus, -1, shift, shortcut));
             case DOWN, KP_DOWN -> consume(event, () -> verticalArrow(focus, 1, shift, shortcut));
             case HOME -> consume(event, () -> moveToAndResetPreferredColumn(0, shift, shortcut));
@@ -805,7 +848,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
             case A -> {
                 if (shortcut) {
                     if (sm != null) {
-                        sm.selectAll();
+                        keepingFocus(sm::selectAll);
                         focusModel.syncSelectionLeadState();
                     }
                     event.consume();
@@ -813,6 +856,10 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
             }
             default -> { }
         }
+    }
+
+    private boolean isRightToLeft() {
+        return getSkinnable().getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
     }
 
     private static void consume(KeyEvent event, Runnable action) {
@@ -952,7 +999,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         }
         if (sm.getSelectionMode() == SelectionMode.MULTIPLE) {
             if (sm.isSelected(focus)) {
-                sm.clearSelection(focus);
+                keepingFocus(() -> sm.clearSelection(focus));
             } else {
                 sm.select(focus);
             }
@@ -1017,7 +1064,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         }
         if (event.isShortcutDown()) {
             if (sm.isSelected(index)) {
-                sm.clearSelection(index);
+                keepingFocus(() -> sm.clearSelection(index));
             } else {
                 sm.select(index);
             }

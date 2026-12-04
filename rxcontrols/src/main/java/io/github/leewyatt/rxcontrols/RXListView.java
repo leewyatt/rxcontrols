@@ -588,8 +588,13 @@ public class RXListView<T> extends Control {
      * enables variable-height mode, where each row is sized to its content's preferred
      * height — matching the {@code <= 0} sentinel of {@link javafx.scene.control.ListView}.
      * In that mode unmeasured rows are sized from {@link #estimatedCellSizeProperty()
-     * estimatedCellSize} until they scroll into view and are measured. Styleable via
-     * {@code -rx-fixed-cell-size}, mirroring the native {@code -fx-fixed-cell-size}.
+     * estimatedCellSize} until they scroll into view and are measured. A row whose
+     * content grows after it is shown (an image that finishes loading) is measured
+     * again only when the list next fills that area, for example after a scroll; until
+     * then it keeps the height it was measured at. For such content, use a fixed row
+     * height, or give the cell a placeholder of the final height while it loads.
+     * Styleable via {@code -rx-fixed-cell-size}, mirroring the native
+     * {@code -fx-fixed-cell-size}.
      *
      * @return the fixed-cell-size property
      */
