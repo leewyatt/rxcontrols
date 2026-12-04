@@ -1722,12 +1722,47 @@ public class RXListViewSkinTest {
             RXListView<String> view = items(20);
             view.setFixedCellSize(20);
             view.setSelectionMode(SelectionMode.MULTIPLE);
+            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
             pump(host(view, 300, 400));
             press(cellByIndex(view, 2), false, false);
             press(cellByIndex(view, 5), false, true);
             secondaryPress(cellByIndex(view, 2));
             assertEquals(List.of(2, 5), view.getSelectionModel().getSelectedIndices());
             assertEquals(5, view.getFocusedIndex());
+        });
+    }
+
+    /**
+     * Verifies that where a plain press toggles a row (checkbox or checkmark, multiple
+     * selection), a secondary-button press only moves the focus to the row, checked or
+     * not, as a CheckBox ignores the secondary button.
+     */
+    @Test
+    public void secondaryPressInACheckListOnlyMovesTheFocus() throws Exception {
+        onFx(() -> {
+            for (RXListView.SelectionVisualMode mode
+                    : List.of(RXListView.SelectionVisualMode.CHECKBOX, RXListView.SelectionVisualMode.CHECKMARK)) {
+                RXListView<String> view = items(20);
+                view.setFixedCellSize(20);
+                view.setSelectionMode(SelectionMode.MULTIPLE);
+                view.setSelectionVisualMode(mode);
+                StackPane root = host(view, 300, 400);
+                pump(root);
+                press(cellByIndex(view, 1), false, false);
+                press(cellByIndex(view, 2), false, false);
+                root.requestFocus();
+
+                secondaryPress(cellByIndex(view, 4));
+                assertEquals(List.of(1, 2), view.getSelectionModel().getSelectedIndices(),
+                        mode + ": an unchecked row stays unchecked");
+                assertEquals(4, view.getFocusedIndex(), mode + ": the focus moves to it");
+                assertSame(view, view.getScene().getFocusOwner(), mode + ": the view takes the focus");
+
+                secondaryPress(cellByIndex(view, 1));
+                assertEquals(List.of(1, 2), view.getSelectionModel().getSelectedIndices(),
+                        mode + ": a checked row stays checked");
+                assertEquals(1, view.getFocusedIndex(), mode + ": the focus moves to it");
+            }
         });
     }
 

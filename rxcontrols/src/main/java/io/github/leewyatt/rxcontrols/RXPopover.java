@@ -136,9 +136,10 @@ import java.util.List;
  * <p>In a text field with a {@code TextFormatter}, Escape first restores the
  * committed text; when there is nothing to restore, it closes the popover. That
  * close comes before the field's own event filters, so a filter on such a field
- * does not see an Escape that closes the popover. A list, tree or table that is
- * not editing a cell is treated the same way; while a cell is edited, Escape
- * first cancels the edit.
+ * does not see an Escape that closes the popover. A list or tree, an editable
+ * table, and a menu button whose menu is closed are treated the same way. While a
+ * cell is edited, Escape first cancels the edit, also from a formatted text field
+ * in the cell.
  *
  * <h2>Content</h2>
  * A node has only one parent at a time. If the application moves the content

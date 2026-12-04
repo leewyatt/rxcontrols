@@ -2,7 +2,10 @@ package io.github.leewyatt.rxcontrols.internal;
 
 import javafx.event.EventHandler;
 import javafx.event.EventTarget;
+import javafx.scene.Parent;
+import javafx.scene.control.Cell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.MenuButton;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.TextInputControl;
@@ -21,12 +24,13 @@ import java.util.function.Predicate;
  * Escape nothing has used closes the overlay, so the overlay takes it in a handler,
  * on the way back up.
  *
- * <p>A text field with a {@link TextFormatter} uses up every Escape, also when it has
- * nothing to revert, so the handler would never see an Escape from it. For that case
- * the filter closes the overlay before the field, when the field has nothing to
- * revert. JavaFX lists, trees and editable tables use up every Escape the same way,
- * so the filter also closes before a {@link ListView}, {@link TreeView},
- * {@link TableView} or {@link TreeTableView} that is not editing a cell.</p>
+ * <p>Some JavaFX controls use up every Escape, also when they have nothing to do with
+ * it, so the handler would never see an Escape from them. The filter closes the
+ * overlay before such a control while it has nothing to do: a text field with a
+ * {@link TextFormatter} that has nothing to revert and is not in a cell being edited;
+ * a {@link ListView} or {@link TreeView}, or an editable {@link TableView} or
+ * {@link TreeTableView}, that is not editing a cell; a {@link MenuButton} with its
+ * menu closed.</p>
  *
  * <p>The overlay adds {@link #getFilter()} as a {@code KEY_PRESSED} event filter and
  * {@link #getHandler()} as a {@code KEY_PRESSED} event handler, on a node every key
@@ -52,9 +56,8 @@ public final class EscapeCloseSupport {
     }
 
     /**
-     * Returns the event filter, which closes before a text field with a
-     * {@link TextFormatter} that has nothing to revert, and before a list, tree or
-     * table that is not editing.
+     * Returns the event filter, which closes before a focused control that would use
+     * up an Escape it has nothing to do with.
      *
      * @return the filter, the same instance on every call
      */
@@ -73,7 +76,7 @@ public final class EscapeCloseSupport {
 
     private void onFiltered(KeyEvent event) {
         EventTarget target = event.getTarget();
-        if (isUnusedEscape(event) && (nothingToRevert(target) || notEditing(target)) && closes.test(event)) {
+        if (isUnusedEscape(event) && idle(target) && closes.test(event)) {
             event.consume();
             close.run();
         }
@@ -92,22 +95,13 @@ public final class EscapeCloseSupport {
                 && !event.isConsumed();
     }
 
-    // On Escape a text field with a TextFormatter shows the committed value again.
-    // Without a value converter there is no committed text to show.
-    private static boolean nothingToRevert(EventTarget target) {
-        if (!(target instanceof TextInputControl)) {
-            return false;
+    // A control that uses up every Escape, while it has nothing to do with it. While a
+    // cell is edited, the view or the cell's editor cancels the edit first. A read-only
+    // table leaves Escape alone, and an open menu closes on it.
+    private static boolean idle(EventTarget target) {
+        if (target instanceof TextInputControl field) {
+            return nothingToRevert(field) && !inEditedCell(field);
         }
-        TextInputControl field = (TextInputControl) target;
-        TextFormatter<?> formatter = field.getTextFormatter();
-        if (formatter == null) {
-            return false;
-        }
-        return formatter.getValueConverter() == null || Objects.equals(committedText(formatter), field.getText());
-    }
-
-    // While a cell is edited, the view or the cell's editor cancels the edit first.
-    private static boolean notEditing(EventTarget target) {
         if (target instanceof ListView<?> list) {
             return list.getEditingIndex() == -1;
         }
@@ -115,10 +109,32 @@ public final class EscapeCloseSupport {
             return tree.getEditingItem() == null;
         }
         if (target instanceof TableView<?> table) {
-            return table.getEditingCell() == null;
+            return table.isEditable() && table.getEditingCell() == null;
         }
         if (target instanceof TreeTableView<?> treeTable) {
-            return treeTable.getEditingCell() == null;
+            return treeTable.isEditable() && treeTable.getEditingCell() == null;
+        }
+        if (target instanceof MenuButton button) {
+            return !button.isShowing();
+        }
+        return false;
+    }
+
+    // On Escape a text field with a TextFormatter shows the committed value again.
+    // Without a value converter there is no committed text to show.
+    private static boolean nothingToRevert(TextInputControl field) {
+        TextFormatter<?> formatter = field.getTextFormatter();
+        if (formatter == null) {
+            return false;
+        }
+        return formatter.getValueConverter() == null || Objects.equals(committedText(formatter), field.getText());
+    }
+
+    private static boolean inEditedCell(TextInputControl field) {
+        for (Parent parent = field.getParent(); parent != null; parent = parent.getParent()) {
+            if (parent instanceof Cell<?> cell && cell.isEditing()) {
+                return true;
+            }
         }
         return false;
     }

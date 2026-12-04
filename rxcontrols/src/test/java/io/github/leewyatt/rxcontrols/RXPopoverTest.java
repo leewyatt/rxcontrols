@@ -20,6 +20,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.input.KeyCode;
@@ -919,6 +921,39 @@ public class RXPopoverTest {
             key(KeyCode.ESCAPE);
             assertEquals("abc", field.getText());
             assertTrue(popover.isShowing(), "the first Escape only reverts the edit");
+            key(KeyCode.ESCAPE);
+            assertFalse(popover.isShowing());
+            assertEquals("HIDDEN open ESCAPE", log.get(log.size() - 1));
+        });
+    }
+
+    @Test
+    public void aReadOnlyTableLeavesTheFirstEscapeToTheApplication() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            TableView<String> table = new TableView<>(FXCollections.observableArrayList("a", "b"));
+            table.getColumns().add(new TableColumn<>("Name"));
+            AtomicInteger calls = new AtomicInteger();
+            table.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+                if (e.getCode() == KeyCode.ESCAPE) {
+                    calls.incrementAndGet();
+                    if (!table.getSelectionModel().isEmpty()) {
+                        table.getSelectionModel().clearSelection();
+                        e.consume();
+                    }
+                }
+            });
+            RXPopover popover = recorded(new RXPopover(table));
+            popover.show(anchor);
+            table.requestFocus();
+            table.getSelectionModel().select(0);
+            assertSame(table, popupFocusOwner(table));
+
+            key(KeyCode.ESCAPE);
+            assertEquals(1, calls.get(), "the application's filter sees the first Escape");
+            assertEquals(-1, table.getSelectionModel().getSelectedIndex());
+            assertTrue(popover.isShowing(), "the first Escape only clears the selection");
+
             key(KeyCode.ESCAPE);
             assertFalse(popover.isShowing());
             assertEquals("HIDDEN open ESCAPE", log.get(log.size() - 1));

@@ -18,7 +18,12 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Control;
 import javafx.scene.control.ListView;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.MultipleSelectionModel;
+import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -38,6 +43,7 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import javafx.util.converter.DefaultStringConverter;
+import javafx.util.converter.IntegerStringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -1349,7 +1355,144 @@ public class RXDialogTest {
         });
     }
 
+    @Test
+    public void aReadOnlyTableLeavesTheFirstEscapeToTheApplication() throws Exception {
+        // A read-only table does not use Escape, so a filter the application adds on
+        // it runs before the dialog closes.
+        runOnFx(() -> {
+            TableView<String> table = new TableView<>(FXCollections.observableArrayList("a", "b"));
+            table.getColumns().add(new TableColumn<>("Name"));
+            assertApplicationUsesTheFirstEscape(table, table.getSelectionModel());
+
+            TreeItem<String> root = new TreeItem<>("root");
+            root.getChildren().add(new TreeItem<>("a"));
+            root.setExpanded(true);
+            TreeTableView<String> treeTable = new TreeTableView<>(root);
+            treeTable.getColumns().add(new TreeTableColumn<>("Name"));
+            assertApplicationUsesTheFirstEscape(treeTable, treeTable.getSelectionModel());
+        });
+    }
+
+    @Test
+    public void escapeFromAMenuButtonClosesTheDialog() throws Exception {
+        // A menu button uses up every Escape, also with its menu closed.
+        runOnFx(() -> {
+            List<String> leftOpen = new ArrayList<>();
+            for (MenuButton button : List.of(new MenuButton("More", null, new MenuItem("Export")),
+                    new SplitMenuButton(new MenuItem("Save as")))) {
+                RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+                Stage stage = showInWindow(dialog, button);
+                try {
+                    button.requestFocus();
+                    pressEscape(button);
+                    if (dialog.isShowing()) {
+                        leftOpen.add(button.getClass().getSimpleName());
+                    }
+                } finally {
+                    dialog.close();
+                    stage.hide();
+                }
+            }
+            assertEquals(List.of(), leftOpen, "Escape from a menu button with its menu closed closes the dialog");
+        });
+    }
+
+    @Test
+    public void escapeClosesAnOpenMenuBeforeTheDialog() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+            MenuButton button = new MenuButton("More", null, new MenuItem("Export"));
+            Stage stage = showInWindow(dialog, button);
+            try {
+                button.requestFocus();
+                button.show();
+                assertTrue(button.isShowing(), "precondition: the menu is open");
+
+                pressEscape(button);
+                assertFalse(button.isShowing(), "the first Escape closes the menu");
+                assertTrue(dialog.isShowing(), "and leaves the dialog open");
+
+                pressEscape(button);
+                assertFalse(dialog.isShowing(), "the next Escape closes the dialog");
+            } finally {
+                button.hide();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void escapeCancelsAnEditInAFormattedCellBeforeClosingTheDialog() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+            ListView<Integer> list = new ListView<>(FXCollections.observableArrayList(123, 456));
+            list.setEditable(true);
+            list.setCellFactory(view -> new TextFieldListCell<>(new IntegerStringConverter()) {
+                @Override
+                public void startEdit() {
+                    super.startEdit();
+                    if (getGraphic() instanceof TextField field && field.getTextFormatter() == null) {
+                        field.setTextFormatter(new TextFormatter<>(
+                                change -> change.getControlNewText().matches("\\d*") ? change : null));
+                    }
+                }
+            });
+            Stage stage = showInWindow(dialog, list);
+            try {
+                list.edit(0);
+                list.applyCss();
+                list.layout();
+                TextField editor = (TextField) list.lookup(".text-field");
+                assertNotNull(editor, "precondition: the cell shows its editor");
+                editor.replaceText(0, editor.getLength(), "789");
+
+                pressAndReleaseEscape(editor);
+                assertEquals(-1, list.getEditingIndex(), "the first Escape cancels the edit");
+                assertEquals(123, list.getItems().get(0), "and keeps the value");
+                assertTrue(dialog.isShowing(), "and leaves the dialog open");
+
+                pressAndReleaseEscape(list);
+                assertFalse(dialog.isShowing(), "the next Escape closes the dialog");
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
     // ==================== Helpers ====================
+
+    // Shows the view in a dialog with its first row selected; an application filter on
+    // the view clears the selection on Escape and keeps the key while there is one.
+    private static void assertApplicationUsesTheFirstEscape(Control view, MultipleSelectionModel<?> selection) {
+        String name = view.getClass().getSimpleName();
+        AtomicInteger calls = new AtomicInteger();
+        view.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+            if (event.getCode() == KeyCode.ESCAPE) {
+                calls.incrementAndGet();
+                if (!selection.isEmpty()) {
+                    selection.clearSelection();
+                    event.consume();
+                }
+            }
+        });
+        RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+        Stage stage = showInWindow(dialog, view);
+        try {
+            view.requestFocus();
+            selection.select(0);
+
+            pressEscape(view);
+            assertEquals(1, calls.get(), name + ": the application's filter sees the first Escape");
+            assertTrue(selection.isEmpty(), name + ": and clears the selection");
+            assertTrue(dialog.isShowing(), name + ": the dialog stays open");
+
+            pressEscape(view);
+            assertFalse(dialog.isShowing(), name + ": the next Escape closes the dialog");
+        } finally {
+            dialog.close();
+            stage.hide();
+        }
+    }
 
     // Shows the dialog with the given content in a shown window, as the user meets it.
     private static Stage showInWindow(RXDialog<?> dialog, Node content) {
@@ -1368,6 +1511,13 @@ public class RXDialogTest {
     // Fired at the node, as the scene delivers a key to its focus owner.
     private static void pressEscape(Node node) {
         Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "", KeyCode.ESCAPE,
+                false, false, false, false));
+    }
+
+    // A text field in a cell cancels the cell's edit when Escape is released.
+    private static void pressAndReleaseEscape(Node node) {
+        pressEscape(node);
+        Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_RELEASED, KeyEvent.CHAR_UNDEFINED, "", KeyCode.ESCAPE,
                 false, false, false, false));
     }
 

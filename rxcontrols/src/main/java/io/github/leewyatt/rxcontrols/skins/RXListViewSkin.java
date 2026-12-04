@@ -1502,12 +1502,21 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         }
         int index = cell.getIndex();
         MultipleSelectionModel<T> sm = control.getSelectionModel();
+        boolean accumulate = isAccumulateMode();
+        // Where a plain press toggles a check, a secondary press leaves the checks alone,
+        // as a CheckBox does, and only moves the focus to the row.
+        if (secondary && accumulate) {
+            focusModel.focus(index);
+            setAnchor(index);
+            focusModel.syncSelectionLeadState();
+            return;
+        }
         // As in ListView, a secondary press on a selected row keeps the selection, so a
         // context menu acts on all of it; on any other row it is a plain press.
         if (secondary && sm != null && sm.isSelected(index)) {
             return;
         }
-        handlePointerSelect(event, index, isAccumulateMode());
+        handlePointerSelect(event, index, accumulate);
     }
 
     // Every press on a header (in-flow or sticky) toggles its section and puts the
