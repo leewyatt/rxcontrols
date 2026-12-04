@@ -9,6 +9,7 @@ import javafx.beans.WeakInvalidationListener;
 import javafx.css.PseudoClass;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
+import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -22,7 +23,7 @@ import java.util.List;
  * Default skin for {@link RXSegmentedStepIndicator}. Renders a row of
  * equal-width segment regions, clips the selected segment's fill according
  * to {@link RXSegmentedStepIndicator#segmentProgressProperty()}, and places
- * one {@code .title} box per segment when a title factory is set.
+ * one {@code .title-slot} box per segment when a title factory is set.
  *
  * <p>The skin builds its nodes when it is installed, not when it is
  * constructed, so a skin that is never installed leaves the indicator's
@@ -297,6 +298,9 @@ public class RXSegmentedStepIndicatorSkin extends RXSkinBase<RXSegmentedStepIndi
     // ==================== Interaction ====================
 
     private void handleSegmentClicked(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
         int index = segmentIndexFrom(event);
         if (index >= 0) {
             getSkinnable().fireEvent(new RXSegmentInteractionEvent(RXSegmentInteractionEvent.CLICKED, index));

@@ -50,9 +50,9 @@ import java.util.List;
  *       (both {@code Region.heightChanged} and {@code Node.layoutX} escalate, even
  *       for an unmanaged child) and drag the whole ancestor chain into a relayout
  *       each frame. {@code layoutChildren} fixes each bar's box at peak height; the
- *       frame loop only writes transforms. Since {@code .bar} uses
- *       {@code -fx-background-radius: 50%} (an ellipse), a vertical scale is
- *       pixel-identical to a shorter ellipse.</li>
+ *       frame loop only writes transforms. The scale applies to the bar as drawn
+ *       at peak height, so a shorter bar's rounded ends are flattened rather than
+ *       redrawn as a shorter capsule.</li>
  * </ul>
  */
 public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
@@ -166,7 +166,11 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
             }
         });
 
-        disposer.registerListener(phase, this::updateBarHeights);
+        // A Timeline stopped from another animation's callback still receives that
+        // frame's pulse and writes the phase once more; refreshBars keeps the bars at
+        // rest once no Timeline runs. A change listener always reads the value, so an
+        // ignored write does not leave the phase invalid and silence the next frames.
+        disposer.registerListener(phase, (obs, oldValue, newValue) -> refreshBars());
 
         disposer.registerListener(treeShowing, () -> {
             if (timeline == null) {

@@ -14,6 +14,8 @@ import javafx.css.StyleableProperty;
 import javafx.css.converter.DurationConverter;
 import javafx.css.converter.EnumConverter;
 import javafx.css.converter.SizeConverter;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 import javafx.scene.layout.Region;
@@ -27,7 +29,7 @@ import java.util.List;
  * Indeterminate loading indicator that animates a row of vertical bars whose
  * heights rise and fall in a staggered phase, evoking an audio equalizer. Use
  * cases: inline "loading" indicators next to media controls, decorative
- * activity badges, "now playing" markers. The control is purely decorative —
+ * activity badges, "now playing" markers. The bars carry no data —
  * unlike {@link RXAudioSpectrum} it does not consume real spectrum data, and
  * unlike {@link RXCircularProgressIndicator} it has no determinate progress.
  *
@@ -61,9 +63,10 @@ import java.util.List;
  * predictable. The animation also auto-pauses whenever the host window or
  * any ancestor is hidden, so an off-screen indicator does not burn CPU.
  *
- * <p>This control is purely decorative — it does not extend
+ * <p>This control does not extend
  * {@link javafx.scene.control.ProgressIndicator}, so it has no determinate
- * mode and is not bindable to {@code Task#progressProperty()}.
+ * mode and is not bindable to {@code Task#progressProperty()}. Assistive
+ * technology reports it as a progress indicator in the indeterminate state.
  */
 public class RXBarSpinner extends Control {
 
@@ -159,6 +162,7 @@ public class RXBarSpinner extends Control {
      */
     public RXBarSpinner(AnimationMode animationMode) {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        setAccessibleRole(AccessibleRole.PROGRESS_INDICATOR);
         setAnimationMode(animationMode == null ? DEFAULT_ANIMATION_MODE : animationMode);
     }
 
@@ -454,6 +458,22 @@ public class RXBarSpinner extends Control {
 
     public final void setMinBarHeightRatio(double value) {
         minBarHeightRatio.set(value);
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>{@code INDETERMINATE} is always {@code true}: the control shows that work
+     * is in progress, never how much of it is done.</p>
+     */
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.INDETERMINATE) {
+            return Boolean.TRUE;
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
 
     // ==================== CSS Metadata ====================

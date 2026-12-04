@@ -87,6 +87,19 @@ public class RXCircularProgressIndicatorSkin extends RXSkinBase<RXCircularProgre
     private final DoubleProperty animatedStartOffset =
             new SimpleDoubleProperty(this, "animatedStartOffset", 0.0);
 
+    /*
+     * The indeterminate Timeline drives these three, never the arc, the offset or
+     * the rotation directly. A Timeline stopped from another animation's callback
+     * still receives that frame's pulse and writes once more; going through the
+     * listener lets that write be ignored once the Timeline is no longer current.
+     */
+    private final DoubleProperty indeterminateLength =
+            new SimpleDoubleProperty(this, "indeterminateLength", 0.0);
+    private final DoubleProperty indeterminateOffset =
+            new SimpleDoubleProperty(this, "indeterminateOffset", 0.0);
+    private final DoubleProperty indeterminateRotation =
+            new SimpleDoubleProperty(this, "indeterminateRotation", 0.0);
+
     private final ReadOnlyBooleanProperty treeShowing;
 
     private Timeline progressTween;
@@ -181,6 +194,11 @@ public class RXCircularProgressIndicatorSkin extends RXSkinBase<RXCircularProgre
                 rebuildIndeterminateTimeline();
             }
         });
+        // Change listeners: they always read the value, so a write that is ignored
+        // here does not leave the property invalid and silence the next frames.
+        disposer.registerListener(indeterminateLength, (obs, oldValue, newValue) -> applyIndeterminatePose());
+        disposer.registerListener(indeterminateOffset, (obs, oldValue, newValue) -> applyIndeterminatePose());
+        disposer.registerListener(indeterminateRotation, (obs, oldValue, newValue) -> applyIndeterminatePose());
         disposer.registerListener(control.trackStrokeProperty(), this::applyStrokeStyles);
         disposer.registerListener(control.progressStrokeProperty(), this::applyStrokeStyles);
         disposer.registerListener(control.trackStrokeWidthProperty(), () -> {
@@ -310,15 +328,18 @@ public class RXCircularProgressIndicatorSkin extends RXSkinBase<RXCircularProgre
         double sweepSign = control.isClockwise() ? -1.0 : 1.0;
         double signedMinLen = sweepSign * INDETERMINATE_MIN_LENGTH;
 
+        // Snap to the cycle's t=0 pose. With no valid cycle this is the static
+        // frame; otherwise the new Timeline starts from it.
+        indeterminateLength.set(signedMinLen);
+        indeterminateOffset.set(0.0);
+        indeterminateRotation.set(0.0);
+        progressArc.setLength(signedMinLen);
+        animatedStartOffset.set(0.0);
+        spinRotate.setAngle(0.0);
+
         Duration cycle = control.getIndeterminateCycleDuration();
         if (cycle == null || cycle.isUnknown() || cycle.isIndefinite()
                 || cycle.lessThanOrEqualTo(Duration.ZERO)) {
-            // Suppress indeterminate animation, snap to the cycle's t=0 pose so
-            // the ring shows a deterministic static frame instead of whatever
-            // arc length / rotation was lingering from a previous animation.
-            progressArc.setLength(signedMinLen);
-            animatedStartOffset.set(0.0);
-            spinRotate.setAngle(0.0);
             return;
         }
         Duration halfCycle = cycle.divide(2.0);
@@ -333,36 +354,42 @@ public class RXCircularProgressIndicatorSkin extends RXSkinBase<RXCircularProgre
         double baseRotation = (1.0 + EXTRA_BASE_REVOLUTIONS) * FULL_CIRCLE - sweepDelta;
         double rotateEnd = control.isClockwise() ? baseRotation : -baseRotation;
 
-        animatedStartOffset.set(0.0);
-        spinRotate.setAngle(0.0);
-
         indeterminateTimeline = new Timeline(
                 new KeyFrame(Duration.ZERO,
-                        new KeyValue(progressArc.lengthProperty(),
+                        new KeyValue(indeterminateLength,
                                 signedMinLen, MATERIAL_EASING),
-                        new KeyValue(animatedStartOffset,
+                        new KeyValue(indeterminateOffset,
                                 0.0, MATERIAL_EASING),
-                        new KeyValue(spinRotate.angleProperty(),
+                        new KeyValue(indeterminateRotation,
                                 0.0, Interpolator.LINEAR)),
                 new KeyFrame(halfCycle,
-                        new KeyValue(progressArc.lengthProperty(),
+                        new KeyValue(indeterminateLength,
                                 signedMaxLen, MATERIAL_EASING),
-                        new KeyValue(animatedStartOffset,
+                        new KeyValue(indeterminateOffset,
                                 0.0, MATERIAL_EASING),
-                        new KeyValue(spinRotate.angleProperty(),
+                        new KeyValue(indeterminateRotation,
                                 rotateEnd * HALF, Interpolator.LINEAR)),
                 new KeyFrame(cycle,
-                        new KeyValue(progressArc.lengthProperty(),
+                        new KeyValue(indeterminateLength,
                                 signedMinLen, MATERIAL_EASING),
-                        new KeyValue(animatedStartOffset,
+                        new KeyValue(indeterminateOffset,
                                 startOffsetEnd, MATERIAL_EASING),
-                        new KeyValue(spinRotate.angleProperty(),
+                        new KeyValue(indeterminateRotation,
                                 rotateEnd, Interpolator.LINEAR))
         );
         indeterminateTimeline.setCycleCount(Animation.INDEFINITE);
         if (treeShowing.get()) {
             indeterminateTimeline.play();
         }
+    }
+
+    private void applyIndeterminatePose() {
+        if (!indeterminateMode || indeterminateTimeline == null) {
+            return;
+        }
+        progressArc.setLength(indeterminateLength.get());
+        animatedStartOffset.set(indeterminateOffset.get());
+        spinRotate.setAngle(indeterminateRotation.get());
     }
 
     // ==================== Centre content ====================

@@ -62,6 +62,13 @@ public class RXHighlightTextViewTest {
     }
 
     @Test
+    public void notSelectableAndNoTabStopByDefault() {
+        RXHighlightTextView control = new RXHighlightTextView("hello");
+        assertFalse(control.isSelectable());
+        assertFalse(control.isFocusTraversable());
+    }
+
+    @Test
     public void highlightFillAcceptsNullWithoutThrowing() {
         RXHighlightTextView control = new RXHighlightTextView("hello");
         assertDoesNotThrow(() -> control.setHighlightFill(null));

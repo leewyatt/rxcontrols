@@ -2360,8 +2360,9 @@
     -rx-bar-fill: -rx-primary;
 }
 
-/* A capsule at any height: a percentage radius is taken per axis, which turns a thin
-   tall bar into a pointed ellipse. */
+/* A capsule at the bar's full height. The animation scales the whole bar vertically,
+   so the round ends flatten as the bar shrinks; a percentage radius is taken per axis
+   and would give a thin tall bar pointed ends instead. */
 .rx-bar-spinner > .bar {
     -fx-background-color: -rx-bar-fill;
     -fx-background-radius: 999px;

@@ -24,6 +24,8 @@ import javafx.css.converter.EnumConverter;
 import javafx.css.converter.PaintConverter;
 import javafx.css.converter.SizeConverter;
 import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Control;
 import javafx.scene.control.IndexRange;
 import javafx.scene.control.Skin;
@@ -104,6 +106,7 @@ public class RXTextView extends Control {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         setText(text);
         setFocusTraversable(true);
+        setAccessibleRole(AccessibleRole.TEXT);
     }
 
     /**
@@ -136,18 +139,28 @@ public class RXTextView extends Control {
     // ==================== Text ====================
 
     private final StringProperty text = new SimpleStringProperty(this, "text", "") {
+        private String previous = "";
+
         @Override
         protected void invalidated() {
-            // text changed via any write path (set / bind / FXML): re-clamp the
-            // selection into the new length and refresh the derived selectedText.
-            // Without this, binding text to a shorter string (or null) would leave
-            // anchor / caret out of range and the next substring() would throw.
-            doSelectRange(getAnchor(), getCaretPosition());
+            // Runs on every write path (set / bind / FXML). Streamed output arrives as
+            // setText(previous + chunk), so an append keeps the user's selection; any other
+            // change clears it, since the old indices would select text nobody chose.
+            String current = getValueSafe();
+            if (current.startsWith(previous)) {
+                doSelectRange(getAnchor(), getCaretPosition());
+            } else {
+                doSelectRange(0, 0);
+            }
+            previous = current;
+            notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT);
         }
     };
 
     /**
-     * The text to display.
+     * The text to display. When the new text starts with the old text (text appended,
+     * as in streamed output), the selection is kept; any other change clears the
+     * selection and moves the caret to the start.
      *
      * @return the text property
      */
@@ -184,7 +197,7 @@ public class RXTextView extends Control {
      * Master switch for user interaction. When {@code false} the control ignores mouse /
      * keyboard selection, does not grab focus on press, and the text drops the I-beam
      * cursor; the programmatic selection API still works and its selection is still
-     * painted.
+     * painted. Changing it does not change {@code focusTraversable}.
      *
      * @return the selectable property
      */
@@ -650,6 +663,26 @@ public class RXTextView extends Control {
         IndexRange range = IndexRange.normalize(newAnchor, newCaret);
         selection.set(range);
         selectedText.set(text.getValueSafe().substring(range.getStart(), range.getEnd()));
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>{@code TEXT} is the {@link #accessibleTextProperty() accessible text} when the
+     * application set one, otherwise the displayed text.</p>
+     */
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.TEXT) {
+            String accessible = getAccessibleText();
+            if (accessible != null && !accessible.isEmpty()) {
+                return accessible;
+            }
+            return getText();
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
 
     // ==================== CSS Metadata ====================
