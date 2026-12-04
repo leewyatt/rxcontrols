@@ -115,8 +115,6 @@ import java.util.logging.Logger;
  *
  * <p><b>Changing the layout from callbacks.</b> A commit first records the new layout, then updates the cards'
  * placement properties, then the {@code layout} property, and fires the event last when the user made the change.
- * When the user lets go of a card, the pane first gives the card back (its translate, its view order and its
- * {@code :dragging} or {@code :resizing} state); listeners reached from that count as listeners on the placement.
  * Calling {@link #moveCard}, {@link #resizeCard}, {@link #compact()} or {@link #applyLayout} from a listener on a
  * card's placement properties or on {@code layout} throws {@link IllegalStateException}; from a
  * {@link RXDashboardEvent} handler it is allowed and commits at once. Other changes made from those listeners
@@ -132,7 +130,7 @@ import java.util.logging.Logger;
  * many cards without a position at once can take a large part of a second.</p>
  *
  * <p>Style class {@code rx-dashboard-pane}; pseudo-class {@code :editable}. The pane's first child is the region that
- * marks where a held card will land (style class {@code placeholder}); the cards follow in reading order, row first,
+ * marks where a held card will land (style class {@code drop-placeholder}); the cards follow in reading order, row first,
  * then column, which is also the keyboard focus order; {@link #getCards()} keeps the order the application gave.</p>
  */
 @DefaultProperty("cards")

@@ -152,6 +152,7 @@ public class RXRow extends Pane {
             if (change.wasRemoved()) {
                 for (Node removed : change.getRemoved()) {
                     animator.forget(removed);
+                    coercedSpecWarnings.remove(removed);
                     if (removed instanceof RXCol col) {
                         releaseResponsiveHidden(col);
                     }
@@ -970,7 +971,7 @@ public class RXRow extends Pane {
         List<Node> children = getChildren();
         for (int i = 0; i < children.size(); i++) {
             Node child = children.get(i);
-            EffectiveSpec spec = resolveSpec(child, breakpoint, columnsCount);
+            EffectiveSpec spec = resolveSpec(child, breakpoint, columnsCount, applyHiddenState);
             if (child instanceof RXCol col) {
                 if (applyHiddenState) {
                     updateResponsiveHidden(col, spec.hidden(), fadeOutSlots);
@@ -1183,7 +1184,10 @@ public class RXRow extends Pane {
         return new Line(List.copyOf(items), snapSizeY(lineHeight));
     }
 
-    private EffectiveSpec resolveSpec(Node child, RXBreakpoint breakpoint, int columnsCount) {
+    // Only the layout pass reports a clamped spec: measuring walks other breakpoints,
+    // whose clamping differs, and would report the same mistake again on every measure.
+    private EffectiveSpec resolveSpec(Node child, RXBreakpoint breakpoint, int columnsCount,
+                                      boolean reportClamping) {
         int span = child instanceof RXCol col ? col.getSpan() : columnsCount;
         int offset = child instanceof RXCol col ? col.getOffset() : 0;
         int order = child instanceof RXCol col
@@ -1214,27 +1218,37 @@ public class RXRow extends Pane {
                 }
             }
         }
-        return coerceSpec(child, span, offset, order, hidden, columnsCount);
+        return coerceSpec(child, span, offset, order, hidden, columnsCount, reportClamping);
     }
 
     private EffectiveSpec coerceSpec(Node child, int span, int offset, int order,
-                                     boolean hidden, int columnsCount) {
+                                     boolean hidden, int columnsCount, boolean reportClamping) {
         int coercedOffset = RXMath.clamp(offset, 0, columnsCount);
         int maxSpan = columnsCount - coercedOffset;
         int coercedSpan = RXMath.clamp(span, 0, maxSpan);
-        if (shouldWarnSpecCoercion(span, offset, coercedSpan, coercedOffset, columnsCount)) {
-            SpecWarningKey warningKey = new SpecWarningKey(span, offset, columnsCount);
-            if (!warningKey.equals(coercedSpecWarnings.put(child, warningKey))) {
-                LOGGER.warning("Responsive column spec exceeds row columnCount and was clamped: span="
-                        + span + ", offset=" + offset + ", columnCount=" + columnsCount);
-            }
-        } else {
-            coercedSpecWarnings.remove(child);
+        if (reportClamping) {
+            reportSpecCoercion(child, span, offset, coercedSpan, coercedOffset, columnsCount);
         }
         // A zero span hides the column, as span 0 does in 24-column web grids: it takes
         // no slot and paints nothing (a zero-size StackPane would still paint its
         // content at min size over the neighbours).
         return new EffectiveSpec(coercedSpan, coercedOffset, order, hidden || coercedSpan == 0);
+    }
+
+    private void reportSpecCoercion(Node child, int span, int offset, int coercedSpan,
+                                    int coercedOffset, int columnsCount) {
+        if (!shouldWarnSpecCoercion(span, offset, coercedSpan, coercedOffset, columnsCount)) {
+            coercedSpecWarnings.remove(child);
+            return;
+        }
+        SpecWarningKey warningKey = new SpecWarningKey(span, offset, columnsCount);
+        if (!warningKey.equals(coercedSpecWarnings.put(child, warningKey))) {
+            String problem = span < 0 || offset < 0
+                    ? "has a negative span or offset and was clamped to 0"
+                    : "exceeds row columnCount and was clamped";
+            LOGGER.warning("Responsive column spec " + problem + ": span="
+                    + span + ", offset=" + offset + ", columnCount=" + columnsCount);
+        }
     }
 
     private boolean shouldWarnSpecCoercion(int span, int offset, int coercedSpan,

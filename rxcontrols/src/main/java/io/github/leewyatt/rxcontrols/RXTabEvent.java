@@ -11,8 +11,11 @@ import javafx.event.EventType;
  * event-dispatch chain (the project stays free of the {@code com.sun} private
  * {@code EventHandlerManager}), these events are fired on the owning
  * {@code RXTabPane} — a real {@code Node} with its own dispatch chain. The
- * event {@linkplain #getSource() source} is the {@code RXTab} being closed and
- * the {@linkplain #getTarget() target} is the {@code RXTabPane}.</p>
+ * {@linkplain #getTarget() target} is the {@code RXTabPane}. Use
+ * {@link #getTab()} to get the tab: {@link #getSource()} is the tab only for the
+ * tab's own {@code onCloseRequest} / {@code onClosed} handlers; handlers added to
+ * the pane or its ancestors receive the node they are registered on, as with any
+ * event.</p>
  *
  * <p><b>Consumption across dispatch copies.</b> A pane sits mid-chain (below the
  * scene and window), so dispatch fixes the event source per hop by
@@ -62,7 +65,7 @@ public class RXTabEvent extends Event {
     /**
      * Creates an event for the given tab and pane.
      *
-     * @param tab  the tab this event concerns; becomes the event source
+     * @param tab  the tab this event concerns
      * @param pane the pane firing the event; becomes the event target (must be
      *             the node the event is fired on so a veto is not lost to a
      *             {@code copyFor} copy)

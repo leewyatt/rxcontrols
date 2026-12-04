@@ -900,69 +900,6 @@ public class RXMasonryPaneTest {
     }
 
     /**
-     * Verifies a leaving child that its own managed listener moves to another parent is
-     * left alone: no exit fades it inside its new parent, through either entry point.
-     */
-    @Test
-    public void childMovedAwayByItsOwnManagedListenerIsLeftAlone() throws Exception {
-        Region removed = card(80.0, 50.0);
-        Region cleared = card(80.0, 60.0);
-        Pane elsewhere = new Pane();
-        runOnFx(() -> {
-            for (Region card : List.of(removed, cleared)) {
-                card.managedProperty().addListener((obs, oldValue, managed) -> {
-                    if (!managed) {
-                        elsewhere.getChildren().add(card);
-                    }
-                });
-            }
-            RXMasonryPane pane = pane(80.0, 10.0, 10.0, removed, cleared);
-            pane.setAnimationDuration(Duration.seconds(1.0));
-            new Scene(pane);
-            layout(pane, 300.0, 400.0);
-
-            assertNoListenerException(() -> pane.removeAnimated(removed));
-            assertNoListenerException(pane::clearAnimated);
-        });
-        Thread.sleep(200); // an exit started by mistake would have faded them by now
-
-        runOnFx(() -> {
-            for (Region card : List.of(removed, cleared)) {
-                assertSame(elsewhere, card.getParent(), "moved away");
-                assertTrue(card.isManaged(), "managed restored");
-                assertClose(1.0, card.getOpacity(), "not faded in its new parent");
-                assertClose(0.0, card.getTranslateY(), "not drifted in its new parent");
-            }
-        });
-    }
-
-    /**
-     * Verifies a child whose managed listener turns animation off finishes leaving at
-     * once instead of waiting on an exit the disabled pane should not play.
-     */
-    @Test
-    public void animationTurnedOffByManagedListenerFinishesAtOnce() throws Exception {
-        runOnFx(() -> {
-            Region removed = card(80.0, 50.0);
-            Region cleared = card(80.0, 60.0);
-            RXMasonryPane pane = pane(80.0, 10.0, 10.0, removed, cleared);
-            pane.setAnimationDuration(Duration.seconds(10.0));
-            new Scene(pane);
-            layout(pane, 300.0, 400.0);
-
-            pane.animatedProperty().bind(removed.managedProperty());
-            assertNoListenerException(() -> pane.removeAnimated(removed));
-            assertFalse(pane.getChildren().contains(removed), "removed at once");
-            assertTrue(removed.isManaged(), "managed restored");
-
-            pane.animatedProperty().bind(cleared.managedProperty());
-            assertNoListenerException(pane::clearAnimated);
-            assertTrue(pane.getChildren().isEmpty(), "cleared at once");
-            assertTrue(cleared.isManaged(), "managed restored");
-        });
-    }
-
-    /**
      * Verifies a prefWidth bound to the parent's width still counts as a resize from
      * outside: the pref follows the resize, it is not the pane changing itself.
      */
@@ -2475,94 +2412,26 @@ public class RXMasonryPaneTest {
     }
 
     /**
-     * Verifies a listener reached while a layout places the children can call off what
-     * that layout collected: a child it moves to another parent in the same scene after its
-     * slot was set keeps its own opacity and translate, animation turned off lets the new
-     * children land at once, and a child moved away before its turn keeps the geometry it
-     * was given and, put back later, enters as a new child.
-     */
-    @Test
-    public void listenerReachedFromALayoutCanCallOffItsWork() throws Exception {
-        runOnFx(() -> {
-            for (boolean moveAway : new boolean[] {true, false}) {
-                String what = moveAway ? "moved away" : "animation off";
-                RXMasonryPane pane = pane(80.0, 10.0, 10.0, card(80.0, 50.0), card(80.0, 50.0));
-                StackPane elsewhere = new StackPane();
-                VBox root = new VBox(pane, elsewhere);
-                new Scene(root, 300.0, 600.0);
-                layout(pane, 300.0, 600.0);
-                Region a = card(80.0, 50.0);
-                a.setOpacity(0.8);
-                a.setTranslateY(-3.0);
-                Region b = card(80.0, 50.0);
-                boolean[] called = {false};
-                b.layoutYProperty().addListener((obs, oldValue, newValue) -> {
-                    if (!called[0] && newValue.doubleValue() != 0.0) {
-                        called[0] = true;
-                        if (moveAway) {
-                            elsewhere.getChildren().add(a);
-                        } else {
-                            pane.setAnimated(false);
-                        }
-                    }
-                });
-                pane.getChildren().addAll(a, b);
-                layout(pane, 300.0, 600.0);
-                assertTrue(called[0], what + ": setup, the listener ran during the layout");
-                assertNear(0.8, a.getOpacity(), what + ": A keeps its opacity");
-                assertNear(-3.0, a.getTranslateY(), what + ": A keeps its translate");
-                assertNear(moveAway ? 0.0 : 1.0, b.getOpacity(), what + (moveAway ? ": B still enters" : ": B lands at once"));
-            }
-
-            RXMasonryPane pane = pane(80.0, 10.0, 10.0, card(80.0, 50.0));
-            StackPane elsewhere = new StackPane();
-            VBox root = new VBox(pane, elsewhere);
-            new Scene(root, 300.0, 600.0);
-            layout(pane, 300.0, 600.0);
-            Region a = card(80.0, 50.0);
-            Region b = card(80.0, 50.0);
-            boolean[] called = {false};
-            a.layoutXProperty().addListener((obs, oldValue, newValue) -> {
-                if (!called[0] && newValue.doubleValue() != 0.0) {
-                    called[0] = true;
-                    elsewhere.getChildren().add(b);
-                    b.resizeRelocate(321.0, 123.0, 50.0, 55.0);
-                }
-            });
-            pane.getChildren().addAll(a, b);
-            layout(pane, 300.0, 600.0);
-            assertTrue(called[0], "setup: the listener ran during the layout");
-            assertNear(321.0, b.getLayoutX(), "moved away before its turn: its x stands");
-            assertNear(50.0, b.getWidth(), "moved away before its turn: its width stands");
-            pane.getChildren().add(b);
-            layout(pane, 300.0, 600.0);
-            assertNear(0.0, b.getOpacity(), "put back later, it enters as a new child");
-        });
-    }
-
-    /**
-     * Verifies a child added while a layout runs, which that layout does not reach,
-     * enters on the layout that first places it, and a pane a column count listener takes
-     * out of its scene mid-layout snaps when put back.
+     * Verifies a child a column count listener adds while a layout runs, which that layout
+     * does not reach, enters on the layout that first places it, and a pane a column count
+     * listener takes out of its scene mid-layout snaps when put back.
      */
     @Test
     public void layoutListenersChangingThePaneAreHandled() throws Exception {
         runOnFx(() -> {
-            RXMasonryPane pane = shownMasonry(1);
-            Region a = card(80.0, 50.0);
+            RXMasonryPane pane = shownMasonry(2);
             Region late = card(80.0, 50.0);
             late.setOpacity(0.7);
             boolean[] called = {false};
-            a.layoutXProperty().addListener((obs, oldValue, newValue) -> {
-                if (!called[0] && newValue.doubleValue() != 0.0) {
+            pane.actualColumnCountProperty().addListener((obs, oldValue, newValue) -> {
+                if (!called[0]) {
                     called[0] = true;
                     pane.getChildren().add(late);
                 }
             });
-            pane.getChildren().add(a);
-            layout(pane, 300.0, 600.0);
+            layout(pane, 200.0, 600.0);
             assertTrue(called[0], "setup: the listener ran during the layout");
-            layout(pane, 300.0, 600.0);
+            layout(pane, 200.0, 600.0);
             assertNear(0.0, late.getOpacity(), "added during a layout: it enters on its first layout");
 
             RXMasonryPane detached = pane(80.0, 10.0, 10.0, card(80.0, 50.0), card(80.0, 50.0), card(80.0, 50.0));

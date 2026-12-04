@@ -546,7 +546,7 @@
 }
 
 .example-card .numbered-board > .rx-dashboard-card,
-.example-card .numbered-board > .placeholder {
+.example-card .numbered-board > .drop-placeholder {
     -fx-background-radius: 10px;
     -fx-border-radius: 10px;
 }
@@ -572,7 +572,7 @@
 }
 
 .example-card .live-board > .rx-dashboard-card,
-.example-card .live-board > .placeholder {
+.example-card .live-board > .drop-placeholder {
     -fx-background-radius: 12px;
     -fx-border-radius: 12px;
 }

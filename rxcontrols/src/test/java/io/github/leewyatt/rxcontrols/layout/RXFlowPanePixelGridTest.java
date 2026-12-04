@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -283,6 +284,36 @@ public class RXFlowPanePixelGridTest {
                 assertEquals(36.0, longEnd * 1.25, 1.0e-6, orientation + ": long run end in device pixels");
                 assertEquals(longEnd, shortEnd, EPSILON, orientation + ": runs share the block edge");
             }
+        });
+    }
+
+    /**
+     * Verifies a change of the render scale alone lays a settled pane out again: the
+     * runs snapped at 125% (60.8 px boxes) are snapped again at 200% (60.5 px).
+     */
+    @Test
+    public void renderScaleChangeRebuildsTheRuns() throws Exception {
+        runOnFx(() -> {
+            RXFlowPane pane = new RXFlowPane();
+            pane.setAnimated(false);
+            for (int i = 0; i < 3; i++) {
+                pane.getChildren().add(box(60.3, 40.0));
+            }
+            Stage stage = stageFor(pane);
+            stage.setRenderScaleX(1.25);
+            stage.setRenderScaleY(1.25);
+            pane.resize(300.0, 100.0);
+            for (int i = 0; i < 5 && (i == 0 || pane.isNeedsLayout()); i++) {
+                pane.layout();
+            }
+            assertFalse(pane.isNeedsLayout(), "setup: the pane settles");
+            assertEquals(60.8, pane.getChildren().get(1).getLayoutX(), 1.0e-6, "setup: 60.8 px boxes at 125%");
+
+            stage.setRenderScaleX(2.0);
+            stage.setRenderScaleY(2.0);
+            pane.layout();
+            assertEquals(60.5, pane.getChildren().get(1).getLayoutX(), 1.0e-6, "60.5 px boxes at 200%");
+            assertEquals(121.0, pane.getChildren().get(2).getLayoutX(), 1.0e-6, "the third box follows");
         });
     }
 
