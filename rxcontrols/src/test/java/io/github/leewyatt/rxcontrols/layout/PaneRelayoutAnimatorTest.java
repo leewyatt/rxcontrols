@@ -18,6 +18,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -34,6 +35,7 @@ public class PaneRelayoutAnimatorTest {
     private static final double EPSILON = 1.0e-9;
     private static final Duration DURATION = Duration.millis(100.0);
     private static final Duration SHORT = Duration.millis(40.0);
+    private static final Duration LONG = Duration.millis(400.0);
 
     /**
      * Starts the JavaFX toolkit so {@code Timeline.play()} can run.
@@ -1254,6 +1256,167 @@ public class PaneRelayoutAnimatorTest {
             assertEquals(21.0, move.fromTranslateY(), EPSILON, "y starts offset from the resting y");
             assertTrue(move.fade(), "fades in");
         });
+    }
+
+    // ==================== Stopped in the same frame ====================
+
+    /**
+     * Verifies a glide stopped from an earlier animation's handler is not written again.
+     * JavaFX still pulses a timeline stopped earlier in the same frame, and that write
+     * would stick: once settled, nothing tracks the node any more.
+     */
+    @Test
+    public void glideStoppedFromAnEarlierAnimationStaysSettled() throws Exception {
+        PaneRelayoutAnimator animator = new PaneRelayoutAnimator();
+        Region node = rested();
+        AtomicReference<Double> opacityWhenStopped = new AtomicReference<>();
+
+        runOnFx(() -> {
+            node.setOpacity(0.8);
+            playEarlier(Duration.millis(60.0), () -> {
+                opacityWhenStopped.set(node.getOpacity());
+                animator.stopAll();
+            });
+            animator.runRelayout(List.of(new PaneRelayoutAnimator.Move(node, 30.0, 20.0, true)),
+                    true, LONG, Interpolator.LINEAR);
+        });
+        waitUntil(() -> opacityWhenStopped.get() != null);
+
+        runOnFx(() -> {
+            assertTrue(opacityWhenStopped.get() < 0.8, "setup: stopped mid-fade");
+            assertRested(node, "after the frame it was stopped in");
+            assertEquals(0.8, node.getOpacity(), EPSILON, "opacity back");
+        });
+    }
+
+    /**
+     * Verifies an exit stopped from an earlier animation's handler is not written again:
+     * the node keeps the translate and opacity its completed exit gave back.
+     */
+    @Test
+    public void exitStoppedFromAnEarlierAnimationStaysRestored() throws Exception {
+        PaneRelayoutAnimator animator = new PaneRelayoutAnimator();
+        Region node = rested();
+        AtomicInteger completions = new AtomicInteger();
+
+        runOnFx(() -> {
+            node.setOpacity(0.8);
+            playEarlier(Duration.millis(60.0), animator::stopAll);
+            animator.runExit(node, true, LONG, Interpolator.LINEAR, -10.0, completions::incrementAndGet);
+        });
+        waitUntil(() -> completions.get() > 0);
+
+        runOnFx(() -> {
+            assertEquals(1, completions.get(), "completed once");
+            assertRested(node, "after the frame it was stopped in");
+            assertEquals(0.8, node.getOpacity(), EPSILON, "opacity back");
+        });
+    }
+
+    /**
+     * Verifies a node forgotten from an earlier animation's handler is not written by the
+     * glide it left, while the glide rebuilt for the other node still takes that one to
+     * rest.
+     */
+    @Test
+    public void nodeForgottenFromAnEarlierAnimationIsNotWrittenAgain() throws Exception {
+        PaneRelayoutAnimator animator = new PaneRelayoutAnimator();
+        Region forgotten = rested();
+        Region staying = new Region();
+        AtomicBoolean letGo = new AtomicBoolean();
+
+        runOnFx(() -> {
+            playEarlier(Duration.millis(60.0), () -> {
+                animator.forget(forgotten);
+                letGo.set(true);
+            });
+            animator.runRelayout(List.of(
+                    new PaneRelayoutAnimator.Move(forgotten, 30.0, 20.0, true),
+                    new PaneRelayoutAnimator.Move(staying, 30.0, 0.0, false)), true, LONG, Interpolator.LINEAR);
+        });
+        waitUntil(letGo::get);
+
+        runOnFx(() -> {
+            assertRested(forgotten, "forgotten");
+            assertEquals(1.0, forgotten.getOpacity(), EPSILON, "forgotten: opacity back");
+            assertTrue(animator.isTracked(staying), "the other node still glides");
+        });
+        waitUntil(() -> !animator.isTracked(staying));
+        runOnFx(() -> assertEquals(0.0, staying.getTranslateX(), EPSILON, "the other node ends at rest"));
+    }
+
+    /**
+     * Verifies a glide replaced in a frame that came after its whole duration does not
+     * finish. JavaFX still pulses it once in that frame and, at its end, runs its finish,
+     * which must not settle the node the new glide has taken over.
+     */
+    @Test
+    public void glideReplacedInALateFrameIsNotFinishedByTheOldOne() throws Exception {
+        PaneRelayoutAnimator animator = new PaneRelayoutAnimator();
+        Region node = new Region();
+        AtomicBoolean replaced = new AtomicBoolean();
+
+        runOnFx(() -> {
+            playEarlier(Duration.millis(1.0), () -> {
+                animator.runRelayout(List.of(new PaneRelayoutAnimator.Move(node, 60.0, 0.0, false)),
+                        true, Duration.seconds(30.0), Interpolator.LINEAR);
+                replaced.set(true);
+            });
+            animator.runRelayout(List.of(new PaneRelayoutAnimator.Move(node, 30.0, 0.0, false)),
+                    true, SHORT, Interpolator.LINEAR);
+            stallFxThread(SHORT.toMillis() + 30.0);
+        });
+        waitUntil(replaced::get);
+
+        runOnFx(() -> {
+            assertTrue(animator.isTracked(node), "the new glide still holds the node");
+            assertTrue(node.getTranslateX() > 50.0, "and moves it from where it started");
+        });
+    }
+
+    /**
+     * Verifies an exit restarted in a frame that came after the first exit's whole
+     * duration is not completed by the first one.
+     */
+    @Test
+    public void exitRestartedInALateFrameIsNotCompletedByTheOldOne() throws Exception {
+        PaneRelayoutAnimator animator = new PaneRelayoutAnimator();
+        Region node = new Region();
+        AtomicInteger completions = new AtomicInteger();
+        AtomicBoolean restarted = new AtomicBoolean();
+
+        runOnFx(() -> {
+            playEarlier(Duration.millis(1.0), () -> {
+                animator.runExit(node, true, Duration.seconds(30.0), Interpolator.LINEAR, -10.0,
+                        completions::incrementAndGet);
+                restarted.set(true);
+            });
+            animator.runExit(node, true, SHORT, Interpolator.LINEAR, -10.0, completions::incrementAndGet);
+            stallFxThread(SHORT.toMillis() + 30.0);
+        });
+        waitUntil(restarted::get);
+
+        runOnFx(() -> {
+            assertEquals(0, completions.get(), "the restarted exit is still running");
+            assertTrue(node.getOpacity() > 0.9, "and fades the node from where it showed");
+        });
+    }
+
+    // Plays a timeline that runs the action after the delay. Played before the animator's
+    // timelines, it comes first in JavaFX's list of animations, so in the frame the action
+    // runs, it runs before their pulse.
+    private static void playEarlier(Duration delay, Runnable action) {
+        new Timeline(new KeyFrame(delay, event -> action.run())).play();
+    }
+
+    // Keeps the FX thread busy, as a slow frame would: no pulse runs meanwhile.
+    private static void stallFxThread(double millis) {
+        try {
+            Thread.sleep((long) millis);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(ex);
+        }
     }
 
     // A node with a translate of its own, (-4, 6), before the animator takes it over.
