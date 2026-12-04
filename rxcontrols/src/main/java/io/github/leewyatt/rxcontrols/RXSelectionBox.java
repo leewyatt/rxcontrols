@@ -942,11 +942,22 @@ public class RXSelectionBox<T> extends Control {
         showing.set(false);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     *
+     * <p>{@code TEXT} is the {@link #accessibleTextProperty() accessible text} when the
+     * application set one, otherwise the selection summary the box shows.</p>
+     */
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.EXPANDED) {
             return isShowing();
+        }
+        if (attribute == AccessibleAttribute.TEXT) {
+            String text = getAccessibleText();
+            if (text != null && !text.isEmpty()) {
+                return text;
+            }
         }
         return super.queryAccessibleAttribute(attribute, parameters);
     }

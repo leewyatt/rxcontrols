@@ -489,6 +489,25 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
         return null;
     }
 
+    /**
+     * The realized cell bound to the given item index, or {@code null} when the item has
+     * no cell (outside the realized window, or hidden).
+     *
+     * @param index the item index
+     * @return the realized cell, or {@code null}
+     */
+    final C realizedCell(int index) {
+        if (index < 0) {
+            return null;
+        }
+        for (C cell : cellPool) {
+            if (cell.isVisible() && cell.getIndex() == index && !cell.isEmpty()) {
+                return cell;
+            }
+        }
+        return null;
+    }
+
     // ==================== Scrolling ====================
 
     private void onScrollBarValue() {

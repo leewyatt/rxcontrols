@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link IndexedHeightCache}: the shared measure-on-scroll height state —
- * record / idempotence, index-shift alignment through list mutations, structural-width
- * invalidation and clear. Pure arithmetic, no JavaFX toolkit.
+ * record / idempotence, index-shift and permutation alignment through list mutations,
+ * structural-width invalidation and clear. Pure arithmetic, no JavaFX toolkit.
  */
 public class IndexedHeightCacheTest {
 
@@ -45,6 +45,38 @@ public class IndexedHeightCacheTest {
         assertEquals(200.0, cache.heightAt(5, EST), EPSILON, "the measured item followed its shift");
         assertEquals(EST, cache.heightAt(1, EST), EPSILON, "inserted slots are fresh estimates");
         assertEquals(EST, cache.heightAt(3, EST), EPSILON, "the old index 3 slot is now a different item");
+    }
+
+    /**
+     * Verifies a permutation moves each entry, measured or not, to its item's new index
+     * and leaves the slots outside the range alone.
+     */
+    @Test
+    public void permuteMovesEachEntryWithItsItem() {
+        IndexedHeightCache cache = cacheOf(5);
+        cache.record(0, 150.0, EPSILON);
+        cache.record(1, 160.0, EPSILON);
+        cache.record(4, 190.0, EPSILON);
+
+        // Reverse [1, 4): the items at 1, 2, 3 move to 3, 2, 1.
+        cache.permute(1, 4, i -> 4 - i);
+        assertEquals(150.0, cache.heightAt(0, EST), EPSILON, "outside the range");
+        assertEquals(EST, cache.heightAt(1, EST), EPSILON, "the unmeasured item from 3");
+        assertEquals(160.0, cache.heightAt(3, EST), EPSILON, "the measured item from 1");
+        assertEquals(190.0, cache.heightAt(4, EST), EPSILON, "outside the range");
+        assertEquals(3, cache.measuredCount());
+    }
+
+    /**
+     * Verifies a permutation the cache is not yet sized for leaves the cache alone.
+     */
+    @Test
+    public void permuteBeyondTheCacheIsIgnored() {
+        IndexedHeightCache cache = cacheOf(3);
+        cache.record(0, 150.0, EPSILON);
+        cache.permute(0, 5, i -> 4 - i);
+        assertEquals(3, cache.size());
+        assertEquals(150.0, cache.heightAt(0, EST), EPSILON);
     }
 
     @Test

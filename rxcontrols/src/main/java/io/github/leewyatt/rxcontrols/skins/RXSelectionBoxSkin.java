@@ -23,6 +23,7 @@ import javafx.event.EventTarget;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.MultipleSelectionModel;
@@ -520,8 +521,13 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
             StringConverter<List<T>> converter = control.getSelectedItemsConverter();
             text = converter == null ? count + " selected" : nullToEmpty(converter.toString(selected));
         }
+        // The summary is the box's accessible TEXT unless the application set its own;
+        // tell a screen reader when it changes.
+        boolean changed = !Objects.equals(text, summaryLabel.getText());
         summaryLabel.setText(text);
-        control.setAccessibleText(text);
+        if (changed) {
+            control.notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT);
+        }
         control.pseudoClassStateChanged(EMPTY, count == 0);
     }
 
@@ -959,6 +965,19 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     protected void disposeSkin() {
         clearButton.setOnAction(null);
         selectAllButton.setOnAction(null);
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.TEXT) {
+            return summaryLabel.getText();
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
 
     // ==================== Helpers ====================

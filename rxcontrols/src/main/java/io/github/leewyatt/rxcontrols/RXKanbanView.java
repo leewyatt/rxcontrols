@@ -33,6 +33,7 @@ import javafx.css.converter.InsetsConverter;
 import javafx.css.converter.SizeConverter;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
@@ -586,16 +587,23 @@ public class RXKanbanView<T> extends Control {
     }
 
     /**
-     * Updates the board focus position key and its card projection. Intended for
-     * the skin / behavior, not application code.
+     * Updates the board focus position key and its card projection, and tells
+     * assistive technologies when the focus moved. Intended for the skin / behavior,
+     * not application code.
      *
      * @param column    the focused column, or {@code null} to clear
      * @param cardIndex the focused card index, or {@code -1} to clear
      */
     public final void updateFocus(RXKanbanColumn<T> column, int cardIndex) {
+        boolean moved = column != getFocusedColumn() || cardIndex != getFocusedCardIndex();
         focusedColumn.set(column);
         focusedCardIndex.set(cardIndex);
         focusedCard.set(resolveCard(column, cardIndex));
+        // Told once both halves of the key are set, so a screen reader never reads a
+        // card from the new column at the old index.
+        if (moved) {
+            notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+        }
     }
 
     private static <T> T resolveCard(RXKanbanColumn<T> column, int index) {

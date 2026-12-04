@@ -10,6 +10,7 @@ import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
@@ -145,7 +146,7 @@ public class RXPlaceholder extends Control {
     private final StringProperty title = new SimpleStringProperty(this, "title") {
         @Override
         protected void invalidated() {
-            updateAccessibleText();
+            notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT);
         }
     };
 
@@ -181,7 +182,7 @@ public class RXPlaceholder extends Control {
     private final StringProperty description = new SimpleStringProperty(this, "description") {
         @Override
         protected void invalidated() {
-            updateAccessibleText();
+            notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT);
         }
     };
 
@@ -229,7 +230,25 @@ public class RXPlaceholder extends Control {
 
     // ==================== Accessibility ====================
 
-    private void updateAccessibleText() {
+    /**
+     * {@inheritDoc}
+     *
+     * <p>{@code TEXT} is the {@link #accessibleTextProperty() accessible text} when the
+     * application set one, otherwise the title and description joined.</p>
+     */
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.TEXT) {
+            String text = getAccessibleText();
+            if (text != null && !text.isEmpty()) {
+                return text;
+            }
+            return composedAccessibleText();
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
+    }
+
+    private String composedAccessibleText() {
         String titleText = getTitle();
         String descriptionText = getDescription();
         StringBuilder joined = new StringBuilder();
@@ -242,6 +261,6 @@ public class RXPlaceholder extends Control {
             }
             joined.append(descriptionText);
         }
-        setAccessibleText(joined.length() == 0 ? null : joined.toString());
+        return joined.length() == 0 ? null : joined.toString();
     }
 }

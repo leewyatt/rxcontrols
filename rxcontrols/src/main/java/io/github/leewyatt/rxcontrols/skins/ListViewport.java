@@ -188,6 +188,30 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
     }
 
     /**
+     * The realized header of the given section: the sticky header while it shows the
+     * section, else the section's in-flow header row.
+     *
+     * @param sectionIndex the section index
+     * @return the realized header, or {@code null} when the section's header has no cell
+     */
+    RXListSectionHeaderCell realizedHeader(int sectionIndex) {
+        if (stickyHeader != null && stickyHeader.isVisible() && isHeaderOf(stickyHeader, sectionIndex)) {
+            return stickyHeader;
+        }
+        for (RXListSectionHeaderCell header : headerPool) {
+            if (header.isVisible() && isHeaderOf(header, sectionIndex)) {
+                return header;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isHeaderOf(RXListSectionHeaderCell header, int sectionIndex) {
+        RXListSection section = header.getItem();
+        return section != null && section.sectionIndex() == sectionIndex;
+    }
+
+    /**
      * Scrolls the minimum distance that fully shows the given section's header —
      * the keyboard cursor's scroll when it rests on a header. While the sticky header
      * pins that section, the sticky is its header: only the push-up by the next

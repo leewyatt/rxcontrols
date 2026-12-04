@@ -128,7 +128,7 @@ public class RXMasonryView<T> extends Control {
      */
     public RXMasonryView() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
-        setAccessibleRole(AccessibleRole.PARENT);
+        setAccessibleRole(AccessibleRole.LIST_VIEW);
         setAccessibleRoleDescription("masonry view");
         // The control is a single Tab stop; cells are not focus-traversable.
         setFocusTraversable(true);

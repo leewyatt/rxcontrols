@@ -29,7 +29,9 @@ import org.junit.jupiter.api.Test;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -1599,6 +1601,135 @@ public class RXListViewSkinTest {
         });
     }
 
+    /**
+     * Verifies the skin's items listener moves with an items-list swap: the swapped-in
+     * list drives the view and the swapped-out one no longer does.
+     */
+    @Test
+    public void itemsListenerMovesToTheSwappedInList() throws Exception {
+        onFx(() -> {
+            RXListView<Integer> view = intItems(5);
+            view.setFixedCellSize(20);
+            ObservableList<Integer> previous = view.getItems();
+            StackPane root = host(view, 300, 400);
+            pump(root);
+            ObservableList<Integer> replacement = FXCollections.observableArrayList(0, 1, 2);
+            view.setItems(replacement);
+            pump(root);
+            assertFalse(root.isNeedsLayout(), "setup: the layout has settled");
+            previous.add(99);
+            assertFalse(root.isNeedsLayout(), "the swapped-out list no longer drives the view");
+            replacement.add(3);
+            assertTrue(root.isNeedsLayout(), "the swapped-in list drives the view");
+            pump(root);
+            assertEquals(4, view.getRowCount());
+            assertNotNull(cellByIndex(view, 3), "the added item is shown");
+        });
+    }
+
+    /**
+     * Verifies a long-lived items list, still reachable, does not keep a view that was
+     * laid out in a scene and then dropped.
+     */
+    @Test
+    public void longLivedItemsListDoesNotKeepTheView() throws Exception {
+        ObservableList<Integer> shared = FXCollections.observableArrayList();
+        for (int i = 0; i < 50; i++) {
+            shared.add(i);
+        }
+        List<WeakReference<Object>> dropped = new ArrayList<>();
+        onFx(() -> {
+            RXListView<Integer> view = new RXListView<>(shared);
+            pump(host(view, 300, 200));
+            dropped.add(new WeakReference<>(view));
+        });
+        for (int i = 0; i < 50 && dropped.get(0).get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(dropped.get(0).get(), "the items list does not keep the view");
+        assertEquals(50, shared.size(), "the items list itself is still reachable");
+    }
+
+    // ==================== Sort ====================
+
+    /**
+     * Verifies sorting a variable-height list keeps every measured height with its item,
+     * so the content height is unchanged by the reorder.
+     */
+    @Test
+    public void sortKeepsMeasuredHeightsWithTheirItems() throws Exception {
+        onFx(() -> {
+            RXListView<Integer> view = intItems(60);
+            view.setFixedCellSize(0);
+            view.setEstimatedCellSize(30);
+            view.setCellFactory(v -> new RXListCell<>() {
+                @Override
+                protected void updateItem(Integer item, boolean empty) {
+                    super.updateItem(item, empty);
+                    setText(empty || item == null ? null : String.valueOf(item));
+                    setPrefHeight(empty || item == null ? Region.USE_COMPUTED_SIZE : item % 2 == 0 ? 20 : 60);
+                }
+            });
+            StackPane root = host(view, 300, 300);
+            pump(root);
+            ScrollBar bar = verticalBar(view);
+            for (double value = 0.0; value < bar.getMax(); value += 100.0) {
+                bar.setValue(value);
+                pump(root);
+            }
+            bar.setValue(bar.getMax());
+            pump(root);
+            bar.setValue(0.0);
+            pump(root);
+            double measuredRange = bar.getMax();
+            double viewportHeight = ((Region) bar.getParent()).getHeight();
+            assertEquals(30 * 20 + 30 * 60 - viewportHeight, measuredRange, 1.0, "setup: every row is measured");
+
+            view.getItems().sort(Comparator.reverseOrder());
+            pump(root);
+            assertEquals(measuredRange, bar.getMax(), 1.0);
+        });
+    }
+
+    // ==================== Secondary button ====================
+
+    /**
+     * Verifies a secondary-button press on an unselected row selects and focuses it, as
+     * a primary press does (ListView's behavior, so a context menu acts on that row).
+     */
+    @Test
+    public void secondaryPressOnAnUnselectedRowSelectsIt() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = items(20);
+            view.setFixedCellSize(20);
+            pump(host(view, 300, 400));
+            view.getSelectionModel().select(1);
+            secondaryPress(cellByIndex(view, 4));
+            assertEquals(List.of(4), view.getSelectionModel().getSelectedIndices());
+            assertEquals(4, view.getFocusedIndex());
+        });
+    }
+
+    /**
+     * Verifies a secondary-button press on a selected row keeps the selection and the
+     * focus, as ListView does.
+     */
+    @Test
+    public void secondaryPressOnASelectedRowKeepsTheSelection() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = items(20);
+            view.setFixedCellSize(20);
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            pump(host(view, 300, 400));
+            press(cellByIndex(view, 2), false, false);
+            press(cellByIndex(view, 5), false, true);
+            secondaryPress(cellByIndex(view, 2));
+            assertEquals(List.of(2, 5), view.getSelectionModel().getSelectedIndices());
+            assertEquals(5, view.getFocusedIndex());
+        });
+    }
+
     // ==================== Accessibility ====================
 
     @Test
@@ -1617,6 +1748,55 @@ public class RXListViewSkinTest {
             assertEquals(2, selected.queryAccessibleAttribute(AccessibleAttribute.INDEX));
             assertEquals(Boolean.TRUE, selected.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             assertEquals(Boolean.FALSE, unselected.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+        });
+    }
+
+    /**
+     * Verifies the view reports its focused item, item count and realized items to
+     * assistive technologies, as ListView does. An item without a realized cell reports
+     * none.
+     */
+    @Test
+    public void reportsFocusItemItemCountAndRealizedItems() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = items(100);
+            view.setFixedCellSize(20);
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 300, 200);
+            pump(root);
+            assertSame(cellByIndex(view, 0), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM),
+                    "without a focused item the first item stands in, as in ListView");
+            press(cellByIndex(view, 3), false, false);
+            assertSame(cellByIndex(view, 3), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            key(view, KeyCode.DOWN, false, false);
+            pump(root);
+            assertSame(cellByIndex(view, 4), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+
+            assertEquals(100, view.queryAccessibleAttribute(AccessibleAttribute.ITEM_COUNT));
+            assertSame(cellByIndex(view, 2), view.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 2));
+            assertNull(view.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 90),
+                    "an item outside the window has no cell");
+
+            view.getSelectionModel().clearSelection();
+            view.getSelectionModel().selectIndices(2, 4, 90);
+            List<?> selected = (List<?>) view.queryAccessibleAttribute(AccessibleAttribute.SELECTED_ITEMS);
+            assertEquals(Set.of(cellByIndex(view, 2), cellByIndex(view, 4)), new HashSet<>(selected),
+                    "the selected items with a realized cell");
+        });
+    }
+
+    /**
+     * Verifies an empty view reports its placeholder as the focus item, as ListView does.
+     */
+    @Test
+    public void emptyViewReportsThePlaceholderAsTheFocusItem() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>();
+            Region placeholder = new Region();
+            view.setPlaceholder(placeholder);
+            pump(host(view, 300, 400));
+            assertSame(placeholder, view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            assertEquals(0, view.queryAccessibleAttribute(AccessibleAttribute.ITEM_COUNT));
         });
     }
 
@@ -2254,6 +2434,12 @@ public class RXListViewSkinTest {
     private static void press(Node target, boolean shift, boolean shortcut) {
         target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 5, 5, 5, 5, MouseButton.PRIMARY, 1,
                 shift, shortcut, false, shortcut, true, false, false, false, false, true,
+                new PickResult(target, 5, 5)));
+    }
+
+    private static void secondaryPress(Node target) {
+        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 5, 5, 5, 5, MouseButton.SECONDARY, 1,
+                false, false, false, false, false, false, true, false, true, true,
                 new PickResult(target, 5, 5)));
     }
 

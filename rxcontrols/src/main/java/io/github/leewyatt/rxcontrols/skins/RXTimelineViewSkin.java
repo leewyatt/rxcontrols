@@ -5,9 +5,13 @@ import io.github.leewyatt.rxcontrols.RXTimelineView;
 import io.github.leewyatt.rxcontrols.event.RXTimelineItemEvent;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
+import javafx.beans.InvalidationListener;
+import javafx.beans.Observable;
+import javafx.beans.WeakInvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.EventHandler;
 import javafx.geometry.HPos;
@@ -427,6 +431,9 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         private Region leadingHalf = content;
         private Region trailingHalf = oppositeSlot;
 
+        // The item may outlive the view (an application-held model), so these listeners
+        // are registered on it through weak wrappers; strong ones would keep this node,
+        // the view and its scene reachable from the item. The fields keep them alive.
         private final ChangeListener<Node> contentListener =
                 (observable, oldValue, newValue) -> updateContent(newValue);
         private final ChangeListener<Node> dotGraphicListener =
@@ -434,6 +441,10 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         // Opposite content may add/remove the third slot, so re-run the position layout.
         private final ChangeListener<Node> oppositeListener =
                 (observable, oldValue, newValue) -> refreshOpposite();
+        private final InvalidationListener typeListener = observable -> applyTypePseudo(getItem().getType());
+        private final InvalidationListener dotFillListener = observable -> applyDotAppearance();
+        private final InvalidationListener hollowListener = observable -> applyHollow();
+        private final InvalidationListener lineFillListener = observable -> applyLineFill();
 
         private ItemNode(RXTimelineView control, RXTimelineItem item, int modelIndex) {
             this.control = control;
@@ -483,13 +494,14 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
                     this::composeAccessibleText, item.contentProperty(),
                     item.titleProperty(), item.descriptionProperty(), item.timestampTextProperty()));
 
-            itemDisposer.registerListener(item.contentProperty(), contentListener);
-            itemDisposer.registerListener(item.dotGraphicProperty(), dotGraphicListener);
-            itemDisposer.registerListener(item.oppositeContentProperty(), oppositeListener);
-            itemDisposer.registerListener(item.typeProperty(), () -> applyTypePseudo(item.getType()));
-            itemDisposer.registerListener(item.dotFillProperty(), this::applyDotAppearance);
-            itemDisposer.registerListener(item.hollowProperty(), this::applyHollow);
-            itemDisposer.registerListener(item.lineFillProperty(), this::applyLineFill);
+            itemDisposer.registerListener(item.contentProperty(), new WeakChangeListener<>(contentListener));
+            itemDisposer.registerListener(item.dotGraphicProperty(), new WeakChangeListener<>(dotGraphicListener));
+            itemDisposer.registerListener(item.oppositeContentProperty(),
+                    new WeakChangeListener<>(oppositeListener));
+            listenWeakly(item.typeProperty(), typeListener);
+            listenWeakly(item.dotFillProperty(), dotFillListener);
+            listenWeakly(item.hollowProperty(), hollowListener);
+            listenWeakly(item.lineFillProperty(), lineFillListener);
 
             updateContent(item.getContent());
             updateDotGraphic(item.getDotGraphic());
@@ -545,6 +557,12 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
                 text.append(".;:!?,".indexOf(last) >= 0 ? " " : ". ");
             }
             text.append(part);
+        }
+
+        private void listenWeakly(Observable observable, InvalidationListener listener) {
+            WeakInvalidationListener weakListener = new WeakInvalidationListener(listener);
+            observable.addListener(weakListener);
+            itemDisposer.registerDisposeTask(() -> observable.removeListener(weakListener));
         }
 
         private void bindCollapseWhenEmpty(Label label) {

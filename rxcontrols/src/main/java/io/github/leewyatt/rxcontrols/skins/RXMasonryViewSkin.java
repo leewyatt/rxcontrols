@@ -17,13 +17,16 @@ import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.collections.WeakListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.EventTarget;
 import javafx.geometry.HPos;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.MultipleSelectionModel;
@@ -117,7 +120,16 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     private double cachedSnapScale = -1.0;
     private boolean placementDirty = true;
 
+    // A screen reader asked for the focus item while the focused item had no cell (a
+    // keyboard move scrolls it into view only on the next layout pass); that pass tells
+    // it again.
+    private boolean focusItemUnrealized;
+
+    // The items list may outlive the view (an application-held list); a strong listener
+    // would keep this skin, the control and its scene reachable from it.
     private final ListChangeListener<T> itemsContentListener = this::onItemsContentChanged;
+    private final WeakListChangeListener<T> weakItemsContentListener =
+            new WeakListChangeListener<>(itemsContentListener);
     private ObservableList<T> observedItems;
 
     private final IndexedFocusModel<T> focusModel;
@@ -241,6 +253,8 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         // on a selection-model swap; install keyboard and mouse handlers on the control.
         // Control-level mouse handling lets padding act as marquee-start whitespace.
         disposer.registerListener(focusModel.focusedIndexProperty(), this::refreshSelectionAndFocus);
+        disposer.registerListener(focusModel.focusedIndexProperty(),
+                () -> control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM));
         disposer.registerListener(control.selectionModelProperty(), this::onSelectionModelSwapped);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_PRESSED, this::onMousePressed);
@@ -331,9 +345,12 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         }
         double estimated = estimatedCellHeightOrDefault(getSkinnable());
         while (change.next()) {
-            if (change.wasPermutated() || change.wasUpdated()) {
-                // Reordered or changed in place: the stored heights no longer describe the
-                // range, so drop them and re-measure.
+            if (change.wasPermutated()) {
+                // Reordered (a sort): each height still describes its item, so it moves along.
+                heightCache.permute(change.getFrom(), change.getTo(), change::getPermutation);
+            } else if (change.wasUpdated()) {
+                // Changed in place: the stored heights no longer describe the range, so drop
+                // them and re-measure.
                 heightCache.invalidateRange(change.getFrom(), change.getTo(), estimated);
             } else {
                 heightCache.shift(change.getFrom(), change.getRemovedSize(), change.getAddedSize(), estimated);
@@ -347,17 +364,17 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
     private void attachItems(ObservableList<T> items) {
         if (observedItems != null) {
-            observedItems.removeListener(itemsContentListener);
+            observedItems.removeListener(weakItemsContentListener);
         }
         observedItems = items;
         if (items != null) {
-            items.addListener(itemsContentListener);
+            items.addListener(weakItemsContentListener);
         }
     }
 
     private void detachItems() {
         if (observedItems != null) {
-            observedItems.removeListener(itemsContentListener);
+            observedItems.removeListener(weakItemsContentListener);
             observedItems = null;
         }
     }
@@ -654,7 +671,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
     // ==================== Mouse ====================
 
     private void onMousePressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY) {
+        // A secondary press made while the primary button is held belongs to that gesture.
+        boolean secondary = event.getButton() == MouseButton.SECONDARY && !event.isPrimaryButtonDown();
+        if (event.getButton() != MouseButton.PRIMARY && !secondary) {
             return;
         }
         RXMasonryView<T> control = getSkinnable();
@@ -663,6 +682,12 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         }
         MultipleSelectionModel<T> sm = control.getSelectionModel();
         RXMasonryCell<T> cell = viewport.cellAt(event.getTarget());
+        // As in ListView, a secondary press on a selected item keeps the selection, so a
+        // context menu acts on all of it; on any other item it is a plain press. Off the
+        // items it starts no marquee.
+        if (secondary && (cell == null || sm != null && sm.isSelected(cell.getIndex()))) {
+            return;
+        }
         if (cell == null) {
             if (sm == null) {
                 return;
@@ -1017,6 +1042,12 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         }
         publishVisibleBounds();
         layoutMarqueeRectangle();
+        if (focusItemUnrealized) {
+            focusItemUnrealized = false;
+            if (viewport.realizedCell(focusModel.getFocusedIndex()) != null) {
+                control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+            }
+        }
     }
 
     // A measured height differing from the placed (cached) one re-packs the layout. Rather
@@ -1315,6 +1346,61 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         // has already added its own: remove exactly ours, or the old viewport stays in
         // the control and keeps laying out (and re-creating cells) under the new one.
         getChildren().removeAll(viewport, placeholderRegion);
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Answers the list attributes as JavaFX's ListView does, except that only items with
+     * a realized cell are reported: the viewport keeps no cells outside its window, so
+     * the focus item, an item at an index or a selected item without a cell is
+     * {@code null} or left out.
+     */
+    @Override
+    protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        switch (attribute) {
+            case FOCUS_ITEM:
+                return accessibleFocusItem();
+            case ITEM_COUNT:
+                return itemCount();
+            case ITEM_AT_INDEX:
+                return parameters.length > 0 && parameters[0] instanceof Integer index
+                        ? viewport.realizedCell(index) : null;
+            case SELECTED_ITEMS: {
+                MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
+                ObservableList<Node> selected = FXCollections.observableArrayList();
+                if (sm != null) {
+                    for (int index : sm.getSelectedIndices()) {
+                        RXMasonryCell<T> cell = viewport.realizedCell(index);
+                        if (cell != null) {
+                            selected.add(cell);
+                        }
+                    }
+                }
+                return selected;
+            }
+            default:
+                return super.queryAccessibleAttribute(attribute, parameters);
+        }
+    }
+
+    // The focused item's cell. Without a focused item, the placeholder while it shows,
+    // else the first item.
+    private Node accessibleFocusItem() {
+        int focused = focusModel.getFocusedIndex();
+        if (focused >= 0) {
+            RXMasonryCell<T> cell = viewport.realizedCell(focused);
+            if (cell == null) {
+                focusItemUnrealized = true;
+            }
+            return cell;
+        }
+        if (placeholderRegion.isVisible() && !placeholderRegion.getChildren().isEmpty()) {
+            return placeholderRegion.getChildren().get(0);
+        }
+        return viewport.realizedCell(0);
     }
 
     // The render scale column edges snap to: the window's, 1 before the view is in a

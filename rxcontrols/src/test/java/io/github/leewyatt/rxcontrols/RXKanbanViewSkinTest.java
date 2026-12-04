@@ -54,6 +54,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -1150,6 +1151,72 @@ public class RXKanbanViewSkinTest {
             // The board model projects to the owning column only: column B answers empty.
             assertNull(vpB.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM), "non-focused column: no focus item");
             assertTrue(((List<?>) vpB.queryAccessibleAttribute(AccessibleAttribute.SELECTED_ITEMS)).isEmpty());
+        });
+    }
+
+    /**
+     * Verifies the board, the focus owner, reports the card holding the keyboard focus as
+     * its focus item and follows it across cards and columns.
+     */
+    @Test
+    public void boardReportsTheFocusedCardAsItsFocusItem() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            board.getColumns().get(0).getCards().setAll("A0", "A1", "A2");
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            assertNull(board.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM), "no card has the focus yet");
+            press(cellByText(board, "A1"));
+            pump(root);
+            assertSame(cellByText(board, "A1"), board.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            Node columnA = ((Region) headerOf(board, "A").getParent()).lookup(".content");
+            assertInstanceOf(ObservableList.class, columnA.queryAccessibleAttribute(AccessibleAttribute.SELECTED_ITEMS),
+                    "the platforms read the selected items as an ObservableList");
+            key(board, KeyCode.DOWN);
+            pump(root);
+            assertSame(cellByText(board, "A2"), board.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            key(board, KeyCode.RIGHT);
+            pump(root);
+            Node focused = (Node) board.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM);
+            assertNotNull(focused, "the focus moved to a card in the next column");
+            assertSame(board.getFocusedColumn(), board.getColumns().get(1));
+            assertEquals(board.getFocusedColumn().getCards().get(board.getFocusedCardIndex()),
+                    ((RXKanbanCardCell<?>) focused).getItem());
+        });
+    }
+
+    /**
+     * Verifies a secondary-button press on an unselected card selects and focuses it, as
+     * a primary press does (ListView's behavior, so a context menu acts on that card).
+     */
+    @Test
+    public void secondaryPressOnAnUnselectedCardSelectsIt() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            pump(host(board, 900, 500));
+            press(cellByText(board, "A0"));
+            secondaryClick(cellByText(board, "B1"));
+            assertEquals("B1", board.getSelectedCard());
+            assertEquals("B1", board.getFocusedCard());
+        });
+    }
+
+    /**
+     * Verifies a secondary-button press on the selected card keeps the selection and the
+     * focus, as ListView does.
+     */
+    @Test
+    public void secondaryPressOnTheSelectedCardKeepsTheSelection() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            press(cellByText(board, "A0"));
+            key(board, KeyCode.DOWN);
+            pump(root);
+            secondaryClick(cellByText(board, "A0"));
+            assertEquals("A0", board.getSelectedCard());
+            assertEquals("A1", board.getFocusedCard());
         });
     }
 
@@ -2275,6 +2342,94 @@ public class RXKanbanViewSkinTest {
         assertEquals(1, kept.size(), "the board itself is still reachable");
     }
 
+    // ==================== Long-lived models ====================
+
+    /**
+     * Verifies long-lived column models, still reachable, do not keep a board that was
+     * laid out in a scene and then dropped: neither the columns' properties nor their
+     * cards lists may hold it.
+     */
+    @Test
+    public void longLivedColumnModelsDoNotKeepTheBoard() throws Exception {
+        ObservableList<RXKanbanColumn<String>> shared = FXCollections.observableArrayList();
+        for (String title : new String[] {"A", "B"}) {
+            RXKanbanColumn<String> column = new RXKanbanColumn<>(title);
+            for (int c = 0; c < 6; c++) {
+                column.getCards().add("card-" + c);
+            }
+            shared.add(column);
+        }
+        List<WeakReference<Object>> dropped = new ArrayList<>();
+        onFx(() -> {
+            RXKanbanView<String> board = new RXKanbanView<>(shared);
+            pump(host(board, 600, 400));
+            dropped.add(new WeakReference<>(board));
+        });
+        for (int i = 0; i < 50 && dropped.get(0).get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(dropped.get(0).get(), "the column models do not keep the board");
+        assertEquals(2, shared.size(), "the column models themselves are still reachable");
+    }
+
+    /**
+     * Verifies a long-lived cards list, still reachable, does not keep a board that was
+     * laid out in a scene and then dropped.
+     */
+    @Test
+    public void longLivedCardsListDoesNotKeepTheBoard() throws Exception {
+        ObservableList<String> cards = FXCollections.observableArrayList("card-0", "card-1", "card-2");
+        List<WeakReference<Object>> dropped = new ArrayList<>();
+        onFx(() -> {
+            RXKanbanView<String> board = new RXKanbanView<>();
+            board.getColumns().add(new RXKanbanColumn<>("A", cards));
+            pump(host(board, 600, 400));
+            dropped.add(new WeakReference<>(board));
+        });
+        for (int i = 0; i < 50 && dropped.get(0).get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(dropped.get(0).get(), "the cards list does not keep the board");
+        assertEquals(3, cards.size(), "the cards list itself is still reachable");
+    }
+
+    /**
+     * Verifies replacing a column model moves the listening with it: the retired box no
+     * longer follows the old model, and the new model drives the board.
+     */
+    @Test
+    public void replacedColumnModelNoLongerDrivesItsRetiredBox() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = board("A", 3, "B", 3);
+            StackPane root = host(board, 600, 400);
+            pump(root);
+            RXKanbanColumn<String> previous = board.getColumns().get(0);
+            Region retired = boxOf(board, "A");
+            RXKanbanColumn<String> replacement = new RXKanbanColumn<>("C");
+            board.getColumns().set(0, replacement);
+            pump(root);
+
+            previous.setTitle("A renamed");
+            previous.getCards().add("card-3");
+            Set<String> retiredTexts = new HashSet<>();
+            for (Node node : retired.lookupAll(".label")) {
+                if (node instanceof Label label) {
+                    retiredTexts.add(label.getText());
+                }
+            }
+            assertTrue(retiredTexts.contains("A") && retiredTexts.contains("3"),
+                    "the retired box no longer follows the old model: " + retiredTexts);
+
+            replacement.setTitle("C renamed");
+            replacement.getCards().add("new card");
+            pump(root);
+            assertTrue(labelTexts(board).contains("C renamed"), "the new model's title is shown");
+            assertNotNull(cellByText(board, "new card"), "the new model's card is shown");
+        });
+    }
+
     // ==================== Skin replacement ====================
 
     /**
@@ -2538,6 +2693,13 @@ public class RXKanbanViewSkinTest {
         target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, sceneX, sceneY, sceneX, sceneY,
                 MouseButton.SECONDARY, 1, false, false, false, false, true, false, true, false, false, true,
                 new PickResult(target, sceneX, sceneY)));
+    }
+
+    // A secondary-button press on its own (no other button down).
+    private static void secondaryClick(Node target) {
+        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 5, 5, 5, 5, MouseButton.SECONDARY, 1,
+                false, false, false, false, false, false, true, false, true, true,
+                new PickResult(target, 5, 5)));
     }
 
     // Release the secondary button while the primary is still held down.

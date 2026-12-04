@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import java.util.Arrays;
+import java.util.function.IntUnaryOperator;
 
 /**
  * Persistent per-item height state for an index-based virtualizing viewport on its
@@ -93,8 +94,30 @@ final class IndexedHeightCache {
     }
 
     /**
-     * Invalidates a range whose items changed (an in-place update or a permutation): the
-     * stored height may no longer describe the slot, so re-estimate and re-measure.
+     * Moves the entries of a permuted range (a sort) with their items: the entry at
+     * {@code i} moves to {@code newIndex.applyAsInt(i)}, measured or not. A range outside
+     * the cache (not yet sized to the list) is left alone.
+     *
+     * @param from     the first permuted index
+     * @param to       the exclusive end
+     * @param newIndex the new index of the item at an old index in the range
+     */
+    void permute(int from, int to, IntUnaryOperator newIndex) {
+        if (from < 0 || to > size || from >= to) {
+            return;
+        }
+        double[] oldHeights = Arrays.copyOfRange(heights, from, to);
+        boolean[] oldMeasured = Arrays.copyOfRange(measured, from, to);
+        for (int i = from; i < to; i++) {
+            int target = newIndex.applyAsInt(i);
+            heights[target] = oldHeights[i - from];
+            measured[target] = oldMeasured[i - from];
+        }
+    }
+
+    /**
+     * Invalidates a range whose items changed in place: the stored height may no longer
+     * describe the slot, so re-estimate and re-measure.
      *
      * @param from      the first changed index
      * @param to        the exclusive end

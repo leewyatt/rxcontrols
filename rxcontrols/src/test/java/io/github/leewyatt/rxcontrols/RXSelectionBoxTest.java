@@ -2,6 +2,8 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.skins.RXSelectionBoxSkin;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
@@ -382,6 +384,56 @@ public class RXSelectionBoxTest {
 
         box.executeAccessibleAction(AccessibleAction.COLLAPSE);
         assertFalse(box.isShowing());
+    }
+
+    /**
+     * Verifies the skin leaves the application's accessible text alone: it stays the name
+     * a screen reader reads, across selection changes.
+     */
+    @Test
+    public void applicationAccessibleTextSurvivesSelectionChanges() throws Exception {
+        runOnFx(() -> {
+            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b"));
+            box.setAccessibleText("Country");
+            attach(box);
+            box.getSelectionModel().select(1);
+            assertEquals("Country", box.getAccessibleText());
+            assertEquals("Country", box.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+        });
+    }
+
+    /**
+     * Verifies a bound accessible text, as an application binds a translated label, does
+     * not stop the skin from installing or following the selection.
+     */
+    @Test
+    public void boundAccessibleTextDoesNotBreakTheSkin() throws Exception {
+        runOnFx(() -> {
+            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b"));
+            StringProperty label = new SimpleStringProperty("Country");
+            box.accessibleTextProperty().bind(label);
+            attach(box);
+            box.getSelectionModel().select(1);
+            assertEquals("b", summaryText(box));
+            assertEquals("Country", box.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+        });
+    }
+
+    /**
+     * Verifies that without an application accessible text the box reports its summary and
+     * follows it, while the accessible text property stays unset.
+     */
+    @Test
+    public void accessibleTextFallsBackToTheSummary() throws Exception {
+        runOnFx(() -> {
+            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b"));
+            box.setPromptText("Pick one");
+            attach(box);
+            assertEquals("Pick one", box.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            box.getSelectionModel().select(1);
+            assertEquals("b", box.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            assertNull(box.getAccessibleText(), "the application's property stays unset");
+        });
     }
 
     @Test

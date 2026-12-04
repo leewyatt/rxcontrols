@@ -7,8 +7,10 @@ import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Interpolator;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.collections.WeakListChangeListener;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -18,7 +20,6 @@ import javafx.util.Duration;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -77,11 +78,18 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
     // reorder pass so a plain relayout (or the requestLayout a finished glide fires)
     // does not itself keep re-triggering glides.
     private boolean settleDirty;
+    // A screen reader asked for the focus item while the focused card had no cell (a
+    // keyboard move scrolls it into view only on the next layout pass); that pass tells
+    // it again.
+    private boolean focusItemUnrealized;
 
+    // The cards list may outlive the board (an application-held list); a strong listener
+    // would keep this viewport, the board and its scene reachable from it.
     private final ListChangeListener<T> cardsListener = change -> {
         settleDirty = true;
         requestLayout();
     };
+    private final WeakListChangeListener<T> weakCardsListener = new WeakListChangeListener<>(cardsListener);
 
     KanbanColumnViewport(RXKanbanView<T> control, RXKanbanColumn<T> column) {
         this.control = control;
@@ -93,7 +101,7 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
         // board root is the PARENT, the cards are LIST_ITEMs.
         setAccessibleRole(AccessibleRole.LIST_VIEW);
         setAccessibleText(column.getTitle());
-        column.getCards().addListener(cardsListener);
+        column.getCards().addListener(weakCardsListener);
     }
 
     // ==================== Skin-facing API ====================
@@ -226,6 +234,16 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
 
     @Override
     protected void layoutChildren() {
+        layoutCards();
+        if (focusItemUnrealized) {
+            focusItemUnrealized = false;
+            if (control.getFocusedColumn() == column && realizedCell(control.getFocusedCardIndex()) != null) {
+                control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+            }
+        }
+    }
+
+    private void layoutCards() {
         double w = getWidth();
         double h = getHeight();
         syncViewportClip(w, h);
@@ -493,32 +511,33 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
             case ITEM_COUNT -> column.getCards().size();
             case ITEM_AT_INDEX -> {
                 int index = parameters != null && parameters.length > 0 && parameters[0] instanceof Integer i ? i : -1;
-                yield cellForIndex(index);
+                yield realizedCell(index);
             }
-            case FOCUS_ITEM -> control.getFocusedColumn() == column
-                    ? cellForIndex(control.getFocusedCardIndex()) : null;
+            case FOCUS_ITEM -> focusedCell();
             case SELECTED_ITEMS -> {
+                // Both platforms read this as an ObservableList.
                 Node selected = control.getSelectedColumn() == column
-                        ? cellForIndex(control.getSelectedCardIndex()) : null;
-                yield selected == null ? List.of() : List.of(selected);
+                        ? realizedCell(control.getSelectedCardIndex()) : null;
+                yield selected == null ? FXCollections.observableArrayList()
+                        : FXCollections.observableArrayList(selected);
             }
             case MULTIPLE_SELECTION -> false;
             default -> super.queryAccessibleAttribute(attribute, parameters);
         };
     }
 
-    // The realized cell rendering the given card index, or null when the index is not
-    // currently virtualized into view (honest for a virtual list).
-    private Node cellForIndex(int index) {
-        if (index < 0) {
+    // The focused card's cell, or null when the focus is in another column or the card
+    // has no cell (outside the realized window).
+    private Node focusedCell() {
+        int index = control.getFocusedCardIndex();
+        if (control.getFocusedColumn() != column || index < 0) {
             return null;
         }
-        for (RXKanbanCardCell<T> cell : cellPool) {
-            if (cell.isVisible() && cell.getIndex() == index) {
-                return cell;
-            }
+        RXKanbanCardCell<T> cell = realizedCell(index);
+        if (cell == null) {
+            focusItemUnrealized = true;
         }
-        return null;
+        return cell;
     }
 
     // ==================== Geometry hooks ====================
@@ -605,7 +624,7 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
     @Override
     protected void dispose() {
         snapAllGlides();
-        column.getCards().removeListener(cardsListener);
+        column.getCards().removeListener(weakCardsListener);
         super.dispose();
     }
 }

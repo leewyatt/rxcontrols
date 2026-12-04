@@ -94,9 +94,9 @@ public class RXTileViewTest {
         assertNull(view.getVisibleSection());
         assertFalse(view.hasPendingScroll());
 
-        // PARENT role avoids the AT virtualization protocol that LIST_VIEW/LIST_ITEM
-        // would trigger; the control is a single focus-traversable Tab stop.
-        assertSame(AccessibleRole.PARENT, view.getAccessibleRole());
+        // A list to assistive technologies, as ListView; the control is a single
+        // focus-traversable Tab stop.
+        assertSame(AccessibleRole.LIST_VIEW, view.getAccessibleRole());
         assertEquals("tile view", view.getAccessibleRoleDescription());
         assertTrue(view.isFocusTraversable());
     }

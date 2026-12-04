@@ -15,11 +15,14 @@ import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.collections.WeakListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.EventTarget;
 import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.ScrollBar;
@@ -82,7 +85,11 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     private final Rectangle selectionRectangle;
     private final Timeline marqueeAutoScroll;
 
+    // The items list may outlive the view (an application-held list); a strong listener
+    // would keep this skin, the control and its scene reachable from it.
     private final ListChangeListener<T> itemsContentListener = change -> onItemsContentChanged();
+    private final WeakListChangeListener<T> weakItemsContentListener =
+            new WeakListChangeListener<>(itemsContentListener);
     private ObservableList<T> observedItems;
     private int rowPlanRevision;
     private RowPlanKey primaryRowPlanKey;
@@ -100,6 +107,11 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     private int preferredColumnDataRow = -1;
     private int preferredColumnActualColumn = -1;
     private int preferredColumnPlanColumns = -1;
+
+    // A screen reader asked for the focus item while the focused item had no cell (a
+    // keyboard move scrolls it into view only on the next layout pass); that pass tells
+    // it again.
+    private boolean focusItemUnrealized;
 
     private boolean marqueeArmed;
     private boolean marqueeActive;
@@ -212,6 +224,8 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         // selection-model swap; install keyboard and mouse handlers on the control.
         // Control-level mouse handling lets padding act as marquee-start whitespace.
         disposer.registerListener(focusModel.focusedIndexProperty(), this::refreshSelectionAndFocus);
+        disposer.registerListener(focusModel.focusedIndexProperty(),
+                () -> control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM));
         disposer.registerListener(control.selectionModelProperty(), this::onSelectionModelSwapped);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_PRESSED, this::onMousePressed);
@@ -269,13 +283,13 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         detachItems();
         observedItems = items;
         if (items != null) {
-            items.addListener(itemsContentListener);
+            items.addListener(weakItemsContentListener);
         }
     }
 
     private void detachItems() {
         if (observedItems != null) {
-            observedItems.removeListener(itemsContentListener);
+            observedItems.removeListener(weakItemsContentListener);
             observedItems = null;
         }
     }
@@ -479,6 +493,12 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         updateVisibleRange();
         updateVisibleSection();
         layoutMarqueeRectangle();
+        if (focusItemUnrealized) {
+            focusItemUnrealized = false;
+            if (viewport.realizedCell(focusModel.getFocusedIndex()) != null) {
+                control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+            }
+        }
     }
 
     @Override
@@ -552,6 +572,61 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         // has already added its own: remove exactly ours, or the old viewport stays in
         // the control and keeps laying out (and re-creating cells) under the new one.
         getChildren().removeAll(viewport, placeholderRegion);
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Answers the list attributes as JavaFX's ListView does, except that only items with
+     * a realized cell are reported: the viewport keeps no cells outside its window, so
+     * the focus item, an item at an index or a selected item without a cell is
+     * {@code null} or left out.
+     */
+    @Override
+    protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        switch (attribute) {
+            case FOCUS_ITEM:
+                return accessibleFocusItem();
+            case ITEM_COUNT:
+                return itemCount();
+            case ITEM_AT_INDEX:
+                return parameters.length > 0 && parameters[0] instanceof Integer index
+                        ? viewport.realizedCell(index) : null;
+            case SELECTED_ITEMS: {
+                MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
+                ObservableList<Node> selected = FXCollections.observableArrayList();
+                if (sm != null) {
+                    for (int index : sm.getSelectedIndices()) {
+                        RXTileCell<T> cell = viewport.realizedCell(index);
+                        if (cell != null) {
+                            selected.add(cell);
+                        }
+                    }
+                }
+                return selected;
+            }
+            default:
+                return super.queryAccessibleAttribute(attribute, parameters);
+        }
+    }
+
+    // The focused item's cell. Without a focused item, the placeholder while it shows,
+    // else the first item.
+    private Node accessibleFocusItem() {
+        int focused = focusModel.getFocusedIndex();
+        if (focused >= 0) {
+            RXTileCell<T> cell = viewport.realizedCell(focused);
+            if (cell == null) {
+                focusItemUnrealized = true;
+            }
+            return cell;
+        }
+        if (placeholderRegion.isVisible() && !placeholderRegion.getChildren().isEmpty()) {
+            return placeholderRegion.getChildren().get(0);
+        }
+        return viewport.realizedCell(0);
     }
 
     // ==================== Selection model wiring ====================
@@ -899,7 +974,9 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     // ==================== Mouse ====================
 
     private void onMousePressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY) {
+        // A secondary press made while the primary button is held belongs to that gesture.
+        boolean secondary = event.getButton() == MouseButton.SECONDARY && !event.isPrimaryButtonDown();
+        if (event.getButton() != MouseButton.PRIMARY && !secondary) {
             return;
         }
         RXTileView<T> control = getSkinnable();
@@ -908,6 +985,12 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         }
         MultipleSelectionModel<T> sm = control.getSelectionModel();
         RXTileCell<T> cell = viewport.cellAt(event.getTarget());
+        // As in ListView, a secondary press on a selected tile keeps the selection, so a
+        // context menu acts on all of it; on any other tile it is a plain press. Off the
+        // tiles it starts no marquee.
+        if (secondary && (cell == null || sm != null && sm.isSelected(cell.getIndex()))) {
+            return;
+        }
         if (cell == null) {
             if (sm == null) {
                 return;

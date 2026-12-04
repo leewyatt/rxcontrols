@@ -29,6 +29,7 @@ import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -1019,6 +1020,51 @@ public class RXTimelineViewTest {
         assertEquals("orig", oldNode.getAccessibleText());
     }
 
+    /**
+     * Verifies a rebuild moves the listeners on a surviving item from the discarded node
+     * to the new one: the item's type, hollow state and content reach only the new node.
+     */
+    @Test
+    public void rebuildMovesItemListenersToTheNewNode() {
+        RXTimelineItem survivor = new RXTimelineItem("orig");
+        RXTimelineView view = new RXTimelineView(survivor);
+        showInScene(view);
+        Node oldNode = itemNodes(view).get(0);
+
+        view.getItems().setAll(survivor);
+        view.getParent().applyCss();
+        view.getParent().layout();
+        Node newNode = itemNodes(view).get(0);
+        assertFalse(newNode == oldNode, "setup: the rebuild made a new node");
+
+        survivor.setType(Type.SUCCESS);
+        survivor.setHollow(true);
+        Label custom = new Label("custom");
+        survivor.setContent(custom);
+        assertFalse(oldNode.getPseudoClassStates().contains(SUCCESS), "the discarded node ignores the type");
+        assertFalse(oldNode.getPseudoClassStates().contains(HOLLOW), "the discarded node ignores hollow");
+        assertTrue(newNode.getPseudoClassStates().contains(SUCCESS), "the new node follows the type");
+        assertTrue(newNode.getPseudoClassStates().contains(HOLLOW), "the new node follows hollow");
+        assertSame(newNode.lookup(".content"), custom.getParent(), "the new node hosts the content");
+    }
+
+    /**
+     * Verifies long-lived items, still reachable, do not keep a view that was laid out in
+     * a scene and then dropped.
+     */
+    @Test
+    public void longLivedItemsDoNotKeepTheView() throws InterruptedException {
+        List<RXTimelineItem> items = List.of(
+                new RXTimelineItem("Placed", "09:24"), new RXTimelineItem("Shipped", "11:02"));
+        WeakReference<RXTimelineView> dropped = showAndDrop(items);
+        for (int i = 0; i < 50 && dropped.get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(dropped.get(), "the items do not keep the view");
+        assertEquals(2, items.size(), "the items themselves are still reachable");
+    }
+
     @Test
     public void alternateParityFollowsDisplayOrderUnderReverse() {
         RXTimelineView view = new RXTimelineView(
@@ -1142,6 +1188,14 @@ public class RXTimelineViewTest {
         new Scene(root, 1000, 1000);
         root.applyCss();
         root.layout();
+    }
+
+    // Shows a view of the given items in a scene and returns only a weak reference to it.
+    private static WeakReference<RXTimelineView> showAndDrop(List<RXTimelineItem> items) {
+        RXTimelineView view = new RXTimelineView();
+        view.getItems().setAll(items);
+        showInScene(view);
+        return new WeakReference<>(view);
     }
 
     private static void showSqueezed(Region root, double width, double height) {

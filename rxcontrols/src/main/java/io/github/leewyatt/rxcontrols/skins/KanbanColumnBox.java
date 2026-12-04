@@ -7,6 +7,7 @@ import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.css.PseudoClass;
@@ -50,8 +51,13 @@ final class KanbanColumnBox<T> extends Region {
     private Label defaultTitleLabel;
     private Label wipIndicator;
 
+    // The column model may outlive the board (an application-held model); strong
+    // listeners would keep this box, the board and its scene reachable from it.
     private final InvalidationListener columnListener = obs -> refreshFromModel();
     private final InvalidationListener visibilityListener = obs -> animateVisibility();
+    private final WeakInvalidationListener weakColumnListener = new WeakInvalidationListener(columnListener);
+    private final WeakInvalidationListener weakVisibilityListener =
+            new WeakInvalidationListener(visibilityListener);
 
     // Hide progress: 0 fully shown, 1 fully hidden. The board skin reads it to
     // interpolate this column's width to zero; the box reads it to fade its card area.
@@ -92,10 +98,10 @@ final class KanbanColumnBox<T> extends Region {
         // cardCount is a Bindings.size(cards) binding, so this InvalidationListener fires on
         // ANY cards change — add/remove AND same-size set()/permutation — which is what keeps
         // the board's selected/focused card projection in sync (see reconcileSelectionFocus).
-        column.cardCountProperty().addListener(columnListener);
-        column.titleProperty().addListener(columnListener);
-        column.wipLimitProperty().addListener(columnListener);
-        column.visibleProperty().addListener(visibilityListener);
+        column.cardCountProperty().addListener(weakColumnListener);
+        column.titleProperty().addListener(weakColumnListener);
+        column.wipLimitProperty().addListener(weakColumnListener);
+        column.visibleProperty().addListener(weakVisibilityListener);
         refreshFromModel();
     }
 
@@ -334,10 +340,10 @@ final class KanbanColumnBox<T> extends Region {
             hideAnimation.stop();
             hideAnimation = null;
         }
-        column.cardCountProperty().removeListener(columnListener);
-        column.titleProperty().removeListener(columnListener);
-        column.wipLimitProperty().removeListener(columnListener);
-        column.visibleProperty().removeListener(visibilityListener);
+        column.cardCountProperty().removeListener(weakColumnListener);
+        column.titleProperty().removeListener(weakColumnListener);
+        column.wipLimitProperty().removeListener(weakColumnListener);
+        column.visibleProperty().removeListener(weakVisibilityListener);
         viewport.dispose();
     }
 }

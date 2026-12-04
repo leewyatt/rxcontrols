@@ -131,7 +131,7 @@ public class RXTileView<T> extends Control {
      */
     public RXTileView() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
-        setAccessibleRole(AccessibleRole.PARENT);
+        setAccessibleRole(AccessibleRole.LIST_VIEW);
         setAccessibleRoleDescription("tile view");
         // The control is a single Tab stop; cells are not focus-traversable.
         setFocusTraversable(true);

@@ -66,7 +66,7 @@ public class RXMasonryViewTest {
         RXMasonryView<String> view = new RXMasonryView<>();
 
         assertTrue(view.getStyleClass().contains("rx-masonry-view"));
-        assertEquals(AccessibleRole.PARENT, view.getAccessibleRole());
+        assertEquals(AccessibleRole.LIST_VIEW, view.getAccessibleRole());
         assertTrue(view.isFocusTraversable());
 
         assertEquals(260.0, view.getColumnWidth(), EPSILON);

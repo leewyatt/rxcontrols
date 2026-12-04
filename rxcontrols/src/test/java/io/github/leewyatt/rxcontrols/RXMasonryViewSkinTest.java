@@ -8,6 +8,7 @@ import javafx.collections.ObservableList;
 import javafx.event.EventType;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -277,6 +278,90 @@ public class RXMasonryViewSkinTest {
             assertEquals(6, sm.getSelectedIndex());
             fireKey(view, KeyCode.UP, false, false);   // -> item 3
             assertEquals(3, sm.getSelectedIndex());
+        });
+    }
+
+    /**
+     * Verifies a secondary-button press on an unselected item selects and focuses it, as
+     * a primary press does (ListView's behavior, so a context menu acts on that item).
+     */
+    @Test
+    public void secondaryPressOnAnUnselectedItemSelectsIt() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(60);
+            view.setColumnCount(3);
+            pump(host(view, 340, 400));
+            view.getSelectionModel().select(1);
+            fireSecondaryPress(cellByIndex(view, 4));
+            assertEquals(List.of(4), view.getSelectionModel().getSelectedIndices());
+            assertEquals(4, view.getFocusedIndex());
+        });
+    }
+
+    /**
+     * Verifies a secondary-button press on a selected item keeps the selection and the
+     * focus, as ListView does.
+     */
+    @Test
+    public void secondaryPressOnASelectedItemKeepsTheSelection() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(60);
+            view.setColumnCount(3);
+            view.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            pump(host(view, 340, 400));
+            fireCellPress(cellByIndex(view, 2), false, false);
+            fireCellPress(cellByIndex(view, 5), false, true);
+            fireSecondaryPress(cellByIndex(view, 2));
+            assertEquals(List.of(2, 5), view.getSelectionModel().getSelectedIndices());
+            assertEquals(5, view.getFocusedIndex());
+        });
+    }
+
+    /**
+     * Verifies the view reports its focused item, item count and realized items to
+     * assistive technologies, as ListView does. An item without a realized cell reports
+     * none.
+     */
+    @Test
+    public void reportsFocusItemItemCountAndRealizedItems() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(60);
+            view.setColumnCount(3);
+            view.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 340, 400);
+            pump(root);
+            assertSame(cellByIndex(view, 0), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM),
+                    "without a focused item the first item stands in, as in ListView");
+            fireCellPress(cellByIndex(view, 3), false, false);
+            assertSame(cellByIndex(view, 3), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            fireKey(view, KeyCode.RIGHT, false, false);
+            pump(root);
+            assertSame(cellByIndex(view, 4), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+
+            assertEquals(60, view.queryAccessibleAttribute(AccessibleAttribute.ITEM_COUNT));
+            assertSame(cellByIndex(view, 2), view.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 2));
+            assertNull(view.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 55),
+                    "an item outside the window has no cell");
+
+            view.getSelectionModel().selectIndices(2, 55);
+            List<?> selected = (List<?>) view.queryAccessibleAttribute(AccessibleAttribute.SELECTED_ITEMS);
+            assertEquals(Set.of(cellByIndex(view, 2), cellByIndex(view, 4)), new HashSet<>(selected),
+                    "the selected items with a realized cell");
+        });
+    }
+
+    /**
+     * Verifies an empty view reports its placeholder as the focus item, as ListView does.
+     */
+    @Test
+    public void emptyViewReportsThePlaceholderAsTheFocusItem() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = new RXMasonryView<>();
+            Region placeholder = new Region();
+            view.setPlaceholder(placeholder);
+            pump(host(view, 340, 400));
+            assertSame(placeholder, view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            assertEquals(0, view.queryAccessibleAttribute(AccessibleAttribute.ITEM_COUNT));
         });
     }
 
@@ -1091,6 +1176,54 @@ public class RXMasonryViewSkinTest {
     }
 
     /**
+     * Verifies a long-lived items list, still reachable, does not keep a view that was
+     * laid out in a scene and then dropped.
+     */
+    @Test
+    public void longLivedItemsListDoesNotKeepTheView() throws Exception {
+        ObservableList<Integer> shared = FXCollections.observableArrayList();
+        for (int i = 0; i < 50; i++) {
+            shared.add(i);
+        }
+        List<WeakReference<Object>> dropped = new ArrayList<>();
+        onFx(() -> {
+            RXMasonryView<Integer> view = new RXMasonryView<>(shared);
+            pump(host(view, 400, 300));
+            dropped.add(new WeakReference<>(view));
+        });
+        for (int i = 0; i < 50 && dropped.get(0).get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(dropped.get(0).get(), "the items list does not keep the view");
+        assertEquals(50, shared.size(), "the items list itself is still reachable");
+    }
+
+    /**
+     * Verifies the skin's items listener moves with an items-list swap: the swapped-in
+     * list drives the view and the swapped-out one no longer does.
+     */
+    @Test
+    public void itemsListenerMovesToTheSwappedInList() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(5);
+            ObservableList<Integer> previous = view.getItems();
+            StackPane root = host(view, 400, 600);
+            pump(root);
+            ObservableList<Integer> replacement = FXCollections.observableArrayList(0, 1, 2);
+            view.setItems(replacement);
+            pump(root);
+            assertFalse(root.isNeedsLayout(), "setup: the layout has settled");
+            previous.add(99);
+            assertFalse(root.isNeedsLayout(), "the swapped-out list no longer drives the view");
+            replacement.add(3);
+            assertTrue(root.isNeedsLayout(), "the swapped-in list drives the view");
+            pump(root);
+            assertNotNull(cellByIndex(view, 3), "the added item is shown");
+        });
+    }
+
+    /**
      * Verifies a view switched to a new render scale lays out like one built at that scale
      * within the same fixed width. The scroll bar measured at 1.25 reports 14.4 px, which
      * snaps to 15 at 1.0 and takes the pixel the eighth column needs, unless the switch
@@ -1660,6 +1793,36 @@ public class RXMasonryViewSkinTest {
         });
     }
 
+    /**
+     * Verifies sorting keeps every measured height with its item: right after the sort the
+     * layout already matches the one reached by measuring every item again.
+     */
+    @Test
+    public void sortKeepsMeasuredHeightsWithTheirItems() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = estimatedGallery(60);
+            StackPane root = host(view, 340, 300);
+            pumpUntilStable(root, 60);
+            ScrollBar bar = verticalBar(view);
+            measureEveryItem(root, bar);
+
+            view.getItems().sort(Comparator.reverseOrder());
+            pumpUntilStable(root, 60);
+            double afterSort = bar.getMax();
+            measureEveryItem(root, bar);
+            assertEquals(bar.getMax(), afterSort, 1.0, "no height was dropped by the sort");
+        });
+    }
+
+    private static void measureEveryItem(Region root, ScrollBar bar) {
+        for (double value = 0.0; value < bar.getMax(); value += 100.0) {
+            bar.setValue(value);
+            pumpUntilStable(root, 60);
+        }
+        bar.setValue(bar.getMax());
+        pumpUntilStable(root, 60);
+    }
+
     @Test
     public void estimatedPathSettlesAtScrollBarBoundary() throws Exception {
         onFx(() -> {
@@ -1798,6 +1961,12 @@ public class RXMasonryViewSkinTest {
     private static void fireCellPress(Node cell, boolean shift, boolean shortcut) {
         cell.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
                 shift, shortcut, false, shortcut, true, false, false, false, false, true,
+                new PickResult(cell, 0, 0)));
+    }
+
+    private static void fireSecondaryPress(Node cell) {
+        cell.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0, MouseButton.SECONDARY, 1,
+                false, false, false, false, false, false, true, false, true, true,
                 new PickResult(cell, 0, 0)));
     }
 

@@ -39,9 +39,11 @@ import org.junit.jupiter.api.Test;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -1401,10 +1403,38 @@ public class RXTileViewSkinTest {
             assertEquals(10, view.getRowCount(), "the view reflects the new list");
 
             // Mutating the OLD list must no longer affect the view (listener detached).
+            assertFalse(root.isNeedsLayout(), "setup: the layout has settled");
             listA.clear();
+            assertFalse(root.isNeedsLayout(), "the old list no longer drives the view");
             pump(root);
             assertEquals(10, view.getRowCount(), "the old list's ChangeListener was detached on swap");
+
+            listB.addAll("x", "y");
+            assertTrue(root.isNeedsLayout(), "the new list drives the view");
+            pump(root);
+            assertEquals(11, view.getRowCount(), "the view reflects the new list's additions");
         });
+    }
+
+    /**
+     * Verifies a long-lived items list, still reachable, does not keep a view that was
+     * laid out in a scene and then dropped.
+     */
+    @Test
+    public void longLivedItemsListDoesNotKeepTheView() throws Exception {
+        ObservableList<String> shared = items(50);
+        List<WeakReference<Object>> dropped = new ArrayList<>();
+        onFx(() -> {
+            RXTileView<String> view = new RXTileView<>(shared);
+            pump(host(view, 400, 300));
+            dropped.add(new WeakReference<>(view));
+        });
+        for (int i = 0; i < 50 && dropped.get(0).get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(dropped.get(0).get(), "the items list does not keep the view");
+        assertEquals(50, shared.size(), "the items list itself is still reachable");
     }
 
     @Test
@@ -3700,6 +3730,90 @@ public class RXTileViewSkinTest {
         });
     }
 
+    /**
+     * Verifies a secondary-button press on an unselected tile selects and focuses it, as
+     * a primary press does (ListView's behavior, so a context menu acts on that tile).
+     */
+    @Test
+    public void secondaryPressOnAnUnselectedTileSelectsIt() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(20);
+            view.setMaxColumns(3);
+            pump(host(view, 400, 400));
+            view.getSelectionModel().select(1);
+            fireSecondaryPress(cellByIndex(view, 4));
+            assertEquals(List.of(4), view.getSelectionModel().getSelectedIndices());
+            assertEquals(4, view.getFocusedIndex());
+        });
+    }
+
+    /**
+     * Verifies a secondary-button press on a selected tile keeps the selection and the
+     * focus, as ListView does.
+     */
+    @Test
+    public void secondaryPressOnASelectedTileKeepsTheSelection() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(20);
+            view.setMaxColumns(3);
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            pump(host(view, 400, 400));
+            fireMousePressed(cellByIndex(view, 2), false, false);
+            fireMousePressed(cellByIndex(view, 5), false, true);
+            fireSecondaryPress(cellByIndex(view, 2));
+            assertEquals(List.of(2, 5), view.getSelectionModel().getSelectedIndices());
+            assertEquals(5, view.getFocusedIndex());
+        });
+    }
+
+    /**
+     * Verifies the view reports its focused item, item count and realized items to
+     * assistive technologies, as ListView does. An item without a realized cell reports
+     * none.
+     */
+    @Test
+    public void reportsFocusItemItemCountAndRealizedItems() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(200);
+            view.setMaxColumns(3);
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            assertSame(cellByIndex(view, 0), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM),
+                    "without a focused item the first item stands in, as in ListView");
+            fireMousePressed(cellByIndex(view, 3), false, false);
+            assertSame(cellByIndex(view, 3), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            fireKey(view, KeyCode.RIGHT, false, false);
+            pump(root);
+            assertSame(cellByIndex(view, 4), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+
+            assertEquals(200, view.queryAccessibleAttribute(AccessibleAttribute.ITEM_COUNT));
+            assertSame(cellByIndex(view, 2), view.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 2));
+            assertNull(view.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 190),
+                    "an item outside the window has no cell");
+
+            view.getSelectionModel().selectIndices(2, 190);
+            List<?> selected = (List<?>) view.queryAccessibleAttribute(AccessibleAttribute.SELECTED_ITEMS);
+            assertEquals(Set.of(cellByIndex(view, 2), cellByIndex(view, 4)), new HashSet<>(selected),
+                    "the selected items with a realized cell");
+        });
+    }
+
+    /**
+     * Verifies an empty view reports its placeholder as the focus item, as ListView does.
+     */
+    @Test
+    public void emptyViewReportsThePlaceholderAsTheFocusItem() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = new RXTileView<>();
+            Region placeholder = new Region();
+            view.setPlaceholder(placeholder);
+            pump(host(view, 400, 300));
+            assertSame(placeholder, view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            assertEquals(0, view.queryAccessibleAttribute(AccessibleAttribute.ITEM_COUNT));
+        });
+    }
+
     // ==================== Sticky section header ====================
 
     @Test
@@ -4270,6 +4384,12 @@ public class RXTileViewSkinTest {
     private static void fireMousePressed(Node target, boolean shift, boolean shortcut) {
         target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
                 shift, shortcut, false, shortcut, true, false, false, false, false, true,
+                new PickResult(target, 0, 0)));
+    }
+
+    private static void fireSecondaryPress(Node target) {
+        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0, MouseButton.SECONDARY, 1,
+                false, false, false, false, false, false, true, false, true, true,
                 new PickResult(target, 0, 0)));
     }
 

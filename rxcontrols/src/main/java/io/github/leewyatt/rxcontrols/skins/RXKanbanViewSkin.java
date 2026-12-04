@@ -22,6 +22,7 @@ import javafx.event.EventTarget;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollBar;
@@ -536,7 +537,9 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
     // ==================== Selection / focus ====================
 
     private void onMousePressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY) {
+        // A secondary press made while the primary button is held belongs to that gesture.
+        boolean secondary = event.getButton() == MouseButton.SECONDARY && !event.isPrimaryButtonDown();
+        if (event.getButton() != MouseButton.PRIMARY && !secondary) {
             return;
         }
         RXKanbanView<T> control = getSkinnable();
@@ -544,9 +547,16 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
             control.requestFocus();
         }
         RXKanbanCardCell<T> cell = cardCellAt(event.getTarget());
-        if (cell != null) {
-            selectAndFocus(cell.getColumn(), cell.getIndex());
+        if (cell == null) {
+            return;
         }
+        // As in ListView, a secondary press on the selected card keeps the selection and
+        // focus, so a context menu acts on it; on any other card it is a plain press.
+        if (secondary && control.getSelectedColumn() == cell.getColumn()
+                && control.getSelectedCardIndex() == cell.getIndex()) {
+            return;
+        }
+        selectAndFocus(cell.getColumn(), cell.getIndex());
     }
 
     private void onMouseClicked(MouseEvent event) {
@@ -1231,5 +1241,22 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
         // has already added its own: remove exactly ours, or the old columns and scroll
         // bar stay in the board and keep showing under the new skin.
         getChildren().removeAll(columns, placeholderRegion, hbar, dragSupport.getOverlay());
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * The board holds the keyboard focus, so its focus item is the focused card, as
+     * the focused column's card list reports it.
+     */
+    @Override
+    protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.FOCUS_ITEM) {
+            KanbanColumnBox<T> box = boxFor(getSkinnable().getFocusedColumn());
+            return box == null ? null : box.getViewport().queryAccessibleAttribute(attribute, parameters);
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
 }
