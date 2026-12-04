@@ -268,7 +268,7 @@ public class RXDialog<R> extends Control {
         // this scene-filling control would swallow every mouse event even when
         // non-modal. With it off, picking falls back to geometry — the control
         // paints no background, so blocking is owned by the parts that should own
-        // it: the backdrop (mouse-transparent unless modal + top-most) and the card.
+        // it: the backdrop (mouse-transparent unless the top-most modal dialog's) and the card.
         setPickOnBounds(false);
     }
 
@@ -606,6 +606,11 @@ public class RXDialog<R> extends Control {
      * unless it went into a {@code SubScene}. A non-modal dialog shows no backdrop and
      * leaves the content below it interactive.
      *
+     * <p>Among dialogs stacked in one pane, only the top-most modal dialog shows the
+     * backdrop. A non-modal dialog shown above a modal one floats over that backdrop: it
+     * takes focus on show and gives it back on hide, and Tab stays in whichever card holds
+     * focus.</p>
+     *
      * @return the modal property
      */
     public final BooleanProperty modalProperty() {
@@ -677,7 +682,8 @@ public class RXDialog<R> extends Control {
 
     /**
      * Whether clicking the backdrop (the dimmed area outside the card) requests a
-     * close. Only effective while modal (a non-modal dialog has no backdrop).
+     * close. Only effective while modal (a non-modal dialog has no backdrop). With stacked
+     * dialogs, the setting of the dialog that shows the backdrop decides.
      *
      * @return the close-on-backdrop-click property
      */
