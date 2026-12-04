@@ -32,7 +32,8 @@ import java.util.List;
  * state, the {@link javafx.scene.control.ToggleGroup ToggleGroup} mutual exclusion
  * (including the "click the already-selected button does not deselect it"
  * {@link #fire()} guard and the "an empty selection is allowed" rule), the
- * arrow-key group traversal, the single-tab-stop focus reachability and the native
+ * arrow-key group traversal, the single Tab stop of a group that has a selected button
+ * (with no selection, Tab stops on each button) and the native
  * {@link javafx.scene.AccessibleRole#RADIO_BUTTON RADIO_BUTTON} accessibility are
  * all inherited unchanged. This is the opposite inheritance choice from
  * {@link RXSwitchButton}, which extends {@code ButtonBase} because a switch must
@@ -51,9 +52,10 @@ import java.util.List;
  * {@link #animationDurationProperty() animationDuration}, plus the plain
  * {@link #animationInterpolatorProperty() animationInterpolator}.</p>
  *
- * <p>{@link #fire()} (click, SPACE, ENTER off macOS, arrow-key group traversal or
- * accessibility activation) selects this button and fires an {@link ActionEvent}; a
- * programmatic {@link #setSelected(boolean)} does <em>not</em> fire one. Listen on
+ * <p>{@link #fire()} (click, SPACE, ENTER off macOS or accessibility activation)
+ * selects this button and fires an {@link ActionEvent}. Arrow keys move the selection
+ * within the group without firing an {@code ActionEvent}, and a programmatic
+ * {@link #setSelected(boolean)} does <em>not</em> fire one either. Listen on
  * {@link #selectedProperty()} (or the group's
  * {@code ToggleGroup.selectedToggleProperty()}) to be notified of changes from any
  * source.</p>

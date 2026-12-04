@@ -5,9 +5,11 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.event.ActionEvent;
 import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.PopupControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -17,6 +19,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -85,6 +88,8 @@ public class RXColorViewPresetTest {
     private static void click(Node node) {
         node.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
                 false, false, false, false, true, false, false, true, false, false, null));
+        node.fireEvent(new MouseEvent(MouseEvent.MOUSE_RELEASED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
+                false, false, false, false, false, false, false, true, false, false, null));
         node.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
                 false, false, false, false, false, false, false, true, false, false, null));
     }
@@ -174,6 +179,48 @@ public class RXColorViewPresetTest {
             key(view.lookup(".area"), KeyCode.RIGHT);
             key(view.lookup(".area"), KeyCode.LEFT);
             assertEquals(start, view.getValue());
+        });
+    }
+
+    @Test
+    public void anAssistivePressPicksClearsAndOpensTheFormatMenu() throws InterruptedException {
+        runOnFx(() -> {
+            show(new RXColorView(Color.RED));
+            view.setClearable(true);
+            view.getPresets().add(new RXColorPresetGroup(null, Color.web("#1769AA"), Color.web("#F57C00")));
+            layout();
+
+            swatches().get(1).executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(Color.web("#F57C00"), view.getValue());
+            assertEquals(1, actions.get());
+            assertTrue(hasPseudoClass(swatches().get(1), "selected"));
+
+            view.lookup(".clear-button").executeAccessibleAction(AccessibleAction.FIRE);
+            assertNull(view.getValue());
+            assertEquals(2, actions.get());
+
+            view.lookup(".format-button").executeAccessibleAction(AccessibleAction.FIRE);
+            boolean menuShowing = false;
+            for (Window window : Window.getWindows()) {
+                if (window instanceof PopupControl && window.isShowing()
+                        && ((PopupControl) window).getStyleClass().contains("rx-menu-popup")) {
+                    menuShowing = true;
+                }
+            }
+            assertTrue(menuShowing);
+        });
+    }
+
+    @Test
+    public void theClearButtonIsAsTallAsItsIcon() throws InterruptedException {
+        runOnFx(() -> {
+            show(new RXColorView());
+            view.setClearable(true);
+            layout();
+            Region clear = (Region) view.lookup(".clear-button");
+            Region icon = (Region) clear.lookup(".icon");
+            assertEquals(icon.getHeight(), clear.getHeight(), 1.0);
+            assertEquals(icon.getWidth(), clear.getWidth(), 1.0);
         });
     }
 

@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -551,6 +552,81 @@ public class RXSliderTest {
         });
     }
 
+    /**
+     * Verifies arrow, Home and End chords are left to the application's accelerators:
+     * the value stays and the key is not consumed.
+     *
+     * @throws Exception if the FX action fails
+     */
+    @Test
+    public void modifiedKeysAreLeftToTheApplication() throws Exception {
+        runOnFx(() -> {
+            RXSlider slider = scenedSlider(200.0, 30.0);
+            slider.setValue(50.0);
+            AtomicInteger reachedParent = new AtomicInteger();
+            slider.getParent().addEventHandler(KeyEvent.KEY_PRESSED, event -> reachedParent.incrementAndGet());
+
+            slider.fireEvent(chord(KeyEvent.KEY_PRESSED, KeyCode.RIGHT, false, true));
+            slider.fireEvent(chord(KeyEvent.KEY_PRESSED, KeyCode.LEFT, true, false));
+            slider.fireEvent(chord(KeyEvent.KEY_PRESSED, KeyCode.HOME, false, true));
+
+            assertEquals(50.0, slider.getValue(), EPSILON);
+            assertEquals(3, reachedParent.get());
+        });
+    }
+
+    /**
+     * Verifies a modifier or a shortcut chord after a pointer click does not show the
+     * focus cue; a plain key does.
+     *
+     * @throws Exception if the FX action fails
+     */
+    @Test
+    public void shortcutChordDoesNotShowTheFocusCue() throws Exception {
+        runOnFx(() -> {
+            FocusableSlider slider = new FocusableSlider();
+            slider.setSkin(new RXSliderSkin(slider));
+            StackPane root = new StackPane(slider);
+            new Scene(root, 300.0, 130.0);
+            root.applyCss();
+            layout(slider, 200.0, 30.0);
+            slider.setAnimated(false);
+            StateOverlay halo = (StateOverlay) slider.lookup(".state-overlay");
+            slider.requestFocus();
+
+            slider.fireEvent(chord(KeyEvent.KEY_PRESSED, KeyCode.CONTROL, false, true));
+            slider.fireEvent(chord(KeyEvent.KEY_PRESSED, KeyCode.S, false, true));
+            slider.fireEvent(chord(KeyEvent.KEY_RELEASED, KeyCode.S, false, true));
+            slider.fireEvent(chord(KeyEvent.KEY_RELEASED, KeyCode.CONTROL, false, false));
+            assertEquals(0.0, halo.getTargetOpacity(), EPSILON);
+
+            slider.fireEvent(key(KeyCode.RIGHT));
+            assertTrue(halo.getTargetOpacity() > 0.0);
+        });
+    }
+
+    /** Verifies the thumb, halo and value bubble caret are sized in em, so they follow the font size. */
+    @Test
+    public void thumbSizesFollowTheFontSize() throws Exception {
+        runOnFx(() -> {
+            RXSlider control = new RXSlider();
+            StackPane root = new StackPane(control);
+            root.setStyle("-fx-font-size: 24px;");
+            new Scene(root);
+            root.applyCss();
+            final double font = 24.0;
+            assertEmSize(control.lookup(".thumb"), 1.166667 * font, 1.166667 * font);
+            assertEmSize(control.lookup(".state-overlay"), 2.333333 * font, 2.333333 * font);
+            assertEmSize(control.lookup(".value-indicator > .caret"), 0.666667 * font, 0.416667 * font);
+        });
+    }
+
+    private static void assertEmSize(Node node, double width, double height) {
+        Region region = (Region) node;
+        assertEquals(width, region.prefWidth(-1), 1.0);
+        assertEquals(height, region.prefHeight(-1), 1.0);
+    }
+
     // An unshown scene never sets isFocused(); Node.setFocused is protected, so a
     // test-side subclass makes requestFocus behave as in a focused window.
     private static final class FocusableSlider extends RXSlider {
@@ -649,7 +725,8 @@ public class RXSliderTest {
             double thumb = slider.lookup(".thumb").prefWidth(-1.0);
             assertEquals(3.0 * thumb, slider.minWidth(-1.0), EPSILON);
             layout(slider, slider.minWidth(-1.0), 30.0);
-            assertEquals(2.0 * thumb, ((Region) slider.lookup(".track")).getWidth(), EPSILON);
+            // The track's ends snap to pixels; an em thumb is fractional at most font sizes.
+            assertEquals(2.0 * thumb, ((Region) slider.lookup(".track")).getWidth(), 1.0);
         });
     }
 
@@ -1105,6 +1182,10 @@ public class RXSliderTest {
     private static KeyEvent key(KeyCode code) {
         return new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
                 false, false, false, false);
+    }
+
+    private static KeyEvent chord(EventType<KeyEvent> type, KeyCode code, boolean shift, boolean control) {
+        return new KeyEvent(type, "", "", code, shift, control, false, false);
     }
 
     private static void layout(Region region, double width, double height) {

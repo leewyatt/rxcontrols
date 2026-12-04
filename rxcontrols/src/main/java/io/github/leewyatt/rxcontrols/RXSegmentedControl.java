@@ -4,6 +4,8 @@ import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXSegmentedControlSkin;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.DefaultProperty;
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -22,6 +24,7 @@ import javafx.css.Styleable;
 import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
 import javafx.css.converter.DurationConverter;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
@@ -49,6 +52,17 @@ import java.util.Objects;
  * unique: with duplicate values the first match wins, and re-setting the value
  * of the already-selected segment keeps that segment (an unchanged value
  * triggers no re-resolution).
+ *
+ * <p>The selection stays with the value through item changes. When the selected
+ * item leaves the list (for example {@code getItems().setAll(...)} with new item
+ * instances), the selection is first found again by value; only when no item has
+ * that value does the removal recovery below apply. Changing the
+ * {@link RXSegmentedItem#valueProperty() value} of the selected item keeps that
+ * item selected and updates the control's value. When {@code value} is bound, the
+ * control never writes it: clicks, keys, {@code select} / {@code selectIndex} /
+ * {@code clearSelection} and item changes leave the bound value as it is, and the
+ * selection is resolved from it again. A {@code value} listener may set the value
+ * back (for example to veto a change); the selection follows the restored value.
  *
  * <p><b>{@link #allowEmptySelectionProperty() allowEmptySelection}</b> defaults
  * to {@code false} (radio semantics): the control will not become empty through
@@ -110,6 +124,16 @@ public class RXSegmentedControl<T> extends Control {
      */
     private boolean selectionExplicit;
 
+    /**
+     * Follows the selected item's own value so editing it updates the control's
+     * value. Weakly registered: an application may keep its items longer than the
+     * control.
+     */
+    private final InvalidationListener selectedItemValueListener = observable -> onSelectedItemValueChanged();
+    private final WeakInvalidationListener weakSelectedItemValueListener =
+            new WeakInvalidationListener(selectedItemValueListener);
+    private RXSegmentedItem<T> observedItem;
+
     // ==================== Constructors ====================
 
     /**
@@ -126,9 +150,10 @@ public class RXSegmentedControl<T> extends Control {
     }
 
     /**
-     * Creates a segmented control backed by the given items list.
+     * Creates a segmented control holding a copy of the given items; later changes
+     * to that list are not reflected. Modify {@link #getItems()} instead.
      *
-     * @param items backing items list; must not be {@code null}
+     * @param items the initial items; must not be {@code null}
      */
     public RXSegmentedControl(ObservableList<RXSegmentedItem<T>> items) {
         this();
@@ -209,12 +234,14 @@ public class RXSegmentedControl<T> extends Control {
     }
 
     /**
-     * Sets the current value.
+     * Sets the current value. Ignored while the value property is bound.
      *
      * @param value the value, may be {@code null}
      */
     public final void setValue(T value) {
-        this.value.set(value);
+        if (!this.value.isBound()) {
+            this.value.set(value);
+        }
     }
 
     // ==================== Selected Index ====================
@@ -244,7 +271,14 @@ public class RXSegmentedControl<T> extends Control {
     // ==================== Selected Item ====================
 
     private final ReadOnlyObjectWrapper<RXSegmentedItem<T>> selectedItem =
-            new ReadOnlyObjectWrapper<>(this, "selectedItem", null);
+            new ReadOnlyObjectWrapper<>(this, "selectedItem", null) {
+                @Override
+                protected void invalidated() {
+                    observeSelectedItem(get());
+                    notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT);
+                    notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
+                }
+            };
 
     /**
      * The selected item, or {@code null} when nothing is selected. Read-only
@@ -319,8 +353,9 @@ public class RXSegmentedControl<T> extends Control {
 
     /**
      * Selects the segment at the given index. {@code -1} clears the selection;
-     * an out-of-range index is ignored. May target a disabled segment
-     * (programmatic selection is not restricted by disabled state).
+     * an out-of-range index is ignored, and so is any index while {@code value} is
+     * bound. May target a disabled segment (programmatic selection is not
+     * restricted by disabled state).
      *
      * @param index the segment index, or {@code -1} to clear
      */
@@ -338,7 +373,8 @@ public class RXSegmentedControl<T> extends Control {
 
     /**
      * Clears the selection. Always honored regardless of
-     * {@link #allowEmptySelectionProperty() allowEmptySelection}.
+     * {@link #allowEmptySelectionProperty() allowEmptySelection}, but not while
+     * {@code value} is bound.
      */
     public final void clearSelection() {
         selectionExplicit = true;
@@ -354,8 +390,16 @@ public class RXSegmentedControl<T> extends Control {
      * The guard is saved and restored rather than hard-reset so a re-entrant
      * selection write from a {@code selectedIndex}/{@code selectedItem} listener
      * cannot clear it while this outer frame is still running.
+     *
+     * <p>A bound value is never written: the selection is resolved from it instead.
+     * When a {@code value} listener writes another value while the guard is up,
+     * the selection is resolved from that value at the end.
      */
     private void applySelection(int index) {
+        if (value.isBound()) {
+            resolveValueToSelection();
+            return;
+        }
         boolean previous = adjustingSelection;
         adjustingSelection = true;
         try {
@@ -367,19 +411,30 @@ public class RXSegmentedControl<T> extends Control {
             int current = selectedIndex.get();
             RXSegmentedItem<T> item = isValidIndex(current) ? items.get(current) : null;
             selectedItem.set(item);
-            setValueInternal(item == null ? null : item.getValue());
+            T written = item == null ? null : item.getValue();
+            setValueInternal(written);
+            if (!Objects.equals(value.get(), written)) {
+                resolveValueToSelection();
+            }
         } finally {
             adjustingSelection = previous;
         }
     }
 
     private void clearSelectionInternal() {
+        if (value.isBound()) {
+            resolveValueToSelection();
+            return;
+        }
         boolean previous = adjustingSelection;
         adjustingSelection = true;
         try {
             setValueInternal(null);
             selectedIndex.set(-1);
             selectedItem.set(null);
+            if (value.get() != null) {
+                resolveValueToSelection();
+            }
         } finally {
             adjustingSelection = previous;
         }
@@ -420,10 +475,10 @@ public class RXSegmentedControl<T> extends Control {
 
     /**
      * Maintains the selection invariants after a structural items change:
-     * anchors on the selected item's identity when present, recovers to the
-     * nearest enabled segment when the selected item was removed, otherwise
-     * re-resolves from the current value and applies the one-shot initial
-     * selection.
+     * anchors on the selected item's identity when present, otherwise finds the
+     * current value again, recovers to the nearest enabled segment when no item
+     * has it, and with no selected item re-resolves from the current value and
+     * applies the one-shot initial selection.
      */
     private void onItemsChanged() {
         RXSegmentedItem<T> selected = getSelectedItem();
@@ -434,7 +489,13 @@ public class RXSegmentedControl<T> extends Control {
                 applySelection(index);
                 return;
             }
-            // Selected item was removed.
+            // Selected item was removed or replaced: keep the value if an item still has it.
+            T current = getValue();
+            int byValue = (current == null) ? -1 : indexOfValue(current);
+            if (byValue >= 0) {
+                applySelection(byValue);
+                return;
+            }
             if (!isAllowEmptySelection()) {
                 int recovered = findNearestEnabled(getSelectedIndex());
                 if (recovered >= 0) {
@@ -459,6 +520,33 @@ public class RXSegmentedControl<T> extends Control {
             }
         }
         setDerivedSelection(-1);
+    }
+
+    private void observeSelectedItem(RXSegmentedItem<T> item) {
+        if (item == observedItem) {
+            return;
+        }
+        if (observedItem != null) {
+            observedItem.valueProperty().removeListener(weakSelectedItemValueListener);
+        }
+        observedItem = item;
+        if (item != null) {
+            item.valueProperty().addListener(weakSelectedItemValueListener);
+        }
+    }
+
+    private void onSelectedItemValueChanged() {
+        RXSegmentedItem<T> item = getSelectedItem();
+        // Read the value so the next edit invalidates the property again.
+        T itemValue = item == null ? null : item.getValue();
+        int index = getSelectedIndex();
+        if (item == null || !isValidIndex(index) || items.get(index) != item) {
+            return;
+        }
+        if (Objects.equals(itemValue, getValue())) {
+            return;
+        }
+        applySelection(index);
     }
 
     private int indexOfValue(T target) {
@@ -689,6 +777,41 @@ public class RXSegmentedControl<T> extends Control {
      */
     public final void setAnimationDuration(Duration value) {
         animationDuration.set(value);
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The text is the {@link #accessibleTextProperty() accessibleText} when set,
+     * otherwise the selected segment's text; the selected state tells whether a
+     * segment is selected.</p>
+     */
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        switch (attribute) {
+            case TEXT: {
+                String accessibleText = getAccessibleText();
+                if (accessibleText != null && !accessibleText.isEmpty()) {
+                    return accessibleText;
+                }
+                RXSegmentedItem<T> item = getSelectedItem();
+                return item == null ? null : displayText(item);
+            }
+            case SELECTED:
+                return getSelectedItem() != null;
+            default:
+                return super.queryAccessibleAttribute(attribute, parameters);
+        }
+    }
+
+    private static String displayText(RXSegmentedItem<?> item) {
+        String text = item.getText();
+        if (text != null && !text.isBlank()) {
+            return text;
+        }
+        return String.valueOf(item.getValue());
     }
 
     // ==================== CSS Metadata ====================

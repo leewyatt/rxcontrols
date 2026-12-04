@@ -11,6 +11,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Cursor;
@@ -38,6 +39,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
@@ -1002,7 +1004,8 @@ public class RXRangeSliderTest {
             double thumb = thumbs(slider)[0].prefWidth(-1.0);
             assertEquals(3.0 * thumb, slider.minWidth(-1.0), EPSILON);
             layout(slider, slider.minWidth(-1.0), 30.0);
-            assertEquals(2.0 * thumb, ((Region) slider.lookup(".track")).getWidth(), EPSILON);
+            // The track's ends snap to pixels; an em thumb is fractional at most font sizes.
+            assertEquals(2.0 * thumb, ((Region) slider.lookup(".track")).getWidth(), 1.0);
         });
     }
 
@@ -1560,6 +1563,79 @@ public class RXRangeSliderTest {
         return node.localToScene(node.getBoundsInLocal()).getCenterX();
     }
 
+    // ==================== Modifier keys, focus hand-off, accessibility ====================
+
+    @Test
+    public void modifiedKeysAreLeftToTheApplication() throws Exception {
+        runOnFx(() -> {
+            RXRangeSlider slider = scened(200.0, 30.0);
+            AtomicInteger reachedParent = new AtomicInteger();
+            slider.getParent().addEventHandler(KeyEvent.KEY_PRESSED, event -> reachedParent.incrementAndGet());
+
+            slider.fireEvent(chord(KeyEvent.KEY_PRESSED, KeyCode.RIGHT, false, true));
+            slider.fireEvent(chord(KeyEvent.KEY_PRESSED, KeyCode.LEFT, true, false));
+            slider.fireEvent(chord(KeyEvent.KEY_PRESSED, KeyCode.END, false, true));
+
+            assertEquals(25.0, slider.getLowValue(), EPSILON);
+            assertEquals(75.0, slider.getHighValue(), EPSILON);
+            assertEquals(3, reachedParent.get());
+        });
+    }
+
+    @Test
+    public void focusOnTheControlMovesToTheActiveThumb() throws Exception {
+        runOnFx(() -> {
+            FocusableRangeSlider slider = new FocusableRangeSlider();
+            slider.setSkin(new RXRangeSliderSkin(slider));
+            StackPane root = new StackPane(slider);
+            new Scene(root, 300.0, 130.0);
+            root.applyCss();
+            layout(slider, 200.0, 30.0);
+
+            slider.requestFocus();
+
+            assertSame(roleThumb(slider, true), slider.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void thumbsAnswerAccessibilityActions() throws Exception {
+        runOnFx(() -> {
+            RXRangeSlider slider = scened(200.0, 30.0);
+            Region lowThumb = roleThumb(slider, true);
+            Region highThumb = roleThumb(slider, false);
+            double step = slider.getBlockIncrement();
+
+            lowThumb.executeAccessibleAction(AccessibleAction.INCREMENT);
+            assertEquals(25.0 + step, slider.getLowValue(), EPSILON);
+            highThumb.executeAccessibleAction(AccessibleAction.DECREMENT);
+            assertEquals(75.0 - step, slider.getHighValue(), EPSILON);
+            highThumb.executeAccessibleAction(AccessibleAction.SET_VALUE, 90.0);
+            assertEquals(90.0, slider.getHighValue(), EPSILON);
+
+            slider.executeAccessibleAction(AccessibleAction.SET_VALUE, 10.0);
+            assertEquals(10.0, slider.getLowValue(), EPSILON, "the control acts on the active thumb");
+            assertEquals(90.0, slider.getHighValue(), EPSILON);
+        });
+    }
+
+    // An unshown scene never sets isFocused(); Node.setFocused is protected, so a
+    // test-side subclass makes requestFocus behave as in a focused window.
+    private static final class FocusableRangeSlider extends RXRangeSlider {
+
+        FocusableRangeSlider() {
+            super(0.0, 100.0, 25.0, 75.0);
+        }
+
+        @Override
+        public void requestFocus() {
+            super.requestFocus();
+            if (getScene() != null && getScene().getFocusOwner() == this) {
+                setFocused(true);
+            }
+        }
+    }
+
     // ==================== Helpers ====================
 
     /** Returns the thumb node that holds the low or the high value. */
@@ -1672,6 +1748,10 @@ public class RXRangeSliderTest {
 
     private static KeyEvent key(KeyCode code) {
         return new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false);
+    }
+
+    private static KeyEvent chord(EventType<KeyEvent> type, KeyCode code, boolean shift, boolean control) {
+        return new KeyEvent(type, "", "", code, shift, control, false, false);
     }
 
     private static void layout(Region region, double width, double height) {

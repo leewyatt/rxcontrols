@@ -4,11 +4,13 @@ import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import javafx.css.PseudoClass;
+import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Paint;
 
+import java.util.function.BiPredicate;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
@@ -35,8 +37,11 @@ public final class SliderThumb {
      * @param fill    supplies the ink fill
      * @param opacity supplies the ink peak opacity
      * @param side    the side pseudo-class ({@code lower} / {@code upper})
+     * @param actions runs an accessibility action on this thumb; returns
+     *                {@code false} for an action it does not handle
      */
-    public SliderThumb(DoubleSupplier value, Supplier<Paint> fill, DoubleSupplier opacity, PseudoClass side) {
+    public SliderThumb(DoubleSupplier value, Supplier<Paint> fill, DoubleSupplier opacity, PseudoClass side,
+                       BiPredicate<AccessibleAction, Object[]> actions) {
         thumb = new StackPane() {
             @Override
             public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
@@ -44,6 +49,13 @@ public final class SliderThumb {
                     return value.getAsDouble();
                 }
                 return super.queryAccessibleAttribute(attribute, parameters);
+            }
+
+            @Override
+            public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+                if (!actions.test(action, parameters)) {
+                    super.executeAccessibleAction(action, parameters);
+                }
             }
         };
         thumb.getStyleClass().add("thumb");
