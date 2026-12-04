@@ -59,6 +59,10 @@ public class PagePresetSnapshotSizeTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+        // Each test hides its window before the next one shows a new one. With
+        // implicit exit on, the toolkit shuts down if it goes idle in that gap,
+        // and every later runLater is silently dropped.
+        Platform.setImplicitExit(false);
     }
 
     static Stream<Arguments> snapshotPresets() {
