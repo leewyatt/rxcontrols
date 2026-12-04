@@ -51,6 +51,11 @@ import java.util.List;
  * errorText} from your own validation logic. The control bundles no validator
  * framework.
  * <p>
+ * <b>Slot actions.</b> An {@code ActionEvent} fired by a node in a slot, such as a
+ * button, stops at the slot after the node's own handlers have run: it does not
+ * reach the field's {@code onAction} handler or the field's ancestors, so pressing
+ * a slot button never submits the way Enter in the field does.
+ * <p>
  * A Material password sibling ({@code RXMaterialPasswordField}) shares this
  * skin family.
  */

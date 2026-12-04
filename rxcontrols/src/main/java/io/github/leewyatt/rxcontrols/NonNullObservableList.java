@@ -4,6 +4,7 @@ import javafx.collections.ModifiableObservableListBase;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
@@ -75,6 +76,17 @@ final class NonNullObservableList<E> extends ModifiableObservableListBase<E> {
     public boolean setAll(Collection<? extends E> elements) {
         requireNoNulls(elements);
         return super.setAll(elements);
+    }
+
+    // The inherited List.sort writes back one element at a time, firing a
+    // change per position; the intermediate states drop elements that are
+    // still in the list (a removed root, a child whose parent is cleared).
+    // Sort a copy and apply it as one change, like FXCollections.sort.
+    @Override
+    public void sort(Comparator<? super E> comparator) {
+        List<E> sorted = new ArrayList<>(backing);
+        sorted.sort(comparator);
+        setAll(sorted);
     }
 
     private E requireNonNull(E element) {

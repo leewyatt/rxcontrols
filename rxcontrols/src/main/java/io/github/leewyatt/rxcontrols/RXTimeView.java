@@ -265,6 +265,9 @@ public class RXTimeView extends RXTemporalViewBase<LocalTime> {
 
     /**
      * The earliest selectable time, or {@code null} for no lower bound.
+     * The bounds do not wrap past midnight: a minimum after the maximum leaves
+     * no time selectable. To offer a window around midnight, leave the bounds
+     * unset and use the {@link #timeFilterProperty() time filter}.
      *
      * @return the min-time property
      */
@@ -296,6 +299,9 @@ public class RXTimeView extends RXTemporalViewBase<LocalTime> {
 
     /**
      * The latest selectable time, or {@code null} for no upper bound.
+     * The bounds do not wrap past midnight: a minimum after the maximum leaves
+     * no time selectable. To offer a window around midnight, leave the bounds
+     * unset and use the {@link #timeFilterProperty() time filter}.
      *
      * @return the max-time property
      */

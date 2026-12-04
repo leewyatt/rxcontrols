@@ -32,6 +32,9 @@ import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
+import javafx.event.Event;
+import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -117,6 +120,11 @@ public class RXFieldBaseSkin extends TextFieldSkin {
             getSkinnable().requestLayout();
         }
     };
+
+    // A button in a slot fires its ActionEvent through the field, whose onAction
+    // would take it for the user pressing Enter (submitting a form, say). The
+    // event stops at the slot, after the button's own handlers have run.
+    private final EventHandler<ActionEvent> slotActionStopper = Event::consume;
 
     /**
      * Creates the skin.
@@ -251,6 +259,7 @@ public class RXFieldBaseSkin extends TextFieldSkin {
         // re-run layoutChildren and the slot's outer bounds would stay
         // stale until something else invalidated the control.
         slot.needsLayoutProperty().addListener(slotNeedsLayoutListener);
+        slot.addEventHandler(ActionEvent.ACTION, slotActionStopper);
         getChildren().add(slot);
         return slot;
     }
@@ -258,6 +267,7 @@ public class RXFieldBaseSkin extends TextFieldSkin {
     private StackPane releaseSlot(StackPane slot) {
         if (slot != null) {
             slot.needsLayoutProperty().removeListener(slotNeedsLayoutListener);
+            slot.removeEventHandler(ActionEvent.ACTION, slotActionStopper);
             slot.getChildren().clear();
             getChildren().remove(slot);
         }

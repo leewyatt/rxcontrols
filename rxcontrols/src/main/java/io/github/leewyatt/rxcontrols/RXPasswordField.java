@@ -38,6 +38,11 @@ import java.util.List;
  * one slot is automatically cleared from the opposite slot, mirroring
  * {@link RXTextField}. Bound slots are left untouched.
  * <p>
+ * <b>Slot actions.</b> An {@code ActionEvent} fired by a node in a slot, such as a
+ * button, stops at the slot after the node's own handlers have run: it does not
+ * reach the field's {@code onAction} handler or the field's ancestors, so pressing
+ * a slot button never submits the way Enter in the field does.
+ * <p>
  * <b>Mask rendering.</b> While {@link #isRevealPassword()} is {@code false} the
  * control renders {@link #getEchoChar()} for every character of the text.
  * Toggling {@code revealPassword} to {@code true} reveals the plain text

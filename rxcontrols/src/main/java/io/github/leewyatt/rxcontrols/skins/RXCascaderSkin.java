@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXCascaderItem;
 import io.github.leewyatt.rxcontrols.RXCascaderView;
 import io.github.leewyatt.rxcontrols.RXCascaderPath;
 import io.github.leewyatt.rxcontrols.internal.CascaderText;
+import io.github.leewyatt.rxcontrols.internal.popup.AnchorFocusWatch;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -66,6 +67,8 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
 
     /** Positioning + lifecycle for the popup shell hosting {@link #view}. */
     private final PopupSupport popupSupport;
+
+    private final AnchorFocusWatch focusWatch = new AnchorFocusWatch(this::closeForFocusMove);
 
     /** Items of the currently displayed path(s) whose value the field text mirrors. */
     private final List<RXCascaderItem<T>> observedPathItems = new ArrayList<>();
@@ -138,6 +141,7 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
         // defaults this to false (combo-box style) for other consumers.
         popupSupport.setConsumeAutoHidingEvents(true);
         popupSupport.setOnHidden(this::onPopupHidden);
+        disposer.registerDisposeTask(focusWatch::stop);
         disposer.registerDisposeTask(popupSupport::dispose);
     }
 
@@ -198,6 +202,11 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
                 control.hide();
                 event.consume();
             }
+        } else if ((code == KeyCode.DELETE || code == KeyCode.BACK_SPACE) && hasNoModifiers(event)
+                && control.isClearable() && hasSelection(control)) {
+            // The keyboard route to the mouse-only clear button.
+            control.clearSelection();
+            event.consume();
         } else if (isPopupToggleKey(code, event)) {
             // Dedicated popup toggle keys, always consuming: F4 and Alt+Up/Down
             // match ComboBox, and Space follows the common dropdown convention.
@@ -298,7 +307,13 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
      * programmatic hide, owner detach): pull the control's showing state back.
      */
     private void onPopupHidden() {
+        focusWatch.stop();
         getSkinnable().hide();
+    }
+
+    // Closes the way a press outside does, so the focus stays where it was moved.
+    private void closeForFocusMove() {
+        popupSupport.hide();
     }
 
     private void handleSelectionChanged(RXCascader<T> control) {
@@ -425,6 +440,9 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
             // expanded to (and highlighting) the selected path, at the right size.
             view.revealSelectedPath();
             popupSupport.show(getSkinnable());
+            if (popupSupport.isShowing()) {
+                focusWatch.watch(getSkinnable());
+            }
         } else {
             popupSupport.hide();
         }

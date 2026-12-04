@@ -5,12 +5,14 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.PopupControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -26,6 +28,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -369,6 +373,54 @@ public class RXCascaderPopupTest {
             clamped[0] = popup.getAnchorX() + popup.getWidth() <= screen.getMaxX() + 1.0;
         });
         assertTrue(clamped[0], "popup is clamped within the screen's right edge");
+    }
+
+    /**
+     * Verifies the embedded view never takes the popup scene's focus, so keys
+     * typed while the popup is open reach the field: Space closes the popup
+     * after a row has the keyboard highlight, and Tab moves the focus on and
+     * closes the popup.
+     *
+     * @throws InterruptedException if the FX task or the pulse wait is interrupted
+     */
+    @Test
+    public void keysReachTheFieldWhileThePopupIsOpen() throws InterruptedException {
+        AtomicReference<RXCascader<String>> cascaderRef = new AtomicReference<>();
+        AtomicReference<Button> nextRef = new AtomicReference<>();
+        runOnFx(() -> {
+            RXCascader<String> cascader = new RXCascader<>();
+            RXCascaderItem<String> branch = new RXCascaderItem<>("branch");
+            branch.getChildren().add(new RXCascaderItem<>("leaf"));
+            cascader.getRootItems().add(branch);
+            Button next = new Button("next");
+            stage = new Stage();
+            stage.setScene(new Scene(new VBox(cascader, next), 320, 200));
+            stage.show();
+            cascader.requestFocus();
+            cascader.show();
+            // The test window may lose the OS focus while waiting for pulses, which
+            // closes an auto-hiding popup; this test is about where the keys go.
+            findCascaderPopup().setAutoHide(false);
+            cascaderRef.set(cascader);
+            nextRef.set(next);
+        });
+        // Real pulses: the popup scene settles its focus owner during a pulse.
+        Thread.sleep(300);
+        runOnFx(() -> {
+            RXCascader<String> cascader = cascaderRef.get();
+            PopupControl popup = findCascaderPopup();
+            assertNotNull(popup, "popup window should be present");
+            assertNull(popup.getScene().getFocusOwner(), "nothing in the popup takes the focus");
+            fireKey(cascader, KeyCode.DOWN);
+            fireKey(cascader, KeyCode.SPACE);
+            assertFalse(cascader.isShowing(), "Space closes the popup");
+
+            cascader.show();
+            assertTrue(cascader.isShowing());
+            fireKey(cascader, KeyCode.TAB);
+            assertSame(nextRef.get(), stage.getScene().getFocusOwner(), "Tab moves the focus on");
+            assertFalse(cascader.isShowing(), "moving the focus away closes the popup");
+        });
     }
 
     // ==================== Helpers ====================

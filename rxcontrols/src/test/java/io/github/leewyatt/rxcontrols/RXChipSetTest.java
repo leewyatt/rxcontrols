@@ -424,6 +424,39 @@ public class RXChipSetTest {
     }
 
     /**
+     * Verifies removing the focused chip with Delete or Backspace hands the focus to
+     * the chip that takes its place, or the previous one at the end, instead of
+     * leaving it on the removed node.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void removingTheFocusedChipFocusesANeighbor() throws Exception {
+        runOnFx(() -> {
+            RXChip a = new RXChip("a");
+            RXChip b = new RXChip("b");
+            RXChip c = new RXChip("c");
+            for (RXChip chip : List.of(a, b, c)) {
+                chip.setRemovable(true);
+            }
+            RXChipSet set = attach(new RXChipSet(a, b, c));
+            Scene scene = set.getScene();
+            for (RXChip chip : List.of(a, b, c)) {
+                chip.applyCss();
+            }
+
+            b.requestFocus();
+            b.fireEvent(key(KeyCode.DELETE));
+            assertEquals(List.of(a, c), set.getChips());
+            assertSame(c, scene.getFocusOwner(), "the chip that moved into the slot takes the focus");
+
+            c.fireEvent(key(KeyCode.BACK_SPACE));
+            assertEquals(List.of(a), set.getChips());
+            assertSame(a, scene.getFocusOwner(), "the previous chip takes the focus at the end");
+        });
+    }
+
+    /**
      * Verifies the read-only selectedChips list cannot be mutated by callers
      * (regression for the P2 review MAJOR).
      */
