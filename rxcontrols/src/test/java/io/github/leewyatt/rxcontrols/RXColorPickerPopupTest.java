@@ -109,6 +109,14 @@ public class RXColorPickerPopupTest {
                 false, false, false, false, false, false, false, true, false, false, null));
     }
 
+    /** A primary press and release, as a button needs to fire. */
+    private static void pressButton(Node node) {
+        node.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, true, false, false, null));
+        node.fireEvent(new MouseEvent(MouseEvent.MOUSE_RELEASED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
+                false, false, false, false, false, false, false, true, false, false, null));
+    }
+
     private static void mouse(Region region, EventType<MouseEvent> type, double fx, double fy) {
         Point2D scene = region.localToScene(fx * region.getWidth(), fy * region.getHeight());
         region.fireEvent(new MouseEvent(type, scene.getX(), scene.getY(), scene.getX(), scene.getY(),
@@ -641,7 +649,7 @@ public class RXColorPickerPopupTest {
             open();
             RXColorView view = popupView();
             picker.valueProperty().addListener((obs, old, value) -> picker.setFormat(RXColorFormat.RGB));
-            click(view.lookup(".clear-button"));
+            pressButton(view.lookup(".clear-button"));
             assertNull(picker.getValue());
             assertEquals(RXColorFormat.RGB, picker.getFormat());
             assertEquals(RXColorFormat.RGB, view.getFormat());
@@ -736,7 +744,7 @@ public class RXColorPickerPopupTest {
             open();
             Node clear = popupView().lookup(".clear-button");
             picker.valueProperty().addListener((obs, old, value) -> picker.setSkin(null));
-            List<Throwable> errors = uncaughtDuring(() -> click(clear));
+            List<Throwable> errors = uncaughtDuring(() -> pressButton(clear));
             assertTrue(errors.isEmpty(), errors.toString());
             assertNull(picker.getValue());
         });
@@ -796,7 +804,7 @@ public class RXColorPickerPopupTest {
             show(new RXColorPicker());
             open();
             RXColorView view = popupView();
-            click(view.lookup(".format-button"));
+            pressButton(view.lookup(".format-button"));
             PopupControl menu = popup("rx-menu-popup");
             assertNotNull(menu);
             RXMenuList list = (RXMenuList) menu.getScene().getRoot().lookup(".rx-menu-list");
@@ -804,7 +812,7 @@ public class RXColorPickerPopupTest {
             assertNull(popup("rx-menu-popup"));
             assertTrue(picker.isShowing());
 
-            click(view.lookup(".format-button"));
+            pressButton(view.lookup(".format-button"));
             menu = popup("rx-menu-popup");
             list = (RXMenuList) menu.getScene().getRoot().lookup(".rx-menu-list");
             list.activate(list.getItems().get(1));
@@ -819,7 +827,7 @@ public class RXColorPickerPopupTest {
         runOnFx(() -> {
             show(new RXColorPicker());
             open();
-            click(popupView().lookup(".format-button"));
+            pressButton(popupView().lookup(".format-button"));
             PopupControl menu = popup("rx-menu-popup");
             assertNotNull(menu);
             RXMenuList list = (RXMenuList) menu.getScene().getRoot().lookup(".rx-menu-list");

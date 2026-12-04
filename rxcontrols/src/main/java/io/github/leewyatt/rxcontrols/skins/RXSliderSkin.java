@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXRipplePane;
 import io.github.leewyatt.rxcontrols.RXSlider;
 import io.github.leewyatt.rxcontrols.RXSliderIndicatorDisplay;
 import io.github.leewyatt.rxcontrols.RXSliderIndicatorPosition;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
@@ -169,8 +170,8 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
             updateFeedback();
         });
         disposer.registerListener(thumb.pressedProperty(), this::updateFeedback);
-        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, event -> setKeyboardFocus(true));
-        disposer.registerEventFilter(control, KeyEvent.KEY_RELEASED, event -> setKeyboardFocus(true));
+        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::onKeyFiltered);
+        disposer.registerEventFilter(control, KeyEvent.KEY_RELEASED, this::onKeyFiltered);
         disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, event -> setKeyboardFocus(false));
         disposer.registerListener(control.focusedProperty(), () -> {
             // A focus leaving the window keeps the owner, so its cue returns with it.
@@ -317,7 +318,18 @@ public class RXSliderSkin extends RXSkinBase<RXSlider> {
 
     // ==================== Keyboard interaction ====================
 
+    // A modifier or a shortcut chord (Ctrl+S, Cmd+Tab) does not move the user to the keyboard.
+    private void onKeyFiltered(KeyEvent event) {
+        if (FocusShownTracker.movesToKeyboard(event)) {
+            setKeyboardFocus(true);
+        }
+    }
+
     private void onKeyPressed(KeyEvent event) {
+        // Chords belong to accelerators and to the platform.
+        if (ClickBehavior.hasModifier(event)) {
+            return;
+        }
         RXSlider control = getSkinnable();
         KeyCode code = event.getCode();
         boolean horizontal = control.getOrientation() != Orientation.VERTICAL;

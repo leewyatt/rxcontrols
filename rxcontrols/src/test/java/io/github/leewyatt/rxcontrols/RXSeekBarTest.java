@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -40,7 +41,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class RXSeekBarTest {
 
     private static final double EPSILON = 1.0e-9;
-    /** Default thumb width; a 212 wide bar gets a track from x 6, 200 long. */
+    /** Thumb width at the 12px base (1em); a 212 wide bar gets a track from x 6, 200 long. */
     private static final double THUMB = 12.0;
     private static final double WIDTH = 212.0;
 
@@ -278,6 +279,65 @@ public class RXSeekBarTest {
         });
     }
 
+    /** Verifies arrow, Home and End chords are left to the application's accelerators. */
+    @Test
+    public void modifiedKeysAreLeftToTheApplication() throws Exception {
+        runOnFx(() -> {
+            RXSeekBar bar = laidOut(new RXSeekBar(0.2), 1.0);
+            AtomicInteger reachedParent = new AtomicInteger();
+            bar.getParent().addEventHandler(KeyEvent.KEY_PRESSED, event -> reachedParent.incrementAndGet());
+            List<Boolean> seeking = recordSeeking(bar);
+
+            Event.fireEvent(bar, chord(KeyEvent.KEY_PRESSED, KeyCode.RIGHT, false, true));
+            Event.fireEvent(bar, chord(KeyEvent.KEY_PRESSED, KeyCode.LEFT, true, false));
+            Event.fireEvent(bar, chord(KeyEvent.KEY_PRESSED, KeyCode.END, false, true));
+
+            assertEquals(0.2, bar.getProgress(), EPSILON);
+            assertEquals(List.of(), seeking);
+            assertEquals(3, reachedParent.get());
+        });
+    }
+
+    /** Verifies a modifier or a shortcut chord after a click does not show the focus cue. */
+    @Test
+    public void shortcutChordDoesNotShowTheFocusCue() throws Exception {
+        runOnFx(() -> {
+            FocusableSeekBar bar = new FocusableSeekBar();
+            laidOut(bar, 1.0);
+            Node hitArea = hitArea(bar);
+            fire(hitArea, MouseEvent.MOUSE_PRESSED, 6.0 + 50.0, MouseButton.PRIMARY);
+            fire(hitArea, MouseEvent.MOUSE_RELEASED, 6.0 + 50.0, MouseButton.PRIMARY);
+
+            Event.fireEvent(bar, chord(KeyEvent.KEY_PRESSED, KeyCode.CONTROL, false, true));
+            Event.fireEvent(bar, chord(KeyEvent.KEY_PRESSED, KeyCode.S, false, true));
+            Event.fireEvent(bar, chord(KeyEvent.KEY_RELEASED, KeyCode.S, false, true));
+            assertFalse(focusShown(bar));
+
+            Event.fireEvent(bar, key(KeyCode.RIGHT));
+            assertTrue(focusShown(bar));
+        });
+    }
+
+    /** Verifies the thumb is sized in em, so it follows the font size. */
+    @Test
+    public void thumbSizeFollowsTheFontSize() throws Exception {
+        runOnFx(() -> {
+            RXSeekBar control = new RXSeekBar();
+            Pane root = new Pane(control);
+            root.setStyle("-fx-font-size: 24px;");
+            new Scene(root);
+            root.applyCss();
+            final double font = 24.0;
+            assertEmSize(control.lookup(".thumb"), 1.0 * font, 1.0 * font);
+        });
+    }
+
+    private static void assertEmSize(Node node, double width, double height) {
+        Region region = (Region) node;
+        assertEquals(width, region.prefWidth(-1), 1.0);
+        assertEquals(height, region.prefHeight(-1), 1.0);
+    }
+
     private static boolean focusShown(RXSeekBar bar) {
         return bar.getPseudoClassStates().contains(PseudoClass.getPseudoClass("focus-shown"));
     }
@@ -400,7 +460,8 @@ public class RXSeekBarTest {
 
             bar.setProgress(0.8);
             bar.layout();
-            Event.fireEvent(bar, key(KeyCode.SHIFT));
+            // A plain key that does not move the value: a modifier alone does not count.
+            Event.fireEvent(bar, key(KeyCode.A));
             assertTrue(indicator.isVisible());
             bar.layout();
             assertEquals("a much longer preview text", bubbleText(bar));
@@ -434,6 +495,8 @@ public class RXSeekBarTest {
     }
 
     private static void stageFor(Pane root, double scale) {
+        // The theme sizes the thumb in em; the pixel offsets here assume the 12px base.
+        root.setStyle("-fx-font-size: 12px;");
         Stage stage = new Stage();
         stage.setScene(new Scene(root));
         stage.setRenderScaleX(scale);
@@ -471,6 +534,10 @@ public class RXSeekBarTest {
 
     private static KeyEvent key(KeyCode code) {
         return new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false);
+    }
+
+    private static KeyEvent chord(EventType<KeyEvent> type, KeyCode code, boolean shift, boolean control) {
+        return new KeyEvent(type, "", "", code, shift, control, false, false);
     }
 
     private static void runOnFx(Runnable action) throws Exception {

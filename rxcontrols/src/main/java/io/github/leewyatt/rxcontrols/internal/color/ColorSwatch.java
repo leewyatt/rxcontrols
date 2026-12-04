@@ -13,8 +13,8 @@ import javafx.scene.paint.Color;
 
 /**
  * A color sample: the color over a checkerboard, or a diagonal slash for no
- * color. Used for the color view's preview, the preset swatches and the
- * picker's trigger.
+ * color. Used for the color view's preview, its clear button's icon, the
+ * preset swatches and the picker's trigger.
  *
  * <p>The swatch's own background belongs to CSS and gives the shape: its first
  * fill's corner radii are copied to the {@code .sample} child, which code

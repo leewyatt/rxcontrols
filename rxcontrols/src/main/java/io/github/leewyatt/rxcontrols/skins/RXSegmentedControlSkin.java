@@ -4,6 +4,8 @@ import io.github.leewyatt.rxcontrols.RXRipplePane;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.internal.PixelGrid;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
+import io.github.leewyatt.rxcontrols.utils.RXMouse;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -12,6 +14,8 @@ import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.css.PseudoClass;
 import javafx.event.EventHandler;
+import javafx.geometry.NodeOrientation;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -165,15 +169,19 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
             SegmentCell cell = cells.get(i);
             boolean isSelected = i == selected;
             cell.pseudoClassStateChanged(SELECTED, isSelected);
+            cell.notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
         }
     }
 
-    private void onCellPressed(SegmentCell cell) {
+    private void onCellPressed(SegmentCell cell, boolean select) {
         RXSegmentedControl<T> control = getSkinnable();
         if (cell.item.isDisable()) {
             return;
         }
         control.requestFocus();
+        if (!select) {
+            return;
+        }
         int index = cell.index;
         if (index == control.getSelectedIndex()) {
             // Clicking the already-selected segment: radio (no-op) unless empty
@@ -189,17 +197,20 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
     // ==================== Keyboard navigation ====================
 
     private void onKeyPressed(KeyEvent event) {
-        if (cells.isEmpty()) {
+        // Chords belong to accelerators and to the platform.
+        if (cells.isEmpty() || ClickBehavior.hasModifier(event)) {
             return;
         }
         int current = getSkinnable().getSelectedIndex();
+        // Segment 0 is drawn at the right edge right-to-left, so the arrows swap.
+        boolean rightToLeft = getSkinnable().getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
         int target;
         switch (event.getCode()) {
             case LEFT:
-                target = previousEnabled(current);
+                target = rightToLeft ? nextEnabled(current) : previousEnabled(current);
                 break;
             case RIGHT:
-                target = nextEnabled(current);
+                target = rightToLeft ? previousEnabled(current) : nextEnabled(current);
                 break;
             case HOME:
                 target = nextEnabled(-1);
@@ -566,7 +577,7 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
         // onto the user-owned item.
         private final RXSkinDisposer disposer = new RXSkinDisposer();
         private final EventHandler<MouseEvent> pressHandler = event -> {
-            onCellPressed(this);
+            onCellPressed(this, RXMouse.isPlainPrimaryPress(event));
             event.consume();
         };
 
@@ -588,6 +599,8 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
             updateDisabledState();
 
             disposer.registerListener(item.textProperty(), this::updateContent);
+            // A blank text falls back to the value, so a value edit can change the text.
+            disposer.registerListener(item.valueProperty(), this::updateContent);
             disposer.registerListener(item.graphicProperty(), this::updateContent);
             disposer.registerListener(item.contentProperty(), this::updateContent);
             disposer.registerListener(item.disableProperty(), this::updateDisabledState);
@@ -613,6 +626,11 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
                 label.setText(displayText(item));
                 label.setGraphic(item.getGraphic());
                 setContent(label);
+            }
+            notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT);
+            if (index == getSkinnable().getSelectedIndex()) {
+                // The control reads out the selected segment's text.
+                getSkinnable().notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT);
             }
         }
 
@@ -649,6 +667,18 @@ public class RXSegmentedControlSkin<T> extends RXSkinBase<RXSegmentedControl<T>>
             installedTooltip = next;
             if (installedTooltip != null) {
                 Tooltip.install(this, installedTooltip);
+            }
+        }
+
+        @Override
+        public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+            switch (attribute) {
+                case TEXT:
+                    return displayText(item);
+                case SELECTED:
+                    return index == getSkinnable().getSelectedIndex();
+                default:
+                    return super.queryAccessibleAttribute(attribute, parameters);
             }
         }
 

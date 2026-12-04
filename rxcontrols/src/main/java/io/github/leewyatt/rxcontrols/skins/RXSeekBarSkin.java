@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXSeekBar;
 import io.github.leewyatt.rxcontrols.RXSliderIndicatorDisplay;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
 import io.github.leewyatt.rxcontrols.internal.slider.IndicatorAnimator;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderAxis;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderValueIndicator;
@@ -148,8 +149,8 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
             updateIndicator();
             control.requestLayout();
         });
-        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, event -> setKeyboardFocus(true));
-        disposer.registerEventFilter(control, KeyEvent.KEY_RELEASED, event -> setKeyboardFocus(true));
+        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::onKeyFiltered);
+        disposer.registerEventFilter(control, KeyEvent.KEY_RELEASED, this::onKeyFiltered);
         disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, event -> setKeyboardFocus(false));
         disposer.registerListener(control.focusedProperty(), () -> {
             // A focus leaving the window keeps the owner, so its bubble returns with it.
@@ -289,7 +290,18 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
 
     // ==================== Discrete interaction ====================
 
+    // A modifier or a shortcut chord (Ctrl+S, Cmd+Tab) does not move the user to the keyboard.
+    private void onKeyFiltered(KeyEvent event) {
+        if (FocusShownTracker.movesToKeyboard(event)) {
+            setKeyboardFocus(true);
+        }
+    }
+
     private void onKeyPressed(KeyEvent event) {
+        // Chords belong to accelerators and to the platform.
+        if (ClickBehavior.hasModifier(event)) {
+            return;
+        }
         if (pointerSeeking) {
             // A key commit would end the pointer seek before the button is released.
             return;

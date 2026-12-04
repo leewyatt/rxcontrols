@@ -10,13 +10,16 @@ import io.github.leewyatt.rxcontrols.internal.color.ColorSwatch;
 import io.github.leewyatt.rxcontrols.internal.color.ColorViewAccess;
 import io.github.leewyatt.rxcontrols.internal.color.HsbaCursor;
 import io.github.leewyatt.rxcontrols.utils.RXMouse;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.event.ActionEvent;
+import javafx.event.Event;
 import javafx.geometry.Pos;
-import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -73,7 +76,7 @@ public class RXColorViewSkin extends RXSkinBase<RXColorView> {
     private final HBox sliderRow = new HBox();
     private final ColorInputRow inputRow = new ColorInputRow(new InputHost());
     private final HBox header = new HBox();
-    private final ColorSwatch clearButton = new ColorSwatch("clear-button");
+    private final Button clearButton = new Button();
     private final ColorPresetSection presetSection = new ColorPresetSection(new PresetHost());
 
     // ==================== State ====================
@@ -121,11 +124,15 @@ public class RXColorViewSkin extends RXSkinBase<RXColorView> {
         sliderRow.setAlignment(Pos.CENTER_LEFT);
         sliderRow.getChildren().addAll(sliders, preview);
 
-        clearButton.setPrefSize(CLEAR_SIZE, CLEAR_SIZE);
-        clearButton.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        clearButton.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        clearButton.setFocusTraversable(true);
-        clearButton.setAccessibleRole(AccessibleRole.BUTTON);
+        // The icon is an empty swatch, sized like the preset swatches; the button
+        // shows only it, so no text line adds to its height.
+        ColorSwatch icon = new ColorSwatch("icon");
+        icon.setPrefSize(CLEAR_SIZE, CLEAR_SIZE);
+        RXSizing.lockToPrefSize(icon);
+        clearButton.getStyleClass().add("clear-button");
+        clearButton.setGraphic(icon);
+        clearButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        RXSizing.lockToPrefSize(clearButton);
         clearButton.setAccessibleText("Clear color");
         header.getStyleClass().add("header");
         header.setAlignment(Pos.CENTER_RIGHT);
@@ -174,13 +181,9 @@ public class RXColorViewSkin extends RXSkinBase<RXColorView> {
             }
         });
         observeScene();
-        // The fields' own actions (Enter) and other inner actions bubble here; only
-        // the view's completed-edit action may reach its handlers.
-        disposer.registerEventFilter(control, ActionEvent.ACTION, event -> {
-            if (event.getTarget() != control) {
-                event.consume();
-            }
-        });
+        // The buttons' and fields' own actions (Enter) end at the content, after the
+        // inner handlers ran; only the view's completed-edit action may reach its handlers.
+        disposer.registerEventHandler(content, ActionEvent.ACTION, Event::consume);
         disposer.registerListener(control.disabledProperty(), live(() -> {
             if (control.isDisabled()) {
                 endInteraction();
@@ -217,23 +220,7 @@ public class RXColorViewSkin extends RXSkinBase<RXColorView> {
         });
         disposer.registerDisposeTask(() -> ColorViewAccess.setEditCanceller(control, null));
         presetSection.install(disposer, control.getPresets());
-        disposer.registerEventHandler(clearButton, MouseEvent.MOUSE_PRESSED, event -> {
-            if (event.getButton() == MouseButton.PRIMARY) {
-                clearButton.requestFocus();
-            }
-        });
-        disposer.registerEventHandler(clearButton, MouseEvent.MOUSE_CLICKED, event -> {
-            if (event.getButton() == MouseButton.PRIMARY) {
-                event.consume();
-                discreteEdit(() -> write(null));
-            }
-        });
-        disposer.registerEventHandler(clearButton, KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == KeyCode.SPACE || event.getCode() == KeyCode.ENTER) {
-                event.consume();
-                discreteEdit(() -> write(null));
-            }
-        });
+        disposer.registerEventHandler(clearButton, ActionEvent.ACTION, event -> discreteEdit(() -> write(null)));
         FocusShownTracker.install(clearButton, disposer);
         disposer.registerDisposeTask(() -> {
             area.setAccessibleStep(null);

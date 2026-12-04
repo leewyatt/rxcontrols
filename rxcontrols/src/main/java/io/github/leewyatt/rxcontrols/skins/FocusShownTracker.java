@@ -78,13 +78,22 @@ final class FocusShownTracker {
     }
 
     private void onKeyPressed(KeyEvent event) {
-        // Modifiers and shortcut chords (Cmd+C, Cmd+Tab) do not mean the user moved
-        // to the keyboard.
-        if (pointerFocus && !event.getCode().isModifierKey()
-                && !event.isMetaDown() && !event.isControlDown() && !event.isAltDown()) {
+        if (pointerFocus && movesToKeyboard(event)) {
             pointerFocus = false;
             update();
         }
+    }
+
+    /**
+     * Returns whether a key event means the user moved to the keyboard. Modifiers
+     * and shortcut chords (Cmd+C, Cmd+Tab) do not.
+     *
+     * @param event the key event
+     * @return {@code true} for a key that is neither a modifier nor part of a chord
+     */
+    static boolean movesToKeyboard(KeyEvent event) {
+        return !event.getCode().isModifierKey()
+                && !event.isMetaDown() && !event.isControlDown() && !event.isAltDown();
     }
 
     private void onFocusChanged() {

@@ -317,8 +317,7 @@ public class RXColorViewInputTest {
                 ((PopupControl) window).hide();
             }
         }
-        view.lookup(".format-button").fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0,
-                MouseButton.PRIMARY, 1, false, false, false, false, false, false, false, true, false, false, null));
+        pressButton(view.lookup(".format-button"));
         for (Window window : Window.getWindows()) {
             if (window instanceof PopupControl && window.isShowing()
                     && ((PopupControl) window).getStyleClass().contains("rx-menu-popup")) {
@@ -328,6 +327,14 @@ public class RXColorViewInputTest {
             }
         }
         throw new AssertionError("the format menu did not open");
+    }
+
+    /** A primary press and release, as a button needs to fire. */
+    private static void pressButton(Node node) {
+        node.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, true, false, false, null));
+        node.fireEvent(new MouseEvent(MouseEvent.MOUSE_RELEASED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
+                false, false, false, false, false, false, false, true, false, false, null));
     }
 
     private static List<Boolean> checkedFormats(RXMenuList menu) {
@@ -344,8 +351,7 @@ public class RXColorViewInputTest {
             show(new RXColorView());
             Node button = view.lookup(".format-button");
             assertNotNull(button);
-            button.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
-                    false, false, false, false, false, false, false, true, false, false, null));
+            pressButton(button);
             boolean menuShowing = false;
             for (Window window : Window.getWindows()) {
                 if (window instanceof PopupControl && window.isShowing()

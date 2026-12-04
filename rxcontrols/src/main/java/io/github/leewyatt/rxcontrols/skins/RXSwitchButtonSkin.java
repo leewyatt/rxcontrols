@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
@@ -20,6 +21,7 @@ import javafx.event.ActionEvent;
 import javafx.geometry.HorizontalDirection;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.skin.LabeledSkinBase;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -398,8 +400,12 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
     private void handleFocusChanged() {
         RXSwitchButton control = getSkinnable();
         if (!control.isFocused()) {
-            // Reset pointer-focus tracking so the next focus shows the tier again.
-            mouseFocus = false;
+            // Reset pointer-focus tracking once focus really leaves, so the next focus
+            // shows the tier again. A deactivating window keeps the scene's focus owner
+            // and only clears focused; the click still holds when the window returns.
+            if (!isFocusOwner()) {
+                mouseFocus = false;
+            }
             // Losing focus while a key is held would otherwise strand the control armed
             // (the KEY_RELEASED goes to the new focus owner); matches ButtonBehavior.
             if (keyDown) {
@@ -408,6 +414,11 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
             }
         }
         updateHaloState();
+    }
+
+    private boolean isFocusOwner() {
+        Scene scene = getSkinnable().getScene();
+        return scene != null && scene.getFocusOwner() == getSkinnable();
     }
 
     // ==================== Interaction ====================
@@ -520,7 +531,8 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
 
     private void onKeyPressed(KeyEvent event) {
         RXSwitchButton control = getSkinnable();
-        if (isActivationKey(event.getCode())) {
+        // A chord belongs to accelerators: no arm, no consume, as ButtonBehavior.
+        if (isActivationKey(event.getCode()) && !ClickBehavior.hasModifier(event)) {
             if (!control.isPressed() && !control.isArmed()) {
                 keyDown = true;
                 control.arm();

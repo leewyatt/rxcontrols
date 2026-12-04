@@ -1276,8 +1276,8 @@
 .rx-seek-bar > .thumb {
     -fx-background-color: -rx-thumb-fill;
     -fx-background-radius: 50%;
-    -fx-pref-width: 12px;
-    -fx-pref-height: 12px;
+    -fx-pref-width: 1em; /* 12 */
+    -fx-pref-height: 1em; /* 12 */
 }
 
 .rx-seek-bar > .thumb:hover {
@@ -1351,8 +1351,8 @@
 .rx-range-slider > .thumb {
     -fx-background-color: -rx-slider-thumb;
     -fx-background-radius: 50%;
-    -fx-pref-width: 14px;
-    -fx-pref-height: 14px;
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-pref-height: 1.166667em; /* 14 */
 }
 
 .rx-slider > .thumb:hover,
@@ -1371,16 +1371,16 @@
    centers on the thumb. Tier opacities come from the global .state-overlay rule. */
 .rx-slider > .state-overlay,
 .rx-range-slider > .state-overlay {
-    -fx-pref-width: 28px;
-    -fx-pref-height: 28px;
+    -fx-pref-width: 2.333333em; /* 28 */
+    -fx-pref-height: 2.333333em; /* 28 */
 }
 
 .rx-slider > .value-indicator,
 .rx-range-slider > .value-indicator,
 .rx-seek-bar > .value-indicator {
     -fx-background-color: -rx-slider-indicator-bg;
-    -fx-background-radius: 6px;
-    -fx-padding: 2 8 2 8;
+    -fx-background-radius: 0.5em; /* 6 */
+    -fx-padding: 0.166667em 0.666667em; /* 2 8 */
 }
 
 .rx-slider > .value-indicator > .label,
@@ -1394,8 +1394,8 @@
 .rx-seek-bar > .value-indicator > .caret {
     -fx-background-color: -rx-slider-indicator-bg;
     -fx-shape: "M0 0 L8 0 L4 5 Z";
-    -fx-pref-width: 8px;
-    -fx-pref-height: 5px;
+    -fx-pref-width: 0.666667em; /* 8 */
+    -fx-pref-height: 0.416667em; /* 5 */
 }
 
 .rx-slider > .tick-mark,
@@ -1421,14 +1421,14 @@
 /* Explicit ripple radius: the auto hypot radius is wrong for a small thumb. */
 .rx-slider .ripple-layer,
 .rx-range-slider .ripple-layer {
-    -rx-ripple-radius: 14px;
+    -rx-ripple-radius: 1.166667em; /* 14 */
 }
 
 /* Size variants: the skin reads the pref sizes, so no Java change is needed. */
 .rx-slider.small > .thumb,
 .rx-range-slider.small > .thumb {
-    -fx-pref-width: 10px;
-    -fx-pref-height: 10px;
+    -fx-pref-width: 0.833333em; /* 10 */
+    -fx-pref-height: 0.833333em; /* 10 */
 }
 
 .rx-slider.small > .track,
@@ -1443,19 +1443,19 @@
 
 .rx-slider.small > .state-overlay,
 .rx-range-slider.small > .state-overlay {
-    -fx-pref-width: 20px;
-    -fx-pref-height: 20px;
+    -fx-pref-width: 1.666667em; /* 20 */
+    -fx-pref-height: 1.666667em; /* 20 */
 }
 
 .rx-slider.small .ripple-layer,
 .rx-range-slider.small .ripple-layer {
-    -rx-ripple-radius: 10px;
+    -rx-ripple-radius: 0.833333em; /* 10 */
 }
 
 .rx-slider.large > .thumb,
 .rx-range-slider.large > .thumb {
-    -fx-pref-width: 18px;
-    -fx-pref-height: 18px;
+    -fx-pref-width: 1.5em; /* 18 */
+    -fx-pref-height: 1.5em; /* 18 */
 }
 
 .rx-slider.large > .track,
@@ -1470,13 +1470,13 @@
 
 .rx-slider.large > .state-overlay,
 .rx-range-slider.large > .state-overlay {
-    -fx-pref-width: 36px;
-    -fx-pref-height: 36px;
+    -fx-pref-width: 3em; /* 36 */
+    -fx-pref-height: 3em; /* 36 */
 }
 
 .rx-slider.large .ripple-layer,
 .rx-range-slider.large .ripple-layer {
-    -rx-ripple-radius: 18px;
+    -rx-ripple-radius: 1.5em; /* 18 */
 }
 
 /*******************************************************************************
@@ -1495,23 +1495,25 @@
     -fx-text-fill: -rx-on-surface;
 }
 
-/* The .box is the 40px circular touch target (= the halo size): a transparent base
+/* The .box is the circular touch target (= the halo size): a transparent base
    layer makes all of it pickable, like the Material 40dp touch target. The visible
-   18px box is inset 11px and centred. */
+   box is inset and centred. Sizes follow the text, given at the 12px base: a 40px
+   target around an 18px box. */
 .rx-check-box > .box {
-    -fx-pref-width: 40px;
-    -fx-pref-height: 40px;
+    -fx-pref-width: 3.333333em; /* 40 */
+    -fx-pref-height: 3.333333em; /* 40 */
     -fx-alignment: CENTER;
-    -fx-background-radius: 0, 4px, 2px;
+    -fx-background-radius: 0, 0.333333em, 0.166667em; /* 0, 4, 2 */
     -fx-background-color: transparent, -rx-outline, -rx-surface;
-    -fx-background-insets: 0, 11, 13;
+    -fx-background-insets: 0, 0.916667em, 1.083333em; /* 0, 11, 13 */
 }
 
 /* One mark Region whose shape the pseudo-classes swap (check vs dash). The skin's
-   markScale animation scales it and hides it while unchecked, so no -fx-scale-x/y here. */
+   markScale animation scales it and hides it while unchecked, so no -fx-scale-x/y here.
+   The dash keeps fixed pixels: a 2px bar scaled to a fractional height looks blurred. */
 .rx-check-box > .box > .mark {
-    -fx-pref-width: 12px;
-    -fx-pref-height: 12px;
+    -fx-pref-width: 1em; /* 12 */
+    -fx-pref-height: 1em; /* 12 */
     -fx-background-color: -rx-on-primary;
     -fx-shape: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
     -fx-scale-shape: true;
@@ -1524,8 +1526,8 @@
 
 /* Halo drawn below the box; tier opacity comes from the global .state-overlay rule. */
 .rx-check-box > .state-overlay {
-    -fx-pref-width: 40px;
-    -fx-pref-height: 40px;
+    -fx-pref-width: 3.333333em; /* 40 */
+    -fx-pref-height: 3.333333em; /* 40 */
     -fx-background-radius: 50%;
     -fx-background-color: -rx-state-overlay-color;
 }
@@ -1567,16 +1569,16 @@
    the skin reserves max(track, thumb) so the overflow stays inside the control bounds.
    The thumb's shadow is what makes the overflow read against a light page. */
 .rx-switch-button > .track {
-    -fx-pref-width: 44px;
-    -fx-pref-height: 14px;
+    -fx-pref-width: 3.666667em; /* 44 */
+    -fx-pref-height: 1.166667em; /* 14 */
     -fx-padding: 0;
     -fx-background-radius: 999px;
     -fx-background-color: -rx-outline;
 }
 
 .rx-switch-button > .track > .thumb {
-    -fx-pref-width: 22px;
-    -fx-pref-height: 22px;
+    -fx-pref-width: 1.833333em; /* 22 */
+    -fx-pref-height: 1.833333em; /* 22 */
     -fx-background-radius: 50%;
     -fx-background-color: -rx-on-primary;
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.4), 5, 0.18, 0, 1);
@@ -1584,8 +1586,8 @@
 
 /* On/off icon: a check that scales in when selected (a second, non-colour channel). */
 .rx-switch-button > .track > .thumb > .icon {
-    -fx-pref-width: 10px;
-    -fx-pref-height: 10px;
+    -fx-pref-width: 0.833333em; /* 10 */
+    -fx-pref-height: 0.833333em; /* 10 */
     -fx-background-color: -rx-primary;
     -fx-shape: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
     -fx-scale-x: 0;
@@ -1598,8 +1600,8 @@
 
 /* Halo drawn below the thumb; tier opacity comes from the global .state-overlay rule. */
 .rx-switch-button > .track > .state-overlay {
-    -fx-pref-width: 40px;
-    -fx-pref-height: 40px;
+    -fx-pref-width: 3.333333em; /* 40 */
+    -fx-pref-height: 3.333333em; /* 40 */
     -fx-background-radius: 50%;
     -fx-background-color: -rx-state-overlay-color;
 }
@@ -1634,21 +1636,21 @@
 }
 
 .rx-switch-button.small > .track {
-    -fx-pref-width: 36px;
-    -fx-pref-height: 12px;
+    -fx-pref-width: 3em; /* 36 */
+    -fx-pref-height: 1em; /* 12 */
     -fx-padding: 0;
 }
 .rx-switch-button.small > .track > .thumb {
-    -fx-pref-width: 18px;
-    -fx-pref-height: 18px;
+    -fx-pref-width: 1.5em; /* 18 */
+    -fx-pref-height: 1.5em; /* 18 */
 }
 .rx-switch-button.small > .track > .thumb > .icon {
-    -fx-pref-width: 8px;
-    -fx-pref-height: 8px;
+    -fx-pref-width: 0.666667em; /* 8 */
+    -fx-pref-height: 0.666667em; /* 8 */
 }
 .rx-switch-button.small > .track > .state-overlay {
-    -fx-pref-width: 32px;
-    -fx-pref-height: 32px;
+    -fx-pref-width: 2.666667em; /* 32 */
+    -fx-pref-height: 2.666667em; /* 32 */
 }
 
 /*******************************************************************************
@@ -1667,40 +1669,41 @@
     -fx-text-fill: -rx-on-surface;
 }
 
-/* The .radio is the 36px circular touch target (= the halo size): a transparent fill
-   makes all of it pickable. The visible 18px ring is the 2px border, inset 9px. */
+/* The .radio is the circular touch target (= the halo size): a transparent fill
+   makes all of it pickable. The visible ring is the 2px border, inset to leave an
+   18px ring in a 36px target at the 12px base. */
 .rx-radio-button > .radio {
-    -fx-pref-width: 36px;
-    -fx-pref-height: 36px;
+    -fx-pref-width: 3em; /* 36 */
+    -fx-pref-height: 3em; /* 36 */
     -fx-background-radius: 50%;
     -fx-background-insets: 0;
     -fx-background-color: transparent;
     -fx-border-radius: 50%;
     -fx-border-width: 2px;
-    -fx-border-insets: 9px;
+    -fx-border-insets: 0.75em; /* 9 */
     -fx-border-color: -rx-outline;
 }
 
 /* Inner point: always primary; the skin's dotScale animation hides it (scale 0)
    when unselected, so there is no -fx-scale-x/y here. */
 .rx-radio-button > .radio > .dot {
-    -fx-pref-width: 9px;
-    -fx-pref-height: 9px;
+    -fx-pref-width: 0.75em; /* 9 */
+    -fx-pref-height: 0.75em; /* 9 */
     -fx-background-radius: 50%;
     -fx-background-color: -rx-primary;
 }
 
 /* Halo drawn behind the ring; tier opacity comes from the global .state-overlay rule. */
 .rx-radio-button > .state-overlay {
-    -fx-pref-width: 36px;
-    -fx-pref-height: 36px;
+    -fx-pref-width: 3em; /* 36 */
+    -fx-pref-height: 3em; /* 36 */
     -fx-background-radius: 50%;
     -fx-background-color: -rx-state-overlay-color;
 }
 
 /* Explicit ripple radius = halo / 2: the auto hypot radius is too large here. */
 .rx-radio-button .ripple-layer {
-    -rx-ripple-radius: 18px;
+    -rx-ripple-radius: 1.5em; /* 18 */
 }
 
 /* Selected: the ring and the halo turn primary. Placed after the base rules so
@@ -1720,37 +1723,37 @@
    (touch - ring) / 2 keeps the ring centred. The skin reads the pref sizes, so no
    Java change is needed. */
 .rx-radio-button.small > .radio {
-    -fx-pref-width: 28px;
-    -fx-pref-height: 28px;
-    -fx-border-insets: 7px;
+    -fx-pref-width: 2.333333em; /* 28 */
+    -fx-pref-height: 2.333333em; /* 28 */
+    -fx-border-insets: 0.583333em; /* 7 */
 }
 .rx-radio-button.small > .radio > .dot {
-    -fx-pref-width: 7px;
-    -fx-pref-height: 7px;
+    -fx-pref-width: 0.583333em; /* 7 */
+    -fx-pref-height: 0.583333em; /* 7 */
 }
 .rx-radio-button.small > .state-overlay {
-    -fx-pref-width: 28px;
-    -fx-pref-height: 28px;
+    -fx-pref-width: 2.333333em; /* 28 */
+    -fx-pref-height: 2.333333em; /* 28 */
 }
 .rx-radio-button.small .ripple-layer {
-    -rx-ripple-radius: 14px;
+    -rx-ripple-radius: 1.166667em; /* 14 */
 }
 
 .rx-radio-button.large > .radio {
-    -fx-pref-width: 44px;
-    -fx-pref-height: 44px;
-    -fx-border-insets: 11px;
+    -fx-pref-width: 3.666667em; /* 44 */
+    -fx-pref-height: 3.666667em; /* 44 */
+    -fx-border-insets: 0.916667em; /* 11 */
 }
 .rx-radio-button.large > .radio > .dot {
-    -fx-pref-width: 11px;
-    -fx-pref-height: 11px;
+    -fx-pref-width: 0.916667em; /* 11 */
+    -fx-pref-height: 0.916667em; /* 11 */
 }
 .rx-radio-button.large > .state-overlay {
-    -fx-pref-width: 44px;
-    -fx-pref-height: 44px;
+    -fx-pref-width: 3.666667em; /* 44 */
+    -fx-pref-height: 3.666667em; /* 44 */
 }
 .rx-radio-button.large .ripple-layer {
-    -rx-ripple-radius: 22px;
+    -rx-ripple-radius: 1.833333em; /* 22 */
 }
 
 /*******************************************************************************
@@ -3498,6 +3501,7 @@
  ******************************************************************************/
 .rx-segmented-control {
     -rx-animation-duration: 200ms;
+    -rx-focus-fill: -rx-surface-variant;
     -fx-background-color: -rx-surface-variant;
     -fx-background-radius: 6;
     /* Outline so the track reads as one unit even when its surface tint is close
@@ -6052,14 +6056,19 @@
     -rx-text-padding: 0 0.25em 0 0;
 }
 
-.rx-color-view .format-button {
+/* The view's buttons drop the theme's button chrome, its hover fade included; the
+   view fades as a whole when disabled. */
+.rx-color-view > .content > .input-row > .format-button {
     -fx-background-color: transparent;
+    -fx-background-insets: 0;
     -fx-background-radius: 4px;
     -fx-padding: 0.25em 0.333333em;
+    -fx-effect: null;
+    -fx-opacity: 1;
 }
 
-.rx-color-view .format-button:hover,
-.rx-color-view .format-button:focused {
+.rx-color-view > .content > .input-row > .format-button:hover,
+.rx-color-view > .content > .input-row > .format-button:focused {
     /* One step above the raised popup card on a dark host. */
     -fx-background-color: ladder(-rx-surface, derive(-rx-surface-variant, 15%) 45%, -rx-surface-variant 46%);
 }
@@ -6080,8 +6089,16 @@
     -fx-shape: "M 0 0 L 8 0 L 4 5 Z";
 }
 
-.rx-color-view .clear-button:hover > .outline,
-.rx-color-view .clear-button:focus-shown > .outline {
+.rx-color-view > .content > .header > .clear-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-effect: null;
+    -fx-opacity: 1;
+}
+
+.rx-color-view > .content > .header > .clear-button:hover > .icon > .outline,
+.rx-color-view > .content > .header > .clear-button:focus-shown > .icon > .outline {
     -fx-border-color: -rx-focus;
 }
 
@@ -6562,13 +6579,20 @@
 
 .rx-hold-button:focused,
 .rx-chip:focused,
-.rx-chip:selectable:selected:focused {
+.rx-chip:selectable:selected:focused,
+.rx-segmented-control:focused {
     -fx-background-color: -fx-focus-color, -rx-focus-fill, -fx-faint-focus-color, -rx-focus-fill;
     -fx-background-insets: -0.2, 1, -1.4, 2.6;
 }
 
 .rx-hold-button:focused {
     -fx-background-radius: 4, 3, 5, 2;
+}
+
+/* The ring takes the place of the resting outline, as on the chip. */
+.rx-segmented-control:focused {
+    -fx-background-radius: 6, 5, 7, 4;
+    -fx-border-color: transparent;
 }
 
 /* Members with Modena's own button body take Modena's button ring unchanged. While
@@ -6714,8 +6738,8 @@
     -fx-background-radius: 3px, 2px;
 }
 
-/* As AtlantaFX's own buttons, a focused chip shows an accent outline, also after a
-   click. */
+/* As AtlantaFX's own buttons, a focused chip or segmented control shows an accent
+   outline, also after a click. */
 .rx-theme-atlantafx .rx-chip:focused,
 .rx-theme-atlantafx.rx-chip:focused,
 .rx-theme-atlantafx .rx-chip:selectable:selected:focused,
@@ -6723,6 +6747,14 @@
     -fx-background-color: -rx-focus-fill;
     -fx-background-insets: 0;
     -fx-background-radius: 999px;
+    -fx-border-color: -rx-focus;
+}
+
+.rx-theme-atlantafx .rx-segmented-control:focused,
+.rx-theme-atlantafx.rx-segmented-control:focused {
+    -fx-background-color: -rx-focus-fill;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6px;
     -fx-border-color: -rx-focus;
 }
 

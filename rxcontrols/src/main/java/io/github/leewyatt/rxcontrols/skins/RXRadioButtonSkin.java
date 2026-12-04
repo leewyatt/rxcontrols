@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXRadioButton;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
@@ -16,6 +17,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.HorizontalDirection;
+import javafx.scene.Scene;
 import javafx.scene.control.skin.RadioButtonSkin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -398,8 +400,12 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
 
     private void handleFocusChanged() {
         if (!getControl().isFocused()) {
-            // Reset so the next focus shows the tier again.
-            mouseFocus = false;
+            // Reset once focus really leaves, so the next focus shows the tier again. A
+            // deactivating window keeps the scene's focus owner and only clears focused;
+            // the click still holds when the window returns.
+            if (!isFocusOwner()) {
+                mouseFocus = false;
+            }
             // Losing focus while an activation key is held would otherwise strand the
             // pressed tier + ink (the KEY_RELEASED goes to the new focus owner).
             if (keyDown) {
@@ -408,6 +414,11 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
             }
         }
         updateHalo();
+    }
+
+    private boolean isFocusOwner() {
+        Scene scene = getControl().getScene();
+        return scene != null && scene.getFocusOwner() == getControl();
     }
 
     private void onIndicatorPressed(MouseEvent event) {
@@ -429,7 +440,9 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
     }
 
     private void onKeyPressed(KeyEvent event) {
-        if (isActivationKey(event.getCode()) && !keyDown && !getControl().isDisabled()) {
+        // A chord does not activate (ToggleButtonBehavior ignores it), so no press feedback.
+        if (isActivationKey(event.getCode()) && !ClickBehavior.hasModifier(event)
+                && !keyDown && !getControl().isDisabled()) {
             // Mirror the ring-press feedback for keyboard activation: pressed tier + centred
             // ink. Never arm / fire / consume — the inherited ToggleButtonBehavior owns that
             // (and consuming would suppress activation). The !keyDown guard ignores OS auto-repeat.
