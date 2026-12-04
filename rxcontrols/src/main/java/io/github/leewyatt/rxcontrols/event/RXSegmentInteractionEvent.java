@@ -14,7 +14,7 @@ public class RXSegmentInteractionEvent extends Event {
     public static final EventType<RXSegmentInteractionEvent> ANY = new EventType<>(Event.ANY, "RX_SEGMENT_INTERACTION");
 
     /**
-     * Fired when a segment is clicked.
+     * Fired when a segment is clicked with the primary mouse button.
      */
     public static final EventType<RXSegmentInteractionEvent> CLICKED = new EventType<>(ANY, "RX_SEGMENT_CLICKED");
 

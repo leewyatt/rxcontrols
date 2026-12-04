@@ -22,6 +22,8 @@ import javafx.css.StyleableProperty;
 import javafx.css.converter.EnumConverter;
 import javafx.css.converter.SizeConverter;
 import javafx.event.EventHandler;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
@@ -48,8 +50,9 @@ import java.util.List;
  * pseudo-class when it renders no segments and {@code :completed} while it is
  * completed.</p>
  *
- * <p>The indicator is intentionally passive: clicking a segment fires
- * {@link RXSegmentInteractionEvent#CLICKED}, entering a segment fires
+ * <p>The indicator is intentionally passive: clicking a segment with the
+ * primary mouse button fires {@link RXSegmentInteractionEvent#CLICKED},
+ * entering a segment fires
  * {@link RXSegmentInteractionEvent#ENTERED}, and neither event updates
  * {@code selectedIndex}. Applications decide how segment interaction maps to
  * their own state.</p>
@@ -111,6 +114,7 @@ public class RXSegmentedStepIndicator extends Control {
      */
     public RXSegmentedStepIndicator(int stepCount) {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        setAccessibleRole(AccessibleRole.PROGRESS_INDICATOR);
         setStepCount(stepCount);
         updateEmptyPseudoClass();
         updateCompleted();
@@ -159,6 +163,8 @@ public class RXSegmentedStepIndicator extends Control {
         protected void invalidated() {
             updateEmptyPseudoClass();
             updateCompleted();
+            notifyAccessibleAttributeChanged(AccessibleAttribute.MAX_VALUE);
+            notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE);
         }
     };
 
@@ -196,6 +202,7 @@ public class RXSegmentedStepIndicator extends Control {
         @Override
         protected void invalidated() {
             updateCompleted();
+            notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE);
         }
     };
 
@@ -235,6 +242,7 @@ public class RXSegmentedStepIndicator extends Control {
         @Override
         protected void invalidated() {
             updateCompleted();
+            notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE);
         }
     };
 
@@ -556,7 +564,8 @@ public class RXSegmentedStepIndicator extends Control {
     private ObjectProperty<EventHandler<RXSegmentInteractionEvent>> onSegmentClicked;
 
     /**
-     * Called when a segment is clicked. This convenience property is equivalent
+     * Called when a segment is clicked with the primary mouse button. This
+     * convenience property is equivalent
      * to {@code addEventHandler(RXSegmentInteractionEvent.CLICKED, handler)},
      * except that it allows only a single handler.
      *
@@ -653,6 +662,35 @@ public class RXSegmentedStepIndicator extends Control {
      */
     public final EventHandler<RXSegmentInteractionEvent> getOnSegmentEntered() {
         return onSegmentEntered == null ? null : onSegmentEntered.get();
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>The indicator reports the steps done as a progress value: {@code VALUE} is
+     * {@code selectedIndex + segmentProgress}, kept within the steps as for
+     * {@link #completedProperty() completed}, out of a {@code MAX_VALUE} of
+     * {@code stepCount}.</p>
+     */
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        return switch (attribute) {
+            case VALUE -> stepsDone();
+            case MIN_VALUE -> 0.0;
+            case MAX_VALUE -> (double) Math.max(0, getStepCount());
+            case INDETERMINATE -> Boolean.FALSE;
+            default -> super.queryAccessibleAttribute(attribute, parameters);
+        };
+    }
+
+    private double stepsDone() {
+        int steps = getStepCount();
+        if (steps <= 0) {
+            return 0.0;
+        }
+        return RXMath.clamp(getSelectedIndex(), 0, steps - 1) + RXMath.clamp0To1(getSegmentProgress());
     }
 
     // ==================== CSS Metadata ====================

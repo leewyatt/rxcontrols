@@ -1,8 +1,12 @@
 package io.github.leewyatt.rxcontrols;
 
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -20,8 +24,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests for {@link RXTextView}'s selection state machine: index clamping,
  * anchor/caret direction preservation, selection normalization, selectedText derivation,
- * empty-selection copy no-op, and the re-clamp invariant when the text changes (shrinks
- * or becomes {@code null}). All logic is on the control and headless-testable.
+ * empty-selection copy no-op, what a text change does to the selection (kept when text is
+ * appended, cleared otherwise), and the accessible role and text. All logic is on the
+ * control and headless-testable.
  */
 public class RXTextViewTest {
 
@@ -140,17 +145,51 @@ public class RXTextViewTest {
     //     assertDoesNotThrow(control::copy);
     // }
 
-    // ==================== text change re-clamp invariant ====================
+    // ==================== text change and selection ====================
 
     @Test
-    public void textShrinkReclampsSelection() {
+    public void textShrinkClearsSelection() {
         RXTextView control = new RXTextView("hello world"); // length 11
         control.selectRange(6, 11); // "world"
         control.setText("hi"); // length 2
-        assertEquals(2, control.getAnchor());
-        assertEquals(2, control.getCaretPosition());
+        assertEquals(0, control.getAnchor());
+        assertEquals(0, control.getCaretPosition());
         assertEquals("", control.getSelectedText());
         assertEquals(2, control.getLength());
+    }
+
+    @Test
+    public void replacingTextOfTheSameLengthClearsSelection() {
+        RXTextView control = new RXTextView("hello world");
+        control.selectRange(0, 5);
+        control.setText("other words");
+        assertEquals(0, control.getSelection().getLength());
+        assertEquals(0, control.getCaretPosition());
+        assertEquals("", control.getSelectedText());
+    }
+
+    @Test
+    public void appendingTextKeepsSelection() {
+        // Streamed output arrives as setText(previous + chunk); the user's selection stays.
+        RXTextView control = new RXTextView("hello world");
+        control.selectRange(11, 6); // "world", caret before the anchor
+        control.setText("hello world, and more");
+        assertEquals(11, control.getAnchor());
+        assertEquals(6, control.getCaretPosition());
+        assertEquals("world", control.getSelectedText());
+    }
+
+    @Test
+    public void appendingToBoundTextKeepsSelection() {
+        RXTextView control = new RXTextView();
+        StringProperty source = new SimpleStringProperty("hello");
+        control.textProperty().bind(source);
+        control.selectRange(0, 4);
+        source.set("hello there");
+        assertEquals("hell", control.getSelectedText());
+        source.set("bye");
+        assertEquals("", control.getSelectedText());
+        assertEquals(0, control.getCaretPosition());
     }
 
     @Test
@@ -198,6 +237,25 @@ public class RXTextViewTest {
         assertNull(control.getTextFill());
         assertNull(control.getSelectionFill());
         assertNull(control.getSelectedTextFill());
+    }
+
+    // ==================== Accessibility ====================
+
+    @Test
+    public void accessibleRoleIsText() {
+        assertEquals(AccessibleRole.TEXT, new RXTextView("hello").getAccessibleRole());
+    }
+
+    @Test
+    public void accessibleTextIsTheTextUnlessTheApplicationSetOne() {
+        RXTextView control = new RXTextView("hello");
+        assertEquals("hello", control.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+
+        control.setText("changed");
+        assertEquals("changed", control.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+
+        control.setAccessibleText("greeting");
+        assertEquals("greeting", control.queryAccessibleAttribute(AccessibleAttribute.TEXT));
     }
 
     private static Set<String> cssPropertyNames(RXTextView control) {

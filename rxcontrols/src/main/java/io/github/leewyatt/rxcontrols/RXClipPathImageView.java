@@ -237,9 +237,11 @@ public class RXClipPathImageView extends Region {
     };
 
     /**
-     * SVG path used to clip the rendered image, in 0-100 coordinate space;
-     * scaled and centered to the control bounds. A {@code null}, empty,
-     * or degenerate path disables clipping.
+     * SVG path used to clip the rendered image. The path's own bounding box is
+     * stretched (independently in x and y) to fill the content area, so only its
+     * shape matters, not its coordinates or any margin around it; the
+     * {@code SHAPE_*} constants are authored in a 0-100 space. A {@code null},
+     * empty, or degenerate path disables clipping.
      *
      * @return the clipSvg property
      */

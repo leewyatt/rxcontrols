@@ -14,6 +14,8 @@ import javafx.css.StyleableProperty;
 import javafx.css.converter.DurationConverter;
 import javafx.css.converter.EnumConverter;
 import javafx.css.converter.SizeConverter;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 import javafx.scene.layout.Region;
@@ -47,9 +49,10 @@ import java.util.List;
  * predictable. The animation also auto-pauses whenever the host window or any
  * ancestor is hidden, so an off-screen indicator does not burn CPU.
  *
- * <p>This control is purely decorative — it does not extend
+ * <p>This control does not extend
  * {@link javafx.scene.control.ProgressIndicator}, so it has no determinate
- * mode and is not bindable to {@code Task#progressProperty()}.
+ * mode and is not bindable to {@code Task#progressProperty()}. Assistive
+ * technology reports it as a progress indicator in the indeterminate state.
  */
 public class RXDotPulse extends Control {
 
@@ -141,6 +144,7 @@ public class RXDotPulse extends Control {
      */
     public RXDotPulse(AnimationMode animationMode) {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        setAccessibleRole(AccessibleRole.PROGRESS_INDICATOR);
         setAnimationMode(animationMode == null ? DEFAULT_ANIMATION_MODE : animationMode);
     }
 
@@ -402,6 +406,22 @@ public class RXDotPulse extends Control {
 
     public final void setAmplitude(double value) {
         amplitude.set(value);
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>{@code INDETERMINATE} is always {@code true}: the control shows that work
+     * is in progress, never how much of it is done.</p>
+     */
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.INDETERMINATE) {
+            return Boolean.TRUE;
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
 
     // ==================== CSS Metadata ====================

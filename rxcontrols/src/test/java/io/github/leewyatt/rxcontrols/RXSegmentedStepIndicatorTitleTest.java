@@ -365,6 +365,29 @@ public class RXSegmentedStepIndicatorTitleTest {
         });
     }
 
+    @Test
+    public void onlyAPrimaryClickReportsASegment() throws Exception {
+        // A right click opens the application's context menu; it must not also navigate.
+        onFx(() -> {
+            RXSegmentedStepIndicator indicator = titled(NAMES);
+            host(indicator, 412.0);
+            List<Integer> clicked = new ArrayList<>();
+            indicator.setOnSegmentClicked(e -> clicked.add(e.getSegmentIndex()));
+            Region track = parts(indicator, "track").get(1);
+            Region title = parts(indicator, "title-slot").get(2);
+
+            for (MouseButton button : List.of(MouseButton.SECONDARY, MouseButton.MIDDLE)) {
+                Event.fireEvent(track, mouse(MouseEvent.MOUSE_CLICKED, button));
+                Event.fireEvent(label(title), mouse(MouseEvent.MOUSE_CLICKED, button));
+            }
+            assertEquals(List.of(), clicked);
+
+            Event.fireEvent(track, mouse(MouseEvent.MOUSE_CLICKED));
+            assertEquals(List.of(1), clicked);
+            return null;
+        });
+    }
+
     // ==================== CSS ====================
 
     @Test
@@ -561,8 +584,13 @@ public class RXSegmentedStepIndicatorTitleTest {
     }
 
     private static MouseEvent mouse(EventType<MouseEvent> type) {
-        return new MouseEvent(type, 0.0, 0.0, 0.0, 0.0, MouseButton.PRIMARY, 1,
-                false, false, false, false, true, false, false, false, false, false, null);
+        return mouse(type, MouseButton.PRIMARY);
+    }
+
+    private static MouseEvent mouse(EventType<MouseEvent> type, MouseButton button) {
+        return new MouseEvent(type, 0.0, 0.0, 0.0, 0.0, button, 1,
+                false, false, false, false, button == MouseButton.PRIMARY, false,
+                button == MouseButton.SECONDARY, false, false, false, null);
     }
 
     private static <T> T onFx(Callable<T> action) throws Exception {

@@ -26,14 +26,18 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * A selectable text control that also highlights one or more keywords inside its text.
+ * A text control that also highlights one or more keywords inside its text.
  *
  * <p>Extends {@link RXTextView} with keyword matching: keywords are supplied via
  * {@link #getKeywords()} and matched either literally or as regular expressions,
  * case-sensitively or not, according to {@link #getMatchRules()}. The read-only
  * {@link #matchedProperty() matched} reports whether any keyword matched, so callers can
- * drive search / filter UIs (see {@link #isMatched()}); the selection, caret and copy
- * behaviour are inherited unchanged from {@link RXTextView}.
+ * drive search / filter UIs (see {@link #isMatched()}).
+ *
+ * <p>Selection works as in {@link RXTextView}, but is off by default
+ * ({@code selectable} is {@code false}); call {@code setSelectable(true)} to let users
+ * select and copy. For the same reason the view is not focus traversable by default;
+ * call {@code setFocusTraversable(true)} as well when it should be a Tab stop.
  *
  * <p>Keyword matching runs on the JavaFX application thread; very large text combined
  * with a catastrophically backtracking regular expression can stall it, so callers
@@ -94,6 +98,8 @@ public class RXHighlightTextView extends RXTextView {
         // should not capture drags from the enclosing cell; default to non-selectable. This
         // only overrides the inherited default — setSelectable(true) re-enables selection.
         setSelectable(false);
+        // Nothing to do on a non-selectable view's focus, so it is no Tab stop either.
+        setFocusTraversable(false);
         InvalidationListener recompute = obs -> recompute();
         textProperty().addListener(recompute);
         keywords.addListener(recompute);

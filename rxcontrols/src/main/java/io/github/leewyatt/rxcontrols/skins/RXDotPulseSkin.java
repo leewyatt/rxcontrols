@@ -133,9 +133,17 @@ public class RXDotPulseSkin extends RXSkinBase<RXDotPulse> {
                 applyStaticRest();
             }
         });
-        disposer.registerListener(control.amplitudeProperty(), this::refreshDots);
+        disposer.registerListener(control.amplitudeProperty(), () -> {
+            refreshDots();
+            // The preferred height leaves room for the bounce, which grows with amplitude.
+            control.requestLayout();
+        });
 
-        disposer.registerListener(phase, this::updateDotStates);
+        // A Timeline stopped from another animation's callback still receives that
+        // frame's pulse and writes the phase once more; refreshDots keeps the dots at
+        // rest once no Timeline runs. A change listener always reads the value, so an
+        // ignored write does not leave the phase invalid and silence the next frames.
+        disposer.registerListener(phase, (obs, oldValue, newValue) -> refreshDots());
 
         disposer.registerListener(treeShowing, () -> {
             if (timeline == null) {
