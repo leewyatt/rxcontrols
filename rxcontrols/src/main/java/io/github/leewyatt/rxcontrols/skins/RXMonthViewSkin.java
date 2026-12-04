@@ -25,37 +25,37 @@ public class RXMonthViewSkin extends PeriodViewSkinBase<YearMonth, RXMonthView> 
     }
 
     @Override
-    protected LocalDate firstDay(YearMonth value) {
+    LocalDate firstDay(YearMonth value) {
         return value.atDay(1);
     }
 
     @Override
-    protected LocalDate lastDay(YearMonth value) {
+    LocalDate lastDay(YearMonth value) {
         return value.atEndOfMonth();
     }
 
     @Override
-    protected YearMonth fromFirstDay(LocalDate firstDay) {
+    YearMonth fromFirstDay(LocalDate firstDay) {
         return YearMonth.from(firstDay);
     }
 
     @Override
-    protected YearMonth minValue() {
+    YearMonth minValue() {
         return getSkinnable().getMinMonth();
     }
 
     @Override
-    protected YearMonth maxValue() {
+    YearMonth maxValue() {
         return getSkinnable().getMaxMonth();
     }
 
     @Override
-    protected Predicate<YearMonth> filter() {
+    Predicate<YearMonth> filter() {
         return getSkinnable().getMonthFilter();
     }
 
     @Override
-    protected ObjectProperty<Year> displayedYearProperty() {
+    ObjectProperty<Year> displayedYearProperty() {
         return getSkinnable().displayedYearProperty();
     }
 }

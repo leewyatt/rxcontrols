@@ -44,12 +44,12 @@ public class RXTimePickerSkin extends ConfirmPickerSkinBase<LocalTime, RXTimePic
     }
 
     @Override
-    protected boolean isAllowed(LocalTime value) {
+    boolean isAllowed(LocalTime value) {
         return constraints().isAcceptable(value);
     }
 
     @Override
-    protected StringConverter<LocalTime> converter() {
+    StringConverter<LocalTime> converter() {
         RXTimePicker control = getSkinnable();
         StringConverter<LocalTime> converter = control.getConverter();
         return converter != null ? converter
@@ -57,7 +57,7 @@ public class RXTimePickerSkin extends ConfirmPickerSkinBase<LocalTime, RXTimePic
     }
 
     @Override
-    protected LocalTime currentValue() {
+    LocalTime currentValue() {
         return constraints().truncate(LocalTime.now(DateTimeTexts.clock(getSkinnable().getClock())));
     }
 

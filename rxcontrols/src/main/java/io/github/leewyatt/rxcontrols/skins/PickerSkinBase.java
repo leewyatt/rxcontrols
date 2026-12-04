@@ -3,7 +3,6 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXPickerBase;
 import io.github.leewyatt.rxcontrols.RXTemporalViewBase;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeTexts.ParseResult;
-import io.github.leewyatt.rxcontrols.internal.datetime.TemporalKeyTarget;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -97,7 +96,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      *
      * @param control the picker
      */
-    protected PickerSkinBase(C control) {
+    PickerSkinBase(C control) {
         super(control);
         container.getStyleClass().add("container");
         footer.getStyleClass().add("footer");
@@ -135,7 +134,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      * @param selectionView  the popup selection view (made non-focus-traversable here)
      * @param footerButtons  footer buttons, possibly none
      */
-    protected final void install(List<Node> fieldRow, RXTemporalViewBase<?> selectionView, Button... footerButtons) {
+    final void install(List<Node> fieldRow, RXTemporalViewBase<?> selectionView, Button... footerButtons) {
         C control = getSkinnable();
         this.view = selectionView;
         selectionView.setFocusTraversable(false);
@@ -235,19 +234,19 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      * Valid text typed while the popup was closed is shown on top of it through
      * {@link #showTypedDraft}.
      */
-    protected abstract void seedDraft();
+    abstract void seedDraft();
 
     /**
      * Writes the committed value's text into the fields, using {@link #setFieldText}.
      */
-    protected abstract void writeFieldsFromValue();
+    abstract void writeFieldsFromValue();
 
     /**
      * Parses the fields' current text.
      *
      * @return the parse outcome; {@code EMPTY} commits {@code null}
      */
-    protected abstract ParseResult<T> parseFields();
+    abstract ParseResult<T> parseFields();
 
     /**
      * Returns whether a value satisfies the picker's constraints.
@@ -255,12 +254,12 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      * @param value the value, never {@code null}
      * @return {@code true} if the value may be committed
      */
-    protected abstract boolean isAllowed(T value);
+    abstract boolean isAllowed(T value);
 
     /**
      * Called when the popup view fires its action (the user completed a pick).
      */
-    protected abstract void onViewAction();
+    abstract void onViewAction();
 
     /**
      * Shows a value parsed from typed text in the popup, as a draft. The default does
@@ -268,7 +267,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      *
      * @param value the parsed, allowed value
      */
-    protected void showTypedDraft(T value) {
+    void showTypedDraft(T value) {
     }
 
     /**
@@ -277,7 +276,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      * before. The default parses the fields and hands an allowed value to
      * {@link #showTypedDraft}.
      */
-    protected void previewTypedText() {
+    void previewTypedText() {
         ParseResult<T> result = parseFields();
         if (result.status() == ParseResult.Status.VALID && isAllowed(result.value())) {
             showTypedDraft(result.value());
@@ -289,7 +288,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      * keyboard cursor is hidden. The default closes the popup; pickers that confirm a
      * draft commit it instead.
      */
-    protected void confirmDraft() {
+    void confirmDraft() {
         getSkinnable().hide();
     }
 
@@ -297,7 +296,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      * Called for Enter while the popup is open and a field holds typed text. The default
      * commits the typed text.
      */
-    protected void confirmTypedText() {
+    void confirmTypedText() {
         commitTypedText();
     }
 
@@ -305,7 +304,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      * Called after the popup closed without a commit. The default restores the
      * fields' text from the committed value unless the user typed into them.
      */
-    protected void onPopupClosed() {
+    void onPopupClosed() {
         if (!anyUserEdited()) {
             refreshFields();
         }
@@ -317,7 +316,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      *
      * @param field the field that took the focus
      */
-    protected void onFieldFocused(TextField field) {
+    void onFieldFocused(TextField field) {
     }
 
     // ==================== Commit ====================
@@ -328,7 +327,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      *
      * @param value the value to commit, or {@code null} to clear
      */
-    protected final void commit(T value) {
+    final void commit(T value) {
         C control = getSkinnable();
         committing = true;
         try {
@@ -347,7 +346,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      *
      * @return {@code true} if a commit happened
      */
-    protected final boolean commitTypedText() {
+    final boolean commitTypedText() {
         if (!anyUserEdited()) {
             return false;
         }
@@ -373,7 +372,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
     /**
      * Rewrites every field from the committed value and clears the typed-text state.
      */
-    protected final void refreshFields() {
+    final void refreshFields() {
         writeFieldsFromValue();
         for (int i = 0; i < userEdited.size(); i++) {
             userEdited.set(i, false);
@@ -388,7 +387,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      * @param field the field
      * @param text  the text, {@code null} treated as empty
      */
-    protected final void setFieldText(TextField field, String text) {
+    final void setFieldText(TextField field, String text) {
         writingText = true;
         try {
             field.setText(text == null ? "" : text);
@@ -413,7 +412,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      *
      * @return {@code true} if a field holds user-typed text
      */
-    protected final boolean anyUserEdited() {
+    final boolean anyUserEdited() {
         return userEdited.contains(Boolean.TRUE);
     }
 
@@ -424,7 +423,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      * @param field the field
      * @return {@code true} if the field holds user-typed text
      */
-    protected final boolean isUserEdited(TextField field) {
+    final boolean isUserEdited(TextField field) {
         int index = editors.indexOf(field);
         return index >= 0 && userEdited.get(index);
     }
@@ -433,7 +432,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      * Flags the fields' text as invalid, as a failed {@link #commitTypedText} does. The
      * flag goes with the next edit of a field or the next {@link #refreshFields()}.
      */
-    protected final void markTextInvalid() {
+    final void markTextInvalid() {
         setInvalidText(true);
     }
 
@@ -441,7 +440,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      * Recomputes the {@code :invalid} pseudo-class from the typed text and the
      * committed value.
      */
-    protected final void updateInvalid() {
+    final void updateInvalid() {
         C control = getSkinnable();
         T value = control.getValue();
         control.pseudoClassStateChanged(INVALID, invalidText || (value != null && !isAllowed(value)));
@@ -454,7 +453,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      * @param field  the field
      * @param active whether it is active
      */
-    protected final void setFieldActive(TextField field, boolean active) {
+    final void setFieldActive(TextField field, boolean active) {
         field.pseudoClassStateChanged(ACTIVE, active);
         if (active) {
             activeField = field;
@@ -491,7 +490,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      *
      * @param field the field, or {@code null} for the picker's leading edge
      */
-    protected final void alignPopupTo(TextField field) {
+    final void alignPopupTo(TextField field) {
         popupField = field;
         updatePopupShift();
     }
@@ -516,7 +515,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      *
      * @param shown {@code true} to show the footer
      */
-    protected final void setFooterShown(boolean shown) {
+    final void setFooterShown(boolean shown) {
         footer.setVisible(shown);
         footer.setManaged(shown);
     }
@@ -526,7 +525,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      *
      * @return the view installed by {@link #install}
      */
-    protected final RXTemporalViewBase<?> view() {
+    final RXTemporalViewBase<?> view() {
         return view;
     }
 
@@ -539,7 +538,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      * @param action     the action
      * @return the button, not focus-traversable so it never pulls focus into the popup
      */
-    protected final Button footerButton(String styleClass, ObservableValue<String> text, Runnable action) {
+    final Button footerButton(String styleClass, ObservableValue<String> text, Runnable action) {
         Button button = new Button();
         button.getStyleClass().add(styleClass);
         button.setFocusTraversable(false);
@@ -613,7 +612,7 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
             event.consume();
             return;
         }
-        TemporalKeyTarget target = keyTarget();
+        TemporalViewSkinBase<?> target = viewSkin();
         if (code == KeyCode.SPACE && plain && !control.isEditable()) {
             if (!control.isShowing()) {
                 control.show();
@@ -682,22 +681,22 @@ abstract class PickerSkinBase<T, C extends RXPickerBase<T>> extends RXSkinBase<C
      *
      * @return {@code true} if the view's keyboard cursor is shown
      */
-    protected final boolean isViewKeyboardCursorVisible() {
-        TemporalKeyTarget target = keyTarget();
+    final boolean isViewKeyboardCursorVisible() {
+        TemporalViewSkinBase<?> target = viewSkin();
         return target != null && target.isKeyboardCursorVisible();
     }
 
-    private TemporalKeyTarget keyTarget() {
+    private TemporalViewSkinBase<?> viewSkin() {
         Skin<?> skin = view == null ? null : view.getSkin();
-        return skin instanceof TemporalKeyTarget ? (TemporalKeyTarget) skin : null;
+        return skin instanceof TemporalViewSkinBase ? (TemporalViewSkinBase<?>) skin : null;
     }
 
     /**
      * Hides the popup view's keyboard cursor, handing Enter and the caret keys back to
      * the fields.
      */
-    protected final void clearKeyboardCursor() {
-        TemporalKeyTarget target = keyTarget();
+    final void clearKeyboardCursor() {
+        TemporalViewSkinBase<?> target = viewSkin();
         if (target != null) {
             target.clearKeyboardCursor();
         }

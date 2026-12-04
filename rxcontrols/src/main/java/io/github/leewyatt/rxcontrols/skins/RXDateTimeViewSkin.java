@@ -5,8 +5,6 @@ import io.github.leewyatt.rxcontrols.internal.datetime.CalendarPanel;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeConstraints;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeTexts;
 import io.github.leewyatt.rxcontrols.internal.datetime.MemoizedTimeFilter;
-import io.github.leewyatt.rxcontrols.internal.datetime.RangeEndpointTarget;
-import io.github.leewyatt.rxcontrols.internal.datetime.TemporalKeyTarget;
 import io.github.leewyatt.rxcontrols.internal.datetime.TemporalRules;
 import io.github.leewyatt.rxcontrols.internal.datetime.TimeColumns;
 import javafx.beans.Observable;
@@ -31,8 +29,7 @@ import java.util.function.Predicate;
 /**
  * Default skin for {@link RXDateTimeView}: a day calendar beside time columns.
  */
-public class RXDateTimeViewSkin extends RXSkinBase<RXDateTimeView>
-        implements TemporalKeyTarget, RangeEndpointTarget {
+public class RXDateTimeViewSkin extends TemporalViewSkinBase<RXDateTimeView> {
 
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
     private static final String EMPTY_TIME = "--:--";
@@ -132,9 +129,8 @@ public class RXDateTimeViewSkin extends RXSkinBase<RXDateTimeView>
 
     // ==================== Keyboard ====================
 
-    /** {@inheritDoc} */
     @Override
-    public boolean handleKey(KeyEvent event) {
+    boolean handleKey(KeyEvent event) {
         if (!timeSection) {
             return handleCalendarKey(event);
         }
@@ -160,15 +156,13 @@ public class RXDateTimeViewSkin extends RXSkinBase<RXDateTimeView>
         }
     }
 
-    /** {@inheritDoc} */
     @Override
-    public boolean isKeyboardCursorVisible() {
+    boolean isKeyboardCursorVisible() {
         return panel.isKeyboardCursorVisible() || columns.isKeyboardCursorVisible();
     }
 
-    /** {@inheritDoc} */
     @Override
-    public void clearKeyboardCursor() {
+    void clearKeyboardCursor() {
         timeSection = false;
         panel.clearKeyboardCursor();
         columns.clearKeyboardCursor();
@@ -176,9 +170,15 @@ public class RXDateTimeViewSkin extends RXSkinBase<RXDateTimeView>
 
     // ==================== Range endpoint ====================
 
-    /** {@inheritDoc} */
-    @Override
-    public void setOtherEndpoint(LocalDate day) {
+    /**
+     * Sets the day of the range's other endpoint, while the view stands in for one
+     * endpoint of a range. The view then draws the span between that day and its own
+     * value, previews the span up to the hovered day, and falls back on that day where
+     * it would otherwise use today.
+     *
+     * @param day the other endpoint's day, or {@code null} to show a plain single value
+     */
+    void setOtherEndpoint(LocalDate day) {
         if (!Objects.equals(day, otherEndpoint)) {
             otherEndpoint = day;
             updateValue(false);

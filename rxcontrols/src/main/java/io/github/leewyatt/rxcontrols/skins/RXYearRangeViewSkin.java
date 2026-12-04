@@ -25,17 +25,17 @@ public class RXYearRangeViewSkin extends PeriodRangeViewSkinBase<Year, RXYearRan
     }
 
     @Override
-    protected Year minValue() {
+    Year minValue() {
         return getSkinnable().getMinYear();
     }
 
     @Override
-    protected Year maxValue() {
+    Year maxValue() {
         return getSkinnable().getMaxYear();
     }
 
     @Override
-    protected Predicate<Year> filter() {
+    Predicate<Year> filter() {
         return getSkinnable().getYearFilter();
     }
 }

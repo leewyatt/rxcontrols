@@ -31,29 +31,29 @@ public class RXQuarterPickerSkin extends PeriodPickerSkinBase<RXYearQuarter, RXQ
     }
 
     @Override
-    protected StringConverter<RXYearQuarter> converter() {
+    StringConverter<RXYearQuarter> converter() {
         RXQuarterPicker control = getSkinnable();
         StringConverter<RXYearQuarter> converter = control.getConverter();
         return converter != null ? converter : DateTimeTexts.yearQuarterConverter();
     }
 
     @Override
-    protected RXYearQuarter minValue() {
+    RXYearQuarter minValue() {
         return getSkinnable().getMinQuarter();
     }
 
     @Override
-    protected RXYearQuarter maxValue() {
+    RXYearQuarter maxValue() {
         return getSkinnable().getMaxQuarter();
     }
 
     @Override
-    protected Predicate<RXYearQuarter> filter() {
+    Predicate<RXYearQuarter> filter() {
         return getSkinnable().getQuarterFilter();
     }
 
     @Override
-    protected void resetDisplay() {
+    void resetDisplay() {
         periodView().setDisplayedYear(null);
     }
 }

@@ -31,29 +31,29 @@ public class RXYearPickerSkin extends PeriodPickerSkinBase<Year, RXYearPicker, R
     }
 
     @Override
-    protected StringConverter<Year> converter() {
+    StringConverter<Year> converter() {
         RXYearPicker control = getSkinnable();
         StringConverter<Year> converter = control.getConverter();
         return converter != null ? converter : DateTimeTexts.yearConverter(control.getLocale());
     }
 
     @Override
-    protected Year minValue() {
+    Year minValue() {
         return getSkinnable().getMinYear();
     }
 
     @Override
-    protected Year maxValue() {
+    Year maxValue() {
         return getSkinnable().getMaxYear();
     }
 
     @Override
-    protected Predicate<Year> filter() {
+    Predicate<Year> filter() {
         return getSkinnable().getYearFilter();
     }
 
     @Override
-    protected void resetDisplay() {
+    void resetDisplay() {
         periodView().setDisplayedYear(null);
     }
 }

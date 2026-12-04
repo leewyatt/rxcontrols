@@ -25,37 +25,37 @@ public class RXQuarterViewSkin extends PeriodViewSkinBase<RXYearQuarter, RXQuart
     }
 
     @Override
-    protected LocalDate firstDay(RXYearQuarter value) {
+    LocalDate firstDay(RXYearQuarter value) {
         return value.firstDay();
     }
 
     @Override
-    protected LocalDate lastDay(RXYearQuarter value) {
+    LocalDate lastDay(RXYearQuarter value) {
         return value.lastDay();
     }
 
     @Override
-    protected RXYearQuarter fromFirstDay(LocalDate firstDay) {
+    RXYearQuarter fromFirstDay(LocalDate firstDay) {
         return RXYearQuarter.from(firstDay);
     }
 
     @Override
-    protected RXYearQuarter minValue() {
+    RXYearQuarter minValue() {
         return getSkinnable().getMinQuarter();
     }
 
     @Override
-    protected RXYearQuarter maxValue() {
+    RXYearQuarter maxValue() {
         return getSkinnable().getMaxQuarter();
     }
 
     @Override
-    protected Predicate<RXYearQuarter> filter() {
+    Predicate<RXYearQuarter> filter() {
         return getSkinnable().getQuarterFilter();
     }
 
     @Override
-    protected ObjectProperty<Year> displayedYearProperty() {
+    ObjectProperty<Year> displayedYearProperty() {
         return getSkinnable().displayedYearProperty();
     }
 }

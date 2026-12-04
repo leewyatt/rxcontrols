@@ -54,7 +54,7 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
      * @param view         the popup view, which edits one endpoint
      * @param fieldColumns the preferred column count of each field
      */
-    protected StepwiseRangePickerSkinBase(C control, V view, int fieldColumns) {
+    StepwiseRangePickerSkinBase(C control, V view, int fieldColumns) {
         super(control);
         this.endpointView = view;
         startEditor.setPrefColumnCount(fieldColumns);
@@ -76,9 +76,9 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
      * @param formatProperties     properties that change the text format
      * @param constraintProperties properties that change the constraints
      */
-    protected final void initialize(ObservableValue<String> startPromptText, ObservableValue<String> endPromptText,
-                                    ObservableValue<String> okButtonText, List<Observable> formatProperties,
-                                    List<Observable> constraintProperties) {
+    final void initialize(ObservableValue<String> startPromptText, ObservableValue<String> endPromptText,
+                          ObservableValue<String> okButtonText, List<Observable> formatProperties,
+                          List<Observable> constraintProperties) {
         C control = getSkinnable();
         disposer.registerBinding(startEditor.promptTextProperty(), startPromptText);
         disposer.registerBinding(endEditor.promptTextProperty(), endPromptText);
@@ -116,7 +116,7 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
      *
      * @return the picker's converter, or the default one
      */
-    protected abstract StringConverter<E> converter();
+    abstract StringConverter<E> converter();
 
     /**
      * Returns whether an endpoint satisfies the picker's constraints.
@@ -124,7 +124,7 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
      * @param endpoint the endpoint, never {@code null}
      * @return {@code true} if the endpoint may be committed
      */
-    protected abstract boolean isAcceptable(E endpoint);
+    abstract boolean isAcceptable(E endpoint);
 
     /**
      * Creates the range to commit from the endpoints of the start and end fields,
@@ -134,7 +134,7 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
      * @param second the end field's endpoint
      * @return the range
      */
-    protected abstract R rangeOf(E first, E second);
+    abstract R rangeOf(E first, E second);
 
     /**
      * Returns the start of a range.
@@ -142,7 +142,7 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
      * @param range the range
      * @return its start
      */
-    protected abstract E startOf(R range);
+    abstract E startOf(R range);
 
     /**
      * Returns the end of a range.
@@ -150,21 +150,21 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
      * @param range the range
      * @return its end
      */
-    protected abstract E endOf(R range);
+    abstract E endOf(R range);
 
     /**
      * Returns the popup view.
      *
      * @return the view
      */
-    protected final V popupView() {
+    final V popupView() {
         return endpointView;
     }
 
     /**
      * Resets the view's displayed page for a new popup session. The default does nothing.
      */
-    protected void resetDisplay() {
+    void resetDisplay() {
     }
 
     /**
@@ -173,7 +173,7 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
      *
      * @param other the other endpoint's draft; {@code null} if it has none or no round is active
      */
-    protected void showOtherEndpoint(E other) {
+    void showOtherEndpoint(E other) {
     }
 
     /**
@@ -182,14 +182,14 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
      *
      * @return {@code true} if the popup follows the edited field
      */
-    protected boolean popupFollowsField() {
+    boolean popupFollowsField() {
         return true;
     }
 
     /**
      * Moves the view on to the endpoint the round switched to.
      */
-    protected void showEndpoint() {
+    void showEndpoint() {
         clearKeyboardCursor();
         showDraft();
     }
@@ -197,7 +197,7 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
     // ==================== Picker hooks ====================
 
     @Override
-    protected void seedDraft() {
+    void seedDraft() {
         R value = getSkinnable().getValue();
         flow.begin(focusedEndpoint(), value == null ? null : startOf(value), value == null ? null : endOf(value));
         showDraft();
@@ -205,13 +205,13 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
     }
 
     @Override
-    protected void writeFieldsFromValue() {
+    void writeFieldsFromValue() {
         R value = getSkinnable().getValue();
         writeFields(value == null ? null : startOf(value), value == null ? null : endOf(value));
     }
 
     @Override
-    protected ParseResult<R> parseFields() {
+    ParseResult<R> parseFields() {
         ParseResult<E> start = DateTimeTexts.parse(converter(), startEditor.getText());
         ParseResult<E> end = DateTimeTexts.parse(converter(), endEditor.getText());
         if (start.status() == ParseResult.Status.EMPTY && end.status() == ParseResult.Status.EMPTY) {
@@ -224,22 +224,22 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
     }
 
     @Override
-    protected boolean isAllowed(R value) {
+    boolean isAllowed(R value) {
         return isAcceptable(startOf(value)) && isAcceptable(endOf(value));
     }
 
     @Override
-    protected void onViewAction() {
+    void onViewAction() {
         confirmEndpoint();
     }
 
     @Override
-    protected void confirmDraft() {
+    void confirmDraft() {
         confirmEndpoint();
     }
 
     @Override
-    protected void previewTypedText() {
+    void previewTypedText() {
         if (!flow.isActive()) {
             return;
         }
@@ -253,7 +253,7 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
     }
 
     @Override
-    protected void confirmTypedText() {
+    void confirmTypedText() {
         if (isBlank(startEditor) && isBlank(endEditor)) {
             commit(null);
         } else if (canConfirm()) {
@@ -264,7 +264,7 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
     }
 
     @Override
-    protected void onPopupClosed() {
+    void onPopupClosed() {
         if (flow.close()) {
             R range = draftRange();
             if (isAllowed(range)) {
@@ -276,7 +276,7 @@ abstract class StepwiseRangePickerSkinBase<E, R, C extends RXPickerBase<R>, V ex
     }
 
     @Override
-    protected void onFieldFocused(TextField field) {
+    void onFieldFocused(TextField field) {
         if (!getSkinnable().isShowing() || !flow.isActive()) {
             return;
         }

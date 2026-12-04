@@ -2,10 +2,8 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXTimeView;
 import io.github.leewyatt.rxcontrols.internal.datetime.MemoizedTimeFilter;
-import io.github.leewyatt.rxcontrols.internal.datetime.TemporalKeyTarget;
 import io.github.leewyatt.rxcontrols.internal.datetime.TimeColumns;
 import io.github.leewyatt.rxcontrols.internal.datetime.TimeConstraints;
-import io.github.leewyatt.rxcontrols.internal.datetime.TimeEndpointTarget;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.scene.input.KeyEvent;
@@ -17,7 +15,7 @@ import java.util.function.Predicate;
 /**
  * Default skin for {@link RXTimeView}: scrolling time columns.
  */
-public class RXTimeViewSkin extends RXSkinBase<RXTimeView> implements TemporalKeyTarget, TimeEndpointTarget {
+public class RXTimeViewSkin extends TemporalViewSkinBase<RXTimeView> {
 
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
 
@@ -69,29 +67,35 @@ public class RXTimeViewSkin extends RXSkinBase<RXTimeView> implements TemporalKe
         });
     }
 
-    /** {@inheritDoc} */
+    // ==================== Keyboard / range endpoint ====================
+
     @Override
-    public boolean handleKey(KeyEvent event) {
+    boolean handleKey(KeyEvent event) {
         return columns.handleKey(event);
     }
 
-    /** {@inheritDoc} */
     @Override
-    public boolean isKeyboardCursorVisible() {
+    boolean isKeyboardCursorVisible() {
         return columns.isKeyboardCursorVisible();
     }
 
-    /** {@inheritDoc} */
     @Override
-    public void clearKeyboardCursor() {
+    void clearKeyboardCursor() {
         columns.clearKeyboardCursor();
     }
 
-    /** {@inheritDoc} */
-    @Override
-    public void setOtherEndpoint(LocalTime time) {
+    /**
+     * Sets the time of the range's other endpoint, while the view stands in for one
+     * endpoint of a time range. Without a value, picks and keyboard moves then start
+     * from that time instead of the first selectable time.
+     *
+     * @param time the other endpoint's time, or {@code null} to show a plain single value
+     */
+    void setOtherEndpoint(LocalTime time) {
         columns.setFallbackTime(time);
     }
+
+    // ==================== Updates ====================
 
     private void onPick(LocalTime time) {
         getSkinnable().setValue(time);

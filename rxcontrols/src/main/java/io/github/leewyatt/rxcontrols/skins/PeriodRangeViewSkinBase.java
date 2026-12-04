@@ -4,8 +4,6 @@ import io.github.leewyatt.rxcontrols.RXTemporalViewBase;
 import io.github.leewyatt.rxcontrols.internal.datetime.CalendarPanel;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeTexts;
 import io.github.leewyatt.rxcontrols.internal.datetime.PeriodRangeType;
-import io.github.leewyatt.rxcontrols.internal.datetime.RangeAnchorSource;
-import io.github.leewyatt.rxcontrols.internal.datetime.TemporalKeyTarget;
 import io.github.leewyatt.rxcontrols.internal.datetime.TemporalRules;
 import javafx.beans.Observable;
 import javafx.beans.property.ObjectProperty;
@@ -36,7 +34,7 @@ import java.util.function.Supplier;
  * @param <C> the view type
  */
 abstract class PeriodRangeViewSkinBase<P extends Comparable<? super P>, R, C extends RXTemporalViewBase<R>>
-        extends RXSkinBase<C> implements TemporalKeyTarget, RangeAnchorSource {
+        extends TemporalViewSkinBase<C> {
 
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
 
@@ -55,7 +53,7 @@ abstract class PeriodRangeViewSkinBase<P extends Comparable<? super P>, R, C ext
      * @param control the view
      * @param type    the kind of range the view picks
      */
-    protected PeriodRangeViewSkinBase(C control, PeriodRangeType<P, R> type) {
+    PeriodRangeViewSkinBase(C control, PeriodRangeType<P, R> type) {
         this(control, type, new CalendarPanel(type.level()));
     }
 
@@ -67,7 +65,7 @@ abstract class PeriodRangeViewSkinBase<P extends Comparable<? super P>, R, C ext
      * @param type    the kind of range the view picks
      * @param panel   the panel showing the periods
      */
-    protected PeriodRangeViewSkinBase(C control, PeriodRangeType<P, R> type, CalendarPanel panel) {
+    PeriodRangeViewSkinBase(C control, PeriodRangeType<P, R> type, CalendarPanel panel) {
         super(control);
         this.type = type;
         this.panel = panel;
@@ -78,7 +76,7 @@ abstract class PeriodRangeViewSkinBase<P extends Comparable<? super P>, R, C ext
      *
      * @return the panel
      */
-    protected final CalendarPanel panel() {
+    final CalendarPanel panel() {
         return panel;
     }
 
@@ -92,9 +90,9 @@ abstract class PeriodRangeViewSkinBase<P extends Comparable<? super P>, R, C ext
      * @param constraintProperties the properties that decide which periods are selectable
      * @param <D>                  the type of the displayed-page property
      */
-    protected final <D> void initialize(ObservableIntegerValue pageCount, ObjectProperty<D> displayed,
-                                        Function<D, LocalDate> startOf, Function<YearMonth, D> displayedOf,
-                                        Observable... constraintProperties) {
+    final <D> void initialize(ObservableIntegerValue pageCount, ObjectProperty<D> displayed,
+                              Function<D, LocalDate> startOf, Function<YearMonth, D> displayedOf,
+                              Observable... constraintProperties) {
         C control = getSkinnable();
         displayedStart = () -> {
             D value = displayed.get();
@@ -167,33 +165,37 @@ abstract class PeriodRangeViewSkinBase<P extends Comparable<? super P>, R, C ext
      *
      * @return the bound, or {@code null}
      */
-    protected abstract P minValue();
+    abstract P minValue();
 
     /**
      * Returns the view's upper bound.
      *
      * @return the bound, or {@code null}
      */
-    protected abstract P maxValue();
+    abstract P maxValue();
 
     /**
      * Returns the view's filter.
      *
      * @return the filter, or {@code null}
      */
-    protected abstract Predicate<P> filter();
+    abstract Predicate<P> filter();
 
     // ==================== Keyboard / anchor ====================
 
     /**
-     * Handles a navigation key pressed on the view or routed to it from a picker
-     * field. Escape drops a half-picked range.
+     * Returns the first endpoint the user chose while the second is still pending,
+     * as the first day of its period. Pickers observe it to move their active field;
+     * it is never part of the committed value.
      *
-     * @param event the key event
-     * @return {@code true} if the key was handled and should be consumed
+     * @return the anchor property; {@code null} while no range is half picked
      */
+    ReadOnlyObjectProperty<LocalDate> anchorProperty() {
+        return anchor.getReadOnlyProperty();
+    }
+
     @Override
-    public boolean handleKey(KeyEvent event) {
+    boolean handleKey(KeyEvent event) {
         if (event.getEventType() == KeyEvent.KEY_PRESSED && event.getCode() == KeyCode.ESCAPE
                 && anchor.get() != null) {
             clearAnchor();
@@ -202,40 +204,20 @@ abstract class PeriodRangeViewSkinBase<P extends Comparable<? super P>, R, C ext
         return panel.handleKey(event);
     }
 
-    /**
-     * Returns whether the keyboard cursor is shown, that is whether arrow, Home,
-     * End and Enter keys belong to the view rather than to a text field.
-     *
-     * @return {@code true} if the keyboard cursor is shown
-     */
     @Override
-    public boolean isKeyboardCursorVisible() {
+    boolean isKeyboardCursorVisible() {
         return panel.isKeyboardCursorVisible();
     }
 
-    /**
-     * Hides the keyboard cursor; the next navigation key shows it again.
-     */
     @Override
-    public void clearKeyboardCursor() {
+    void clearKeyboardCursor() {
         panel.clearKeyboardCursor();
-    }
-
-    /**
-     * Returns the pending first endpoint, as the first day of its period.
-     *
-     * @return the anchor property; {@code null} while no range is half picked
-     */
-    @Override
-    public ReadOnlyObjectProperty<LocalDate> anchorProperty() {
-        return anchor.getReadOnlyProperty();
     }
 
     /**
      * Drops the pending first endpoint of a half-picked range, if any.
      */
-    @Override
-    public void clearAnchor() {
+    final void clearAnchor() {
         hover = null;
         anchor.set(null);
         panel.refresh();

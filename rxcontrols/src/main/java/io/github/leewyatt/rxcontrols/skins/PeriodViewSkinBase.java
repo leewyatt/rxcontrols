@@ -3,7 +3,6 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXTemporalViewBase;
 import io.github.leewyatt.rxcontrols.internal.datetime.CalendarPanel;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeTexts;
-import io.github.leewyatt.rxcontrols.internal.datetime.TemporalKeyTarget;
 import io.github.leewyatt.rxcontrols.internal.datetime.TemporalRules;
 import javafx.beans.Observable;
 import javafx.beans.property.ObjectProperty;
@@ -25,7 +24,7 @@ import java.util.function.Predicate;
  * @param <C> the view type
  */
 abstract class PeriodViewSkinBase<T extends Comparable<? super T>, C extends RXTemporalViewBase<T>>
-        extends RXSkinBase<C> implements TemporalKeyTarget {
+        extends TemporalViewSkinBase<C> {
 
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
 
@@ -38,7 +37,7 @@ abstract class PeriodViewSkinBase<T extends Comparable<? super T>, C extends RXT
      * @param control the view
      * @param level   the panel level at which periods are picked
      */
-    protected PeriodViewSkinBase(C control, CalendarPanel.Level level) {
+    PeriodViewSkinBase(C control, CalendarPanel.Level level) {
         super(control);
         panel = new CalendarPanel(level);
     }
@@ -48,7 +47,7 @@ abstract class PeriodViewSkinBase<T extends Comparable<? super T>, C extends RXT
      *
      * @param constraintProperties the bound and filter properties of the view
      */
-    protected final void initialize(Observable... constraintProperties) {
+    final void initialize(Observable... constraintProperties) {
         C control = getSkinnable();
         panel.setStateProvider(this::stateOf);
         panel.setCursorSeed(this::cursorSeed);
@@ -104,7 +103,7 @@ abstract class PeriodViewSkinBase<T extends Comparable<? super T>, C extends RXT
      * @param value the period
      * @return its first day
      */
-    protected abstract LocalDate firstDay(T value);
+    abstract LocalDate firstDay(T value);
 
     /**
      * Returns the last day of a period.
@@ -112,7 +111,7 @@ abstract class PeriodViewSkinBase<T extends Comparable<? super T>, C extends RXT
      * @param value the period
      * @return its last day
      */
-    protected abstract LocalDate lastDay(T value);
+    abstract LocalDate lastDay(T value);
 
     /**
      * Returns the period starting on the given day.
@@ -120,66 +119,50 @@ abstract class PeriodViewSkinBase<T extends Comparable<? super T>, C extends RXT
      * @param firstDay the first day of a period
      * @return the period
      */
-    protected abstract T fromFirstDay(LocalDate firstDay);
+    abstract T fromFirstDay(LocalDate firstDay);
 
     /**
      * Returns the view's lower bound.
      *
      * @return the bound, or {@code null}
      */
-    protected abstract T minValue();
+    abstract T minValue();
 
     /**
      * Returns the view's upper bound.
      *
      * @return the bound, or {@code null}
      */
-    protected abstract T maxValue();
+    abstract T maxValue();
 
     /**
      * Returns the view's filter.
      *
      * @return the filter, or {@code null}
      */
-    protected abstract Predicate<T> filter();
+    abstract Predicate<T> filter();
 
     /**
      * Returns the view's displayed-year property.
      *
      * @return the property
      */
-    protected abstract ObjectProperty<Year> displayedYearProperty();
+    abstract ObjectProperty<Year> displayedYearProperty();
 
     // ==================== Keyboard ====================
 
-    /**
-     * Handles a navigation key pressed on the view or routed to it from a picker
-     * field.
-     *
-     * @param event the key event
-     * @return {@code true} if the key was handled and should be consumed
-     */
     @Override
-    public boolean handleKey(KeyEvent event) {
+    boolean handleKey(KeyEvent event) {
         return panel.handleKey(event);
     }
 
-    /**
-     * Returns whether the keyboard cursor is shown, that is whether arrow, Home,
-     * End and Enter keys belong to the view rather than to a text field.
-     *
-     * @return {@code true} if the keyboard cursor is shown
-     */
     @Override
-    public boolean isKeyboardCursorVisible() {
+    boolean isKeyboardCursorVisible() {
         return panel.isKeyboardCursorVisible();
     }
 
-    /**
-     * Hides the keyboard cursor; the next navigation key shows it again.
-     */
     @Override
-    public void clearKeyboardCursor() {
+    void clearKeyboardCursor() {
         panel.clearKeyboardCursor();
     }
 

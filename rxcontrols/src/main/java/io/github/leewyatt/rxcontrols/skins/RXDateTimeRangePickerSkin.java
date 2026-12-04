@@ -6,7 +6,6 @@ import io.github.leewyatt.rxcontrols.RXDateTimeView;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeConstraints;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeTexts;
 import io.github.leewyatt.rxcontrols.internal.datetime.MemoizedTimeFilter;
-import io.github.leewyatt.rxcontrols.internal.datetime.RangeEndpointTarget;
 import javafx.scene.control.Skin;
 import javafx.util.StringConverter;
 
@@ -58,7 +57,7 @@ public class RXDateTimeRangePickerSkin
     }
 
     @Override
-    protected StringConverter<LocalDateTime> converter() {
+    StringConverter<LocalDateTime> converter() {
         RXDateTimeRangePicker control = getSkinnable();
         StringConverter<LocalDateTime> converter = control.getConverter();
         return converter != null ? converter : DateTimeTexts.dateTimeConverter(control.getLocale(),
@@ -66,47 +65,47 @@ public class RXDateTimeRangePickerSkin
     }
 
     @Override
-    protected boolean isAcceptable(LocalDateTime endpoint) {
+    boolean isAcceptable(LocalDateTime endpoint) {
         return constraints().isAcceptable(endpoint);
     }
 
     @Override
-    protected RXDateTimeRange rangeOf(LocalDateTime first, LocalDateTime second) {
+    RXDateTimeRange rangeOf(LocalDateTime first, LocalDateTime second) {
         return RXDateTimeRange.ofOrdered(first, second);
     }
 
     @Override
-    protected LocalDateTime startOf(RXDateTimeRange range) {
+    LocalDateTime startOf(RXDateTimeRange range) {
         return range.start();
     }
 
     @Override
-    protected LocalDateTime endOf(RXDateTimeRange range) {
+    LocalDateTime endOf(RXDateTimeRange range) {
         return range.end();
     }
 
     @Override
-    protected void resetDisplay() {
+    void resetDisplay() {
         popupView().setDisplayedMonth(null);
     }
 
     @Override
-    protected void showOtherEndpoint(LocalDateTime other) {
+    void showOtherEndpoint(LocalDateTime other) {
         Skin<?> skin = popupView().getSkin();
-        if (skin instanceof RangeEndpointTarget) {
-            ((RangeEndpointTarget) skin).setOtherEndpoint(other == null ? null : other.toLocalDate());
+        if (skin instanceof RXDateTimeViewSkin) {
+            ((RXDateTimeViewSkin) skin).setOtherEndpoint(other == null ? null : other.toLocalDate());
         }
     }
 
     /** Keeps the popup in place: it spans both fields already, and moving it would shift the calendar away. */
     @Override
-    protected boolean popupFollowsField() {
+    boolean popupFollowsField() {
         return false;
     }
 
     /** Keeps the month on screen: the view would otherwise reveal the day of the endpoint it moves on to. */
     @Override
-    protected void showEndpoint() {
+    void showEndpoint() {
         RXDateTimeView view = popupView();
         YearMonth shown = view.getDisplayedMonth();
         super.showEndpoint();

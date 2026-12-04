@@ -3,7 +3,6 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXCalendarView;
 import io.github.leewyatt.rxcontrols.internal.datetime.CalendarPanel;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeTexts;
-import io.github.leewyatt.rxcontrols.internal.datetime.TemporalKeyTarget;
 import io.github.leewyatt.rxcontrols.internal.datetime.TemporalRules;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
@@ -17,7 +16,7 @@ import java.time.YearMonth;
  * Default skin for {@link RXCalendarView}: a single-page day calendar with month /
  * year drill-up navigation.
  */
-public class RXCalendarViewSkin extends RXSkinBase<RXCalendarView> implements TemporalKeyTarget {
+public class RXCalendarViewSkin extends TemporalViewSkinBase<RXCalendarView> {
 
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
 
@@ -85,21 +84,18 @@ public class RXCalendarViewSkin extends RXSkinBase<RXCalendarView> implements Te
 
     // ==================== Keyboard ====================
 
-    /** {@inheritDoc} */
     @Override
-    public boolean handleKey(KeyEvent event) {
+    boolean handleKey(KeyEvent event) {
         return panel.handleKey(event);
     }
 
-    /** {@inheritDoc} */
     @Override
-    public boolean isKeyboardCursorVisible() {
+    boolean isKeyboardCursorVisible() {
         return panel.isKeyboardCursorVisible();
     }
 
-    /** {@inheritDoc} */
     @Override
-    public void clearKeyboardCursor() {
+    void clearKeyboardCursor() {
         panel.clearKeyboardCursor();
     }
 

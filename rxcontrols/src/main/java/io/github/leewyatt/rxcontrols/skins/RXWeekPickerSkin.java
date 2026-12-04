@@ -53,7 +53,7 @@ public class RXWeekPickerSkin extends PickerSkinBase<LocalDate, RXWeekPicker> {
     // ==================== Picker hooks ====================
 
     @Override
-    protected void seedDraft() {
+    void seedDraft() {
         weekView.setValue(getSkinnable().getValue());
         // A null month re-resolves to the value's (or today's) month and resets any
         // drill-up level left from the previous session.
@@ -61,7 +61,7 @@ public class RXWeekPickerSkin extends PickerSkinBase<LocalDate, RXWeekPicker> {
     }
 
     @Override
-    protected void writeFieldsFromValue() {
+    void writeFieldsFromValue() {
         LocalDate value = getSkinnable().getValue();
         // The value may be any day of its week; the text is that of the week's first day.
         setFieldText(editor, DateTimeTexts.format(converter(),
@@ -69,7 +69,7 @@ public class RXWeekPickerSkin extends PickerSkinBase<LocalDate, RXWeekPicker> {
     }
 
     @Override
-    protected ParseResult<LocalDate> parseFields() {
+    ParseResult<LocalDate> parseFields() {
         ParseResult<LocalDate> parsed = DateTimeTexts.parse(converter(), editor.getText());
         // A custom converter may parse to any day of the week.
         return parsed.status() == ParseResult.Status.VALID
@@ -77,7 +77,7 @@ public class RXWeekPickerSkin extends PickerSkinBase<LocalDate, RXWeekPicker> {
     }
 
     @Override
-    protected boolean isAllowed(LocalDate value) {
+    boolean isAllowed(LocalDate value) {
         RXWeekPicker control = getSkinnable();
         WeekFields rules = rules();
         LocalDate min = control.getMinWeek();
@@ -88,12 +88,12 @@ public class RXWeekPickerSkin extends PickerSkinBase<LocalDate, RXWeekPicker> {
     }
 
     @Override
-    protected void onViewAction() {
+    void onViewAction() {
         commit(weekView.getValue());
     }
 
     @Override
-    protected void showTypedDraft(LocalDate value) {
+    void showTypedDraft(LocalDate value) {
         weekView.setValue(value);
     }
 
