@@ -62,14 +62,14 @@
 .responsive-row-demo {
     -fx-padding: 28px;
     -fx-background-color: #f4f7fb;
-    -rx-gutter: 20px;
-    -rx-row-gap: 20px;
+    -rx-hgap: 20px;
+    -rx-vgap: 20px;
 }
 
 .responsive-row-demo:xs {
     -fx-padding: 16px;
-    -rx-gutter: 14px;
-    -rx-row-gap: 14px;
+    -rx-hgap: 14px;
+    -rx-vgap: 14px;
 }
 
 .content-card {

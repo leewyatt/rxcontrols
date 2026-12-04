@@ -341,7 +341,7 @@ public class RXDialogsTest {
         Scene scene = new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
         RXDialogs.create(owner).type(type).title("Title").message("Message").show();
         RXDialog<?> dialog = shownDialog(scene);
-        Paint fill = ((Labeled) dialog.lookup(".title-label")).getTextFill();
+        Paint fill = ((Labeled) dialog.lookup(".heading > .title")).getTextFill();
         dialog.setAnimated(false);
         dialog.close();
         return fill;

@@ -864,8 +864,8 @@ public class RXControlColorsTest {
                         "rx-selection-box-popup"),
                 new PopupContent("suggestions", RXListView::new, "rx-auto-complete-field", "rx-suggestion-popup"),
                 new PopupContent("menu", RXMenuList::new, "rx-menu-button", "rx-menu-popup"),
-                new PopupContent("sidebar flyout", () -> styled(new StackPane(), "rx-sidebar-flyout"), "rx-sidebar",
-                        null));
+                new PopupContent("sidebar flyout", () -> styled(new StackPane(), "flyout"), "rx-sidebar",
+                        "rx-sidebar-popup"));
         for (PopupContent popup : contents) {
             Map<String, String> card = new LinkedHashMap<>();
             runOnFx(() -> {

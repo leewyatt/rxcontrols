@@ -85,7 +85,7 @@ import java.util.logging.Logger;
  * leaving the layout. Entering and re-shown columns fade in where they land, and a
  * column hidden by its spec fades out in place while the others close the gap; one
  * shown again mid fade-out glides back from where it is. Geometry-only
- * changes apply immediately: resizing within a breakpoint, gutter, row gap, padding
+ * changes apply immediately: resizing within a breakpoint, hgap, vgap, padding
  * and content height never start a glide, so dragging a window does not leave
  * columns trailing behind, and a glide already in flight keeps its clock while its
  * target follows the resize. Column widths always change immediately.</p>
@@ -93,8 +93,8 @@ import java.util.logging.Logger;
  * <p>Minimal example:</p>
  * <pre>{@code
  * RXRow row = new RXRow();
- * row.setGutter(16);
- * row.setRowGap(16);
+ * row.setHgap(16);
+ * row.setVgap(16);
  * for (int i = 0; i < 5; i++) {
  *     RXCol col = new RXCol();
  *     col.setXs(RXColSpec.of(24));   // narrow: 1 column per visual row
@@ -116,14 +116,14 @@ public class RXRow extends Pane {
     private static final int DEFAULT_COLUMN_COUNT = RXBreakpointProfile.ANT_DESIGN.getColumnCount();
 
     /**
-     * Default horizontal gutter.
+     * Default horizontal gap between columns.
      */
-    private static final double DEFAULT_GUTTER = 0.0;
+    private static final double DEFAULT_HGAP = 0.0;
 
     /**
-     * Default vertical row gap.
+     * Default vertical gap between wrapped lines.
      */
-    private static final double DEFAULT_ROW_GAP = 0.0;
+    private static final double DEFAULT_VGAP = 0.0;
 
     private static final boolean DEFAULT_ANIMATED = false;
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(200.0);
@@ -318,9 +318,9 @@ public class RXRow extends Pane {
         columnCount.set(value);
     }
 
-    // ==================== Gutter ====================
+    // ==================== Hgap ====================
 
-    private final DoubleProperty gutter = new StyleableDoubleProperty(DEFAULT_GUTTER) {
+    private final DoubleProperty hgap = new StyleableDoubleProperty(DEFAULT_HGAP) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -328,7 +328,7 @@ public class RXRow extends Pane {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.GUTTER;
+            return StyleableProperties.HGAP;
         }
 
         @Override
@@ -338,43 +338,43 @@ public class RXRow extends Pane {
 
         @Override
         public String getName() {
-            return "gutter";
+            return "hgap";
         }
     };
 
     /**
-     * Horizontal gap between adjacent columns of a line, like {@link #rowGapProperty()}
+     * Horizontal gap between adjacent columns of a line, like {@link #vgapProperty()}
      * between lines. The outermost columns sit flush with the row's content edges and
-     * a column's bounds hold no gutter. The gap is snapped to the pixel grid once. A
+     * a column's bounds hold no gap. The gap is snapped to the pixel grid once. A
      * negative or non-finite value is not rejected; it lays out as {@code 0}.
      *
-     * @return the gutter property
+     * @return the hgap property
      */
-    public final DoubleProperty gutterProperty() {
-        return gutter;
+    public final DoubleProperty hgapProperty() {
+        return hgap;
     }
 
     /**
-     * Returns the horizontal gutter.
+     * Returns the horizontal gap between columns.
      *
-     * @return the gutter
+     * @return the hgap
      */
-    public final double getGutter() {
-        return gutter.get();
+    public final double getHgap() {
+        return hgap.get();
     }
 
     /**
-     * Sets the horizontal gutter.
+     * Sets the horizontal gap between columns.
      *
-     * @param value the gutter
+     * @param value the hgap
      */
-    public final void setGutter(double value) {
-        gutter.set(value);
+    public final void setHgap(double value) {
+        hgap.set(value);
     }
 
-    // ==================== Row Gap ====================
+    // ==================== Vgap ====================
 
-    private final DoubleProperty rowGap = new StyleableDoubleProperty(DEFAULT_ROW_GAP) {
+    private final DoubleProperty vgap = new StyleableDoubleProperty(DEFAULT_VGAP) {
         @Override
         protected void invalidated() {
             requestLayout();
@@ -382,7 +382,7 @@ public class RXRow extends Pane {
 
         @Override
         public CssMetaData<? extends Styleable, Number> getCssMetaData() {
-            return StyleableProperties.ROW_GAP;
+            return StyleableProperties.VGAP;
         }
 
         @Override
@@ -392,35 +392,35 @@ public class RXRow extends Pane {
 
         @Override
         public String getName() {
-            return "rowGap";
+            return "vgap";
         }
     };
 
     /**
      * Vertical gap between wrapped lines.
      *
-     * @return the row gap property
+     * @return the vgap property
      */
-    public final DoubleProperty rowGapProperty() {
-        return rowGap;
+    public final DoubleProperty vgapProperty() {
+        return vgap;
     }
 
     /**
-     * Returns the row gap.
+     * Returns the vertical gap between wrapped lines.
      *
-     * @return the row gap
+     * @return the vgap
      */
-    public final double getRowGap() {
-        return rowGap.get();
+    public final double getVgap() {
+        return vgap.get();
     }
 
     /**
-     * Sets the row gap.
+     * Sets the vertical gap between wrapped lines.
      *
-     * @param value the row gap
+     * @param value the vgap
      */
-    public final void setRowGap(double value) {
-        rowGap.set(value);
+    public final void setVgap(double value) {
+        vgap.set(value);
     }
 
     // ==================== Justify ====================
@@ -814,7 +814,7 @@ public class RXRow extends Pane {
         Measurement measurement = measure(rowWidth, breakpoint, true, fadeOutSlots);
         LayoutSignature signature = inScene ? signatureOf(measurement) : null;
         // Only a pass whose structure differs from the previous one starts motion;
-        // geometry-only passes (resize, gutter, row gap, content height) never do.
+        // geometry-only passes (resize, hgap, vgap, content height) never do.
         Map<Node, SlotKey> previousSlots = animate && previousSignature != null
                 && !previousSignature.equals(signature) ? previousSignature.slots() : null;
         // With nothing animating or in flight the animator pass would be a no-op, so
@@ -822,7 +822,7 @@ public class RXRow extends Pane {
         List<PaneRelayoutAnimator.Move> moves =
                 animate || animator.hasActiveState() ? new ArrayList<>() : null;
         double y = snapPositionY(getInsets().getTop());
-        double gap = snapSpaceY(rowGapOrDefault());
+        double gap = snapSpaceY(vgapOrDefault());
         Align rowAlign = alignOrDefault();
 
         for (int lineIndex = 0; lineIndex < measurement.lines().size(); lineIndex++) {
@@ -895,7 +895,7 @@ public class RXRow extends Pane {
         animator.addRelayoutMove(moves, child, oldVisualX, oldVisualY);
     }
 
-    // Pixel quantities (x, width, line height, y, gutter, row gap, insets) are left out
+    // Pixel quantities (x, width, line height, y, hgap, vgap, insets) are left out
     // on purpose: they change continuously while a window is dragged or content grows,
     // and comparing them would restart the glide on every pulse.
     private LayoutSignature signatureOf(Measurement measurement) {
@@ -959,7 +959,7 @@ public class RXRow extends Pane {
             lines.add(createLine(lineCandidates, startColumns, contentWidth, columnsCount));
         }
 
-        return new Measurement(lines, snapSpaceY(rowGapOrDefault()));
+        return new Measurement(lines, snapSpaceY(vgapOrDefault()));
     }
 
     private List<LayoutCandidate> collectLayoutCandidates(RXBreakpoint breakpoint,
@@ -1156,12 +1156,12 @@ public class RXRow extends Pane {
             maxEndColumn = Math.max(maxEndColumn,
                     startColumns.get(i) + lineCandidates.get(i).spec().span());
         }
-        // Column boundaries are spaced over the content width plus one gutter, so the
-        // trailing boundary minus the gutter lands on the content edge.
-        double gutterValue = snappedGutter();
-        double unit = (contentWidth + gutterValue) / columnsCount;
+        // Column boundaries are spaced over the content width plus one hgap, so the
+        // trailing boundary minus the hgap lands on the content edge.
+        double hgapValue = snappedHgap();
+        double unit = (contentWidth + hgapValue) / columnsCount;
         JustifyMetrics justifyMetrics = justifyMetrics(justifyOrDefault(),
-                Math.max(0.0, (contentWidth + gutterValue) - maxEndColumn * unit),
+                Math.max(0.0, (contentWidth + hgapValue) - maxEndColumn * unit),
                 lineCandidates.size());
         double contentX = snapPositionX(getInsets().getLeft());
         List<LineItem> items = new ArrayList<>(lineCandidates.size());
@@ -1171,11 +1171,11 @@ public class RXRow extends Pane {
             int start = startColumns.get(i);
             double itemOffset = justifyMetrics.edgeOffset() + i * justifyMetrics.itemGap();
             double lineX = contentX + justifyMetrics.lineOffset() + itemOffset;
-            // Both edges come from snapped column boundaries and the gutter is on the
-            // grid, so adjacent columns are exactly one gutter apart.
+            // Both edges come from snapped column boundaries and the hgap is on the
+            // grid, so adjacent columns are exactly one hgap apart.
             double x = snapPositionX(lineX + start * unit);
             double right = snapPositionX(lineX + (start + candidate.spec().span()) * unit)
-                    - gutterValue;
+                    - hgapValue;
             double width = Math.max(0.0, right - x);
             items.add(new LineItem(candidate.child(), x, width, start, candidate.spec().span()));
             lineHeight = Math.max(lineHeight, computeChildPrefHeight(candidate.child(), width));
@@ -1274,8 +1274,8 @@ public class RXRow extends Pane {
     private double computePreferredWidth(double height, boolean min,
                                          List<RXBreakpoint> breakpoints) {
         int columnsCount = columnsOrDefault();
-        double gutterValue = snappedGutter();
-        // A column spanning s columns gets s * (width + gutter) / columns - gutter.
+        double hgapValue = snappedHgap();
+        // A column spanning s columns gets s * (width + hgap) / columns - hgap.
         double spannedWidth = 0.0;
 
         for (RXBreakpoint breakpoint : breakpoints) {
@@ -1287,10 +1287,10 @@ public class RXRow extends Pane {
                 double childWidth = min ? computeChildMinWidth(child, height)
                         : computeChildPrefWidth(child, height);
                 spannedWidth = Math.max(spannedWidth,
-                        (childWidth + gutterValue) * columnsCount / spec.span());
+                        (childWidth + hgapValue) * columnsCount / spec.span());
             }
         }
-        double contentWidth = Math.max(0.0, spannedWidth - gutterValue);
+        double contentWidth = Math.max(0.0, spannedWidth - hgapValue);
         // Snapped insets match the layout's content width, so a row given exactly this
         // width still fits every column.
         return snappedLeftInset() + snapSizeX(contentWidth) + snappedRightInset();
@@ -1336,14 +1336,14 @@ public class RXRow extends Pane {
         return value > 0 ? value : breakpointProfileOrDefault().getColumnCount();
     }
 
-    private double snappedGutter() {
-        double value = getGutter();
-        return Double.isFinite(value) && value > 0.0 ? snapSpaceX(value) : DEFAULT_GUTTER;
+    private double snappedHgap() {
+        double value = getHgap();
+        return Double.isFinite(value) && value > 0.0 ? snapSpaceX(value) : DEFAULT_HGAP;
     }
 
-    private double rowGapOrDefault() {
-        double value = getRowGap();
-        return Double.isFinite(value) ? value : DEFAULT_ROW_GAP;
+    private double vgapOrDefault() {
+        double value = getVgap();
+        return Double.isFinite(value) ? value : DEFAULT_VGAP;
     }
 
     private Justify justifyOrDefault() {
@@ -1427,31 +1427,31 @@ public class RXRow extends Pane {
                     }
                 };
 
-        private static final CssMetaData<RXRow, Number> GUTTER =
-                new CssMetaData<>("-rx-gutter", SizeConverter.getInstance(), DEFAULT_GUTTER) {
+        private static final CssMetaData<RXRow, Number> HGAP =
+                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
                     @Override
                     public boolean isSettable(RXRow row) {
-                        return !row.gutter.isBound();
+                        return !row.hgap.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXRow row) {
-                        return (StyleableProperty<Number>) row.gutterProperty();
+                        return (StyleableProperty<Number>) row.hgapProperty();
                     }
                 };
 
-        private static final CssMetaData<RXRow, Number> ROW_GAP =
-                new CssMetaData<>("-rx-row-gap", SizeConverter.getInstance(), DEFAULT_ROW_GAP) {
+        private static final CssMetaData<RXRow, Number> VGAP =
+                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
                     @Override
                     public boolean isSettable(RXRow row) {
-                        return !row.rowGap.isBound();
+                        return !row.vgap.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXRow row) {
-                        return (StyleableProperty<Number>) row.rowGapProperty();
+                        return (StyleableProperty<Number>) row.vgapProperty();
                     }
                 };
 
@@ -1520,8 +1520,8 @@ public class RXRow extends Pane {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Pane.getClassCssMetaData());
             styleables.add(COLUMN_COUNT);
-            styleables.add(GUTTER);
-            styleables.add(ROW_GAP);
+            styleables.add(HGAP);
+            styleables.add(VGAP);
             styleables.add(JUSTIFY);
             styleables.add(ALIGN);
             styleables.add(ANIMATED);
@@ -1571,7 +1571,7 @@ public class RXRow extends Pane {
     private record Line(List<LineItem> items, double height) {
     }
 
-    private record Measurement(List<Line> lines, double rowGap) {
+    private record Measurement(List<Line> lines, double vgap) {
         private double totalHeight() {
             if (lines.isEmpty()) {
                 return 0.0;
@@ -1580,7 +1580,7 @@ public class RXRow extends Pane {
             for (int i = 0; i < lines.size(); i++) {
                 total += lines.get(i).height();
                 if (i < lines.size() - 1) {
-                    total += rowGap;
+                    total += vgap;
                 }
             }
             return total;

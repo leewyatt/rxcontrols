@@ -130,7 +130,7 @@ public class RXSkeletonSkin extends RXSkinBase<RXSkeleton> {
 
     private void registerListeners(RXSkeleton control) {
         disposer.registerListener(control.variantProperty(), control::requestLayout);
-        disposer.registerListener(control.cornerRadiusProperty(), control::requestLayout);
+        disposer.registerListener(control.rectangleRadiusProperty(), control::requestLayout);
 
         disposer.registerListener(control.baseFillProperty(), this::applyBaseFill);
         disposer.registerListener(control.shimmerFillProperty(), this::applyShimmerFill);
@@ -334,7 +334,7 @@ public class RXSkeletonSkin extends RXSkinBase<RXSkeleton> {
                 }
             }
             case ROUNDED_RECTANGLE -> {
-                double radius = RXMath.sanitizeNonNegative(getSkinnable().getCornerRadius());
+                double radius = RXMath.sanitizeNonNegative(getSkinnable().getRectangleRadius());
                 blocks.add(new Block(0.0, 0.0, cw, ch, radius * 2.0, radius * 2.0));
             }
         }

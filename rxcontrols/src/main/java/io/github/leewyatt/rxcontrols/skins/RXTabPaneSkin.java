@@ -72,11 +72,6 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     // ==================== Pseudo-classes ====================
 
-    // Side/variant pseudo-classes are owned by the control; the skin only uses
-    // left/right to point the scroll-button chevrons.
-    private static final PseudoClass LEFT_PSEUDO = PseudoClass.getPseudoClass("left");
-    private static final PseudoClass RIGHT_PSEUDO = PseudoClass.getPseudoClass("right");
-
     private static final PseudoClass SELECTED_PSEUDO = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass HAS_TEXT_PSEUDO = PseudoClass.getPseudoClass("has-text");
     private static final PseudoClass FIRST_PSEUDO = PseudoClass.getPseudoClass("first");
@@ -106,8 +101,8 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     private final StackPane content = new StackPane();
     private final Region indicator = new Region();
     private final List<TabHeaderCell> cells = new ArrayList<>();
-    private final RXButton leftScrollButton = createScrollButton(true);
-    private final RXButton rightScrollButton = createScrollButton(false);
+    private final RXButton previousButton = createScrollButton("previous-button");
+    private final RXButton nextButton = createScrollButton("next-button");
     private final Rectangle headerClip = new Rectangle();
     private final Rectangle contentClip = new Rectangle();
 
@@ -217,11 +212,11 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
         disposer.registerEventHandler(header, ScrollEvent.SCROLL, this::onScroll);
         disposer.registerEventFilter(header, MouseEvent.MOUSE_PRESSED, event -> scrollEngine.holdStill());
-        disposer.registerEventHandler(leftScrollButton, ActionEvent.ACTION, event -> {
+        disposer.registerEventHandler(previousButton, ActionEvent.ACTION, event -> {
             scrollByPage(-1);
             event.consume();
         });
-        disposer.registerEventHandler(rightScrollButton, ActionEvent.ACTION, event -> {
+        disposer.registerEventHandler(nextButton, ActionEvent.ACTION, event -> {
             scrollByPage(1);
             event.consume();
         });
@@ -243,8 +238,8 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         }
         children.add(indicator);
         // Scroll buttons render above the cells so a cell scrolled under them is masked.
-        children.add(leftScrollButton);
-        children.add(rightScrollButton);
+        children.add(previousButton);
+        children.add(nextButton);
         header.updateChildren(children);
         // A structural change reflows the strip: re-anchor by snapping to the new
         // selected cell rather than sliding across the reflow.
@@ -978,37 +973,36 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     private void layoutScrollButtons(boolean show, boolean vertical, double primaryStart, double crossStart,
                                      double crossExtent, double backSize, double fwdSize, double primaryExtent) {
-        setScrollButtonVisible(leftScrollButton, show);
-        setScrollButtonVisible(rightScrollButton, show);
+        setScrollButtonVisible(previousButton, show);
+        setScrollButtonVisible(nextButton, show);
         if (!show) {
             return;
         }
         double fwdStart = primaryStart + primaryExtent - fwdSize;
         if (vertical) {
-            leftScrollButton.resizeRelocate(crossStart, primaryStart, crossExtent, backSize);
-            rightScrollButton.resizeRelocate(crossStart, fwdStart, crossExtent, fwdSize);
+            previousButton.resizeRelocate(crossStart, primaryStart, crossExtent, backSize);
+            nextButton.resizeRelocate(crossStart, fwdStart, crossExtent, fwdSize);
         } else {
-            leftScrollButton.resizeRelocate(primaryStart, crossStart, backSize, crossExtent);
-            rightScrollButton.resizeRelocate(fwdStart, crossStart, fwdSize, crossExtent);
+            previousButton.resizeRelocate(primaryStart, crossStart, backSize, crossExtent);
+            nextButton.resizeRelocate(fwdStart, crossStart, fwdSize, crossExtent);
         }
         // Grey out at the travel limits (drives the :disabled chevron).
-        leftScrollButton.setDisable(scrollOffset <= GEOMETRY_EPSILON);
-        rightScrollButton.setDisable(scrollOffset >= lastMaxScrollOffset - GEOMETRY_EPSILON);
+        previousButton.setDisable(scrollOffset <= GEOMETRY_EPSILON);
+        nextButton.setDisable(scrollOffset >= lastMaxScrollOffset - GEOMETRY_EPSILON);
     }
 
     private void hideScrollButtons() {
-        setScrollButtonVisible(leftScrollButton, false);
-        setScrollButtonVisible(rightScrollButton, false);
+        setScrollButtonVisible(previousButton, false);
+        setScrollButtonVisible(nextButton, false);
     }
 
     private static void setScrollButtonVisible(RXButton button, boolean visible) {
         button.setVisible(visible);
     }
 
-    private static RXButton createScrollButton(boolean leftSide) {
+    private static RXButton createScrollButton(String styleClass) {
         RXButton scrollButton = new RXButton();
-        scrollButton.getStyleClass().add("scroll-button");
-        scrollButton.pseudoClassStateChanged(leftSide ? LEFT_PSEUDO : RIGHT_PSEUDO, true);
+        scrollButton.getStyleClass().add(styleClass);
         Region arrow = new Region();
         arrow.getStyleClass().add("arrow");
         arrow.setMouseTransparent(true);
@@ -1315,8 +1309,8 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                 first = false;
             }
         }
-        return smallest + scrollButtonPrimarySize(leftScrollButton, -1, vertical)
-                + scrollButtonPrimarySize(rightScrollButton, -1, vertical);
+        return smallest + scrollButtonPrimarySize(previousButton, -1, vertical)
+                + scrollButtonPrimarySize(nextButton, -1, vertical);
     }
 
     @Override
@@ -1469,8 +1463,8 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                 showButtons = policy == RXTabPane.ScrollButtonPolicy.ALWAYS
                         || (policy == RXTabPane.ScrollButtonPolicy.AUTO && overflow);
                 if (showButtons) {
-                    backSize = scrollButtonPrimarySize(leftScrollButton, crossExtent, vertical);
-                    fwdSize = scrollButtonPrimarySize(rightScrollButton, crossExtent, vertical);
+                    backSize = scrollButtonPrimarySize(previousButton, crossExtent, vertical);
+                    fwdSize = scrollButtonPrimarySize(nextButton, crossExtent, vertical);
                 }
             }
             double viewport = Math.max(0.0, primaryExtent - backSize - fwdSize);

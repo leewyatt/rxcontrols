@@ -86,8 +86,8 @@ public class RXMasonryResponsiveDemo extends Application {
         asideCol.setMd(RXColSpec.builder().span(8).hidden(false).build()); // ...visible again at md
 
         RXRow row = new RXRow(mainCol, asideCol);
-        row.setGutter(GAP);
-        row.setRowGap(GAP);
+        row.setHgap(GAP);
+        row.setVgap(GAP);
         row.setPadding(new Insets(8.0, 24.0, 24.0, 24.0));
 
         ScrollPane scroll = new ScrollPane(row);

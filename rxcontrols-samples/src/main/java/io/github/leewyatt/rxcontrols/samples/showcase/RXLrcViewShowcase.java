@@ -168,8 +168,8 @@ public class RXLrcViewShowcase extends RXShowcaseApplication {
         lrcView.dragBrowseEnabledProperty().bind(dragBrowseBox.selectedProperty());
 
         CheckBox wheelBrowseBox = new CheckBox("Enable wheel browse");
-        wheelBrowseBox.setSelected(lrcView.isMouseWheelBrowseEnabled());
-        lrcView.mouseWheelBrowseEnabledProperty().bind(wheelBrowseBox.selectedProperty());
+        wheelBrowseBox.setSelected(lrcView.isWheelBrowseEnabled());
+        lrcView.wheelBrowseEnabledProperty().bind(wheelBrowseBox.selectedProperty());
 
         Slider recoverSlider = createSlider(0.0, 10.0,
                 RXLrcView.DEFAULT_BROWSE_RECOVER_DELAY.toSeconds());

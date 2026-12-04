@@ -65,6 +65,8 @@ public class RXDialogContentTest {
             RXDialogContent layout = new RXDialogContent("Title", "Body");
             assertEquals("Title", layout.getHeaderText());
             assertEquals("Body", layout.getContentText());
+            assertEquals("Title", ((Label) layout.lookup(".heading > .title")).getText());
+            assertEquals("Body", ((Label) layout.lookup(".body > .message")).getText());
         });
     }
 
@@ -110,6 +112,8 @@ public class RXDialogContentTest {
                     "heading padding must apply (dead-selector regression guard)");
             assertTrue(((Region) body).getInsets().getLeft() > 0.0,
                     "body padding must apply (dead-selector regression guard)");
+            assertEquals(12.0, ((Label) layout.lookup(".heading > .title")).getGraphicTextGap(), 0.001,
+                    "title rule must apply (dead-selector regression guard)");
         });
     }
 
@@ -163,7 +167,7 @@ public class RXDialogContentTest {
             root.layout();
 
             assertNull(layout.lookup(".graphic-wrapper"), "there is no separate graphic wrapper");
-            Label title = (Label) layout.lookup(".title-label");
+            Label title = (Label) layout.lookup(".heading > .title");
             assertNotNull(title, "the title label exists");
             assertSame(graphic, title.getGraphic(), "the graphic is the title label's graphic");
         });

@@ -2846,7 +2846,7 @@
     -fx-shape: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
 }
 
-.rx-dialog-content > .container > .heading > .title-label {
+.rx-dialog-content > .container > .heading > .title {
     -fx-font-size: 1.15em;
     -fx-font-weight: bold;
     -fx-text-fill: -rx-on-surface;
@@ -2857,17 +2857,17 @@
     -fx-padding: 16 24 20 24;
 }
 
-.rx-dialog-content > .container > .body > .content-label {
+.rx-dialog-content > .container > .body > .message {
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
 /* RXDialogs message-type heading accents (the RXDialogs facade adds the type's style
    class to the dialog; information / confirmation / NONE stay neutral). */
-.rx-dialog.warning .rx-dialog-content > .container > .heading > .title-label {
+.rx-dialog.warning .rx-dialog-content > .container > .heading > .title {
     -fx-text-fill: -rx-warning;
 }
 
-.rx-dialog.error .rx-dialog-content > .container > .heading > .title-label {
+.rx-dialog.error .rx-dialog-content > .container > .heading > .title {
     -fx-text-fill: -rx-danger;
 }
 
@@ -3354,19 +3354,19 @@
     -fx-background-color: -fx-hover-base;
 }
 
-.rx-sidebar-flyout {
+.rx-sidebar-popup > .popup-card > .flyout {
     -fx-padding: 5;
 }
 
 /* On the content rather than the flyout: the popup is placed by the flyout's
    preferred width, which only a child's minimum feeds into. */
-.rx-sidebar-flyout > .content {
+.rx-sidebar-popup > .popup-card > .flyout > .content {
     -fx-min-width: 160;
 }
 
 /* Smaller than a row and ruled off from the rows below, so it does not read
    as the first item; color alone does not set it apart in a dark theme. */
-.rx-sidebar-flyout > .title {
+.rx-sidebar-popup > .popup-card > .flyout > .title {
     -fx-text-fill: -rx-on-surface-secondary;
     -fx-font-size: 0.85em;
     -fx-padding: 4 12 5 12;
@@ -3375,17 +3375,17 @@
     -fx-border-insets: 0 0 4 0;
 }
 
-.rx-sidebar-flyout > .content,
-.rx-sidebar-flyout > .content > .viewport {
+.rx-sidebar-popup > .popup-card > .flyout > .content,
+.rx-sidebar-popup > .popup-card > .flyout > .content > .viewport {
     -fx-background-color: transparent;
     -fx-padding: 0;
 }
 
-.rx-sidebar-flyout .item {
+.rx-sidebar-popup > .popup-card > .flyout .item {
     -fx-padding: 0.667em 12 0.667em 12;
 }
 
-.rx-sidebar-flyout .item > .disclosure > .arrow {
+.rx-sidebar-popup > .popup-card > .flyout .item > .disclosure > .arrow {
     -fx-rotate: -90;
 }
 
@@ -3393,7 +3393,7 @@
     -fx-padding: 8 12 4 0;
 }
 
-.rx-sidebar-flyout .caption {
+.rx-sidebar-popup > .popup-card > .flyout .caption {
     -fx-padding: 8 12 4 12;
 }
 
@@ -3663,40 +3663,43 @@
 }
 
 /* SCROLLABLE scroll buttons: opaque surface fill so a cell scrolled underneath is
-   masked; the chevron is a shaped .arrow sub-region (:left / :right pick direction). */
-.rx-tab-pane > .header > .scroll-button {
+   masked; the chevron is a shaped .arrow sub-region. */
+.rx-tab-pane > .header > .previous-button,
+.rx-tab-pane > .header > .next-button {
     -fx-background-color: -rx-surface;
     -fx-background-radius: 0;
     -fx-padding: 0.5em;
     -rx-ripple-fill: -rx-state-overlay-color;
 }
 
-.rx-tab-pane > .header > .scroll-button:disabled {
+.rx-tab-pane > .header > .previous-button:disabled,
+.rx-tab-pane > .header > .next-button:disabled {
     -fx-opacity: 0.4;
 }
 
-.rx-tab-pane > .header > .scroll-button > .arrow {
+.rx-tab-pane > .header > .previous-button > .arrow,
+.rx-tab-pane > .header > .next-button > .arrow {
     -fx-pref-width: 0.5em;
     -fx-pref-height: 0.8em;
     -fx-background-color: -rx-on-surface-secondary;
 }
 
-.rx-tab-pane > .header > .scroll-button:left > .arrow {
+.rx-tab-pane > .header > .previous-button > .arrow {
     -fx-shape: "M15.41 7.41 L14 6 l-6 6 6 6 1.41-1.41 L10.83 12 Z";
 }
 
-.rx-tab-pane > .header > .scroll-button:right > .arrow {
+.rx-tab-pane > .header > .next-button > .arrow {
     -fx-shape: "M10 6 L8.59 7.41 L13.17 12 l-4.58 4.59 L10 18 l6-6 Z";
 }
 
-/* Vertical sides scroll along Y, so the back/forward chevrons point up/down. */
-.rx-tab-pane:left > .header > .scroll-button:left > .arrow,
-.rx-tab-pane:right > .header > .scroll-button:left > .arrow {
+/* Vertical sides scroll along Y, so the previous/next chevrons point up/down. */
+.rx-tab-pane:left > .header > .previous-button > .arrow,
+.rx-tab-pane:right > .header > .previous-button > .arrow {
     -fx-shape: "M12 8 L6 14 l1.41 1.41 L12 10.83 l4.59 4.58 L18 14 Z";
 }
 
-.rx-tab-pane:left > .header > .scroll-button:right > .arrow,
-.rx-tab-pane:right > .header > .scroll-button:right > .arrow {
+.rx-tab-pane:left > .header > .next-button > .arrow,
+.rx-tab-pane:right > .header > .next-button > .arrow {
     -fx-shape: "M16.59 8.59 L12 13.17 L7.41 8.59 L6 10 l6 6 6-6 Z";
 }
 
@@ -4739,12 +4742,12 @@
     -fx-background-color: -rx-scrim;
 }
 
-.rx-state-pane > .overlay > .loading-box {
+.rx-state-pane > .overlay > .loading {
     -fx-alignment: center;
     -fx-spacing: 8;
 }
 
-.rx-state-pane > .overlay > .loading-box > .loading-text {
+.rx-state-pane > .overlay > .loading > .message {
     -fx-text-fill: -rx-on-surface;
 }
 

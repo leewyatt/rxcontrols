@@ -42,9 +42,9 @@ import java.util.function.Function;
  * Each property's bean is this control, per the JavaFX convention. The root item
  * and result lists are the embedded view's own lists, shared directly.
  *
- * <p>{@code columnWidth} / {@code rowHeight} are plain write-only forwards (no
+ * <p>{@code prefColumnWidth} / {@code fixedCellSize} are plain write-only forwards (no
  * {@code xxxProperty()}, not observable): the embedded view holds the
- * CSS-settable {@code -rx-column-width} / {@code -rx-row-height} authority, and
+ * CSS-settable {@code -rx-pref-column-width} / {@code -rx-fixed-cell-size} authority, and
  * binding a wrapper styleable property would stop CSS from reaching it. Style the
  * popup via {@code .rx-cascader-popup .rx-cascader-view} /
  * {@code .rx-cascader-view > .columns > .column}.
@@ -527,46 +527,46 @@ public class RXCascader<T> extends Control {
         emptyText.set(value);
     }
 
-    // ==================== Column Width / Row Height ====================
+    // ==================== Pref Column Width / Fixed Cell Size ====================
 
     /**
      * Returns the preferred popup column width.
      *
-     * @return column width in pixels
+     * @return the preferred column width in pixels
      */
-    public final double getColumnWidth() {
-        return view.getColumnWidth();
+    public final double getPrefColumnWidth() {
+        return view.getPrefColumnWidth();
     }
 
     /**
      * Sets the preferred popup column width. Forwarded to the embedded view, which
-     * is the CSS authority for {@code -rx-column-width}; this is a plain setter (not
-     * a styleable property) so the view's property stays CSS-settable.
+     * is the CSS authority for {@code -rx-pref-column-width}; this is a plain setter
+     * (not a styleable property) so the view's property stays CSS-settable.
      *
-     * @param value column width in pixels
+     * @param value the preferred column width in pixels
      */
-    public final void setColumnWidth(double value) {
-        view.setColumnWidth(value);
+    public final void setPrefColumnWidth(double value) {
+        view.setPrefColumnWidth(value);
     }
 
     /**
-     * Returns the fixed popup row height.
+     * Returns the fixed cell size (row height) of the popup.
      *
-     * @return row height in pixels
+     * @return the fixed cell size in pixels
      */
-    public final double getRowHeight() {
-        return view.getRowHeight();
+    public final double getFixedCellSize() {
+        return view.getFixedCellSize();
     }
 
     /**
-     * Sets the fixed popup row height. Forwarded to the embedded view, which is the
-     * CSS authority for {@code -rx-row-height}; this is a plain setter (not a
-     * styleable property) so the view's property stays CSS-settable.
+     * Sets the fixed cell size (row height) of the popup. Forwarded to the embedded
+     * view, which is the CSS authority for {@code -rx-fixed-cell-size}; this is a plain
+     * setter (not a styleable property) so the view's property stays CSS-settable.
      *
-     * @param value row height in pixels
+     * @param value the fixed cell size in pixels
      */
-    public final void setRowHeight(double value) {
-        view.setRowHeight(value);
+    public final void setFixedCellSize(double value) {
+        view.setFixedCellSize(value);
     }
 
     // ==================== Cell Factory ====================

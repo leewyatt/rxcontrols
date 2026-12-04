@@ -35,7 +35,7 @@ import java.util.List;
  * box; for that, use {@link RXBox} in vertical orientation. As a
  * {@link StackPane} it lays its own children on top of each other and occupies a
  * {@link #spanProperty() span} of the row's columns. The row's
- * {@link RXRow#gutterProperty() gutter} lies between columns, never inside one, so a
+ * {@link RXRow#hgapProperty() hgap} lies between columns, never inside one, so a
  * column's bounds, background and mouse area cover only its own slot.</p>
  *
  * <p>The base {@link #spanProperty() span} and {@link #offsetProperty() offset}

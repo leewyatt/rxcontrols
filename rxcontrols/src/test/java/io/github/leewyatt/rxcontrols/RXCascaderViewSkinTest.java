@@ -188,7 +188,7 @@ public class RXCascaderViewSkinTest {
                 assertNotNull(col0, "root column should exist");
                 assertNotNull(col1, "second column should exist after expand");
 
-                assertEquals(RXCascaderView.DEFAULT_COLUMN_WIDTH, col0.prefWidth(-1.0), 0.001,
+                assertEquals(RXCascaderView.DEFAULT_PREF_COLUMN_WIDTH, col0.prefWidth(-1.0), 0.001,
                         "first column keeps the default width");
                 assertEquals(300.0, col1.prefWidth(-1.0), 0.001,
                         "author CSS should widen only the second column");
@@ -908,13 +908,13 @@ public class RXCascaderViewSkinTest {
     }
 
     /**
-     * Verifies setting the view's columnWidth / rowHeight applies to the rendered
+     * Verifies setting the view's prefColumnWidth / fixedCellSize applies to the rendered
      * columns at runtime.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
     @Test
-    public void columnWidthAndRowHeightApplyToColumns() throws InterruptedException {
+    public void prefColumnWidthAndFixedCellSizeApplyToColumns() throws InterruptedException {
         runOnFx(() -> {
             RXCascaderView<String> view = new RXCascaderView<>();
             view.getRootItems().setAll(List.of(item("a"), item("b")));
@@ -922,27 +922,27 @@ public class RXCascaderViewSkinTest {
             Scene scene = new Scene(new StackPane(view));
             relayout(scene);
 
-            view.setColumnWidth(250.0);
-            view.setRowHeight(50.0);
+            view.setPrefColumnWidth(250.0);
+            view.setFixedCellSize(50.0);
             relayout(scene);
 
             ListView<?> column = (ListView<?>) view.lookup(".column0");
             assertNotNull(column, "root column should exist");
-            assertEquals(250.0, column.prefWidth(-1.0), 0.001, "column adopts the view's columnWidth");
-            assertEquals(50.0, column.getFixedCellSize(), 0.001, "column adopts the view's rowHeight");
+            assertEquals(250.0, column.prefWidth(-1.0), 0.001, "column adopts the view's prefColumnWidth");
+            assertEquals(50.0, column.getFixedCellSize(), 0.001, "column adopts the view's fixedCellSize");
         });
     }
 
     /**
-     * Verifies {@code -rx-column-width} on the view sets the column default, while
+     * Verifies {@code -rx-pref-column-width} on the view sets the column default, while
      * author CSS targeting {@code .column} still wins over it.
      *
      * @throws Exception if the temp stylesheet cannot be created or the FX task fails
      */
     @Test
-    public void rxColumnWidthCssAppliesAndAuthorColumnCssWins() throws Exception {
+    public void rxPrefColumnWidthCssAppliesAndAuthorColumnCssWins() throws Exception {
         Path css = Files.createTempFile("rx-cascader-colwidth", ".css");
-        Files.writeString(css, ".rx-cascader-view { -rx-column-width: 250; }"
+        Files.writeString(css, ".rx-cascader-view { -rx-pref-column-width: 250; }"
                 + " .column1 { -fx-pref-width: 300; }");
         try {
             runOnFx(() -> {
@@ -955,7 +955,7 @@ public class RXCascaderViewSkinTest {
                 scene.getStylesheets().add(css.toUri().toString());
                 relayout(scene);
 
-                assertEquals(250.0, view.getColumnWidth(), 0.001, "-rx-column-width sets the view property");
+                assertEquals(250.0, view.getPrefColumnWidth(), 0.001, "-rx-pref-column-width sets the view property");
 
                 view.expand(asia);
                 relayout(scene);
@@ -964,7 +964,7 @@ public class RXCascaderViewSkinTest {
                 ListView<?> col1 = (ListView<?>) view.lookup(".column1");
                 assertNotNull(col0, "root column should exist");
                 assertNotNull(col1, "second column should exist after expand");
-                assertEquals(250.0, col0.prefWidth(-1.0), 0.001, "column adopts the -rx-column-width default");
+                assertEquals(250.0, col0.prefWidth(-1.0), 0.001, "column adopts the -rx-pref-column-width default");
                 assertEquals(300.0, col1.prefWidth(-1.0), 0.001, "author .column CSS wins over the default");
             });
         } finally {
@@ -973,13 +973,13 @@ public class RXCascaderViewSkinTest {
     }
 
     /**
-     * Verifies a runtime {@code columnWidth} change does not clobber a column whose
+     * Verifies a runtime {@code prefColumnWidth} change does not clobber a column whose
      * width was set by author CSS (the "author wins" contract holds at runtime).
      *
      * @throws Exception if the temp stylesheet cannot be created or the FX task fails
      */
     @Test
-    public void runtimeColumnWidthDoesNotClobberAuthorColumnCss() throws Exception {
+    public void runtimePrefColumnWidthDoesNotClobberAuthorColumnCss() throws Exception {
         Path css = Files.createTempFile("rx-cascader-runtime-width", ".css");
         Files.writeString(css, ".column0 { -fx-pref-width: 300; }");
         try {
@@ -994,10 +994,10 @@ public class RXCascaderViewSkinTest {
                 assertNotNull(col0, "root column should exist");
                 assertEquals(300.0, col0.prefWidth(-1.0), 0.001, "author CSS sets the column width");
 
-                view.setColumnWidth(250.0);
+                view.setPrefColumnWidth(250.0);
                 relayout(scene);
                 assertEquals(300.0, col0.prefWidth(-1.0), 0.001,
-                        "author column CSS still wins after a runtime columnWidth change");
+                        "author column CSS still wins after a runtime prefColumnWidth change");
             });
         } finally {
             Files.deleteIfExists(css);
@@ -1005,26 +1005,26 @@ public class RXCascaderViewSkinTest {
     }
 
     /**
-     * Verifies a non-positive rowHeight falls back to the default so fixed-cell
+     * Verifies a non-positive fixedCellSize falls back to the default so fixed-cell
      * mode (and a sane row slot height) is preserved.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
     @Test
-    public void nonPositiveRowHeightFallsBackToDefault() throws InterruptedException {
+    public void nonPositiveFixedCellSizeFallsBackToDefault() throws InterruptedException {
         runOnFx(() -> {
             RXCascaderView<String> view = new RXCascaderView<>();
             view.getRootItems().setAll(List.of(item("a")));
             Scene scene = new Scene(new StackPane(view));
             relayout(scene);
 
-            view.setRowHeight(0.0);
+            view.setFixedCellSize(0.0);
             relayout(scene);
 
             ListView<?> col0 = (ListView<?>) view.lookup(".column0");
             assertNotNull(col0, "root column should exist");
             assertEquals(RXCascaderView.DEFAULT_FIXED_CELL_SIZE, col0.getFixedCellSize(), 0.001,
-                    "a non-positive rowHeight falls back to the default fixed cell size");
+                    "a non-positive fixedCellSize falls back to the default fixed cell size");
         });
     }
 
@@ -1484,11 +1484,11 @@ public class RXCascaderViewSkinTest {
     }
 
     @Test
-    public void cellsKeepTheViewRowHeight() throws InterruptedException {
+    public void cellsKeepTheViewFixedCellSize() throws InterruptedException {
         runOnFx(() -> {
             RXCascaderItem<String> a = item("a");
             RXCascaderView<String> view = new RXCascaderView<>();
-            view.setRowHeight(40.0);
+            view.setFixedCellSize(40.0);
             view.getRootItems().setAll(List.of(a));
             relayout(new Scene(new StackPane(view), 420, 240));
             Node cell = filledCell((ListView<?>) view.lookup(".column0"), a);

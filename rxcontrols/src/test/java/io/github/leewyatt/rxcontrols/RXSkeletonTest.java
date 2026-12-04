@@ -68,7 +68,7 @@ public class RXSkeletonTest {
         Set<String> properties = cssPropertyNames();
         assertTrue(properties.contains("-fx-skin"));
         assertTrue(properties.contains("-rx-variant"));
-        assertTrue(properties.contains("-rx-corner-radius"));
+        assertTrue(properties.contains("-rx-rectangle-radius"));
         assertTrue(properties.contains("-rx-base-fill"));
         assertTrue(properties.contains("-rx-shimmer-fill"));
         assertTrue(properties.contains("-rx-cycle-duration"));
