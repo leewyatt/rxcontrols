@@ -102,11 +102,6 @@ public class AnimShred extends PageAnimationBase {
         TransitionDirection direction = context.getDirection();
         animContentPane = context.getContentPane();
 
-        double w = animContentPane.getWidth();
-        double h = animContentPane.getHeight();
-
-        installResizeGuard(animContentPane);
-
         horizontal = orientation == Orientation.HORIZONTAL;
         boolean forward = direction == TransitionDirection.FORWARD;
 
@@ -123,6 +118,12 @@ public class AnimShred extends PageAnimationBase {
         if (currentPage != null) {
             currentPage.setVisible(false);
         }
+
+        // Read the size and guard it only after the snapshot: taking it lays
+        // the scene out, which resizes a host that sizes to its content.
+        double w = animContentPane.getWidth();
+        double h = animContentPane.getHeight();
+        installResizeGuard(animContentPane);
 
         strips = new ImageView[stripCount];
         flyDistances = new double[stripCount];

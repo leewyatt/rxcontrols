@@ -104,11 +104,6 @@ public class AnimMosaic extends PageAnimationBase {
         TransitionDirection direction = context.getDirection();
         animContentPane = context.getContentPane();
 
-        double w = animContentPane.getWidth();
-        double h = animContentPane.getHeight();
-
-        installResizeGuard(animContentPane);
-
         if (nextPage != null) {
             nextPage.setVisible(true);
             nextPage.toBack();
@@ -122,6 +117,12 @@ public class AnimMosaic extends PageAnimationBase {
         if (currentPage != null) {
             currentPage.setVisible(false);
         }
+
+        // Read the size and guard it only after the snapshot: taking it lays
+        // the scene out, which resizes a host that sizes to its content.
+        double w = animContentPane.getWidth();
+        double h = animContentPane.getHeight();
+        installResizeGuard(animContentPane);
 
         int total = cols * rows;
         tiles = new ImageView[total];
