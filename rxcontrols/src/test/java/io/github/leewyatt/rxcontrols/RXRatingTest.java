@@ -887,6 +887,8 @@ public class RXRatingTest {
 
     private static RXRating laidOut(RXRating rating) {
         Pane root = new Pane(rating);
+        // The icons are sized in em; the 12px base gives the 20px icon the geometry assumes.
+        root.setStyle("-fx-font-size: 12px;");
         Stage stage = new Stage();
         stage.setScene(new Scene(root));
         relayout(rating);

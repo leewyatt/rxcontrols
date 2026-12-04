@@ -143,6 +143,7 @@ public class DefaultNavigator implements CarouselNavigator {
         for (int i = 0; i < pageCount; i++) {
             Region dot = new Region();
             dot.getStyleClass().add("dot");
+            RXSizing.lockToPrefSize(dot);
             final int index = i;
             // Like the carousel's arrows, a dot answers the primary button only.
             dot.setOnMouseClicked(e -> {

@@ -27,9 +27,9 @@ import java.util.function.Consumer;
 
 /**
  * Chrome container for one kanban column: it stacks the column header, the
- * virtualizing card viewport ({@code .content}), an optional footer and an empty-
+ * virtualizing card viewport ({@code .viewport}), an optional footer and an empty-
  * state placeholder, and lays them out itself so each is a direct child styleable
- * as {@code .column > .header / .content / .footer / .placeholder}. The board skin
+ * as {@code .column > .header / .viewport / .footer / .placeholder}. The board skin
  * owns the horizontal arrangement of these boxes; this box owns one column's
  * vertical chrome.
  *
@@ -52,7 +52,7 @@ final class KanbanColumnBox<T> extends Region {
 
     // Non-null only while the default (factory-less) header is in use, so column
     // property changes can refresh its text in place.
-    private Label defaultTitleLabel;
+    private Label title;
     private Label wipIndicator;
 
     // The column model may outlive the board (an application-held model); strong
@@ -197,7 +197,7 @@ final class KanbanColumnBox<T> extends Region {
         if (header != null) {
             getChildren().remove(header);
         }
-        defaultTitleLabel = null;
+        title = null;
         wipIndicator = null;
         Callback<RXKanbanColumn<T>, Node> factory = control.getColumnHeaderFactory();
         header = factory != null ? factory.call(column) : createDefaultHeader();
@@ -256,12 +256,13 @@ final class KanbanColumnBox<T> extends Region {
     private Node createDefaultHeader() {
         HBox header = new HBox();
         header.setAlignment(Pos.CENTER_LEFT);
-        defaultTitleLabel = new Label();
+        title = new Label();
+        title.getStyleClass().add("title");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
         wipIndicator = new Label();
         wipIndicator.getStyleClass().add("wip-indicator");
-        header.getChildren().addAll(defaultTitleLabel, spacer, wipIndicator);
+        header.getChildren().addAll(title, spacer, wipIndicator);
         return header;
     }
 
@@ -273,9 +274,9 @@ final class KanbanColumnBox<T> extends Region {
         int limit = column.getWipLimit();
         pseudoClassStateChanged(OVER_LIMIT_PSEUDO_CLASS, limit > 0 && column.getCardCount() > limit);
 
-        if (defaultTitleLabel != null) {
-            String title = column.getTitle();
-            defaultTitleLabel.setText(title == null ? "" : title);
+        if (title != null) {
+            String text = column.getTitle();
+            title.setText(text == null ? "" : text);
         }
         viewport.updateAccessibleLabel(column.getTitle());
         if (wipIndicator != null) {

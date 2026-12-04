@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXCascaderItem.LoadState;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.skins.RXCascaderCellSkin;
 import javafx.application.Platform;
+import javafx.collections.ListChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.event.EventType;
@@ -326,6 +327,57 @@ public class RXCascaderViewSkinTest {
     }
 
     /**
+     * Verifies the active-path accent targets the default text label only: a label the
+     * application returns from {@code createContent} keeps its own weight.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void activePathAccentSkipsAnApplicationContentLabel() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderItem<String> asia = item("asia");
+            asia.getChildren().add(item("beijing"));
+            RXCascaderView<String> plain = new RXCascaderView<>();
+            plain.getRootItems().setAll(List.of(asia));
+            Label defaultLabel = activeContentLabel(plain, asia);
+            assertTrue(defaultLabel.getStyleClass().contains("text-label"));
+            assertTrue(defaultLabel.getFont().getStyle().toLowerCase().contains("bold"),
+                    "the default label takes the active-path accent");
+
+            RXCascaderItem<String> europe = item("europe");
+            europe.getChildren().add(item("paris"));
+            RXCascaderView<String> custom = new RXCascaderView<>();
+            custom.setCellFactory(v -> new RXCascaderCell<>(v) {
+                private final Label own = new Label();
+
+                @Override
+                protected Node createContent(RXCascaderItem<String> cellItem) {
+                    own.setText(cellItem.getValue());
+                    return own;
+                }
+            });
+            custom.getRootItems().setAll(List.of(europe));
+            Label own = activeContentLabel(custom, europe);
+            assertFalse(own.getFont().getStyle().toLowerCase().contains("bold"),
+                    "an application content label is not bolded");
+        });
+    }
+
+    private static Label activeContentLabel(RXCascaderView<String> view, RXCascaderItem<String> branch) {
+        Scene scene = new Scene(new StackPane(view), 420, 240);
+        view.expand(branch);
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
+        ListView<?> column = (ListView<?>) view.lookup(".column0");
+        for (Node node : column.lookupAll(".rx-cascader-cell")) {
+            if (node instanceof ListCell<?> cell && cell.getItem() == branch) {
+                return (Label) cell.lookup(".content > .label");
+            }
+        }
+        throw new AssertionError("no cell for " + branch.getValue());
+    }
+
+    /**
      * Verifies the loose cell-factory type accepts a plain {@link ListCell}: it
      * renders without the built-in contract and without the cell style class.
      *
@@ -579,24 +631,22 @@ public class RXCascaderViewSkinTest {
         });
     }
 
+    /**
+     * Verifies a focused inline view shows the container focus ring. A cascader's popup
+     * view never takes focus (see RXCascaderPopupTest), so it needs no rule of its own.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
     @Test
-    public void focusRingIsInlineOnlyAndNeverFramesThePopup() throws InterruptedException {
+    public void focusRingFramesTheInlineView() throws InterruptedException {
         runOnFx(() -> {
             FocusableView inline = new FocusableView();
-            FocusableView inPopup = new FocusableView();
-            // The popup shell draws the card; the view it hosts draws no frame.
-            StackPane popupShell = new StackPane(inPopup);
-            popupShell.getStyleClass().add("popup-card");
-            Scene scene = new Scene(new StackPane(inline, popupShell), 400, 300);
+            Scene scene = new Scene(new StackPane(inline), 400, 300);
             inline.showFocus();
-            inPopup.showFocus();
             relayout(scene);
 
             assertEquals(-1.4, inline.getBackground().getFills().get(0).getInsets().getTop(), 1e-9,
                     "the inline view shows the container focus ring");
-            assertTrue(inPopup.getBackground() == null && (inPopup.getBorder() == null
-                            || inPopup.getBorder().getStrokes().isEmpty()),
-                    "the popup view holds the popup scene's focus, but the field already shows it");
         });
     }
 
@@ -606,14 +656,13 @@ public class RXCascaderViewSkinTest {
     }
 
     /**
-     * Verifies restamping the positional ordinals removes only the {@code columnN}
-     * ordinal classes, not the base {@code column} class or an author class that
-     * merely shares the prefix (e.g. {@code column-custom}).
+     * Verifies a column kept across a re-sync keeps its style classes untouched (no
+     * change, so no CSS pass), while a new column gets the ordinal of its position.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
     @Test
-    public void restampingKeepsBaseAndAuthorPrefixedColumnClasses() throws InterruptedException {
+    public void keptColumnStyleClassesStayUntouchedOnResync() throws InterruptedException {
         runOnFx(() -> {
             RXCascaderView<String> view = new RXCascaderView<>();
             RXCascaderItem<String> asia = item("asia");
@@ -626,21 +675,20 @@ public class RXCascaderViewSkinTest {
 
             ListView<?> rootColumn = (ListView<?>) view.lookup(".column0");
             assertNotNull(rootColumn, "root column should exist");
-            // An author class sharing the "column" prefix but not an ordinal.
-            rootColumn.getStyleClass().add("column-custom");
+            List<String> before = List.copyOf(rootColumn.getStyleClass());
+            AtomicInteger changes = new AtomicInteger();
+            rootColumn.getStyleClass().addListener((ListChangeListener<String>) change -> changes.incrementAndGet());
 
-            // Expanding adds a second column and re-syncs, which restamps ordinals
-            // on the reused root column.
+            // Expanding adds a second column and re-syncs; the root column is kept.
             view.expand(asia);
             scene.getRoot().applyCss();
             scene.getRoot().layout();
 
-            assertTrue(rootColumn.getStyleClass().contains("column"),
-                    "the base column class survives restamping");
-            assertTrue(rootColumn.getStyleClass().contains("column0"),
-                    "the reused root column keeps ordinal column0");
-            assertTrue(rootColumn.getStyleClass().contains("column-custom"),
-                    "an author class sharing the column prefix must survive restamping");
+            assertEquals(0, changes.get(), "the kept root column's style classes are not touched");
+            assertEquals(before, rootColumn.getStyleClass());
+            ListView<?> second = (ListView<?>) view.lookup(".column1");
+            assertNotNull(second, "the new column carries the ordinal of its position");
+            assertTrue(second.getStyleClass().contains("column"));
         });
     }
 

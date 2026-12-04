@@ -9,10 +9,18 @@ import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Theme;
 import io.github.leewyatt.rxcontrols.RXFillButton;
+import io.github.leewyatt.rxcontrols.RXListCell;
+import io.github.leewyatt.rxcontrols.RXListView;
+import io.github.leewyatt.rxcontrols.RXMasonryView;
+import io.github.leewyatt.rxcontrols.RXTileView;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.css.PseudoClass;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.layout.Background;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
@@ -41,6 +49,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -73,9 +82,10 @@ public class RXAtlantaFXCompatTest {
     private static final Pattern DEFAULT_STYLE_CLASS =
             Pattern.compile("DEFAULT_STYLE_CLASS\\s*=\\s*\"(rx-[a-z0-9-]+)\"");
 
-    // The color picker frame and the popup menu rows copy Modena's own controls; under the
-    // bridge every rule reading these is overridden, and supplying them in the compat block
-    // would recolor plain JavaFX controls placed inside RX containers.
+    // The color picker frame, the menu button and selection box bodies, and the popup menu
+    // rows copy Modena's own controls; under the bridge every rule reading these is
+    // overridden, and supplying them in the compat block would recolor plain JavaFX controls
+    // placed inside RX containers.
     private static final String MODENA_ONLY = "read only by Modena rules the AtlantaFX scope overrides";
 
     /**
@@ -88,7 +98,9 @@ public class RXAtlantaFXCompatTest {
             "-fx-mark-color", MODENA_ONLY,
             "-fx-mark-highlight-color", MODENA_ONLY,
             "-fx-focused-mark-color", MODENA_ONLY,
-            "-fx-focused-text-base-color", MODENA_ONLY);
+            "-fx-focused-text-base-color", MODENA_ONLY,
+            "-fx-body-color", MODENA_ONLY,
+            "-fx-inner-border", MODENA_ONLY);
 
     /** Held strongly: the log manager keeps loggers weakly, and a fresh one would drop the handler. */
     private static final Logger CSS_LOGGER = Logger.getLogger("javafx.css");
@@ -244,7 +256,67 @@ public class RXAtlantaFXCompatTest {
         assertTrue(wrongAccent.isEmpty(), "RXFillButton fill must follow -color-accent-emphasis: " + wrongAccent);
     }
 
+    /**
+     * The bridge marks the scene root, so a scoped rule reaches a view that is itself the
+     * root only through its compound form: a focused list, tile or masonry view, and a
+     * selected cell of a focused list, look the same as root and as a nested view.
+     *
+     * @throws Exception if the FX action fails
+     */
+    @Test
+    public void scopedViewRulesApplyWhenTheViewIsTheSceneRoot() throws Exception {
+        List<String> mismatches = new ArrayList<>();
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
+            Map<String, Supplier<Region>> views = new LinkedHashMap<>();
+            views.put("RXListView", () -> new RXListView<>(FXCollections.observableArrayList("a", "b")));
+            views.put("RXTileView", () -> new RXTileView<>(FXCollections.observableArrayList("a", "b")));
+            views.put("RXMasonryView", () -> new RXMasonryView<>(FXCollections.observableArrayList("a", "b")));
+            views.forEach((name, factory) -> {
+                Region nested = focusedView(factory, true);
+                Region root = focusedView(factory, false);
+                if (!nested.getBackground().equals(root.getBackground())) {
+                    mismatches.add(name + " frame: nested " + nested.getBackground().getFills()
+                            + " vs root " + root.getBackground().getFills());
+                }
+                if (nested instanceof RXListView<?>) {
+                    Background nestedCell = selectedCellBackground(nested);
+                    Background rootCell = selectedCellBackground(root);
+                    if (nestedCell == null || !nestedCell.equals(rootCell)) {
+                        mismatches.add(name + " selected cell: nested " + nestedCell + " vs root " + rootCell);
+                    }
+                }
+            });
+        });
+        assertTrue(mismatches.isEmpty(), String.join("\n", mismatches));
+    }
+
     // ==================== Helpers ====================
+
+    private static final PseudoClass FOCUSED = PseudoClass.getPseudoClass("focused");
+
+    private static Region focusedView(Supplier<Region> factory, boolean nested) {
+        Region view = factory.get();
+        if (view instanceof RXListView<?> list) {
+            list.getSelectionModel().select(0);
+        }
+        Parent sceneRoot = nested ? new StackPane(view) : view;
+        RXAtlantaFXThemeBridge.install(new Scene(sceneRoot, 300, 300));
+        view.pseudoClassStateChanged(FOCUSED, true);
+        sceneRoot.applyCss();
+        sceneRoot.layout();
+        sceneRoot.applyCss();
+        return view;
+    }
+
+    private static Background selectedCellBackground(Region list) {
+        for (Node node : list.lookupAll(".rx-list-cell")) {
+            if (node instanceof RXListCell<?> cell && cell.isSelected()) {
+                return cell.getBackground();
+            }
+        }
+        return null;
+    }
 
     /** A comment-free CSS rule. The stylesheet has no nested blocks. */
     private record Rule(String selector, String body) {
@@ -292,7 +364,7 @@ public class RXAtlantaFXCompatTest {
 
     /**
      * The candidates that are Modena palette tokens: the ones a plain region resolves
-     * under Modena alone, outside any RxControls root.
+     * to a fill of any paint under Modena alone, outside any RxControls root.
      */
     private static Set<String> modenaPaletteTokens(Set<String> candidates) throws Exception {
         Set<String> tokens = new TreeSet<>();
@@ -316,7 +388,8 @@ public class RXAtlantaFXCompatTest {
                 css.setLevel(previous);
             }
             probes.forEach((candidate, probe) -> {
-                if (background(probe) != null) {
+                // Any paint: some Modena tokens are gradients (-fx-body-color, -fx-inner-border).
+                if (probe.getBackground() != null && !probe.getBackground().getFills().isEmpty()) {
                     tokens.add(candidate);
                 }
             });

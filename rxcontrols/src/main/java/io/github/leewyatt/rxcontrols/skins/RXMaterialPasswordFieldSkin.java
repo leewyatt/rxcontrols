@@ -24,7 +24,7 @@ import java.util.List;
  */
 public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
 
-    private static final String REVEAL_BUTTON_CLASS = "reveal-button";
+    private static final String REVEAL_BUTTON_CLASS = "builtin-reveal-button";
     private static final String REVEAL_ICON_CLASS = "reveal-icon";
 
     private final Region revealIcon = new Region();

@@ -94,9 +94,6 @@ final class KanbanColumnViewport<T> extends VirtualViewportBase<T, RXKanbanCardC
     KanbanColumnViewport(RXKanbanView<T> control, RXKanbanColumn<T> column) {
         this.control = control;
         this.column = column;
-        // The base already adds "viewport"; "content" scopes it as the column's card
-        // area for CSS (.rx-kanban-view > .columns > .column > .viewport).
-        getStyleClass().add("content");
         // Each column's card area is an honest virtualized list to assistive tech; the
         // board root is the PARENT, the cards are LIST_ITEMs.
         setAccessibleRole(AccessibleRole.LIST_VIEW);

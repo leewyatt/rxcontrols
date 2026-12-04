@@ -33,11 +33,13 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.control.ContentDisplay;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.text.FontWeight;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
 import javafx.stage.Stage;
@@ -49,6 +51,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -108,6 +111,33 @@ public class RXKanbanViewSkinTest {
             board.applyCss();
             assertNotEquals(Cursor.OPEN_HAND, header.getCursor(), "grab cursor gone once reorder is off");
         });
+    }
+
+    /**
+     * The theme bolds the default header's title only: a label the application puts
+     * straight into its own header keeps its own weight.
+     *
+     * @throws Exception if the FX action fails
+     */
+    @Test
+    public void themeBoldsOnlyTheDefaultHeaderTitle() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = board("A", 1);
+            pump(host(board, 400, 300));
+            Label title = (Label) board.lookup(".column > .header > .title");
+            assertNotNull(title, "the default header title carries .title");
+            assertEquals(FontWeight.BOLD, weightOf(title));
+
+            Label own = new Label("Mine");
+            board.setColumnHeaderFactory(column -> new HBox(own));
+            pump(board);
+            assertNotEquals(FontWeight.BOLD, weightOf(own), "an application header label is not bolded");
+        });
+    }
+
+    private static FontWeight weightOf(Label label) {
+        String style = label.getFont().getStyle().toLowerCase(Locale.ROOT);
+        return style.contains("bold") ? FontWeight.BOLD : FontWeight.NORMAL;
     }
 
     @Test
@@ -1140,8 +1170,8 @@ public class RXKanbanViewSkinTest {
 
             Region colA = (Region) headerOf(board, "A").getParent();
             Region colB = (Region) headerOf(board, "B").getParent();
-            Node vpA = colA.lookup(".content");
-            Node vpB = colB.lookup(".content");
+            Node vpA = colA.lookup(".column > .viewport");
+            Node vpB = colB.lookup(".column > .viewport");
             assertEquals(AccessibleRole.LIST_VIEW, vpA.getAccessibleRole(), "column card area is LIST_VIEW");
             assertEquals(3, vpA.queryAccessibleAttribute(AccessibleAttribute.ITEM_COUNT));
 
@@ -1172,7 +1202,7 @@ public class RXKanbanViewSkinTest {
             press(cellByText(board, "A1"));
             pump(root);
             assertSame(cellByText(board, "A1"), board.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
-            Node columnA = ((Region) headerOf(board, "A").getParent()).lookup(".content");
+            Node columnA = ((Region) headerOf(board, "A").getParent()).lookup(".column > .viewport");
             assertInstanceOf(ObservableList.class, columnA.queryAccessibleAttribute(AccessibleAttribute.SELECTED_ITEMS),
                     "the platforms read the selected items as an ObservableList");
             key(board, KeyCode.DOWN);

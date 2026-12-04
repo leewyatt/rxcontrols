@@ -402,7 +402,7 @@ public class RXColorPickerPopupTest {
                 Region text = (Region) picker.lookup(".rx-color-picker > .display > .label");
                 assertEquals(text.prefHeight(-1), swatch.getHeight(), 1.0, "the swatch is a line of text at " + fontSize);
                 assertEquals(swatch.getHeight(), button.getHeight(), 0.0, "the copy button matches the swatch at " + fontSize);
-                assertEquals(fontSize * 14.0 / 13.0, icon.prefWidth(-1), 0.5, "the icon follows the font at " + fontSize);
+                assertEquals(fontSize * 14.0 / 12.0, icon.prefWidth(-1), 1.0, "the icon follows the font at " + fontSize);
                 assertTrue(icon.prefHeight(-1) <= button.getHeight(), "the icon fits the button at " + fontSize);
             }
         });

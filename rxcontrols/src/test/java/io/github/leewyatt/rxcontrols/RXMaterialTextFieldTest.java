@@ -1291,7 +1291,7 @@ public class RXMaterialTextFieldTest {
     }
 
     private static StackPane clearButton(RXMaterialTextField field) {
-        Node node = field.lookup(".clear-button");
+        Node node = field.lookup(".builtin-clear-button");
         return node instanceof StackPane stackPane ? stackPane : null;
     }
 
@@ -1366,6 +1366,8 @@ public class RXMaterialTextFieldTest {
             new Scene(new StackPane(field), 300, 80);
             field.applyCss();
             assertNull(icon.getShape(), "the built-in X is not drawn on the application's icon");
+            assertNull(button.getBackground(), "the built-in button chrome stays off the application's button");
+            assertEquals(Insets.EMPTY, button.getPadding(), "the built-in button padding stays off the application's button");
         });
     }
 

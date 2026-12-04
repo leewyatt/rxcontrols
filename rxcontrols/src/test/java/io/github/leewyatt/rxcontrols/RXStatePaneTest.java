@@ -15,6 +15,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Font;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -307,8 +308,10 @@ public class RXStatePaneTest {
     private static void assertStyledIcon(Region icon) {
         assertNotNull(icon);
         assertNotNull(icon.getShape(), "shape");
-        assertEquals(48.0, icon.prefWidth(-1), 1.0e-9);
-        assertEquals(48.0, icon.prefHeight(-1), 1.0e-9);
+        // 4em: 48px at the 12px base; em follows the default font, up to pixel snapping.
+        double size = 4.0 * Font.getDefault().getSize();
+        assertEquals(size, icon.prefWidth(-1), 1.0);
+        assertEquals(size, icon.prefHeight(-1), 1.0);
         assertNotNull(icon.getBackground(), "fill");
         assertFalse(icon.getBackground().getFills().isEmpty(), "fill");
     }

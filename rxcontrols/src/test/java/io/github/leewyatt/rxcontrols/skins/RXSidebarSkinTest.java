@@ -14,6 +14,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Separator;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -274,6 +275,36 @@ public class RXSidebarSkinTest {
             sidebar.setMode(Mode.MINI);
             assertFalse(caption.isManaged());
             assertEquals(2, sidebar.lookupAll(".separator").stream().filter(Node::isManaged).count());
+        });
+    }
+
+    /**
+     * The sidebar's divider rule reaches its own separators, top-level and nested,
+     * but not a JavaFX Separator the application puts in the header.
+     */
+    @Test
+    public void dividerRuleSkipsAnApplicationSeparator() throws Exception {
+        runOnFx(() -> {
+            RXSidebar sidebar = new RXSidebar();
+            Separator own = new Separator();
+            sidebar.setHeader(new VBox(new Label("Logo"), own));
+            RXSidebarItem group = RXSidebarItem.of("Group");
+            group.getItems().addAll(RXSidebarItem.of("A"), new RXSidebarSeparator(), RXSidebarItem.of("B"));
+            sidebar.getItems().addAll(new RXSidebarSeparator(), group);
+            host(sidebar);
+
+            List<Region> dividers = new ArrayList<>();
+            for (Node node : sidebar.lookupAll(".separator")) {
+                if (node != own && node instanceof Region region && !(node instanceof Separator)) {
+                    dividers.add(region);
+                }
+            }
+            assertEquals(2, dividers.size(), "one top-level and one nested divider");
+            for (Region divider : dividers) {
+                assertTrue(divider.getBackground() != null && !divider.getBackground().getFills().isEmpty(),
+                        "a sidebar divider is drawn");
+            }
+            assertNull(own.getBackground(), "the application's separator keeps its own look");
         });
     }
 
