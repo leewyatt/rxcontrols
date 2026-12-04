@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.RXTour;
 import io.github.leewyatt.rxcontrols.RXTourStep;
+import io.github.leewyatt.rxcontrols.internal.EscapeCloseSupport;
 import io.github.leewyatt.rxcontrols.internal.TargetTracker;
 import io.github.leewyatt.rxcontrols.internal.TourAccess;
 import io.github.leewyatt.rxcontrols.internal.popup.MorphCard;
@@ -85,10 +86,11 @@ import java.util.Objects;
  *
  * <p>While the tour runs, a key filter on the scene takes the keys from the
  * pane the tour covers: it keeps Tab in the card (and the target of an
- * interactive step), turns Left and Right into step requests, and turns
- * Escape into an end request; a key handler on that pane uses up the Enter
- * that nothing else has used. Each step moves the focus into the card, and
- * the end gives it back to where it was when the tour started.</p>
+ * interactive step) and turns Left and Right into step requests. Key handlers
+ * on that pane use up the Enter that nothing else has used, and turn an
+ * Escape that nothing else has used into an end request. Each step moves the
+ * focus into the card, and the end gives it back to where it was when the
+ * tour started.</p>
  */
 public class RXTourSkin extends RXSkinBase<RXTour> {
 
@@ -166,6 +168,8 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     private final Runnable postLayoutListener = this::onPostLayout;
     private final EventHandler<KeyEvent> keyFilter = this::onKeyPressed;
     private final EventHandler<KeyEvent> enterHandler = this::onEnterPressed;
+    private final EscapeCloseSupport escape = new EscapeCloseSupport(this::endsOnEscape,
+            () -> TourAccess.requestEnd(getSkinnable(), RXTour.EndReason.ESCAPE));
     private final InvalidationListener stepPlacementListener = observable -> markPendingShow(animated());
     private final InvalidationListener stepTargetListener = observable -> {
         hookAdvance();
@@ -704,16 +708,17 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         sessionScene = scene;
         sessionHost = hostOf(getSkinnable());
         scene.addPostLayoutPulseListener(postLayoutListener);
-        // A filter on the scene: the focused control would use Tab, the arrow
-        // keys and Escape itself before a handler saw them, and a node around
-        // the pane, such as a dialog the pane is in, would close on Escape
-        // before a filter on the pane saw it.
+        // A filter on the scene: the focused control would use Tab and the
+        // arrow keys itself before a handler saw them.
         scene.addEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, escape.getFilter());
         if (sessionHost != null) {
-            // A handler on the pane: only an Enter from the pane that nothing
-            // has used is taken, before it reaches the scene, which runs the
-            // default button's shortcut.
+            // Handlers on the pane: only an Enter or an Escape from the pane that
+            // nothing has used is taken, before it reaches the nodes around the
+            // pane, such as the scene, which runs the default button's shortcut,
+            // or a dialog the pane is in, which closes on Escape.
             sessionHost.addEventHandler(KeyEvent.KEY_PRESSED, enterHandler);
+            sessionHost.addEventHandler(KeyEvent.KEY_PRESSED, escape.getHandler());
         }
         scene.focusOwnerProperty().addListener(focusListener);
         backdrop.setMouseTransparent(false);
@@ -724,11 +729,13 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
         if (sessionScene != null) {
             sessionScene.removePostLayoutPulseListener(postLayoutListener);
             sessionScene.removeEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
+            sessionScene.removeEventFilter(KeyEvent.KEY_PRESSED, escape.getFilter());
             sessionScene.focusOwnerProperty().removeListener(focusListener);
             sessionScene = null;
         }
         if (sessionHost != null) {
             sessionHost.removeEventHandler(KeyEvent.KEY_PRESSED, enterHandler);
+            sessionHost.removeEventHandler(KeyEvent.KEY_PRESSED, escape.getHandler());
             sessionHost = null;
         }
         serialStep = null;
@@ -745,22 +752,25 @@ public class RXTourSkin extends RXSkinBase<RXTour> {
     private void onKeyPressed(KeyEvent event) {
         RXTour tour = getSkinnable();
         KeyCode code = event.getCode();
-        if (event.isConsumed() || !tour.isShowing()
-                || (code != KeyCode.TAB && code != KeyCode.ESCAPE && !code.isArrowKey())
+        if (event.isConsumed() || !tour.isShowing() || (code != KeyCode.TAB && !code.isArrowKey())
                 || !(event.getTarget() instanceof Node node) || !isInside(node, sessionHost)) {
             return;
         }
         if (code == KeyCode.TAB) {
             event.consume();
             cycleFocus(event.isShiftDown());
-        } else if (code == KeyCode.ESCAPE) {
-            if (tour.isCloseOnEscape() && !hasShortcutModifier(event)) {
-                event.consume();
-                TourAccess.requestEnd(tour, RXTour.EndReason.ESCAPE);
-            }
         } else if (!hasShortcutModifier(event)) {
             onArrowKey(event);
         }
+    }
+
+    // Escape from the pane the tour covers, once the focused node has no use
+    // for it: a drop-down open in the target closes first, and an edit there
+    // is reverted first.
+    private boolean endsOnEscape(KeyEvent event) {
+        RXTour tour = getSkinnable();
+        return tour.isShowing() && tour.isCloseOnEscape() && !hasShortcutModifier(event)
+                && event.getTarget() instanceof Node node && isInside(node, sessionHost);
     }
 
     // In the card, the arrow keys would move the focus along, possibly below

@@ -7,6 +7,8 @@ import javafx.event.Event;
 import javafx.event.EventType;
 import javafx.scene.control.ButtonType;
 
+import java.io.Serializable;
+
 /**
  *  Named RXDialogEvent to avoid conflicts with JavaFX DialogEvent.
  * Events fired across the show / hide lifecycle of an {@link RXDialog}.
@@ -20,11 +22,13 @@ import javafx.scene.control.ButtonType;
  * <p>The names mirror {@code javafx.stage.WindowEvent} /
  * {@code javafx.scene.control.DialogEvent} verbatim. {@link #CLOSE_REQUEST} is
  * fired before any close proceeds and can be {@link Event#consume() consumed} to
- * abort it. The {@code CLOSE_REQUEST} / {@link #HIDING} / {@link #HIDDEN} events
- * additionally carry the candidate {@link #getButtonType() button type} (possibly
- * {@code null}) and the {@link #getCloseReason() close reason}, so a handler can
- * tell why the dialog is closing and with which result candidate. {@link #SHOWING}
- * / {@link #SHOWN} carry neither (both {@code null}).</p>
+ * abort it, also in a handler on a parent of the dialog, which gets a copy of the
+ * event: consuming any copy consumes them all. The {@code CLOSE_REQUEST} /
+ * {@link #HIDING} / {@link #HIDDEN} events additionally carry the candidate
+ * {@link #getButtonType() button type} (possibly {@code null}) and the
+ * {@link #getCloseReason() close reason}, so a handler can tell why the dialog is
+ * closing and with which result candidate. {@link #SHOWING} / {@link #SHOWN}
+ * carry neither (both {@code null}).</p>
  */
 public class RXDialogEvent extends Event {
 
@@ -63,6 +67,9 @@ public class RXDialogEvent extends Event {
     private final transient RXDialog<?> dialog;
     private final transient ButtonType buttonType;
     private final transient CloseReason closeReason;
+    // Shared by the copies JavaFX makes for the handlers of each parent, so a
+    // consume on the way up counts for the dialog too.
+    private final Consumption consumption = new Consumption();
 
     /**
      * Creates a lifecycle event with no close payload (for {@link #SHOWING} /
@@ -91,6 +98,28 @@ public class RXDialogEvent extends Event {
         this.dialog = dialog;
         this.buttonType = buttonType;
         this.closeReason = closeReason;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Consuming a copy of this event consumes the event and all its other
+     * copies.</p>
+     */
+    @Override
+    public void consume() {
+        super.consume();
+        consumption.consumed = true;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @return {@code true} if this event or a copy of it has been consumed
+     */
+    @Override
+    public boolean isConsumed() {
+        return super.isConsumed() || consumption.consumed;
     }
 
     /**
@@ -123,5 +152,10 @@ public class RXDialogEvent extends Event {
      */
     public CloseReason getCloseReason() {
         return closeReason;
+    }
+
+    private static final class Consumption implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private boolean consumed;
     }
 }

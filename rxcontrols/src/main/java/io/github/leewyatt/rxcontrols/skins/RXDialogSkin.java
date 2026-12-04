@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXBackdrop;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXDialog;
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
+import io.github.leewyatt.rxcontrols.internal.EscapeCloseSupport;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -214,16 +215,14 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             event.consume();
         });
 
-        // ESC anywhere in the dialog subtree requests a close. A capturing filter
-        // catches it before a focused descendant consumes it; with focus trapped in
-        // the top-most modal dialog, only that dialog sees it.
-        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == KeyCode.ESCAPE && getSkinnable().isCloseOnEscape()
-                    && getSkinnable().isShowing()) {
-                getSkinnable().requestClose(null, CloseReason.ESCAPE);
-                event.consume();
-            }
-        });
+        // ESC in the dialog subtree requests a close once the focused control has
+        // no use for it: an open drop-down closes and an edit is reverted first.
+        // With focus trapped in the top-most modal dialog, only that dialog sees it.
+        EscapeCloseSupport escape = new EscapeCloseSupport(
+                event -> getSkinnable().isCloseOnEscape() && getSkinnable().isShowing(),
+                () -> getSkinnable().requestClose(null, CloseReason.ESCAPE));
+        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, escape.getFilter());
+        disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, escape.getHandler());
 
         // Focus trap: while modal + open, Tab / Shift+Tab cycle within the card.
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::handleTabTrap);

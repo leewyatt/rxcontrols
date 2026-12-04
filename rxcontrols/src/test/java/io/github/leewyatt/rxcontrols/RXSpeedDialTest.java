@@ -813,6 +813,27 @@ public class RXSpeedDialTest {
     }
 
     /**
+     * Verifies a close request consumed on a parent of the dial keeps it open:
+     * JavaFX hands the parent's handler a copy of the event.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void closeRequestConsumedOnAParentVetoesClose() throws Exception {
+        runOnFx(() -> {
+            RXSpeedDial dial = new RXSpeedDial();
+            dial.setAnimated(false);
+            StackPane root = attachAndApplyCss(dial);
+            root.addEventHandler(RXSpeedDialEvent.CLOSE_REQUEST, event -> event.consume());
+
+            dial.open();
+            dial.close();
+
+            assertTrue(dial.isShowing(), "a parent's veto keeps the dial open");
+        });
+    }
+
+    /**
      * Verifies onXxx event handler properties are pass-through.
      *
      * @throws Exception if the FX-thread assertion fails

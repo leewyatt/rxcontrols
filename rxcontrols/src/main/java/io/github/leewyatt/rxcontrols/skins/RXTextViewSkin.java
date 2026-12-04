@@ -307,7 +307,9 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
         } else if (event.isShortcutDown() && code == KeyCode.A) {
             control.selectAll();
             event.consume();
-        } else if (code == KeyCode.ESCAPE) {
+        } else if (code == KeyCode.ESCAPE && control.getSelection().getLength() > 0) {
+            // Only an Escape that clears a selection is used up: the next one goes on
+            // to a dialog or popover around the text view, which closes on it.
             control.deselect();
             event.consume();
         }

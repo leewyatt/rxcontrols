@@ -5,6 +5,8 @@ import io.github.leewyatt.rxcontrols.RXDrawerPane;
 import javafx.event.Event;
 import javafx.event.EventType;
 
+import java.io.Serializable;
+
 /**
  * Events fired across the open/close lifecycle of an {@link RXDrawerPane}.
  *
@@ -16,7 +18,9 @@ import javafx.event.EventType;
  *
  * <p>{@link #CLOSE_REQUEST} is fired before any close proceeds and can be
  * {@link Event#consume() consumed} to abort it — the drawer-equivalent of
- * {@code Stage.setOnCloseRequest}. The other four are pure notifications:
+ * {@code Stage.setOnCloseRequest} — also in a handler on a parent of the drawer
+ * pane, which gets a copy of the event: consuming any copy consumes them all. The
+ * other four are pure notifications:
  * {@link #OPENING} / {@link #CLOSING} when the slide starts, {@link #OPENED} /
  * {@link #CLOSED} when it finishes.</p>
  */
@@ -54,6 +58,9 @@ public class RXDrawerEvent extends Event {
     public static final EventType<RXDrawerEvent> CLOSED = new EventType<>(ANY, "RX_DRAWER_CLOSED");
 
     private final transient RXDrawerPane drawer;
+    // Shared by the copies JavaFX makes for the handlers of each parent, so a
+    // consume on the way up counts for the drawer too.
+    private final Consumption consumption = new Consumption();
 
     /**
      * Creates a drawer event whose source and target are the drawer itself.
@@ -67,11 +74,38 @@ public class RXDrawerEvent extends Event {
     }
 
     /**
+     * {@inheritDoc}
+     *
+     * <p>Consuming a copy of this event consumes the event and all its other
+     * copies.</p>
+     */
+    @Override
+    public void consume() {
+        super.consume();
+        consumption.consumed = true;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @return {@code true} if this event or a copy of it has been consumed
+     */
+    @Override
+    public boolean isConsumed() {
+        return super.isConsumed() || consumption.consumed;
+    }
+
+    /**
      * Returns the drawer that fired this event.
      *
      * @return the source drawer
      */
     public RXDrawerPane getDrawer() {
         return drawer;
+    }
+
+    private static final class Consumption implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private boolean consumed;
     }
 }

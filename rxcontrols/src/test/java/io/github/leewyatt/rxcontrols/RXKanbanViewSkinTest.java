@@ -766,6 +766,25 @@ public class RXKanbanViewSkinTest {
     }
 
     @Test
+    public void moveConsumedOnAParentLeavesDataUnchanged() throws Exception {
+        // JavaFX hands a parent's handler a copy of the event; consuming the copy vetoes too.
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            RXKanbanColumn<String> b = board.getColumns().get(1);
+            StackPane root = host(board, 900, 500);
+            root.addEventHandler(RXKanbanCardMovedEvent.CARD_MOVED, Event::consume);
+            pump(root);
+
+            dragTo(board, cellByText(board, "A0"), center(cellByText(board, "B0")));
+            pump(board);
+
+            assertEquals(List.of("A0", "A1", "A2"), a.getCards(), "a parent's veto leaves the source");
+            assertEquals(List.of("B0", "B1"), b.getCards(), "a parent's veto leaves the target");
+        });
+    }
+
+    @Test
     public void dropValidatorRejectsMove() throws Exception {
         onFx(() -> {
             RXKanbanView<String> board = twoColumnBoard();
@@ -2042,6 +2061,25 @@ public class RXKanbanViewSkinTest {
             assertEquals(List.of("A", "B", "C"),
                     board.getColumns().stream().map(RXKanbanColumn::getTitle).toList(),
                     "consumed reorder leaves the column order unchanged");
+        });
+    }
+
+    @Test
+    public void columnReorderConsumedOnAParentLeavesOrder() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = threeColumnBoard();
+            board.setAnimated(false);
+            board.setColumnReorderEnabled(true);
+            StackPane root = host(board, 1200, 500);
+            root.addEventHandler(RXKanbanColumnMovedEvent.COLUMN_MOVED, Event::consume);
+            pump(root);
+
+            dragColumn(board, "A", "B");
+            pump(board);
+
+            assertEquals(List.of("A", "B", "C"),
+                    board.getColumns().stream().map(RXKanbanColumn::getTitle).toList(),
+                    "a parent's veto leaves the column order unchanged");
         });
     }
 

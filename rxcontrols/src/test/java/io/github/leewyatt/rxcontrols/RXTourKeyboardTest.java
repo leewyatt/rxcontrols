@@ -24,6 +24,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
+import javafx.util.converter.DefaultStringConverter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -255,6 +256,62 @@ public class RXTourKeyboardTest {
             tour.setCloseOnEscape(false);
             assertFalse(key(KeyCode.ESCAPE), "left to the focused node, and nothing uses it");
             assertTrue(tour.isShowing());
+        });
+    }
+
+    @Test
+    public void escapeRevertsAnEditInTheTargetBeforeEndingTheTour() throws Exception {
+        onFx(() -> {
+            setUp();
+            field.setTextFormatter(new TextFormatter<>(new DefaultStringConverter(), "text"));
+        });
+        start();
+        showAndWait(() -> tour.next());
+        onFx(() -> {
+            field.requestFocus();
+            // setText would commit the value; an edit goes through the content.
+            field.replaceText(0, field.getLength(), "edited");
+            events.clear();
+            assertTrue(key(KeyCode.ESCAPE));
+            assertEquals("text", field.getText(), "the first Escape reverts the edit");
+            assertTrue(tour.isShowing());
+            assertEquals(List.of(), events);
+            assertTrue(key(KeyCode.ESCAPE));
+            assertEquals(List.of("END_REQUEST 1>-1 ESCAPE", "ENDED 1>-1 ESCAPE"), events);
+        });
+    }
+
+    @Test
+    public void escapeClosesAPickerInTheTargetBeforeEndingTheTour() throws Exception {
+        AtomicReference<RXDatePicker> pickerRef = new AtomicReference<>();
+        onFx(() -> {
+            setUp();
+            RXDatePicker picker = new RXDatePicker();
+            pickerRef.set(picker);
+            picker.relocate(300.0, 200.0);
+            page.getChildren().add(picker);
+            page.applyCss();
+            page.layout();
+            tour = new RXTour(
+                    new RXTourStep(picker, "Date", "Pick a date."),
+                    new RXTourStep(third, "Third", "The third button."));
+            tour.setAnimated(false);
+            recordEvents();
+        });
+        start();
+        onFx(() -> {
+            RXDatePicker picker = pickerRef.get();
+            TextField editor = (TextField) picker.lookup(".text-field");
+            editor.requestFocus();
+            picker.show();
+            assertTrue(picker.isShowing(), "precondition: the popup is open");
+            events.clear();
+            assertTrue(key(KeyCode.ESCAPE));
+            assertFalse(picker.isShowing(), "the first Escape closes the popup");
+            assertTrue(tour.isShowing());
+            assertEquals(List.of(), events);
+            assertTrue(key(KeyCode.ESCAPE));
+            assertEquals(List.of("END_REQUEST 0>-1 ESCAPE", "ENDED 0>-1 ESCAPE"), events);
         });
     }
 

@@ -116,8 +116,8 @@ import java.util.Objects;
  * While the tour runs, Tab and Shift+Tab cycle through the card, and through
  * the target of an interactive step after it. Left and Right go to the
  * previous and the next step (swapped right-to-left), Escape ends the tour
- * ({@link #closeOnEscapeProperty() closeOnEscape}), also from a text field in the
- * target, and other shortcuts work as usual. While the focus is in the
+ * ({@link #closeOnEscapeProperty() closeOnEscape}) once the focused node has no
+ * use for it, and other shortcuts work as usual. While the focus is in the
  * target, the arrow keys are the target's. Each step puts the focus on its
  * Next or Finish button, or on the card itself on a step that waits for its
  * target. When the focus moves to a node below the backdrop, such as the button
@@ -770,9 +770,14 @@ public class RXTour extends Control {
 
     /**
      * Whether Escape asks to end the tour ({@link EndReason#ESCAPE}) while the
-     * focus is in the pane the tour covers, also in a text field of the
-     * target. Initial value is {@code true}. When {@code false}, the tour
-     * leaves Escape to the focused node.
+     * focus is in the pane the tour covers. The focused node comes first: an
+     * Escape it uses, for example to close a drop-down open in the target,
+     * does not end the tour. In a text field with a {@code TextFormatter},
+     * Escape first restores the committed text; when there is nothing to
+     * restore, it asks to end the tour, before the field's own event filters
+     * see it. A list, tree or table that is not editing a cell is treated the
+     * same way; while a cell is edited, Escape first cancels the edit. Initial
+     * value is {@code true}. When {@code false}, the tour leaves Escape alone.
      *
      * @return the close-on-Escape property
      */

@@ -7,6 +7,7 @@ import javafx.event.Event;
 import javafx.geometry.Side;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -127,6 +128,24 @@ public class DrawerEventTest {
 
             assertTrue(pane.isShowing(), "vetoed close stays open");
             assertEquals(List.of("RX_DRAWER_CLOSE_REQUEST"), log, "no CLOSING/CLOSED after veto");
+        });
+    }
+
+    @Test
+    public void closeRequestConsumedOnAParentKeepsOpen() throws Exception {
+        // JavaFX hands a parent's handler a copy of the event; consuming the copy vetoes too.
+        runOnFx(() -> {
+            RXDrawerPane pane = new RXDrawerPane();
+            pane.setAnimated(false);
+            StackPane parent = new StackPane(pane);
+            new Scene(parent, WIDTH, HEIGHT);
+            parent.applyCss();
+            parent.layout();
+            parent.addEventHandler(RXDrawerEvent.CLOSE_REQUEST, Event::consume);
+            pane.open();
+
+            pane.close();
+            assertTrue(pane.isShowing(), "a parent's veto keeps the drawer open");
         });
     }
 

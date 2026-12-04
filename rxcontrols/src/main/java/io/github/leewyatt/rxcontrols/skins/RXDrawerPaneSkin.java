@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXBackdrop;
 import io.github.leewyatt.rxcontrols.RXDrawerPane;
 import io.github.leewyatt.rxcontrols.RXDrawerPane.DrawerMode;
 import io.github.leewyatt.rxcontrols.event.RXDrawerEvent;
+import io.github.leewyatt.rxcontrols.internal.EscapeCloseSupport;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
@@ -119,14 +120,13 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
             }
         });
 
-        // ESC anywhere in the drawer subtree requests a close. A capturing filter
-        // catches it before the focused descendant consumes it.
-        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == KeyCode.ESCAPE && control.isCloseOnEscape() && control.isShowing()) {
-                control.close();
-                event.consume();
-            }
-        });
+        // ESC in the drawer requests a close once the focused control has no use for
+        // it: an open drop-down closes and an edit is reverted first. ESC in the main
+        // content is left to it; a modal drawer keeps the focus in the drawer anyway.
+        EscapeCloseSupport escape = new EscapeCloseSupport(
+                event -> control.isCloseOnEscape() && control.isShowing(), control::close);
+        disposer.registerEventFilter(drawerWrapper, KeyEvent.KEY_PRESSED, escape.getFilter());
+        disposer.registerEventHandler(drawerWrapper, KeyEvent.KEY_PRESSED, escape.getHandler());
 
         // A ChangeListener observes only committed value changes; vetoed or
         // redundant close requests leave showing unchanged and do not restart transitions.

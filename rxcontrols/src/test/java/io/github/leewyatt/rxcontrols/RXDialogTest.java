@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXDialog.CloseReason;
 import javafx.animation.Interpolator;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
@@ -14,13 +15,29 @@ import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ListView;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
+import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeTableColumn;
+import javafx.scene.control.TreeTableView;
+import javafx.scene.control.TreeView;
+import javafx.scene.control.cell.TextFieldListCell;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import javafx.util.Duration;
+import javafx.util.converter.DefaultStringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -44,9 +61,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Headless tests for {@link RXDialog}: property defaults, the show / attach +
  * detach lifecycle, and the close gate's pure logic — result conversion, the
- * {@code CLOSE_REQUEST} veto, candidate derivation per {@link CloseReason}, and
- * ordered lifecycle events. Animation is turned off so the gate runs synchronously;
- * the animated transitions, focus trap, backdrop, and stacking are real-device checks.
+ * {@code CLOSE_REQUEST} veto (also from a parent), candidate derivation per
+ * {@link CloseReason}, and ordered lifecycle events. Escape runs in a shown window:
+ * the focused control uses it first (an open picker, an edit, a text selection),
+ * and only an unused Escape closes the dialog; a list or a table that is not
+ * editing does not keep it. Animation is turned off so the gate
+ * runs synchronously; the animated transitions, focus trap, backdrop, and stacking
+ * are real-device checks.
  */
 public class RXDialogTest {
 
@@ -64,6 +85,8 @@ public class RXDialogTest {
         // Pin Modena so the dialog card's -rx-surface -> -fx-background alias resolves
         // deterministically regardless of a prior test class's user-agent stylesheet.
         Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+        // Hiding the last test window must not shut the toolkit down for later tests.
+        Platform.setImplicitExit(false);
     }
 
     // ==================== Defaults ====================
@@ -1140,7 +1163,213 @@ public class RXDialogTest {
         });
     }
 
+    // ==================== Close request on a parent ====================
+
+    @Test
+    public void closeRequestConsumedOnAParentKeepsTheDialogOpen() throws Exception {
+        // JavaFX hands a parent's handler a copy of the event; consuming the copy vetoes too.
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.OK);
+            Region owner = new Region();
+            RXOverlayPane root = new RXOverlayPane(new StackPane(owner));
+            new Scene(root, 400, 300);
+            dialog.show(owner);
+            EventHandler<RXDialogEvent> veto = Event::consume;
+            root.addEventHandler(RXDialogEvent.CLOSE_REQUEST, veto);
+
+            dialog.close();
+            assertTrue(dialog.isShowing(), "a parent's veto keeps the dialog open");
+
+            root.removeEventHandler(RXDialogEvent.CLOSE_REQUEST, veto);
+            dialog.close();
+            assertFalse(dialog.isShowing());
+        });
+    }
+
+    // ==================== Escape ====================
+
+    @Test
+    public void escapeFromAFocusedNodeClosesTheDialog() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+            TextField field = new TextField("text");
+            Stage stage = showInWindow(dialog, new VBox(field));
+            try {
+                pressEscape(field);
+                assertFalse(dialog.isShowing());
+                assertEquals(ButtonType.CANCEL, dialog.getResult());
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void escapeClosesAnOpenPickerBeforeTheDialog() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+            RXDatePicker picker = new RXDatePicker();
+            Stage stage = showInWindow(dialog, picker);
+            try {
+                TextField editor = PickerTestSupport.editor(picker, 0);
+                picker.show();
+                assertTrue(picker.isShowing(), "precondition: the popup is open");
+
+                pressEscape(editor);
+                assertFalse(picker.isShowing(), "the first Escape closes the popup");
+                assertTrue(dialog.isShowing(), "and leaves the dialog open");
+
+                pressEscape(editor);
+                assertFalse(dialog.isShowing(), "the next Escape closes the dialog");
+            } finally {
+                PickerTestSupport.hideAllPopups();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void escapeRevertsAnEditBeforeClosingTheDialog() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+            TextField field = new TextField();
+            field.setTextFormatter(new TextFormatter<>(new DefaultStringConverter(), "saved"));
+            Stage stage = showInWindow(dialog, new VBox(field));
+            try {
+                // setText would commit the value; an edit goes through the content.
+                field.replaceText(0, field.getLength(), "draft");
+
+                pressEscape(field);
+                assertEquals("saved", field.getText(), "the first Escape reverts the edit");
+                assertTrue(dialog.isShowing(), "and leaves the dialog open");
+
+                pressEscape(field);
+                assertFalse(dialog.isShowing(), "with nothing to revert, Escape closes the dialog");
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void escapeClearsATextSelectionBeforeClosingTheDialog() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+            RXTextView text = new RXTextView("Details to copy");
+            Stage stage = showInWindow(dialog, text);
+            try {
+                text.selectAll();
+
+                pressEscape(text);
+                assertEquals(0, text.getSelection().getLength(), "the first Escape clears the selection");
+                assertTrue(dialog.isShowing(), "and leaves the dialog open");
+
+                pressEscape(text);
+                assertFalse(dialog.isShowing(), "the next Escape closes the dialog");
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void escapeLeavesTheDialogOpenWithoutCloseOnEscape() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+            dialog.setCloseOnEscape(false);
+            TextField field = new TextField();
+            field.setTextFormatter(new TextFormatter<>(new DefaultStringConverter(), "saved"));
+            Stage stage = showInWindow(dialog, new VBox(field));
+            try {
+                pressEscape(field);
+                assertTrue(dialog.isShowing());
+            } finally {
+                dialog.close();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void escapeFromAListOrATableClosesTheDialog() throws Exception {
+        // JavaFX lists, trees and editable tables use up every Escape, also when
+        // nothing is being edited.
+        runOnFx(() -> {
+            ListView<String> list = new ListView<>(FXCollections.observableArrayList("a", "b"));
+            TreeView<String> tree = new TreeView<>(new TreeItem<>("root"));
+            TableView<String> table = new TableView<>(FXCollections.observableArrayList("a", "b"));
+            table.getColumns().add(new TableColumn<>("Name"));
+            table.setEditable(true);
+            TreeTableView<String> treeTable = new TreeTableView<>(new TreeItem<>("root"));
+            treeTable.getColumns().add(new TreeTableColumn<>("Name"));
+            treeTable.setEditable(true);
+            List<String> leftOpen = new ArrayList<>();
+            for (Node view : List.of(list, tree, table, treeTable)) {
+                RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+                Stage stage = showInWindow(dialog, view);
+                try {
+                    view.requestFocus();
+                    pressEscape(view);
+                    if (dialog.isShowing()) {
+                        leftOpen.add(view.getClass().getSimpleName());
+                    }
+                } finally {
+                    dialog.close();
+                    stage.hide();
+                }
+            }
+            assertEquals(List.of(), leftOpen, "Escape from a list or a table that is not editing closes the dialog");
+        });
+    }
+
+    @Test
+    public void escapeCancelsAListEditBeforeClosingTheDialog() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+            ListView<String> list = new ListView<>(FXCollections.observableArrayList("a", "b"));
+            list.setEditable(true);
+            list.setCellFactory(TextFieldListCell.forListView());
+            Stage stage = showInWindow(dialog, list);
+            try {
+                list.edit(0);
+                list.applyCss();
+                list.layout();
+                Node editor = list.lookup(".text-field");
+                assertNotNull(editor, "precondition: the cell shows its editor");
+
+                pressEscape(editor);
+                assertEquals(-1, list.getEditingIndex(), "the first Escape cancels the edit");
+                assertTrue(dialog.isShowing(), "and leaves the dialog open");
+
+                pressEscape(list);
+                assertFalse(dialog.isShowing(), "the next Escape closes the dialog");
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
     // ==================== Helpers ====================
+
+    // Shows the dialog with the given content in a shown window, as the user meets it.
+    private static Stage showInWindow(RXDialog<?> dialog, Node content) {
+        dialog.setContent(content);
+        Button owner = new Button("Open");
+        RXOverlayPane root = new RXOverlayPane(new StackPane(owner));
+        Stage stage = new Stage();
+        stage.setScene(new Scene(root, 480, 360));
+        stage.show();
+        dialog.show(owner);
+        root.applyCss();
+        root.layout();
+        return stage;
+    }
+
+    // Fired at the node, as the scene delivers a key to its focus owner.
+    private static void pressEscape(Node node) {
+        Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "", KeyCode.ESCAPE,
+                false, false, false, false));
+    }
 
     private static RXDialog<ButtonType> newDialog(ButtonType... types) {
         RXDialog<ButtonType> dialog = new RXDialog<>();

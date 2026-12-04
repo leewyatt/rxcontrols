@@ -5,9 +5,13 @@ import javafx.event.Event;
 import javafx.event.EventTarget;
 import javafx.event.EventType;
 
+import java.io.Serializable;
+
 /**
  * Event fired by {@link RXSpeedDial} across open and close lifecycle
- * transitions.
+ * transitions. Consuming {@link #CLOSE_REQUEST} keeps the dial open, also in a
+ * handler on a parent of the dial, which gets a copy of the event: consuming any
+ * copy consumes them all.
  */
 public class RXSpeedDialEvent extends Event {
 
@@ -48,6 +52,9 @@ public class RXSpeedDialEvent extends Event {
             new EventType<>(ANY, "RX_SPEED_DIAL_CLOSED");
 
     private final RXSpeedDial.CloseReason closeReason;
+    // Shared by the copies JavaFX makes for the handlers of each parent, so a
+    // consume on the way up counts for the dial too.
+    private final Consumption consumption = new Consumption();
 
     /**
      * Creates a speed-dial event.
@@ -65,11 +72,38 @@ public class RXSpeedDialEvent extends Event {
     }
 
     /**
+     * {@inheritDoc}
+     *
+     * <p>Consuming a copy of this event consumes the event and all its other
+     * copies.</p>
+     */
+    @Override
+    public void consume() {
+        super.consume();
+        consumption.consumed = true;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @return {@code true} if this event or a copy of it has been consumed
+     */
+    @Override
+    public boolean isConsumed() {
+        return super.isConsumed() || consumption.consumed;
+    }
+
+    /**
      * Returns the close reason for close-path events.
      *
      * @return the close reason, or {@code null} for open-path events
      */
     public RXSpeedDial.CloseReason getCloseReason() {
         return closeReason;
+    }
+
+    private static final class Consumption implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private boolean consumed;
     }
 }

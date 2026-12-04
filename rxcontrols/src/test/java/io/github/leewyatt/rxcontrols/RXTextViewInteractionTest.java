@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -117,13 +118,28 @@ public class RXTextViewInteractionTest {
     @Test
     public void escapeDeselects() throws Exception {
         AtomicReference<IndexRange> selection = new AtomicReference<>();
+        AtomicInteger reachedParent = new AtomicInteger();
         onFx(() -> {
             RXTextView control = laidOut("hello world");
+            control.getParent().addEventHandler(KeyEvent.KEY_PRESSED, event -> reachedParent.incrementAndGet());
             control.selectAll();
             control.fireEvent(key(KeyCode.ESCAPE, false, false));
             selection.set(control.getSelection());
         });
         assertEquals(0, selection.get().getLength());
+        assertEquals(0, reachedParent.get(), "the Escape that cleared the selection is used up");
+    }
+
+    @Test
+    public void escapeWithoutSelectionGoesOnToTheParents() throws Exception {
+        // A dialog or popover around the text view closes on an Escape that nothing used.
+        AtomicInteger reachedParent = new AtomicInteger();
+        onFx(() -> {
+            RXTextView control = laidOut("hello world");
+            control.getParent().addEventHandler(KeyEvent.KEY_PRESSED, event -> reachedParent.incrementAndGet());
+            control.fireEvent(key(KeyCode.ESCAPE, false, false));
+        });
+        assertEquals(1, reachedParent.get());
     }
 
     @Test

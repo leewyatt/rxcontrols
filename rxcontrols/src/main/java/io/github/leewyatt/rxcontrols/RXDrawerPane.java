@@ -688,7 +688,14 @@ public class RXDrawerPane extends Control {
             new SimpleBooleanProperty(this, "closeOnEscape", DEFAULT_CLOSE_ON_ESCAPE);
 
     /**
-     * Whether pressing ESC while the drawer is open requests a close.
+     * Whether pressing ESC while the drawer is open and the focus is in it
+     * requests a close; ESC in the main content is left to the content. The
+     * focused control comes first: an ESC it uses, for example to close its open
+     * drop-down, does not close the drawer. In a text field with a
+     * {@code TextFormatter}, ESC first restores the committed text; when there is
+     * nothing to restore, it requests the close, before the field's own event
+     * filters see it. A list, tree or table that is not editing a cell is treated
+     * the same way; while a cell is edited, ESC first cancels the edit.
      *
      * @return the close-on-escape property
      */

@@ -625,7 +625,14 @@ public class RXDialog<R> extends Control {
             new SimpleBooleanProperty(this, "closeOnEscape", DEFAULT_CLOSE_ON_ESCAPE);
 
     /**
-     * Whether pressing ESC while the dialog is shown requests a close.
+     * Whether pressing ESC while the dialog is shown requests a close
+     * ({@link CloseReason#ESCAPE}). The focused control comes first: an ESC it
+     * uses, for example to close its open drop-down or to clear a text
+     * selection, does not close the dialog. In a text field with a
+     * {@code TextFormatter}, ESC first restores the committed text; when there
+     * is nothing to restore, it requests the close, before the field's own event
+     * filters see it. A list, tree or table that is not editing a cell is treated
+     * the same way; while a cell is edited, ESC first cancels the edit.
      *
      * @return the close-on-escape property
      */
