@@ -262,7 +262,7 @@ public class RXSpeedDial extends Control {
             fireSpeedDialEvent(RXSpeedDialEvent.SHOWN, null);
             return;
         }
-        CloseReason reason = pendingTerminalCloseReason == null ? CloseReason.TOGGLE : pendingTerminalCloseReason;
+        CloseReason reason = pendingTerminalCloseReason;
         pendingTerminalCloseReason = null;
         fireSpeedDialEvent(RXSpeedDialEvent.HIDDEN, reason);
     }

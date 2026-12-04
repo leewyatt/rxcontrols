@@ -367,6 +367,30 @@ public class RXChipInputTest {
         assertFalse(hasError(input));
     }
 
+    /**
+     * Verifies STRICT never calls the item factory: typed text only ever commits an
+     * existing suggestion, so a factory with side effects must not run.
+     */
+    @Test
+    public void strictPolicyDoesNotCallItemFactory() {
+        RXChipInput<String> input = new RXChipInput<>();
+        input.setCustomInputPolicy(RXChipInput.CustomInputPolicy.STRICT);
+        input.getSuggestions().add("Java");
+        List<String> factoryCalls = new ArrayList<>();
+        input.setItemFactory(text -> {
+            factoryCalls.add(text);
+            return text;
+        });
+
+        input.setEditorText("Kotlin");
+        input.commitInput();
+        input.setEditorText("Java");
+        input.commitInput();
+
+        assertEquals(List.of("Java"), input.getChips());
+        assertTrue(factoryCalls.isEmpty(), "STRICT commits must not create items");
+    }
+
     // ==================== Delete event flow ====================
 
     /**

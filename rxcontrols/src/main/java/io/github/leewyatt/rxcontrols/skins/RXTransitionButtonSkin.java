@@ -7,23 +7,17 @@ import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.event.RXAnimationEvent;
 import io.github.leewyatt.rxcontrols.internal.TransitionButtonAccess;
+import io.github.leewyatt.rxcontrols.internal.feedback.CaptionBinding;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
+import io.github.leewyatt.rxcontrols.internal.feedback.FeedbackDurations;
 import io.github.leewyatt.rxcontrols.internal.ripple.ArmedRippleTrigger;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
 import io.github.leewyatt.rxcontrols.internal.transition.TransitionPages;
-import io.github.leewyatt.rxcontrols.utils.RXMouse;
-import io.github.leewyatt.rxcontrols.utils.RXOS;
-import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.scene.Node;
-import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyCodeCombination;
-import javafx.scene.input.KeyCombination;
-import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 
@@ -47,10 +41,6 @@ import javafx.util.Duration;
  */
 public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
 
-    private static final boolean MAC = RXOS.isMacOS();
-    private static final KeyCombination DEFAULT_BUTTON_COMBO = new KeyCodeCombination(KeyCode.ENTER);
-    private static final KeyCombination CANCEL_BUTTON_COMBO = new KeyCodeCombination(KeyCode.ESCAPE);
-
     // ==================== Nodes ====================
 
     private final TransitionPages pages = new TransitionPages("page", true);
@@ -62,12 +52,9 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
 
     // ==================== Behavior state ====================
 
-    private boolean keyDown;
     private boolean activated;
     private boolean disposed;
 
-    private final Runnable defaultButtonRunnable = () -> fireFromAccelerator();
-    private final Runnable cancelButtonRunnable = () -> fireFromAccelerator();
     private final InvalidationListener skinListener = observable -> activate();
 
     // ==================== Constructors ====================
@@ -141,23 +128,12 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
 
         wireFaces(button);
         wireBehavior(button);
-        wireAccelerators(button);
     }
 
     private void bindFrontLabel(RXTransitionButton button) {
         disposer.registerBinding(frontCaption.textProperty(), button.textProperty());
         disposer.registerBinding(frontCaption.graphicProperty(), button.graphicProperty());
-        disposer.registerBinding(frontCaption.fontProperty(), button.fontProperty());
-        disposer.registerBinding(frontCaption.textFillProperty(), button.textFillProperty());
-        disposer.registerBinding(frontCaption.ellipsisStringProperty(), button.ellipsisStringProperty());
-        disposer.registerBinding(frontCaption.contentDisplayProperty(), button.contentDisplayProperty());
-        disposer.registerBinding(frontCaption.graphicTextGapProperty(), button.graphicTextGapProperty());
-        disposer.registerBinding(frontCaption.alignmentProperty(), button.alignmentProperty());
-        disposer.registerBinding(frontCaption.textAlignmentProperty(), button.textAlignmentProperty());
-        disposer.registerBinding(frontCaption.textOverrunProperty(), button.textOverrunProperty());
-        disposer.registerBinding(frontCaption.wrapTextProperty(), button.wrapTextProperty());
-        disposer.registerBinding(frontCaption.underlineProperty(), button.underlineProperty());
-        disposer.registerBinding(frontCaption.lineSpacingProperty(), button.lineSpacingProperty());
+        CaptionBinding.bindAppearance(disposer, frontCaption, button);
         // labelPadding pads the front face's text and graphic, as it pads those
         // of a Button; the label's own labelPadding is settable from CSS only.
         disposer.registerBinding(frontCaption.paddingProperty(), button.labelPaddingProperty());
@@ -193,45 +169,8 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
         // Shared ripple pointer tracking (records the press location for the next arm).
         rippleTrigger.installPointerTracking(disposer);
         rippleTrigger.installPlayRipple(disposer);
-        disposer.registerEventHandler(button, MouseEvent.MOUSE_PRESSED, this::mousePressed);
-        disposer.registerEventHandler(button, MouseEvent.MOUSE_RELEASED, this::mouseReleased);
-        disposer.registerEventHandler(button, MouseEvent.MOUSE_ENTERED, this::mouseEntered);
-        disposer.registerEventHandler(button, MouseEvent.MOUSE_EXITED, this::mouseExited);
-        disposer.registerEventHandler(button, KeyEvent.KEY_PRESSED, this::keyPressed);
-        disposer.registerEventHandler(button, KeyEvent.KEY_RELEASED, this::keyReleased);
-        // If the key went down but focus left, the button must disarm or it
-        // would stay armed forever.
-        disposer.registerListener(button.focusedProperty(), () -> {
-            if (keyDown && !button.isFocused()) {
-                keyDown = false;
-                button.disarm();
-            }
-        });
-    }
-
-    private void wireAccelerators(RXTransitionButton button) {
-        disposer.registerListener(button.defaultButtonProperty(),
-                () -> setAccelerator(button.getScene(), DEFAULT_BUTTON_COMBO,
-                        defaultButtonRunnable, button.isDefaultButton()));
-        disposer.registerListener(button.cancelButtonProperty(),
-                () -> setAccelerator(button.getScene(), CANCEL_BUTTON_COMBO,
-                        cancelButtonRunnable, button.isCancelButton()));
-        disposer.registerListener(button.sceneProperty(), (observable, oldScene, newScene) -> {
-            if (oldScene != null) {
-                setAccelerator(oldScene, DEFAULT_BUTTON_COMBO, defaultButtonRunnable, false);
-                setAccelerator(oldScene, CANCEL_BUTTON_COMBO, cancelButtonRunnable, false);
-            }
-            if (newScene != null) {
-                setAccelerator(newScene, DEFAULT_BUTTON_COMBO, defaultButtonRunnable,
-                        button.isDefaultButton());
-                setAccelerator(newScene, CANCEL_BUTTON_COMBO, cancelButtonRunnable,
-                        button.isCancelButton());
-            }
-        });
-        setAccelerator(button.getScene(), DEFAULT_BUTTON_COMBO, defaultButtonRunnable,
-                button.isDefaultButton());
-        setAccelerator(button.getScene(), CANCEL_BUTTON_COMBO, cancelButtonRunnable,
-                button.isCancelButton());
+        // Every activation fires, so the behavior is never refused.
+        new ClickBehavior(button, () -> Boolean.TRUE).install(disposer);
     }
 
     // ==================== Layout ====================
@@ -440,121 +379,8 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
     // still animate; only Duration.ZERO disables the animation (it fails the
     // engine gate and falls back to a direct cut).
     private static Duration durationOrDefault(RXTransitionButton button) {
-        Duration duration = button.getAnimationDuration();
-        if (duration == null || duration.isUnknown() || duration.isIndefinite()
-                || duration.lessThan(Duration.ZERO) || !Double.isFinite(duration.toMillis())) {
-            return RXAnimatedButton.DEFAULT_ANIMATION_DURATION;
-        }
-        return duration;
-    }
-
-    // ==================== Button Behavior ====================
-
-    // All handlers consume their event, matching the auto-consume default of
-    // the standard ButtonBehavior input mappings. For activation keys this is
-    // load-bearing: scene accelerators only run for unconsumed events, so the
-    // focused button must consume ENTER or a default button would also fire.
-
-    private void mousePressed(MouseEvent event) {
-        RXTransitionButton button = getSkinnable();
-        if (button.isFocusTraversable()) {
-            button.requestFocus();
-        }
-        if (!button.isArmed() && RXMouse.isPlainPrimaryPress(event)) {
-            button.arm();
-        }
-        event.consume();
-    }
-
-    private void mouseReleased(MouseEvent event) {
-        RXTransitionButton button = getSkinnable();
-        if (!keyDown && button.isArmed()) {
-            button.fire();
-            button.disarm();
-        }
-        event.consume();
-    }
-
-    private void mouseEntered(MouseEvent event) {
-        RXTransitionButton button = getSkinnable();
-        if (!keyDown && button.isPressed()) {
-            button.arm();
-        }
-        event.consume();
-    }
-
-    private void mouseExited(MouseEvent event) {
-        RXTransitionButton button = getSkinnable();
-        if (!keyDown && button.isArmed()) {
-            button.disarm();
-        }
-        event.consume();
-    }
-
-    private void keyPressed(KeyEvent event) {
-        // A modified press (e.g. Ctrl+ENTER) is not an activation: it stays
-        // unconsumed for application shortcuts.
-        if (!isActivationKey(event) || hasModifier(event)) {
-            return;
-        }
-        RXTransitionButton button = getSkinnable();
-        if (!button.isPressed() && !button.isArmed()) {
-            keyDown = true;
-            button.arm();
-        }
-        event.consume();
-    }
-
-    private void keyReleased(KeyEvent event) {
-        if (!isActivationKey(event)) {
-            return;
-        }
-        if (keyDown) {
-            keyDown = false;
-            RXTransitionButton button = getSkinnable();
-            if (button.isArmed()) {
-                button.disarm();
-                button.fire();
-            }
-            event.consume();
-            return;
-        }
-        // Mirrors keyPressed: a modified release (e.g. Ctrl+ENTER) stays
-        // unconsumed, so a shortcut sees both halves of its key stroke.
-        if (!hasModifier(event)) {
-            event.consume();
-        }
-    }
-
-    // SPACE always activates; ENTER activates on non-Mac platforms only,
-    // matching the standard ButtonBehavior platform split.
-    private static boolean isActivationKey(KeyEvent event) {
-        return event.getCode() == KeyCode.SPACE
-                || (event.getCode() == KeyCode.ENTER && !MAC);
-    }
-
-    private static boolean hasModifier(KeyEvent event) {
-        return event.isShiftDown() || event.isControlDown() || event.isAltDown() || event.isMetaDown();
-    }
-
-    private void fireFromAccelerator() {
-        RXTransitionButton button = getSkinnable();
-        // A button inside a hidden ancestor (an unselected tab, a collapsed
-        // pane) is still in the scene but must not answer ENTER or ESCAPE.
-        if (button != null && RXTreeShowingProperty.isTreeShowing(button) && !button.isDisabled()) {
-            button.fire();
-        }
-    }
-
-    private void setAccelerator(Scene scene, KeyCombination combo, Runnable runnable, boolean set) {
-        if (scene == null) {
-            return;
-        }
-        if (set) {
-            scene.getAccelerators().put(combo, runnable);
-        } else if (scene.getAccelerators().get(combo) == runnable) {
-            scene.getAccelerators().remove(combo);
-        }
+        return FeedbackDurations.finiteOrDefault(button.getAnimationDuration(),
+                RXAnimatedButton.DEFAULT_ANIMATION_DURATION);
     }
 
     // ==================== Dispose ====================
@@ -571,9 +397,6 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
             pages.dispose(null);
             return;
         }
-        Scene scene = button.getScene();
-        setAccelerator(scene, DEFAULT_BUTTON_COMBO, defaultButtonRunnable, false);
-        setAccelerator(scene, CANCEL_BUTTON_COMBO, cancelButtonRunnable, false);
         TransitionButtonAccess.setTransitioning(button, false);
         ripple.dispose();
         pages.dispose(button.getAnimation());

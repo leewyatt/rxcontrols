@@ -255,7 +255,7 @@ final class TileViewport<T> extends VirtualViewportBase<T, RXTileCell<T>> {
         double target = targetScrollFor(info.top(), info.height(), viewportHeight,
                 stickyOverlayHeight(plan), alignment);
         stopSmoothScrolling();
-        setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll), ScrollOffsetWriteReason.PROGRAMMATIC_JUMP);
+        setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll));
         requestLayout();
         return true;
     }
@@ -306,7 +306,7 @@ final class TileViewport<T> extends VirtualViewportBase<T, RXTileCell<T>> {
 
         double target = targetScrollFor(info.top(), info.height(), viewportHeight, alignment);
         stopSmoothScrolling();
-        setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll), ScrollOffsetWriteReason.PROGRAMMATIC_JUMP);
+        setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll));
         requestLayout();
         return true;
     }
@@ -995,7 +995,7 @@ final class TileViewport<T> extends VirtualViewportBase<T, RXTileCell<T>> {
 
     private Interpolator interpolatorOrDefault() {
         Interpolator value = control.getAnimationInterpolator();
-        return value == null ? Interpolator.EASE_BOTH : value;
+        return value == null ? RXTileView.DEFAULT_ANIMATION_INTERPOLATOR : value;
     }
 
     private void requestLayoutIfGlidesDone() {

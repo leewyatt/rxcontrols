@@ -8,7 +8,6 @@ import io.github.leewyatt.rxcontrols.theme.RXAtlantaFXThemeBridge;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Scene;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 import org.junit.jupiter.api.AfterAll;

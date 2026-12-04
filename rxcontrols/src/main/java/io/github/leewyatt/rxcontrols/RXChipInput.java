@@ -960,7 +960,6 @@ public class RXChipInput<T> extends Control {
         if (text == null || text.isEmpty()) {
             return;
         }
-        T created = createFromText(text);
         switch (customInputPolicyOrDefault()) {
             case STRICT -> {
                 T match = suggestionShownAs(text);
@@ -972,12 +971,14 @@ public class RXChipInput<T> extends Control {
                 }
             }
             case FREE -> {
+                T created = createFromText(text);
                 if (acceptCreated(created)) {
                     getChips().add(created);
                     clearInput();
                 }
             }
             case CREATE -> {
+                T created = createFromText(text);
                 if (acceptCreated(created)) {
                     getChips().add(created);
                     if (!getSuggestions().contains(created)) {

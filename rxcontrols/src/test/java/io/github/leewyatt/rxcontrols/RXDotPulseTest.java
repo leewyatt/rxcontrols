@@ -39,6 +39,16 @@ public class RXDotPulseTest {
         PulseTestSupport.startToolkit();
     }
 
+    /**
+     * The class metadata starts from Control's list, so {@code -fx-skin} is styleable
+     * before any skin is installed.
+     */
+    @Test
+    public void classCssMetaDataIncludesTheSkinProperty() {
+        assertTrue(RXDotPulse.getClassCssMetaData().stream()
+                .anyMatch(meta -> "-fx-skin".equals(meta.getProperty())));
+    }
+
     // ==================== Resting pose ====================
 
     @Test

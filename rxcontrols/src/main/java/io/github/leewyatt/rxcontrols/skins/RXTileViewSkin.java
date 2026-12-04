@@ -70,12 +70,6 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     // published properties that keep changing the items.
     private static final int MAX_CONTENT_LAYOUTS = 8;
 
-    // Degenerate-case fallbacks for the geometry. prefTileWidth / prefTileHeight are
-    // lenient (illegal values are accepted, not rejected), so these resolve a
-    // non-positive / non-finite value to the default at the layout use-site.
-    private static final double FALLBACK_PREF_TILE_WIDTH = 100.0;
-    private static final double FALLBACK_PREF_TILE_HEIGHT = 100.0;
-    private static final double FALLBACK_SECTION_HEADER_HEIGHT = 32.0;
     private static final double MARQUEE_START_THRESHOLD = 4.0;
     private static final double MARQUEE_AUTO_SCROLL_EDGE = 32.0;
     private static final double MARQUEE_AUTO_SCROLL_MAX_STEP = 24.0;
@@ -1353,15 +1347,15 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     }
 
     static double prefTileWidthOrDefault(RXTileView<?> control) {
-        return finitePositiveOrDefault(control.getPrefTileWidth(), FALLBACK_PREF_TILE_WIDTH);
+        return finitePositiveOrDefault(control.getPrefTileWidth(), RXTileView.DEFAULT_PREF_TILE_WIDTH);
     }
 
     static double prefTileHeightOrDefault(RXTileView<?> control) {
-        return finitePositiveOrDefault(control.getPrefTileHeight(), FALLBACK_PREF_TILE_HEIGHT);
+        return finitePositiveOrDefault(control.getPrefTileHeight(), RXTileView.DEFAULT_PREF_TILE_HEIGHT);
     }
 
     static double sectionHeaderHeightOrDefault(RXTileView<?> control) {
-        return finitePositiveOrDefault(control.getSectionHeaderHeight(), FALLBACK_SECTION_HEADER_HEIGHT);
+        return finitePositiveOrDefault(control.getSectionHeaderHeight(), RXTileView.DEFAULT_SECTION_HEADER_HEIGHT);
     }
 
     static double gapOrZero(double value) {
@@ -1373,6 +1367,6 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     }
 
     static RXItemsJustify justifyOrDefault(RXItemsJustify justify) {
-        return justify == null ? RXItemsJustify.START : justify;
+        return justify == null ? RXTileView.DEFAULT_ITEMS_JUSTIFY : justify;
     }
 }

@@ -188,7 +188,7 @@ final class KanbanColumnBox<T> extends Region {
 
     private Interpolator interpolatorOrDefault() {
         Interpolator value = control.getAnimationInterpolator();
-        return value == null ? Interpolator.EASE_BOTH : value;
+        return value == null ? RXKanbanView.DEFAULT_ANIMATION_INTERPOLATOR : value;
     }
 
     // ==================== Slot rebuilds ====================

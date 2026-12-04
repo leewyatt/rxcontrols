@@ -74,9 +74,9 @@ public class RXMaterialTextField extends TextField {
     /** Default of {@link #animationDurationProperty()}. */
     public static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(180.0);
     /** Default of {@link #labelGapProperty()}. */
-    private static final double DEFAULT_LABEL_GAP = 4.0;
+    public static final double DEFAULT_LABEL_GAP = 4.0;
     /** Default of {@link #supportingGapProperty()}. */
-    private static final double DEFAULT_SUPPORTING_GAP = 4.0;
+    public static final double DEFAULT_SUPPORTING_GAP = 4.0;
     /** Default of {@link #labelFloatScaleProperty()}. */
     public static final double DEFAULT_LABEL_FLOAT_SCALE = 0.85;
 

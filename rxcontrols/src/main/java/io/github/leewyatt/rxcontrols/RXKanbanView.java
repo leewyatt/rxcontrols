@@ -79,22 +79,50 @@ public class RXKanbanView<T> extends Control {
 
     private static final String DEFAULT_STYLE_CLASS = "rx-kanban-view";
 
-    private static final double DEFAULT_COLUMN_SPACING = 12.0;
-    private static final double DEFAULT_PREF_COLUMN_WIDTH = 280.0;
+    /**
+     * Default horizontal space between columns, in pixels.
+     */
+    public static final double DEFAULT_COLUMN_SPACING = 12.0;
+
+    /**
+     * Default preferred column width, in pixels.
+     */
+    public static final double DEFAULT_PREF_COLUMN_WIDTH = 280.0;
+
+    /**
+     * Default distribution of the columns along the board, {@code START}.
+     */
+    public static final RXItemsJustify DEFAULT_COLUMNS_JUSTIFY = RXItemsJustify.START;
+
+    /**
+     * Default vertical space between cards in a column, in pixels.
+     */
+    public static final double DEFAULT_CARD_SPACING = 8.0;
+
+    /**
+     * Default preferred card height, in pixels.
+     */
+    public static final double DEFAULT_PREF_CARD_HEIGHT = 96.0;
+
+    /**
+     * Default padding around a column's cards, 6 pixels on every side.
+     */
+    public static final Insets DEFAULT_COLUMN_CONTENT_PADDING = new Insets(6.0);
+
+    /**
+     * Default interpolator of the card and column animations, {@code EASE_BOTH}.
+     */
+    public static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
+
     // USE_COMPUTED_SIZE (-1) is the "unset" sentinel (mirrors Region min/max): a negative
     // min disables shrinking, a negative max disables the stretch cap. 0 stays a real
     // value (min 0 = shrink to nothing, never scroll).
     private static final double DEFAULT_MIN_COLUMN_WIDTH = Region.USE_COMPUTED_SIZE;
     private static final double DEFAULT_MAX_COLUMN_WIDTH = Region.USE_COMPUTED_SIZE;
-    private static final RXItemsJustify DEFAULT_COLUMNS_JUSTIFY = RXItemsJustify.START;
-    private static final double DEFAULT_CARD_SPACING = 8.0;
-    private static final double DEFAULT_PREF_CARD_HEIGHT = 96.0;
-    private static final Insets DEFAULT_COLUMN_CONTENT_PADDING = new Insets(6.0);
     private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
     private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
     private static final boolean DEFAULT_ANIMATED = true;
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(200.0);
-    private static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
 
     // ==================== Constructors ====================
 

@@ -14,6 +14,7 @@ import javafx.scene.Node;
 import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Arc;
 import javafx.scene.shape.ArcType;
+import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.Shape;
 import javafx.util.Duration;
 
@@ -198,7 +199,7 @@ public class AnimIris extends PageAnimationBase {
             }
 
             // Clip = full area minus blades (show only where blades are NOT)
-            javafx.scene.shape.Rectangle fullRect = new javafx.scene.shape.Rectangle(w, h);
+            Rectangle fullRect = new Rectangle(w, h);
             Shape clip = Shape.subtract(fullRect, blades);
             currentPage.setClip(clip);
         }

@@ -7,7 +7,7 @@ import javafx.util.Duration;
 import java.util.function.DoubleConsumer;
 import java.util.function.LongSupplier;
 
-final class SmoothDouble implements AutoCloseable {
+final class SmoothDouble {
 
     // ==================== Constants ====================
 
@@ -26,12 +26,10 @@ final class SmoothDouble implements AutoCloseable {
     private long startNanos;
     private boolean running;
     private boolean disposed;
-    private long mutationVersion;
 
     private Duration duration = Duration.millis(120.0);
     private Interpolator interpolator = Interpolator.EASE_OUT;
     private DoubleConsumer onUpdate;
-    private Runnable onFinished;
 
     // ==================== Constructors ====================
 
@@ -79,10 +77,6 @@ final class SmoothDouble implements AutoCloseable {
         this.onUpdate = onUpdate;
     }
 
-    void setOnFinished(Runnable onFinished) {
-        this.onFinished = onFinished;
-    }
-
     // ==================== Actions ====================
 
     void animateTo(double target) {
@@ -93,7 +87,6 @@ final class SmoothDouble implements AutoCloseable {
         if (disposed) {
             return;
         }
-        mutationVersion++;
         stopTimer();
         running = false;
         currentValue = value;
@@ -106,7 +99,6 @@ final class SmoothDouble implements AutoCloseable {
         if (disposed || delta == 0.0) {
             return;
         }
-        mutationVersion++;
         currentValue += delta;
         targetValue += delta;
         startValue += delta;
@@ -116,7 +108,6 @@ final class SmoothDouble implements AutoCloseable {
         if (disposed) {
             return;
         }
-        mutationVersion++;
         if (running) {
             updateCurrent(nanoTime.getAsLong());
         }
@@ -126,38 +117,14 @@ final class SmoothDouble implements AutoCloseable {
         startValue = currentValue;
     }
 
-    void finish() {
-        if (disposed) {
-            return;
-        }
-        mutationVersion++;
-        stopTimer();
-        running = false;
-        currentValue = targetValue;
-        startValue = targetValue;
-        long version = mutationVersion;
-        notifyUpdate(currentValue);
-        if (!disposed && !running && mutationVersion == version && onFinished != null) {
-            onFinished.run();
-        }
-    }
-
     void dispose() {
         if (disposed) {
             return;
         }
-        mutationVersion++;
         stopTimer();
         running = false;
         disposed = true;
         onUpdate = null;
-        onFinished = null;
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public void close() {
-        dispose();
     }
 
     // ==================== Pulse ====================
@@ -175,18 +142,13 @@ final class SmoothDouble implements AutoCloseable {
             running = false;
             startValue = targetValue;
         }
-        long version = mutationVersion;
         notifyUpdate(currentValue);
-        if (finished && !disposed && !running && mutationVersion == version && onFinished != null) {
-            onFinished.run();
-        }
     }
 
     private void animateTo(double target, long nowNanos) {
         if (disposed) {
             return;
         }
-        mutationVersion++;
         if (running) {
             updateCurrent(nowNanos);
         }

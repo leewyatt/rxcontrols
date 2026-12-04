@@ -109,21 +109,49 @@ public class RXMasonryView<T> extends Control {
      */
     public static final int AUTO_COLUMNS = 0;
 
-    private static final double DEFAULT_COLUMN_WIDTH = 260.0;
-    private static final double DEFAULT_HGAP = 8.0;
-    private static final double DEFAULT_VGAP = 8.0;
+    /**
+     * Default column width, in pixels.
+     */
+    public static final double DEFAULT_COLUMN_WIDTH = 260.0;
+
+    /**
+     * Default horizontal gap between columns, in pixels.
+     */
+    public static final double DEFAULT_HGAP = 8.0;
+
+    /**
+     * Default vertical gap between cells in a column, in pixels.
+     */
+    public static final double DEFAULT_VGAP = 8.0;
+
+    /**
+     * Default alignment of the columns, {@code TOP_LEFT}.
+     */
+    public static final Pos DEFAULT_ALIGNMENT = Pos.TOP_LEFT;
+
+    /**
+     * Default breakpoint profile, {@link RXBreakpointProfile#ANT_DESIGN}.
+     */
+    public static final RXBreakpointProfile DEFAULT_BREAKPOINT_PROFILE = RXBreakpointProfile.ANT_DESIGN;
+
+    /**
+     * Default height estimate for an unmeasured cell, in pixels.
+     */
+    public static final double DEFAULT_ESTIMATED_CELL_HEIGHT = 200.0;
+
+    /**
+     * Default interpolator of the layout animation, {@code EASE_BOTH}.
+     */
+    public static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
+
     private static final int DEFAULT_COLUMN_COUNT = 0;
     private static final int DEFAULT_PREF_COLUMNS = 3;
     private static final int DEFAULT_MAX_COLUMNS = 0;
     private static final boolean DEFAULT_FILL_WIDTH = true;
-    private static final Pos DEFAULT_ALIGNMENT = Pos.TOP_LEFT;
-    private static final RXBreakpointProfile DEFAULT_BREAKPOINT_PROFILE = RXBreakpointProfile.ANT_DESIGN;
-    private static final double DEFAULT_ESTIMATED_CELL_HEIGHT = 200.0;
     private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
     private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
     private static final boolean DEFAULT_ANIMATED = true;
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(200.0);
-    private static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
 
     private static final String DEFAULT_STYLE_CLASS = "rx-masonry-view";
 

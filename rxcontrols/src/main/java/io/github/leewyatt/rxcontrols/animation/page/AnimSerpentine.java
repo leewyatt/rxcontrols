@@ -104,7 +104,7 @@ public class AnimSerpentine extends PageAnimationBase {
         Node nextPage = context.getNextPage();
         Duration duration = context.getDuration();
         StackPane contentPane = context.getContentPane();
-        boolean forward = context.getDirection() == io.github.leewyatt.rxcontrols.animation.page.TransitionDirection.FORWARD;
+        boolean forward = context.getDirection() == TransitionDirection.FORWARD;
 
         if (nextPage != null) {
             nextPage.setVisible(true);

@@ -46,14 +46,16 @@ import javafx.util.Duration;
 public final class DecorationProgress {
 
     /**
-     * Fallback trigger when the trigger property holds {@code null}.
+     * Fallback trigger when the trigger property holds {@code null}; also the
+     * initial trigger of the animated buttons and labels.
      */
-    private static final RXAnimationTrigger DEFAULT_TRIGGER = RXAnimationTrigger.HOVER;
+    public static final RXAnimationTrigger DEFAULT_TRIGGER = RXAnimationTrigger.HOVER;
 
     /**
-     * Fallback duration when the duration property holds no usable value.
+     * Fallback duration when the duration property holds no usable value; also
+     * the initial duration of the animated buttons and labels.
      */
-    private static final Duration DEFAULT_DURATION = Duration.millis(200.0);
+    public static final Duration DEFAULT_DURATION = Duration.millis(200.0);
 
     private final Control host;
     private final ObjectProperty<RXAnimationTrigger> trigger;
