@@ -22,7 +22,9 @@ import java.io.Serializable;
  * pane, which gets a copy of the event: consuming any copy consumes them all. The
  * other four are pure notifications:
  * {@link #SHOWING} / {@link #HIDING} when the slide starts, {@link #SHOWN} /
- * {@link #HIDDEN} when it finishes.</p>
+ * {@link #HIDDEN} when it finishes. A transition reversed mid-slide fires no
+ * {@link #SHOWN} / {@link #HIDDEN}; the reverse transition fires its own
+ * {@link #SHOWING} or {@link #HIDING}.</p>
  */
 public class RXDrawerEvent extends Event {
 

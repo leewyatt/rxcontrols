@@ -200,23 +200,23 @@ public class RXSpeedDial extends Control {
     }
 
     /**
-     * Requests the dial closed with {@link CloseReason#TOGGLE}.
+     * Requests the dial closed with {@link CloseReason#PROGRAMMATIC}.
      */
     public final void close() {
-        close(CloseReason.TOGGLE);
+        close(CloseReason.PROGRAMMATIC);
     }
 
     /**
      * Requests the dial closed with the given reason. This overload is intended
      * for custom close affordances that can report a precise reason.
      *
-     * @param reason the close reason, or {@code null}
+     * @param reason the close reason, or {@code null} for {@link CloseReason#PROGRAMMATIC}
      */
     public final void close(CloseReason reason) {
         if (!isShowing()) {
             return;
         }
-        CloseReason effectiveReason = reason == null ? CloseReason.TOGGLE : reason;
+        CloseReason effectiveReason = reason == null ? CloseReason.PROGRAMMATIC : reason;
         if (fireCloseRequest(effectiveReason)) {
             return;
         }
@@ -230,7 +230,8 @@ public class RXSpeedDial extends Control {
     }
 
     /**
-     * Toggles the dial: shows it when closed, or requests a close when showing.
+     * Toggles the dial: shows it when closed, or requests a close with
+     * {@link CloseReason#TOGGLE} when showing, as the main button does.
      */
     public final void toggle() {
         if (isShowing()) {
@@ -345,37 +346,37 @@ public class RXSpeedDial extends Control {
         graphic.set(value);
     }
 
-    // ==================== Open Graphic ====================
+    // ==================== Showing Graphic ====================
 
-    private final ObjectProperty<Node> openGraphic = new SimpleObjectProperty<>(this, "openGraphic");
+    private final ObjectProperty<Node> showingGraphic = new SimpleObjectProperty<>(this, "showingGraphic");
 
     /**
-     * Optional alternate icon available for the main FAB's open-state
-     * presentation. A {@code null} value lets the skin continue using the closed
-     * icon.
+     * Optional alternate icon the main FAB shows while the dial is
+     * {@link #showingProperty() showing}. A {@code null} value lets the skin
+     * continue using the closed icon.
      *
-     * @return the open icon property
+     * @return the showing graphic property
      */
-    public final ObjectProperty<Node> openGraphicProperty() {
-        return openGraphic;
+    public final ObjectProperty<Node> showingGraphicProperty() {
+        return showingGraphic;
     }
 
     /**
-     * Returns the open-state main icon.
+     * Returns the main icon shown while the dial is showing.
      *
-     * @return the open-state main icon, or {@code null}
+     * @return the showing-state main icon, or {@code null}
      */
-    public final Node getOpenGraphic() {
-        return openGraphic.get();
+    public final Node getShowingGraphic() {
+        return showingGraphic.get();
     }
 
     /**
-     * Sets the open-state main icon.
+     * Sets the main icon shown while the dial is showing.
      *
-     * @param value the open-state main icon, or {@code null}
+     * @param value the showing-state main icon, or {@code null}
      */
-    public final void setOpenGraphic(Node value) {
-        openGraphic.set(value);
+    public final void setShowingGraphic(Node value) {
+        showingGraphic.set(value);
     }
 
     // ==================== Show Trigger ====================
@@ -1213,7 +1214,7 @@ public class RXSpeedDial extends Control {
     public enum CloseReason {
 
         /**
-         * The main FAB toggled the dial closed.
+         * The main FAB, or {@link RXSpeedDial#toggle()}, toggled the dial closed.
          */
         TOGGLE,
 
@@ -1240,6 +1241,12 @@ public class RXSpeedDial extends Control {
         /**
          * A secondary action fired.
          */
-        ACTION
+        ACTION,
+
+        /**
+         * The application called {@link RXSpeedDial#close()} or passed {@code null}
+         * to {@link RXSpeedDial#close(CloseReason)}.
+         */
+        PROGRAMMATIC
     }
 }

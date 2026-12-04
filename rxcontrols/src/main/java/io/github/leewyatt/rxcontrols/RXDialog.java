@@ -138,7 +138,7 @@ public class RXDialog<R> extends Control {
          * sub-structure: alignment ({@code -rx-alignment}), spacing ({@code -rx-spacing}),
          * and axis ({@code -rx-orientation}, e.g. a vertical full-width stack). For
          * equal-width buttons, give them an explicit {@code -fx-pref-width} in CSS. The
-         * default (centered + spaced out of the box).
+         * default; the theme aligns it to the trailing edge.
          */
         BOX,
 
@@ -1181,9 +1181,11 @@ public class RXDialog<R> extends Control {
      * Where the card appears from when the dialog opens, and leaves to when it
      * closes. A {@code null} value is not rejected; it resolves to
      * {@link #DEFAULT_TRANSITION_ORIGIN} at the use site. Read when the card starts
-     * moving from rest; a show / hide that reverses a transition still in flight keeps
-     * the origin in use, so the card retraces its path. A change made mid-transition
-     * therefore applies from the next show / hide that starts at rest.
+     * moving from rest. A close that interrupts an opening retraces its path with the
+     * origin in use; a show during a closing first completes that close (HIDDEN fires and
+     * the result is delivered) and then opens from rest with the current origin. A change
+     * made mid-transition therefore applies from the next show / close that starts at
+     * rest.
      *
      * @return the transition origin property
      */
@@ -1344,6 +1346,8 @@ public class RXDialog<R> extends Control {
     /**
      * Shows the dialog in the nearest {@link RXOverlayPane} above the previously set
      * {@link #ownerProperty() owner}, covering that pane. A no-op when already shown.
+     * Called during the close transition, it first completes that close (HIDDEN fires
+     * and the result is delivered), then opens from rest.
      *
      * @throws IllegalStateException if no owner is set, there is no overlay pane above
      *                               the owner, or that pane is not in a scene
@@ -1357,7 +1361,9 @@ public class RXDialog<R> extends Control {
 
     /**
      * Sets the owner and shows the dialog in the nearest {@link RXOverlayPane} above
-     * it, covering that pane. A no-op when already shown.
+     * it, covering that pane. A no-op when already shown. Called during the close
+     * transition, it first completes that close (HIDDEN fires and the result is
+     * delivered), then opens from rest.
      *
      * @param owner a node inside the target overlay pane, or the pane itself; if
      *              {@code null}, the current owner is used instead

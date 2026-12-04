@@ -24,6 +24,7 @@ import javafx.event.EventTarget;
 import javafx.event.EventType;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
@@ -57,10 +58,11 @@ import java.util.List;
  * through {@link #applyPose(double)} — {@code CENTER} scales + fades, the four
  * edge origins translate by the card's own size + fade. The animation
  * uses one superseded {@link Timeline} (stop-and-replace) like
- * {@code RXDrawerPaneSkin}, so a mid-flight reversal resumes smoothly from the
- * current progress. The card is never clipped (that would crop its elevation
- * shadow and trip the Effect-before-Clip pitfall); its rounded corners come from
- * the background radius alone.</p>
+ * {@code RXDrawerPaneSkin}, so a close that interrupts an opening resumes smoothly
+ * from the current progress; a show during a closing settles that close first. The
+ * card is never clipped (that would crop its elevation shadow and trip the
+ * Effect-before-Clip pitfall); its rounded corners come from the background radius
+ * alone.</p>
  *
  * <p>The control owns the close gate and lifecycle bookkeeping. This skin fires
  * {@code SHOWING} / {@code SHOWN} at the show transition's start / end and tells
@@ -158,10 +160,11 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     private boolean resizeNorth;
     private boolean resizeSouth;
 
-    // Gesture anchor captured on press (scene coords + the drag offsets and, for resize, the
-    // card size at press time), shared by drag and resize since only one runs at a time.
-    private double gestureStartSceneX;
-    private double gestureStartSceneY;
+    // Gesture anchor captured on press (pointer in the dialog's own coordinates + the drag
+    // offsets and, for resize, the card size at press time), shared by drag and resize since
+    // only one runs at a time.
+    private double gestureStartX;
+    private double gestureStartY;
     private double gestureStartOffsetX;
     private double gestureStartOffsetY;
     private double gestureStartW;
@@ -489,9 +492,10 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         }
     }
 
-    // Reads the origin only when the card starts moving from rest. A show / hide that
-    // reverses a transition still in flight keeps the origin in use, so the card retraces
-    // its path instead of jumping to the other side.
+    // Reads the origin only when the card starts moving from rest. A close that interrupts
+    // an opening keeps the origin in use, so the card retraces its path instead of jumping
+    // to the other side. A show during a closing never gets here mid-flight: leaving the
+    // layer settles that close first.
     private void latchMotionOrigin() {
         if (animation == null) {
             motionOrigin = transitionOriginOrDefault();
@@ -798,6 +802,10 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if (event.getCode() != KeyCode.TAB || !backdropActive() || !getSkinnable().isShowing()) {
             return;
         }
+        // Ctrl / Alt / Meta + Tab belong to the focused control (TabPane switches tabs).
+        if (event.isControlDown() || event.isAltDown() || event.isMetaDown()) {
+            return;
+        }
         Scene scene = getSkinnable().getScene();
         if (scene == null) {
             return;
@@ -894,7 +902,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         }
         Point2D local = panel.sceneToLocal(event.getSceneX(), event.getSceneY());
         if (getSkinnable().isResizeEnabled()) {
-            Cursor resize = resizeCursor(hitResizeEdges(local));
+            Cursor resize = resizeCursorOnScreen(hitResizeEdges(local));
             if (resize != null) {
                 return resize;
             }
@@ -931,6 +939,16 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             edges |= EDGE_SOUTH;
         }
         return edges;
+    }
+
+    // Edges are hit in card-local coordinates, which run mirrored to the screen under RTL;
+    // the cursor names the screen direction.
+    private Cursor resizeCursorOnScreen(int edges) {
+        int horizontal = edges & (EDGE_WEST | EDGE_EAST);
+        if (horizontal != 0 && panel.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT) {
+            edges ^= EDGE_WEST | EDGE_EAST;
+        }
+        return resizeCursor(edges);
     }
 
     // Maps an edge bitmask to its resize cursor (corners take priority over single edges);
@@ -994,8 +1012,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // Start from a fully-cleared state so drag and resize are never both active.
         clearGestureFlags();
         dragActive = true;
-        gestureStartSceneX = event.getSceneX();
-        gestureStartSceneY = event.getSceneY();
+        Point2D start = pointerInDialog(event);
+        gestureStartX = start.getX();
+        gestureStartY = start.getY();
         gestureStartOffsetX = dragOffsetX;
         gestureStartOffsetY = dragOffsetY;
         panel.setCursor(Cursor.MOVE);
@@ -1008,13 +1027,20 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         resizeEast = (edges & EDGE_EAST) != 0;
         resizeNorth = (edges & EDGE_NORTH) != 0;
         resizeSouth = (edges & EDGE_SOUTH) != 0;
-        gestureStartSceneX = event.getSceneX();
-        gestureStartSceneY = event.getSceneY();
+        Point2D start = pointerInDialog(event);
+        gestureStartX = start.getX();
+        gestureStartY = start.getY();
         gestureStartOffsetX = dragOffsetX;
         gestureStartOffsetY = dragOffsetY;
         gestureStartW = panel.getWidth();
         gestureStartH = panel.getHeight();
-        panel.setCursor(resizeCursor(edges));
+        panel.setCursor(resizeCursorOnScreen(edges));
+    }
+
+    // The card is laid out in the dialog's own coordinates, which run mirrored to the scene
+    // under RTL, so pointer deltas are taken there rather than in the scene.
+    private Point2D pointerInDialog(MouseEvent event) {
+        return getSkinnable().sceneToLocal(event.getSceneX(), event.getSceneY());
     }
 
     private void onCardMouseDragged(MouseEvent event) {
@@ -1026,8 +1052,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             event.consume();
         } else if (dragActive) {
             // Accumulate the raw offset; layoutChildren clamps it into the scene per frame.
-            dragOffsetX = gestureStartOffsetX + (event.getSceneX() - gestureStartSceneX);
-            dragOffsetY = gestureStartOffsetY + (event.getSceneY() - gestureStartSceneY);
+            Point2D pointer = pointerInDialog(event);
+            dragOffsetX = gestureStartOffsetX + (pointer.getX() - gestureStartX);
+            dragOffsetY = gestureStartOffsetY + (pointer.getY() - gestureStartY);
             // The offset is consumed by the control's layoutChildren, so relayout the control.
             getSkinnable().requestLayout();
             event.consume();
@@ -1043,8 +1070,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     // layoutChildren still pins the card on-screen, so growing near an edge can't push it out
     // (no clip needed).
     private void updateResize(MouseEvent event) {
-        double dx = event.getSceneX() - gestureStartSceneX;
-        double dy = event.getSceneY() - gestureStartSceneY;
+        Point2D pointer = pointerInDialog(event);
+        double dx = pointer.getX() - gestureStartX;
+        double dy = pointer.getY() - gestureStartY;
         if (resizeEast || resizeWest) {
             double edgeDelta = resizeEast ? dx : -dx;
             userWidth = clampCardWidth(gestureStartW + 2.0 * edgeDelta, availContentWidth);

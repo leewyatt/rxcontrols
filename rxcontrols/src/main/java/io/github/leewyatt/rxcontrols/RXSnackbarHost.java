@@ -372,9 +372,10 @@ public class RXSnackbarHost extends Control {
     };
 
     /**
-     * Where the bar sits within the host. All nine {@link Pos} values are
-     * accepted and interpreted as physical positions (no RTL flipping); a single
-     * bar is shown regardless of position — corner positions do not stack.
+     * Where the bar sits within the host. Every {@link Pos} value is accepted and
+     * interpreted as a physical position (no RTL flipping); the baseline positions
+     * sit at the bottom. A single bar is shown regardless of position — corner
+     * positions do not stack.
      * {@code null} falls back to {@link #DEFAULT_POSITION} at the use site.
      * Styleable via {@code -rx-position}.
      *
@@ -818,32 +819,32 @@ public class RXSnackbarHost extends Control {
         onShownProperty().set(value);
     }
 
-    private ObjectProperty<EventHandler<RXSnackbarEvent>> dismissHandler;
+    private ObjectProperty<EventHandler<RXSnackbarEvent>> onDismissed;
 
     /**
      * Handler called exactly once per removed request, after the request's own
      * {@code dismissHandler} callback.
      *
-     * @return the dismissHandler property
+     * @return the onDismissed property
      */
     public final ObjectProperty<EventHandler<RXSnackbarEvent>> onDismissedProperty() {
-        if (dismissHandler == null) {
-            dismissHandler = newHandlerProperty("dismissHandler", RXSnackbarEvent.DISMISSED);
+        if (onDismissed == null) {
+            onDismissed = newHandlerProperty("onDismissed", RXSnackbarEvent.DISMISSED);
         }
-        return dismissHandler;
+        return onDismissed;
     }
 
     /**
-     * Returns the dismissHandler handler.
+     * Returns the onDismissed handler.
      *
-     * @return the dismissHandler handler, or {@code null}
+     * @return the onDismissed handler, or {@code null}
      */
-    public final EventHandler<RXSnackbarEvent> getDismissHandler() {
-        return dismissHandler == null ? null : dismissHandler.get();
+    public final EventHandler<RXSnackbarEvent> getOnDismissed() {
+        return onDismissed == null ? null : onDismissed.get();
     }
 
     /**
-     * Sets the dismissHandler handler.
+     * Sets the onDismissed handler.
      *
      * @param value the handler, or {@code null} to clear
      */
@@ -882,9 +883,12 @@ public class RXSnackbarHost extends Control {
      * {@link #preventDuplicateProperty() preventDuplicate} on, a matching request
      * is rejected with {@link DismissReason#DUPLICATE}; otherwise the effective
      * strategy applies — {@code REPLACE} preempts a displayed bar (unless it has
-     * an action and is not persistent), {@code QUEUE} appends to the bounded FIFO
-     * queue (see {@link #maxQueueSizeProperty() maxQueueSize}; on overflow the
-     * oldest pending request settles with {@link DismissReason#DISCARDED}).</p>
+     * an action and is not persistent); while the displayed bar's exit is still
+     * playing, it replaces the next pending request instead (under the same
+     * protection), as it would without animation; {@code QUEUE} appends to the
+     * bounded FIFO queue (see {@link #maxQueueSizeProperty() maxQueueSize}; on
+     * overflow the oldest pending request settles with
+     * {@link DismissReason#DISCARDED}).</p>
      *
      * @param request the request to show
      * @throws NullPointerException if {@code request} is {@code null}
@@ -920,6 +924,14 @@ public class RXSnackbarHost extends Control {
                 initiateClose(current, DismissReason.REPLACED);
                 return;
             }
+            // An exit is playing: the next pending request would already be displayed
+            // without animation, so it is the one this request replaces.
+            RXSnackbarRequest next = queue.peekFirst();
+            if (current == null && closingRequest != null && next != null && !isProtectedFromReplace(next)) {
+                queue.set(0, request);
+                settle(next, DismissReason.REPLACED);
+                return;
+            }
         }
         enqueue(request);
     }
@@ -949,8 +961,8 @@ public class RXSnackbarHost extends Control {
      * settles with {@link DismissReason#DISCARDED}.
      *
      * @param key the request key to match
-     * @return {@code true} if a displayed or pending request matched; matching a
-     *         displayed request that is already leaving does not dismiss it twice
+     * @return {@code true} if the displayed or a pending request matched; a request
+     *         whose exit is already playing no longer matches
      */
     public boolean dismiss(String key) {
         if (key == null) {

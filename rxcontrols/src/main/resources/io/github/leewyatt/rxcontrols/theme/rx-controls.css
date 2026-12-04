@@ -2792,7 +2792,7 @@
     -fx-background-insets: 0, 1;
     -fx-background-radius: 8, 7;
     /* The card's min/pref/max size (and the resize bounds) come from the dialog's
-       -rx-card-* properties, which the skin binds onto this node; do not set -fx-*-width
+       -rx-*-card-width / -height properties, which the skin binds onto this node; do not set -fx-*-width
        / -fx-*-height here (a bound property ignores them). */
     -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 16, 0.0, 0, 8);
 }

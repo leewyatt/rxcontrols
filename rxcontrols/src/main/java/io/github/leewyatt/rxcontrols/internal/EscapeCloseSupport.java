@@ -7,8 +7,8 @@ import javafx.scene.control.Cell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
-import javafx.scene.control.TextInputControl;
 import javafx.scene.control.TreeTableView;
 import javafx.scene.control.TreeView;
 import javafx.scene.input.KeyCode;
@@ -26,8 +26,9 @@ import java.util.function.Predicate;
  *
  * <p>Some JavaFX controls use up every Escape, also when they have nothing to do with
  * it, so the handler would never see an Escape from them. The filter closes the
- * overlay before such a control while it has nothing to do: a text field with a
- * {@link TextFormatter} that has nothing to revert and is not in a cell being edited;
+ * overlay before such a control while it has nothing to do: a {@link TextField} with a
+ * {@link TextFormatter} that has nothing to revert and is not in a cell being edited
+ * (a text area does not use Escape, formatter or not);
  * a {@link ListView} or {@link TreeView}, or an editable {@link TableView} or
  * {@link TreeTableView}, that is not editing a cell; a {@link MenuButton} with its
  * menu closed.</p>
@@ -99,7 +100,7 @@ public final class EscapeCloseSupport {
     // cell is edited, the view or the cell's editor cancels the edit first. A read-only
     // table leaves Escape alone, and an open menu closes on it.
     private static boolean idle(EventTarget target) {
-        if (target instanceof TextInputControl field) {
+        if (target instanceof TextField field) {
             return nothingToRevert(field) && !inEditedCell(field);
         }
         if (target instanceof ListView<?> list) {
@@ -122,7 +123,7 @@ public final class EscapeCloseSupport {
 
     // On Escape a text field with a TextFormatter shows the committed value again.
     // Without a value converter there is no committed text to show.
-    private static boolean nothingToRevert(TextInputControl field) {
+    private static boolean nothingToRevert(TextField field) {
         TextFormatter<?> formatter = field.getTextFormatter();
         if (formatter == null) {
             return false;
@@ -130,7 +131,7 @@ public final class EscapeCloseSupport {
         return formatter.getValueConverter() == null || Objects.equals(committedText(formatter), field.getText());
     }
 
-    private static boolean inEditedCell(TextInputControl field) {
+    private static boolean inEditedCell(TextField field) {
         for (Parent parent = field.getParent(); parent != null; parent = parent.getParent()) {
             if (parent instanceof Cell<?> cell && cell.isEditing()) {
                 return true;

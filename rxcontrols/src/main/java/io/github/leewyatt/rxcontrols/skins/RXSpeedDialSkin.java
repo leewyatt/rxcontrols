@@ -104,7 +104,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         control.getActions().addListener(weakActionsListener);
         disposer.registerDisposeTask(() -> control.getActions().removeListener(weakActionsListener));
         disposer.registerListener(control.graphicProperty(), this::updateDisplayedIcon);
-        disposer.registerListener(control.openGraphicProperty(), this::updateDisplayedIcon);
+        disposer.registerListener(control.showingGraphicProperty(), this::updateDisplayedIcon);
         disposer.registerListener(control.labelModeProperty(), this::onLabelModeChanged);
         disposer.registerListener(control.showingProperty(), this::onShowingChanged);
         disposer.registerListener(control.sceneProperty(), this::onSceneChanged);
@@ -145,7 +145,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
             stopOpenCloseAnimation();
         }
         Node closedIcon = control.getGraphic();
-        Node openIcon = control.getOpenGraphic();
+        Node openIcon = control.getShowingGraphic();
         closedIconLayer.getChildren().clear();
         openIconLayer.getChildren().clear();
         setIconLayerGraphic(closedIconLayer, closedIcon);
@@ -331,7 +331,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
     private void snapIconMorph(boolean showing) {
         iconMorph.setRotate(showing ? OPEN_ICON_ROTATION : CLOSED_ICON_ROTATION);
         Node closedIcon = getSkinnable().getGraphic();
-        Node configuredOpenIcon = getSkinnable().getOpenGraphic();
+        Node configuredOpenIcon = getSkinnable().getShowingGraphic();
         Node openIcon = configuredOpenIcon == closedIcon ? null : configuredOpenIcon;
         closedIconLayer.setOpacity(openIcon == null || !showing ? VISIBLE_OPACITY : HIDDEN_OPACITY);
         openIconLayer.setOpacity(openIcon != null && showing ? VISIBLE_OPACITY : HIDDEN_OPACITY);
@@ -340,7 +340,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
     private void prepareIconMorphForAnimation(boolean opening) {
         iconMorph.setRotate(opening ? CLOSED_ICON_ROTATION : OPEN_ICON_ROTATION);
         Node closedIcon = getSkinnable().getGraphic();
-        Node configuredOpenIcon = getSkinnable().getOpenGraphic();
+        Node configuredOpenIcon = getSkinnable().getShowingGraphic();
         Node openIcon = configuredOpenIcon == closedIcon ? null : configuredOpenIcon;
         if (openIcon == null) {
             closedIconLayer.setOpacity(VISIBLE_OPACITY);
@@ -408,7 +408,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         timeline.getKeyFrames().add(new KeyFrame(duration,
                 new KeyValue(iconMorph.rotateProperty(), opening ? OPEN_ICON_ROTATION : CLOSED_ICON_ROTATION,
                         Interpolator.EASE_BOTH)));
-        Node configuredOpenIcon = getSkinnable().getOpenGraphic();
+        Node configuredOpenIcon = getSkinnable().getShowingGraphic();
         Node openIcon = configuredOpenIcon == getSkinnable().getGraphic() ? null : configuredOpenIcon;
         if (openIcon == null) {
             timeline.getKeyFrames().add(new KeyFrame(duration,

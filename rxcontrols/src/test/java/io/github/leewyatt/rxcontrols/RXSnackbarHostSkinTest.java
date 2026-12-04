@@ -195,15 +195,18 @@ public class RXSnackbarHostSkinTest {
                     .dismissHandler((request, reason) -> dismissals.incrementAndGet()).build());
             host.setAnimated(true);
             host.setAnimationDuration(Duration.minutes(10.0));
-            // Start an exit that will never finish, then kill its skin mid-flight.
+            // Start an exit that will never finish, then remove its skin mid-flight.
+            // A same-class setSkin is skipped by JavaFX, so go through null.
             host.dismiss();
             assertEquals(0, dismissals.get(), "the exit is still animating");
-            RXSnackbarHostSkin old = (RXSnackbarHostSkin) host.getSkin();
-            old.dispose();
-            // A replacement skin settles the orphaned exit on construction.
-            host.setSkin(new RXSnackbarHostSkin(host));
-            assertEquals(1, dismissals.get());
+            host.setSkin(null);
+            RXSnackbarHostSkin replacement = new RXSnackbarHostSkin(host);
+            host.setSkin(replacement);
+            assertSame(replacement, host.getSkin());
+            assertEquals(1, dismissals.get(), "the orphaned exit settles exactly once");
             assertFalse(host.isShowing());
+            assertEquals(1, host.getChildrenUnmodifiable().stream()
+                    .filter(node -> node.getStyleClass().contains("snackbar")).count());
         });
     }
 

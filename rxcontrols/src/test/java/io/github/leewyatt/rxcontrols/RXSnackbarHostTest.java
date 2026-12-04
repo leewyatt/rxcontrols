@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXSnackbarHost.DismissReason;
 import io.github.leewyatt.rxcontrols.internal.SnackbarHostAccess;
 import javafx.application.Platform;
 import javafx.css.CssMetaData;
+import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -78,6 +79,17 @@ public class RXSnackbarHostTest {
         runOnFx(() -> {
             RXSnackbarHost host = new RXSnackbarHost();
             assertThrows(NullPointerException.class, () -> host.show((RXSnackbarRequest) null));
+        });
+    }
+
+    @Test
+    public void onDismissedHandlerPropertyIsNamedAfterTheEvent() throws Exception {
+        runOnFx(() -> {
+            RXSnackbarHost host = new RXSnackbarHost();
+            assertEquals("onDismissed", host.onDismissedProperty().getName());
+            EventHandler<RXSnackbarEvent> handler = event -> { };
+            host.setOnDismissed(handler);
+            assertSame(handler, host.getOnDismissed());
         });
     }
 

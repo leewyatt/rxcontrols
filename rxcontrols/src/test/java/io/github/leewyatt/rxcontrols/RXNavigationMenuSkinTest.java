@@ -206,11 +206,11 @@ public class RXNavigationMenuSkinTest {
             enter(products);
             press(products);
             assertNull(menu.getActiveItem(), "a click on the open item closes it");
-            enter(products);
-            assertNull(menu.getActiveItem(), "hover does not reopen it under the pointer");
+            // JavaFX fires no second MOUSE_ENTERED while the pointer stays on the item.
+            assertNull(menu.getActiveItem(), "the panel stays closed under the still pointer");
             exit(products);
             enter(products);
-            assertSame(products, menu.getActiveItem(), "until the pointer has left it");
+            assertSame(products, menu.getActiveItem(), "hover opens it again after the pointer left");
         });
     }
 

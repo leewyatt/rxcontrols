@@ -10,22 +10,29 @@ import javafx.collections.FXCollections;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventType;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
+import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
 import javafx.scene.control.Control;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.SplitMenuButton;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.TreeItem;
@@ -631,6 +638,35 @@ public class RXDialogTest {
     }
 
     @Test
+    public void rtlDragAndResizeFollowThePointer() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = gestureDialog();
+            dialog.setDragEnabled(true);
+            dialog.setResizeEnabled(true);
+            Region root = showAndLayout(dialog, 800, 600);
+            root.getScene().setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            layoutTree(root, 800, 600);
+            Region card = card(dialog);
+            Bounds start = card.localToScene(card.getLayoutBounds());
+
+            pressDragRelease(card, card.getWidth() / 2, 24, 120, 60);
+            Bounds moved = card.localToScene(card.getLayoutBounds());
+            assertEquals(start.getMinX() + 120, moved.getMinX(), 2.0, "the card follows the pointer right");
+            assertEquals(start.getMinY() + 60, moved.getMinY(), 2.0, "and down");
+
+            // Local x 3 is the screen-right edge under RTL: pulling it out grows the card.
+            double w0 = card.getWidth();
+            pressDragRelease(card, 3, card.getHeight() / 2, 40, 0);
+            assertEquals(w0 + 80, card.getWidth(), 2.0, "pulling the right edge out grows the width");
+
+            Point2D topRight = card.localToScene(3, 3);
+            fire(card, MouseEvent.MOUSE_MOVED, topRight.getX(), topRight.getY(), MouseButton.NONE, false);
+            assertEquals(Cursor.NE_RESIZE, card.getCursor(), "the screen top-right corner shows NE");
+            dialog.close();
+        });
+    }
+
+    @Test
     public void dragClampsCardWithinTheScene() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();
@@ -1195,6 +1231,58 @@ public class RXDialogTest {
     // ==================== Escape ====================
 
     @Test
+    public void modalTabTrapLeavesCtrlTabToATabPane() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.OK);
+            TabPane tabs = new TabPane(new Tab("One", new Label("one")), new Tab("Two", new Label("two")));
+            Stage stage = showInWindow(dialog, tabs);
+            try {
+                tabs.requestFocus();
+                Event.fireEvent(tabs, new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "",
+                        KeyCode.TAB, false, true, false, false));
+                assertEquals(1, tabs.getSelectionModel().getSelectedIndex(), "Ctrl+Tab switches the tab");
+                assertSame(tabs, stage.getScene().getFocusOwner(), "Ctrl+Tab does not move focus");
+
+                Event.fireEvent(tabs, new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "",
+                        KeyCode.TAB, false, false, false, false));
+                Node owner = stage.getScene().getFocusOwner();
+                assertTrue(owner != tabs && isInside(owner, dialog), "a plain Tab stays trapped in the card");
+            } finally {
+                dialog.close();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void escapeInAFormattedTextAreaGoesToTheApplicationFirst() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+            TextArea area = new TextArea("note");
+            // A length limit: JavaFX's TextArea does not use Escape, formatter or not.
+            area.setTextFormatter(new TextFormatter<String>(change ->
+                    change.getControlNewText().length() <= 200 ? change : null));
+            AtomicInteger handled = new AtomicInteger();
+            area.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
+                if (event.getCode() == KeyCode.ESCAPE) {
+                    handled.incrementAndGet();
+                    event.consume();
+                }
+            });
+            Stage stage = showInWindow(dialog, new VBox(area));
+            try {
+                area.requestFocus();
+                pressEscape(area);
+                assertEquals(1, handled.get(), "the application's handler gets the Escape");
+                assertTrue(dialog.isShowing(), "and it keeps the dialog open by using it");
+            } finally {
+                dialog.close();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
     public void escapeFromAFocusedNodeClosesTheDialog() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
@@ -1506,6 +1594,15 @@ public class RXDialogTest {
         root.applyCss();
         root.layout();
         return stage;
+    }
+
+    private static boolean isInside(Node node, Parent ancestor) {
+        for (Node current = node; current != null; current = current.getParent()) {
+            if (current == ancestor) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // Fired at the node, as the scene delivers a key to its focus owner.

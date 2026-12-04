@@ -25,11 +25,15 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -202,6 +206,67 @@ public class RXPopupMenuTest {
             assertTrue(window.isShowing());
             assertEquals(2, events.get(), "no second SHOWING / SHOWN");
             assertEquals(y, window.getY(), "the menu stays above the anchor");
+            menu.hide();
+        });
+    }
+
+    @Test
+    @Tag("ui")
+    public void aClosedStandaloneMenuIsNotKeptByItsAnchor() throws InterruptedException {
+        AtomicReference<WeakReference<RXPopupMenu>> ref = new AtomicReference<>();
+        runOnFx(() -> {
+            Region anchor = shownAnchor();
+            RXPopupMenu menu = menuOf("Cut", "Copy");
+            Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+            menu.showAt(anchor, screen.getMinX() + 100, screen.getMinY() + 100);
+            assertTrue(menu.isShowing());
+            menu.hide();
+            ref.set(new WeakReference<>(menu));
+        });
+        assertTrue(collected(ref.get()), "a closed menu that was never disposed is collectable");
+    }
+
+    @Test
+    @Tag("ui")
+    public void showingAnOpenMenuAgainOnItsAnchorOnlyMovesIt() throws InterruptedException {
+        AtomicReference<RXPopupMenu> menuRef = new AtomicReference<>();
+        AtomicReference<Region> anchorRef = new AtomicReference<>();
+        List<String> events = new ArrayList<>();
+        runOnFx(() -> {
+            Region anchor = shownAnchor();
+            RXPopupMenu menu = menuOf("First", "Second");
+            menu.setOnShowing(e -> events.add("SHOWING"));
+            menu.setOnShown(e -> events.add("SHOWN"));
+            menu.setOnHiding(e -> events.add("HIDING"));
+            menu.setOnHidden(e -> events.add("HIDDEN"));
+            Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+            menu.showAt(anchor, screen.getMinX() + 100, screen.getMinY() + 100);
+            menuRef.set(menu);
+            anchorRef.set(anchor);
+        });
+        // The first item takes focus once the popup window has realized.
+        Node second = onFx(() -> {
+            Scene popupScene = menuRef.get().getMenuList().getScene();
+            Node first = popupScene.getFocusOwner();
+            assertNotNull(first, "the first item has focus");
+            deliver(first, KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "", KeyCode.DOWN);
+            assertTrue(popupScene.getFocusOwner() != first, "precondition: Down moved the focus");
+            return popupScene.getFocusOwner();
+        });
+        runOnFx(() -> {
+            RXPopupMenu menu = menuRef.get();
+            Window window = menu.getMenuList().getScene().getWindow();
+            double x = window.getX();
+            Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+            menu.showAt(anchorRef.get(), screen.getMinX() + 160, screen.getMinY() + 100);
+            assertEquals(x + 60, window.getX(), 1.0, "the menu moved to the new point");
+            menu.show(anchorRef.get());
+            assertTrue(menu.isShowing());
+        });
+        runOnFx(() -> {
+            RXPopupMenu menu = menuRef.get();
+            assertEquals(List.of("SHOWING", "SHOWN"), events, "no second opening is announced");
+            assertSame(second, menu.getMenuList().getScene().getFocusOwner(), "the focused item stays");
             menu.hide();
         });
     }
@@ -753,6 +818,24 @@ public class RXPopupMenuTest {
     private static void fireKey(Region target, KeyCode code) {
         target.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
                 false, false, false, false));
+    }
+
+    private static boolean collected(WeakReference<?> ref) throws InterruptedException {
+        for (int i = 0; i < 20 && ref.get() != null; i++) {
+            System.gc();
+            byte[] pressure = new byte[1 << 20];
+            pressure[0] = 1;
+            Thread.sleep(50);
+            runOnFx(() -> {
+            });
+        }
+        return ref.get() == null;
+    }
+
+    private static <T> T onFx(Supplier<T> action) throws InterruptedException {
+        AtomicReference<T> result = new AtomicReference<>();
+        runOnFx(() -> result.set(action.get()));
+        return result.get();
     }
 
     private static void runOnFx(Runnable action) throws InterruptedException {
