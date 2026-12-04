@@ -616,6 +616,23 @@ public class RXDrawerPaneTest {
     }
 
     @Test
+    public void switchingToAnotherSkinClassRemovesOnlyTheOldSkinsNodesAndClip() throws Exception {
+        runOnFx(() -> {
+            RXDrawerPane pane = rightDrawer();
+            Label content = new Label("content");
+            Label drawerContent = new Label("drawer");
+            pane.setContent(content);
+            pane.setDrawerContent(drawerContent);
+            attach(pane);
+            pane.open();
+
+            ReplacementSkin.install(pane).assertOldSkinCleanedUp();
+            assertNull(content.getParent(), "the content is released");
+            assertNull(drawerContent.getParent(), "the drawer content is released");
+        });
+    }
+
+    @Test
     public void sceneRemovalSettlesTheSlide() throws Exception {
         runOnFx(() -> {
             RXDrawerPane pane = new RXDrawerPane();

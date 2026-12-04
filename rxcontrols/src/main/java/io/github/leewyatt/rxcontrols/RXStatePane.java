@@ -55,8 +55,9 @@ import java.util.List;
  *
  * <p><b>Clip.</b> The skin owns this control's {@link Node#clipProperty() clip}:
  * while a skin is installed it keeps a rectangle clip sized to the pane (so the
- * overlay layers never paint outside the bounds) and resets the clip to
- * {@code null} on dispose. A clip set by the application is overwritten.</p>
+ * overlay layers never paint outside the bounds) and, on dispose, resets the
+ * clip to {@code null} unless a replacement skin has already set its own. A
+ * clip set by the application is overwritten.</p>
  *
  * <p><b>CSS.</b> The root style class is {@code rx-state-pane}. The base view
  * sits in {@code .base}, under the {@code .rx-backdrop} scrim and the

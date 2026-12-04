@@ -226,6 +226,16 @@ public class RXDigitTest {
         assertSame(before, captured.get(0).getFill());
     }
 
+    /**
+     * Verifies switching to a skin of another class leaves only the new skin's node.
+     */
+    @Test
+    public void switchingToAnotherSkinClassRemovesTheOldGlyph() {
+        RXDigit digit = rendered(8);
+
+        ReplacementSkin.install(digit).assertOldSkinCleanedUp();
+    }
+
     // ==================== Helpers ====================
 
     private static RXDigit withSkin() {

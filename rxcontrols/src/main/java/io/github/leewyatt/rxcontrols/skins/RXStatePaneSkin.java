@@ -119,7 +119,12 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         settleOverlay(false);
 
         control.setClip(clipRect);
-        disposer.registerDisposeTask(() -> control.setClip(null));
+        // A replacement skin may already have installed its own clip.
+        disposer.registerDisposeTask(() -> {
+            if (control.getClip() == clipRect) {
+                control.setClip(null);
+            }
+        });
 
         disposer.registerListener(control.stateProperty(), this::onStateChanged);
         disposer.registerListener(control.contentProperty(), this::onSlotChanged);
@@ -758,8 +763,13 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         stopMinDurationHold();
         stopOverlayFade();
         stopStateFade();
-        getSkinnable().pseudoClassStateChanged(LOADING_PSEUDO_CLASS, false);
-        getSkinnable().pseudoClassStateChanged(BLOCKING_PSEUDO_CLASS, false);
+        // A replacement skin is built, and sets these states, before this one is
+        // disposed; clear them only when no other skin has taken over.
+        RXStatePane control = getSkinnable();
+        if (control.getSkin() == null || control.getSkin() == this) {
+            control.pseudoClassStateChanged(LOADING_PSEUDO_CLASS, false);
+            control.pseudoClassStateChanged(BLOCKING_PSEUDO_CLASS, false);
+        }
         base.setDisable(false);
         // An evacuated owner is handed back (under the usual conditions), not
         // abandoned on the sink of a dead skin.
@@ -770,5 +780,10 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
             defaultLoadingIndicator.progressProperty().unbind();
         }
         backdrop.hide(false);
+        base.getChildren().clear();
+        loadingBox.getChildren().clear();
+        // A replacement skin is constructed before this one is disposed and has
+        // already added its nodes: remove only our own.
+        getChildren().removeAll(base, backdrop, overlay);
     }
 }

@@ -105,7 +105,12 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         applyBackdropRest(control.isShowing());
 
         control.setClip(clipRect);
-        disposer.registerDisposeTask(() -> control.setClip(null));
+        // A replacement skin may already have installed its own clip.
+        disposer.registerDisposeTask(() -> {
+            if (control.getClip() == clipRect) {
+                control.setClip(null);
+            }
+        });
 
         // Focus trap: while modal and open, Tab / Shift+Tab cycle within the drawer
         // subtree and never escape (capturing filter takes over traversal).
@@ -752,5 +757,10 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         // than via the disposer, which would hold a stale Timeline reference.
         stopAnimation();
         backdrop.hide(false);
+        contentPane.getChildren().clear();
+        drawerWrapper.getChildren().clear();
+        // A replacement skin is constructed before this one is disposed and has
+        // already added its nodes: remove only our own.
+        getChildren().removeAll(contentPane, backdrop, drawerWrapper);
     }
 }

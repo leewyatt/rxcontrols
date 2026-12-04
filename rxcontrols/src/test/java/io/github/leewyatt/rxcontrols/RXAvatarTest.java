@@ -240,6 +240,16 @@ public class RXAvatarTest {
         });
     }
 
+    /** Verifies switching to a skin of another class leaves only the new skin's node. */
+    @Test
+    public void switchingToAnotherSkinClassRemovesTheOldNodes() throws Exception {
+        runOnFx(() -> {
+            RXAvatar avatar = laidOut(new RXAvatar(new WritableImage(10, 10)), 100.0, 100.0);
+
+            ReplacementSkin.install(avatar).assertOldSkinCleanedUp();
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static void assertState(RXAvatar avatar, DisplayState state, PseudoClass shown) {

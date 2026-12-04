@@ -696,5 +696,10 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         // The scene/window listener chain is manually paired (its targets change);
         // detach from whatever is currently observed.
         observeScene(null);
+        // Releases the request's graphic or custom content.
+        snackbar.getChildren().clear();
+        // A replacement skin is constructed before this one is disposed and has
+        // already added its nodes: remove only our own.
+        getChildren().remove(snackbar);
     }
 }

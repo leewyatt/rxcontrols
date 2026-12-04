@@ -367,10 +367,8 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
 
     // ==================== Menus ====================
 
-    // A replacement skin that does not take over the children leaves this skin's
-    // buttons in the scene after dispose; activating one of them must stay inert.
     private void openOverflowMenu() {
-        if (getSkinnable() == null || !beginMenu(overflowButton)) {
+        if (!beginMenu(overflowButton)) {
             return;
         }
         List<RXMenuItem> entries = new ArrayList<>();
@@ -385,7 +383,7 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
     }
 
     private void openBranchMenu(MenuTrigger trigger, int index) {
-        if (getSkinnable() == null || !beginMenu(trigger)) {
+        if (!beginMenu(trigger)) {
             return;
         }
         List<T> parent = branchParent(index);
@@ -841,6 +839,23 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
         menu.dispose();
         menuTrigger = null;
         pendingFocus = null;
+        // A replacement skin is constructed before this one is disposed and has
+        // already added its nodes: remove only our own. The placeholder is the
+        // application's node; a replacement that rebuilt the children has dropped
+        // ours and may have kept it, so it is ours only while our nodes remain.
+        RXBreadcrumbBar<T> control = getSkinnable();
+        Node placeholder = control.getPlaceholder();
+        if (crumbs.isEmpty() && placeholder != null && overflowButton.getParent() == control) {
+            getChildren().remove(placeholder);
+        }
+        for (Crumb crumb : crumbs) {
+            getChildren().remove(crumb.item);
+            if (crumb.branchButton != null) {
+                getChildren().remove(crumb.branchButton);
+            }
+        }
+        getChildren().remove(overflowButton);
+        getChildren().removeAll(separators);
         crumbs.clear();
     }
 
