@@ -14,8 +14,7 @@ import javafx.util.Duration;
 
 /**
  * Drain transition. The current page shrinks, spins, and drifts
- * downward as if being sucked into a drain — inspired by the macOS
- * "Genie" minimize effect and vortex/whirlpool imagery.
+ * downward as if being sucked into a drain.
  *
  * <p>The animation combines four simultaneous transforms on the
  * current page:</p>
@@ -124,6 +123,10 @@ public class AnimDrain extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 resetNode(currentPage);
                 currentPage.setVisible(false);

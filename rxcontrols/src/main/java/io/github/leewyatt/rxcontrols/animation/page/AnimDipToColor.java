@@ -135,6 +135,10 @@ public class AnimDipToColor extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeColorLayer();
             if (currentPage != null) {
                 currentPage.setOpacity(1);
@@ -171,6 +175,12 @@ public class AnimDipToColor extends PageAnimationBase {
 
     private void updateFade(double p, Node currentPage) {
         double midpoint = 0.5;
+
+        // A host that follows its content may grow during the transition.
+        if (colorLayer != null && animContentPane != null) {
+            colorLayer.setWidth(animContentPane.getWidth());
+            colorLayer.setHeight(animContentPane.getHeight());
+        }
 
         if (p <= midpoint) {
             // Phase 1: current page fades out → solid color appears

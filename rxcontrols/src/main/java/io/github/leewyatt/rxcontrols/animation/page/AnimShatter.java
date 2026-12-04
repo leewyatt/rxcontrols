@@ -159,6 +159,10 @@ public class AnimShatter extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeFragments();
             if (currentPage != null) {
@@ -277,7 +281,9 @@ public class AnimShatter extends PageAnimationBase {
             flightDx[i] = (dx / len) * flightDistance + directionBias;
             flightDy[i] = (dy / len) * flightDistance;
 
-            double normalizedX = forward ? cx / paneWidth : (paneWidth - cx) / paneWidth;
+            double normalizedX = paneWidth <= 0
+                    ? 0.0
+                    : forward ? cx / paneWidth : (paneWidth - cx) / paneWidth;
             delays[i] = normalizedX * 0.4;
         }
     }

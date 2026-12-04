@@ -88,6 +88,7 @@ public class RXTimelineViewTest {
         assertEquals(Orientation.VERTICAL, view.getOrientation());
         assertEquals(Orientation.HORIZONTAL, view.getContentBias());
         assertEquals(AccessibleRole.PARENT, view.getAccessibleRole());
+        assertFalse(view.isFocusTraversable());
     }
 
     @Test
@@ -737,6 +738,38 @@ public class RXTimelineViewTest {
     }
 
     @Test
+    public void nullItemsAreSkippedAndLaterItemsKeepTheirModelIndex() {
+        RXTimelineView view = new RXTimelineView(new RXTimelineItem("a"));
+        showInScene(view);
+        RXTimelineItem c = new RXTimelineItem("c");
+        view.getItems().addAll(null, c);
+        view.getParent().applyCss();
+        view.getParent().layout();
+
+        List<Node> nodes = itemNodes(view);
+        assertEquals(2, nodes.size());
+        assertTrue(nodes.get(1).getPseudoClassStates().contains(LAST));
+
+        AtomicReference<RXTimelineItemEvent> received = new AtomicReference<>();
+        view.setOnItemClicked(received::set);
+        Event.fireEvent(nodes.get(1), syntheticClick(nodes.get(1)));
+        assertSame(c, received.get().getItem());
+        assertEquals(2, received.get().getIndex());
+    }
+
+    @Test
+    public void clickAfterTheMouseMovedSincePressIsNotAnItemClick() {
+        RXTimelineView view = new RXTimelineView(new RXTimelineItem("a"), new RXTimelineItem("b"));
+        showInScene(view);
+        AtomicReference<RXTimelineItemEvent> received = new AtomicReference<>();
+        view.setOnItemClicked(received::set);
+
+        Node first = itemNodes(view).get(0);
+        Event.fireEvent(first, click(first, false));
+        assertNull(received.get());
+    }
+
+    @Test
     public void onItemClickedFiresWithModelIndex() {
         RXTimelineView view = new RXTimelineView(
                 new RXTimelineItem("a"), new RXTimelineItem("b"), new RXTimelineItem("c"));
@@ -799,6 +832,17 @@ public class RXTimelineViewTest {
         view.getParent().layout();
         assertFalse(placeholderRegion.isVisible());
         assertTrue(items.isManaged());
+    }
+
+    @Test
+    public void placeholderLabelUsesTheSecondaryTextColor() {
+        RXTimelineView view = new RXTimelineView();
+        view.setStyle("-rx-on-surface-secondary: #ff0000;");
+        Label placeholder = new Label("empty");
+        view.setPlaceholder(placeholder);
+        showInScene(view);
+
+        assertEquals(Color.web("#ff0000"), placeholder.getTextFill());
     }
 
     @Test
@@ -1277,11 +1321,15 @@ public class RXTimelineViewTest {
     }
 
     private static MouseEvent syntheticClick(Node target) {
+        return click(target, true);
+    }
+
+    private static MouseEvent click(Node target, boolean stillSincePress) {
         return new MouseEvent(MouseEvent.MOUSE_CLICKED, 0.0, 0.0, 0.0, 0.0,
                 MouseButton.PRIMARY, 1,
                 false, false, false, false,
                 true, false, false,
-                true, false, false,
+                true, false, stillSincePress,
                 new PickResult(target, 0.0, 0.0));
     }
 }

@@ -8,10 +8,8 @@ import javafx.animation.Timeline;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
-import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.layout.StackPane;
-import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
 /**
@@ -113,15 +111,20 @@ public class AnimSerpentine extends PageAnimationBase {
         }
 
         clippedNode = nextPage;
-        final int[][] order = forward ? computeOrder() : computeReverseOrder();
+        // The grid is fixed for this transition; changing rows or columns
+        // during it takes effect from the next one.
+        GridRevealClip clip = new GridRevealClip(forward ? computeOrder() : computeReverseOrder());
 
         if (clippedNode != null) {
             clippedNode.toFront();
-            clippedNode.setClip(createClipNode(0,
-                    contentPane.getWidth(), contentPane.getHeight(), order));
+            clippedNode.setClip(clip);
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setClip(null);
                 currentPage.setVisible(false);
@@ -141,12 +144,7 @@ public class AnimSerpentine extends PageAnimationBase {
 
         progressListener = (obs, oldVal, newVal) -> {
             if (clippedNode != null) {
-                double w = contentPane.getWidth();
-                double h = contentPane.getHeight();
-                int total = rows * cols;
-                double p = newVal.doubleValue();
-                int revealed = (p >= 1.0) ? total : (int) (p * total);
-                clippedNode.setClip(createClipNode(revealed, w, h, order));
+                clip.reveal(newVal.doubleValue(), contentPane.getWidth(), contentPane.getHeight());
             }
         };
         progress.addListener(progressListener);
@@ -188,21 +186,6 @@ public class AnimSerpentine extends PageAnimationBase {
             }
         }
         return order;
-    }
-
-    private Node createClipNode(int revealed, double w, double h, int[][] order) {
-        double cellW = w / cols;
-        double cellH = h / rows;
-        Group group = new Group();
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c < cols; c++) {
-                if (order[r][c] < revealed) {
-                    group.getChildren().add(
-                            new Rectangle(c * cellW, r * cellH, cellW, cellH));
-                }
-            }
-        }
-        return group;
     }
 
     @Override

@@ -122,6 +122,10 @@ public class AnimNewspaper extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setScaleX(1.0);
                 currentPage.setScaleY(1.0);

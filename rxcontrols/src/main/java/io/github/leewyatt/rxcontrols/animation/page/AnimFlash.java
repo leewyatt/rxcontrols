@@ -138,6 +138,10 @@ public class AnimFlash extends PageAnimationBase {
         animContentPane.getChildren().add(overlay);
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeOverlay();
             if (currentPage != null) {
                 currentPage.setVisible(false);

@@ -166,6 +166,10 @@ public class AnimBarn extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeDoors();
             if (currentPage != null) {

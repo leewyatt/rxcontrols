@@ -26,8 +26,13 @@ public interface PageAnimation {
      * The host fires its own lifecycle events before the animation plays and
      * after it ends; the animation does not report them.</p>
      *
+     * <p>Each call must return a new {@link Animation} that has not been
+     * played: the host installs its own handlers on the returned animation.
+     * Returning the same animation object from more than one call is not
+     * supported.</p>
+     *
      * @param context the context containing current/next pages, direction, duration, and content pane
-     * @return a ready-to-play animation
+     * @return a new, ready-to-play animation
      */
     Animation getAnimation(TransitionContext context);
 

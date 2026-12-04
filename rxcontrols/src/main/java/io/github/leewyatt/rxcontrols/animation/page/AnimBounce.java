@@ -112,6 +112,10 @@ public class AnimBounce extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 resetNode(currentPage, horizontal);
                 currentPage.setVisible(false);

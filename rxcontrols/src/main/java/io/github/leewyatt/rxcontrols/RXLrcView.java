@@ -605,8 +605,12 @@ public class RXLrcView extends Control {
     /**
      * Creates an empty LRC view.
      */
+    @SuppressWarnings("unchecked")
     public RXLrcView() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // Display-only control: initialize focusTraversable to false with a
+        // null StyleOrigin so CSS can still override it, mirroring Label.
+        ((StyleableProperty<Boolean>) focusTraversableProperty()).applyStyle(null, Boolean.FALSE);
         updateEmptyPseudoClass();
         updateCurrentLine();
     }

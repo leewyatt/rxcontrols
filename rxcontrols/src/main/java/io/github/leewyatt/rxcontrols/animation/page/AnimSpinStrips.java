@@ -165,6 +165,10 @@ public class AnimSpinStrips extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeStrips();
             if (currentPage != null) {

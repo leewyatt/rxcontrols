@@ -108,7 +108,7 @@ public class AnimShatterRadial extends AnimShatter {
             flightDx[i] = (dx / len) * flightDistance;
             flightDy[i] = (dy / len) * flightDistance;
 
-            delays[i] = (dist / maxDist) * 0.5;
+            delays[i] = maxDist > 0 ? (dist / maxDist) * 0.5 : 0.0;
         }
     }
 }

@@ -204,6 +204,10 @@ public class AnimDissolve extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeBlocks();
             if (currentPage != null) {

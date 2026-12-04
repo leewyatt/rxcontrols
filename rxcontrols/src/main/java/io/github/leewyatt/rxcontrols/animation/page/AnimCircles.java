@@ -147,6 +147,10 @@ public class AnimCircles extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.clipProperty().unbind();
                 currentPage.setClip(null);
@@ -200,12 +204,6 @@ public class AnimCircles extends PageAnimationBase {
         if (progressListener != null) {
             progress.removeListener(progressListener);
             progressListener = null;
-        }
-        for (Circle circle : circles) {
-            circle.radiusProperty().unbind();
-        }
-        if (clipBinding != null) {
-            clipBinding.dispose();
         }
         super.dispose();
     }

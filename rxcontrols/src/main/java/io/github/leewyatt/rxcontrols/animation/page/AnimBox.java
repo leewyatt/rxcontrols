@@ -81,6 +81,10 @@ public class AnimBox extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setEffect(null);
                 currentPage.setVisible(false);

@@ -5,13 +5,16 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.scene.Node;
 import javafx.scene.effect.MotionBlur;
 import javafx.util.Duration;
 
 /**
- * SlideIn transition (QQ Music style). The current page is instantly hidden,
- * then the next page slides in slightly with a motion blur that clears.
+ * SlideIn transition. The current page is instantly hidden, then the next
+ * page slides in slightly with a motion blur that clears.
  */
 public class AnimSlideIn extends PageAnimationBase {
 
@@ -98,7 +101,17 @@ public class AnimSlideIn extends PageAnimationBase {
         Node nextPage = context.getNextPage();
         Duration duration = context.getDuration();
 
+        DoubleProperty progress = new SimpleDoubleProperty(0);
+        double offsetStart = offsetX;
+        double radiusStart = blurRadius;
+        ChangeListener<Number> progressListener = (obs, oldVal, newVal) -> {
+            double p = newVal.doubleValue();
+            nextPage.setTranslateX(offsetStart * (1.0 - p));
+            blur.setRadius(radiusStart * (1.0 - p));
+        };
+
         Runnable finish = () -> {
+            progress.removeListener(progressListener);
             if (currentPage != null) {
                 currentPage.setVisible(false);
             }
@@ -116,7 +129,8 @@ public class AnimSlideIn extends PageAnimationBase {
         }
 
         nextPage.setVisible(true);
-        blur.setRadius(blurRadius);
+        nextPage.setTranslateX(offsetStart);
+        blur.setRadius(radiusStart);
         nextPage.setEffect(blur);
 
         // Instantly hide current page
@@ -124,13 +138,10 @@ public class AnimSlideIn extends PageAnimationBase {
             currentPage.setVisible(false);
         }
 
+        progress.addListener(progressListener);
         Timeline timeline = new Timeline(
-                new KeyFrame(Duration.ZERO,
-                        new KeyValue(nextPage.translateXProperty(), offsetX),
-                        new KeyValue(blur.radiusProperty(), blurRadius)),
-                new KeyFrame(duration,
-                        new KeyValue(nextPage.translateXProperty(), 0, interpolator),
-                        new KeyValue(blur.radiusProperty(), 0, interpolator))
+                new KeyFrame(Duration.ZERO, new KeyValue(progress, 0)),
+                new KeyFrame(duration, new KeyValue(progress, 1.0, interpolator))
         );
 
         timeline.setOnFinished(e -> finish.run());

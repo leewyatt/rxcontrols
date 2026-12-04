@@ -159,6 +159,10 @@ public class AnimHoneycomb extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeCells();
             if (currentPage != null) {

@@ -7,6 +7,9 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.scene.Node;
 import javafx.scene.effect.MotionBlur;
 import javafx.util.Duration;
@@ -79,7 +82,24 @@ public class AnimMotionBlur extends PageAnimationBase {
         Node nextPage = context.getNextPage();
         Duration duration = context.getDuration();
 
+        DoubleProperty progress = new SimpleDoubleProperty(0);
+        ChangeListener<Number> progressListener;
+        if (currentPage != null) {
+            double opacityStart = currentPage.getOpacity();
+            double radiusEnd = radius;
+            progressListener = (obs, oldVal, newVal) -> {
+                double p = newVal.doubleValue();
+                motionBlur.setRadius(radiusEnd * p);
+                currentPage.setOpacity(opacityStart * (1.0 - p));
+            };
+        } else {
+            progressListener = null;
+        }
+
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+            }
             if (currentPage != null) {
                 currentPage.setEffect(null);
                 currentPage.setOpacity(1.0);
@@ -103,11 +123,10 @@ public class AnimMotionBlur extends PageAnimationBase {
         currentPage.setEffect(motionBlur);
         motionBlur.setRadius(0);
 
+        progress.addListener(progressListener);
         Timeline timeline = new Timeline(
-                new KeyFrame(Duration.ZERO),
-                new KeyFrame(duration,
-                        new KeyValue(motionBlur.radiusProperty(), radius, interpolator),
-                        new KeyValue(currentPage.opacityProperty(), 0.0, interpolator))
+                new KeyFrame(Duration.ZERO, new KeyValue(progress, 0)),
+                new KeyFrame(duration, new KeyValue(progress, 1.0, interpolator))
         );
 
         timeline.setOnFinished(e -> finish.run());
