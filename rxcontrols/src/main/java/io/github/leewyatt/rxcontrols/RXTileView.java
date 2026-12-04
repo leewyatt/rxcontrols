@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXTileViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.TileViewAccess;
 import io.github.leewyatt.rxcontrols.skins.RXTileViewSkin;
 import javafx.animation.Interpolator;
 import javafx.beans.property.BooleanProperty;
@@ -123,6 +124,65 @@ public class RXTileView<T> extends Control {
     private static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
 
     private static final String DEFAULT_STYLE_CLASS = "rx-tile-view";
+
+    static {
+        TileViewAccess.install(new TileViewAccess.Bridge() {
+            @Override
+            public void setActualColumnCount(RXTileView<?> view, int count) {
+                view.setActualColumnCount(count);
+            }
+
+            @Override
+            public void setFocusedIndex(RXTileView<?> view, int index) {
+                view.setFocusedIndex(index);
+            }
+
+            @Override
+            public void setRowCount(RXTileView<?> view, int count) {
+                view.setRowCount(count);
+            }
+
+            @Override
+            public void setVisibleRange(RXTileView<?> view, VisibleRange range) {
+                view.setVisibleRange(range);
+            }
+
+            @Override
+            public void setVisibleSection(RXTileView<?> view, RXTileSection section) {
+                view.setVisibleSection(section);
+            }
+
+            @Override
+            public boolean hasPendingScroll(RXTileView<?> view) {
+                return view.pendingScroll;
+            }
+
+            @Override
+            public int pendingScrollIndexOf(RXTileView<?> view) {
+                return view.pendingScrollIndex;
+            }
+
+            @Override
+            public int pendingScrollSectionIndexOf(RXTileView<?> view) {
+                return view.pendingScrollSectionIndex;
+            }
+
+            @Override
+            public double pendingScrollDeltaOf(RXTileView<?> view) {
+                return view.pendingScrollDelta;
+            }
+
+            @Override
+            public RXScrollAlignment pendingScrollAlignmentOf(RXTileView<?> view) {
+                return view.pendingScrollAlignment;
+            }
+
+            @Override
+            public void clearPendingScroll(RXTileView<?> view) {
+                view.clearPendingScroll();
+            }
+        });
+    }
 
     // ==================== Constructors ====================
 
@@ -1386,12 +1446,7 @@ public class RXTileView<T> extends Control {
         return actualColumnCount.get();
     }
 
-    /**
-     * Updates the resolved column count. Intended for skins / behaviors.
-     *
-     * @param value the resolved column count
-     */
-    public final void setActualColumnCount(int value) {
+    private void setActualColumnCount(int value) {
         actualColumnCount.set(value);
     }
 
@@ -1419,12 +1474,7 @@ public class RXTileView<T> extends Control {
         return focusedIndex.get();
     }
 
-    /**
-     * Updates the keyboard focus cursor. Intended for skins / behaviors.
-     *
-     * @param value the focused index, or {@code -1} for none
-     */
-    public final void setFocusedIndex(int value) {
+    private void setFocusedIndex(int value) {
         focusedIndex.set(value);
     }
 
@@ -1451,12 +1501,7 @@ public class RXTileView<T> extends Control {
         return rowCount.get();
     }
 
-    /**
-     * Updates the resolved row count. Intended for skins / behaviors.
-     *
-     * @param value the resolved row count
-     */
-    public final void setRowCount(int value) {
+    private void setRowCount(int value) {
         rowCount.set(value);
     }
 
@@ -1549,14 +1594,8 @@ public class RXTileView<T> extends Control {
         return visibleRange.get();
     }
 
-    /**
-     * Updates the visible range. Intended for skins / behaviors.
-     *
-     * @param value the visible range; {@code null} is coerced to
-     *              {@link VisibleRange#EMPTY}
-     */
-    public final void setVisibleRange(VisibleRange value) {
-        visibleRange.set(value == null ? VisibleRange.EMPTY : value);
+    private void setVisibleRange(VisibleRange value) {
+        visibleRange.set(value);
     }
 
     // ==================== Visible Section (read-only) ====================
@@ -1583,12 +1622,7 @@ public class RXTileView<T> extends Control {
         return visibleSection.get();
     }
 
-    /**
-     * Updates the visible section. Intended for skins / behaviors.
-     *
-     * @param value the visible section, or {@code null} for none
-     */
-    public final void setVisibleSection(RXTileSection value) {
+    private void setVisibleSection(RXTileSection value) {
         visibleSection.set(value);
     }
 
@@ -1748,62 +1782,7 @@ public class RXTileView<T> extends Control {
         requestLayout();
     }
 
-    /**
-     * Whether a scroll request is waiting to be applied. Intended for skins /
-     * behaviors.
-     *
-     * @return {@code true} if a scroll request is pending
-     */
-    public final boolean hasPendingScroll() {
-        return pendingScroll;
-    }
-
-    /**
-     * The item index of the pending scroll request, or {@code -1} when the request
-     * is a relative-delta scroll. Intended for skins / behaviors.
-     *
-     * @return the pending scroll item index, or {@code -1}
-     */
-    public final int getPendingScrollIndex() {
-        return pendingScrollIndex;
-    }
-
-    /**
-     * The section index of the pending scroll request, or {@code -1} when the
-     * request targets a data item. Intended for skins / behaviors.
-     *
-     * @return the pending section index, or {@code -1}
-     */
-    public final int getPendingScrollSectionIndex() {
-        return pendingScrollSectionIndex;
-    }
-
-    /**
-     * The accumulated relative-scroll delta of the pending request, in pixels.
-     * Only meaningful when {@link #getPendingScrollIndex()} is {@code -1}.
-     * Intended for skins / behaviors.
-     *
-     * @return the pending relative-scroll delta
-     */
-    public final double getPendingScrollDelta() {
-        return pendingScrollDelta;
-    }
-
-    /**
-     * The alignment of the pending scroll request. Intended for skins /
-     * behaviors.
-     *
-     * @return the pending scroll alignment, never {@code null}
-     */
-    public final RXScrollAlignment getPendingScrollAlignment() {
-        return pendingScrollAlignment;
-    }
-
-    /**
-     * Clears the pending scroll request after it has been applied. Intended for
-     * skins / behaviors.
-     */
-    public final void clearPendingScroll() {
+    private void clearPendingScroll() {
         pendingScroll = false;
         pendingScrollIndex = -1;
         pendingScrollSectionIndex = -1;

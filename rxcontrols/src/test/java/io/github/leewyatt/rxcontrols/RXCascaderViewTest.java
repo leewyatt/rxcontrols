@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXCascaderItem.LoadState;
+import io.github.leewyatt.rxcontrols.internal.CascaderViewAccess;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.collections.ListChangeListener;
@@ -315,13 +316,13 @@ public class RXCascaderViewTest {
         panel.activate(japan);
         assertEquals(List.of(asia, japan), panel.getActivePath());
 
-        int revision = panel.getColumnsRevision();
+        int revision = CascaderViewAccess.columnsRevisionOf(panel).get();
         panel.activate(singapore);
 
         assertEquals(List.of(asia, singapore), panel.getSelectedPath().getItems());
         assertEquals(List.of(asia), panel.getActivePath(),
                 "the active path must collapse to the selected leaf's ancestors");
-        assertTrue(panel.getColumnsRevision() > revision,
+        assertTrue(CascaderViewAccess.columnsRevisionOf(panel).get() > revision,
                 "trimming a stale branch must signal the skin to rebuild columns");
     }
 

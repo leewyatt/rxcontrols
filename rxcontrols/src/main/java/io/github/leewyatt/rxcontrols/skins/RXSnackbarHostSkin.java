@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXSnackbarHost;
 import io.github.leewyatt.rxcontrols.RXSnackbarRequest;
 import io.github.leewyatt.rxcontrols.RXSnackbarSeverity;
+import io.github.leewyatt.rxcontrols.internal.SnackbarHostAccess;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 
@@ -50,8 +51,7 @@ import java.util.List;
  * {@link RXSnackbarHost#currentRequestProperty() currentRequest}: {@code null → R}
  * plays the enter, {@code R → null} plays the exit, and a non-null {@code A → B}
  * switch (same-key in-place update) swaps content and restarts the auto-hide timer
- * without transitions. Transition ends report back through
- * {@link RXSnackbarHost#notifyShown()} / {@link RXSnackbarHost#notifyDismissed()}.</p>
+ * without transitions. The skin tells the host when each transition ends.</p>
  *
  * <p>The auto-hide timer lives here: it starts when a bar has fully entered and,
  * on expiry, routes through
@@ -159,8 +159,8 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         snapToCurrent();
         // Settle transitions orphaned by a previous skin disposed mid-flight; both
         // hooks are guarded no-ops otherwise.
-        control.notifyShown();
-        control.notifyDismissed();
+        SnackbarHostAccess.notifyShown(control);
+        SnackbarHostAccess.notifyDismissed(control);
     }
 
     // ==================== Content ====================
@@ -441,7 +441,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         if (openInFlight) {
             openInFlight = false;
             RXSnackbarRequest opened = getSkinnable().getCurrentRequest();
-            getSkinnable().notifyShown();
+            SnackbarHostAccess.notifyShown(getSkinnable());
             // A SHOWN handler may have dismissed this bar (and, synchronously, a
             // successor may already be current with its own timer running): start
             // the timer only for the request this finalize opened.
@@ -459,7 +459,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         if (closeInFlight) {
             closeInFlight = false;
             // Last action: the host settles the request and promotes the next one.
-            getSkinnable().notifyDismissed();
+            SnackbarHostAccess.notifyDismissed(getSkinnable());
         }
     }
 

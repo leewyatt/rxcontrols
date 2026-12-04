@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.ListViewAccess;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -462,10 +463,10 @@ public class RXListViewSkinTest {
             view.scrollBy(Double.NaN);
             view.scrollBy(Double.POSITIVE_INFINITY);
             view.scrollBy(Double.NEGATIVE_INFINITY);
-            assertFalse(view.hasPendingScroll(), "non-finite deltas are dropped, not armed");
-            assertEquals(0.0, view.getPendingScrollDelta(), 1e-9);
+            assertFalse(ListViewAccess.hasPendingScroll(view), "non-finite deltas are dropped, not armed");
+            assertEquals(0.0, ListViewAccess.pendingScrollDeltaOf(view), 1e-9);
             view.scrollBy(40.0);
-            assertEquals(40.0, view.getPendingScrollDelta(), 1e-9, "a later finite delta still works");
+            assertEquals(40.0, ListViewAccess.pendingScrollDeltaOf(view), 1e-9, "a later finite delta still works");
         });
     }
 

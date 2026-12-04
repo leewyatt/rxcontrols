@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXCascaderItem;
 import io.github.leewyatt.rxcontrols.RXCascaderItem.LoadState;
 import io.github.leewyatt.rxcontrols.RXCascaderPath;
 import io.github.leewyatt.rxcontrols.RXCascaderView;
+import io.github.leewyatt.rxcontrols.internal.CascaderViewAccess;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.StyleOrigin;
@@ -76,7 +77,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     private void registerListeners(RXCascaderView<T> control) {
         // Column structure: one explicit signal from the control replaces the old
         // active-path / root-list / loader listeners and the frontier monitor.
-        disposer.registerListener(control.columnsRevisionProperty(), this::syncColumns);
+        disposer.registerListener(CascaderViewAccess.columnsRevisionOf(control), this::syncColumns);
         // Selection / navigation / checked-path / mode changes are observed by
         // the cells themselves (see RXCascaderCell), so no ListView.refresh()
         // here — refresh rebinds every cell (an updateItem storm that rebuilds
@@ -609,7 +610,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
         // (while building columns) would lose the scrollTo before the flow exists.
         // Comparing the view's non-destructive counter against the last one we acted
         // on keeps the one-shot state skin-side.
-        int revision = getSkinnable().getScrollToSelectionRevision();
+        int revision = CascaderViewAccess.scrollToSelectionRevisionOf(getSkinnable());
         if (revision != lastScrollToSelectionRevision) {
             lastScrollToSelectionRevision = revision;
             scrollColumnsToSelection();

@@ -8,6 +8,7 @@ import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.event.RXListViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
+import io.github.leewyatt.rxcontrols.internal.ListViewAccess;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.value.ChangeListener;
@@ -180,8 +181,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         // here would clobber live state on the same-class setSkin short-circuit
         // (which constructs but never installs the new skin).
         disposer.registerListener(focusModel.focusedIndexProperty(),
-                () -> control.setFocusedIndex(focusModel.getFocusedIndex()));
-        disposer.registerDisposeTask(() -> control.setFocusedIndex(-1));
+                () -> ListViewAccess.setFocusedIndex(control, focusModel.getFocusedIndex()));
+        disposer.registerDisposeTask(() -> ListViewAccess.setFocusedIndex(control, -1));
         lastVariable = isVariableHeight(control);
 
         attachItems(control.getItems());
@@ -557,7 +558,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         // Visual rows (data rows plus shown section-header rows), matching the
         // tile view's rowCount so the family metric reads the same everywhere.
         if (control.getRowCount() != plan.totalVisualRows()) {
-            control.setRowCount(plan.totalVisualRows());
+            ListViewAccess.setRowCount(control, plan.totalVisualRows());
         }
         currentPlan = plan;
         viewport.setRowPlan(plan);
@@ -661,7 +662,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     private void setVisibleRangeIfChanged(RXListView<T> control, RXListView.VisibleRange range) {
         if (!range.equals(control.getVisibleRange())) {
-            control.setVisibleRange(range);
+            ListViewAccess.setVisibleRange(control, range);
         }
     }
 
@@ -669,7 +670,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     private void updateVisibleSection() {
         // The viewport reports the section at the top of the window (null when flat).
-        getSkinnable().setVisibleSection(viewport.getTopSection());
+        ListViewAccess.setVisibleSection(getSkinnable(), viewport.getTopSection());
     }
 
     // ==================== Placeholder / :empty ====================
@@ -698,46 +699,46 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // control request still pending at layout time was issued later and wins —
     // the same latest-wins rule as the control's single request slot.
     private void scrollCursorIntoView() {
-        getSkinnable().clearPendingScroll();
+        ListViewAccess.clearPendingScroll(getSkinnable());
         cursorScrollPending = true;
         getSkinnable().requestLayout();
     }
 
     private void consumePendingScroll() {
         RXListView<T> control = getSkinnable();
-        if (!control.hasPendingScroll()) {
+        if (!ListViewAccess.hasPendingScroll(control)) {
             consumeCursorScroll();
             return;
         }
         cursorScrollPending = false;
         int itemCount = itemCount();
         if (itemCount == 0) {
-            control.clearPendingScroll();
+            ListViewAccess.clearPendingScroll(control);
             return;
         }
-        int sectionIndex = control.getPendingScrollSectionIndex();
+        int sectionIndex = ListViewAccess.pendingScrollSectionIndexOf(control);
         if (sectionIndex >= 0) {
             // Section scroll takes priority; a stale section index (cleared sections)
             // is dropped rather than left armed.
             if (sectionIndex >= control.getSections().size()
-                    || viewport.scrollToSectionIndex(sectionIndex, control.getPendingScrollAlignment())) {
-                control.clearPendingScroll();
+                    || viewport.scrollToSectionIndex(sectionIndex, ListViewAccess.pendingScrollAlignmentOf(control))) {
+                ListViewAccess.clearPendingScroll(control);
             }
             return;
         }
-        int index = control.getPendingScrollIndex();
+        int index = ListViewAccess.pendingScrollIndexOf(control);
         if (index >= 0) {
             int clamped = RXMath.clamp(index, 0, itemCount - 1);
             // Clear only when the request was actually applied. On a zero-height pass
             // scrollToIndex cannot compute geometry and returns false; keeping the
             // request armed lets the first sized pass honor it.
-            if (viewport.scrollToIndex(clamped, control.getPendingScrollAlignment())) {
-                control.clearPendingScroll();
+            if (viewport.scrollToIndex(clamped, ListViewAccess.pendingScrollAlignmentOf(control))) {
+                ListViewAccess.clearPendingScroll(control);
             }
             return;
         }
-        if (viewport.scrollByPixels(control.getPendingScrollDelta())) {
-            control.clearPendingScroll();
+        if (viewport.scrollByPixels(ListViewAccess.pendingScrollDeltaOf(control))) {
+            ListViewAccess.clearPendingScroll(control);
         }
     }
 

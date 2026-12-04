@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.TransitionLabelAccess;
 import io.github.leewyatt.rxcontrols.skins.RXTransitionLabelSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
@@ -72,6 +73,15 @@ public class RXTransitionLabel extends Control {
      * The default alignment of the lines within the text block, as for Label.
      */
     private static final TextAlignment DEFAULT_TEXT_ALIGNMENT = TextAlignment.LEFT;
+
+    static {
+        TransitionLabelAccess.install(new TransitionLabelAccess.Bridge() {
+            @Override
+            public void setTransitioning(RXTransitionLabel label, boolean transitioning) {
+                label.setTransitioning(transitioning);
+            }
+        });
+    }
 
     // ==================== Constructors ====================
 
@@ -396,14 +406,7 @@ public class RXTransitionLabel extends Control {
         return transitioning.get();
     }
 
-    /**
-     * Updates the transitioning flag. This method is intended to be used by
-     * experts, primarily by those implementing new Skins. It is not common
-     * for developers to access this method directly.
-     *
-     * @param value true if a text transition is in progress
-     */
-    public final void setTransitioning(boolean value) {
+    private void setTransitioning(boolean value) {
         transitioning.set(value);
     }
 

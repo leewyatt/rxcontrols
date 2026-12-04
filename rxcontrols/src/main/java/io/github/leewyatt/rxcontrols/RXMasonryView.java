@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXMasonryViewActionEvent;
+import io.github.leewyatt.rxcontrols.internal.MasonryViewAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
@@ -120,6 +121,65 @@ public class RXMasonryView<T> extends Control {
     private static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
 
     private static final String DEFAULT_STYLE_CLASS = "rx-masonry-view";
+
+    static {
+        MasonryViewAccess.install(new MasonryViewAccess.Bridge() {
+            @Override
+            public void setActiveBreakpoint(RXMasonryView<?> view, RXBreakpoint breakpoint) {
+                view.setActiveBreakpoint(breakpoint);
+            }
+
+            @Override
+            public void setActualColumnCount(RXMasonryView<?> view, int count) {
+                view.setActualColumnCount(count);
+            }
+
+            @Override
+            public void setFocusedIndex(RXMasonryView<?> view, int index) {
+                view.setFocusedIndex(index);
+            }
+
+            @Override
+            public void setVisibleBounds(RXMasonryView<?> view, VisibleBounds bounds) {
+                view.setVisibleBounds(bounds);
+            }
+
+            @Override
+            public void setFirstVisibleIndex(RXMasonryView<?> view, int index) {
+                view.setFirstVisibleIndex(index);
+            }
+
+            @Override
+            public void setLastVisibleIndex(RXMasonryView<?> view, int index) {
+                view.setLastVisibleIndex(index);
+            }
+
+            @Override
+            public boolean hasPendingScroll(RXMasonryView<?> view) {
+                return view.pendingScroll;
+            }
+
+            @Override
+            public int pendingScrollIndexOf(RXMasonryView<?> view) {
+                return view.pendingScrollIndex;
+            }
+
+            @Override
+            public double pendingScrollDeltaOf(RXMasonryView<?> view) {
+                return view.pendingScrollDelta;
+            }
+
+            @Override
+            public RXScrollAlignment pendingScrollAlignmentOf(RXMasonryView<?> view) {
+                return view.pendingScrollAlignment;
+            }
+
+            @Override
+            public void clearPendingScroll(RXMasonryView<?> view) {
+                view.clearPendingScroll();
+            }
+        });
+    }
 
     // ==================== Constructors ====================
 
@@ -1058,13 +1118,7 @@ public class RXMasonryView<T> extends Control {
         return activeBreakpoint.get();
     }
 
-    /**
-     * Updates the active breakpoint. Intended for the skin, which resolves it from the
-     * stable pre-scrollbar width each layout pass.
-     *
-     * @param value the active breakpoint, or {@code null} for none
-     */
-    public final void setActiveBreakpoint(RXBreakpoint value) {
+    private void setActiveBreakpoint(RXBreakpoint value) {
         activeBreakpoint.set(value);
     }
 
@@ -1487,12 +1541,7 @@ public class RXMasonryView<T> extends Control {
         return actualColumnCount.get();
     }
 
-    /**
-     * Updates the resolved column count. Intended for skins / behaviors.
-     *
-     * @param value the resolved column count
-     */
-    public final void setActualColumnCount(int value) {
+    private void setActualColumnCount(int value) {
         actualColumnCount.set(value);
     }
 
@@ -1520,12 +1569,7 @@ public class RXMasonryView<T> extends Control {
         return focusedIndex.get();
     }
 
-    /**
-     * Updates the keyboard focus cursor. Intended for skins / behaviors.
-     *
-     * @param value the focused index, or {@code -1} for none
-     */
-    public final void setFocusedIndex(int value) {
+    private void setFocusedIndex(int value) {
         focusedIndex.set(value);
     }
 
@@ -1557,13 +1601,8 @@ public class RXMasonryView<T> extends Control {
         return visibleBounds.get();
     }
 
-    /**
-     * Publishes a new visible-bounds snapshot. Intended for skins / behaviors.
-     *
-     * @param value the bounds; {@code null} is coerced to {@link VisibleBounds#EMPTY}
-     */
-    public final void setVisibleBounds(VisibleBounds value) {
-        visibleBounds.set(value == null ? VisibleBounds.EMPTY : value);
+    private void setVisibleBounds(VisibleBounds value) {
+        visibleBounds.set(value);
     }
 
     private final ReadOnlyIntegerWrapper firstVisibleIndex =
@@ -1593,12 +1632,7 @@ public class RXMasonryView<T> extends Control {
         return firstVisibleIndex.get();
     }
 
-    /**
-     * Updates the first visible index. Intended for skins / behaviors.
-     *
-     * @param value the first visible index, or {@code -1} for none
-     */
-    public final void setFirstVisibleIndex(int value) {
+    private void setFirstVisibleIndex(int value) {
         firstVisibleIndex.set(value);
     }
 
@@ -1626,12 +1660,7 @@ public class RXMasonryView<T> extends Control {
         return lastVisibleIndex.get();
     }
 
-    /**
-     * Updates the last visible index. Intended for skins / behaviors.
-     *
-     * @param value the last visible index, or {@code -1} for none
-     */
-    public final void setLastVisibleIndex(int value) {
+    private void setLastVisibleIndex(int value) {
         lastVisibleIndex.set(value);
     }
 
@@ -1726,50 +1755,7 @@ public class RXMasonryView<T> extends Control {
         requestLayout();
     }
 
-    /**
-     * Whether a scroll request is waiting to be applied. Intended for skins / behaviors.
-     *
-     * @return {@code true} if a scroll request is pending
-     */
-    public final boolean hasPendingScroll() {
-        return pendingScroll;
-    }
-
-    /**
-     * The item index of the pending scroll request, or {@code -1} when the request
-     * is a relative-delta scroll. Intended for skins / behaviors.
-     *
-     * @return the pending scroll item index, or {@code -1}
-     */
-    public final int getPendingScrollIndex() {
-        return pendingScrollIndex;
-    }
-
-    /**
-     * The accumulated relative-scroll delta of the pending request, in pixels.
-     * Only meaningful when {@link #getPendingScrollIndex()} is {@code -1}.
-     * Intended for skins / behaviors.
-     *
-     * @return the pending relative-scroll delta
-     */
-    public final double getPendingScrollDelta() {
-        return pendingScrollDelta;
-    }
-
-    /**
-     * The alignment of the pending scroll request. Intended for skins / behaviors.
-     *
-     * @return the pending scroll alignment, never {@code null}
-     */
-    public final RXScrollAlignment getPendingScrollAlignment() {
-        return pendingScrollAlignment;
-    }
-
-    /**
-     * Clears the pending scroll request after it has been applied. Intended for skins /
-     * behaviors.
-     */
-    public final void clearPendingScroll() {
+    private void clearPendingScroll() {
         pendingScroll = false;
         pendingScrollIndex = -1;
         pendingScrollDelta = 0.0;

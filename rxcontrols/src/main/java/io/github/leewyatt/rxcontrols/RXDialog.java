@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
+import io.github.leewyatt.rxcontrols.internal.DialogAccess;
 import io.github.leewyatt.rxcontrols.internal.DialogLayer;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXDialogSkin;
@@ -229,6 +230,15 @@ public class RXDialog<R> extends Control {
 
     private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
 
+    static {
+        DialogAccess.install(new DialogAccess.Bridge() {
+            @Override
+            public void hideCompleted(RXDialog<?> dialog) {
+                dialog.hideCompleted();
+            }
+        });
+    }
+
     // ==================== Close gate context ====================
 
     // Captured when a non-vetoed close starts (requestClose) and replayed once the
@@ -237,8 +247,9 @@ public class RXDialog<R> extends Control {
     private ButtonType pendingButtonType;
     private CloseReason pendingCloseReason;
     private R pendingResult;
-    // True between a non-vetoed requestClose and the matching hideCompleted, so a
-    // stray external hideCompleted() cannot deliver a result / detach out of band.
+    // True between a non-vetoed requestClose and the matching hideCompleted: a
+    // second close request in between is ignored, and hideCompleted acts only on
+    // a close in flight.
     private boolean hideInProgress;
     // True while a requestClose pass is on the stack, so a re-entrant close()/requestClose()
     // from a CLOSE_REQUEST / HIDING handler or a result listener is a no-op (no recursion,
@@ -1464,15 +1475,10 @@ public class RXDialog<R> extends Control {
         }
     }
 
-    /**
-     * Invoked by the skin when the hide transition has fully completed: fires
-     * {@code HIDDEN} with the close payload, delivers the result to
-     * {@code resultHandler}, and detaches the dialog from its overlay layer. Not intended
-     * to be called by applications.
-     */
-    public final void hideCompleted() {
-        // Guard the public hook: only act when a real close is in flight, so a stray
-        // external call cannot deliver a result or detach out of band.
+    // Called by the skin when the hide transition has fully completed: fires HIDDEN
+    // with the close payload, delivers the result to resultHandler, and detaches the
+    // dialog from its overlay layer.
+    private void hideCompleted() {
         if (!hideInProgress) {
             return;
         }

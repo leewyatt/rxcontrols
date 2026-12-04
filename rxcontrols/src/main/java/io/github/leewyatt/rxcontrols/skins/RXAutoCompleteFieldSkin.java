@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXAutoCompleteField;
 import io.github.leewyatt.rxcontrols.event.RXAutoCompleteEvent;
+import io.github.leewyatt.rxcontrols.internal.AutoCompleteFieldAccess;
 import io.github.leewyatt.rxcontrols.internal.popup.AutoCompletionSupport;
 
 /**
@@ -50,11 +51,11 @@ public class RXAutoCompleteFieldSkin extends RXTextFieldSkin {
         disposer.registerListener(control.visibleRowCountProperty(),
                 () -> support.setVisibleRowCount(control.getVisibleRowCount()));
         disposer.registerListener(support.popupShowingProperty(),
-                () -> control.setPopupShowing(support.isPopupShowing()));
+                () -> AutoCompleteFieldAccess.setPopupShowing(control, support.isPopupShowing()));
         disposer.registerDisposeTask(support::dispose);
         // PopupSupport.dispose() hides without flipping its logical showing state, so
         // clear the mirrored control state explicitly, else :popup-showing stays stuck.
-        disposer.registerDisposeTask(() -> control.setPopupShowing(false));
+        disposer.registerDisposeTask(() -> AutoCompleteFieldAccess.setPopupShowing(control, false));
     }
 
     // ==================== Programmatic show / hide ====================

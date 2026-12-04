@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
+import io.github.leewyatt.rxcontrols.internal.DualPaneAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.transition.ContentBias;
 import io.github.leewyatt.rxcontrols.skins.RXDualPaneSkin;
@@ -68,6 +69,15 @@ public class RXDualPane extends Control {
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(500.0);
 
     private static final PseudoClass SHOWING_SECOND = PseudoClass.getPseudoClass("showing-second");
+
+    static {
+        DualPaneAccess.install(new DualPaneAccess.Bridge() {
+            @Override
+            public void setTransitioning(RXDualPane pane, boolean transitioning) {
+                pane.setTransitioning(transitioning);
+            }
+        });
+    }
 
     // ==================== Constructors ====================
 
@@ -339,14 +349,7 @@ public class RXDualPane extends Control {
         return transitioning.get();
     }
 
-    /**
-     * Updates the transitioning flag. This method is intended to be used by
-     * experts, primarily by those implementing new Skins. It is not common
-     * for developers to access this method directly.
-     *
-     * @param value true if a flip transition is in progress
-     */
-    public final void setTransitioning(boolean value) {
+    private void setTransitioning(boolean value) {
         transitioning.set(value);
     }
 

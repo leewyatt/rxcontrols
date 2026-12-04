@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.ChipInputAccess;
 import io.github.leewyatt.rxcontrols.skins.RXChipInputSkin;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -468,9 +469,9 @@ public class RXChipInputTest {
         RXChipInput<String> input = new RXChipInput<>();
         PseudoClass popupShowing = PseudoClass.getPseudoClass("popup-showing");
         assertFalse(input.getPseudoClassStates().contains(popupShowing));
-        input.setPopupShowing(true);
+        ChipInputAccess.setPopupShowing(input, true);
         assertTrue(input.getPseudoClassStates().contains(popupShowing));
-        input.setPopupShowing(false);
+        ChipInputAccess.setPopupShowing(input, false);
         assertFalse(input.getPseudoClassStates().contains(popupShowing));
     }
 
@@ -500,7 +501,7 @@ public class RXChipInputTest {
             input.getChips().add("a");
             // Simulate the dropdown being open, then dispose the skin directly: a
             // same-class setSkin is a no-op in JavaFX 17, so it would not dispose.
-            input.setPopupShowing(true);
+            ChipInputAccess.setPopupShowing(input, true);
             input.getSkin().dispose();
             assertFalse(input.isPopupShowing(), "disposing the skin clears the popup-showing mirror");
         });

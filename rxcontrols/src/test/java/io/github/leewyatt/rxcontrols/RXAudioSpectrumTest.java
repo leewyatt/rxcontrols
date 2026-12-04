@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.AudioSpectrumAccess;
 import io.github.leewyatt.rxcontrols.spectrum.BandLayout;
 import io.github.leewyatt.rxcontrols.spectrum.VisBars;
 import javafx.application.Platform;
@@ -65,7 +66,7 @@ public class RXAudioSpectrumTest {
         assertTrue(spectrum.isPeaksVisible());
         assertFalse(spectrum.isGlow());
         assertFalse(spectrum.isActive());
-        assertEquals(0, spectrum.getMagnitudeCount());
+        assertEquals(0, AudioSpectrumAccess.magnitudeCountOf(spectrum));
         assertFalse(spectrum.isFocusTraversable());
     }
 
@@ -141,7 +142,7 @@ public class RXAudioSpectrumTest {
         frame[0] = -55f;
 
         float[] copied = new float[3];
-        assertEquals(3, spectrum.copyMagnitudesTo(copied));
+        assertEquals(3, AudioSpectrumAccess.copyMagnitudes(spectrum, copied));
         assertEquals(-10f, copied[0]);
         assertEquals(-20f, copied[1]);
         assertEquals(-30f, copied[2]);
@@ -156,22 +157,22 @@ public class RXAudioSpectrumTest {
     @Test
     public void updateSequenceIncrementsPerFrame() {
         RXAudioSpectrum spectrum = new RXAudioSpectrum();
-        int before = spectrum.updateSequenceProperty().get();
+        int before = AudioSpectrumAccess.updateSequenceOf(spectrum).get();
         spectrum.updateSpectrum(new float[]{-30f});
         spectrum.updateSpectrum(new float[]{-30f});
-        assertEquals(before + 2, spectrum.updateSequenceProperty().get());
+        assertEquals(before + 2, AudioSpectrumAccess.updateSequenceOf(spectrum).get());
     }
 
     @Test
     public void emptyArrayIsASilenceFrame() {
         RXAudioSpectrum spectrum = new RXAudioSpectrum();
         spectrum.updateSpectrum(new float[]{-10f, -20f});
-        int before = spectrum.updateSequenceProperty().get();
+        int before = AudioSpectrumAccess.updateSequenceOf(spectrum).get();
 
         spectrum.updateSpectrum(new float[0]);
-        assertEquals(0, spectrum.getMagnitudeCount());
-        assertEquals(before + 1, spectrum.updateSequenceProperty().get());
-        assertEquals(0, spectrum.copyMagnitudesTo(new float[4]));
+        assertEquals(0, AudioSpectrumAccess.magnitudeCountOf(spectrum));
+        assertEquals(before + 1, AudioSpectrumAccess.updateSequenceOf(spectrum).get());
+        assertEquals(0, AudioSpectrumAccess.copyMagnitudes(spectrum, new float[4]));
     }
 
     @Test
@@ -179,7 +180,7 @@ public class RXAudioSpectrumTest {
         RXAudioSpectrum spectrum = new RXAudioSpectrum();
         spectrum.updateSpectrum(new float[]{-1f, -2f, -3f, -4f});
         float[] dest = new float[2];
-        assertEquals(2, spectrum.copyMagnitudesTo(dest));
+        assertEquals(2, AudioSpectrumAccess.copyMagnitudes(spectrum, dest));
         assertEquals(-1f, dest[0]);
         assertEquals(-2f, dest[1]);
     }
@@ -190,11 +191,11 @@ public class RXAudioSpectrumTest {
         assertTrue(spectrum.getPseudoClassStates().contains(SILENT));
         assertFalse(spectrum.getPseudoClassStates().contains(ACTIVE));
 
-        spectrum.setActive(true);
+        AudioSpectrumAccess.setActive(spectrum, true);
         assertTrue(spectrum.getPseudoClassStates().contains(ACTIVE));
         assertFalse(spectrum.getPseudoClassStates().contains(SILENT));
 
-        spectrum.setActive(false);
+        AudioSpectrumAccess.setActive(spectrum, false);
         assertTrue(spectrum.getPseudoClassStates().contains(SILENT));
         assertFalse(spectrum.getPseudoClassStates().contains(ACTIVE));
     }

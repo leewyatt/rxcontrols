@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXChip;
 import io.github.leewyatt.rxcontrols.RXChipInput;
 import io.github.leewyatt.rxcontrols.event.RXChipEvent;
+import io.github.leewyatt.rxcontrols.internal.ChipInputAccess;
 import io.github.leewyatt.rxcontrols.internal.chip.ChipEditor;
 import io.github.leewyatt.rxcontrols.internal.chip.ChipFlowLayout;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
@@ -159,13 +160,13 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         disposer.registerListener(control.hideOnSelectProperty(),
                 () -> popup.setHideOnSelect(control.isHideOnSelect()));
         disposer.registerListener(popup.showingProperty(),
-                () -> control.setPopupShowing(popup.isShowing()));
+                () -> ChipInputAccess.setPopupShowing(control, popup.isShowing()));
         disposer.registerListener(popup.getFilteredSuggestions(), this::onFilteredSuggestionsChanged);
         disposer.registerDisposeTask(filterDebounce::stop);
         disposer.registerDisposeTask(popup::dispose);
         // PopupSupport.dispose() hides without flipping its logical showing state, so
         // clear the mirrored control state explicitly, else :popup-showing stays stuck.
-        disposer.registerDisposeTask(() -> control.setPopupShowing(false));
+        disposer.registerDisposeTask(() -> ChipInputAccess.setPopupShowing(control, false));
 
         updateContentStructure();
 

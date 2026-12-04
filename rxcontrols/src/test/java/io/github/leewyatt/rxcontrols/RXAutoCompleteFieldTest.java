@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXAutoCompleteEvent;
+import io.github.leewyatt.rxcontrols.internal.AutoCompleteFieldAccess;
 import io.github.leewyatt.rxcontrols.skins.RXAutoCompleteFieldSkin;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
@@ -135,9 +136,9 @@ public class RXAutoCompleteFieldTest {
             PseudoClass popupShowing = PseudoClass.getPseudoClass("popup-showing");
             assertFalse(field.isPopupShowing(), "popupShowing defaults to false");
             assertFalse(field.getPseudoClassStates().contains(popupShowing));
-            field.setPopupShowing(true);
+            AutoCompleteFieldAccess.setPopupShowing(field, true);
             assertTrue(field.getPseudoClassStates().contains(popupShowing));
-            field.setPopupShowing(false);
+            AutoCompleteFieldAccess.setPopupShowing(field, false);
             assertFalse(field.getPseudoClassStates().contains(popupShowing));
         });
     }
@@ -173,7 +174,7 @@ public class RXAutoCompleteFieldTest {
             field.getSuggestions().addAll("a", "b");
             // Simulate the dropdown being open, then dispose the skin directly: a
             // same-class setSkin is a no-op in JavaFX 17, so it would not dispose.
-            field.setPopupShowing(true);
+            AutoCompleteFieldAccess.setPopupShowing(field, true);
             field.getSkin().dispose();
             assertFalse(field.isPopupShowing(), "disposing the skin clears the popup-showing mirror");
         });

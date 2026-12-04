@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.animation.page.TransitionContext;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.carousel.CarouselNavigator;
 import io.github.leewyatt.rxcontrols.carousel.RXPageLifecycleEvent;
+import io.github.leewyatt.rxcontrols.internal.CarouselAccess;
 import io.github.leewyatt.rxcontrols.internal.CarouselSignals;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -236,7 +237,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
 
         // Sync internal progress property to the public read-only property on RXCarousel
         disposer.registerListener(autoPlayProgressInternal,
-                () -> carousel.setAutoPlayProgress(autoPlayProgressInternal.get()));
+                () -> CarouselAccess.setAutoPlayProgress(carousel, autoPlayProgressInternal.get()));
 
         navigatorPageCount = carousel.getPageCount();
         setupListeners(carousel);
@@ -370,8 +371,8 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
             }
             // The carousel sets these for the call that changes the index
             // only; the change itself may be processed after the call.
-            requestAnimated = carousel.isAnimateTransition();
-            requestDirection = carousel.getDirectionHint();
+            requestAnimated = CarouselAccess.isAnimateTransition(carousel);
+            requestDirection = CarouselAccess.directionHintOf(carousel);
             if (pagesUpdating(carousel) || carousel.getPageCount() != navigatorPageCount) {
                 // Moved by a change of the pages, whose listener tells the
                 // navigator once the pages are consistent.
@@ -789,7 +790,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         if (id != transitionId || disposed) {
             return;
         }
-        getSkinnable().setTransitioning(true);
+        CarouselAccess.setTransitioning(getSkinnable(), true);
         if (!disposed) {
             moveFocusOutOf(leaving);
         }
@@ -840,7 +841,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         }
         layoutAnimation = multiPage ? used : null;
         idlePending = true;
-        getSkinnable().setTransitioning(false);
+        CarouselAccess.setTransitioning(getSkinnable(), false);
         if (disposed) {
             return;
         }
@@ -1709,7 +1710,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         settlePending = false;
         leaving = null;
         playing = null;
-        carousel.setTransitioning(false);
+        CarouselAccess.setTransitioning(carousel, false);
         for (Page page : pendingCached) {
             if (pageCache.get(page.index) == page) {
                 fire(RXPageLifecycleEvent.CACHED, page, carousel);

@@ -9,6 +9,7 @@ import io.github.leewyatt.rxcontrols.internal.MasonryColumns;
 import io.github.leewyatt.rxcontrols.internal.MasonryColumns.Resolution;
 import io.github.leewyatt.rxcontrols.internal.MasonryLayoutEngine;
 import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
+import io.github.leewyatt.rxcontrols.internal.MasonryViewAccess;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
@@ -197,8 +198,8 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         // here would clobber live state on the same-class setSkin short-circuit
         // (which constructs but never installs the new skin).
         disposer.registerListener(focusModel.focusedIndexProperty(),
-                () -> control.setFocusedIndex(focusModel.getFocusedIndex()));
-        disposer.registerDisposeTask(() -> control.setFocusedIndex(-1));
+                () -> MasonryViewAccess.setFocusedIndex(control, focusModel.getFocusedIndex()));
+        disposer.registerDisposeTask(() -> MasonryViewAccess.setFocusedIndex(control, -1));
 
         registerListeners(control);
         attachItems(control.getItems());
@@ -1024,8 +1025,8 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
             resetPreferredNav();
         }
         viewport.setPlacement(result.placement());
-        control.setActualColumnCount(newColumns);
-        control.setActiveBreakpoint(result.activeBreakpoint());
+        MasonryViewAccess.setActualColumnCount(control, newColumns);
+        MasonryViewAccess.setActiveBreakpoint(control, result.activeBreakpoint());
 
         viewport.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
         placeholderRegion.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
@@ -1106,35 +1107,35 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
                 ? RXMasonryView.VisibleBounds.EMPTY
                 : new RXMasonryView.VisibleBounds(first, last);
         if (!bounds.equals(control.getVisibleBounds())) {
-            control.setVisibleBounds(bounds);
+            MasonryViewAccess.setVisibleBounds(control, bounds);
         }
-        control.setFirstVisibleIndex(first);
-        control.setLastVisibleIndex(last);
+        MasonryViewAccess.setFirstVisibleIndex(control, first);
+        MasonryViewAccess.setLastVisibleIndex(control, last);
     }
 
     private void consumePendingScroll() {
         RXMasonryView<T> control = getSkinnable();
-        if (!control.hasPendingScroll()) {
+        if (!MasonryViewAccess.hasPendingScroll(control)) {
             return;
         }
         int itemCount = itemCount();
         if (itemCount == 0) {
-            control.clearPendingScroll();
+            MasonryViewAccess.clearPendingScroll(control);
             return;
         }
-        int index = control.getPendingScrollIndex();
+        int index = MasonryViewAccess.pendingScrollIndexOf(control);
         if (index >= 0) {
             int clamped = RXMath.clamp(index, 0, itemCount - 1);
             // Clear only when the request was actually applied. On a zero-height pass
             // scrollToIndex cannot compute geometry and returns false; keeping the request
             // armed lets the first sized pass honor it.
-            if (viewport.scrollToIndex(clamped, control.getPendingScrollAlignment())) {
-                control.clearPendingScroll();
+            if (viewport.scrollToIndex(clamped, MasonryViewAccess.pendingScrollAlignmentOf(control))) {
+                MasonryViewAccess.clearPendingScroll(control);
             }
             return;
         }
-        if (viewport.applyPendingScrollDelta(control.getPendingScrollDelta())) {
-            control.clearPendingScroll();
+        if (viewport.applyPendingScrollDelta(MasonryViewAccess.pendingScrollDeltaOf(control))) {
+            MasonryViewAccess.clearPendingScroll(control);
         }
     }
 

@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.event.RXTransitionPaneEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.TransitionPaneAccess;
 import io.github.leewyatt.rxcontrols.internal.transition.ContentBias;
 import io.github.leewyatt.rxcontrols.skins.RXTransitionPaneSkin;
 import javafx.beans.DefaultProperty;
@@ -122,6 +123,15 @@ public class RXTransitionPane extends Control {
      * The default transition duration.
      */
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(500.0);
+
+    static {
+        TransitionPaneAccess.install(new TransitionPaneAccess.Bridge() {
+            @Override
+            public void setTransitioning(RXTransitionPane pane, boolean transitioning) {
+                pane.setTransitioning(transitioning);
+            }
+        });
+    }
 
     // ==================== Constructors ====================
 
@@ -361,14 +371,7 @@ public class RXTransitionPane extends Control {
         return transitioning.get();
     }
 
-    /**
-     * Updates the transitioning flag. This method is intended to be used by
-     * experts, primarily by those implementing new Skins. It is not common
-     * for developers to access this method directly.
-     *
-     * @param value true if a content transition is in progress
-     */
-    public final void setTransitioning(boolean value) {
+    private void setTransitioning(boolean value) {
         transitioning.set(value);
     }
 

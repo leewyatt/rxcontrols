@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.AudioSpectrumAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXAudioSpectrumSkin;
 import io.github.leewyatt.rxcontrols.spectrum.BandLayout;
@@ -120,6 +121,30 @@ public class RXAudioSpectrum extends Control {
      * Upper bound the skin clamps {@link #smoothingProperty()} to.
      */
     public static final double MAX_SMOOTHING = 0.98;
+
+    static {
+        AudioSpectrumAccess.install(new AudioSpectrumAccess.Bridge() {
+            @Override
+            public void setActive(RXAudioSpectrum spectrum, boolean active) {
+                spectrum.setActive(active);
+            }
+
+            @Override
+            public ReadOnlyIntegerProperty updateSequenceOf(RXAudioSpectrum spectrum) {
+                return spectrum.updateSequence.getReadOnlyProperty();
+            }
+
+            @Override
+            public int magnitudeCountOf(RXAudioSpectrum spectrum) {
+                return spectrum.magnitudeCount;
+            }
+
+            @Override
+            public int copyMagnitudes(RXAudioSpectrum spectrum, float[] dest) {
+                return spectrum.copyMagnitudesTo(dest);
+            }
+        });
+    }
 
     // ==================== Constructors ====================
 
@@ -541,14 +566,7 @@ public class RXAudioSpectrum extends Control {
         return active.get();
     }
 
-    /**
-     * Sets the active state. This method is intended to be used by experts,
-     * primarily by those implementing new Skins or Behaviors. It is not common
-     * for developers to call this method directly.
-     *
-     * @param value the new active state
-     */
-    public final void setActive(boolean value) {
+    private void setActive(boolean value) {
         active.set(value);
     }
 
@@ -558,6 +576,7 @@ public class RXAudioSpectrum extends Control {
 
     private int magnitudeCount;
 
+    // Grows with each frame fed in; the skin observes it to pick up the frame.
     private final ReadOnlyIntegerWrapper updateSequence =
             new ReadOnlyIntegerWrapper(this, "updateSequence", 0);
 
@@ -582,38 +601,9 @@ public class RXAudioSpectrum extends Control {
         updateSequence.set(updateSequence.get() + 1);
     }
 
-    /**
-     * Increments each time {@link #updateSpectrum(float[])} is called. This
-     * property is intended to be used by experts, primarily by those
-     * implementing new Skins.
-     *
-     * @return the update-sequence property
-     */
-    public final ReadOnlyIntegerProperty updateSequenceProperty() {
-        return updateSequence.getReadOnlyProperty();
-    }
-
-    /**
-     * Returns the length of the most recent raw magnitude frame. This method
-     * is intended to be used by experts, primarily by those implementing new
-     * Skins.
-     *
-     * @return the raw magnitude count of the latest frame
-     */
-    public final int getMagnitudeCount() {
-        return magnitudeCount;
-    }
-
-    /**
-     * Copies the most recent raw magnitude frame into {@code dest} without
-     * allocating. This method is intended to be used by experts, primarily by
-     * those implementing new Skins.
-     *
-     * @param dest the destination buffer
-     * @return the number of values copied:
-     *         {@code min(dest.length, getMagnitudeCount())}
-     */
-    public final int copyMagnitudesTo(float[] dest) {
+    // Copies the latest frame into dest without allocating; returns the number of
+    // values copied, min(dest.length, magnitudeCount).
+    private int copyMagnitudesTo(float[] dest) {
         int count = Math.min(dest.length, magnitudeCount);
         System.arraycopy(rawMagnitudes, 0, dest, 0, count);
         return count;

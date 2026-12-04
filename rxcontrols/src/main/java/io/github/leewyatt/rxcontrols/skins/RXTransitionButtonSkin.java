@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.event.RXAnimationEvent;
+import io.github.leewyatt.rxcontrols.internal.TransitionButtonAccess;
 import io.github.leewyatt.rxcontrols.internal.ripple.ArmedRippleTrigger;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
@@ -369,7 +370,7 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
             // is left to run; otherwise the stopped one's pages are settled.
             if (!pages.isTransitioning()) {
                 pages.directCutTo(target);
-                button.setTransitioning(false);
+                TransitionButtonAccess.setTransitioning(button, false);
             }
             return;
         }
@@ -385,7 +386,7 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
                 && PageTransitionEngine.canAnimate(animation, true, 2, duration, false);
         if (!animate) {
             pages.directCutTo(target);
-            button.setTransitioning(false);
+            TransitionButtonAccess.setTransitioning(button, false);
             if (playOnce) {
                 updateFace();
             }
@@ -393,14 +394,14 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
         }
 
         pages.transitionTo(target, animation, direction, duration,
-                () -> button.setTransitioning(true),
+                () -> TransitionButtonAccess.setTransitioning(button, true),
                 () -> {
-                    button.setTransitioning(false);
+                    TransitionButtonAccess.setTransitioning(button, false);
                     if (playOnce) {
                         updateFace();
                     }
                 },
-                () -> button.setTransitioning(false));
+                () -> TransitionButtonAccess.setTransitioning(button, false));
     }
 
     // Plays forward once, then converges back to the current trigger state.
@@ -573,7 +574,7 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
         Scene scene = button.getScene();
         setAccelerator(scene, DEFAULT_BUTTON_COMBO, defaultButtonRunnable, false);
         setAccelerator(scene, CANCEL_BUTTON_COMBO, cancelButtonRunnable, false);
-        button.setTransitioning(false);
+        TransitionButtonAccess.setTransitioning(button, false);
         ripple.dispose();
         pages.dispose(button.getAnimation());
         getChildren().removeAll(ripple.getLayer(), pages);

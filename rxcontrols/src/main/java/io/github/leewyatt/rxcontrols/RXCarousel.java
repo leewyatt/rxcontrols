@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.carousel.CarouselNavigator;
 import io.github.leewyatt.rxcontrols.carousel.DefaultNavigator;
 import io.github.leewyatt.rxcontrols.carousel.RXPageLifecycleEvent;
+import io.github.leewyatt.rxcontrols.internal.CarouselAccess;
 import io.github.leewyatt.rxcontrols.internal.CarouselSignals;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXCarouselSkin;
@@ -95,6 +96,30 @@ public class RXCarousel extends Control {
     private static final PseudoClass EMPTY = PseudoClass.getPseudoClass("empty");
 
     private static final String DEFAULT_STYLE_CLASS = "rx-carousel";
+
+    static {
+        CarouselAccess.install(new CarouselAccess.Bridge() {
+            @Override
+            public void setAutoPlayProgress(RXCarousel carousel, double progress) {
+                carousel.setAutoPlayProgress(progress);
+            }
+
+            @Override
+            public void setTransitioning(RXCarousel carousel, boolean transitioning) {
+                carousel.setTransitioning(transitioning);
+            }
+
+            @Override
+            public boolean isAnimateTransition(RXCarousel carousel) {
+                return carousel.animateTransition;
+            }
+
+            @Override
+            public TransitionDirection directionHintOf(RXCarousel carousel) {
+                return carousel.directionHint;
+            }
+        });
+    }
 
     /**
      * Creates a new carousel with default settings.
@@ -269,15 +294,7 @@ public class RXCarousel extends Control {
         return selectedIndex.get();
     }
 
-    /**
-     * Sets the selected index. This method is intended to be used by experts,
-     * primarily by those implementing new Skins or Behaviors. It is not common
-     * for developers to access this method directly. Prefer using
-     * {@link #goToPage(int)} for programmatic navigation.
-     *
-     * @param index the new selected index
-     */
-    public final void setSelectedIndex(int index) {
+    private void setSelectedIndex(int index) {
         selectedIndex.set(index);
     }
 
@@ -675,14 +692,7 @@ public class RXCarousel extends Control {
         return autoPlayProgress.get();
     }
 
-    /**
-     * Sets the auto-play progress. This method is intended to be used by experts,
-     * primarily by those implementing new Skins or Behaviors. It is not common
-     * for developers to access this method directly.
-     *
-     * @param value the progress value between 0.0 and 1.0
-     */
-    public final void setAutoPlayProgress(double value) {
+    private void setAutoPlayProgress(double value) {
         autoPlayProgress.set(value);
     }
 
@@ -721,46 +731,17 @@ public class RXCarousel extends Control {
         return transitioning.get();
     }
 
-    /**
-     * Sets the page transitioning state. This method is intended to be used by experts,
-     * primarily by those implementing new Skins or Behaviors. It is not common
-     * for developers to access this method directly.
-     *
-     * @param value true if a page transition is in progress
-     */
-    public final void setTransitioning(boolean value) {
+    private void setTransitioning(boolean value) {
         transitioning.set(value);
     }
 
     // ==================== Internal transition flags ====================
 
+    // Set for the call that changes the selected index only; the skin reads them
+    // when it handles that change. A null direction hint lets the skin derive the
+    // direction from the indices.
     private boolean animateTransition = true;
     private TransitionDirection directionHint;
-
-    /**
-     * Returns whether the current transition should be animated. This method
-     * is intended to be used by experts, primarily by those implementing new
-     * Skins or Behaviors. It is not common for developers to access this
-     * method directly.
-     *
-     * @return true if the transition should be animated
-     */
-    public boolean isAnimateTransition() {
-        return animateTransition;
-    }
-
-    /**
-     * Returns the direction hint for the current transition, or {@code null}
-     * if the skin should compute the direction from index comparison. This
-     * method is intended to be used by experts, primarily by those implementing
-     * new Skins or Behaviors. It is not common for developers to access this
-     * method directly.
-     *
-     * @return the direction hint, or null
-     */
-    public TransitionDirection getDirectionHint() {
-        return directionHint;
-    }
 
     // ==================== Public API ====================
 

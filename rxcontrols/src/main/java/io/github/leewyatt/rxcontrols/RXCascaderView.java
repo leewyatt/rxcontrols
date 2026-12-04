@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXCascaderItem.LoadState;
+import io.github.leewyatt.rxcontrols.internal.CascaderViewAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXCascaderViewSkin;
 import javafx.application.Platform;
@@ -98,6 +99,20 @@ public class RXCascaderView<T> extends Control {
     public static final String DEFAULT_EMPTY_TEXT = "No data";
 
     private static final String DEFAULT_STYLE_CLASS = "rx-cascader-view";
+
+    static {
+        CascaderViewAccess.install(new CascaderViewAccess.Bridge() {
+            @Override
+            public ReadOnlyIntegerProperty columnsRevisionOf(RXCascaderView<?> view) {
+                return view.columnsRevision.getReadOnlyProperty();
+            }
+
+            @Override
+            public int scrollToSelectionRevisionOf(RXCascaderView<?> view) {
+                return view.scrollToSelectionRevision;
+            }
+        });
+    }
 
     private final ObservableList<RXCascaderItem<T>> rootItems =
             new NonNullObservableList<>("root item");
@@ -209,29 +224,12 @@ public class RXCascaderView<T> extends Control {
 
     // ==================== Columns Revision ====================
 
+    // Monotonic counter bumped whenever the rendered column structure should change:
+    // navigation (active path), a frontier load completing, or a root / loader
+    // change. The skin observes this single signal to re-sync its columns instead of
+    // reaching into individual item load states.
     private final ReadOnlyIntegerWrapper columnsRevision =
             new ReadOnlyIntegerWrapper(this, "columnsRevision", 0);
-
-    /**
-     * Monotonic counter bumped whenever the rendered column structure should
-     * change — navigation (active path), a frontier load completing, or a root /
-     * loader change. The skin observes this single signal to re-sync its columns
-     * instead of reaching into individual item load states.
-     *
-     * @return read-only columns-revision property
-     */
-    public final ReadOnlyIntegerProperty columnsRevisionProperty() {
-        return columnsRevision.getReadOnlyProperty();
-    }
-
-    /**
-     * Returns the current columns revision.
-     *
-     * @return columns revision counter
-     */
-    public final int getColumnsRevision() {
-        return columnsRevision.get();
-    }
 
     private void bumpColumnsRevision() {
         columnsRevision.set(columnsRevision.get() + 1);
@@ -758,15 +756,17 @@ public class RXCascaderView<T> extends Control {
         selectedPath.set(createPath(leaf));
     }
 
+    // Monotonic counter bumped by revealSelectedPath(). The skin remembers the last
+    // value it acted on and scrolls its columns to the selection when the counter
+    // advances; reading it never changes state, so it cannot disturb a pending scroll.
     private int scrollToSelectionRevision;
 
     /**
      * Navigates the columns to the current single selection so a freshly opened
      * popup reveals it: the selected path's ancestor branches become the active
      * path (expanding their columns and highlighting them), which brings the
-     * selected leaf into view with its selection mark, and bumps
-     * {@link #getScrollToSelectionRevision()} so the skin scrolls the columns to the
-     * selected rows even in tall columns. Since it reuses the path's own item
+     * selected leaf into view with its selection mark, and the columns scroll to
+     * the selected rows even in tall columns. Since it reuses the path's own item
      * instances, no lazy loading is triggered. A no-op when there is no selected
      * path or the selection is no longer in the current tree.
      */
@@ -783,19 +783,6 @@ public class RXCascaderView<T> extends Control {
         scrollToSelectionRevision++;
         bumpColumnsRevision();
         requestLayout();
-    }
-
-    /**
-     * Monotonic counter bumped by {@link #revealSelectedPath()}. It is read-only and
-     * non-destructive: the skin remembers the last value it acted on and scrolls its
-     * columns to the selection when the counter advances, so a freshly revealed
-     * selection is visible instead of left below the fold in tall columns. Reading
-     * it never changes state, so it cannot disturb a pending scroll.
-     *
-     * @return current reveal-scroll revision counter
-     */
-    public final int getScrollToSelectionRevision() {
-        return scrollToSelectionRevision;
     }
 
     /**

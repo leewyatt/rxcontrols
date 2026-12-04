@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXChipEvent;
+import io.github.leewyatt.rxcontrols.internal.ChipInputAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXChipInputSkin;
 import javafx.beans.property.BooleanProperty;
@@ -91,6 +92,15 @@ public class RXChipInput<T> extends Control {
     private static final PseudoClass HAS_CHIPS_PSEUDO_CLASS = PseudoClass.getPseudoClass("has-chips");
     private static final PseudoClass EMPTY_PSEUDO_CLASS = PseudoClass.getPseudoClass("empty");
     private static final PseudoClass POPUP_SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("popup-showing");
+
+    static {
+        ChipInputAccess.install(new ChipInputAccess.Bridge() {
+            @Override
+            public void setPopupShowing(RXChipInput<?> input, boolean showing) {
+                input.setPopupShowing(showing);
+            }
+        });
+    }
 
     // ==================== Custom Input Policy ====================
 
@@ -821,13 +831,7 @@ public class RXChipInput<T> extends Control {
         return popupShowing.get();
     }
 
-    /**
-     * Sets the popup-showing state. Intended for skin / behavior implementors, which
-     * mirror the popup here; not for general use.
-     *
-     * @param value whether the popup is showing
-     */
-    public final void setPopupShowing(boolean value) {
+    private void setPopupShowing(boolean value) {
         popupShowing.set(value);
     }
 
@@ -965,11 +969,12 @@ public class RXChipInput<T> extends Control {
     }
 
     /**
-     * Removes the first chip equal to {@code item} (by {@code T.equals}). When a skin
-     * is attached the removal runs through the vetoable {@link RXChipEvent#REMOVE_REQUEST}
-     * flow on the chip node and fires {@link RXChipEvent#REMOVED} on success; without
-     * a skin the item is removed directly and no {@code REMOVED} event is fired (that
-     * event originates in the skin).
+     * Removes the first chip equal to {@code item} (by {@code T.equals}). With
+     * {@link RXChipInputSkin} or a subclass of it, the removal runs through the vetoable
+     * {@link RXChipEvent#REMOVE_REQUEST} flow on the chip node and fires
+     * {@link RXChipEvent#REMOVED} on success; with no skin or another skin, the item is
+     * removed directly and no {@code REMOVED} event is fired (that event originates in
+     * the skin).
      *
      * @param item the item to remove
      * @return {@code true} if a chip was removed
@@ -987,8 +992,9 @@ public class RXChipInput<T> extends Control {
     }
 
     /**
-     * Opens the suggestion popup (as if the user pressed the open shortcut). No-op
-     * when no skin is attached.
+     * Opens the suggestion popup (as if the user pressed the open shortcut). Works
+     * with {@link RXChipInputSkin} or a subclass of it; does nothing with no skin or
+     * another skin.
      */
     public final void showSuggestions() {
         if (getSkin() instanceof RXChipInputSkin<?> skin) {
@@ -997,7 +1003,8 @@ public class RXChipInput<T> extends Control {
     }
 
     /**
-     * Closes the suggestion popup. No-op when no skin is attached.
+     * Closes the suggestion popup. Works with {@link RXChipInputSkin} or a subclass of
+     * it; does nothing with no skin or another skin.
      */
     public final void hideSuggestions() {
         if (getSkin() instanceof RXChipInputSkin<?> skin) {

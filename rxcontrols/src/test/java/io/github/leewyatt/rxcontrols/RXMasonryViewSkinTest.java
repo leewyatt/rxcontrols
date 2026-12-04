@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.MasonryViewAccess;
 import io.github.leewyatt.rxcontrols.skins.RXMasonryViewSkin;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -153,7 +154,7 @@ public class RXMasonryViewSkinTest {
             view.scrollTo(180);
             pump(root);
             assertNotNull(cellByIndex(view, 180), "scrollTo realizes the target item");
-            assertFalse(view.hasPendingScroll(), "the pending scroll was consumed");
+            assertFalse(MasonryViewAccess.hasPendingScroll(view), "the pending scroll was consumed");
         });
     }
 
@@ -517,11 +518,11 @@ public class RXMasonryViewSkinTest {
             assertEquals(0, view.getFirstVisibleIndex());
             view.scrollBy(600.0);
             pump(root);
-            assertFalse(view.hasPendingScroll(), "the delta is consumed on the layout pass");
+            assertFalse(MasonryViewAccess.hasPendingScroll(view), "the delta is consumed on the layout pass");
             assertTrue(view.getFirstVisibleIndex() > 0, "the viewport scrolled down");
             view.scrollBy(-10_000.0); // clamps at the top
             pump(root);
-            assertFalse(view.hasPendingScroll(), "an edge-clamped delta is still consumed");
+            assertFalse(MasonryViewAccess.hasPendingScroll(view), "an edge-clamped delta is still consumed");
             assertEquals(0, view.getFirstVisibleIndex());
         });
     }

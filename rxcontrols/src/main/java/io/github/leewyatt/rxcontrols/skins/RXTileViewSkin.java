@@ -10,6 +10,7 @@ import io.github.leewyatt.rxcontrols.event.RXTileViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.PixelGrid;
 import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
+import io.github.leewyatt.rxcontrols.internal.TileViewAccess;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
@@ -166,8 +167,8 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         // here would clobber live state on the same-class setSkin short-circuit
         // (which constructs but never installs the new skin).
         disposer.registerListener(focusModel.focusedIndexProperty(),
-                () -> control.setFocusedIndex(focusModel.getFocusedIndex()));
-        disposer.registerDisposeTask(() -> control.setFocusedIndex(-1));
+                () -> TileViewAccess.setFocusedIndex(control, focusModel.getFocusedIndex()));
+        disposer.registerDisposeTask(() -> TileViewAccess.setFocusedIndex(control, -1));
 
         attachItems(control.getItems());
         updatePlaceholder();
@@ -334,11 +335,11 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
             plan = buildPlan(columns);
         }
         if (control.getActualColumnCount() != columns) {
-            control.setActualColumnCount(columns);
+            TileViewAccess.setActualColumnCount(control, columns);
         }
         int visualRows = plan.totalVisualRows();
         if (control.getRowCount() != visualRows) {
-            control.setRowCount(visualRows);
+            TileViewAccess.setRowCount(control, visualRows);
         }
         viewport.setRowPlan(plan);
         syncPreferredColumnWithFocusedCell();
@@ -412,13 +413,13 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
 
     private void setVisibleRangeIfChanged(RXTileView<T> control, RXTileView.VisibleRange range) {
         if (!range.equals(control.getVisibleRange())) {
-            control.setVisibleRange(range);
+            TileViewAccess.setVisibleRange(control, range);
         }
     }
 
     private void updateVisibleSection() {
         // The viewport reports the section at the top of the window (null when flat).
-        getSkinnable().setVisibleSection(viewport.getTopSection());
+        TileViewAccess.setVisibleSection(getSkinnable(), viewport.getTopSection());
     }
 
     // ==================== Placeholder / :empty ====================
@@ -443,35 +444,35 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
 
     private void consumePendingScroll() {
         RXTileView<T> control = getSkinnable();
-        if (!control.hasPendingScroll()) {
+        if (!TileViewAccess.hasPendingScroll(control)) {
             return;
         }
         int itemCount = itemCount();
         if (itemCount == 0) {
-            control.clearPendingScroll();
+            TileViewAccess.clearPendingScroll(control);
             return;
         }
-        int sectionIndex = control.getPendingScrollSectionIndex();
+        int sectionIndex = TileViewAccess.pendingScrollSectionIndexOf(control);
         if (sectionIndex >= 0) {
             if (sectionIndex >= control.getSections().size()
-                    || viewport.scrollToSectionIndex(sectionIndex, control.getPendingScrollAlignment())) {
-                control.clearPendingScroll();
+                    || viewport.scrollToSectionIndex(sectionIndex, TileViewAccess.pendingScrollAlignmentOf(control))) {
+                TileViewAccess.clearPendingScroll(control);
             }
             return;
         }
-        int index = control.getPendingScrollIndex();
+        int index = TileViewAccess.pendingScrollIndexOf(control);
         if (index >= 0) {
             int clamped = RXMath.clamp(index, 0, itemCount - 1);
             // Clear only when the request was actually applied. On a zero-height pass
             // scrollToIndex cannot compute geometry and returns false; keeping the
             // request armed lets the first sized pass honor it.
-            if (viewport.scrollToIndex(clamped, control.getPendingScrollAlignment())) {
-                control.clearPendingScroll();
+            if (viewport.scrollToIndex(clamped, TileViewAccess.pendingScrollAlignmentOf(control))) {
+                TileViewAccess.clearPendingScroll(control);
             }
             return;
         }
-        if (viewport.applyPendingScrollDelta(control.getPendingScrollDelta())) {
-            control.clearPendingScroll();
+        if (viewport.applyPendingScrollDelta(TileViewAccess.pendingScrollDeltaOf(control))) {
+            TileViewAccess.clearPendingScroll(control);
         }
     }
 

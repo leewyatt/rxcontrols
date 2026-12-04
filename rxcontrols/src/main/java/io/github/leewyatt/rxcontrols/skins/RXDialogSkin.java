@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXBackdrop;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXDialog;
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
+import io.github.leewyatt.rxcontrols.internal.DialogAccess;
 import io.github.leewyatt.rxcontrols.internal.EscapeCloseSupport;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
@@ -62,9 +63,9 @@ import java.util.List;
  * the background radius alone.</p>
  *
  * <p>The control owns the close gate and lifecycle bookkeeping. This skin fires
- * {@code SHOWING} / {@code SHOWN} at the show transition's start / end and calls
- * {@link RXDialog#hideCompleted()} when the hide transition finishes; the control
- * fires {@code CLOSE_REQUEST} / {@code HIDING} / {@code HIDDEN} and delivers the
+ * {@code SHOWING} / {@code SHOWN} at the show transition's start / end and tells
+ * the dialog when the hide transition finishes; the control fires
+ * {@code CLOSE_REQUEST} / {@code HIDING} / {@code HIDDEN} and delivers the
  * result.</p>
  */
 public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
@@ -558,7 +559,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             closeInFlight = false;
             // Last action: fires HIDDEN, delivers the result, and detaches from the
             // layer (which removes this control from the scene).
-            getSkinnable().hideCompleted();
+            DialogAccess.hideCompleted(getSkinnable());
         }
     }
 

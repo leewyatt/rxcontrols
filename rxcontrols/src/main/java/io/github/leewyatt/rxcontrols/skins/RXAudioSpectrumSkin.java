@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXAudioSpectrum;
+import io.github.leewyatt.rxcontrols.internal.AudioSpectrumAccess;
 import io.github.leewyatt.rxcontrols.internal.spectrum.MutableSpectrumContext;
 import io.github.leewyatt.rxcontrols.spectrum.BandLayout;
 import io.github.leewyatt.rxcontrols.spectrum.SpectrumVisualization;
@@ -147,7 +148,7 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
         registerListeners(control);
         updateGlow();
 
-        if (control.getMagnitudeCount() > 0) {
+        if (AudioSpectrumAccess.magnitudeCountOf(control) > 0) {
             // Data was fed before the skin attached (e.g. skin churn mid-play).
             onSpectrumUpdate();
         }
@@ -156,7 +157,7 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
     // ==================== Listeners ====================
 
     private void registerListeners(RXAudioSpectrum control) {
-        disposer.registerListener(control.updateSequenceProperty(), this::onSpectrumUpdate);
+        disposer.registerListener(AudioSpectrumAccess.updateSequenceOf(control), this::onSpectrumUpdate);
 
         disposer.registerListener(control.bandCountProperty(), () -> {
             reallocBuffers();
@@ -205,15 +206,15 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
 
     private void onSpectrumUpdate() {
         RXAudioSpectrum control = getSkinnable();
-        int count = control.getMagnitudeCount();
+        int count = AudioSpectrumAccess.magnitudeCountOf(control);
         if (count > raw.length) {
             raw = new float[count];
         }
-        rawCount = control.copyMagnitudesTo(raw);
+        rawCount = AudioSpectrumAccess.copyMagnitudes(control, raw);
         rebuildTarget();
         idleFrames = 0;
         idleSuspended = false;
-        control.setActive(true);
+        AudioSpectrumAccess.setActive(control, true);
         if (treeShowing.get()) {
             startTimer();
         }
@@ -387,7 +388,7 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
         }
         idleSuspended = true;
         // Flip :silent before stopping so styling reacts ahead of the freeze.
-        getSkinnable().setActive(false);
+        AudioSpectrumAccess.setActive(getSkinnable(), false);
         stopTimer();
     }
 

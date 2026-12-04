@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXAutoCompleteEvent;
+import io.github.leewyatt.rxcontrols.internal.AutoCompleteFieldAccess;
 import io.github.leewyatt.rxcontrols.skins.RXAutoCompleteFieldSkin;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
@@ -47,6 +48,15 @@ public class RXAutoCompleteField extends RXTextField {
     private static final String DEFAULT_STYLE_CLASS = "rx-auto-complete-field";
 
     private static final PseudoClass POPUP_SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("popup-showing");
+
+    static {
+        AutoCompleteFieldAccess.install(new AutoCompleteFieldAccess.Bridge() {
+            @Override
+            public void setPopupShowing(RXAutoCompleteField field, boolean showing) {
+                field.setPopupShowing(showing);
+            }
+        });
+    }
 
     /** Default filter: case-insensitive substring match against each suggestion. */
     public static final Function<String, Predicate<String>> DEFAULT_FILTER_FACTORY =
@@ -356,13 +366,7 @@ public class RXAutoCompleteField extends RXTextField {
         return popupShowing.get();
     }
 
-    /**
-     * Sets the popup-showing state. Intended for skin / behavior implementors, which
-     * mirror the popup here; not for general use.
-     *
-     * @param value whether the dropdown is showing
-     */
-    public final void setPopupShowing(boolean value) {
+    private void setPopupShowing(boolean value) {
         popupShowing.set(value);
     }
 
@@ -372,8 +376,9 @@ public class RXAutoCompleteField extends RXTextField {
      * Opens the suggestion dropdown programmatically: applies the current filter —
      * an empty query is allowed — and shows the dropdown when the field is focused
      * and at least one suggestion matches. The entry point for asynchronous flows,
-     * where results arriving are the continuation of the user's own typing. No-op
-     * when no skin is attached.
+     * where results arriving are the continuation of the user's own typing. Works
+     * with {@link RXAutoCompleteFieldSkin} or a subclass of it; does nothing with no
+     * skin or another skin.
      */
     public final void showSuggestions() {
         if (getSkin() instanceof RXAutoCompleteFieldSkin skin) {
@@ -383,7 +388,8 @@ public class RXAutoCompleteField extends RXTextField {
 
     /**
      * Closes the suggestion dropdown and cancels any pending debounced re-filter.
-     * No-op when no skin is attached.
+     * Works with {@link RXAutoCompleteFieldSkin} or a subclass of it; does nothing with
+     * no skin or another skin.
      */
     public final void hideSuggestions() {
         if (getSkin() instanceof RXAutoCompleteFieldSkin skin) {

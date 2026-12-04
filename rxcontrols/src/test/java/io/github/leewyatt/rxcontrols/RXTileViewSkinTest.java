@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXTileViewActionEvent;
+import io.github.leewyatt.rxcontrols.internal.TileViewAccess;
 import io.github.leewyatt.rxcontrols.skins.RXTileViewSkin;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
@@ -526,7 +527,7 @@ public class RXTileViewSkinTest {
             pump(root);
             view.scrollTo(150);
             pump(root);
-            assertFalse(view.hasPendingScroll(), "the pending request is consumed on the next pass");
+            assertFalse(TileViewAccess.hasPendingScroll(view), "the pending request is consumed on the next pass");
             assertTrue(view.getVisibleRange().firstIndex() > 0, "scrolled away from the top");
         });
     }
@@ -540,7 +541,7 @@ public class RXTileViewSkinTest {
             pump(root);
             view.scrollTo("Item 300");
             pump(root);
-            assertFalse(view.hasPendingScroll());
+            assertFalse(TileViewAccess.hasPendingScroll(view));
             RXTileView.VisibleRange range = view.getVisibleRange();
             assertTrue(range.firstIndex() <= 300 && 300 <= range.lastIndex(),
                     "the requested item is in the visible range");
@@ -1518,7 +1519,7 @@ public class RXTileViewSkinTest {
             // survive (not be consumed-and-lost) so a later sized pass can honor it.
             StackPane root = host(view, 400, 0);
             pump(root);
-            assertTrue(view.hasPendingScroll(),
+            assertTrue(TileViewAccess.hasPendingScroll(view),
                     "a scroll request is kept armed across a zero-height consume pass");
         });
     }
@@ -3703,11 +3704,11 @@ public class RXTileViewSkinTest {
             assertEquals(0, view.getVisibleRange().firstIndex());
             view.scrollBy(400.0);
             pump(root);
-            assertFalse(view.hasPendingScroll(), "the delta is consumed on the layout pass");
+            assertFalse(TileViewAccess.hasPendingScroll(view), "the delta is consumed on the layout pass");
             assertTrue(view.getVisibleRange().firstIndex() > 0, "the viewport scrolled down");
             view.scrollBy(-10_000.0); // clamps at the top
             pump(root);
-            assertFalse(view.hasPendingScroll(), "an edge-clamped delta is still consumed");
+            assertFalse(TileViewAccess.hasPendingScroll(view), "an edge-clamped delta is still consumed");
             assertEquals(0, view.getVisibleRange().firstIndex());
         });
     }

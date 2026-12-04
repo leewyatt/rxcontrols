@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXSnackbarEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.SnackbarHostAccess;
 import io.github.leewyatt.rxcontrols.skins.RXSnackbarHostSkin;
 
 import javafx.animation.Interpolator;
@@ -69,8 +70,8 @@ import java.util.function.BiConsumer;
  * {@code true} from the moment a request becomes current until its bar has fully
  * left and no successor followed. The skin observes
  * {@link #currentRequestProperty() currentRequest} and plays transitions; it
- * reports back through {@link #notifyShown()} / {@link #notifyDismissed()} and
- * routes user-driven dismissals through {@link #requestDismiss(DismissReason)}.
+ * reports back when each transition ends and routes user-driven dismissals
+ * through {@link #requestDismiss(DismissReason)}.
  * Without a skin (a host never attached to a scene), transitions are treated as
  * instantaneous and the model settles synchronously.</p>
  */
@@ -175,6 +176,20 @@ public class RXSnackbarHost extends Control {
 
     private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
 
+    static {
+        SnackbarHostAccess.install(new SnackbarHostAccess.Bridge() {
+            @Override
+            public void notifyShown(RXSnackbarHost host) {
+                host.notifyShown();
+            }
+
+            @Override
+            public void notifyDismissed(RXSnackbarHost host) {
+                host.notifyDismissed();
+            }
+        });
+    }
+
     // ==================== Dismiss gate state ====================
 
     // Pending requests, FIFO; always bounded at the enqueue use site. A LinkedList
@@ -191,9 +206,9 @@ public class RXSnackbarHost extends Control {
     // colliding with the in-progress promotion.
     private boolean closeGateActive;
 
-    // True between a request becoming current and its notifyShown(), so a stray
-    // notifyShown() never fires SHOWN out of band and a re-entrant show() from a
-    // SHOWING handler queues up instead of stealing the current slot.
+    // True between a request becoming current and its notifyShown(), so SHOWN fires
+    // at most once per enter and a re-entrant show() from a SHOWING handler queues
+    // up instead of stealing the current slot.
     private boolean openInProgress;
 
     // ==================== Constructors ====================
@@ -992,12 +1007,9 @@ public class RXSnackbarHost extends Control {
         initiateClose(current, reason == null ? DismissReason.PROGRAMMATIC : reason);
     }
 
-    /**
-     * Invoked by the skin when the enter transition has fully completed: fires
-     * {@code SHOWN}. Not intended to be called by applications — a stray call
-     * while no enter is in flight is a no-op.
-     */
-    public final void notifyShown() {
+    // Called when the enter transition has fully completed: fires SHOWN. A no-op
+    // while no enter is in flight.
+    private void notifyShown() {
         if (!openInProgress) {
             return;
         }
@@ -1009,14 +1021,11 @@ public class RXSnackbarHost extends Control {
         fireEvent(new RXSnackbarEvent(RXSnackbarEvent.SHOWN, this, request, null));
     }
 
-    /**
-     * Invoked by the skin when the exit transition has fully completed: settles
-     * the leaving request (its {@code dismissHandler} callback, then the
-     * {@code DISMISSED} event), drops its reference, and promotes the next pending
-     * request. Not intended to be called by applications — a stray call while no
-     * exit is in flight is a no-op and never fabricates a notification.
-     */
-    public final void notifyDismissed() {
+    // Called when the exit transition has fully completed: settles the leaving
+    // request (its dismissHandler callback, then the DISMISSED event), drops its
+    // reference, and promotes the next pending request. A no-op while no exit is in
+    // flight.
+    private void notifyDismissed() {
         if (closingRequest == null) {
             return;
         }
