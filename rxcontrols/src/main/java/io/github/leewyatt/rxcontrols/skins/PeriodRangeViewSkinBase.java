@@ -185,7 +185,13 @@ abstract class PeriodRangeViewSkinBase<P extends Comparable<? super P>, R, C ext
 
     // ==================== Keyboard / anchor ====================
 
-    /** {@inheritDoc} */
+    /**
+     * Handles a navigation key pressed on the view or routed to it from a picker
+     * field. Escape drops a half-picked range.
+     *
+     * @param event the key event
+     * @return {@code true} if the key was handled and should be consumed
+     */
     @Override
     public boolean handleKey(KeyEvent event) {
         if (event.getEventType() == KeyEvent.KEY_PRESSED && event.getCode() == KeyCode.ESCAPE
@@ -196,13 +202,20 @@ abstract class PeriodRangeViewSkinBase<P extends Comparable<? super P>, R, C ext
         return panel.handleKey(event);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * Returns whether the keyboard cursor is shown, that is whether arrow, Home,
+     * End and Enter keys belong to the view rather than to a text field.
+     *
+     * @return {@code true} if the keyboard cursor is shown
+     */
     @Override
     public boolean isKeyboardCursorVisible() {
         return panel.isKeyboardCursorVisible();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * Hides the keyboard cursor; the next navigation key shows it again.
+     */
     @Override
     public void clearKeyboardCursor() {
         panel.clearKeyboardCursor();
@@ -218,7 +231,9 @@ abstract class PeriodRangeViewSkinBase<P extends Comparable<? super P>, R, C ext
         return anchor.getReadOnlyProperty();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * Drops the pending first endpoint of a half-picked range, if any.
+     */
     @Override
     public void clearAnchor() {
         hover = null;

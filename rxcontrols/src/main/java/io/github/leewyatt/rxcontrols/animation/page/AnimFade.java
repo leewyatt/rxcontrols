@@ -17,6 +17,12 @@ public class AnimFade extends PageAnimationBase {
     private Interpolator interpolator = Interpolator.EASE_BOTH;
 
     /**
+     * Creates a cross-fade transition.
+     */
+    public AnimFade() {
+    }
+
+    /**
      * Returns the interpolator used for the fade animation.
      *
      * @return the interpolator

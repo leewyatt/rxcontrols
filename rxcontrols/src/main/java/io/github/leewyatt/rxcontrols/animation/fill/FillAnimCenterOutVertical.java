@@ -8,6 +8,12 @@ import javafx.scene.shape.Rectangle;
  */
 public final class FillAnimCenterOutVertical implements FillAnimation {
 
+    /**
+     * Creates a fill expanding vertically from the center.
+     */
+    public FillAnimCenterOutVertical() {
+    }
+
     @Override
     public Node createClip() {
         return new Rectangle();

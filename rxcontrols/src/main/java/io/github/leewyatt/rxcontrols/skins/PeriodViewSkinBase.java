@@ -152,19 +152,32 @@ abstract class PeriodViewSkinBase<T extends Comparable<? super T>, C extends RXT
 
     // ==================== Keyboard ====================
 
-    /** {@inheritDoc} */
+    /**
+     * Handles a navigation key pressed on the view or routed to it from a picker
+     * field.
+     *
+     * @param event the key event
+     * @return {@code true} if the key was handled and should be consumed
+     */
     @Override
     public boolean handleKey(KeyEvent event) {
         return panel.handleKey(event);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * Returns whether the keyboard cursor is shown, that is whether arrow, Home,
+     * End and Enter keys belong to the view rather than to a text field.
+     *
+     * @return {@code true} if the keyboard cursor is shown
+     */
     @Override
     public boolean isKeyboardCursorVisible() {
         return panel.isKeyboardCursorVisible();
     }
 
-    /** {@inheritDoc} */
+    /**
+     * Hides the keyboard cursor; the next navigation key shows it again.
+     */
     @Override
     public void clearKeyboardCursor() {
         panel.clearKeyboardCursor();

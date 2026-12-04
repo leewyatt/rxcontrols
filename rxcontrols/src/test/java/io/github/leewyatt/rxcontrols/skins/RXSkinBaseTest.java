@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -72,6 +74,21 @@ public class RXSkinBaseTest {
         assertNull(skin.getSkinnable());
     }
 
+    /**
+     * Verifies a second dispose has no effect, as the JavaFX {@code Skin}
+     * contract requires, even when subclass cleanup reads the control.
+     */
+    @Test
+    public void secondDisposeIsNoOp() {
+        TestControl control = new TestControl();
+        TestSkin skin = new TestSkin(control, null, null);
+
+        skin.dispose();
+        assertDoesNotThrow(skin::dispose);
+
+        assertEquals(1, skin.disposeSkinCount);
+    }
+
     private static final class TestControl extends Control {
 
         @Override
@@ -85,6 +102,7 @@ public class RXSkinBaseTest {
         private final RuntimeException failure;
         private final RuntimeException disposerFailure;
         private boolean disposerRan;
+        private int disposeSkinCount;
 
         private TestSkin(TestControl control, RuntimeException failure, RuntimeException disposerFailure) {
             super(control);
@@ -100,7 +118,11 @@ public class RXSkinBaseTest {
 
         @Override
         protected void disposeSkin() {
-            throw failure;
+            disposeSkinCount++;
+            getSkinnable().getProperties();
+            if (failure != null) {
+                throw failure;
+            }
         }
     }
 }

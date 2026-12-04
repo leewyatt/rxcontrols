@@ -66,7 +66,7 @@ public final class RXStyles {
 
     /**
      * Adds the given style classes when {@code present} is {@code true}, removes
-     * them otherwise. Mirrors jQuery's {@code toggleClass(class, state)}.
+     * them otherwise.
      *
      * @param target  the styleable to modify
      * @param present whether the classes should end up present

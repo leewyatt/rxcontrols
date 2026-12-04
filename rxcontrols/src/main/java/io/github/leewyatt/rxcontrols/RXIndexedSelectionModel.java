@@ -36,6 +36,13 @@ import java.util.TreeSet;
  * permutation re-map, removal drop) and re-resolves the lead on a list swap, all
  * independently of any skin so a headless control selects correctly.
  *
+ * <p>{@link #select(Object) select(T)} with an item that is not in the list makes
+ * it the {@link #selectedItemProperty() selected item} without a selected index.
+ * It is kept only until the next change to the items or a new items list: if that
+ * change brings the item into the list, it becomes selected at its index; otherwise
+ * it is dropped. When items arrive in batches, call {@code select(T)} again after
+ * the batch that contains the item.
+ *
  * <p>Focus is not managed here — the skin owns the (internal) focus model and
  * coordinates focus, anchor and scrolling around the selection.
  *
@@ -134,10 +141,11 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
                 return;
             }
         }
-        // Not in the list: remember the item so a later add can re-resolve it. In SINGLE
-        // mode select replaces the selection, so drop any prior index — otherwise a
-        // surviving index is promoted as the lead ahead of the remembered item when it
-        // later appears. (MULTIPLE mode keeps the others, matching select-adds semantics.)
+        // Not in the list: remember the item so the next items change can re-resolve
+        // it. In SINGLE mode select replaces the selection, so drop any prior index —
+        // otherwise a surviving index is promoted as the lead ahead of the remembered
+        // item when it later appears. (MULTIPLE mode keeps the others, matching
+        // select-adds semantics.)
         if (getSelectionMode() == SelectionMode.SINGLE) {
             selectedIndicesBacking.clear();
         }

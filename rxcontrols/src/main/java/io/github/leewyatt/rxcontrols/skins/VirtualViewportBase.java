@@ -275,10 +275,13 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
 
     /**
      * Discards the data cell pool (the only path that drops cell instances); used
-     * when the cell factory changes. A normal layout repopulates it. Subclasses
-     * with in-flight glides override to snap them first.
+     * when the cell factory changes. Each discarded cell is parked first, so it
+     * receives the empty update and can release its item. A normal layout
+     * repopulates the pool. Subclasses with in-flight glides override to snap
+     * them first.
      */
     protected void recreateCells() {
+        parkCellsFrom(0);
         content.getChildren().removeAll(cellPool);
         cellPool.clear();
         requestLayout();

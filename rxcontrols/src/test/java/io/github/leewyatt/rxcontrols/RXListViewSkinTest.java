@@ -2064,6 +2064,43 @@ public class RXListViewSkinTest {
         return view;
     }
 
+    @Test
+    public void cellFactoryChangeEmptiesDiscardedCells() throws Exception {
+        onFx(() -> {
+            RXListView<Integer> view = groupedList(300, 200);
+            List<RXListCell<?>> discarded = shownRows(view);
+            assertFalse(discarded.isEmpty());
+
+            view.setCellFactory(v -> new RXListCell<>());
+            pump((Region) view.getParent());
+
+            for (RXListCell<?> cell : discarded) {
+                assertEquals(-1, cell.getIndex(), "discarded cell is parked");
+                assertTrue(cell.isEmpty(), "discarded cell received the empty update");
+            }
+        });
+    }
+
+    @Test
+    public void sectionHeaderFactoryChangeEmptiesDiscardedHeaders() throws Exception {
+        onFx(() -> {
+            RXListView<Integer> view = groupedList(300, 200);
+            view.scrollTo(15);
+            pump((Region) view.getParent());
+            List<RXListSectionHeaderCell> discarded = new ArrayList<>(sectionHeaders(view));
+            assertNotNull(stickyHeader(view));
+            assertNotNull(stickyHeader(view).getItem(), "sticky header shows a section");
+            assertFalse(discarded.isEmpty());
+
+            view.setSectionHeaderFactory(v -> new RXListSectionHeaderCell());
+            pump((Region) view.getParent());
+
+            for (RXListSectionHeaderCell header : discarded) {
+                assertNull(header.getItem(), "discarded header received the empty update");
+            }
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static RXListView<String> items(int count) {

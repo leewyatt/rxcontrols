@@ -46,6 +46,12 @@ public final class RXSkinDisposer {
     private final List<Runnable> tasks = new ArrayList<>();
 
     /**
+     * Creates an empty disposer.
+     */
+    public RXSkinDisposer() {
+    }
+
+    /**
      * Registers a cleanup task. May be called any number of times; each call
      * appends one more task. Tasks run in LIFO order on {@link #dispose()},
      * mirroring constructor-vs-destructor ordering.

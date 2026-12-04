@@ -511,13 +511,10 @@ public class RXCopyButtonSkin extends RXSkinBase<RXCopyButton> {
      */
     @Override
     protected void disposeSkin() {
-        RXCopyButton button = getSkinnable();
-        if (button != null) {
-            // The scene may have changed since construction: read the current one.
-            Scene scene = button.getScene();
-            setAccelerator(scene, DEFAULT_BUTTON_COMBO, defaultButtonRunnable, false);
-            setAccelerator(scene, CANCEL_BUTTON_COMBO, cancelButtonRunnable, false);
-        }
+        // The scene may have changed since construction: read the current one.
+        Scene scene = getSkinnable().getScene();
+        setAccelerator(scene, DEFAULT_BUTTON_COMBO, defaultButtonRunnable, false);
+        setAccelerator(scene, CANCEL_BUTTON_COMBO, cancelButtonRunnable, false);
         ripple.dispose();
     }
 

@@ -323,10 +323,13 @@ final class TileViewport<T> extends VirtualViewportBase<T, RXTileCell<T>> {
 
     /**
      * Discards the section-header pool; used when the section-header factory
-     * changes. A normal layout repopulates it.
+     * changes. Each discarded header is parked first, so it receives the empty
+     * update. A normal layout repopulates the pool.
      */
     void recreateHeaders() {
         snapAllGlides();
+        parkHeadersFrom(0);
+        parkStickyHeader();
         content.getChildren().removeAll(headerPool);
         headerPool.clear();
         // Drop the sticky too; the next layout rebuilds it with the new factory.

@@ -1742,6 +1742,30 @@ public class RXMasonryViewSkinTest {
         });
     }
 
+    @Test
+    public void cellFactoryChangeEmptiesDiscardedCells() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = gallery(40);
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            List<RXMasonryCell<?>> discarded = new ArrayList<>();
+            for (Node node : view.lookupAll(".rx-masonry-cell")) {
+                if (node instanceof RXMasonryCell<?> cell && !cell.isEmpty()) {
+                    discarded.add(cell);
+                }
+            }
+            assertFalse(discarded.isEmpty());
+
+            view.setCellFactory(v -> new RXMasonryCell<>());
+            pump(root);
+
+            for (RXMasonryCell<?> cell : discarded) {
+                assertEquals(-1, cell.getIndex(), "discarded cell is parked");
+                assertTrue(cell.isEmpty(), "discarded cell received the empty update");
+            }
+        });
+    }
+
     // ==================== Helpers ====================
 
     // An image-gallery-style view: each item's height comes from its index, so the

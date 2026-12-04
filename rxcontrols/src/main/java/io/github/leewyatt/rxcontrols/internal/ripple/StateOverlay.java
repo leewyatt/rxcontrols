@@ -40,7 +40,8 @@ import java.util.List;
  *
  * <p>Exactly one tier is shown at a time, by precedence
  * {@code dragged > pressed >= focus > hover}; the chosen tier's opacity is
- * reached through a single fade {@link Timeline}. The four tier opacities and
+ * reached through a single fade {@link Timeline}, or set at once when the fade
+ * duration is zero. The four tier opacities and
  * the fade duration are this node's own {@code StyleableProperty} instances
  * (style class {@code state-overlay}), so a theme can retune them without each
  * consumer mirroring four opacities; they have no Java getter / setter by
@@ -145,7 +146,18 @@ public final class StateOverlay extends Region {
         }
         target = next;
         stop(fade);
-        fade = new Timeline(new KeyFrame(fadeDurationOrDefault(),
+        Duration duration = fadeDurationOrDefault();
+        if (duration.equals(Duration.ZERO)) {
+            // A zero-length Timeline never writes its key values (play() only runs
+            // onFinished), so snap the opacity directly.
+            fade = null;
+            setOpacity(target);
+            if (target == 0.0 && onHidden != null) {
+                onHidden.run();
+            }
+            return;
+        }
+        fade = new Timeline(new KeyFrame(duration,
                 new KeyValue(opacityProperty(), target, Interpolator.EASE_BOTH)));
         fade.setOnFinished(event -> {
             if (target == 0.0 && onHidden != null) {

@@ -2294,6 +2294,30 @@ public class RXKanbanViewSkinTest {
         });
     }
 
+    @Test
+    public void cardCellFactoryChangeEmptiesDiscardedCells() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = board("A", 3, "B", 2);
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            List<RXKanbanCardCell<?>> discarded = new ArrayList<>();
+            for (Node node : board.lookupAll(".rx-kanban-card-cell")) {
+                if (node instanceof RXKanbanCardCell<?> cell && !cell.isEmpty()) {
+                    discarded.add(cell);
+                }
+            }
+            assertEquals(5, discarded.size());
+
+            board.setCardCellFactory(view -> new RXKanbanCardCell<>());
+            pump(root);
+
+            for (RXKanbanCardCell<?> cell : discarded) {
+                assertEquals(-1, cell.getIndex(), "discarded card is parked");
+                assertTrue(cell.isEmpty(), "discarded card received the empty update");
+            }
+        });
+    }
+
     // ==================== Helpers ====================
 
     // Lays the board out in a stage of the given render scale, 700 wide: three default

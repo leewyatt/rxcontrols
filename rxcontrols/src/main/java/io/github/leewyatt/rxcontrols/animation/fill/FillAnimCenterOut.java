@@ -8,6 +8,12 @@ import javafx.scene.shape.Rectangle;
  */
 public final class FillAnimCenterOut implements FillAnimation {
 
+    /**
+     * Creates a fill expanding horizontally from the center.
+     */
+    public FillAnimCenterOut() {
+    }
+
     @Override
     public Node createClip() {
         return new Rectangle();

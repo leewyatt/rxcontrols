@@ -8,6 +8,12 @@ import javafx.scene.shape.Rectangle;
  */
 public final class FillAnimRightToLeft implements FillAnimation {
 
+    /**
+     * Creates a right-to-left fill sweep.
+     */
+    public FillAnimRightToLeft() {
+    }
+
     @Override
     public Node createClip() {
         return new Rectangle();

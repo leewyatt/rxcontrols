@@ -16,6 +16,12 @@ public final class FillAnimEdgesIn implements FillAnimation {
      */
     private static final double SEAM_OVERLAP = 0.5;
 
+    /**
+     * Creates a fill closing in from the left and right edges.
+     */
+    public FillAnimEdgesIn() {
+    }
+
     @Override
     public Node createClip() {
         return new Group(new Rectangle(), new Rectangle());

@@ -4033,6 +4033,52 @@ public class RXTileViewSkinTest {
         return y;
     }
 
+    @Test
+    public void cellFactoryChangeEmptiesDiscardedCells() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(40);
+            StackPane root = host(view, 300, 200);
+            pump(root);
+            List<RXTileCell<?>> discarded = new ArrayList<>();
+            for (Node node : view.lookupAll(".rx-tile-cell")) {
+                if (node instanceof RXTileCell<?> cell && !cell.isEmpty()) {
+                    discarded.add(cell);
+                }
+            }
+            assertFalse(discarded.isEmpty());
+
+            view.setCellFactory(v -> new RXTileCell<>());
+            pump(root);
+
+            for (RXTileCell<?> cell : discarded) {
+                assertEquals(-1, cell.getIndex(), "discarded cell is parked");
+                assertTrue(cell.isEmpty(), "discarded cell received the empty update");
+            }
+        });
+    }
+
+    @Test
+    public void sectionHeaderFactoryChangeEmptiesDiscardedHeaders() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = manySections(6, 8);
+            StackPane root = host(view, 300, 200);
+            pump(root);
+            view.scrollTo(10);
+            pump(root);
+            List<RXTileSectionHeaderCell> discarded = new ArrayList<>(headers(view));
+            RXTileSectionHeaderCell sticky = stickyHeader(view);
+            assertNotNull(sticky);
+            assertNotNull(sticky.getItem(), "sticky header shows a section");
+
+            view.setSectionHeaderFactory(v -> new RXTileSectionHeaderCell());
+            pump(root);
+
+            for (RXTileSectionHeaderCell header : discarded) {
+                assertNull(header.getItem(), "discarded header received the empty update");
+            }
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static RXTileView<String> stickyGeometry() {

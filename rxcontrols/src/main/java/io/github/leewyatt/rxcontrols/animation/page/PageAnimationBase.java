@@ -21,6 +21,12 @@ public abstract class PageAnimationBase implements PageAnimation {
     private StackPane resizeGuardPane;
 
     /**
+     * Constructor for subclasses to call.
+     */
+    protected PageAnimationBase() {
+    }
+
+    /**
      * Sets the action to execute when the animation finishes or is jumped to the end.
      *
      * @param action the finish action

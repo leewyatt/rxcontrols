@@ -565,7 +565,7 @@ public class RXTransitionButtonSkin extends RXSkinBase<RXTransitionButton> {
     protected void disposeSkin() {
         disposed = true;
         RXTransitionButton button = getSkinnable();
-        if (!activated || button == null) {
+        if (!activated) {
             // Never installed: the animation belongs to the installed skin.
             pages.dispose(null);
             return;
