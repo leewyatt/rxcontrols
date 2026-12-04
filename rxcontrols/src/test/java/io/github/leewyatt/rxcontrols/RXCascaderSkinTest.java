@@ -182,8 +182,7 @@ public class RXCascaderSkinTest {
 
     /**
      * Verifies the field updates when a selected path item's value changes: the
-     * skin observes the displayed path items' {@code valueProperty} (D3, fixed in
-     * Phase 5).
+     * skin observes the displayed path items' {@code valueProperty}.
      *
      * @throws InterruptedException if the FX task is interrupted
      */

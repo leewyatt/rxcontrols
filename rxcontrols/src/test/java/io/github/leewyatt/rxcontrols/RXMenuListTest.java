@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PR2 gate tests for {@link RXMenuList} at the control level: default style
+ * Tests for {@link RXMenuList} at the control level: default style
  * class, user-agent stylesheet, default skin type, accessible role, property
  * defaults and pass-through, the ripple styleable metadata, the items list with
  * the single-parent / steal reparent contract, and the {@code activate}
@@ -216,7 +216,7 @@ public class RXMenuListTest {
         assertEquals(0, fired.get());
     }
 
-    // ==================== PR5: dense / disabledItemsFocusable / selectable activate ====================
+    // ==================== Dense / disabledItemsFocusable / selectable activate ====================
 
     /**
      * Verifies {@code dense} defaults off, passes through, and flips the

@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for the PR2 surface of {@link RXDrawerPane}: the {@link RXDrawerEvent}
+ * Tests for the event surface of {@link RXDrawerPane}: the {@link RXDrawerEvent}
  * lifecycle (SHOWING/SHOWN/HIDING/HIDDEN), the vetoable {@code CLOSE_REQUEST}
  * across all close paths, and the {@code onXxx} handler properties.
  */

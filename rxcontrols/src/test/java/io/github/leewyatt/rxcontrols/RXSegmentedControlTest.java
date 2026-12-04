@@ -629,7 +629,7 @@ public class RXSegmentedControlTest {
         });
     }
 
-    // ==================== Indicator animation (Phase 2) ====================
+    // ==================== Indicator animation ====================
 
     @Test
     public void animatedFalseSnapsImmediately() throws Exception {
@@ -729,7 +729,7 @@ public class RXSegmentedControlTest {
         });
     }
 
-    // ==================== Sizing modes (Phase 3) ====================
+    // ==================== Sizing modes ====================
 
     @Test
     public void blockModeFillsWidthWithEqualSegments() throws Exception {
@@ -845,7 +845,7 @@ public class RXSegmentedControlTest {
         });
     }
 
-    // ==================== Keyboard & state (Phase 3) ====================
+    // ==================== Keyboard & state ====================
 
     @Test
     public void keyboardArrowsHomeEndMoveSelection() throws Exception {
@@ -1022,7 +1022,7 @@ public class RXSegmentedControlTest {
         });
     }
 
-    // ==================== Dynamic items & per-item (Phase 4) ====================
+    // ==================== Dynamic items & per-item ====================
 
     @Test
     public void dynamicTextUpdatesCell() throws Exception {
@@ -1290,7 +1290,7 @@ public class RXSegmentedControlTest {
         });
     }
 
-    // ==================== Item-owned node lifecycle (Step 1) ====================
+    // ==================== Item-owned node lifecycle ====================
 
     @Test
     public void customContentReleasedWhenItemRemoved() throws Exception {

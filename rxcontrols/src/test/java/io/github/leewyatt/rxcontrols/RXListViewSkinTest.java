@@ -49,7 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Skin / virtualization tests for {@link RXListView} (PR1 scope): large-list
+ * Skin / virtualization tests for {@link RXListView}: large-list
  * virtualization, the visible range, scrolling, mouse and keyboard selection
  * (plain / Ctrl / Shift), type-ahead, cell-reuse discipline, selection following
  * item mutations and the placeholder. Each test drives a real (headless) layout
@@ -661,7 +661,7 @@ public class RXListViewSkinTest {
             StackPane root = host(view, 300, 400);
             pump(root);
             view.getSelectionModel().select(1);
-            // Press on the viewport blank area (not a cell): selection unchanged in this milestone.
+            // Press on the viewport blank area (not a cell): selection unchanged.
             Node viewport = view.lookup(".viewport");
             press(viewport, false, false);
             assertEquals(1, view.getSelectionModel().getSelectedIndex());
@@ -958,7 +958,7 @@ public class RXListViewSkinTest {
         });
     }
 
-    // ==================== Sections (PR3) ====================
+    // ==================== Sections ====================
 
     @Test
     public void sectionsGroupAdjacentSameKey() {
@@ -1159,7 +1159,7 @@ public class RXListViewSkinTest {
         });
     }
 
-    // ==================== Sticky section header (PR4) ====================
+    // ==================== Sticky section header ====================
 
     @Test
     public void stickyHeaderShownByDefaultWhenGrouped() throws Exception {

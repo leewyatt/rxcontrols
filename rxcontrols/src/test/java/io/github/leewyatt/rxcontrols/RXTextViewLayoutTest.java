@@ -25,8 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Layout-level tests for {@link RXTextView}'s selection rendering and selected-text
  * foreground: the selection background Path tracks the (programmatic) selection, clears on
- * deselect, and is still painted when the control is not interactively selectable (the §7
- * orthogonal semantics); the body Text carries the {@code selectedTextFill} override; and
+ * deselect, and is still painted when the control is not interactively selectable
+ * ({@code selectable} only gates user interaction, not the programmatic selection); the body Text carries the {@code selectedTextFill} override; and
  * there is no visible caret node. Needs a live toolkit and a real layout pass, so they run
  * on the FX thread.
  */
@@ -115,7 +115,7 @@ public class RXTextViewLayoutTest {
 
     @Test
     public void selectionRendersEvenWhenNotSelectable() throws Exception {
-        // §7: selectable=false disables user interaction, but the programmatic selection
+        // selectable=false disables user interaction, but the programmatic selection
         // API still works and its selection is still painted.
         AtomicReference<Integer> selected = new AtomicReference<>();
         onFx(() -> {
@@ -213,7 +213,7 @@ public class RXTextViewLayoutTest {
 
     @Test
     public void selectionShapeFillTracksControlProperty() throws Exception {
-        // §3.1: the selectionShape fill must respond to runtime changes (not a one-shot
+        // The selectionShape fill must respond to runtime changes (not a one-shot
         // setFill in the constructor). It is bound to the control's selectionFill.
         AtomicReference<Object> nodeInitial = new AtomicReference<>();
         AtomicReference<Object> controlInitial = new AtomicReference<>();

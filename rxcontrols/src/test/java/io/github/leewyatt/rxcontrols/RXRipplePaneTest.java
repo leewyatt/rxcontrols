@@ -966,10 +966,10 @@ public class RXRipplePaneTest {
     }
 
     /**
-     * Verifies the Ripple-R2 CSS hook: an author override of the
+     * Verifies the tier-opacity CSS hook: an author override of the
      * {@code .state-overlay} hover-tier opacity reaches the embedded overlay on
-     * the first show, so the shown tier level can be retuned from CSS (the
-     * M2 -> M3 switch path).
+     * the first show, so the shown tier level can be retuned from CSS (for
+     * example, to switch between the Material 2 and Material 3 levels).
      *
      * @throws Exception if the FX-thread assertion fails
      */

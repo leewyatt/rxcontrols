@@ -69,7 +69,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Skin / virtualization tests for {@link RXKanbanView} (phase 2 scope): the static
+ * Skin / virtualization tests for {@link RXKanbanView}: the static
  * board renders, each column's cards fixed-height virtualize, default headers show
  * the title and count, the board placeholder shows when empty, illegal size values
  * fall back to the default, and a board wider than its viewport grows a horizontal

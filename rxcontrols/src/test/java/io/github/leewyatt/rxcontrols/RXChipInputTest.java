@@ -600,7 +600,7 @@ public class RXChipInputTest {
         }
     }
 
-    // ==================== Suggestion popup (P4) ====================
+    // ==================== Suggestion popup ====================
 
     /**
      * Verifies the suggestion-popup property defaults and that getSuggestions is a
@@ -651,7 +651,7 @@ public class RXChipInputTest {
 
     /**
      * Verifies disposing the skin tears down the popup / listeners cleanly and clears
-     * the mirrored popupShowing state (regression for the P4 review stuck-true finding).
+     * the mirrored popupShowing state, so it cannot stay stuck at true.
      *
      * @throws Exception if the FX-thread assertion fails
      */
@@ -843,7 +843,7 @@ public class RXChipInputTest {
 
     /**
      * Verifies a modified separator chord (Shift+Comma) neither commits nor is treated
-     * as a separator (regression for the P5 review modifier finding).
+     * as a separator: only the unmodified separator key splits chips.
      *
      * @throws Exception if the FX-thread assertion fails
      */

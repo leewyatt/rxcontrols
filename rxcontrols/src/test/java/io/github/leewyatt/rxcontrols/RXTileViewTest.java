@@ -286,7 +286,7 @@ public class RXTileViewTest {
         RXTileView<String> view = new RXTileView<>();
         RXTileSection probe = new RXTileSection("x", 0, 0, 1);
         // Both the getter and the property value must be unmodifiable so callers
-        // cannot corrupt the control-derived sections (filled internally in PR3).
+        // cannot corrupt the sections the control derives from its items.
         assertThrows(UnsupportedOperationException.class, () -> view.getSections().add(probe));
         assertThrows(UnsupportedOperationException.class, () -> view.sectionsProperty().get().add(probe));
     }
@@ -409,7 +409,7 @@ public class RXTileViewTest {
     @Test
     public void scrollToSectionIsNoOpWhenFlat() {
         RXTileView<String> view = new RXTileView<>(FXCollections.observableArrayList("a", "b"));
-        // No sections derived yet (flat / PR3 derivation): both are no-ops.
+        // A flat view derives no sections: both are no-ops.
         view.scrollToSection("missing");
         assertFalse(TileViewAccess.hasPendingScroll(view));
         view.scrollToSectionIndex(0);

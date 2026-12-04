@@ -398,7 +398,7 @@ public class RXChipSetTest {
 
     /**
      * Verifies arrow-key roving steps over a disabled chip instead of trapping focus
-     * on it (regression for the P2 review MINOR).
+     * on it.
      *
      * @throws Exception if the FX-thread assertion fails
      */
@@ -457,8 +457,7 @@ public class RXChipSetTest {
     }
 
     /**
-     * Verifies the read-only selectedChips list cannot be mutated by callers
-     * (regression for the P2 review MAJOR).
+     * Verifies the read-only selectedChips list cannot be mutated by callers.
      */
     @Test
     public void selectedChipsIsUnmodifiable() {

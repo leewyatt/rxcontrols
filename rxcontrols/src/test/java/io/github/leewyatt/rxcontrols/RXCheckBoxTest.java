@@ -50,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * / {@code indeterminate} / {@code allowIndeterminate}, {@code fire()} cycle,
  * {@code ActionEvent} contract), mouse and keyboard (SPACE / ENTER) activation,
  * {@code CHECK_BOX} accessibility, mark scale animation, the state-layer halo and
- * press ink, box / label layout, and the Should-have features — boxPosition, animation
+ * press ink, box / label layout, and the optional features — boxPosition, animation
  * interpolator, transparent hit area.
  */
 public class RXCheckBoxTest {

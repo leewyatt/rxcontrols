@@ -394,7 +394,7 @@ public class RXMenuButtonTest {
         });
     }
 
-    // ==================== PR5: context menu (showAt / installContextMenu) ====================
+    // ==================== Context menu (showAt / installContextMenu) ====================
 
     @Test
     public void showAtSetsContextAnchorAndShowing() throws InterruptedException {
@@ -472,7 +472,7 @@ public class RXMenuButtonTest {
         });
     }
 
-    // ==================== PR5: accelerator registration ====================
+    // ==================== Accelerator registration ====================
 
     @Test
     public void acceleratorRegisteredAndFiresItem() throws InterruptedException {

@@ -800,8 +800,8 @@ public class RXCascaderViewSkinTest {
 
     /**
      * Baseline navigation harness: expanding deeper adds columns and switching to
-     * a shallower branch drops them. Guards the per-step column count contract
-     * the Phase 3 tail-diff rewrite must preserve.
+     * a shallower branch drops them. Guards the per-step column count, which the
+     * skin's tail-diff column update must preserve.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
@@ -838,7 +838,7 @@ public class RXCascaderViewSkinTest {
     /**
      * Verifies a descendant cell reflects an ancestor becoming disabled
      * (effective-disabled): the cell observes its whole ancestor chain's
-     * disabled state, not only its own item's (D1, fixed in Phase 3).
+     * disabled state, not only its own item's.
      *
      * @throws InterruptedException if the FX task is interrupted
      */

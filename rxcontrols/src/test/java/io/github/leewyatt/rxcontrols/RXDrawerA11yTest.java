@@ -30,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for the PR5 accessibility behavior of {@link RXDrawerPane}: the DIALOG
+ * Tests for the accessibility behavior of {@link RXDrawerPane}: the DIALOG
  * role, focus moving into a modal drawer on open and restoring on close, a
  * non-modal drawer not stealing focus, and the modal focus trap. Focus
  * <em>ownership</em> ({@code Scene.getFocusOwner()}) is tracked by

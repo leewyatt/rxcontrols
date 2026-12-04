@@ -36,7 +36,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for {@link RXDrawerPane} and its skin, covering the PR1 surface: slots,
+ * Tests for {@link RXDrawerPane} and its skin, covering the core surface: slots,
  * {@code showing} as the single source of truth, show/close/toggle, overlay
  * translate sliding (snap and real-Timeline paths), the four directions,
  * pseudo-classes, the self-clip, and disposal.

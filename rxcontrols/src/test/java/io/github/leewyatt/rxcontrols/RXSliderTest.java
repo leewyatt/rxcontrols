@@ -830,8 +830,7 @@ public class RXSliderTest {
 
     /**
      * Verifies tick labels render the rounded value by default and re-render
-     * through the {@code labelFormatter} (the §7 "formatter feeds tick labels"
-     * contract).
+     * through the {@code labelFormatter} once one is set at runtime.
      *
      * @throws Exception if the FX action fails
      */
