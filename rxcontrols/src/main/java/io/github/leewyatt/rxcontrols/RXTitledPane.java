@@ -50,7 +50,8 @@ import java.util.function.Supplier;
  * <p>{@link #expandedProperty() expanded} is the single logical state: it changes at
  * once, while the skin animates the body toward it. A click anywhere on the header
  * toggles the pane and plays the header ripple, unless a node in the header consumed
- * the press (every JavaFX control does, so header controls never toggle the pane);
+ * the press (interactive controls such as buttons, fields and menus do, so they never
+ * toggle the pane; a {@code Label} does not);
  * {@link #toggleTriggerProperty() toggleTrigger} can restrict pointer toggling to the
  * expand indicator. The whole header row is the hover / ripple surface and the
  * keyboard focus stop: Space or Enter toggles it (Enter is taken from a default
@@ -246,9 +247,10 @@ public class RXTitledPane extends Control {
      * {@link #textProperty() text} and {@link #graphicProperty() graphic}, which are
      * then not displayed; setting it back to {@code null} restores the default title.
      *
-     * <p>The node lives inside the toggle area: a press it consumes (every JavaFX
-     * control does) does not toggle the pane, any other press does. Interactive nodes
-     * usually belong in {@link #headerTrailingProperty() headerTrailing}. Give a
+     * <p>The node lives inside the toggle area: a press it consumes (interactive controls
+     * such as buttons, fields and menus do; a {@code Label} does not) does not toggle the
+     * pane, any other press does. Interactive nodes usually belong in
+     * {@link #headerTrailingProperty() headerTrailing}. Give a
      * graphic-only header an accessible name through {@link #accessibleTextProperty() accessibleText} or
      * {@link #textProperty() text}.</p>
      *
@@ -285,9 +287,9 @@ public class RXTitledPane extends Control {
      * RTL), for header controls such as buttons, menus, switches, fields or badges;
      * wrap several in a container such as an {@code HBox}. It follows the same rule as
      * the rest of the header: a press it consumes does not toggle the pane or start the
-     * header ripple, any other press does. JavaFX controls consume their own presses,
-     * so they never toggle the pane; a plain node such as a label or a badge toggles it
-     * unless it consumes the press, for example with
+     * header ripple, any other press does. Interactive controls such as buttons, fields
+     * and menus consume their own presses, so they never toggle the pane; a plain node
+     * such as a label or a badge toggles it unless it consumes the press, for example with
      * {@code node.addEventHandler(MouseEvent.MOUSE_PRESSED, Event::consume)}. It keeps
      * its preferred width and shrinks toward its minimum width only after the title has
      * been truncated to its minimum. An {@link IndicatorPosition#END END} indicator sits

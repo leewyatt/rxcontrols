@@ -3,14 +3,22 @@ package io.github.leewyatt.rxcontrols.layout;
 import javafx.css.CssMetaData;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -348,6 +356,90 @@ public class RXRowTest {
         assertTrue(col.isVisible(), "shown at lg");
     }
 
+    /**
+     * Verifies a spec the row has to clamp is reported once, by the layout, however often
+     * the row is measured at other breakpoints; a negative value gets its own message; and
+     * a removed column is not kept by the row.
+     */
+    @Test
+    public void clampedSpecWarnsOnceAndForgetsRemovedColumns() throws Exception {
+        Logger logger = Logger.getLogger(RXRow.class.getName());
+        List<String> warnings = new ArrayList<>();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                if (record.getLevel() == Level.WARNING) {
+                    warnings.add(record.getMessage());
+                }
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        logger.addHandler(handler);
+        try {
+            RXRow row = new RXRow();
+            row.setBreakpointProfile(RXBreakpointProfile.BOOTSTRAP);
+            RXCol col = new RXCol(fixedRegion(50.0, 10.0, 80.0, 20.0));
+            col.setXs(RXColSpec.of(24));
+            col.setLg(RXColSpec.of(8, 8));
+            row.getChildren().add(col);
+            for (int i = 0; i < 3; i++) {
+                row.requestLayout();
+                row.minWidth(-1.0);
+                row.prefWidth(-1.0);
+                row.prefHeight(1000.0);
+                layout(row, 1000.0, 100.0);
+            }
+            assertEquals(1, warnings.size(), "one warning: " + warnings);
+
+            RXCol negative = new RXCol(fixedRegion(50.0, 10.0, 80.0, 20.0));
+            negative.setSpan(-2);
+            row.getChildren().add(negative);
+            layout(row, 1000.0, 100.0);
+            assertEquals(2, warnings.size(), "the negative span warns: " + warnings);
+            assertTrue(warnings.get(1).contains("negative"), "negative message: " + warnings.get(1));
+
+            WeakReference<RXCol> removed = new WeakReference<>(col);
+            row.getChildren().remove(col);
+            col = null;
+            layout(row, 1000.0, 100.0);
+            for (int i = 0; i < 50 && removed.get() != null; i++) {
+                System.gc();
+                Thread.sleep(20);
+            }
+            assertNull(removed.get(), "the removed column is not kept");
+            assertEquals(1, row.getChildren().size(), "the row itself is still reachable");
+        } finally {
+            logger.removeHandler(handler);
+        }
+    }
+
+    /**
+     * Verifies a column aligned to the baseline lines its children up on a shared baseline
+     * inside its content area, as StackPane does, and measures the height that takes.
+     */
+    @Test
+    public void baselineAlignedColumnKeepsItsChildrenInside() {
+        Region low = baselineRegion(20.0, 13.0);
+        Region high = baselineRegion(30.0, 20.0);
+        RXCol col = new RXCol(low, high);
+        col.setAlignment(Pos.BASELINE_LEFT);
+        col.setPadding(new Insets(5.0));
+        layout(col, 100.0, 60.0);
+
+        assertClose(5.0, high.getLayoutY(), "the deeper baseline sits at the top of the content");
+        assertClose(12.0, low.getLayoutY(), "the other child shares that baseline");
+        // 20 above the baseline, 10 below it (the taller child's 30 - 20), plus padding.
+        assertClose(40.0, col.prefHeight(-1.0), "pref height");
+        assertClose(40.0, col.minHeight(-1.0), "min height");
+    }
+
     private RXRow twoHalfColumns() {
         RXRow row = new RXRow();
         for (int i = 0; i < 2; i++) {
@@ -356,6 +448,20 @@ public class RXRowTest {
             row.getChildren().add(col);
         }
         return row;
+    }
+
+    // A fixed-size region whose text baseline sits the given distance below its top.
+    private Region baselineRegion(double height, double baseline) {
+        Region region = new Region() {
+            @Override
+            public double getBaselineOffset() {
+                return baseline;
+            }
+        };
+        region.setMinSize(80.0, height);
+        region.setPrefSize(80.0, height);
+        region.setMaxSize(80.0, height);
+        return region;
     }
 
     private FixedRegion fixedRegion(double minWidth, double minHeight,

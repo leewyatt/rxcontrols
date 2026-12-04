@@ -95,7 +95,10 @@ public class RXTabPane extends Control {
      * How the tab strip distributes width across its tabs.
      */
     public enum Variant {
-        /** Each tab hugs its content width; the strip overflows are compressed. */
+        /**
+         * Each tab hugs its content width. When the strip overflows, the tabs shrink
+         * toward their minimum size and their labels are truncated with an ellipsis.
+         */
         STANDARD,
         /** Tabs divide the available width equally, filling the pane. */
         FULL_WIDTH,

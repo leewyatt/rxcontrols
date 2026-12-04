@@ -51,7 +51,7 @@ import java.util.Objects;
 /**
  * Responsive masonry (waterfall) layout pane. Children keep their own height and
  * are arranged into equal-width columns; each child is placed into the currently
- * shortest column, producing the staggered "Pinterest" look.
+ * shortest column, producing a staggered layout.
  *
  * <p>The number of columns is responsive. By default it is derived from
  * {@link #columnWidthProperty() columnWidth} and the available width, gaining a
@@ -812,26 +812,19 @@ public class RXMasonryPane extends Pane {
      * child had before the animation are kept: a glide ends at the earlier translate, an
      * entrance starts offset from it, and a fade returns to the earlier opacity. Writing
      * these from elsewhere while the child animates, by one assignment or a running
-     * animation, is not supported: the pane may overwrite them, and when the animation
-     * settles it puts back the values from before, which a still-running animation may
-     * then change again. Keep independent effects on a node inside the child. A child
-     * whose {@code translateX} or {@code translateY} is bound snaps into place, whether
-     * moving or entering; one whose {@code opacity} is bound moves and enters without
+     * animation, is not supported; keep independent effects on a node inside the child.
+     * A child whose {@code translateX} or {@code translateY} is bound snaps into place,
+     * whether moving or entering; one whose {@code opacity} is bound moves and enters without
      * fading; and either binding, or a bound {@code managed}, makes
      * {@link #removeAnimated(Node)} and {@link #clearAnimated()} remove the child at once.
      * Binding these properties while the child is animating is not supported. Neither is
      * turning animation off from a listener on the children list while children are fading
-     * out: finishing their exits removes children, which JavaFX forbids during that list's
-     * change notification.</p>
+     * out; defer that with {@code Platform.runLater}.</p>
      *
-     * <p>A listener the pane's own layout reaches (one on a child's position or size, say)
-     * may change the children or turn animation off while that layout runs. The pane then
-     * throws nothing, keeps no reference to a child it no longer holds, does not lay out a
-     * child that left it or was unmanaged before its turn, stops driving a child that
-     * moved to another parent, and writes no animation once animation is off. Where the
-     * transitions of that layout start from, and how smoothly they go on, is best effort,
-     * and a child that leaves while its own layout is under way may still be placed by
-     * that layout.</p>
+     * <p>Changing the children, the animation settings or the pane's scene from a
+     * listener on a child's layout position, size, translate, opacity or {@code managed}
+     * is not supported; defer such changes with {@code Platform.runLater}. A listener on
+     * {@link #actualColumnCountProperty() actualColumnCount} may change them.</p>
      *
      * @return the animated property
      */
@@ -1430,8 +1423,8 @@ public class RXMasonryPane extends Pane {
         }
         for (int i = 0, size = managed.size(); i < size; i++) {
             Node child = managed.get(i);
-            // The children were taken when the pass began; a listener reached from laying
-            // an earlier one out may have moved this one away or unmanaged it since.
+            // The children were taken before the column count was published; a listener on
+            // it may have moved this one away or unmanaged it since.
             if (child.getParent() != this || !child.isManaged()) {
                 continue;
             }

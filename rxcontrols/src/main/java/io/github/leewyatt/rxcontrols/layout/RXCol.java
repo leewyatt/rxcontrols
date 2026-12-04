@@ -16,6 +16,7 @@ import javafx.css.StyleableProperty;
 import javafx.css.converter.SizeConverter;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
@@ -534,14 +535,75 @@ public class RXCol extends StackPane {
         double bottom = insets.getBottom();
         double contentWidth = Math.max(0.0, getWidth() - left - right);
         double contentHeight = Math.max(0.0, getHeight() - top - bottom);
+        double baselineOffset = alignVpos == VPos.BASELINE
+                ? areaBaselineOffset(managed, contentWidth, contentHeight) : 0.0;
 
         for (Node child : managed) {
             Pos childAlignment = StackPane.getAlignment(child);
             HPos hpos = childAlignment == null ? alignHpos : childAlignment.getHpos();
             VPos vpos = childAlignment == null ? alignVpos : childAlignment.getVpos();
             layoutInArea(child, left, top, contentWidth, contentHeight,
-                    0.0, StackPane.getMargin(child), true, true, hpos, vpos);
+                    baselineOffset, StackPane.getMargin(child), true, true, hpos, vpos);
         }
+    }
+
+    // StackPane finds the shared baseline with package-private Region helpers; this is the
+    // same arithmetic, so a baseline-aligned child is placed below the content top.
+    private double areaBaselineOffset(List<Node> managed, double contentWidth, double contentHeight) {
+        double minComplement = 0.0;
+        for (Node child : managed) {
+            double baseline = child.getBaselineOffset();
+            if (baseline != BASELINE_OFFSET_SAME_AS_HEIGHT) {
+                double height = child.isResizable()
+                        ? child.minHeight(-1.0) : child.getLayoutBounds().getHeight();
+                minComplement = Math.max(minComplement, height - baseline);
+            }
+        }
+        double offset = 0.0;
+        for (Node child : managed) {
+            Insets margin = marginOrEmpty(child);
+            double marginTop = snapSpaceY(margin.getTop());
+            double baseline = child.getBaselineOffset();
+            if (baseline == BASELINE_OFFSET_SAME_AS_HEIGHT) {
+                double width = child.getContentBias() == Orientation.HORIZONTAL
+                        ? Math.max(0.0, contentWidth - margin.getLeft() - margin.getRight()) : -1.0;
+                double fill = contentHeight - minComplement - marginTop - snapSpaceY(margin.getBottom());
+                double min = child.minHeight(width);
+                double height = Math.min(Math.max(fill, min), Math.max(min, child.maxHeight(width)));
+                offset = Math.max(offset, marginTop + height);
+            } else {
+                offset = Math.max(offset, marginTop + baseline);
+            }
+        }
+        return offset;
+    }
+
+    // The height children aligned on a shared baseline take: the most any of them reaches
+    // above the baseline plus the most any reaches below it, as StackPane measures.
+    private double baselineAreaHeight(double contentWidth, boolean minimum) {
+        double above = 0.0;
+        double below = 0.0;
+        for (Node child : getManagedChildren()) {
+            Insets margin = marginOrEmpty(child);
+            double childWidth = contentWidth == -1.0 ? -1.0
+                    : Math.max(0.0, contentWidth - margin.getLeft() - margin.getRight());
+            double childHeight = minimum ? snapSizeY(child.minHeight(childWidth))
+                    : boundedPrefHeight(child, childWidth);
+            double marginTop = snapSpaceY(margin.getTop());
+            double baseline = child.getBaselineOffset();
+            if (baseline == BASELINE_OFFSET_SAME_AS_HEIGHT) {
+                above = Math.max(above, marginTop + childHeight);
+            } else {
+                above = Math.max(above, marginTop + baseline);
+                below = Math.max(below, childHeight - baseline + snapSpaceY(margin.getBottom()));
+            }
+        }
+        return above + below;
+    }
+
+    private boolean isBaselineAligned() {
+        Pos align = getAlignment();
+        return align != null && align.getVpos() == VPos.BASELINE;
     }
 
     // The measurements subtract the insets (and each child's margin) before asking a
@@ -569,6 +631,9 @@ public class RXCol extends StackPane {
         Insets insets = getInsets();
         double contentWidth = width == -1.0 ? -1.0
                 : Math.max(0.0, width - insets.getLeft() - insets.getRight());
+        if (isBaselineAligned()) {
+            return insets.getTop() + snapSizeY(baselineAreaHeight(contentWidth, true)) + insets.getBottom();
+        }
         double maxHeight = 0.0;
         for (Node child : getManagedChildren()) {
             Insets margin = marginOrEmpty(child);
@@ -603,6 +668,9 @@ public class RXCol extends StackPane {
         Insets insets = getInsets();
         double contentWidth = width == -1.0 ? -1.0
                 : Math.max(0.0, width - insets.getLeft() - insets.getRight());
+        if (isBaselineAligned()) {
+            return insets.getTop() + snapSizeY(baselineAreaHeight(contentWidth, false)) + insets.getBottom();
+        }
         double maxHeight = 0.0;
         for (Node child : getManagedChildren()) {
             Insets margin = marginOrEmpty(child);
