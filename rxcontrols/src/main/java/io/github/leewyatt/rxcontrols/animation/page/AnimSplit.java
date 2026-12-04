@@ -132,12 +132,6 @@ public class AnimSplit extends PageAnimationBase {
 
         boolean horizontal = orientation == Orientation.HORIZONTAL;
         boolean forward = direction == TransitionDirection.FORWARD;
-        double w = animContentPane.getWidth();
-        double h = animContentPane.getHeight();
-        capturedW = w;
-        capturedH = h;
-
-        installResizeGuard(animContentPane);
 
         // Next page as background
         if (nextPage != null) {
@@ -153,6 +147,14 @@ public class AnimSplit extends PageAnimationBase {
         if (currentPage != null) {
             currentPage.setVisible(false);
         }
+
+        // Read the size and guard it only after the snapshot: taking it lays
+        // the scene out, which resizes a host that sizes to its content.
+        double w = animContentPane.getWidth();
+        double h = animContentPane.getHeight();
+        capturedW = w;
+        capturedH = h;
+        installResizeGuard(animContentPane);
 
         if (snap != null) {
             strips = new ImageView[stripCount];
@@ -183,6 +185,10 @@ public class AnimSplit extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeStrips();
             if (currentPage != null) {

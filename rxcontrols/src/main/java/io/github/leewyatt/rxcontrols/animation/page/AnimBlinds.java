@@ -130,6 +130,10 @@ public class AnimBlinds extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.clipProperty().unbind();
                 currentPage.setClip(null);
@@ -161,12 +165,7 @@ public class AnimBlinds extends PageAnimationBase {
                 new KeyFrame(duration, new KeyValue(progress, 1, interpolator))
         );
 
-        timeline.setOnFinished(e -> {
-            finish.run();
-            if (progressListener != null) {
-                progress.removeListener(progressListener);
-            }
-        });
+        timeline.setOnFinished(e -> finish.run());
 
         setCurrentAnimation(timeline);
         return timeline;
@@ -190,13 +189,6 @@ public class AnimBlinds extends PageAnimationBase {
         if (progressListener != null) {
             progress.removeListener(progressListener);
             progressListener = null;
-        }
-        for (Rectangle slat : slats) {
-            slat.widthProperty().unbind();
-            slat.heightProperty().unbind();
-        }
-        if (clipBinding != null) {
-            clipBinding.dispose();
         }
         super.dispose();
     }

@@ -3484,8 +3484,11 @@
 }
 
 .rx-timeline-view > .placeholder {
-    -fx-text-fill: -rx-on-surface-secondary;
     -fx-opacity: 0.62;
+}
+
+.rx-timeline-view > .placeholder > .label {
+    -fx-text-fill: -rx-on-surface-secondary;
 }
 
 /*******************************************************************************

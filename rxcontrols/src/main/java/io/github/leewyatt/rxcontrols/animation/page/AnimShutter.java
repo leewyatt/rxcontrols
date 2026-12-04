@@ -125,6 +125,10 @@ public class AnimShutter extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeBlades();
             if (currentPage != null) {
                 currentPage.setVisible(false);

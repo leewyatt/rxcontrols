@@ -5,6 +5,9 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.scene.Node;
 import javafx.util.Duration;
 
@@ -52,7 +55,21 @@ public class AnimFade extends PageAnimationBase {
             nextPage.toFront();
         }
 
+        DoubleProperty progress = new SimpleDoubleProperty(0);
+        boolean fadeCurrent = currentPage != null && nextPage != null;
+        double currentStart = fadeCurrent ? currentPage.getOpacity() : 0.0;
+        ChangeListener<Number> progressListener = (obs, oldVal, newVal) -> {
+            double p = newVal.doubleValue();
+            if (fadeCurrent) {
+                currentPage.setOpacity(currentStart * (1.0 - p));
+            }
+            if (nextPage != null) {
+                nextPage.setOpacity(p);
+            }
+        };
+
         Runnable finish = () -> {
+            progress.removeListener(progressListener);
             if (currentPage != null) {
                 currentPage.setOpacity(1.0);
                 currentPage.setVisible(false);
@@ -65,13 +82,10 @@ public class AnimFade extends PageAnimationBase {
         setFinishAction(finish);
 
         Timeline timeline = new Timeline();
-        if (currentPage != null && nextPage != null) {
+        if (nextPage != null) {
+            progress.addListener(progressListener);
             timeline.getKeyFrames().add(new KeyFrame(duration,
-                    new KeyValue(currentPage.opacityProperty(), 0, interpolator),
-                    new KeyValue(nextPage.opacityProperty(), 1.0, interpolator)));
-        } else if (nextPage != null) {
-            timeline.getKeyFrames().add(new KeyFrame(duration,
-                    new KeyValue(nextPage.opacityProperty(), 1.0, interpolator)));
+                    new KeyValue(progress, 1.0, interpolator)));
         }
 
         timeline.setOnFinished(e -> finish.run());

@@ -132,6 +132,10 @@ public class AnimRectangle extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setClip(null);
                 currentPage.setVisible(false);

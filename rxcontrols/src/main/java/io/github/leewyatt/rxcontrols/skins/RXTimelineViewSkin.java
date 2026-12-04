@@ -218,11 +218,15 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
         int count = items.size();
         for (int i = 0; i < count; i++) {
             int modelIndex = reverse ? count - 1 - i : i;
-            itemNodes.add(new ItemNode(getSkinnable(), items.get(modelIndex), modelIndex));
+            RXTimelineItem item = items.get(modelIndex);
+            if (item != null) {
+                itemNodes.add(new ItemNode(getSkinnable(), item, modelIndex));
+            }
         }
         itemsBox.getChildren().setAll(itemNodes);
-        for (int i = 0; i < count; i++) {
-            itemNodes.get(i).setRole(i, count);
+        int shown = itemNodes.size();
+        for (int i = 0; i < shown; i++) {
+            itemNodes.get(i).setRole(i, shown);
         }
         applyOrientation();
         applyMetrics();
@@ -348,6 +352,10 @@ public class RXTimelineViewSkin extends RXSkinBase<RXTimelineView> {
     // ==================== Events ====================
 
     private void onItemsClicked(MouseEvent event) {
+        // A press that ended a drag, such as panning a ScrollPane, is not a click.
+        if (!event.isStillSincePress()) {
+            return;
+        }
         ItemNode node = findItemNode(event.getTarget());
         if (node == null || node.isDisabled()) {
             return;

@@ -359,6 +359,7 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
             scrollAnim.stop();
             reboundAnim.stop();
             recoverAnim.stop();
+            shiftDragStart(autoTranslateY.get() - target);
             autoTranslateY.set(target);
             manualOffsetY.set(displayedTranslate - target);
             if (reboundRunning) {
@@ -526,6 +527,9 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
 
         double displayedTranslate = displayTranslateY();
         double target = targetTranslateY(getSkinnable().getCurrentLineIndex(), viewport.getHeight());
+        if (manualBrowsing) {
+            shiftDragStart(autoTranslateY.get() - target);
+        }
         autoTranslateY.set(target);
         if (manualBrowsing) {
             double preservedManualOffset = displayedTranslate - target;
@@ -537,6 +541,13 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
         } else {
             manualOffsetY.set(0.0);
         }
+    }
+
+    // The manual offset absorbs a change of the automatic translate so the
+    // lyrics stay put; a drag in progress measures from the same shifted start,
+    // or its next event would jump by that change.
+    private void shiftDragStart(double autoTranslateChange) {
+        dragStartManualOffsetY += autoTranslateChange;
     }
 
     private void applyDisplayTranslate() {
@@ -594,8 +605,8 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
 
     private void applyScroll(boolean snap, double target) {
         stopManualAnimations();
+        // A press that has not moved yet is left as it is: it still browses once it drags.
         manualBrowsing = false;
-        dragging = false;
         manualOffsetY.set(0.0);
         scrollAnim.stop();
         if (snap) {

@@ -137,7 +137,14 @@ public class RXPageLifecycleEvent extends Event {
     public static final EventType<RXPageLifecycleEvent> EVICTED =
             new EventType<>(ANY, "RX_PAGE_EVICTED");
 
+    /**
+     * The index of the affected page.
+     */
     private final int pageIndex;
+
+    /**
+     * The affected page node.
+     */
     private final Node page;
 
     /**

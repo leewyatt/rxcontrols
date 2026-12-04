@@ -75,6 +75,7 @@ public class RXLrcViewTest {
         assertTrue(view.isDragBrowseEnabled());
         assertTrue(view.isWheelBrowseEnabled());
         assertEquals(RXLrcView.DEFAULT_BROWSE_RECOVER_DELAY, view.getBrowseRecoverDelay());
+        assertFalse(view.isFocusTraversable());
 
         Label placeholder = assertInstanceOf(Label.class, view.getPlaceholder());
         assertTrue(placeholder.getStyleClass().contains("placeholder"));
@@ -226,6 +227,39 @@ public class RXLrcViewTest {
 
         assertFalse(dragBubbled.get());
         assertEquals(browsedTranslate, content.getTranslateY(), EPSILON);
+    }
+
+    @Test
+    public void dragContinuesSmoothlyAfterTheCurrentLineChanges() {
+        RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(4.0));
+        Pane content = content(view);
+        Node viewport = viewport(view);
+
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_PRESSED, 80.0));
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_DRAGGED, 120.0));
+        view.setCurrentTime(Duration.seconds(8.0));
+        double browsedTranslate = content.getTranslateY();
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_DRAGGED, 121.0));
+
+        assertEquals(browsedTranslate + 1.0, content.getTranslateY(), EPSILON);
+    }
+
+    @Test
+    public void pressHeldStillAcrossALineChangeStillDrags() {
+        RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(4.0));
+        view.setAnimated(false);
+        Pane content = content(view);
+        Node viewport = viewport(view);
+        AtomicBoolean dragBubbled = new AtomicBoolean(false);
+        view.addEventHandler(MouseEvent.MOUSE_DRAGGED, event -> dragBubbled.set(true));
+
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_PRESSED, 80.0));
+        view.setCurrentTime(Duration.seconds(8.0));
+        double scrolledTranslate = content.getTranslateY();
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_DRAGGED, 120.0));
+
+        assertFalse(dragBubbled.get());
+        assertEquals(scrolledTranslate + 40.0, content.getTranslateY(), EPSILON);
     }
 
     @Test

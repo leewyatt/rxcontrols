@@ -76,6 +76,10 @@ public class AnimRotate extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.getTransforms().remove(rotate);
                 currentPage.setVisible(false);

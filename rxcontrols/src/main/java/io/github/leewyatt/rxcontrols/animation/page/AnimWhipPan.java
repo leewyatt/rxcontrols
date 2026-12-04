@@ -155,7 +155,10 @@ public class AnimWhipPan extends PageAnimationBase {
             }
         };
 
+        ChangeListener<Number> progressListener = (obs, oldVal, newVal) -> updatePositions.run();
+
         Runnable finish = () -> {
+            progress.removeListener(progressListener);
             removeSizeListener();
             if (currentPage != null) {
                 currentPage.setTranslateX(0);
@@ -174,7 +177,7 @@ public class AnimWhipPan extends PageAnimationBase {
         };
         setFinishAction(finish);
 
-        progress.addListener((obs, oldVal, newVal) -> updatePositions.run());
+        progress.addListener(progressListener);
         // Apply p=0 state before first render frame to prevent nextPage flicker
         updatePositions.run();
 

@@ -90,11 +90,6 @@ public class AnimRandomTiles extends PageAnimationBase {
         Duration duration = context.getDuration();
         animContentPane = context.getContentPane();
 
-        double w = animContentPane.getWidth();
-        double h = animContentPane.getHeight();
-
-        installResizeGuard(animContentPane);
-
         // Next page visible as background
         if (nextPage != null) {
             nextPage.setVisible(true);
@@ -109,6 +104,12 @@ public class AnimRandomTiles extends PageAnimationBase {
         if (currentPage != null) {
             currentPage.setVisible(false);
         }
+
+        // Read the size and guard it only after the snapshot: taking it lays
+        // the scene out, which resizes a host that sizes to its content.
+        double w = animContentPane.getWidth();
+        double h = animContentPane.getHeight();
+        installResizeGuard(animContentPane);
 
         // Create tiles
         int total = cols * rows;
@@ -142,6 +143,10 @@ public class AnimRandomTiles extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeTiles();
             if (currentPage != null) {

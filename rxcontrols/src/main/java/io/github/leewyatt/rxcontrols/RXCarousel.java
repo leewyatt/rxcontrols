@@ -97,6 +97,22 @@ public class RXCarousel extends Control {
 
     private static final String DEFAULT_STYLE_CLASS = "rx-carousel";
 
+    /**
+     * Default interval between automatic page advances, also the fallback for
+     * a {@code null} or unknown interval.
+     */
+    public static final Duration DEFAULT_AUTO_PLAY_INTERVAL = Duration.seconds(3);
+
+    /**
+     * Default display mode of the navigation arrows, also the {@code null} fallback.
+     */
+    public static final DisplayMode DEFAULT_ARROW_DISPLAY_MODE = DisplayMode.AUTO;
+
+    /**
+     * Default display mode of the navigator, also the {@code null} fallback.
+     */
+    public static final DisplayMode DEFAULT_NAVIGATOR_DISPLAY_MODE = DisplayMode.ALWAYS;
+
     static {
         CarouselAccess.install(new CarouselAccess.Bridge() {
             @Override
@@ -152,11 +168,17 @@ public class RXCarousel extends Control {
         pseudoClassStateChanged(LAST_PAGE, !empty && idx == count - 1);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXCarouselSkin(this);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -395,11 +417,14 @@ public class RXCarousel extends Control {
     }
 
     private final ObjectProperty<Duration> autoPlayInterval =
-            new SimpleObjectProperty<>(this, "autoPlayInterval", Duration.seconds(3));
+            new SimpleObjectProperty<>(this, "autoPlayInterval", DEFAULT_AUTO_PLAY_INTERVAL);
 
     /**
-     * The interval between automatic page advances. The minimum accepted value
-     * is 100ms to prevent UI thread starvation.
+     * The interval between automatic page advances. Initial value is
+     * {@link #DEFAULT_AUTO_PLAY_INTERVAL}; {@code null} and
+     * {@link Duration#UNKNOWN} are treated as that default. Shorter intervals,
+     * including zero and negative ones, count down 100ms to prevent UI thread
+     * starvation. {@link Duration#INDEFINITE} never advances the page.
      *
      * @return the auto play interval property
      */
@@ -492,10 +517,11 @@ public class RXCarousel extends Control {
     // ==================== Navigation Arrows ====================
 
     private final ObjectProperty<DisplayMode> arrowDisplayMode =
-            new SimpleObjectProperty<>(this, "arrowDisplayMode", DisplayMode.AUTO);
+            new SimpleObjectProperty<>(this, "arrowDisplayMode", DEFAULT_ARROW_DISPLAY_MODE);
 
     /**
-     * Controls the visibility of the left/right navigation arrows.
+     * Controls the visibility of the left/right navigation arrows. Initial value
+     * is {@link #DEFAULT_ARROW_DISPLAY_MODE}; {@code null} is treated as that default.
      *
      * @return the arrow display mode property
      */
@@ -556,10 +582,11 @@ public class RXCarousel extends Control {
     }
 
     private final ObjectProperty<DisplayMode> navigatorDisplayMode =
-            new SimpleObjectProperty<>(this, "navigatorDisplayMode", DisplayMode.ALWAYS);
+            new SimpleObjectProperty<>(this, "navigatorDisplayMode", DEFAULT_NAVIGATOR_DISPLAY_MODE);
 
     /**
-     * Controls the visibility of the bottom navigator.
+     * Controls the visibility of the bottom navigator. Initial value is
+     * {@link #DEFAULT_NAVIGATOR_DISPLAY_MODE}; {@code null} is treated as that default.
      *
      * @return the navigator display mode property
      */

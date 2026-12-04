@@ -123,6 +123,10 @@ public class AnimSqueeze extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setScaleX(1);
                 currentPage.setScaleY(1);

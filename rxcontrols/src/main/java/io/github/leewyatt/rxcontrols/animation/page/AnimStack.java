@@ -101,6 +101,10 @@ public class AnimStack extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setVisible(false);
                 currentPage.setTranslateX(0);

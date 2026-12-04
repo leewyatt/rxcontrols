@@ -131,8 +131,6 @@ public class AnimPixelate extends PageAnimationBase {
         Duration duration = context.getDuration();
         animContentPane = context.getContentPane();
 
-        installResizeGuard(animContentPane);
-
         // Next page as background
         if (nextPage != null) {
             nextPage.setVisible(true);
@@ -149,6 +147,11 @@ public class AnimPixelate extends PageAnimationBase {
             currentPage.setVisible(false);
         }
 
+        // Guard the size only after the snapshot: taking it lays the scene
+        // out, which resizes a host that sizes to its content. The pixel
+        // buffers follow the snapshot's own size.
+        installResizeGuard(animContentPane);
+
         if (sourceSnap != null) {
             int sw = (int) sourceSnap.getWidth();
             int sh = (int) sourceSnap.getHeight();
@@ -162,6 +165,10 @@ public class AnimPixelate extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removePixelView();
             if (currentPage != null) {
