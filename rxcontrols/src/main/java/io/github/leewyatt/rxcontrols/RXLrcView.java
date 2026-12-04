@@ -76,9 +76,9 @@ public class RXLrcView extends Control {
     private static final boolean DEFAULT_DRAG_BROWSE_ENABLED = true;
 
     /**
-     * Default setting for mouse wheel lyric browsing.
+     * Default setting for wheel lyric browsing.
      */
-    private static final boolean DEFAULT_MOUSE_WHEEL_BROWSE_ENABLED = true;
+    private static final boolean DEFAULT_WHEEL_BROWSE_ENABLED = true;
 
     /**
      * Default delay before manual browsing recovers to automatic following.
@@ -459,40 +459,40 @@ public class RXLrcView extends Control {
         dragBrowseEnabled.set(value);
     }
 
-    // ==================== Mouse Wheel Browse Enabled ====================
+    // ==================== Wheel Browse Enabled ====================
 
-    private final BooleanProperty mouseWheelBrowseEnabled =
-            new SimpleBooleanProperty(this, "mouseWheelBrowseEnabled", DEFAULT_MOUSE_WHEEL_BROWSE_ENABLED);
+    private final BooleanProperty wheelBrowseEnabled =
+            new SimpleBooleanProperty(this, "wheelBrowseEnabled", DEFAULT_WHEEL_BROWSE_ENABLED);
 
     /**
-     * Whether mouse wheel browsing is enabled. Like {@code ScrollPane}, the view only
+     * Whether wheel browsing is enabled. Like {@code ScrollPane}, the view only
      * consumes wheel input that can still move the lyrics: once the first or last line
      * has been reached, further input in that direction is left to an enclosing scroll
      * container. To keep all wheel input inside the view, consume
      * {@code ScrollEvent.SCROLL} in an event handler added to it.
      *
-     * @return the mouse wheel browse enabled property
+     * @return the wheel-browse-enabled property
      */
-    public final BooleanProperty mouseWheelBrowseEnabledProperty() {
-        return mouseWheelBrowseEnabled;
+    public final BooleanProperty wheelBrowseEnabledProperty() {
+        return wheelBrowseEnabled;
     }
 
     /**
-     * Returns whether mouse wheel browsing is enabled.
+     * Returns whether wheel browsing is enabled.
      *
-     * @return {@code true} if mouse wheel browsing is enabled
+     * @return {@code true} if wheel browsing is enabled
      */
-    public final boolean isMouseWheelBrowseEnabled() {
-        return mouseWheelBrowseEnabled.get();
+    public final boolean isWheelBrowseEnabled() {
+        return wheelBrowseEnabled.get();
     }
 
     /**
-     * Sets whether mouse wheel browsing is enabled.
+     * Sets whether wheel browsing is enabled.
      *
-     * @param value {@code true} to enable mouse wheel browsing
+     * @param value {@code true} to enable wheel browsing
      */
-    public final void setMouseWheelBrowseEnabled(boolean value) {
-        mouseWheelBrowseEnabled.set(value);
+    public final void setWheelBrowseEnabled(boolean value) {
+        wheelBrowseEnabled.set(value);
     }
 
     // ==================== Browse Recover Delay ====================

@@ -85,8 +85,8 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
         // pass for the check-box slot swap.
         disposer.registerListener(control.selectionModeProperty(), control::requestLayout);
         disposer.registerListener(control.visibleRowCountProperty(), control::requestLayout);
-        disposer.registerListener(control.columnWidthProperty(), this::applyColumnSizing);
-        disposer.registerListener(control.rowHeightProperty(), this::applyColumnSizing);
+        disposer.registerListener(control.prefColumnWidthProperty(), this::applyColumnSizing);
+        disposer.registerListener(control.fixedCellSizeProperty(), this::applyColumnSizing);
         disposer.registerListener(control.converterProperty(), this::refreshColumns);
         disposer.registerListener(control.emptyTextProperty(), this::applyEmptyText);
         // A new cell factory changes the cell type, so every column must be rebuilt;
@@ -232,14 +232,14 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
         // MultipleSelectionModelBase.)
         column.addEventFilter(MouseEvent.MOUSE_PRESSED,
                 event -> syncKeyboardFocusToPointer(column, event));
-        // Discoverable defaults from the view's -rx-column-width / -rx-row-height;
+        // Discoverable defaults from the view's -rx-pref-column-width / -rx-fixed-cell-size;
         // author CSS (-fx-pref-width / -fx-fixed-cell-size) on
         // .rx-cascader-view > .columns > .column still overrides because AUTHOR
         // origin outranks the USER origin of these
         // set calls. min/max are left unset so a single column can be widened via
         // CSS while HBox (hgrow=NEVER) keeps each column at its preferred width.
-        column.setPrefWidth(columnWidthOrDefault());
-        column.setFixedCellSize(rowHeightOrDefault());
+        column.setPrefWidth(prefColumnWidthOrDefault());
+        column.setFixedCellSize(fixedCellSizeOrDefault());
         // A column shows this placeholder when its backing list is empty: the
         // always-present root column when there are no root items, or a forced
         // branch (leafHint=false) that resolved to zero children. A loading
@@ -326,7 +326,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     }
 
     /**
-     * Re-applies the view's column-width / row-height defaults (USER origin) to the
+     * Re-applies the view's pref-column-width / fixed-cell-size defaults (USER origin) to the
      * existing columns when those properties change. A column whose size is already
      * set by author CSS (AUTHOR / INLINE origin) is left untouched, so the
      * "author wins" contract holds even for runtime size changes.
@@ -334,22 +334,22 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     private void applyColumnSizing() {
         for (ListView<RXCascaderItem<T>> column : columnViews) {
             if (!cssAuthored(column.prefWidthProperty())) {
-                column.setPrefWidth(columnWidthOrDefault());
+                column.setPrefWidth(prefColumnWidthOrDefault());
             }
             if (!cssAuthored(column.fixedCellSizeProperty())) {
-                column.setFixedCellSize(rowHeightOrDefault());
+                column.setFixedCellSize(fixedCellSizeOrDefault());
             }
         }
         getSkinnable().requestLayout();
     }
 
-    private double columnWidthOrDefault() {
-        double width = getSkinnable().getColumnWidth();
-        return width > 0.0 ? width : RXCascaderView.DEFAULT_COLUMN_WIDTH;
+    private double prefColumnWidthOrDefault() {
+        double width = getSkinnable().getPrefColumnWidth();
+        return width > 0.0 ? width : RXCascaderView.DEFAULT_PREF_COLUMN_WIDTH;
     }
 
-    private double rowHeightOrDefault() {
-        double height = getSkinnable().getRowHeight();
+    private double fixedCellSizeOrDefault() {
+        double height = getSkinnable().getFixedCellSize();
         return height > 0.0 ? height : RXCascaderView.DEFAULT_FIXED_CELL_SIZE;
     }
 
@@ -645,7 +645,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         if (columnViews.isEmpty()) {
-            return leftInset + columnWidthOrDefault() + rightInset;
+            return leftInset + prefColumnWidthOrDefault() + rightInset;
         }
         // Delegate to the HBox so its -fx-spacing and -fx-padding (author-settable on
         // .rx-cascader-view > .columns) are counted; the popup takes this width.
@@ -660,7 +660,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
             content = Math.max(content, columnContentHeight(column));
         }
         if (columnViews.isEmpty()) {
-            content = rowHeightOrDefault() * sanitizedVisibleRowCount();
+            content = fixedCellSizeOrDefault() * sanitizedVisibleRowCount();
         }
         // The row-slot height stays fixed (columnContentHeight), but the columns box
         // may carry its own vertical padding that must be added.
@@ -681,7 +681,7 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
 
     private double cellSize(ListView<RXCascaderItem<T>> column) {
         double fixed = column.getFixedCellSize();
-        return fixed > 0.0 ? fixed : rowHeightOrDefault();
+        return fixed > 0.0 ? fixed : fixedCellSizeOrDefault();
     }
 
     private int sanitizedVisibleRowCount() {

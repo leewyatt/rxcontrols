@@ -63,8 +63,8 @@ final class HomeSpotlight {
     static Node create(int controls, int transitions, Runnable browse, Consumer<String> openLink) {
         RXRow row = new RXRow();
         row.setBreakpointProfile(PROFILE);
-        row.setGutter(14.0);
-        row.setRowGap(14.0);
+        row.setHgap(14.0);
+        row.setVgap(14.0);
         row.setAlign(RXRow.Align.STRETCH);
 
         VBox side = new VBox(14.0, starCard(openLink), authorCard(openLink));

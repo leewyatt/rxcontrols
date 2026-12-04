@@ -233,8 +233,8 @@ public class RXSkeletonShowcase extends RXShowcaseApplication {
         previewSkeleton.prefHeightProperty().bind(heightSlider.valueProperty());
         Label heightValue = createValueLabel(heightSlider, "%.0f px");
 
-        Slider cornerSlider = createSlider(0.0, 40.0, previewSkeleton.getCornerRadius());
-        previewSkeleton.cornerRadiusProperty().bind(cornerSlider.valueProperty());
+        Slider cornerSlider = createSlider(0.0, 40.0, previewSkeleton.getRectangleRadius());
+        previewSkeleton.rectangleRadiusProperty().bind(cornerSlider.valueProperty());
         Label cornerValue = createValueLabel(cornerSlider, "%.0f");
 
         widthControl = widthSlider;
@@ -243,7 +243,7 @@ public class RXSkeletonShowcase extends RXShowcaseApplication {
         return createGrid(
                 row("Pref width", widthSlider, widthValue),
                 row("Pref height", heightSlider, heightValue),
-                row("Corner radius", cornerSlider, cornerValue));
+                row("Rectangle radius", cornerSlider, cornerValue));
     }
 
     private Node buildColorGrid() {

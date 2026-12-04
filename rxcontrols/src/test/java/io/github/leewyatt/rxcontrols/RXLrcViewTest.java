@@ -73,7 +73,7 @@ public class RXLrcViewTest {
         assertNull(view.getCurrentLine());
         assertTrue(view.isAnimated());
         assertTrue(view.isDragBrowseEnabled());
-        assertTrue(view.isMouseWheelBrowseEnabled());
+        assertTrue(view.isWheelBrowseEnabled());
         assertEquals(RXLrcView.DEFAULT_BROWSE_RECOVER_DELAY, view.getBrowseRecoverDelay());
 
         Label placeholder = assertInstanceOf(Label.class, view.getPlaceholder());
@@ -93,11 +93,11 @@ public class RXLrcViewTest {
         RXLrcView view = new RXLrcView();
 
         view.setDragBrowseEnabled(false);
-        view.setMouseWheelBrowseEnabled(false);
+        view.setWheelBrowseEnabled(false);
         view.setBrowseRecoverDelay(null);
 
         assertFalse(view.isDragBrowseEnabled());
-        assertFalse(view.isMouseWheelBrowseEnabled());
+        assertFalse(view.isWheelBrowseEnabled());
         assertNull(view.getBrowseRecoverDelay());
 
         view.setBrowseRecoverDelay(Duration.seconds(1.25));
@@ -265,7 +265,7 @@ public class RXLrcViewTest {
     @Test
     public void wheelDisabledDoesNotBrowseOrConsume() {
         RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(4.0));
-        view.setMouseWheelBrowseEnabled(false);
+        view.setWheelBrowseEnabled(false);
         Pane content = content(view);
         Node viewport = viewport(view);
         AtomicBoolean scrollBubbled = new AtomicBoolean(false);

@@ -53,9 +53,9 @@ public class RXDialogContent extends RXDialogContentBase {
 
     private final VBox container = new VBox();
     private final HBox heading = new HBox();
-    private final Label titleLabel = new Label();
+    private final Label title = new Label();
     private final StackPane body = new StackPane();
-    private final Label contentLabel = new Label();
+    private final Label message = new Label();
 
     // ==================== Constructors ====================
 
@@ -76,16 +76,16 @@ public class RXDialogContent extends RXDialogContentBase {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
 
         container.getStyleClass().add("container");
-        titleLabel.getStyleClass().add("title-label");
-        contentLabel.getStyleClass().add("content-label");
-        contentLabel.setWrapText(true);
+        title.getStyleClass().add("title");
+        message.getStyleClass().add("message");
+        message.setWrapText(true);
         heading.getStyleClass().add("heading");
         heading.setAlignment(Pos.CENTER_LEFT);
         body.getStyleClass().add("body");
 
-        // The title's icon rides inside titleLabel as its graphic, so its position relative to
+        // The title's icon rides inside the title label as its graphic, so its position relative to
         // the text is just the label's content display — no separate graphic slot / wrapper.
-        titleLabel.graphicProperty().bind(graphicProperty());
+        title.graphicProperty().bind(graphicProperty());
 
         VBox.setVgrow(body, Priority.ALWAYS);
         container.getChildren().setAll(heading, body);
@@ -117,7 +117,7 @@ public class RXDialogContent extends RXDialogContentBase {
     /**
      * An optional graphic for the title. It is rendered as the title label's graphic, so its
      * position relative to the text is the label's content display — leading by default; set
-     * {@code -fx-content-display: right / top / bottom} on {@code .title-label} to move it after /
+     * {@code -fx-content-display: right / top / bottom} on {@code .title} to move it after /
      * above / below the title. A custom {@link #headerProperty() header} node replaces the title
      * label, so the graphic is not shown then. May be {@code null}.
      *
@@ -339,12 +339,12 @@ public class RXDialogContent extends RXDialogContentBase {
         Node headerNode = getHeader();
         String text = getHeaderText();
         boolean hasText = text != null && !text.isEmpty();
-        titleLabel.setText(text == null ? "" : text);
+        title.setText(text == null ? "" : text);
         Node trailing = getHeaderTrailing();
 
         // The lead grows to fill the row (left-aligning the title and pushing any trailing node
-        // to the end); the title's graphic rides inside titleLabel. A custom header replaces it.
-        Node lead = headerNode != null ? headerNode : titleLabel;
+        // to the end); the title's graphic rides inside the title label. A custom header replaces it.
+        Node lead = headerNode != null ? headerNode : title;
         HBox.setHgrow(lead, Priority.ALWAYS);
         heading.getChildren().clear();
         heading.getChildren().add(lead);
@@ -361,9 +361,9 @@ public class RXDialogContent extends RXDialogContentBase {
         Node contentNode = getContent();
         String text = getContentText();
         boolean hasText = text != null && !text.isEmpty();
-        contentLabel.setText(text == null ? "" : text);
+        message.setText(text == null ? "" : text);
 
-        Node bodyChild = contentNode != null ? contentNode : (hasText ? contentLabel : null);
+        Node bodyChild = contentNode != null ? contentNode : (hasText ? message : null);
         if (bodyChild == null) {
             body.getChildren().clear();
         } else {

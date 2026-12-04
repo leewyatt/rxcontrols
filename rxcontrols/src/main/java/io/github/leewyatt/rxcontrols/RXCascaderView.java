@@ -79,12 +79,12 @@ import java.util.function.Function;
 public class RXCascaderView<T> extends Control {
 
     /**
-     * Default column width in pixels.
+     * Default preferred column width in pixels.
      */
-    public static final double DEFAULT_COLUMN_WIDTH = 180.0;
+    public static final double DEFAULT_PREF_COLUMN_WIDTH = 180.0;
 
     /**
-     * Default fixed cell size (row height) in pixels.
+     * Default fixed cell size (the height of every row) in pixels.
      */
     public static final double DEFAULT_FIXED_CELL_SIZE = 34.0;
 
@@ -404,9 +404,9 @@ public class RXCascaderView<T> extends Control {
         emptyText.set(value);
     }
 
-    // ==================== Column Width ====================
+    // ==================== Pref Column Width ====================
 
-    private final DoubleProperty columnWidth = new StyleableDoubleProperty(DEFAULT_COLUMN_WIDTH) {
+    private final DoubleProperty prefColumnWidth = new StyleableDoubleProperty(DEFAULT_PREF_COLUMN_WIDTH) {
         @Override
         public Object getBean() {
             return RXCascaderView.this;
@@ -414,49 +414,49 @@ public class RXCascaderView<T> extends Control {
 
         @Override
         public String getName() {
-            return "columnWidth";
+            return "prefColumnWidth";
         }
 
         @Override
         public CssMetaData<RXCascaderView<?>, Number> getCssMetaData() {
-            return StyleableProperties.COLUMN_WIDTH;
+            return StyleableProperties.PREF_COLUMN_WIDTH;
         }
     };
 
     /**
      * Preferred width of each column, in pixels, settable via CSS
-     * {@code -rx-column-width}. It is a discoverable default that the skin applies
+     * {@code -rx-pref-column-width}. It is a discoverable default that the skin applies
      * to each column with USER origin, so author CSS targeting
      * {@code .rx-cascader-view > .columns > .column} still wins. Defaults to
-     * {@link #DEFAULT_COLUMN_WIDTH}.
+     * {@link #DEFAULT_PREF_COLUMN_WIDTH}.
      *
-     * @return column-width property
+     * @return the pref-column-width property
      */
-    public final DoubleProperty columnWidthProperty() {
-        return columnWidth;
+    public final DoubleProperty prefColumnWidthProperty() {
+        return prefColumnWidth;
     }
 
     /**
      * Returns the preferred column width.
      *
-     * @return column width in pixels
+     * @return the preferred column width in pixels
      */
-    public final double getColumnWidth() {
-        return columnWidth.get();
+    public final double getPrefColumnWidth() {
+        return prefColumnWidth.get();
     }
 
     /**
      * Sets the preferred column width.
      *
-     * @param value column width in pixels
+     * @param value the preferred column width in pixels
      */
-    public final void setColumnWidth(double value) {
-        columnWidth.set(value);
+    public final void setPrefColumnWidth(double value) {
+        prefColumnWidth.set(value);
     }
 
-    // ==================== Row Height ====================
+    // ==================== Fixed Cell Size ====================
 
-    private final DoubleProperty rowHeight = new StyleableDoubleProperty(DEFAULT_FIXED_CELL_SIZE) {
+    private final DoubleProperty fixedCellSize = new StyleableDoubleProperty(DEFAULT_FIXED_CELL_SIZE) {
         @Override
         public Object getBean() {
             return RXCascaderView.this;
@@ -464,44 +464,44 @@ public class RXCascaderView<T> extends Control {
 
         @Override
         public String getName() {
-            return "rowHeight";
+            return "fixedCellSize";
         }
 
         @Override
         public CssMetaData<RXCascaderView<?>, Number> getCssMetaData() {
-            return StyleableProperties.ROW_HEIGHT;
+            return StyleableProperties.FIXED_CELL_SIZE;
         }
     };
 
     /**
-     * Fixed height of each row, in pixels, settable via CSS {@code -rx-row-height}.
+     * Fixed height of each row, in pixels, settable via CSS {@code -rx-fixed-cell-size}.
      * It is a discoverable default that the skin applies to each column with USER
      * origin, so author CSS targeting
      * {@code .rx-cascader-view > .columns > .column} still wins.
      * Defaults to {@link #DEFAULT_FIXED_CELL_SIZE}.
      *
-     * @return row-height property
+     * @return the fixed-cell-size property
      */
-    public final DoubleProperty rowHeightProperty() {
-        return rowHeight;
+    public final DoubleProperty fixedCellSizeProperty() {
+        return fixedCellSize;
     }
 
     /**
-     * Returns the fixed row height.
+     * Returns the fixed cell size (the height of every row).
      *
-     * @return row height in pixels
+     * @return the fixed cell size in pixels
      */
-    public final double getRowHeight() {
-        return rowHeight.get();
+    public final double getFixedCellSize() {
+        return fixedCellSize.get();
     }
 
     /**
-     * Sets the fixed row height.
+     * Sets the fixed cell size (the height of every row).
      *
-     * @param value row height in pixels
+     * @param value the fixed cell size in pixels
      */
-    public final void setRowHeight(double value) {
-        rowHeight.set(value);
+    public final void setFixedCellSize(double value) {
+        fixedCellSize.set(value);
     }
 
     // ==================== Cell Factory ====================
@@ -1548,31 +1548,31 @@ public class RXCascaderView<T> extends Control {
 
     private static final class StyleableProperties {
 
-        private static final CssMetaData<RXCascaderView<?>, Number> COLUMN_WIDTH =
-                new CssMetaData<>("-rx-column-width", SizeConverter.getInstance(), DEFAULT_COLUMN_WIDTH) {
+        private static final CssMetaData<RXCascaderView<?>, Number> PREF_COLUMN_WIDTH =
+                new CssMetaData<>("-rx-pref-column-width", SizeConverter.getInstance(), DEFAULT_PREF_COLUMN_WIDTH) {
                     @Override
                     public boolean isSettable(RXCascaderView<?> view) {
-                        return !view.columnWidth.isBound();
+                        return !view.prefColumnWidth.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXCascaderView<?> view) {
-                        return (StyleableProperty<Number>) view.columnWidthProperty();
+                        return (StyleableProperty<Number>) view.prefColumnWidthProperty();
                     }
                 };
 
-        private static final CssMetaData<RXCascaderView<?>, Number> ROW_HEIGHT =
-                new CssMetaData<>("-rx-row-height", SizeConverter.getInstance(), DEFAULT_FIXED_CELL_SIZE) {
+        private static final CssMetaData<RXCascaderView<?>, Number> FIXED_CELL_SIZE =
+                new CssMetaData<>("-rx-fixed-cell-size", SizeConverter.getInstance(), DEFAULT_FIXED_CELL_SIZE) {
                     @Override
                     public boolean isSettable(RXCascaderView<?> view) {
-                        return !view.rowHeight.isBound();
+                        return !view.fixedCellSize.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXCascaderView<?> view) {
-                        return (StyleableProperty<Number>) view.rowHeightProperty();
+                        return (StyleableProperty<Number>) view.fixedCellSizeProperty();
                     }
                 };
 
@@ -1581,7 +1581,7 @@ public class RXCascaderView<T> extends Control {
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(Control.getClassCssMetaData());
-            Collections.addAll(styleables, COLUMN_WIDTH, ROW_HEIGHT);
+            Collections.addAll(styleables, PREF_COLUMN_WIDTH, FIXED_CELL_SIZE);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

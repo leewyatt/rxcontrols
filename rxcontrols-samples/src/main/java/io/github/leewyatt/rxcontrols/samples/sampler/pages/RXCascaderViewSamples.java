@@ -50,7 +50,7 @@ public final class RXCascaderViewSamples {
                                 "childrenLoader fills each column when you open its parent, after a short wait.",
                                 lazy()),
                         SampleCard.large("Dense rows",
-                                "rowHeight, columnWidth and visibleRowCount make the columns compact; a disabled country disables its states.",
+                                "fixedCellSize, prefColumnWidth and visibleRowCount make the columns compact; a disabled country disables its states.",
                                 dense())),
                 DataViewKit.STYLESHEET);
     }
@@ -80,7 +80,7 @@ public final class RXCascaderViewSamples {
     private static Node regions() {
         RXCascaderView<String> view = new RXCascaderView<>();
         view.setSelectionMode(SelectionMode.MULTIPLE);
-        view.setColumnWidth(160.0);
+        view.setPrefColumnWidth(160.0);
         view.getRootItems().setAll(CascaderData.regions());
         RXCascaderItem<String> europe = find(view.getRootItems(), "Europe");
         view.seedChecked(List.of(find(view.getRootItems(), "France"), find(view.getRootItems(), "Italy"),
@@ -103,7 +103,7 @@ public final class RXCascaderViewSamples {
 
     private static Node lazy() {
         RXCascaderView<String> view = new RXCascaderView<>();
-        view.setColumnWidth(136.0);
+        view.setPrefColumnWidth(136.0);
         view.setChildrenLoader(CascaderData::loadChildren);
         view.getRootItems().setAll(CascaderData.departments());
         Label picked = text("", "hint");
@@ -122,8 +122,8 @@ public final class RXCascaderViewSamples {
     private static Node dense() {
         RXCascaderView<String> view = new RXCascaderView<>();
         view.getStyleClass().add("dense");
-        view.setRowHeight(26.0);
-        view.setColumnWidth(130.0);
+        view.setFixedCellSize(26.0);
+        view.setPrefColumnWidth(130.0);
         view.setVisibleRowCount(9);
         view.getRootItems().setAll(CascaderData.places());
         find(view.getRootItems(), "Canada").setDisable(true);

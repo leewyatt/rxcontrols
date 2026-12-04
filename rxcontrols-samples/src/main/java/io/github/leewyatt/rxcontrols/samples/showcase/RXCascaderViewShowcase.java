@@ -21,7 +21,7 @@ import java.util.List;
  * cascader view (no input field, no popup). Exercises selection mode, the
  * visible-row-count, CSS sizing presets (author CSS on the skin's
  * {@code .column} / {@code .columnN} style classes overriding the view's
- * columnWidth / rowHeight defaults), and a clear action. The sample tree
+ * prefColumnWidth / fixedCellSize defaults), and a clear action. The sample tree
  * contains a disabled leaf so the locked tri-state rollup is directly
  * observable.
  *
@@ -139,7 +139,7 @@ public class RXCascaderViewShowcase extends RXShowcaseApplication {
         presetBox.valueProperty().addListener((obs, oldV, newV) -> applyPreset(newV));
 
         Label hint = new Label("Column width / row height default from the view's "
-                + "columnWidth / rowHeight; author CSS targeting the skin's .column "
+                + "prefColumnWidth / fixedCellSize; author CSS targeting the skin's .column "
                 + "/ .columnN classes overrides them. The preset toggles demo style "
                 + "classes that do exactly that.");
         hint.getStyleClass().add("hint");

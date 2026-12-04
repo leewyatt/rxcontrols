@@ -895,11 +895,11 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
     private final class Flyout {
 
         private final RowView owner;
-        private final VBox panel = new VBox();
+        private final VBox root = new VBox();
         private final VBox section = new VBox();
         private final ScrollPane content = new ScrollPane(section);
         private final Label title = new Label();
-        private final PopupSupport popup = new PopupSupport(panel);
+        private final PopupSupport popup = new PopupSupport(root);
         private final EventHandler<KeyEvent> keyFilter = event -> onFlyoutKeyPressed(this, event);
         private final EventHandler<KeyEvent> unclaimedKeyHandler = this::onUnclaimedKeyPressed;
         // The popup's scene while unclaimedKeyHandler is attached to it.
@@ -910,20 +910,21 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
 
         Flyout(RowView owner) {
             this.owner = owner;
-            panel.getStyleClass().add("rx-sidebar-flyout");
+            popup.setPopupStyleClass("rx-sidebar-popup");
+            root.getStyleClass().add("flyout");
             if (owner.depth == 0) {
                 // The group's row shows no text in MINI, so the flyout names it.
                 title.getStyleClass().add("title");
                 title.textProperty().bind(owner.item.textProperty());
                 title.setMaxWidth(Double.MAX_VALUE);
-                panel.getChildren().add(title);
+                root.getChildren().add(title);
             }
             section.getStyleClass().add("section");
             content.getStyleClass().add("content");
             content.setFitToWidth(true);
             content.setHbarPolicy(ScrollBarPolicy.NEVER);
             content.setFocusTraversable(false);
-            panel.getChildren().add(content);
+            root.getChildren().add(content);
         }
 
         void takeRows() {
@@ -934,10 +935,10 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         }
 
         void show() {
-            panel.addEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
-            panel.addEventFilter(KeyEvent.KEY_RELEASED, keyReleasedFilter);
-            panel.addEventHandler(MouseEvent.MOUSE_ENTERED, enteredHandler);
-            panel.addEventHandler(MouseEvent.MOUSE_EXITED, exitedHandler);
+            root.addEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
+            root.addEventFilter(KeyEvent.KEY_RELEASED, keyReleasedFilter);
+            root.addEventHandler(MouseEvent.MOUSE_ENTERED, enteredHandler);
+            root.addEventHandler(MouseEvent.MOUSE_EXITED, exitedHandler);
             boolean rtl = owner.row.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
             popup.setPlacement(rtl ? RXPlacement.LEFT_START : RXPlacement.RIGHT_START);
             popup.setWidthMode(PopupWidthMode.PREF_CONTENT);
@@ -945,7 +946,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
             popup.show(owner.row);
             // Showing fails without a showing window, and closes the flyout.
             if (!closed) {
-                scene = panel.getScene();
+                scene = root.getScene();
                 scene.addEventHandler(KeyEvent.KEY_PRESSED, unclaimedKeyHandler);
                 if (owner.depth == 0) {
                     flyoutFocusWatch.watch(owner.row);
@@ -956,8 +957,8 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         // JavaFX focuses the first focusable node of a popup scene without a
         // focus owner, such as a control an item shows in its row. Every key
         // typed in the sidebar's window would then reach it first, and the
-        // flyout's navigation keys would apply. The scene's root, outside the
-        // panel, uses no keys.
+        // flyout's navigation keys would apply. The scene's root sits outside
+        // the flyout's root and uses no keys.
         void parkFocus() {
             if (!closed) {
                 scene.getRoot().requestFocus();
@@ -966,15 +967,15 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
 
         boolean holdsFocus() {
             for (Node node = focusOwner(); node != null; node = node.getParent()) {
-                if (node == panel) {
+                if (node == root) {
                     return true;
                 }
             }
             return false;
         }
 
-        // A flyout opened with the pointer holds no focus in its panel, so the
-        // key filter of the panel never runs and Escape arrives at the popup's
+        // A flyout opened with the pointer holds no focus in its root, so the
+        // key filter of the root never runs and Escape arrives at the popup's
         // scene. Left unconsumed it would close the chain and then go on to the
         // window behind, where it may cancel a dialog.
         private void onUnclaimedKeyPressed(KeyEvent event) {
@@ -1011,14 +1012,14 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
                 }
             }
             title.textProperty().unbind();
-            panel.removeEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
-            panel.removeEventFilter(KeyEvent.KEY_RELEASED, keyReleasedFilter);
+            root.removeEventFilter(KeyEvent.KEY_PRESSED, keyFilter);
+            root.removeEventFilter(KeyEvent.KEY_RELEASED, keyReleasedFilter);
             if (scene != null) {
                 scene.removeEventHandler(KeyEvent.KEY_PRESSED, unclaimedKeyHandler);
                 scene = null;
             }
-            panel.removeEventHandler(MouseEvent.MOUSE_ENTERED, enteredHandler);
-            panel.removeEventHandler(MouseEvent.MOUSE_EXITED, exitedHandler);
+            root.removeEventHandler(MouseEvent.MOUSE_ENTERED, enteredHandler);
+            root.removeEventHandler(MouseEvent.MOUSE_EXITED, exitedHandler);
             popup.dispose();
         }
 
@@ -1034,7 +1035,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         }
 
         Node focusOwner() {
-            Scene scene = panel.getScene();
+            Scene scene = root.getScene();
             return scene == null ? null : scene.getFocusOwner();
         }
 

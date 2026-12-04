@@ -4,15 +4,18 @@ import io.github.leewyatt.rxcontrols.RXTabPane.ScrollButtonPolicy;
 import io.github.leewyatt.rxcontrols.RXTabPane.Variant;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
-import javafx.css.PseudoClass;
 import javafx.geometry.Point2D;
+import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.shape.Shape;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -25,6 +28,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -35,8 +39,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 public class RXTabPaneScrollTest {
 
     private static final double EPSILON = 1.0;
-    private static final PseudoClass LEFT = PseudoClass.getPseudoClass("left");
-    private static final PseudoClass RIGHT = PseudoClass.getPseudoClass("right");
 
     @BeforeAll
     public static void startToolkit() throws InterruptedException {
@@ -57,8 +59,8 @@ public class RXTabPaneScrollTest {
     public void autoPolicyShowsButtonsWhenOverflowing() throws Exception {
         runOnFx(() -> {
             RXTabPane pane = scrollable(10, 220);
-            assertTrue(leftButton(pane).isVisible());
-            assertTrue(rightButton(pane).isVisible());
+            assertTrue(previousButton(pane).isVisible());
+            assertTrue(nextButton(pane).isVisible());
         });
     }
 
@@ -66,8 +68,8 @@ public class RXTabPaneScrollTest {
     public void autoPolicyHidesButtonsWhenFitting() throws Exception {
         runOnFx(() -> {
             RXTabPane pane = scrollable(2, 600);
-            assertFalse(leftButton(pane).isVisible());
-            assertFalse(rightButton(pane).isVisible());
+            assertFalse(previousButton(pane).isVisible());
+            assertFalse(nextButton(pane).isVisible());
         });
     }
 
@@ -77,8 +79,8 @@ public class RXTabPaneScrollTest {
             RXTabPane pane = scrollable(2, 600);
             pane.setScrollButtonPolicy(ScrollButtonPolicy.ALWAYS);
             layout(pane);
-            assertTrue(leftButton(pane).isVisible());
-            assertTrue(rightButton(pane).isVisible());
+            assertTrue(previousButton(pane).isVisible());
+            assertTrue(nextButton(pane).isVisible());
         });
     }
 
@@ -88,8 +90,8 @@ public class RXTabPaneScrollTest {
             RXTabPane pane = scrollable(10, 220);
             pane.setScrollButtonPolicy(ScrollButtonPolicy.NEVER);
             layout(pane);
-            assertFalse(leftButton(pane).isVisible());
-            assertFalse(rightButton(pane).isVisible());
+            assertFalse(previousButton(pane).isVisible());
+            assertFalse(nextButton(pane).isVisible());
         });
     }
 
@@ -99,8 +101,30 @@ public class RXTabPaneScrollTest {
             RXTabPane pane = scrollable(10, 220);
             pane.setVariant(Variant.STANDARD);
             layout(pane);
-            assertFalse(leftButton(pane).isVisible());
-            assertFalse(rightButton(pane).isVisible());
+            assertFalse(previousButton(pane).isVisible());
+            assertFalse(nextButton(pane).isVisible());
+        });
+    }
+
+    @Test
+    public void scrollButtonArrowsFollowRoleAndAxis() throws Exception {
+        runOnFx(() -> {
+            RXTabPane pane = scrollable(10, 220);
+            String previous = arrowShape(previousButton(pane));
+            String next = arrowShape(nextButton(pane));
+            assertNotNull(previous);
+            assertNotNull(next);
+            assertNotEquals(previous, next, "previous and next chevrons point opposite ways");
+
+            pane.setSide(Side.LEFT);
+            layout(pane);
+            String verticalPrevious = arrowShape(previousButton(pane));
+            String verticalNext = arrowShape(nextButton(pane));
+            assertNotNull(verticalPrevious);
+            assertNotNull(verticalNext);
+            assertNotEquals(previous, verticalPrevious, "a vertical strip points them up and down");
+            assertNotEquals(next, verticalNext);
+            assertNotEquals(verticalPrevious, verticalNext);
         });
     }
 
@@ -134,34 +158,34 @@ public class RXTabPaneScrollTest {
     }
 
     @Test
-    public void leftButtonDisabledAtStartRightEnabled() throws Exception {
+    public void previousButtonDisabledAtStartNextEnabled() throws Exception {
         runOnFx(() -> {
             RXTabPane pane = scrollable(10, 220);
-            assertTrue(leftButton(pane).isDisable());
-            assertFalse(rightButton(pane).isDisable());
+            assertTrue(previousButton(pane).isDisable());
+            assertFalse(nextButton(pane).isDisable());
         });
     }
 
     @Test
-    public void scrollingEnablesLeftButton() throws Exception {
+    public void scrollingEnablesPreviousButton() throws Exception {
         runOnFx(() -> {
             RXTabPane pane = scrollable(10, 220);
             pane.setAnimated(false);
             wheel(pane, -120);
             layout(pane);
-            assertFalse(leftButton(pane).isDisable());
+            assertFalse(previousButton(pane).isDisable());
         });
     }
 
     @Test
-    public void rightButtonClickAdvancesStrip() throws Exception {
+    public void nextButtonClickAdvancesStrip() throws Exception {
         runOnFx(() -> {
             RXTabPane pane = scrollable(10, 220);
             // Animation off isolates the button-to-scroll wiring from the glide timing
-            // (the animated path is covered by rightButtonGlideAdvancesStripAfterPulses).
+            // (the animated path is covered by nextButtonGlideAdvancesStripAfterPulses).
             pane.setAnimated(false);
             double before = cellLayoutX(pane, 0);
-            rightButton(pane).fire();
+            nextButton(pane).fire();
             layout(pane);
             assertTrue(cellLayoutX(pane, 0) < before - EPSILON);
         });
@@ -227,13 +251,13 @@ public class RXTabPaneScrollTest {
     }
 
     @Test
-    public void rightButtonGlideAdvancesStripAfterPulses() throws Exception {
+    public void nextButtonGlideAdvancesStripAfterPulses() throws Exception {
         AtomicReference<RXTabPane> ref = new AtomicReference<>();
         AtomicReference<Double> beforeRef = new AtomicReference<>();
         runOnFx(() -> {
             RXTabPane pane = scrollable(10, 220);   // animated by default: glide on click
             double before = cellLayoutX(pane, 0);
-            rightButton(pane).fire();
+            nextButton(pane).fire();
             layout(pane);
             // The page glide is frame-driven, so nothing moves within the same event turn.
             assertEquals(before, cellLayoutX(pane, 0));
@@ -257,7 +281,7 @@ public class RXTabPaneScrollTest {
         runOnFx(() -> {
             RXTabPane pane = scrollable(10, 220);   // animated by default: glide on click
             beforeRef.set(cellLayoutX(pane, 0));
-            rightButton(pane).fire();               // start the glide
+            nextButton(pane).fire();               // start the glide
             ref.set(pane);
         });
         // Let the glide advance partway (default 250ms glide).
@@ -297,7 +321,7 @@ public class RXTabPaneScrollTest {
             // Now within the header (viewport right sits just inside the pane width).
             assertTrue(cellRightEdge(pane, last) <= pane.getWidth() + EPSILON);
             // Fully scrolled: the right button is at its travel limit.
-            assertTrue(rightButton(pane).isDisable());
+            assertTrue(nextButton(pane).isDisable());
         });
     }
 
@@ -376,22 +400,23 @@ public class RXTabPaneScrollTest {
         return c.getLayoutX() + c.getLayoutBounds().getWidth();
     }
 
-    private static RXButton leftButton(RXTabPane pane) {
-        return scrollButton(pane, LEFT);
+    private static RXButton previousButton(RXTabPane pane) {
+        return scrollButton(pane, ".previous-button");
     }
 
-    private static RXButton rightButton(RXTabPane pane) {
-        return scrollButton(pane, RIGHT);
+    private static RXButton nextButton(RXTabPane pane) {
+        return scrollButton(pane, ".next-button");
     }
 
-    private static RXButton scrollButton(RXTabPane pane, PseudoClass side) {
-        for (Node n : pane.lookupAll(".scroll-button")) {
-            if (n instanceof RXButton && n.getPseudoClassStates().contains(side)) {
-                return (RXButton) n;
-            }
-        }
-        assertNotNull(null, "scroll button not found: " + side.getPseudoClassName());
-        return null;
+    private static RXButton scrollButton(RXTabPane pane, String styleClass) {
+        Node button = pane.lookup(".header > " + styleClass);
+        assertNotNull(button, "scroll button not found: " + styleClass);
+        return (RXButton) button;
+    }
+
+    private static String arrowShape(RXButton button) {
+        Shape shape = ((Region) button.lookup(".arrow")).getShape();
+        return shape instanceof SVGPath ? ((SVGPath) shape).getContent() : null;
     }
 
     private static void wheel(RXTabPane pane, double deltaY) {

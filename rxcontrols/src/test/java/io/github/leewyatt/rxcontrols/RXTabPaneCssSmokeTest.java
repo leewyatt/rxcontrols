@@ -25,9 +25,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Closes the coverage blind spot in {@code RxControlsThemeBaselineTest}: that guard
  * instantiates every control root via its no-arg constructor, so an empty
  * {@link RXTabPane} never creates {@code .tab} cells and the per-tab / close-button /
- * scroll-button CSS rules are never resolved at runtime. This test builds a fully
- * populated pane (text + icon + disabled tabs, closable, SCROLLABLE with visible
- * scroll buttons) and asserts no {@code -rx-*} lookup fails to resolve.
+ * scroll-button ({@code .previous-button} / {@code .next-button}) CSS rules are never
+ * resolved at runtime. This test builds a fully populated pane (text + icon + disabled
+ * tabs, closable, SCROLLABLE with visible scroll buttons) and asserts no {@code -rx-*}
+ * lookup fails to resolve.
  */
 public class RXTabPaneCssSmokeTest {
 
@@ -77,7 +78,7 @@ public class RXTabPaneCssSmokeTest {
                 .collect(Collectors.toList());
         assertTrue(unresolved.isEmpty(),
                 "Unresolved -rx-* lookups while applying CSS to a populated RXTabPane "
-                        + "(a .tab / .close-button / .scroll-button rule references a token "
+                        + "(a .tab / .close-button / .previous-button / .next-button rule references a token "
                         + "its node does not receive):\n" + String.join("\n", unresolved));
     }
 

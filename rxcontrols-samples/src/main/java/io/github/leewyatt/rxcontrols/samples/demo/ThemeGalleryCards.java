@@ -683,7 +683,7 @@ final class ThemeGalleryCards {
         RXCascaderView<String> view = new RXCascaderView<>();
         view.setSelectionMode(SelectionMode.MULTIPLE);
         view.setVisibleRowCount(5);
-        view.setColumnWidth(150.0);
+        view.setPrefColumnWidth(150.0);
         view.getRootItems().setAll(List.of(asia, europe));
         view.activate(asia);
         view.activate(china);

@@ -814,7 +814,7 @@ public class RXLrcViewSkin extends RXSkinBase<RXLrcView> {
     }
 
     private void onBrowseScroll(ScrollEvent event) {
-        if (!getSkinnable().isMouseWheelBrowseEnabled() || isDocumentEmpty()) {
+        if (!getSkinnable().isWheelBrowseEnabled() || isDocumentEmpty()) {
             return;
         }
         // Like ScrollPane, use only input that can still move the lyrics: at the first or

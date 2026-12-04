@@ -31,7 +31,7 @@ import javafx.util.Duration;
  * Skin for {@link RXStatePane}. Stacks three layers over the content area: the
  * managed {@code base} holding the current base view (which drives the
  * pane's preferred size), the {@code RXBackdrop} dim scrim, and the
- * {@code overlay} hosting the loading indicator box. The base view is
+ * {@code overlay} hosting the {@code loading} indicator box. The base view is
  * swapped atomically so exactly one of content / emptyContent / errorContent
  * (or its default placeholder) is in the scene graph at any instant.
  *
@@ -52,8 +52,8 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     private final StackPane base = new StackPane();
     private final RXBackdrop backdrop = new RXBackdrop();
     private final StackPane overlay = new StackPane();
-    private final VBox loadingBox = new VBox();
-    private final Label loadingText = new Label();
+    private final VBox loading = new VBox();
+    private final Label message = new Label();
     private final Rectangle clipRect = new Rectangle();
 
     // Overlay-axis fade; rebuilt per transition, stopped explicitly in
@@ -105,10 +105,10 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         overlay.setManaged(false);
         overlay.setFocusTraversable(false);
 
-        loadingBox.getStyleClass().add("loading-box");
-        loadingBox.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        loadingText.getStyleClass().add("loading-text");
-        overlay.getChildren().setAll(loadingBox);
+        loading.getStyleClass().add("loading");
+        loading.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        message.getStyleClass().add("message");
+        overlay.getChildren().setAll(loading);
 
         // z-order: base view (bottom) → dim scrim → loading overlay (top).
         getChildren().setAll(base, backdrop, overlay);
@@ -400,8 +400,8 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     private void updateLoadingGraphic() {
         Node graphic = getSkinnable().getLoadingGraphic();
         Node effective = graphic != null ? graphic : defaultLoadingIndicator();
-        if (loadingBox.getChildren().size() != 2 || loadingBox.getChildren().get(0) != effective) {
-            loadingBox.getChildren().setAll(effective, loadingText);
+        if (loading.getChildren().size() != 2 || loading.getChildren().get(0) != effective) {
+            loading.getChildren().setAll(effective, message);
         }
         if (presentationActive) {
             getSkinnable().requestLayout();
@@ -413,9 +413,9 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     private void updateLoadingText() {
         String text = getSkinnable().getLoadingText();
         boolean present = text != null && !text.isEmpty();
-        loadingText.setText(text);
-        loadingText.setVisible(present);
-        loadingText.setManaged(present);
+        message.setText(text);
+        message.setVisible(present);
+        message.setManaged(present);
         overlay.setAccessibleText(present ? text : null);
         if (presentationActive) {
             getSkinnable().requestLayout();
@@ -781,7 +781,7 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         }
         backdrop.hide(false);
         base.getChildren().clear();
-        loadingBox.getChildren().clear();
+        loading.getChildren().clear();
         // A replacement skin is constructed before this one is disposed and has
         // already added its nodes: remove only our own.
         getChildren().removeAll(base, backdrop, overlay);

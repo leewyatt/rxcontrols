@@ -386,18 +386,18 @@ public class RXStatePaneTest {
             RXStatePane pane = new RXStatePane();
             pane.setAnimated(false);
             attach(pane);
-            Pane loadingBox = (Pane) pane.lookup(".loading-box");
+            Pane loading = (Pane) pane.lookup(".overlay > .loading");
 
             assertNull(pane.getLoadingGraphic(), "getter stays pass-through");
-            assertEquals(2, loadingBox.getChildren().size(), "indicator slot + text label");
-            assertTrue(loadingBox.getChildren().get(0) instanceof RXCircularProgressIndicator);
+            assertEquals(2, loading.getChildren().size(), "indicator slot + text label");
+            assertTrue(loading.getChildren().get(0) instanceof RXCircularProgressIndicator);
 
             Region custom = new Region();
             pane.setLoadingGraphic(custom);
-            assertSame(custom, loadingBox.getChildren().get(0));
+            assertSame(custom, loading.getChildren().get(0));
 
             pane.setLoadingGraphic(null);
-            assertTrue(loadingBox.getChildren().get(0) instanceof RXCircularProgressIndicator);
+            assertTrue(loading.getChildren().get(0) instanceof RXCircularProgressIndicator);
         });
     }
 
@@ -722,8 +722,8 @@ public class RXStatePaneTest {
             RXStatePane pane = new RXStatePane();
             pane.setAnimated(false);
             attach(pane);
-            Pane loadingBox = (Pane) pane.lookup(".loading-box");
-            RXCircularProgressIndicator built = (RXCircularProgressIndicator) loadingBox.getChildren().get(0);
+            Pane loading = (Pane) pane.lookup(".overlay > .loading");
+            RXCircularProgressIndicator built = (RXCircularProgressIndicator) loading.getChildren().get(0);
 
             assertEquals(-1.0, built.getProgress(), EPSILON);
             pane.setProgress(0.5);
@@ -737,7 +737,7 @@ public class RXStatePaneTest {
 
             // Clearing the slot restores the automatic drive.
             pane.setLoadingGraphic(null);
-            RXCircularProgressIndicator restored = (RXCircularProgressIndicator) loadingBox.getChildren().get(0);
+            RXCircularProgressIndicator restored = (RXCircularProgressIndicator) loading.getChildren().get(0);
             assertEquals(0.7, restored.getProgress(), EPSILON, "drive resumes on the default");
         });
     }
@@ -748,7 +748,7 @@ public class RXStatePaneTest {
             RXStatePane pane = new RXStatePane();
             pane.setAnimated(false);
             attach(pane);
-            Label text = (Label) pane.lookup(".loading-text");
+            Label text = (Label) pane.lookup(".loading > .message");
 
             assertFalse(text.isVisible(), "empty text collapses");
             pane.setLoadingText("Loading data...");

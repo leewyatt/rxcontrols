@@ -215,13 +215,13 @@ public class RXRowAnimationTest {
     }
 
     @Test
-    public void gutterAndRowGapChangesDoNotAnimate() throws Exception {
+    public void hgapAndVgapChangesDoNotAnimate() throws Exception {
         onFx(() -> {
             RXRow row = fixture();
             layout(row, WIDE);
 
-            row.setGutter(16.0);
-            row.setRowGap(12.0);
+            row.setHgap(16.0);
+            row.setVgap(12.0);
             layout(row, WIDE);
 
             assertSettled(row);

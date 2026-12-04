@@ -112,7 +112,7 @@ public class RXRowPixelGridTest {
                 List<Region> columns = sortedColumns(row);
                 Region last = columns.get(columns.size() - 1);
                 assertEquals(width - 7.5, last.getLayoutX() + last.getWidth(), 1.0e-6, width + ": trailing edge");
-                // END leaves (content + gutter) * 4 / 24 before the line.
+                // END leaves (content + hgap) * 4 / 24 before the line.
                 assertEquals(4.25 + (width - 1.75) / 6.0, columns.get(0).getLayoutX(), 1.0e-6,
                         width + ": leading edge");
             }
@@ -175,7 +175,7 @@ public class RXRowPixelGridTest {
         runOnFx(() -> {
             RXCol col = new RXCol(fixedRegion(50.0, 61.0));
             RXRow row = new RXRow(col);
-            row.setGutter(10.0);
+            row.setHgap(10.0);
             row.setPadding(new Insets(0.0, 10.0, 0.0, 0.0));
             stageFor(row).setRenderScaleX(1.75);
             double pref = row.prefWidth(-1.0);
@@ -258,7 +258,7 @@ public class RXRowPixelGridTest {
 
     /**
      * Verifies a row is tall enough for a wrapping child at the width the child is laid
-     * out at, for columns with and without a gutter, for every justify, at any scale.
+     * out at, for columns with and without a hgap, for every justify, at any scale.
      */
     @Test
     public void wrappingChildGetsTheHeightOfItsLaidOutWidth() throws Exception {
@@ -270,7 +270,7 @@ public class RXRowPixelGridTest {
                     col.setSpan(span);
                     WrappingRegion bare = new WrappingRegion();
                     RXRow row = new RXRow(col, bare);
-                    row.setGutter(10.0);
+                    row.setHgap(10.0);
                     row.setPadding(new Insets(3.0, 7.5, 3.0, 4.25));
                     row.setJustify(justify);
                     Stage stage = stageFor(row);
@@ -283,7 +283,7 @@ public class RXRowPixelGridTest {
                                 String at = justify + ", span " + span + ", scale " + scale + ", width " + width;
                                 assertTallEnough(inColumn, at + ", in a column");
                                 assertTallEnough(bare, at + ", bare");
-                                double needed = row.snappedTopInset() + col.prefHeight(col.getWidth()) + row.getRowGap()
+                                double needed = row.snappedTopInset() + col.prefHeight(col.getWidth()) + row.getVgap()
                                         + bare.prefHeight(bare.getWidth()) + row.snappedBottomInset();
                                 assertTrue(row.prefHeight(width) >= needed - EPSILON,
                                         at + ": row preferred height " + row.prefHeight(width) + " < " + needed);
@@ -296,20 +296,20 @@ public class RXRowPixelGridTest {
     }
 
     /**
-     * Verifies the gutter is snapped once, so an odd gutter renders at its own snapped
+     * Verifies the hgap is snapped once, so an odd hgap renders at its own snapped
      * value rather than as two separately rounded halves, and both outer columns stay
      * flush with the content edges.
      */
     @Test
-    public void gutterIsSnappedOnceAtEveryScale() throws Exception {
+    public void hgapIsSnappedOnceAtEveryScale() throws Exception {
         runOnFx(() -> {
-            for (double gutter : new double[] {7.0, 10.0, 15.0, 16.0}) {
+            for (double hgap : new double[] {7.0, 10.0, 15.0, 16.0}) {
                 RXCol first = new RXCol(new Region());
                 first.setSpan(12);
                 RXCol second = new RXCol(new Region());
                 second.setSpan(12);
                 RXRow row = new RXRow(first, second);
-                row.setGutter(gutter);
+                row.setHgap(hgap);
                 Stage stage = stageFor(row);
                 for (double scale : SCALES) {
                     stage.setRenderScaleX(scale);
@@ -317,10 +317,10 @@ public class RXRowPixelGridTest {
                         for (double fraction : FRACTIONS) {
                             double width = base + fraction;
                             layout(row, width);
-                            String at = "gutter " + gutter + ", scale " + scale + ", width " + width;
-                            double expected = Math.round(gutter * scale) / scale;
+                            String at = "hgap " + hgap + ", scale " + scale + ", width " + width;
+                            double expected = Math.round(hgap * scale) / scale;
                             assertEquals(expected, second.getLayoutX() - (first.getLayoutX() + first.getWidth()),
-                                    EPSILON, at + ": rendered gutter");
+                                    EPSILON, at + ": rendered hgap");
                             assertEquals(0.0, first.getLayoutX(), EPSILON, at + ": leading edge");
                             assertEquals(Math.floor(width * scale + 1.0e-9) / scale,
                                     second.getLayoutX() + second.getWidth(), EPSILON, at + ": trailing edge");
@@ -334,13 +334,13 @@ public class RXRowPixelGridTest {
     // ==================== Assertions ====================
 
     // Offsets leave empty columns inside the line, so only offset-free rows are checked
-    // for a centred block and for exact gutters.
+    // for a centred block and for exact hgaps.
     private static void assertRow(RXRow row, RXRow.Justify justify, boolean full, boolean noOffsets,
                                   double scale, String at) {
         double left = row.snappedLeftInset();
         double right = row.getWidth() - row.snappedRightInset();
         double unit = 1.0 / scale;
-        double gutter = Math.round(row.getGutter() * scale) / scale;
+        double hgap = Math.round(row.getHgap() * scale) / scale;
         boolean packed = justify == RXRow.Justify.START || justify == RXRow.Justify.CENTER
                 || justify == RXRow.Justify.END;
         List<Region> columns = sortedColumns(row);
@@ -351,10 +351,10 @@ public class RXRowPixelGridTest {
             if (i > 0) {
                 Region previous = columns.get(i - 1);
                 double gap = column.getLayoutX() - (previous.getLayoutX() + previous.getWidth());
-                assertTrue(gap >= gutter - EPSILON,
-                        at + ": column " + i + " is " + gap + " from the one before, less than the gutter " + gutter);
+                assertTrue(gap >= hgap - EPSILON,
+                        at + ": column " + i + " is " + gap + " from the one before, less than the hgap " + hgap);
                 if ((noOffsets || full) && packed) {
-                    assertEquals(gutter, gap, EPSILON, at + ": gutter before column " + i);
+                    assertEquals(hgap, gap, EPSILON, at + ": hgap before column " + i);
                 }
             }
         }
@@ -386,7 +386,7 @@ public class RXRowPixelGridTest {
             for (int i = 1; i < columns.size(); i++) {
                 Region previous = columns.get(i - 1);
                 double inner = columns.get(i).getLayoutX() - (previous.getLayoutX() + previous.getWidth())
-                        - gutter;
+                        - hgap;
                 double edge = justify == RXRow.Justify.SPACE_EVENLY ? inner : inner / 2.0;
                 assertTrue(Math.abs(leading - edge) <= unit + EPSILON,
                         at + ": leading space " + leading + " against " + edge);
@@ -411,7 +411,7 @@ public class RXRowPixelGridTest {
 
     private static RXRow paddedRow(RXRow.Justify justify, int[][] specs) {
         RXRow row = new RXRow();
-        row.setGutter(10.0);
+        row.setHgap(10.0);
         row.setPadding(new Insets(3.0, 7.5, 3.0, 4.25));
         row.setJustify(justify);
         for (int[] spec : specs) {

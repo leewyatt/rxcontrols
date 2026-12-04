@@ -43,7 +43,7 @@ import java.util.List;
  * <p>Variants:
  * <ul>
  *   <li>{@link Variant#ROUNDED_RECTANGLE} (default) — a rectangle whose corners use
- *       {@link #cornerRadiusProperty() cornerRadius}; setting the radius to
+ *       {@link #rectangleRadiusProperty() rectangleRadius}; setting the radius to
  *       {@code 0} yields a plain rectangle</li>
  *   <li>{@link Variant#CIRCULAR} — a circle inscribed in
  *       {@code min(width, height)}; intended for avatar placeholders</li>
@@ -72,7 +72,7 @@ public class RXSkeleton extends Control {
     public enum Variant {
         /**
          * A rounded rectangle whose corner radius is driven by
-         * {@link RXSkeleton#cornerRadiusProperty() cornerRadius}.
+         * {@link RXSkeleton#rectangleRadiusProperty() rectangleRadius}.
          */
         ROUNDED_RECTANGLE,
         /**
@@ -98,7 +98,7 @@ public class RXSkeleton extends Control {
     /**
      * Default corner radius for {@link Variant#ROUNDED_RECTANGLE}, in pixels.
      */
-    private static final double DEFAULT_CORNER_RADIUS = 4.0;
+    private static final double DEFAULT_RECTANGLE_RADIUS = 4.0;
 
     /**
      * Default cycle duration for one full shimmer sweep across the placeholder.
@@ -259,9 +259,9 @@ public class RXSkeleton extends Control {
         variant.set(value);
     }
 
-    // ==================== Corner Radius ====================
+    // ==================== Rectangle Radius ====================
 
-    private final DoubleProperty cornerRadius = new StyleableDoubleProperty(DEFAULT_CORNER_RADIUS) {
+    private final DoubleProperty rectangleRadius = new StyleableDoubleProperty(DEFAULT_RECTANGLE_RADIUS) {
         @Override
         public Object getBean() {
             return RXSkeleton.this;
@@ -269,12 +269,12 @@ public class RXSkeleton extends Control {
 
         @Override
         public String getName() {
-            return "cornerRadius";
+            return "rectangleRadius";
         }
 
         @Override
         public CssMetaData<RXSkeleton, Number> getCssMetaData() {
-            return StyleableProperties.CORNER_RADIUS;
+            return StyleableProperties.RECTANGLE_RADIUS;
         }
     };
 
@@ -284,10 +284,10 @@ public class RXSkeleton extends Control {
      * {@link Variant#TEXT} (lines use their own height-derived radius).
      * Negative values and {@code NaN} are treated as {@code 0} at render time.
      *
-     * @return the corner-radius property
+     * @return the rectangle-radius property
      */
-    public final DoubleProperty cornerRadiusProperty() {
-        return cornerRadius;
+    public final DoubleProperty rectangleRadiusProperty() {
+        return rectangleRadius;
     }
 
     /**
@@ -295,8 +295,8 @@ public class RXSkeleton extends Control {
      *
      * @return the corner radius in pixels
      */
-    public final double getCornerRadius() {
-        return cornerRadius.get();
+    public final double getRectangleRadius() {
+        return rectangleRadius.get();
     }
 
     /**
@@ -304,8 +304,8 @@ public class RXSkeleton extends Control {
      *
      * @param value the corner radius in pixels
      */
-    public final void setCornerRadius(double value) {
-        cornerRadius.set(value);
+    public final void setRectangleRadius(double value) {
+        rectangleRadius.set(value);
     }
 
     // ==================== Base Fill ====================
@@ -722,19 +722,19 @@ public class RXSkeleton extends Control {
                     }
                 };
 
-        private static final CssMetaData<RXSkeleton, Number> CORNER_RADIUS =
-                new CssMetaData<>("-rx-corner-radius",
+        private static final CssMetaData<RXSkeleton, Number> RECTANGLE_RADIUS =
+                new CssMetaData<>("-rx-rectangle-radius",
                         SizeConverter.getInstance(),
-                        DEFAULT_CORNER_RADIUS) {
+                        DEFAULT_RECTANGLE_RADIUS) {
                     @Override
                     public boolean isSettable(RXSkeleton n) {
-                        return !n.cornerRadius.isBound();
+                        return !n.rectangleRadius.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
                     public StyleableProperty<Number> getStyleableProperty(RXSkeleton n) {
-                        return (StyleableProperty<Number>) n.cornerRadiusProperty();
+                        return (StyleableProperty<Number>) n.rectangleRadiusProperty();
                     }
                 };
 
@@ -873,7 +873,7 @@ public class RXSkeleton extends Control {
                     new ArrayList<>(Control.getClassCssMetaData());
             Collections.addAll(styleables,
                     VARIANT,
-                    CORNER_RADIUS,
+                    RECTANGLE_RADIUS,
                     BASE_FILL,
                     SHIMMER_FILL,
                     CYCLE_DURATION,
