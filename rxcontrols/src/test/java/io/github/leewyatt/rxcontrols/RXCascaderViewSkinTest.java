@@ -1382,6 +1382,41 @@ public class RXCascaderViewSkinTest {
     }
 
     /**
+     * Verifies only a plain primary press on a row's check box toggles it:
+     * secondary and middle presses leave the check and the columns alone.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void nonPrimaryPressOnCheckBoxDoesNotToggle() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderView<String> view = new RXCascaderView<>();
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            RXCascaderItem<String> asia = item("asia");
+            RXCascaderItem<String> europe = item("europe");
+            asia.getChildren().add(item("shanghai"));
+            europe.getChildren().add(item("paris"));
+            view.getRootItems().setAll(List.of(asia, europe));
+            Scene scene = new Scene(new StackPane(view), 420, 240);
+            relayout(scene);
+
+            ListView<?> column0 = (ListView<?>) view.lookup(".column0");
+            Node checkBox = filledCell(column0, europe).lookup(".check-box");
+            for (MouseButton button : List.of(MouseButton.SECONDARY, MouseButton.MIDDLE)) {
+                checkBox.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 5, 5, 5, 5,
+                        button, 1, false, false, false, false,
+                        false, button == MouseButton.MIDDLE, button == MouseButton.SECONDARY,
+                        false, false, true, null));
+                assertFalse(europe.isChecked(), button + " press must not toggle the check");
+                assertTrue(view.getActivePath().isEmpty(), button + " press must not expand the branch");
+            }
+
+            press(checkBox);
+            assertTrue(europe.isChecked(), "a primary press still toggles");
+        });
+    }
+
+    /**
      * Verifies swapping in an empty forced-branch column leaks no transient
      * child bounds outside the view at event time (before any manual layout
      * pass). Inside the popup the window natively tracks the content bounds,

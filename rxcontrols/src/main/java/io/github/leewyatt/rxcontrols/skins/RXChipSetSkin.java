@@ -54,6 +54,7 @@ public class RXChipSetSkin extends RXSkinBase<RXChipSet> {
         // every add or remove.
         List<Node> children = flowPane.getChildren();
         List<RXChip> chips = getSkinnable().getChips();
+        int refocusIndex = removedFocusOwnerIndex(children, chips);
         children.removeIf(node -> !chips.contains(node));
         for (int i = 0; i < chips.size(); i++) {
             RXChip chip = chips.get(i);
@@ -62,6 +63,40 @@ public class RXChipSetSkin extends RXSkinBase<RXChipSet> {
                 children.add(i, chip);
             }
         }
+        if (refocusIndex >= 0) {
+            // Removing the focused chip would otherwise leave the focus to the scene,
+            // which moves it to the first control of the window.
+            int target = nextFocusable(chips, refocusIndex - 1, 1);
+            if (target < 0) {
+                target = nextFocusable(chips, refocusIndex, -1);
+            }
+            if (target >= 0) {
+                chips.get(target).requestFocus();
+            }
+        }
+    }
+
+    /**
+     * Where the focused chip stood among the chips that remain, when the focus owner
+     * is a chip leaving the set; {@code -1} otherwise.
+     */
+    private int removedFocusOwnerIndex(List<Node> children, List<RXChip> chips) {
+        Scene scene = getSkinnable().getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        if (owner == null || chips.contains(owner)) {
+            return -1;
+        }
+        int oldIndex = children.indexOf(owner);
+        if (oldIndex < 0) {
+            return -1;
+        }
+        int remaining = 0;
+        for (int i = 0; i < oldIndex; i++) {
+            if (chips.contains(children.get(i))) {
+                remaining++;
+            }
+        }
+        return remaining;
     }
 
     // ==================== Layout ====================

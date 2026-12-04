@@ -62,6 +62,11 @@ import java.util.function.Predicate;
  * <p>The default skin sets the {@code :focus-within} pseudo-class while the editor or
  * one of the chips holds the focus, so the field can show focus like a text field.</p>
  *
+ * <p>To veto a removal, consume {@link RXChipEvent#REMOVE_REQUEST} in an event filter
+ * on the input, or in a handler on a chip returned by the
+ * {@link #chipFactoryProperty() chipFactory}; a handler on the input itself runs
+ * alongside the skin's and cannot veto.</p>
+ *
  * @param <T> the chip item type
  */
 public class RXChipInput<T> extends Control {
@@ -108,7 +113,11 @@ public class RXChipInput<T> extends Control {
      * How the editor's text is committed when it does not match a suggestion.
      */
     public enum CustomInputPolicy {
-        /** Unmatched text is rejected: the text is kept and {@code :error} is flashed. */
+        /**
+         * Unmatched text is rejected: the text is kept and {@code :error} is flashed.
+         * Text equal to the shown text of a suggestion (case-sensitive) commits that
+         * suggestion.
+         */
         STRICT,
         /** Unmatched text becomes a new chip (not added to the suggestion source). */
         FREE,
@@ -182,7 +191,8 @@ public class RXChipInput<T> extends Control {
     /**
      * The item/text converter: {@code toString} renders a chip's text, {@code
      * fromString} parses committed text into an item. When {@code null}, the text is
-     * used directly (the item type is treated as {@code String}).
+     * used directly (the item type is treated as {@code String}). Changing it
+     * rebuilds the chips already shown.
      *
      * @return the converter property
      */
@@ -446,8 +456,11 @@ public class RXChipInput<T> extends Control {
 
     /**
      * An optional factory for the chip node of an item. When {@code null} a default
-     * removable input chip labelled by the converter is used. The skin binds the
-     * item to its node and installs the close handler.
+     * removable input chip labelled by the converter is used. The returned chip is
+     * removable by the user (its close button, Delete / Backspace) only if it is
+     * {@link RXChip#removableProperty() removable}; the skin removes the item when
+     * the chip's removal is not vetoed. Changing the factory rebuilds the chips
+     * already shown.
      *
      * @return the chip-factory property
      */
@@ -622,7 +635,9 @@ public class RXChipInput<T> extends Control {
     /**
      * The maximum number of visible chip rows before the content scrolls vertically.
      * Default {@code -1} (unlimited: the input grows with the row count). Settable
-     * from CSS via {@code -rx-max-rows}.
+     * from CSS via {@code -rx-max-rows}. While the editor has the focus, the skin
+     * scrolls just far enough to keep the editor's row in view when chips are added
+     * or removed or the editor wraps; a scroll away from it is kept until then.
      *
      * @return the max-rows property
      */
@@ -857,6 +872,8 @@ public class RXChipInput<T> extends Control {
 
     /**
      * The handler invoked after a chip is added (the {@link RXChipEvent#ADDED} event).
+     * The event is fired by the skin; chips added while no skin is attached fire
+     * nothing.
      *
      * @return the on-chip-added property
      */
@@ -902,7 +919,8 @@ public class RXChipInput<T> extends Control {
 
     /**
      * The handler invoked after a chip is removed (the {@link RXChipEvent#REMOVED}
-     * event).
+     * event). The event is fired by the skin; chips removed while no skin is
+     * attached fire nothing.
      *
      * @return the on-chip-removed property
      */
@@ -933,7 +951,9 @@ public class RXChipInput<T> extends Control {
     /**
      * Commits the current editor text as a chip, following {@link
      * #customInputPolicyProperty() customInputPolicy} (as if Enter were pressed).
-     * Empty text is a no-op.
+     * Under {@link CustomInputPolicy#STRICT} the text commits the suggestion whose
+     * shown text (the converter's {@code toString}) equals it exactly. Empty text is
+     * a no-op.
      */
     public final void commitInput() {
         String text = getEditorText();
@@ -942,7 +962,15 @@ public class RXChipInput<T> extends Control {
         }
         T created = createFromText(text);
         switch (customInputPolicyOrDefault()) {
-            case STRICT -> setErrorState(true);
+            case STRICT -> {
+                T match = suggestionShownAs(text);
+                if (match == null) {
+                    setErrorState(true);
+                } else if (acceptCreated(match)) {
+                    getChips().add(match);
+                    clearInput();
+                }
+            }
             case FREE -> {
                 if (acceptCreated(created)) {
                     getChips().add(created);
@@ -1029,6 +1057,19 @@ public class RXChipInput<T> extends Control {
             }
         }
         return (T) text;
+    }
+
+    // The first suggestion whose shown text (the converter's, as in the popup) equals the
+    // typed text exactly, case included.
+    private T suggestionShownAs(String text) {
+        StringConverter<T> converter = getConverter();
+        for (T suggestion : getSuggestions()) {
+            String shown = converter != null ? converter.toString(suggestion) : String.valueOf(suggestion);
+            if (text.equals(shown)) {
+                return suggestion;
+            }
+        }
+        return null;
     }
 
     private boolean acceptCreated(T created) {

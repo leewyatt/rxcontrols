@@ -13,6 +13,7 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
 import javafx.scene.Node;
@@ -146,13 +147,19 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
 
         disposer.registerListener(editor.textProperty(), this::onEditorTextChanged);
         disposer.registerListener(editor.focusedProperty(), this::onEditorFocusChanged);
+        // The editor moves inside the scrolled rows when chips are added or removed or
+        // it wraps; a manual scroll moves the rows, not the editor, so it is kept.
+        disposer.registerListener(editor.boundsInParentProperty(), this::revealEditor);
         disposer.registerListener(control.filterFactoryProperty(), this::onEditorTextChanged);
         disposer.registerListener(control.filterSelectedOptionsProperty(), this::refilterOpenPopup);
         disposer.registerListener(control.allowDuplicatesProperty(), this::refilterOpenPopup);
         disposer.registerListener(control.autoSelectFirstSuggestionProperty(),
                 () -> popup.setAutoHighlightFirst(control.isAutoSelectFirstSuggestion()));
-        disposer.registerListener(control.converterProperty(),
-                () -> popup.setConverter(control.getConverter()));
+        disposer.registerListener(control.converterProperty(), () -> {
+            popup.setConverter(control.getConverter());
+            rebuildChipNodesKeepingFocus();
+        });
+        disposer.registerListener(control.chipFactoryProperty(), this::rebuildChipNodesKeepingFocus);
         disposer.registerListener(control.suggestionCellFactoryProperty(),
                 () -> popup.setCellFactory(control.getSuggestionCellFactory()));
         disposer.registerListener(control.visibleRowCountProperty(),
@@ -235,6 +242,22 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
             chipNodes.add(createChipNode(item));
         }
         content.setChipNodes(chipNodes);
+    }
+
+    // A new converter or chip factory changes how every chip looks, so the existing chips
+    // are created again; a focused chip hands its focus to the chip rebuilt at its index.
+    private void rebuildChipNodesKeepingFocus() {
+        Scene scene = getSkinnable().getScene();
+        int focusedIndex = scene == null ? -1 : chipNodes.indexOf(scene.getFocusOwner());
+        rebuildAllChipNodes();
+        if (focusedIndex >= 0) {
+            RXChip chip = chipNodes.get(focusedIndex);
+            if (!chip.isDisabled() && chip.isVisible()) {
+                chip.requestFocus();
+            } else {
+                editor.requestFocus();
+            }
+        }
     }
 
     private void onChipsChanged(ListChangeListener.Change<? extends T> change) {
@@ -472,8 +495,10 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
             return;
         }
         control.commitInput();
-        // FREE / CREATE consume the Enter; STRICT keeps the text and lets it bubble.
-        if (control.getCustomInputPolicy() != RXChipInput.CustomInputPolicy.STRICT) {
+        // FREE / CREATE consume the Enter; a rejected STRICT commit keeps the text and
+        // lets it bubble.
+        if (control.getCustomInputPolicy() != RXChipInput.CustomInputPolicy.STRICT
+                || !text.equals(control.getEditorText())) {
             event.consume();
         }
     }
@@ -513,10 +538,14 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     }
 
     private void handleBackspace(KeyEvent event) {
-        // Backspace on an empty editor removes the last chip (fast trailing delete).
+        // Backspace on an empty editor removes the last chip (fast trailing delete),
+        // only when the user could remove it with Delete or its close button too.
         if (editor.getText().isEmpty() && !chipNodes.isEmpty()) {
-            chipNodes.get(chipNodes.size() - 1).remove();
-            event.consume();
+            RXChip last = chipNodes.get(chipNodes.size() - 1);
+            if (last.isRemovable()) {
+                last.remove();
+                event.consume();
+            }
         }
     }
 
@@ -596,7 +625,9 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     }
 
     private void onEditorFocusChanged() {
-        if (!editor.isFocused()) {
+        if (editor.isFocused()) {
+            revealEditor();
+        } else {
             hidePopup();
         }
     }
@@ -718,6 +749,35 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     }
 
     // ==================== Content structure (maxRows) ====================
+
+    // With maxRows the rows scroll; keep the editor's row in view while it owns focus,
+    // scrolling only as far as needed and only while it is cut off.
+    private void revealEditor() {
+        // Read first, on every path: the invalidation listener on these bounds fires
+        // again only after they have been read.
+        Bounds bounds = editor.getBoundsInParent();
+        Scene scene = editor.getScene();
+        if (currentContent != scrollPane || scene == null || scene.getFocusOwner() != editor) {
+            return;
+        }
+        double viewportHeight = scrollPane.getViewportBounds().getHeight();
+        double scrollable = content.getLayoutBounds().getHeight() - viewportHeight;
+        double range = scrollPane.getVmax() - scrollPane.getVmin();
+        if (viewportHeight <= 0 || scrollable <= 0 || range <= 0) {
+            return;
+        }
+        double top = (scrollPane.getVvalue() - scrollPane.getVmin()) / range * scrollable;
+        double target;
+        if (bounds.getMinY() < top) {
+            target = bounds.getMinY();
+        } else if (bounds.getMaxY() > top + viewportHeight) {
+            target = bounds.getMaxY() - viewportHeight;
+        } else {
+            return;
+        }
+        double fraction = Math.min(1.0, Math.max(0.0, target / scrollable));
+        scrollPane.setVvalue(scrollPane.getVmin() + fraction * range);
+    }
 
     private void updateContentStructure() {
         boolean wantScroll = getSkinnable().getMaxRows() > 0;

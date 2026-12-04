@@ -7,6 +7,9 @@ import javafx.geometry.Insets;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
@@ -24,7 +27,8 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests the RXTextField slots: migration between sides, slot sizing, and text padding.
+ * Tests the RXTextField slots: migration between sides, slot sizing, text padding,
+ * and that a slot button's action does not reach the field.
  */
 public class RXTextFieldTest {
 
@@ -198,6 +202,51 @@ public class RXTextFieldTest {
             field.setLeading(null);
 
             assertSame(trailingWrapper, field.lookup(".trailing-slot"));
+        });
+    }
+
+    @Test
+    public void aSlotButtonDoesNotFireTheFieldAction() {
+        runOnFx(() -> {
+            RXTextField field = new RXTextField("query");
+            Button search = new Button("Go");
+            int[] buttonActions = {0};
+            search.setOnAction(e -> buttonActions[0]++);
+            field.setTrailing(search);
+            int[] fieldActions = {0};
+            field.setOnAction(e -> fieldActions[0]++);
+            inScene(field);
+
+            search.fire();
+            assertEquals(1, buttonActions[0], "the slot button's own handler runs");
+            assertEquals(0, fieldActions[0], "the slot button's action stops at the slot");
+
+            field.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
+                    false, false, false, false));
+            assertEquals(1, fieldActions[0], "Enter in the field still fires the field's action");
+
+            field.setTrailing(null);
+            field.setLeading(search);
+            search.fire();
+            assertEquals(1, fieldActions[0], "a rebuilt slot stops the action too");
+        });
+    }
+
+    @Test
+    public void aMaterialFieldSlotButtonDoesNotFireTheFieldAction() {
+        runOnFx(() -> {
+            RXMaterialTextField field = new RXMaterialTextField("query");
+            Button search = new Button("Go");
+            field.setTrailing(search);
+            int[] fieldActions = {0};
+            field.setOnAction(e -> fieldActions[0]++);
+            StackPane root = new StackPane(field);
+            new Scene(root, 300, 200);
+            root.applyCss();
+            root.layout();
+
+            search.fire();
+            assertEquals(0, fieldActions[0], "the slot button's action stops at the slot");
         });
     }
 

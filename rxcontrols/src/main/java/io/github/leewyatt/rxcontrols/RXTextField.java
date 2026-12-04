@@ -36,6 +36,11 @@ import java.util.List;
  * precedence) and concurrent occupancy of both slots by the same node is
  * unsupported — callers using bindings must arrange uniqueness themselves.
  * <p>
+ * <b>Slot actions.</b> An {@code ActionEvent} fired by a node in a slot, such as a
+ * button, stops at the slot after the node's own handlers have run: it does not
+ * reach the field's {@code onAction} handler or the field's ancestors, so pressing
+ * a slot button never submits the way Enter in the field does.
+ * <p>
  * <b>Side node geometry.</b> Side nodes are laid out flush against the
  * control's outer edges (top, bottom, and the outer leading or trailing edge),
  * spanning the full control height. The rationale is a larger click target

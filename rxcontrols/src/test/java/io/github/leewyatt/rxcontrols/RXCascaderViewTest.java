@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
@@ -1486,44 +1487,32 @@ public class RXCascaderViewTest {
     }
 
     /**
-     * Verifies a root-items change while a pending-checked lazy branch is in
-     * flight rolls the optimistic check back with the cancelled load, so a later
-     * expand cannot settle into a checked parent over all-unchecked children.
+     * Verifies appending an unrelated root leaves a pending-checked load in
+     * flight: the load completes and replays the check onto its children.
      *
      * @throws InterruptedException if the FX event flush is interrupted
      */
     @Test
-    public void rootChangeDuringPendingCheckRollsBackOptimisticCheck() throws InterruptedException {
+    public void appendingRootKeepsPendingCheckLoad() throws InterruptedException {
         RXCascaderView<String> panel = new RXCascaderView<>();
         panel.setSelectionMode(SelectionMode.MULTIPLE);
         RXCascaderItem<String> a = item("a");
         CompletableFuture<List<RXCascaderItem<String>>> gate = new CompletableFuture<>();
-        int[] calls = {0};
-        panel.setChildrenLoader(it -> {
-            calls[0]++;
-            return calls[0] == 1 ? gate
-                    : CompletableFuture.completedFuture(List.of(leaf("a1"), leaf("a2")));
-        });
+        panel.setChildrenLoader(it -> gate);
         panel.getRootItems().add(a);
 
         panel.setCheckedCascade(a, true);
-        assertTrue(a.isChecked(), "the optimistic check is visible while loading");
         assertTrue(loading(a));
 
         panel.getRootItems().add(item("b"));
-        assertFalse(a.isChecked(), "cancelling the pending check rolls the optimistic check back");
-        assertFalse(a.isIndeterminate());
+        assertTrue(loading(a), "an unrelated root does not cancel the load");
+        assertTrue(a.isChecked());
 
-        gate.complete(List.of(leaf("stale")));
-        flushFxEvents();
-        assertTrue(a.getChildren().isEmpty(), "the cancelled completion is dropped");
-
-        panel.expand(a);
+        gate.complete(List.of(leaf("a1"), leaf("a2")));
         waitForFxCondition(() -> loaded(a));
-        assertFalse(a.isChecked(), "no checked-parent-over-unchecked-children residue");
-        assertFalse(a.getChildren().get(0).isChecked());
-        assertFalse(a.getChildren().get(1).isChecked());
-        assertTrue(panel.getCheckedPaths().isEmpty());
+        assertTrue(a.getChildren().get(0).isChecked());
+        assertTrue(a.getChildren().get(1).isChecked());
+        assertEquals(2, panel.getCheckedPaths().size());
     }
 
     /**
@@ -2299,6 +2288,113 @@ public class RXCascaderViewTest {
 
         panel.setCheckedCascade(leafB, true);
         assertTrue(changes[0] > 0, "a real path-set change still fires");
+    }
+
+    /**
+     * Verifies appending a root keeps the single selection and the expanded
+     * columns: only state rooted in a removed root is reset.
+     */
+    @Test
+    public void appendingRootKeepsSelectionAndNavigation() {
+        RXCascaderView<String> panel = new RXCascaderView<>();
+        RXCascaderItem<String> a = item("a");
+        RXCascaderItem<String> b = item("b");
+        RXCascaderItem<String> c = item("c");
+        a.getChildren().add(b);
+        b.getChildren().add(c);
+        panel.getRootItems().add(a);
+        panel.activate(a);
+        panel.activate(b);
+        panel.activate(c);
+        assertSame(c, panel.getSelectedPath().getLeaf());
+
+        panel.getRootItems().add(item("x"));
+
+        assertNotNull(panel.getSelectedPath(), "an appended root must not clear the selection");
+        assertSame(c, panel.getSelectedPath().getLeaf());
+        assertEquals(List.of(a, b), panel.getActivePath());
+    }
+
+    /**
+     * Verifies sorting the roots keeps the selection, fires one change, and
+     * sorting a child list keeps every child's parent.
+     */
+    @Test
+    public void sortingRootsKeepsSelectionAndParents() {
+        RXCascaderView<String> panel = new RXCascaderView<>();
+        RXCascaderItem<String> b = item("b");
+        RXCascaderItem<String> a = item("a");
+        RXCascaderItem<String> z = item("z");
+        RXCascaderItem<String> y = item("y");
+        a.getChildren().setAll(List.of(z, y));
+        panel.getRootItems().setAll(List.of(b, a));
+        panel.activate(a);
+        panel.activate(y);
+        int[] changes = {0};
+        panel.getRootItems().addListener(
+                (ListChangeListener<RXCascaderItem<String>>) change -> changes[0]++);
+
+        panel.getRootItems().sort(Comparator.comparing((RXCascaderItem<String> it) -> it.getValue()));
+        a.getChildren().sort(Comparator.comparing((RXCascaderItem<String> it) -> it.getValue()));
+
+        assertEquals(List.of(a, b), panel.getRootItems());
+        assertEquals(1, changes[0], "sorting fires one change");
+        assertNotNull(panel.getSelectedPath(), "reordering roots must not clear the selection");
+        assertSame(y, panel.getSelectedPath().getLeaf());
+        assertEquals(List.of(y, z), a.getChildren());
+        assertSame(a, y.getParent());
+        assertSame(a, z.getParent());
+    }
+
+    /**
+     * Verifies removing the root that holds the selection and the expanded
+     * columns clears both.
+     */
+    @Test
+    public void removingSelectedRootClearsSelectionAndNavigation() {
+        RXCascaderView<String> panel = new RXCascaderView<>();
+        RXCascaderItem<String> a = item("a");
+        RXCascaderItem<String> a1 = item("a1");
+        a.getChildren().add(a1);
+        RXCascaderItem<String> b = item("b");
+        panel.getRootItems().setAll(List.of(a, b));
+        panel.activate(a);
+        panel.activate(a1);
+
+        panel.getRootItems().remove(b);
+        assertNotNull(panel.getSelectedPath(), "removing another root keeps the selection");
+        assertEquals(List.of(a), panel.getActivePath());
+
+        panel.getRootItems().remove(a);
+        assertNull(panel.getSelectedPath());
+        assertTrue(panel.getActivePath().isEmpty());
+    }
+
+    /**
+     * Verifies setting a loader when none was set keeps the children the
+     * application already placed under the roots, so the result does not depend
+     * on whether the roots or the loader were set first.
+     *
+     * @throws InterruptedException if the FX event flush is interrupted
+     */
+    @Test
+    public void settingFirstLoaderKeepsPresetChildren() throws InterruptedException {
+        RXCascaderView<String> panel = new RXCascaderView<>();
+        RXCascaderItem<String> province = item("province");
+        RXCascaderItem<String> city = item("city");
+        province.getChildren().add(city);
+        panel.getRootItems().add(province);
+        panel.activate(province);
+
+        panel.setChildrenLoader(it -> CompletableFuture.completedFuture(List.of(leaf("district"))));
+
+        assertEquals(List.of(city), province.getChildren(), "preset children survive the first loader");
+        assertEquals(List.of(province), panel.getActivePath());
+        assertFalse(panel.isLeaf(city), "a childless item becomes a lazy branch");
+
+        panel.expand(city);
+        waitForFxCondition(() -> loaded(city));
+        assertEquals(1, city.getChildren().size());
     }
 
     private static RXCascaderItem<String> item(String text) {

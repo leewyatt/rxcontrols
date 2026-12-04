@@ -54,7 +54,9 @@ import java.util.Map;
  * {@link RXChip#removableProperty() removable} lets the user delete it from the set
  * (its close button, or DELETE / BACKSPACE on a focused chip). The set removes it from
  * {@link #getChips() chips}; a {@link RXChipEvent#REMOVED} fires whenever a chip leaves
- * the set (from the affordance or a direct {@code chips} mutation). Removal is
+ * the set (from the affordance or a direct {@code chips} mutation). When the removed chip
+ * had the focus, the default skin moves it to the chip that takes its place, or the
+ * previous one. Removal is
  * structural, so it is allowed even for the sole selected chip under
  * {@code allowEmptySelection=false} (that floor guards only user deselection).</p>
  */
