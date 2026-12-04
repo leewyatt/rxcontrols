@@ -1,11 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.popup;
 
 /**
- * Strategy for sizing an anchored popup's width relative to its anchor. Single
- * entry point for width policy, replacing scattered "match width" booleans whose
- * name reads ambiguously (force-equal vs. minimum).
- *
- * <p>Kept internal until an anchored-popup public API stabilizes.
+ * Strategy for sizing an anchored popup's width relative to its anchor.
  */
 public enum PopupWidthMode {
 

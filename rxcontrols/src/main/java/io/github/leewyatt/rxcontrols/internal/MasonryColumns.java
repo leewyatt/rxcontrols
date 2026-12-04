@@ -35,7 +35,7 @@ import java.util.Objects;
 public final class MasonryColumns {
 
     /**
-     * RXBreakpoint override sentinel mirroring the public {@code AUTO_COLUMNS} control
+     * Breakpoint override sentinel mirroring the public {@code AUTO_COLUMNS} control
      * constant: a cascade that resolves to this value breaks out of the override and
      * falls back to the {@code columnWidth} auto floor.
      */

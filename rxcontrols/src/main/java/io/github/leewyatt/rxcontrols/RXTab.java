@@ -31,9 +31,7 @@ import java.util.List;
  *
  * <p>{@code RXTab} implements {@link Styleable} (so {@code id} / {@code style} /
  * {@code styleClass} authored on the tab reach the header cell the skin mirrors
- * them onto) but is deliberately not a {@code Node} and not an
- * {@code EventTarget}: tab-level event dispatch would require the {@code com.sun}
- * {@code EventHandlerManager}. Close notifications are delivered through the two
+ * them onto) but is not a {@code Node} and not an {@code EventTarget}. Close notifications are delivered through the two
  * handler properties {@link #onCloseRequestProperty() onCloseRequest} /
  * {@link #onClosedProperty() onClosed} (invoked directly) and as
  * {@link RXTabEvent}s fired on the owning {@code RXTabPane}.</p>

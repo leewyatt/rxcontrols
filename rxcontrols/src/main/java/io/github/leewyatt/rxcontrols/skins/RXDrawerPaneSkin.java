@@ -32,19 +32,8 @@ import java.util.List;
 
 /**
  * Skin for {@link RXDrawerPane}. Stacks a fill-the-area content layer under an
- * edge-attached drawer panel and slides the panel with a single, superseded
- * {@link Timeline} that only tweens {@code translate} — layout always writes the
- * panel's open position, so reopening is always geometrically correct and a
- * mid-flight reversal resumes smoothly from the current value.
- *
- * <p>The animation paradigm mirrors {@code PaneRelayoutAnimator}: a single
- * {@link #animation} field is stopped and replaced rather than reused, every
- * termination path converges on {@link #finalizeOpen()} / {@link #finalizeClose()},
- * and because the field is rebuilt repeatedly it is stopped explicitly in
- * {@link #disposeSkin()} instead of being registered with the disposer. The
- * authoritative open/close intent is the control's
- * {@link RXDrawerPane#showingProperty() showing} property; the skin never invents
- * a parallel state.</p>
+ * edge-attached drawer panel and slides the panel in and out with a translate
+ * animation; a reversal midway resumes smoothly from the current position.
  */
 public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
 
@@ -59,6 +48,10 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
     private final StackPane drawerWrapper = new StackPane();
     private final Rectangle clipRect = new Rectangle();
 
+    // Stopped and replaced rather than reused; every termination path converges on
+    // finalizeOpen() / finalizeClose(). Because it is rebuilt repeatedly it is stopped
+    // explicitly in disposeSkin() instead of being registered with the disposer. Layout
+    // always writes the panel's open position, so the animation only tweens translate.
     private Timeline animation;
     private boolean initialized;
     // Guard lifecycle-event firing: SHOWN/HIDDEN fire only when a matching
@@ -569,7 +562,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
 
     /**
      * Settles the backdrop to its resting pose: opaque (its dim comes from the
-     * {@code .backdrop} CSS background colour) and pickable when open and active,
+     * {@code .rx-backdrop} CSS background colour) and pickable when open and active,
      * fully transparent and click-through otherwise.
      *
      * @param open whether the drawer rests open

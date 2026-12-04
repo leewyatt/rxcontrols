@@ -782,6 +782,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         final double labelBand = labelBand();
@@ -848,6 +849,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         return super.getIndex(x, y - labelBand());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double w, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -860,6 +862,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     // band-inclusive override above — adding the bands here again would
     // double-count them (min > pref). Same constraint in RXFieldBaseSkin.
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double w, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {

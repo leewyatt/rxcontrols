@@ -36,9 +36,9 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Skin for {@link RXListView}. It assembles the self-built virtualizing
- * {@link ListViewport}, builds the single-column fixed-height
- * {@link ListRowPlan} and shares it with the viewport, drives the placeholder
+ * Skin for {@link RXListView}. It hosts a virtualizing viewport, builds the
+ * single-column row plan (fixed or variable row heights, with any section header
+ * rows) and shares it with the viewport, drives the placeholder
  * and the {@code :empty} state, consumes pending scroll requests, publishes the
  * read-only {@code rowCount} / {@code visibleRange} metrics after every pass, and
  * carries the keyboard (including type-ahead) and mouse selection behavior. With
@@ -773,6 +773,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY, double contentWidth, double contentHeight) {
         RXListView<T> control = getSkinnable();
@@ -888,12 +889,14 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + DEFAULT_CONTENT_WIDTH + viewport.scrollBarBreadth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -903,30 +906,35 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         return topInset + DEFAULT_VISIBLE_ROW_COUNT * rowEstimate + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + MIN_VIEWPORT_CONTENT_WIDTH + viewport.scrollBarBreadth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // detachItems / detachSelectionModel run via the disposer (registerDisposeTask).

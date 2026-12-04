@@ -437,7 +437,7 @@ public class RXCascaderViewTest {
     /**
      * Verifies clearing the loader keeps the current tree and item check state
      * but recomputes the derived checked paths: a pending-checked unloaded branch
-     * becomes an eager leaf that now belongs to the checked paths (Finding 1).
+     * becomes an eager leaf that now belongs to the checked paths.
      */
     @Test
     public void clearingLoaderKeepsTreeAndRefreshesPaths() {

@@ -110,7 +110,7 @@ public class RXRow extends Pane {
     private static final String DEFAULT_STYLE_CLASS = "rx-row";
 
     /**
-     * Default column count from the default Ant Design-style profile.
+     * Default column count from the default {@code ANT_DESIGN} profile.
      */
     private static final int DEFAULT_COLUMN_COUNT = RXBreakpointProfile.ANT_DESIGN.getColumnCount();
 
@@ -397,7 +397,8 @@ public class RXRow extends Pane {
     };
 
     /**
-     * Vertical gap between wrapped lines.
+     * Vertical gap between wrapped lines. A negative value is used as is, so the lines
+     * overlap; a non-finite value lays out as {@code 0}.
      *
      * @return the vgap property
      */
@@ -531,7 +532,7 @@ public class RXRow extends Pane {
         align.set(value);
     }
 
-    // ==================== RXBreakpoint Profile ====================
+    // ==================== Breakpoint Profile ====================
 
     private final ObjectProperty<RXBreakpointProfile> breakpointProfile =
             new SimpleObjectProperty<>(this, "breakpointProfile", RXBreakpointProfile.ANT_DESIGN) {
@@ -544,7 +545,7 @@ public class RXRow extends Pane {
             };
 
     /**
-     * RXBreakpoint profile used to resolve active breakpoint and mobile-first
+     * Breakpoint profile used to resolve active breakpoint and mobile-first
      * column specs. Changing the profile also updates {@link #columnCountProperty()}
      * while columnCount is still using the profile default. A {@code null} value is
      * not rejected; it resolves to the default at the use site.
@@ -573,7 +574,7 @@ public class RXRow extends Pane {
         breakpointProfile.set(value);
     }
 
-    // ==================== Active RXBreakpoint ====================
+    // ==================== Active Breakpoint ====================
 
     private final ReadOnlyObjectWrapper<RXBreakpoint> activeBreakpoint =
             new ReadOnlyObjectWrapper<>(this, "activeBreakpoint");
@@ -771,26 +772,31 @@ public class RXRow extends Pane {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     public Orientation getContentBias() {
         return Orientation.HORIZONTAL;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         return computeMinimumWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         return computePrefHeight(width);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         return computePreferredWidth(height, false);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         double measuredWidth = normalizeMeasurementWidth(width);
@@ -799,6 +805,7 @@ public class RXRow extends Pane {
                 + snapSpaceY(getInsets().getBottom());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         double rowWidth = getWidth();

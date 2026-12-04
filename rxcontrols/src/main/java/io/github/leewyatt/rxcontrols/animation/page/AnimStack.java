@@ -82,6 +82,7 @@ public class AnimStack extends PageAnimationBase {
         this.offsetRatio = RXMath.clamp(offsetRatio, 0.0, 1.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -212,6 +213,7 @@ public class AnimStack extends PageAnimationBase {
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -227,6 +229,7 @@ public class AnimStack extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

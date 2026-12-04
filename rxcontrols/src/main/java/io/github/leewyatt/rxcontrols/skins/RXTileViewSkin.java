@@ -40,8 +40,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 /**
- * Skin for {@link RXTileView}. It assembles the self-built virtualizing
- * {@link TileViewport}, resolves the column count from {@code prefTileWidth}, the
+ * Skin for {@link RXTileView}. It hosts a virtualizing viewport, resolves the column count from {@code prefTileWidth}, the
  * available content width and the measured vertical scroll-bar breadth, drives
  * the placeholder and the {@code :empty} state, consumes pending scroll requests
  * and publishes the read-only layout
@@ -49,8 +48,8 @@ import java.util.List;
  * {@code visibleSection}) after every pass.
  *
  * <p>Grouping is supplied by the control's width-independent
- * {@link RXTileView#sectionsProperty() sections}; the skin builds a
- * {@link TileRowPlan} (header rows interleaved with data rows), caches stable
+ * {@link RXTileView#sectionsProperty() sections}; the skin builds a row plan
+ * (header rows interleaved with data rows), caches stable
  * plans across repeated parent layouts, and shares the resolved plan with the
  * viewport. A flat view (no section-key factory) is the degenerate plan with no
  * header rows.
@@ -479,6 +478,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY, double contentWidth, double contentHeight) {
         RXTileView<T> control = getSkinnable();
@@ -516,6 +516,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         updateVisibleSection();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -529,6 +530,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
                 + viewport.scrollBarBreadth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -537,6 +539,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         return topInset + DEFAULT_VISIBLE_ROWS * slot + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -559,24 +562,28 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         return columns * tileWidth + (columns - 1) * hgap;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // detachItems / detachSelectionModel run via the disposer (registerDisposeTask).

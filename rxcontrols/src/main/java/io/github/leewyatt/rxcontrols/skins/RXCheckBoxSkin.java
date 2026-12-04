@@ -151,6 +151,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
 
     // ==================== Children ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
@@ -165,6 +166,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         RXCheckBox control = getSkinnable();
@@ -207,6 +209,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         clip.setRadius(Math.min(haloW, haloH) / 2.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -214,6 +217,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
                 + snapSizeX(box.minWidth(-1));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -222,6 +226,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
                 topInset + snapSizeY(box.minHeight(-1)) + bottomInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -229,6 +234,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
                 + snapSizeX(box.prefWidth(-1));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {

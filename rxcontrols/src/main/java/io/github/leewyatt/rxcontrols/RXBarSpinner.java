@@ -49,7 +49,7 @@ import java.util.List;
  *       uncorrelated jitter — a "fake spectrum analyser" effect</li>
  * </ul>
  *
- * <p>Bars never collapse fully — {@link #minBarHeightRatioProperty()
+ * <p>By default bars do not collapse fully: {@link #minBarHeightRatioProperty()
  * minBarHeightRatio} floors them at a fraction of {@link #barHeightProperty()
  * barHeight} so the row stays visually present at the trough of the cycle.
  * The default skin renders each bar as a {@code .bar} region; the first and
@@ -165,11 +165,13 @@ public class RXBarSpinner extends Control {
         setAnimationMode(animationMode == null ? DEFAULT_ANIMATION_MODE : animationMode);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXBarSpinnerSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -252,6 +254,11 @@ public class RXBarSpinner extends Control {
         return barCount;
     }
 
+    /**
+     * Returns the bar count.
+     *
+     * @return the bar count
+     */
     public final int getBarCount() {
         return barCount.get();
     }
@@ -295,10 +302,20 @@ public class RXBarSpinner extends Control {
         return barWidth;
     }
 
+    /**
+     * Returns the bar width.
+     *
+     * @return the bar width
+     */
     public final double getBarWidth() {
         return barWidth.get();
     }
 
+    /**
+     * Sets the bar width.
+     *
+     * @param value the bar width
+     */
     public final void setBarWidth(double value) {
         barWidth.set(value);
     }
@@ -333,10 +350,20 @@ public class RXBarSpinner extends Control {
         return barHeight;
     }
 
+    /**
+     * Returns the bar height.
+     *
+     * @return the bar height
+     */
     public final double getBarHeight() {
         return barHeight.get();
     }
 
+    /**
+     * Sets the bar height.
+     *
+     * @param value the bar height
+     */
     public final void setBarHeight(double value) {
         barHeight.set(value);
     }
@@ -370,10 +397,20 @@ public class RXBarSpinner extends Control {
         return barGap;
     }
 
+    /**
+     * Returns the bar gap.
+     *
+     * @return the bar gap
+     */
     public final double getBarGap() {
         return barGap.get();
     }
 
+    /**
+     * Sets the bar gap.
+     *
+     * @param value the bar gap
+     */
     public final void setBarGap(double value) {
         barGap.set(value);
     }
@@ -410,10 +447,20 @@ public class RXBarSpinner extends Control {
         return cycleDuration;
     }
 
+    /**
+     * Returns the cycle duration.
+     *
+     * @return the cycle duration
+     */
     public final Duration getCycleDuration() {
         return cycleDuration.get();
     }
 
+    /**
+     * Sets the cycle duration.
+     *
+     * @param value the cycle duration
+     */
     public final void setCycleDuration(Duration value) {
         cycleDuration.set(value);
     }
@@ -451,10 +498,20 @@ public class RXBarSpinner extends Control {
         return minBarHeightRatio;
     }
 
+    /**
+     * Returns the min bar height ratio.
+     *
+     * @return the min bar height ratio
+     */
     public final double getMinBarHeightRatio() {
         return minBarHeightRatio.get();
     }
 
+    /**
+     * Sets the min bar height ratio.
+     *
+     * @param value the min bar height ratio
+     */
     public final void setMinBarHeightRatio(double value) {
         minBarHeightRatio.set(value);
     }
@@ -617,6 +674,7 @@ public class RXBarSpinner extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

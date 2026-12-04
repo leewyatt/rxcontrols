@@ -189,8 +189,6 @@ public class RXTilePane extends Pane {
 
     // ==================== Animation state ====================
 
-    // Reuses the same FLIP relayout animator as RXMasonryPane (same package). All
-    // children are real and persistent, so no recycler pin-set is needed.
     private final PaneRelayoutAnimator animator = new PaneRelayoutAnimator();
     private final ResizeGate resizeGate = new ResizeGate();
     // Who the previous pass laid out: only those children glide.
@@ -1104,16 +1102,19 @@ public class RXTilePane extends Pane {
         return Orientation.HORIZONTAL;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         return PixelGrid.ceilX(this, snappedLeftInset() + nominalTileWidth() + snappedRightInset());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         return computePrefHeight(width);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         int columns = prefWidthColumns();
@@ -1130,6 +1131,7 @@ public class RXTilePane extends Pane {
         return PixelGrid.ceilX(this, snappedLeftInset() + content + snappedRightInset());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         double contentWidth;
@@ -1154,6 +1156,7 @@ public class RXTilePane extends Pane {
         return heightOfRows(rows, tileHeightAt(tileRow.tileWidth()), vgapValue);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         // Sampled before anything below can reach a listener: publishing the column count

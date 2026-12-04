@@ -914,6 +914,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         display.resizeRelocate(x, y, w, h);
@@ -923,6 +924,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     // A fixed width rather than the summary's, so the box keeps its width while the selection
     // changes and a long summary is cut short. Only fixed parts that need more room than the
     // default (a wide graphic, the arrow) widen it.
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -932,12 +934,14 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
 
     // The box's own preferred width, as in ComboBoxBaseSkin: a parent does not stretch it
     // unless its maximum width is raised.
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -946,6 +950,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
 
     // The box's own preferred height rather than the content's, as in ComboBoxBaseSkin:
     // a height set on the box in code or CSS must size it.
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -954,6 +959,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
 
     // The summary's baseline: the display row centers it and, not being baseline aligned,
     // reports no baseline of its own.
+    /** {@inheritDoc} */
     @Override
     protected double computeBaselineOffset(double topInset, double rightInset, double bottomInset,
                                            double leftInset) {
@@ -961,6 +967,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         return topInset + Baselines.inRow(display, summaryLabel, rowHeight);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         clearButton.setOnAction(null);

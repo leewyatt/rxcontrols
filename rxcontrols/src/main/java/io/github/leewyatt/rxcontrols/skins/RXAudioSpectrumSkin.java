@@ -462,6 +462,7 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         canvas.setWidth(w);
@@ -472,24 +473,28 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
         renderFrame(0.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + MIN_VISUAL_WIDTH + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + MIN_VISUAL_HEIGHT + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + DEFAULT_PREF_WIDTH + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -498,6 +503,7 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         RXAudioSpectrum control = getSkinnable();

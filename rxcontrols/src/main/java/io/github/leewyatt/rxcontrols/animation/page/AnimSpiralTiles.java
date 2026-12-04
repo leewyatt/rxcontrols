@@ -107,6 +107,7 @@ public class AnimSpiralTiles extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -232,6 +233,7 @@ public class AnimSpiralTiles extends PageAnimationBase {
         return order;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -245,6 +247,7 @@ public class AnimSpiralTiles extends PageAnimationBase {
         clippedNode = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

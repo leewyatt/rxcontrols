@@ -103,7 +103,7 @@ public class RXMasonryView<T> extends Control {
     // ==================== Constants ====================
 
     /**
-     * RXBreakpoint override sentinel: setting a breakpoint's column count to this value
+     * Breakpoint override sentinel: setting a breakpoint's column count to this value
      * breaks the mobile-first cascade and restores {@link #columnWidthProperty()
      * columnWidth} auto-calculation from that breakpoint up.
      */
@@ -237,6 +237,7 @@ public class RXMasonryView<T> extends Control {
         setItems(items);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXMasonryViewSkin<>(this);
@@ -259,6 +260,7 @@ public class RXMasonryView<T> extends Control {
         };
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -904,7 +906,7 @@ public class RXMasonryView<T> extends Control {
         vgap.set(value);
     }
 
-    // ==================== RXBreakpoint Profile ====================
+    // ==================== Breakpoint Profile ====================
 
     private final ObservableMap<RXBreakpoint, Integer> breakpointColumns = FXCollections.observableHashMap();
     private final ObservableMap<RXBreakpoint, Integer> breakpointColumnsView =
@@ -914,7 +916,7 @@ public class RXMasonryView<T> extends Control {
             new SimpleObjectProperty<>(this, "breakpointProfile", DEFAULT_BREAKPOINT_PROFILE);
 
     /**
-     * RXBreakpoint profile used to resolve the active breakpoint from the view's content
+     * Breakpoint profile used to resolve the active breakpoint from the view's content
      * width. Only the profile's breakpoint set and {@code resolve} are used; its grid
      * column count is ignored. A {@code null} value is not rejected; it resolves to the
      * default at the use site.
@@ -943,7 +945,7 @@ public class RXMasonryView<T> extends Control {
         breakpointProfile.set(value);
     }
 
-    // ==================== RXBreakpoint Columns ====================
+    // ==================== Breakpoint Columns ====================
 
     /**
      * Sets the column count for a named breakpoint, overriding the
@@ -1122,7 +1124,7 @@ public class RXMasonryView<T> extends Control {
         return getBreakpointColumns(RXBreakpoint.XXXL);
     }
 
-    // ==================== Active RXBreakpoint (read-only) ====================
+    // ==================== Active Breakpoint (read-only) ====================
 
     private PseudoClass activeBreakpointPseudoClass;
 
@@ -1135,7 +1137,7 @@ public class RXMasonryView<T> extends Control {
             };
 
     /**
-     * RXBreakpoint resolved from the view's current content width, or {@code null}
+     * Breakpoint resolved from the view's current content width, or {@code null}
      * before the view is laid out. Updated by the skin each layout pass, and drives
      * the {@code :<name>} pseudo-class.
      *
@@ -1966,6 +1968,7 @@ public class RXMasonryView<T> extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

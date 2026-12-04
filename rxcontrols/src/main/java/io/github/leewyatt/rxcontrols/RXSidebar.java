@@ -146,6 +146,7 @@ public class RXSidebar extends Control {
         updateModePseudoClass();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXSidebarSkin(this);
@@ -180,6 +181,8 @@ public class RXSidebar extends Control {
     private final ObservableList<RXSidebarItemBase> bottomItems = new SidebarItemList(this);
 
     /**
+     * Returns the items pinned to the top, above the scrolling items.
+     *
      * @return the live list of pinned-top items; see {@link RXSidebarItemBase} for the rules an added entry must meet
      */
     public final ObservableList<RXSidebarItemBase> getTopItems() {
@@ -187,6 +190,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Returns the main items, which scroll between the pinned lists.
+     *
      * @return the live list of main (scrollable) items; see {@link RXSidebarItemBase} for the rules an added entry must meet
      */
     public final ObservableList<RXSidebarItemBase> getItems() {
@@ -194,6 +199,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Returns the items pinned to the bottom, below the scrolling items.
+     *
      * @return the live list of pinned-bottom items; see {@link RXSidebarItemBase} for the rules an added entry must meet
      */
     public final ObservableList<RXSidebarItemBase> getBottomItems() {
@@ -222,6 +229,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code mode} property.
+     *
      * @return the mode, possibly {@code null}
      */
     public final Mode getMode() {
@@ -229,6 +238,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code mode} property.
+     *
      * @param value the mode, or {@code null} to fall back to the default
      */
     public final void setMode(Mode value) {
@@ -274,6 +285,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code selectedItem} property.
+     *
      * @return the selected item, or {@code null}
      */
     public final RXSidebarItem getSelectedItem() {
@@ -385,6 +398,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code expandedWidth} property.
+     *
      * @return the expanded width
      */
     public final double getExpandedWidth() {
@@ -392,6 +407,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code expandedWidth} property.
+     *
      * @param value the expanded width
      */
     public final void setExpandedWidth(double value) {
@@ -420,6 +437,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code miniWidth} property.
+     *
      * @return the mini width
      */
     public final double getMiniWidth() {
@@ -427,6 +446,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code miniWidth} property.
+     *
      * @param value the mini width
      */
     public final void setMiniWidth(double value) {
@@ -438,6 +459,8 @@ public class RXSidebar extends Control {
     private final ObjectProperty<Node> header = new SimpleObjectProperty<>(this, "header");
 
     /**
+     * Node shown at the top of the sidebar, above the pinned-top items.
+     *
      * @return the header slot property
      */
     public final ObjectProperty<Node> headerProperty() {
@@ -445,6 +468,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code header} property.
+     *
      * @return the header node, or {@code null}
      */
     public final Node getHeader() {
@@ -452,6 +477,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code header} property.
+     *
      * @param value the header node, or {@code null}
      */
     public final void setHeader(Node value) {
@@ -461,6 +488,8 @@ public class RXSidebar extends Control {
     private final ObjectProperty<Node> footer = new SimpleObjectProperty<>(this, "footer");
 
     /**
+     * Node shown at the bottom of the sidebar, below the pinned-bottom items.
+     *
      * @return the footer slot property
      */
     public final ObjectProperty<Node> footerProperty() {
@@ -468,6 +497,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code footer} property.
+     *
      * @return the footer node, or {@code null}
      */
     public final Node getFooter() {
@@ -475,6 +506,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code footer} property.
+     *
      * @param value the footer node, or {@code null}
      */
     public final void setFooter(Node value) {
@@ -499,6 +532,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code flyoutTrigger} property.
+     *
      * @return the flyout trigger, possibly {@code null}
      */
     public final FlyoutTrigger getFlyoutTrigger() {
@@ -506,6 +541,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code flyoutTrigger} property.
+     *
      * @param value the flyout trigger
      */
     public final void setFlyoutTrigger(FlyoutTrigger value) {
@@ -545,6 +582,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code filter} property.
+     *
      * @return the filter, or {@code null}
      */
     public final Predicate<? super RXSidebarItem> getFilter() {
@@ -552,6 +591,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code filter} property.
+     *
      * @param value the filter, or {@code null} to show everything
      */
     public final void setFilter(Predicate<? super RXSidebarItem> value) {
@@ -586,6 +627,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code placeholder} property.
+     *
      * @return the placeholder node, or {@code null}
      */
     public final Node getPlaceholder() {
@@ -593,6 +636,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code placeholder} property.
+     *
      * @param value the placeholder node, or {@code null}
      */
     public final void setPlaceholder(Node value) {
@@ -630,6 +675,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code animated} property.
+     *
      * @return whether the transitions animate
      */
     public final boolean isAnimated() {
@@ -637,6 +684,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code animated} property.
+     *
      * @param value whether the transitions animate
      */
     public final void setAnimated(boolean value) {
@@ -675,6 +724,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code animationDuration} property.
+     *
      * @return the animation duration, possibly {@code null}
      */
     public final Duration getAnimationDuration() {
@@ -682,6 +733,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code animationDuration} property.
+     *
      * @param value the duration; {@code null} or non-positive disables animation
      */
     public final void setAnimationDuration(Duration value) {
@@ -694,6 +747,9 @@ public class RXSidebar extends Control {
             new SimpleObjectProperty<>(this, "animationInterpolator", DEFAULT_ANIMATION_INTERPOLATOR);
 
     /**
+     * The interpolator of a mode change and of a group expanding or collapsing.
+     * Initial value is {@link #DEFAULT_ANIMATION_INTERPOLATOR}.
+     *
      * @return the animation-interpolator property; {@code null} uses the default
      */
     public final ObjectProperty<Interpolator> animationInterpolatorProperty() {
@@ -701,6 +757,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code animationInterpolator} property.
+     *
      * @return the animation interpolator, possibly {@code null}
      */
     public final Interpolator getAnimationInterpolator() {
@@ -708,6 +766,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code animationInterpolator} property.
+     *
      * @param value the interpolator, or {@code null} for the default
      */
     public final void setAnimationInterpolator(Interpolator value) {
@@ -750,6 +810,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code indent} property.
+     *
      * @return the indent per nesting level
      */
     public final double getIndent() {
@@ -757,6 +819,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code indent} property.
+     *
      * @param value the indent per nesting level
      */
     public final void setIndent(double value) {
@@ -796,6 +860,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code rippleEnabled} property.
+     *
      * @return {@code true} if items play a ripple
      */
     public final boolean isRippleEnabled() {
@@ -803,6 +869,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code rippleEnabled} property.
+     *
      * @param value {@code true} to play a ripple on items
      */
     public final void setRippleEnabled(boolean value) {
@@ -842,6 +910,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code rippleFill} property.
+     *
      * @return the ripple fill, possibly {@code null}
      */
     public final Paint getRippleFill() {
@@ -849,6 +919,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code rippleFill} property.
+     *
      * @param value the ripple fill, or {@code null} for none
      */
     public final void setRippleFill(Paint value) {
@@ -886,6 +958,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Gets the value of the {@code rippleOpacity} property.
+     *
      * @return the peak ripple opacity
      */
     public final double getRippleOpacity() {
@@ -893,6 +967,8 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Sets the value of the {@code rippleOpacity} property.
+     *
      * @param value the peak ripple opacity
      */
     public final void setRippleOpacity(double value) {
@@ -1011,12 +1087,15 @@ public class RXSidebar extends Control {
     }
 
     /**
+     * Returns the CSS metadata associated with this class.
+     *
      * @return the CSS metadata associated with this class
      */
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

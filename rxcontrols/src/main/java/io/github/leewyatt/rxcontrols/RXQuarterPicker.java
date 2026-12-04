@@ -42,6 +42,7 @@ public class RXQuarterPicker extends RXPickerBase<RXYearQuarter> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXQuarterPickerSkin(this);

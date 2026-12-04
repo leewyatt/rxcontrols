@@ -392,6 +392,7 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double thumbW = snapSizeX(thumb.prefWidth(-1));
@@ -442,6 +443,7 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
         thumb.relocate(snapPositionX(trackStart - thumbW * HALF), thumbTop);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -450,30 +452,35 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
         return leftInset + 3.0 * thumbW + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + Math.max(track.prefHeight(-1), thumb.prefHeight(-1)) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + DEFAULT_PREF_WIDTH + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return topInset + Math.max(track.prefHeight(-1), thumb.prefHeight(-1)) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -489,6 +496,7 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         indicatorAnimator.dispose();
@@ -507,6 +515,7 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
 
     // ==================== Accessibility ====================
 
+    /** {@inheritDoc} */
     @Override
     protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         switch (attribute) {
@@ -523,6 +532,7 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void executeAccessibleAction(AccessibleAction action, Object... parameters) {
         switch (action) {

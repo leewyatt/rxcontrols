@@ -389,12 +389,14 @@ public class RXDateTimeViewSkin extends TemporalViewSkinBase<RXDateTimeView> {
 
     // SkinBase's default preferred size leaves the padding out, while its minimum size
     // and its layout both count it.
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + content.prefWidth(-1) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {

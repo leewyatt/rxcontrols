@@ -71,8 +71,7 @@ import java.util.List;
  * Install a subclass through
  * {@link RXCascaderView#cellFactoryProperty() cellFactory}. For full control of
  * the row structure, return your own {@link ListCell} from the factory and route
- * interaction to the view yourself, or copy this class — it depends only on the
- * public {@link RXCascaderView} / {@link RXCascaderItem} API.
+ * interaction to the view yourself.
  *
  * <p><strong>Why a content slot instead of the standard {@code updateItem} +
  * {@code setText} / {@code setGraphic} idiom</strong> (compare {@link RXListCell},
@@ -492,6 +491,7 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
 
     // ==================== Cell lifecycle ====================
 
+    /** {@inheritDoc} */
     @Override
     protected final void updateItem(RXCascaderItem<T> item, boolean empty) {
         detachObservedItem();

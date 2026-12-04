@@ -33,11 +33,15 @@ public class RXKanbanColumnMovedEvent<T> extends Event {
             new EventType<>(Event.ANY, "RX_KANBAN_COLUMN_MOVED");
 
     private final transient RXKanbanView<T> kanbanView;
+    /** Index of the column before the move. */
     private final int fromIndex;
+    /** Index of the column after the move. */
     private final int toIndex;
     private final transient RXKanbanColumn<T> column;
-    // Shared by the copies JavaFX makes for the handlers of each parent, so a
-    // consume on the way up counts for the kanban view too.
+    /**
+     * Consumption state shared by the copies JavaFX makes for the handlers of each
+     * parent, so a consume on the way up counts for the kanban view too.
+     */
     private final Consumption consumption = new Consumption();
 
     /**

@@ -193,11 +193,13 @@ public class RXCascaderView<T> extends Control {
         });
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXCascaderViewSkin<>(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -278,7 +280,8 @@ public class RXCascaderView<T> extends Control {
      * {@link #getCheckedPaths()}). This is the cascader's own meaning of the shared
      * JavaFX {@link SelectionMode} enum, not the row multi-select of a list view.
      * A {@code null} value is not rejected; it resolves to single-selection
-     * behavior at the use site.
+     * behavior at the use site. Switching to {@code MULTIPLE} clears the single
+     * selection; switching to {@code SINGLE} clears the checked state.
      *
      * @return selection-mode property
      */
@@ -1660,6 +1663,7 @@ public class RXCascaderView<T> extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

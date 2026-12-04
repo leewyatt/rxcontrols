@@ -69,6 +69,7 @@ public class RXTimeRangePicker extends RXPickerBase<RXTimeRange> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXTimeRangePickerSkin(this);

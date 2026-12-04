@@ -12,10 +12,9 @@ import java.util.Objects;
 import java.util.function.DoubleSupplier;
 
 /**
- * Ripple feedback decoration shared by ripple hosts ({@code RXButton} via its
- * skin, {@code RXRipplePane}, and future controls such as checkbox / radio /
- * list cell): a bounded ripple layer plus a low-opacity state overlay,
- * clipped to the host's painted geometry.
+ * Ripple feedback decoration shared by ripple hosts (button skins, chips,
+ * {@code RXRipplePane}, list-style cells and menu rows): a bounded ripple layer
+ * plus a low-opacity state overlay, clipped to the host's painted geometry.
  *
  * <p>The decoration owns the layer, the ripple state machine, the hover
  * overlay (enter/exit driven, gated by its own enabled property and the

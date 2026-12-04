@@ -16,8 +16,6 @@ import javafx.util.Duration;
 /**
  * Zoom transition (scale + rotate + fade). The current page scales up,
  * optionally rotates, and fades out to reveal the next page behind it.
- *
- * <p>Formerly AnimScaleRotate.</p>
  */
 public class AnimZoom extends PageAnimationBase {
 
@@ -137,6 +135,7 @@ public class AnimZoom extends PageAnimationBase {
         this.rotationAxis = rotationAxis;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -204,6 +203,7 @@ public class AnimZoom extends PageAnimationBase {
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);

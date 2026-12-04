@@ -14,7 +14,7 @@ import java.util.List;
  *
  * <p>A flat view (no {@code sectionKeyFactory}) is the degenerate case: the
  * {@code sections} list is empty, no header rows exist, and every lookup reduces
- * to the same closed-form arithmetic the flat engine used before sections.
+ * to closed-form arithmetic.
  *
  * <p>Two fixed row heights: a section-header row is {@code headerHeight}, a data
  * row is {@code dataSlotHeight} (cell height + vgap). A data row is short-clamped

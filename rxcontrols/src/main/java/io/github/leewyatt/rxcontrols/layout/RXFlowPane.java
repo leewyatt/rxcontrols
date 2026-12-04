@@ -46,7 +46,8 @@ import java.util.Objects;
  * {@linkplain Orientation#HORIZONTAL horizontal} flow (the default) wraps rows at the
  * width; a {@linkplain Orientation#VERTICAL vertical} flow wraps columns at the height.
  *
- * <p>This decoupling fixes FlowPane's "centered last run" behavior. Setting
+ * <p>This decoupling lets a short last run stay at the block's leading edge instead of
+ * being centered on its own as in FlowPane. Setting
  * {@code alignment = Pos.TOP_CENTER} with {@code rowHalignment = HPos.LEFT}, a horizontal
  * 7-card / 3-column flow renders
  * <pre>
@@ -77,8 +78,8 @@ import java.util.Objects;
  *     <td>{@link #columnHalignmentProperty() columnHalignment} (HPos)</td></tr>
  * </table>
  *
- * <p>The <em>run-within-block</em> layer (rowHalignment / columnValignment) is the fix:
- * FlowPane lacks it and folds the main axis into its {@code alignment} as a per-run offset.
+ * <p>The <em>run-within-block</em> layer (rowHalignment / columnValignment) is the one
+ * FlowPane lacks: it and folds the main axis into its {@code alignment} as a per-run offset.
  * The <em>item-within-run</em> layer (rowValignment / columnHalignment) matches FlowPane's
  * properties of the same name.</p>
  *
@@ -86,14 +87,14 @@ import java.util.Objects;
  *
  * <p>{@code alignment} shares its name with
  * {@link javafx.scene.layout.FlowPane#alignmentProperty()} but differs on the
- * <em>main-axis</em> component: FlowPane applies it per run (the source of the bug),
+ * <em>main-axis</em> component: FlowPane applies it per run;
  * RXFlowPane applies it to the whole block once. The cross-axis component is identical
  * (whole block in both). FlowPane's run alignment is reproducible as an opt-in special
  * case: for a horizontal flow, {@code alignment = X} together with
  * {@code rowHalignment = X.getHpos()} aligns every run as
  * {@code FlowPane.alignment = X} does — the block offset and the run-in-block offset compose to
  * the per-run offset (the block extent cancels) — and choosing {@code rowHalignment = LEFT}
- * instead is the fix. A vertical flow reproduces FlowPane the same way through
+ * instead keeps a short last run at the block's leading edge. A vertical flow reproduces FlowPane the same way through
  * {@code columnValignment}.</p>
  *
  * <p>The equivalence covers the alignment rules, not every coordinate. Children are never
@@ -103,8 +104,8 @@ import java.util.Objects;
  *
  * <p>The default {@code alignment} is {@link Pos#TOP_LEFT}, matching {@code FlowPane} and
  * the wider JavaFX layout convention: at its defaults an RXFlowPane aligns runs and items
- * like a {@code FlowPane} (the last-run fix is a no-op until the block leaves the leading
- * edge). To see the fix, center the block on the flow's main axis —
+ * like a {@code FlowPane} (a short last run looks the same until the block leaves the
+ * leading edge). To see the difference, center the block on the flow's main axis —
  * {@code alignment = TOP_CENTER} for a horizontal flow, {@code alignment = CENTER_LEFT} for
  * a vertical one — while keeping the run-within-block alignment at the leading edge
  * ({@code rowHalignment = LEFT} / {@code columnValignment = TOP}, the defaults).</p>
@@ -210,8 +211,6 @@ public class RXFlowPane extends Pane {
 
     // ==================== Animation state ====================
 
-    // The same FLIP relayout animator RXTilePane / RXMasonryPane use (same package).
-    // All children are real and persistent, so no recycler pin-set is needed.
     private final PaneRelayoutAnimator animator = new PaneRelayoutAnimator();
     private final ResizeGate resizeGate = new ResizeGate();
     // Who the previous pass laid out: only those children glide.
@@ -561,8 +560,8 @@ public class RXFlowPane extends Pane {
      * Alignment of the whole content block (the bounding box of all runs) within
      * the pane's inside area, applied once on both axes. The default is
      * {@link Pos#TOP_LEFT}, matching {@link javafx.scene.layout.FlowPane}: at the
-     * defaults the block is pinned to the top-left and the last-run fix is a no-op.
-     * Centering the block on the flow's main axis is what makes the fix visible —
+     * defaults the block is pinned to the top-left and a short last run looks as in FlowPane.
+     * Centering the block on the flow's main axis is what makes the difference visible —
      * each run then stays at the block's leading edge (see
      * {@link #rowHalignmentProperty()} / {@link #columnValignmentProperty()}). The
      * content block has no baseline, so a vertical {@link VPos#BASELINE} component is

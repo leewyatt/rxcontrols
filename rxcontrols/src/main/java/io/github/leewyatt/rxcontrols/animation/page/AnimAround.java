@@ -97,16 +97,19 @@ public class AnimAround extends PageAnimationBase {
         this.scaleTimeRatio = RXMath.clamp(scaleTimeRatio, 0.0, 0.4);
     }
 
+    /** {@inheritDoc} */
     @Override
     public int getMinimumPageCount() {
         return MIN_PAGES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isMultiPageDisplay() {
         return showSidePages;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -372,6 +375,7 @@ public class AnimAround extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void setupInitialLayout(TransitionContext context) {
         if (!showSidePages) {
@@ -425,6 +429,7 @@ public class AnimAround extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);

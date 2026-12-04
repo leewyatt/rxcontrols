@@ -21,8 +21,8 @@ import javafx.scene.layout.StackPane;
  * {@code .close-button} wrapper around a shape-backed {@code .icon} placed
  * beside the label. A {@link RXChip#selectableProperty() selectable} chip reserves a
  * leading slot for a shape-backed {@code .check} mark that shows while it is selected,
- * ahead of any graphic, which stays in place. A bounded {@link RippleDecoration}
- * sits below the content, clipped to the pill geometry; a press anywhere on the
+ * ahead of any graphic, which stays in place. A bounded ripple layer sits below
+ * the content, clipped to the pill geometry; a press anywhere on the
  * pill except the close button ripples.</p>
  *
  * <p>Mouse and keyboard interaction is installed directly (not via the internal
@@ -115,6 +115,7 @@ public class RXChipSkin extends LabeledSkinBase<RXChip> {
 
     // ==================== Children ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         // Rebuilds the label (text + graphic) via setAll, so the ripple layer and
@@ -144,6 +145,7 @@ public class RXChipSkin extends LabeledSkinBase<RXChip> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         RXChip control = getSkinnable();
@@ -177,6 +179,7 @@ public class RXChipSkin extends LabeledSkinBase<RXChip> {
         ripple.layout(control.getWidth(), control.getHeight());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -184,6 +187,7 @@ public class RXChipSkin extends LabeledSkinBase<RXChip> {
                 + checkSlotWidth() + closeWidth();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -193,18 +197,21 @@ public class RXChipSkin extends LabeledSkinBase<RXChip> {
 
     // A pill hugs its content and is not stretched by a container, but a size set on the
     // chip in code or CSS sizes it: the chip's own preferred size, as on a Button.
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -216,6 +223,7 @@ public class RXChipSkin extends LabeledSkinBase<RXChip> {
                 topInset + Math.max(closeH, checkH) + bottomInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {

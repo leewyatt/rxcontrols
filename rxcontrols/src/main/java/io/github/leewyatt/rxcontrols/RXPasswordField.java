@@ -36,7 +36,10 @@ import java.util.List;
  * <p>
  * <b>Slot migration semantics.</b> The same {@link Node} instance assigned to
  * one slot is automatically cleared from the opposite slot, mirroring
- * {@link RXTextField}. Bound slots are left untouched.
+ * {@link RXTextField}. Bound slots are left untouched. The slot pseudo-classes
+ * {@code :has-leading}, {@code :has-trailing} and {@code :has-no-slots} work as in
+ * {@link RXTextField}, and {@code :revealed} is active while
+ * {@link #revealPasswordProperty() revealPassword} is {@code true}.
  * <p>
  * <b>Slot actions.</b> An {@code ActionEvent} fired by a node in a slot, such as a
  * button, stops at the slot after the node's own handlers have run: it does not
@@ -188,7 +191,8 @@ public class RXPasswordField extends PasswordField {
     /**
      * Whether the field displays the plain text instead of the masked echo
      * character. Not styleable — this is a runtime state, not a visual
-     * preference that should be set from a stylesheet.
+     * preference that should be set from a stylesheet. Drives the
+     * {@code :revealed} pseudo-class.
      *
      * @return the reveal-password property
      */

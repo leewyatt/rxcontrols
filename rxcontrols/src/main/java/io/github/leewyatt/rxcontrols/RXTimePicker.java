@@ -56,6 +56,7 @@ public class RXTimePicker extends RXPickerBase<LocalTime> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXTimePickerSkin(this);

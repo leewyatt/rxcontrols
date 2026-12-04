@@ -33,12 +33,9 @@ import java.util.List;
  * {@link #fire()} tri-state cycle ({@code unchecked -> indeterminate -> checked}
  * when {@code allowIndeterminate} is set) and the native
  * {@link javafx.scene.AccessibleRole#CHECK_BOX CHECK_BOX} accessibility
- * (announcing checked / unchecked / mixed) are all inherited unchanged. This is
- * the opposite inheritance choice from {@link RXSwitchButton}, which extends
- * {@code ButtonBase} because JavaFX has no switch base class; JavaFX <em>does</em>
- * ship a {@code CheckBox} worth inheriting, so this control reuses it and only
- * reworks the look (Material box / mark, scale-in animation, state-layer halo and
- * press ink).</p>
+ * (announcing checked / unchecked / mixed) are all inherited unchanged; this
+ * control only reworks the look (Material box / mark, scale-in animation,
+ * state-layer halo and press ink).</p>
  *
  * <p>The mark appear / disappear is a Java scale animation; colours are switched
  * by the {@code :selected} / {@code :indeterminate} CSS pseudo-classes. Sizes and
@@ -61,24 +58,18 @@ public class RXCheckBox extends CheckBox {
     private static final String DEFAULT_STYLE_CLASS = "rx-check-box";
 
     /**
-     * Default side the box sits on relative to the label (box leading, label
-     * trailing). Public because the skin reads it to default a {@code null}
-     * {@link #boxPositionProperty() boxPosition}.
+     * Default side the box sits on relative to the label: box on the left, label on
+     * the right.
      */
     public static final HorizontalDirection DEFAULT_BOX_POSITION = HorizontalDirection.LEFT;
 
     /**
-     * Default mark appear / morph duration. Public because the skin reads it
-     * through {@code RXCheckBox.DEFAULT_ANIMATION_DURATION} to default a
-     * {@code null} {@link #animationDurationProperty() animationDuration}
-     * (a default shared across Control and Skin lives on the Control).
+     * Default mark appear / morph duration, 150 ms.
      */
     public static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(150.0);
 
     /**
-     * Default mark animation interpolator. Public because the skin reads it to
-     * default a {@code null} {@link #animationInterpolatorProperty()
-     * animationInterpolator}.
+     * Default mark animation interpolator, {@link Interpolator#EASE_BOTH}.
      */
     public static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
 

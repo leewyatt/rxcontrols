@@ -168,6 +168,7 @@ public class RXBadge extends Control {
         pseudoClassStateChanged(STANDALONE_PSEUDO_CLASS, content == null);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXBadgeSkin(this);
@@ -1052,6 +1053,7 @@ public class RXBadge extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

@@ -25,6 +25,13 @@ public abstract class SpectrumVisualizationBase implements SpectrumVisualization
     private Paint cachedBarFill;
     private boolean geometryValid;
 
+    /**
+     * Creates a visualization whose geometry is built on the first frame.
+     */
+    protected SpectrumVisualizationBase() {
+    }
+
+    /** {@inheritDoc} */
     @Override
     public final void render(SpectrumContext context) {
         if (!geometryValid

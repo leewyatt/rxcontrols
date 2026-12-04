@@ -35,6 +35,11 @@ import java.util.List;
  * recycles a small pool of cells across the visible rows, so a cell's item and
  * index change as the view scrolls or relays out.
  *
+ * <p>The list view owns the position and visibility of its cells: it lays them out
+ * through {@code layoutX}/{@code layoutY} and hides parked ones through
+ * {@code visible}. Do not bind those properties, and do not change the view's state
+ * or settings from listeners on them.
+ *
  * <p>Content follows the standard {@link javafx.scene.control.Cell} contract:
  * customize by overriding {@link #updateItem(Object, boolean)}, calling
  * {@code super.updateItem(item, empty)} first, clearing {@code text} /
@@ -422,6 +427,7 @@ public class RXListCell<T> extends IndexedCell<T> {
         return item == null ? "" : item.toString();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXListCellSkin<>(this);

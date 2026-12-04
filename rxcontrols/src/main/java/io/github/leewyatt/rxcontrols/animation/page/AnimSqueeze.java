@@ -97,6 +97,7 @@ public class AnimSqueeze extends PageAnimationBase {
         this.squeezeSplit = RXMath.clamp(squeezeSplit, 0.1, 0.9);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -211,6 +212,7 @@ public class AnimSqueeze extends PageAnimationBase {
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -226,6 +228,7 @@ public class AnimSqueeze extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

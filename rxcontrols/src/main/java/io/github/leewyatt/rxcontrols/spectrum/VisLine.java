@@ -56,6 +56,7 @@ public class VisLine extends SpectrumVisualizationBase {
         this.lineWidth = lineWidth;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void rebuildGeometry(SpectrumContext context) {
         int n = context.bandCount();
@@ -70,6 +71,7 @@ public class VisLine extends SpectrumVisualizationBase {
         stroke = absoluteGradient(context.barFill(), 0.0, context.height(), 0.0, 0.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void draw(SpectrumContext context) {
         GraphicsContext gc = context.graphicsContext();
@@ -94,6 +96,7 @@ public class VisLine extends SpectrumVisualizationBase {
         return lineWidth;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         super.dispose();

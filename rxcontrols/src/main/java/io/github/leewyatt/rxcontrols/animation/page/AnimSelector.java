@@ -90,12 +90,14 @@ public class AnimSelector implements PageAnimation {
         });
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         current = resolver.resolve(context.getCurrentIndex(), context.getNextIndex());
         return current.getAnimation(context);
     }
 
+    /** {@inheritDoc} */
     @Override
     public void jumpToEnd() {
         if (current != null) {
@@ -103,6 +105,7 @@ public class AnimSelector implements PageAnimation {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         if (current != null) {
@@ -110,6 +113,7 @@ public class AnimSelector implements PageAnimation {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (current != null) {
@@ -118,6 +122,7 @@ public class AnimSelector implements PageAnimation {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public int getMinimumPageCount() {
         // Cannot know in advance; use the most permissive default

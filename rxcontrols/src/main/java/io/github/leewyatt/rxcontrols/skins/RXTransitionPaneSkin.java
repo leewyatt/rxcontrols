@@ -25,8 +25,7 @@ import javafx.util.Duration;
  * page shows (or is animating in) the current content, the spare page is the
  * off-stage node reused for the next transition. Wrapping isolates the
  * animation's visual side effects (translates, visibility, transforms) from
- * the user's content nodes. The double-page surface and transition glue live
- * in the shared {@link TransitionPages}.</p>
+ * the user's content nodes.</p>
  *
  * <p>The skin fires the pane's content lifecycle events. Every content change
  * is processed to completion before the next one starts: a change made by an

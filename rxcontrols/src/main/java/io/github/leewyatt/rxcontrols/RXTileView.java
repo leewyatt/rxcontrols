@@ -95,8 +95,8 @@ import java.util.Objects;
  * multiple-selection mode), and activates the focused item — firing {@link #onActionProperty() onAction} —
  * with {@code Enter} or a double-click. In multiple-selection mode, dragging from
  * blank space draws a marquee that selects the intersected cells; {@code Escape}
- * cancels it. There is no property to switch the keyboard handling off; to disable
- * a key (or all of them), add a consuming filter, e.g.
+ * ends it, keeping the cells selected so far. There is no property to switch the
+ * keyboard handling off; to disable a key (or all of them), add a consuming filter, e.g.
  * {@code tileView.addEventFilter(KeyEvent.KEY_PRESSED, KeyEvent::consume)}.
  *
  * @param <T> the item type
@@ -233,6 +233,7 @@ public class RXTileView<T> extends Control {
         setItems(items);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXTileViewSkin<>(this);
@@ -255,6 +256,7 @@ public class RXTileView<T> extends Control {
         };
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -1527,7 +1529,7 @@ public class RXTileView<T> extends Control {
 
     // ==================== Sections (read-only, control-derived) ====================
 
-    // Mutated only by the control's section derivation (PR3). The wrapper holds an
+    // Mutated only by the control's section derivation. The wrapper holds an
     // unmodifiable view of it, so neither getSections() nor sectionsProperty().get()
     // can leak a writable handle to the derived state.
     private final ObservableList<RXTileSection> sectionsBacking = FXCollections.observableArrayList();
@@ -2020,6 +2022,7 @@ public class RXTileView<T> extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

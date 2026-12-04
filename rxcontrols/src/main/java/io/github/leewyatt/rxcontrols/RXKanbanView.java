@@ -147,11 +147,13 @@ public class RXKanbanView<T> extends Control {
         setColumns(columns);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXKanbanViewSkin<>(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -163,7 +165,7 @@ public class RXKanbanView<T> extends Control {
      * Immutable value object passed to a kanban {@code dropValidator} while a card is
      * dragged over a candidate drop position. It describes the tentative move so the
      * validator can accept or reject it. {@code targetIndex} shares the coordinate
-     * system of {@link io.github.leewyatt.rxcontrols.event.RXKanbanCardMovedEvent#getToIndex()}
+     * system of {@link RXKanbanCardMovedEvent#getToIndex()}
      * — the target column index after the source removal.
      *
      * @param <T> the card type
@@ -732,9 +734,9 @@ public class RXKanbanView<T> extends Control {
 
     /**
      * Predicate consulted while a card is dragged over a candidate drop position.
-     * Returning {@code false} rejects the drop (red / hidden indicator,
-     * no-op bounce, no {@link RXKanbanCardMovedEvent}). When {@code null}, every drop is
-     * allowed. WIP limits are soft and never rejected here.
+     * Returning {@code false} rejects the drop: no drop gap opens, the dragged card
+     * dims, and releasing there fires no {@link RXKanbanCardMovedEvent}. When
+     * {@code null}, every drop is allowed. WIP limits are soft and never rejected here.
      *
      * @return the drop-validator property
      */
@@ -1710,6 +1712,7 @@ public class RXKanbanView<T> extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

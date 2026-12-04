@@ -208,9 +208,6 @@ public class AnimFlip extends PageAnimationBase {
         };
         progress.addListener(progressListener);
 
-        // The same order as the other transitions: closing and opening now, closed and
-        // opened when it ends. A host that interrupts the flip makes up the last two.
-
         Timeline timeline = new Timeline(
                 new KeyFrame(Duration.ZERO, new KeyValue(progress, 0)),
                 new KeyFrame(duration, new KeyValue(progress, 1, interpolatorOrDefault())));

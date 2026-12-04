@@ -21,8 +21,6 @@ import javafx.util.Duration;
  * animated via scale and rotation to reveal or hide a page.
  *
  * <p>Defaults to a star SVG shape if no custom shape is provided.</p>
- *
- * <p>Formerly AnimScaleRotateShape.</p>
  */
 public class AnimShapeReveal extends PageAnimationBase {
 
@@ -222,6 +220,7 @@ public class AnimShapeReveal extends PageAnimationBase {
      */
     public void setRotationAxis(Point3D axis) { rotationAxis = axis; }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -319,6 +318,7 @@ public class AnimShapeReveal extends PageAnimationBase {
         shape.setRotationAxis(rotationAxis);
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -332,6 +332,7 @@ public class AnimShapeReveal extends PageAnimationBase {
         resetShape();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

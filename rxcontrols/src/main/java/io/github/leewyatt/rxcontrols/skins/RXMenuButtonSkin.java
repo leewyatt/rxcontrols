@@ -20,7 +20,7 @@ import javafx.scene.layout.Region;
 
 /**
  * Skin for {@link RXMenuButton}: the {@link LabeledSkinBase} text / graphic layout
- * plus an armed press ripple ({@link ArmedRippleTrigger}), a trailing drop-down
+ * plus a ripple that follows the {@code armed} state, a trailing drop-down
  * arrow, and a privately held {@link RXPopupMenu} the skin drives from the
  * control's {@code showing} flag.
  *
@@ -250,6 +250,7 @@ public class RXMenuButtonSkin extends LabeledSkinBase<RXMenuButton> {
 
     // ==================== Children / layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
@@ -263,6 +264,7 @@ public class RXMenuButtonSkin extends LabeledSkinBase<RXMenuButton> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double arrowW = snapSizeX(arrow.prefWidth(-1));
@@ -278,6 +280,7 @@ public class RXMenuButtonSkin extends LabeledSkinBase<RXMenuButton> {
         ripple.layout(getSkinnable().getWidth(), getSkinnable().getHeight());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -285,6 +288,7 @@ public class RXMenuButtonSkin extends LabeledSkinBase<RXMenuButton> {
                 + snapSizeX(ARROW_LABEL_GAP) + snapSizeX(arrow.prefWidth(-1));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -292,6 +296,7 @@ public class RXMenuButtonSkin extends LabeledSkinBase<RXMenuButton> {
                 + snapSizeX(ARROW_LABEL_GAP) + snapSizeX(arrow.prefWidth(-1));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -303,6 +308,7 @@ public class RXMenuButtonSkin extends LabeledSkinBase<RXMenuButton> {
                 topInset + snapSizeY(arrow.prefHeight(-1)) + bottomInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {

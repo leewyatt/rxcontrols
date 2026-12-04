@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * Self-built virtualizing viewport for {@link RXListViewSkin}, the list-shaped
  * member of the {@link VirtualViewportBase} family: a single column, one item
- * per row, uniform height. On top of the shell it adds an independent
+ * per row. On top of the shell it adds an independent
  * section-header pool so the interleaved sequence of header rows and data rows
  * (described by the {@link ListRowPlan}) virtualizes by row.
  *

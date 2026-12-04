@@ -51,9 +51,12 @@ public class RXSpeedDialEvent extends Event {
     public static final EventType<RXSpeedDialEvent> HIDDEN =
             new EventType<>(ANY, "RX_SPEED_DIAL_HIDDEN");
 
+    /** Why the dial closed; {@code null} for show-path events. */
     private final RXSpeedDial.CloseReason closeReason;
-    // Shared by the copies JavaFX makes for the handlers of each parent, so a
-    // consume on the way up counts for the dial too.
+    /**
+     * Consumption state shared by the copies JavaFX makes for the handlers of each
+     * parent, so a consume on the way up counts for the dial too.
+     */
     private final Consumption consumption = new Consumption();
 
     /**

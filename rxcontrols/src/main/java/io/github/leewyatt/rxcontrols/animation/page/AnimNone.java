@@ -18,6 +18,7 @@ public class AnimNone extends PageAnimationBase {
     public AnimNone() {
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();

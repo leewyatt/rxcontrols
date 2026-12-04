@@ -36,13 +36,11 @@ import javafx.util.Duration;
  * (or its default placeholder) is in the scene graph at any instant.
  *
  * <p>Animation runs on three independent channels: the backdrop manages its own
- * fade, while this skin owns two separate {@link Timeline} fields —
- * {@link #overlayFade} for the overlay axis and {@link #stateFade} for the
- * replacement-axis sequential fade-through (which only tweens the skin-owned
- * {@code base} opacity, never a user node). The two axes never share a
- * timeline, so a transition on one can never cancel the other; each channel is
- * built end-KeyValue-only (resuming from the current value) and every
- * termination path converges on a settle method.</p>
+ * fade, while this skin runs one fade for the overlay and a separate sequential
+ * fade-through when the base view is replaced (it only fades the skin-owned
+ * {@code base}, never an application node). The channels never share a timeline,
+ * so a transition on one never cancels another, and each resumes from the current
+ * value when interrupted.</p>
  */
 public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
 

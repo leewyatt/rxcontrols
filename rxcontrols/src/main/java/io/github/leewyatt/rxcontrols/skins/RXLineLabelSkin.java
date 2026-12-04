@@ -5,10 +5,10 @@ import io.github.leewyatt.rxcontrols.internal.line.LineLayer;
 import javafx.scene.control.skin.LabelSkin;
 
 /**
- * Skin for {@link RXLineLabel}: the standard {@link LabelSkin} plus a
- * {@link LineLayer} below the text. See the layer for the
- * progress model, triggers and the {@code :line-showing} pseudo-class
- * contract.
+ * Skin for {@link RXLineLabel}: the standard {@link LabelSkin} plus a line layer
+ * ({@code .line-layer} holding {@code .line} bars) below the text. The
+ * {@code :line-showing} pseudo-class is active on the label while any line is
+ * visible.
  *
  * <p>The line reference box is the union of the text and graphic bounds,
  * recomputed every layout pass (content changes always trigger a layout);
@@ -34,6 +34,7 @@ public class RXLineLabelSkin extends LabelSkin {
         updateChildren();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
@@ -44,6 +45,7 @@ public class RXLineLabelSkin extends LabelSkin {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);

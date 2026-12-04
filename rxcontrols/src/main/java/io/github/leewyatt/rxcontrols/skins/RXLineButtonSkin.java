@@ -4,10 +4,10 @@ import io.github.leewyatt.rxcontrols.RXLineButton;
 import io.github.leewyatt.rxcontrols.internal.line.LineLayer;
 
 /**
- * Skin for {@link RXLineButton}: the {@link RXButtonSkin} plus a
- * {@link LineLayer} between the button background and the ripple
- * layer. See the layer for the progress model, triggers and the
- * {@code :line-showing} pseudo-class contract.
+ * Skin for {@link RXLineButton}: the {@link RXButtonSkin} plus a line layer
+ * ({@code .line-layer} holding {@code .line} bars) between the button background
+ * and the ripple layer. The {@code :line-showing} pseudo-class is active on the
+ * button while any line is visible.
  *
  * <p>The line reference box is the union of the text and graphic bounds,
  * recomputed every layout pass (content changes always trigger a layout);
@@ -33,6 +33,7 @@ public class RXLineButtonSkin extends RXButtonSkin {
         updateChildren();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
@@ -43,6 +44,7 @@ public class RXLineButtonSkin extends RXButtonSkin {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);

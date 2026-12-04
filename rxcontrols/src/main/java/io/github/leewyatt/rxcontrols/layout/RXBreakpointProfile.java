@@ -167,11 +167,13 @@ public final class RXBreakpointProfile {
     }
 
     /**
-     * Resolves the active tier for the given row width.
+     * Resolves the active tier for the given row width. A NaN or negative width is
+     * treated as {@code 0}.
      *
      * @param width the row width
      * @return the widest tier whose minimum width is not greater than
-     *         {@code width}
+     *         {@code width}, or the narrowest tier when {@code width} is below every
+     *         threshold
      */
     public RXBreakpoint resolve(double width) {
         double normalizedWidth = Double.isNaN(width) || width < 0.0 ? 0.0 : width;

@@ -204,6 +204,7 @@ public class RXListView<T> extends Control {
         setItems(items);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXListViewSkin<>(this);
@@ -226,6 +227,7 @@ public class RXListView<T> extends Control {
         };
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -244,10 +246,15 @@ public class RXListView<T> extends Control {
      * <ul>
      *   <li>{@link #ROW} — full-row highlight (plain list look).</li>
      *   <li>{@link #CHECKMARK} — a lightweight leading tick on each selected row.</li>
-     *   <li>{@link #CHECKBOX} — a leading checkbox reflecting the selected state;
-     *       clicking a row toggles it (the checkbox is a display-only indicator).</li>
+     *   <li>{@link #CHECKBOX} — a leading checkbox reflecting the selected state
+     *       (the checkbox is a display-only indicator).</li>
      *   <li>{@link #AUTO} — derives from the cardinality.</li>
      * </ul>
+     *
+     * <p>Under multiple selection, a plain click in {@code CHECKMARK} or
+     * {@code CHECKBOX} mode toggles that one row; in {@code ROW} mode, and in every
+     * mode under single selection, a plain click replaces the selection with the
+     * clicked row.</p>
      */
     public enum SelectionVisualMode {
 
@@ -257,10 +264,18 @@ public class RXListView<T> extends Control {
         /** Full-row highlight of the selected rows. */
         ROW,
 
-        /** A lightweight leading checkmark on each selected row. */
+        /**
+         * A lightweight leading checkmark on each selected row; under multiple
+         * selection a row click toggles selection, under single selection it
+         * replaces it.
+         */
         CHECKMARK,
 
-        /** A leading checkbox per row, checked when the row is selected; row click toggles selection. */
+        /**
+         * A leading checkbox per row, checked when the row is selected; under multiple
+         * selection a row click toggles selection, under single selection it replaces
+         * it.
+         */
         CHECKBOX;
 
         /**
@@ -433,7 +448,9 @@ public class RXListView<T> extends Control {
      * {@code null}, the default cell falls back to {@code item.toString()} (and
      * the empty string for a {@code null} item). A custom
      * {@link #cellFactoryProperty() cellFactory} renders its own content and may
-     * ignore this property.
+     * ignore this property. The converter also supplies the text that first-letter
+     * type-ahead matches, whatever the cells render; set it when {@code toString()}
+     * is not the displayed text.
      *
      * @return the converter property
      */
@@ -1691,6 +1708,7 @@ public class RXListView<T> extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

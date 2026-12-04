@@ -36,9 +36,9 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * Default skin for {@link RXChipInput}: it owns the tamed {@link ChipEditor}, the
- * {@link ChipFlowLayout} that wraps the chips and fills the row remainder with the
- * editor, and the index-aligned mapping from the control's chip items to chip nodes.
+ * Default skin for {@link RXChipInput}: it owns the text editor, the flow layout
+ * that wraps the chips and fills the row remainder with the editor, and the
+ * index-aligned mapping from the control's chip items to chip nodes.
  *
  * <p>The control owns the model and the commit decision; this skin renders it and
  * orchestrates removal. Removing a chip (close click, Backspace on an empty editor,
@@ -803,36 +803,42 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY,
                                   double contentWidth, double contentHeight) {
         currentContent.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + content.minWidth(-1) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + content.prefWidth(-1) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + cappedContentHeight(innerWidth(width, leftInset, rightInset), true) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return topInset + cappedContentHeight(innerWidth(width, leftInset, rightInset), false) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {

@@ -50,6 +50,8 @@ public abstract class RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code visible} property.
+     *
      * @return whether the entry is shown
      */
     public final boolean isVisible() {
@@ -57,6 +59,8 @@ public abstract class RXSidebarItemBase {
     }
 
     /**
+     * Sets the value of the {@code visible} property.
+     *
      * @param value whether the entry is shown
      */
     public final void setVisible(boolean value) {
@@ -78,6 +82,8 @@ public abstract class RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code userData} property.
+     *
      * @return the user data, or {@code null}
      */
     public final Object getUserData() {
@@ -85,6 +91,8 @@ public abstract class RXSidebarItemBase {
     }
 
     /**
+     * Sets the value of the {@code userData} property.
+     *
      * @param value the user data, or {@code null}
      */
     public final void setUserData(Object value) {
@@ -106,6 +114,8 @@ public abstract class RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code id} property.
+     *
      * @return the id, or {@code null}
      */
     public final String getId() {
@@ -113,6 +123,8 @@ public abstract class RXSidebarItemBase {
     }
 
     /**
+     * Sets the value of the {@code id} property.
+     *
      * @param value the id, or {@code null}
      */
     public final void setId(String value) {
@@ -124,6 +136,9 @@ public abstract class RXSidebarItemBase {
     private final ObservableList<String> styleClass = FXCollections.observableArrayList();
 
     /**
+     * Returns the style classes of this entry. They are copied to the node that
+     * displays it.
+     *
      * @return the style classes copied to the entry's node
      */
     public final ObservableList<String> getStyleClass() {
@@ -145,6 +160,8 @@ public abstract class RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code parent} property.
+     *
      * @return the parent item, or {@code null}
      */
     public final RXSidebarItem getParent() {
@@ -166,6 +183,8 @@ public abstract class RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code sidebar} property.
+     *
      * @return the sidebar, or {@code null}
      */
     public final RXSidebar getSidebar() {

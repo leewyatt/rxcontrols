@@ -662,7 +662,8 @@ public class RXCarousel extends Control {
             new SimpleObjectProperty<>(this, "placeholder");
 
     /**
-     * A node to display when the carousel has no pages ({@code pageCount == 0}).
+     * A node to display when the carousel has no pages: the page count is 0 or no
+     * page factory is set.
      *
      * @return the placeholder property
      */
@@ -735,7 +736,8 @@ public class RXCarousel extends Control {
      * before the {@link RXPageLifecycleEvent#CLOSED CLOSED} and
      * {@link RXPageLifecycleEvent#OPENED OPENED} events of that transition. An
      * animation stopped from outside, for example by a resize guard, is
-     * completed on the next pulse. It remains {@code false} during direct cuts
+     * completed on the next turn of the event loop, or before the next change if that
+     * comes first. It remains {@code false} during direct cuts
      * ({@link #goToPage(int, boolean) goToPage(index, false)}).
      *
      * <p>Typical usage — disable controls while animating:</p>

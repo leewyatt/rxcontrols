@@ -500,6 +500,7 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
         return count == 0 ? 0.0 : count * itemWidth() + (count - 1) * gap();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double itemWidth = itemWidth();
@@ -513,36 +514,42 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
         updateFill();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + contentWidth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + itemHeight() + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + contentWidth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return topInset + itemHeight() + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -558,6 +565,7 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         disposed = true;
@@ -575,6 +583,7 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
 
     // ==================== Accessibility ====================
 
+    /** {@inheritDoc} */
     @Override
     protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         switch (attribute) {
@@ -592,6 +601,7 @@ public class RXRatingSkin extends RXSkinBase<RXRating> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void executeAccessibleAction(AccessibleAction action, Object... parameters) {
         switch (action) {

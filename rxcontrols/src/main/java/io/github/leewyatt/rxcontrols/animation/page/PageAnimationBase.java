@@ -54,6 +54,7 @@ public abstract class PageAnimationBase implements PageAnimation {
         return currentAnimation;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void jumpToEnd() {
         if (currentAnimation != null) {
@@ -112,6 +113,7 @@ public abstract class PageAnimationBase implements PageAnimation {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (currentAnimation != null) {

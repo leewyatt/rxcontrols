@@ -123,7 +123,7 @@ public class RXFillButton extends RXAnimatedButton {
      * {@code new FillAnimZigzag(6)}, or a custom implementation. From CSS,
      * {@code -rx-fill-animation} selects presets by keyword. A {@code null}
      * or unknown-keyword value falls back to
-     * {@link #DEFAULT_FILL_ANIMATION} at render time.
+     * {@link FillAnimation#LEFT_TO_RIGHT} at render time.
      *
      * @return the fill animation property
      */

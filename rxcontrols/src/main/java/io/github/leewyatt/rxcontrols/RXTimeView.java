@@ -29,12 +29,13 @@ import java.util.function.Predicate;
  * double-clicks an item.
  *
  * <p><b>Keyboard</b> (while focused): the first arrow key shows the cursor on the
- * hour column; Left / Right choose the column (mirrored under right-to-left
+ * active column (the hour column at first, then the column last clicked or moved
+ * to); Left / Right choose the column (mirrored under right-to-left
  * orientation), Up / Down move its selection, Page Up / Page Down move five items,
  * Home / End jump to the first / last item, Enter / Space confirm.
  *
- * <p>CSS: style class {@code rx-time-view}; columns are {@code .time-column} scroll
- * panes ({@code .hour-column}, {@code .minute-column}, {@code .second-column},
+ * <p>CSS: style class {@code rx-time-view}; the {@code .time-columns} box holds one
+ * {@code .time-column} scroll pane per unit ({@code .hour-column}, {@code .minute-column}, {@code .second-column},
  * {@code .meridiem-column}, {@code :active} for the keyboard column) of
  * {@code .time-cell} labels with {@code :selected}, {@code :focused} and
  * {@code :disabled}. The root has {@code :invalid} while the value violates the
@@ -63,6 +64,7 @@ public class RXTimeView extends RXTemporalViewBase<LocalTime> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXTimeViewSkin(this);

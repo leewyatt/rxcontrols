@@ -23,7 +23,7 @@ import javafx.util.Duration;
  * Default skin for {@link RXBadge}.
  *
  * <p>The content sits in a {@code content-slot} pane that fills the badge; the
- * {@code indicator} label and the {@code pulse} ring behind it are placed over a
+ * indicator ({@code .label}) and the {@code pulse} ring behind it are placed over a
  * corner of the content and take no part in the size of the badge. Without
  * content the badge is as large as the indicator.</p>
  */

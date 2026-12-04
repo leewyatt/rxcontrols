@@ -24,7 +24,7 @@ public final class FillAnimZigzag implements FillAnimation {
     private final int stripes;
 
     /**
-     * Creates the animation with {@link #DEFAULT_STRIPES} stripes.
+     * Creates the animation with 4 stripes.
      */
     public FillAnimZigzag() {
         this(DEFAULT_STRIPES);
@@ -40,6 +40,7 @@ public final class FillAnimZigzag implements FillAnimation {
         this.stripes = Math.max(1, stripes);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Node createClip() {
         Group group = new Group();
@@ -49,6 +50,7 @@ public final class FillAnimZigzag implements FillAnimation {
         return group;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void update(Node clip, double progress, double width, double height) {
         Group group = (Group) clip;

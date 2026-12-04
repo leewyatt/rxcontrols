@@ -39,6 +39,8 @@ public interface PageAnimation {
     /**
      * Immediately jumps the current animation to its final state.
      * Called when a new transition is requested while the current one is still running.
+     * It may also be called while no transition is running; it must then leave
+     * alone everything but the state of the last transition.
      */
     void jumpToEnd();
 
@@ -51,7 +53,9 @@ public interface PageAnimation {
     void clearEffects(TransitionContext context);
 
     /**
-     * Releases any resources held by this animation instance.
+     * Releases any resources held by this animation instance. The instance may
+     * be used again for {@link #getAnimation(TransitionContext)} afterwards, for
+     * example when the host's skin is replaced.
      */
     void dispose();
 

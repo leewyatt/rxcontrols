@@ -41,11 +41,9 @@ import java.util.List;
 /**
  * Default skin for {@link RXRangeSlider}: two thumbs (lower / upper) over a
  * shared track with the active fill drawn between them, each thumb carrying the
- * same Material feedback as {@link RXSliderSkin} (an unbounded {@link StateOverlay}
- * halo, an optional press ink, and an in-skin value indicator). It reuses the
- * single-value support — {@link SliderGeometry}, {@link SliderValueIndicator},
- * {@link IndicatorAnimator}, {@link SliderThumb} — and the self-rendered tick
- * scale.
+ * same Material feedback as {@link RXSliderSkin} (an unbounded state-layer halo, an
+ * optional press ink, and an in-skin value indicator) and the same self-rendered
+ * tick scale.
  *
  * <p>The two thumbs are real focus stops: Tab moves between them, and the arrow
  * keys / HOME / END move the focused thumb; keys the slider does not handle are
@@ -242,8 +240,8 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         disposer.registerListener(control.disabledProperty(), () -> {
             updateBothFeedback();
             if (control.isDisabled()) {
-                // A disabled node may never see the release, so end any in-flight
-                // gesture rather than strand an unreleased ripple or stuck flags.
+                // Disabling ends any in-flight gesture: clear the ripples and settle
+                // the values.
                 endAllGestures();
                 low.clearInk();
                 high.clearInk();
@@ -971,6 +969,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double thumbSize = snapSizeX(low.getThumb().prefWidth(-1));
@@ -1107,6 +1106,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         layoutTicks(axis, trackMLo, 0.0, barCrossCenter, 0.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -1114,6 +1114,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         return leftInset + main + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -1121,6 +1122,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         return topInset + main + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -1128,6 +1130,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         return leftInset + main + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -1135,12 +1138,14 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         return topInset + main + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return vertical() ? getSkinnable().prefWidth(height) : Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -1167,6 +1172,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // End a drag in flight so the changing flags do not stay true without a release.

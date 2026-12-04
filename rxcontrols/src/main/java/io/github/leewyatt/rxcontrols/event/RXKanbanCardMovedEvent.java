@@ -35,12 +35,16 @@ public class RXKanbanCardMovedEvent<T> extends Event {
 
     private final transient RXKanbanView<T> kanbanView;
     private final transient RXKanbanColumn<T> fromColumn;
+    /** Index of the card in its source column when it is dropped. */
     private final int fromIndex;
     private final transient RXKanbanColumn<T> toColumn;
+    /** Target index in the target column, counted after the source removal. */
     private final int toIndex;
     private final transient T card;
-    // Shared by the copies JavaFX makes for the handlers of each parent, so a
-    // consume on the way up counts for the kanban view too.
+    /**
+     * Consumption state shared by the copies JavaFX makes for the handlers of each
+     * parent, so a consume on the way up counts for the kanban view too.
+     */
     private final Consumption consumption = new Consumption();
 
     /**

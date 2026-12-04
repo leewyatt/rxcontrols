@@ -25,6 +25,7 @@ public class RXKanbanCardActionEvent<T> extends Event {
     private final transient RXKanbanView<T> kanbanView;
     private final transient RXKanbanColumn<T> column;
     private final transient T card;
+    /** Index of the activated card within its column. */
     private final int index;
 
     /**

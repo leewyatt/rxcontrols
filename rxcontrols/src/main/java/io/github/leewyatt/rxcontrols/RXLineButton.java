@@ -133,7 +133,7 @@ public class RXLineButton extends RXAnimatedButton {
      * {@code new LineAnimSlide(LineEdges.BOTTOM, 20.0)}, or a custom
      * implementation. From CSS, {@code -rx-line-animation} selects presets by
      * keyword. A {@code null} or unknown-keyword value falls back to
-     * {@link #DEFAULT_LINE_ANIMATION} at render time.
+     * {@link LineAnimation#UNDERLINE_CENTER_OUT} at render time.
      *
      * @return the line animation property
      */

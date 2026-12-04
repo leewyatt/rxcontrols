@@ -58,6 +58,7 @@ public class RXDateRangePicker extends RXPickerBase<RXDateRange> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXDateRangePickerSkin(this);

@@ -52,21 +52,12 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * Default skin for {@link RXTabPane}. Builds a header strip of per-tab cells with
- * a sliding underline indicator and a single content region that hosts the
- * selected tab's page.
+ * Default skin for {@link RXTabPane}. Builds a {@code .header} strip that holds one
+ * cell per tab and the sliding {@code .indicator}, and a {@code .content} region
+ * that hosts the selected tab's page.
  *
- * <p>The header is a dedicated {@code .header} region that lays out its cells and
- * the indicator in one pass, so the indicator is positioned from the same cell
- * geometry computed that frame (avoiding the stale-bounds trap of reading a child
- * container's bounds). The indicator slides via a {@code translateX} transform
- * plus an unmanaged {@code resize} (never {@code layoutX}, which would dirty
- * ancestor layout every frame); the field-held {@link Timeline} is rebuilt on
- * each selection (latest-wins) and snaps immediately when animation is disabled
- * or the duration is non-positive.</p>
- *
- * <p>Content is detached by default: only the selected tab's content is attached
- * to the content region, so the pane's preferred size follows the current page.</p>
+ * <p>Only the selected tab's content is attached to the content region, so the
+ * pane's preferred size follows the current page.</p>
  */
 public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
@@ -1145,6 +1136,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         Side side = sideOrDefault();
@@ -1360,6 +1352,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                 + scrollButtonPrimarySize(nextButton, -1, vertical);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -1374,6 +1367,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return leftInset + inner + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -1384,6 +1378,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return leftInset + inner + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -1398,6 +1393,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return topInset + inner + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -1410,6 +1406,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     // ==================== Accessibility ====================
 
+    /** {@inheritDoc} */
     @Override
     protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         switch (attribute) {
@@ -1430,6 +1427,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // The slide Timeline is rebuilt many times; stop the current one by reading

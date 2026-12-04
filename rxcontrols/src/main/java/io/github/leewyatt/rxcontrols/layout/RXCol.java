@@ -111,6 +111,7 @@ public class RXCol extends StackPane {
         getChildren().addAll(children);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -143,8 +144,10 @@ public class RXCol extends StackPane {
     /**
      * Number of columns occupied by this column before responsive overrides.
      * A value of {@code 0} hides the column like {@link #hiddenProperty() hidden}:
-     * it takes no slot and is not shown. RXBreakpoint specs are mobile-first and
-     * override this base value only for the fields they define.
+     * it takes no slot and is not shown; a negative value is treated as {@code 0}, and
+     * a span wider than the columns left after the offset is clamped to them.
+     * Breakpoint specs are mobile-first and override this base value only for the
+     * fields they define.
      *
      * @return the span property
      */
@@ -196,7 +199,8 @@ public class RXCol extends StackPane {
 
     /**
      * Number of empty columns inserted before this column before responsive
-     * overrides.
+     * overrides. A negative value is treated as {@code 0}, and a value above the
+     * row's column count is clamped to it.
      *
      * @return the offset property
      */
@@ -522,6 +526,7 @@ public class RXCol extends StackPane {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         List<Node> managed = getManagedChildren();
@@ -609,6 +614,7 @@ public class RXCol extends StackPane {
     // The measurements subtract the insets (and each child's margin) before asking a
     // child for its size, so a column is measured at the width it lays its content out
     // at; StackPane.computeMinHeight passes the full width through.
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         Insets insets = getInsets();
@@ -626,6 +632,7 @@ public class RXCol extends StackPane {
         return insets.getLeft() + snapSizeX(maxWidth) + insets.getRight();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         Insets insets = getInsets();
@@ -646,6 +653,7 @@ public class RXCol extends StackPane {
         return insets.getTop() + snapSizeY(maxHeight) + insets.getBottom();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         Insets insets = getInsets();
@@ -663,6 +671,7 @@ public class RXCol extends StackPane {
         return insets.getLeft() + snapSizeX(maxWidth) + insets.getRight();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         Insets insets = getInsets();
@@ -784,6 +793,7 @@ public class RXCol extends StackPane {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
         return getClassCssMetaData();

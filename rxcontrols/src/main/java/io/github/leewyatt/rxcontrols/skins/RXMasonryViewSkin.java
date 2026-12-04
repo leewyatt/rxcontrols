@@ -48,10 +48,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Skin for {@link RXMasonryView}. It hosts a virtualizing {@link MasonryViewport}
- * and a placeholder layer, builds the immutable {@link MasonryPlacement} each pass
- * (resolving the column count and track width, then each item's exact or estimated
- * height), publishes the read-only metrics, and owns the keyboard / mouse / marquee
+ * Skin for {@link RXMasonryView}. It hosts a virtualizing viewport and a placeholder
+ * layer, places the items into columns each pass (resolving the column count and track
+ * width, then each item's exact or estimated height), publishes the read-only metrics, and owns the keyboard / mouse / marquee
  * interaction and the internal focus model.
  *
  * <p>It distinguishes two widths so the responsive decision stays stable: the active
@@ -240,7 +239,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         // makes the persistent cache stale; drop it.
         disposer.registerListener(control.cellHeightProviderProperty(), this::onHeightSourceChanged);
         disposer.registerListener(control.columnSpanFactoryProperty(), this::onSpanFactoryChanged);
-        // RXBreakpoint overrides live in an observable map, not a property, but change the
+        // Breakpoint overrides live in an observable map, not a property, but change the
         // resolved column count just the same.
         disposer.registerListener(control.getBreakpointColumnOverrides(), this::requestRelayout);
         // Reorder animation: snap any in-flight glide when it is turned off mid-flight.
@@ -279,9 +278,8 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         requestRelayout();
     }
 
-    // Drops the height cache and the column-reflow tracking together (the cache previously
-    // reset its own last-columns on clear); a column change after this re-wipes (a no-op on
-    // the now-empty cache) and re-seeds the tracking.
+    // Drops the height cache and the column-reflow tracking together; a column change after
+    // this re-wipes (a no-op on the now-empty cache) and re-seeds the tracking.
     private void clearHeightCache() {
         heightCache.clear();
         lastMeasuredColumns = -1;
@@ -1021,6 +1019,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY, double contentWidth, double contentHeight) {
         RXMasonryView<T> control = getSkinnable();
@@ -1086,8 +1085,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         consumePendingScroll();
         // Realize the cells now so the scroll request and the published bounds reflect this
         // pass. On the estimated path, also measure each realized cell; re-measuring an
-        // already-measured cell is a no-op (record() returns false within an epsilon), and
-        // unlike an up-scroll skip it never strands a never-measured item.
+        // already-measured cell is a no-op (record() returns false within an epsilon).
         viewport.setMeasureGate(estimatedPath());
         heightsDirty = false;
         viewport.layout();
@@ -1270,11 +1268,9 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
 
         // Estimated path: heights come from the persistent cache (measured or estimated);
         // the columns are re-derived by the same shortest-column placement as the precise
-        // path. (A frozen, commit-once assignment was tried but a fixed assignment does not
-        // balance, so the column bottoms random-walk apart over thousands of items and the
-        // shortest columns end far above the tallest — blank columns. Re-deriving each pass
-        // keeps the columns balanced; a below-fold measurement only re-routes later items,
-        // which are off-screen.)
+        // path. Columns are re-derived each pass: a fixed assignment lets the column bottoms
+        // drift apart over thousands of items. A below-fold measurement only re-routes later
+        // items, which are off-screen.
         if (driveCache) {
             // A column-count change re-widths every card, so its measured height no longer
             // applies; drop all measured heights (the cache itself is column-agnostic).
@@ -1333,6 +1329,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         };
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -1351,6 +1348,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         return leftInset + content + viewport.scrollBarBreadth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -1359,30 +1357,35 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
         return topInset + DEFAULT_VISIBLE_ROWS * slot + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + MIN_VIEWPORT_CONTENT_WIDTH + viewport.scrollBarBreadth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // detachItems / detachSelectionModel run via the disposer (registerDisposeTask).

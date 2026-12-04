@@ -60,7 +60,7 @@ public class RXDigit extends Control {
     // ==================== Constructors ====================
 
     /**
-     * Creates a digit showing {@link #DEFAULT_DIGIT}.
+     * Creates a digit showing {@code 0}.
      */
     public RXDigit() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
@@ -85,11 +85,13 @@ public class RXDigit extends Control {
         setDigit(digit);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXDigitSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -110,10 +112,20 @@ public class RXDigit extends Control {
         return digit;
     }
 
+    /**
+     * Returns the digit.
+     *
+     * @return the digit
+     */
     public final int getDigit() {
         return digit.get();
     }
 
+    /**
+     * Sets the digit.
+     *
+     * @param value the digit
+     */
     public final void setDigit(int value) {
         digit.set(value);
     }
@@ -124,7 +136,7 @@ public class RXDigit extends Control {
             new SimpleStyleableObjectProperty<>(StyleableProperties.LIT_FILL, this, "litFill", DEFAULT_LIT_FILL);
 
     /**
-     * Fill applied to lit segments. Initial value is {@link #DEFAULT_LIT_FILL};
+     * Fill applied to lit segments. Initial value is black;
      * setting {@code null} renders the lit segments with no fill (transparent)
      * per the JavaFX {@code Shape.setFill} convention.
      *
@@ -134,10 +146,20 @@ public class RXDigit extends Control {
         return litFill;
     }
 
+    /**
+     * Returns the lit fill.
+     *
+     * @return the lit fill
+     */
     public final Paint getLitFill() {
         return litFill.get();
     }
 
+    /**
+     * Sets the lit fill.
+     *
+     * @param value the lit fill
+     */
     public final void setLitFill(Paint value) {
         litFill.set(value);
     }
@@ -160,10 +182,20 @@ public class RXDigit extends Control {
         return unlitFill;
     }
 
+    /**
+     * Returns the unlit fill.
+     *
+     * @return the unlit fill
+     */
     public final Paint getUnlitFill() {
         return unlitFill.get();
     }
 
+    /**
+     * Sets the unlit fill.
+     *
+     * @param value the unlit fill
+     */
     public final void setUnlitFill(Paint value) {
         unlitFill.set(value);
     }
@@ -219,6 +251,7 @@ public class RXDigit extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

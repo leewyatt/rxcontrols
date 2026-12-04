@@ -51,18 +51,14 @@ import java.util.List;
 
 /**
  * Skin for {@link RXDialog}. Stacks a full-bleed backdrop under a content-sized,
- * centered card; the dialog control itself fills its {@code DialogLayer}, so the
+ * centered card; the dialog control itself fills the layer it is shown in, so the
  * backdrop covers the whole scene and the card floats at the centre.
  *
- * <p>A single scalar {@link #progress} in {@code [0, 1]} drives every transition
- * through {@link #applyPose(double)} — {@code CENTER} scales + fades, the four
- * edge origins translate by the card's own size + fade. The animation
- * uses one superseded {@link Timeline} (stop-and-replace) like
- * {@code RXDrawerPaneSkin}, so a close that interrupts an opening resumes smoothly
- * from the current progress; a show during a closing settles that close first. The
- * card is never clipped (that would crop its elevation shadow and trip the
- * Effect-before-Clip pitfall); its rounded corners come from the background radius
- * alone.</p>
+ * <p>The {@code CENTER} transition origin scales and fades the card; the four edge
+ * origins slide it in by its own size while fading. A close that interrupts an
+ * opening runs back smoothly from the current pose; a show during a closing settles
+ * that close first. The card is never clipped, so its elevation shadow stays
+ * visible; its rounded corners come from the background radius alone.</p>
  *
  * <p>The control owns the close gate and lifecycle bookkeeping. This skin fires
  * {@code SHOWING} / {@code SHOWN} at the show transition's start / end and tells
@@ -75,9 +71,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     // Card scale at progress 0 for the CENTER transition (scales up to 1.0 at open).
     private static final double CLOSED_SCALE = 0.8;
 
-    // Height of the top "title band" within which a press starts a move drag (decision
-    // 6.2; real-device tunable). Presses on interactive header nodes (close X, focusable
-    // controls) inside the band are excluded so they keep working.
+    // Height of the top "title band" within which a press starts a move drag. Presses on
+    // interactive header nodes (close X, focusable controls) inside the band are excluded
+    // so they keep working.
     private static final double DRAG_BAND_HEIGHT = 48.0;
 
     // Width (in card-local px) of the border band that begins an edge / corner resize.
@@ -556,8 +552,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         panel.setVisible(false);
         panel.setMouseTransparent(true);
         restoreFocus();
-        // Reset drag / resize geometry now that the hide animation is done (decision 3.4
-        // #5), and before hideCompleted so a re-show chained from a HIDDEN / resultHandler
+        // Reset drag / resize geometry now that the hide animation is done, and before
+        // hideCompleted so a re-show chained from a HIDDEN / resultHandler
         // handler starts centered and auto-sized rather than at the last dragged pose.
         resetCardGeometry();
         if (closeInFlight) {
@@ -614,8 +610,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         }
     }
 
-    // The card's own size along the slide axis (decision 10: slide by the card, not
-    // the whole scene). Uses the laid-out size when available, else the preferred size.
+    // The card's own size along the slide axis: the card slides by its own size, not by
+    // the whole scene. Uses the laid-out size when available, else the preferred size.
     private double slideOffset(RXDialog.TransitionOrigin origin) {
         boolean horizontal = origin == RXDialog.TransitionOrigin.LEFT
                 || origin == RXDialog.TransitionOrigin.RIGHT;
@@ -1041,8 +1037,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     }
 
     private void onCardMousePressed(MouseEvent event) {
-        // Only the primary button starts a gesture (decision 3.4 #9); never while
-        // animating / hidden.
+        // Only the primary button starts a gesture; never while animating / hidden.
         if (event.getButton() != MouseButton.PRIMARY || !gesturesEnabled()) {
             return;
         }
@@ -1163,7 +1158,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
 
     // Walks the pick chain from the event target up to (not including) the card; true if any
     // node is a button, a focus-traversable control, or the header close (X) button — those
-    // keep their own click handling, so a press on them never starts a drag (decision 4 #4).
+    // keep their own click handling, so a press on them never starts a drag.
     private boolean isInteractiveTarget(EventTarget target) {
         if (!(target instanceof Node node)) {
             return false;
@@ -1179,8 +1174,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     }
 
     // Disabling dragEnabled / resizeEnabled cancels the matching in-flight gesture and stops
-    // new ones, but keeps geometry (decision 3.4 #10); the cursor is cleared so the next hover
-    // recomputes it.
+    // new ones, but keeps geometry; the cursor is cleared so the next hover recomputes it.
     private void onGestureEnablementChanged() {
         if (!getSkinnable().isDragEnabled()) {
             dragActive = false;

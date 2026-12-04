@@ -118,6 +118,7 @@ public class RXRibbonBadge extends Control {
         updatePositionPseudoClass();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXRibbonBadgeSkin(this);
@@ -437,6 +438,7 @@ public class RXRibbonBadge extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

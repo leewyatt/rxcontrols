@@ -44,10 +44,9 @@ import java.util.List;
  * positions a single bar node inside it per the host's {@code position} and
  * {@code margin}, and plays the bar's enter / exit transitions.
  *
- * <p>A single scalar {@link #progress} in {@code [0, 1]} drives the transition
- * through {@link #applyPose(double)} — slide (from the nearest vertical edge) plus
- * fade. One superseded {@link Timeline} (stop-and-replace) runs at a time, like
- * {@code RXDialogSkin}. The skin observes
+ * <p>A single progress value in {@code [0, 1]} drives the transition: the bar slides
+ * in from the nearest vertical edge while fading. An interrupted transition resumes
+ * from the current pose. The skin observes
  * {@link RXSnackbarHost#currentRequestProperty() currentRequest}: {@code null → R}
  * plays the enter, {@code R → null} plays the exit, and a non-null {@code A → B}
  * switch (same-key in-place update) swaps content and restarts the auto-hide timer
@@ -207,9 +206,9 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
     }
 
     // The action: a dogfooded RXButton (ripple + state overlay for free), a direct
-    // bar child. The "action" class scopes author CSS to it (custom content may
-    // carry its own RXButtons); pref-height pinning keeps the bar's fillHeight
-    // from stretching it, so the bar's center-left alignment centers it. Runs the
+    // bar child. The "action-button" class scopes author CSS to it (custom content
+    // may carry its own RXButtons); capping the height at its pref keeps the bar's
+    // fillHeight from stretching it, so the bar's center-left alignment centers it. Runs the
     // request handler, then always dismisses with ACTION — a throwing handler
     // still closes the bar, and its exception propagates uncaught.
     private RXButton createActionButton(RXSnackbarRequest request) {

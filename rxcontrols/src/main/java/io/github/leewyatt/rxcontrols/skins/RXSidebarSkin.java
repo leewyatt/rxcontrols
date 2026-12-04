@@ -1310,12 +1310,14 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         return (x > 1.0) ? 1.0 : x;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + railWidth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -1323,6 +1325,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -1330,6 +1333,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -1337,6 +1341,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         return topInset + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY, double contentWidth, double contentHeight) {
         super.layoutChildren(contentX, contentY, contentWidth, contentHeight);
@@ -1349,6 +1354,7 @@ public class RXSidebarSkin extends RXSkinBase<RXSidebar> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         closeFlyoutsFrom(0);

@@ -61,23 +61,18 @@ public class RXSwitchButton extends ButtonBase {
     private static final String DEFAULT_STYLE_CLASS = "rx-switch-button";
 
     /**
-     * Default switch position (switch block on the trailing edge, label leading).
-     * Public because the skin reads it to default a {@code null}
-     * {@link #switchPositionProperty() switchPosition}.
+     * Default switch position, {@code RIGHT}: the switch block on the trailing
+     * edge, the label leading.
      */
     public static final HorizontalDirection DEFAULT_SWITCH_POSITION = HorizontalDirection.RIGHT;
 
     /**
-     * Default thumb slide duration. Public because the skin reads it through
-     * {@code RXSwitchButton.DEFAULT_ANIMATION_DURATION} to default a {@code null}
-     * {@link #animationDurationProperty() animationDuration} (a default shared
-     * across Control and Skin lives on the Control).
+     * Default thumb slide duration, 150 ms.
      */
     public static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(150.0);
 
     /**
-     * Default thumb slide interpolator. Public because the skin reads it to
-     * default a {@code null} {@link #animationInterpolatorProperty() animationInterpolator}.
+     * Default thumb slide interpolator, {@link Interpolator#EASE_BOTH}.
      */
     public static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
 

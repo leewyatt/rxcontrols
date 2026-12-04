@@ -62,6 +62,11 @@ import java.util.List;
  * callers can highlight a range regardless of {@code selectable} — like a non-editable
  * {@code TextField} that can still be selected from code.
  *
+ * <p>While the view is selectable, the default skin shows a built-in context menu with
+ * <em>Copy</em> and <em>Select All</em>, unless {@link #contextMenuProperty() contextMenu}
+ * or {@link #onContextMenuRequestedProperty() onContextMenuRequested} is set. Its labels
+ * are always English; set your own {@code contextMenu} to localize it.
+ *
  * <p>{@code RXTextView} is the public base of {@link RXHighlightTextView}, which adds
  * keyword highlighting on top of the same selection machinery.
  */
@@ -341,8 +346,9 @@ public class RXTextView extends Control {
 
     /**
      * The colour of ordinary (non-selected) text. Styleable via {@code -rx-text-fill}.
-     * Initial value is {@link #DEFAULT_TEXT_FILL}; setting {@code null} renders no fill
-     * (transparent) per the JavaFX {@code Text.setFill} convention.
+     * Initial value is a dark gray ({@code #1b1f2a}); the library theme sets it to the
+     * theme's on-surface colour. Setting {@code null} renders no fill (transparent) per
+     * the JavaFX {@code Text.setFill} convention.
      *
      * @return the text-fill property
      */
@@ -390,8 +396,9 @@ public class RXTextView extends Control {
 
     /**
      * The fill painted behind the selected text (the selection background). Styleable via
-     * {@code -rx-selection-fill}. Initial value is {@link #DEFAULT_SELECTION_FILL}; setting
-     * {@code null} renders no selection background (transparent) per the JavaFX
+     * {@code -rx-selection-fill}. Initial value is a translucent blue
+     * ({@code rgba(0, 120, 215, 0.3)}); the library theme sets it to the theme's selection
+     * colour. Setting {@code null} renders no selection background (transparent) per the JavaFX
      * {@code Shape.setFill} convention.
      *
      * @return the selection-fill property
@@ -440,8 +447,9 @@ public class RXTextView extends Control {
 
     /**
      * The foreground colour of the selected glyphs. Styleable via
-     * {@code -rx-selected-text-fill}. Initial value is {@link #DEFAULT_SELECTED_TEXT_FILL}
-     * (equal to {@link #DEFAULT_TEXT_FILL}).
+     * {@code -rx-selected-text-fill}. Initial value is the same dark gray as the initial
+     * {@link #textFillProperty() textFill} ({@code #1b1f2a}); the library theme sets it to
+     * the theme's on-surface colour.
      *
      * <p>Setting {@code null} does <em>not</em> make the selected text transparent: it
      * means "do not apply a selected-foreground override", so the glyphs keep their

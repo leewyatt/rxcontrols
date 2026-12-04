@@ -43,6 +43,7 @@ public class RXMonthPicker extends RXPickerBase<YearMonth> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXMonthPickerSkin(this);

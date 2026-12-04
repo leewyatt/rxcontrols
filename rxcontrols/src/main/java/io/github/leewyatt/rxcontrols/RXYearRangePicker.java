@@ -55,6 +55,7 @@ public class RXYearRangePicker extends RXPickerBase<RXYearRange> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXYearRangePickerSkin(this);

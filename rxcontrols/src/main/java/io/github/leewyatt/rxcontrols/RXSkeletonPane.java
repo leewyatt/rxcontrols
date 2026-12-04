@@ -271,6 +271,7 @@ public class RXSkeletonPane extends Region {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         double x = snappedLeftInset();
@@ -308,6 +309,7 @@ public class RXSkeletonPane extends Region {
         return null;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         double top = snappedTopInset();
@@ -316,6 +318,7 @@ public class RXSkeletonPane extends Region {
         return snappedLeftInset() + pickMinWidth(contentHeight) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         double left = snappedLeftInset();
@@ -324,6 +327,7 @@ public class RXSkeletonPane extends Region {
         return snappedTopInset() + pickMinHeight(contentWidth) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         double top = snappedTopInset();
@@ -332,6 +336,7 @@ public class RXSkeletonPane extends Region {
         return snappedLeftInset() + pickPrefWidth(contentHeight) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         double left = snappedLeftInset();
@@ -340,11 +345,13 @@ public class RXSkeletonPane extends Region {
         return snappedTopInset() + pickPrefHeight(contentWidth) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width) {
         return Double.MAX_VALUE;

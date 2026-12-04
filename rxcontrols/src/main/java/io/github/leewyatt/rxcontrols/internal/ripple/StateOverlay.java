@@ -82,7 +82,7 @@ public final class StateOverlay extends Region {
 
     /**
      * Default pressed tier opacity: the desktop M2 level, deeper than
-     * M3's 0.10, kept as the default so the existing controls are unchanged.
+     * M3's 0.10.
      */
     public static final double DEFAULT_PRESSED_OPACITY = 0.125;
 

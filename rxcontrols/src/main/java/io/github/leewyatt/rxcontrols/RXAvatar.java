@@ -166,6 +166,7 @@ public class RXAvatar extends Control {
         setImage(image);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXAvatarSkin(this);
@@ -534,6 +535,7 @@ public class RXAvatar extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

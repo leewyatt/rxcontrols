@@ -21,11 +21,13 @@ public final class FillAnimCornersIn implements FillAnimation {
     public FillAnimCornersIn() {
     }
 
+    /** {@inheritDoc} */
     @Override
     public Node createClip() {
         return new Group(new Rectangle(), new Rectangle(), new Rectangle(), new Rectangle());
     }
 
+    /** {@inheritDoc} */
     @Override
     public void update(Node clip, double progress, double width, double height) {
         Group group = (Group) clip;

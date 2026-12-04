@@ -368,6 +368,7 @@ public class RXOverlayPane extends Region {
         return node == null ? null : node.getContentBias();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         Node node = managedContent();
@@ -376,6 +377,7 @@ public class RXOverlayPane extends Region {
                 : horizontalInsets() + originX(node) + node.minWidth(within(height, verticalInsets()));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         Node node = managedContent();
@@ -384,6 +386,7 @@ public class RXOverlayPane extends Region {
                 : verticalInsets() + originY(node) + node.minHeight(within(width, horizontalInsets()));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         Node node = managedContent();
@@ -392,6 +395,7 @@ public class RXOverlayPane extends Region {
                 : horizontalInsets() + originX(node) + node.prefWidth(within(height, verticalInsets()));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         Node node = managedContent();
@@ -400,6 +404,7 @@ public class RXOverlayPane extends Region {
                 : verticalInsets() + originY(node) + node.prefHeight(within(width, horizontalInsets()));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height) {
         Node node = managedContent();
@@ -408,6 +413,7 @@ public class RXOverlayPane extends Region {
                 : horizontalInsets() + originX(node) + node.maxWidth(within(height, verticalInsets()));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width) {
         Node node = managedContent();
@@ -416,6 +422,7 @@ public class RXOverlayPane extends Region {
                 : verticalInsets() + originY(node) + node.maxHeight(within(width, horizontalInsets()));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         double width = getWidth();

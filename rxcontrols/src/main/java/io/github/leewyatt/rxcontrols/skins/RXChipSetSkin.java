@@ -32,8 +32,8 @@ public class RXChipSetSkin extends RXSkinBase<RXChipSet> {
     public RXChipSetSkin(RXChipSet control) {
         super(control);
 
-        // RXChipSet exposes no animation API yet, so chips keep snapping into place
-        // regardless of the flow pane's own animated default.
+        // RXChipSet has no animation setting, so chips snap into place regardless
+        // of the flow pane's own animated default.
         flowPane.setAnimated(false);
         disposer.registerBinding(flowPane.hgapProperty(), control.hgapProperty());
         disposer.registerBinding(flowPane.vgapProperty(), control.vgapProperty());
@@ -101,24 +101,28 @@ public class RXChipSetSkin extends RXSkinBase<RXChipSet> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY,
                                   double contentWidth, double contentHeight) {
         flowPane.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + flowPane.minWidth(-1) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + flowPane.prefWidth(-1) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -126,6 +130,7 @@ public class RXChipSetSkin extends RXSkinBase<RXChipSet> {
         return topInset + flowPane.minHeight(innerWidth(width, leftInset, rightInset)) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {

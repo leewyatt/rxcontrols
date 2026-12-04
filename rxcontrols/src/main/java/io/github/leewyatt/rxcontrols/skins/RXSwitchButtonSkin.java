@@ -165,6 +165,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
 
     // ==================== Children ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
@@ -177,6 +178,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         RXSwitchButton control = getSkinnable();
@@ -250,6 +252,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
         rippleLayer.setTranslateX(tx);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -257,6 +260,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
                 + snapSizeX(computeSwitchWidth());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -265,6 +269,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
                 topInset + snapSizeY(computeSwitchHeight()) + bottomInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -272,6 +277,7 @@ public class RXSwitchButtonSkin extends LabeledSkinBase<RXSwitchButton> {
                 + snapSizeX(computeSwitchWidth());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {

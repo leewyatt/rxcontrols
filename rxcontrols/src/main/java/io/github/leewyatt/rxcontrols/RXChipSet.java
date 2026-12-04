@@ -48,7 +48,9 @@ import java.util.Map;
  * {@link #allowEmptySelectionProperty() allowEmptySelection}{@code =false} prevents
  * deselecting the last selected chip. The read-only
  * {@link #selectedChipsProperty() selectedChips} tracks the current selection and a
- * {@link RXChipEvent#SELECTION_CHANGED} event fires when it changes.</p>
+ * {@link RXChipEvent#SELECTION_CHANGED} event fires when it changes. Only chips that
+ * are {@link RXChip#selectableProperty() selectable} toggle on activation; make the
+ * member chips selectable for {@code SINGLE} / {@code MULTIPLE}.</p>
  *
  * <p>A member chip may also carry a remove affordance: setting a chip
  * {@link RXChip#removableProperty() removable} lets the user delete it from the set
@@ -596,6 +598,7 @@ public class RXChipSet extends Control {
 
     // ==================== Control ====================
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXChipSetSkin(this);

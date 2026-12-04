@@ -32,12 +32,14 @@ public class RXFloatingActionButtonSkin extends RXButtonSkin {
 
     // The default size comes from the skin, not a stylesheet: a stylesheet would replace a
     // size set in code before the button is first styled.
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return diameter();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {

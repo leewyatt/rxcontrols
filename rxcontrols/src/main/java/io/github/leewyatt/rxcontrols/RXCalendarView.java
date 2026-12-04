@@ -61,6 +61,7 @@ public class RXCalendarView extends RXTemporalViewBase<LocalDate> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXCalendarViewSkin(this);

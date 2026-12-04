@@ -60,8 +60,10 @@ public class RXDrawerEvent extends Event {
     public static final EventType<RXDrawerEvent> HIDDEN = new EventType<>(ANY, "RX_DRAWER_HIDDEN");
 
     private final transient RXDrawerPane drawer;
-    // Shared by the copies JavaFX makes for the handlers of each parent, so a
-    // consume on the way up counts for the drawer too.
+    /**
+     * Consumption state shared by the copies JavaFX makes for the handlers of each
+     * parent, so a consume on the way up counts for the drawer too.
+     */
     private final Consumption consumption = new Consumption();
 
     /**

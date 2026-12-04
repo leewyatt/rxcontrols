@@ -66,9 +66,7 @@ import java.util.Set;
  * <p>The list rejects {@code null} and duplicates; a bulk change that would violate
  * this leaves the list unchanged. Like a node joining a new parent, a pane added to
  * another accordion is removed from its previous one, so a discarded accordion never
- * keeps a pane. If a listener on the previous accordion's list hands the pane to yet
- * another accordion while it leaves, the insertion fails with an
- * {@link IllegalStateException} and this list stays unchanged.
+ * keeps a pane.
  * Up / Down / Home / End move focus between the titles of the group's enabled,
  * visible panes. Panes are stacked at their preferred heights, so the accordion is as
  * tall as its content; wrap it in a {@code ScrollPane} to scroll.</p>
@@ -159,10 +157,6 @@ public class RXAccordion extends Control {
      * @return the modifiable pane list
      * @throws NullPointerException     on insertion of {@code null}
      * @throws IllegalArgumentException on insertion of a duplicate
-     * @throws IllegalStateException    when a listener moves an inserted pane to another
-     *                                  accordion while it leaves its previous one; in a
-     *                                  bulk insertion the panes before it have already
-     *                                  left their previous accordions
      */
     public final ObservableList<RXTitledPane> getPanes() {
         return panes;

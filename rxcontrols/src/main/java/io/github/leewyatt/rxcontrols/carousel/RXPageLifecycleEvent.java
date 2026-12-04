@@ -31,8 +31,8 @@ import javafx.scene.Node;
  *       <td>the animation jumps to its end, and its CLOSED and OPENED fire
  *       before the next change starts</td></tr>
  *   <tr><td>Animation stopped from outside, for example by a resize guard</td>
- *       <td>CLOSED and OPENED fire on the next pulse, or before the next
- *       change if that comes first</td></tr>
+ *       <td>CLOSED and OPENED fire on the next turn of the event loop, or
+ *       before the next change if that comes first</td></tr>
  * </table>
  *
  * <p>The events come in pairs: a page that received OPENING receives

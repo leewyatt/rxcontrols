@@ -14,11 +14,10 @@ import java.util.function.IntUnaryOperator;
  * at the mutation point so each slot keeps describing the same logical item. A measured
  * height is content-width dependent (a wrapping cell reflows), so a structural width
  * change can discard every measured height via {@link #invalidateAllMeasured()} and let
- * the cells re-measure at the new width (the masonry viewport uses this on a column-count
- * change; the single-column list never needs it).</p>
+ * the cells re-measure (the masonry viewport on a column-count change, the list on a
+ * converter change).</p>
  *
- * <p>Pure data and arithmetic, no JavaFX, so it is headless-testable in isolation. Shared
- * by the variable-height list viewport and the masonry viewport's estimated-height path.</p>
+ * <p>Pure data and arithmetic, no JavaFX. Shared by the variable-height list viewport and the masonry viewport's estimated-height path.</p>
  */
 final class IndexedHeightCache {
 

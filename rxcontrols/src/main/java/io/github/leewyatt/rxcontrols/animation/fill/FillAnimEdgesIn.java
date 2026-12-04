@@ -22,11 +22,13 @@ public final class FillAnimEdgesIn implements FillAnimation {
     public FillAnimEdgesIn() {
     }
 
+    /** {@inheritDoc} */
     @Override
     public Node createClip() {
         return new Group(new Rectangle(), new Rectangle());
     }
 
+    /** {@inheritDoc} */
     @Override
     public void update(Node clip, double progress, double width, double height) {
         Group group = (Group) clip;

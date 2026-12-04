@@ -20,8 +20,7 @@ import javafx.util.Duration;
  *
  * <p>Two label pages are reused for all text transitions: the current page
  * shows (or is animating in) the current text, the spare page is the
- * off-stage node reused for the next transition. The double-page surface and
- * transition glue live in the shared {@link TransitionPages}.</p>
+ * off-stage node reused for the next transition.</p>
  *
  * <p>Every text change is processed to completion before the next one
  * starts: a change made by a {@code transitioning} listener is picked up once

@@ -14,11 +14,13 @@ public final class FillAnimCircle implements FillAnimation {
     public FillAnimCircle() {
     }
 
+    /** {@inheritDoc} */
     @Override
     public Node createClip() {
         return new Circle();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void update(Node clip, double progress, double width, double height) {
         Circle circle = (Circle) clip;

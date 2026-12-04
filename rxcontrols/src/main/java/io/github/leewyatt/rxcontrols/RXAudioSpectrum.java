@@ -158,11 +158,13 @@ public class RXAudioSpectrum extends Control {
         pseudoClassStateChanged(PSEUDO_CLASS_SILENT, true);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXAudioSpectrumSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -286,8 +288,7 @@ public class RXAudioSpectrum extends Control {
     /**
      * How source bands are arranged across the display slots. Tolerates
      * {@code null} (the skin falls back to {@link BandLayout#LINEAR}).
-     * Individual visualizations may ignore the layout if it has no meaning for
-     * their shape.
+     * The layout is applied to the band data before any visualization draws it.
      *
      * @return the band-layout property
      */
@@ -726,6 +727,7 @@ public class RXAudioSpectrum extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

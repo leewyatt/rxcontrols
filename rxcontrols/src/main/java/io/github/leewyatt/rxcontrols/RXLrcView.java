@@ -150,7 +150,9 @@ public class RXLrcView extends Control {
             };
 
     /**
-     * Playback time used to locate the current lyric line.
+     * Playback time used to locate the current lyric line. While it is
+     * {@code null}, unknown, indefinite or otherwise not finite, there is no current
+     * line.
      *
      * @return the current time property
      */
@@ -188,6 +190,7 @@ public class RXLrcView extends Control {
 
     /**
      * Runtime lyric timing adjustment. Positive values make lyrics appear earlier.
+     * {@code null} is treated as zero.
      *
      * @return the time offset property
      */
@@ -298,7 +301,8 @@ public class RXLrcView extends Control {
                     this, "animationDuration", DEFAULT_ANIMATION_DURATION);
 
     /**
-     * Duration of the current-line scroll animation.
+     * Duration of the current-line scroll animation. {@code null}, unknown,
+     * indefinite or non-positive values scroll without animation.
      *
      * @return the animation duration property
      */
@@ -335,7 +339,8 @@ public class RXLrcView extends Control {
      *
      * <p>A value of {@code 0.0} places the current line center at the top edge;
      * {@code 0.5} centers it; {@code 1.0} places the center at the bottom edge.
-     * At {@code 0.0} or {@code 1.0}, part of the current line may be clipped.</p>
+     * At {@code 0.0} or {@code 1.0}, part of the current line may be clipped. Values
+     * outside {@code [0, 1]} are clamped; non-finite values are treated as {@code 0.0}.</p>
      *
      * @return the current line position property
      */
@@ -368,7 +373,7 @@ public class RXLrcView extends Control {
                     this, "lineSpacing", DEFAULT_LINE_SPACING);
 
     /**
-     * Spacing between lyric lines.
+     * Spacing between lyric lines. Negative values are treated as {@code 0}.
      *
      * @return the line spacing property
      */
@@ -401,7 +406,8 @@ public class RXLrcView extends Control {
                     this, "currentLineScale", DEFAULT_CURRENT_LINE_SCALE);
 
     /**
-     * Scale applied to the current line by the skin.
+     * Scale applied to the current line by the skin. Non-positive or non-finite
+     * values are treated as {@code 1}.
      *
      * @return the current line scale property
      */

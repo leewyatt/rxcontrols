@@ -310,6 +310,7 @@ public class RXFieldBaseSkin extends TextFieldSkin {
         return trailingWidth + tpRight - rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         final double topInset = snappedTopInset();
@@ -486,6 +487,7 @@ public class RXFieldBaseSkin extends TextFieldSkin {
         return tpTop + textY;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double h, double topInset, double rightInset, double bottomInset, double leftInset) {
         final double pw = super.computePrefWidth(h, topInset, rightInset, bottomInset, leftInset);
@@ -496,6 +498,7 @@ public class RXFieldBaseSkin extends TextFieldSkin {
         return pw + leadingAdjust + trailingAdjust;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double w, double topInset, double rightInset, double bottomInset, double leftInset) {
         final double ph = super.computePrefHeight(w, topInset, rightInset, bottomInset, leftInset);
@@ -512,6 +515,7 @@ public class RXFieldBaseSkin extends TextFieldSkin {
         return Math.max(ph + tpTop + tpBottom, sidesH);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double h, double topInset, double rightInset, double bottomInset, double leftInset) {
         final double mw = super.computeMinWidth(h, topInset, rightInset, bottomInset, leftInset);
