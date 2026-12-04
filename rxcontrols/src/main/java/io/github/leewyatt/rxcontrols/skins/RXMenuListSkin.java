@@ -407,6 +407,9 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
         teardownCells();
         cellByItem.clear();
         container.getChildren().clear();
+        // A replacement skin is constructed before this one is disposed and has
+        // already added its nodes: remove only our own.
+        getChildren().remove(scrollPane);
     }
 
     // ==================== Columns ====================

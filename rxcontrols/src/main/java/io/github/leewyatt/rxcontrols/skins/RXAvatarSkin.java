@@ -100,6 +100,9 @@ public class RXAvatarSkin extends RXSkinBase<RXAvatar> {
             imageView.setViewport(null);
             textWrapper.setClip(null);
             defaultIconWrapper.setClip(null);
+            // A replacement skin is constructed before this one is disposed and has
+            // already added its nodes: remove only our own.
+            getChildren().removeAll(defaultIconWrapper, textWrapper, imageWrapper, ring);
         });
 
         imageView.setImage(control.getImage());

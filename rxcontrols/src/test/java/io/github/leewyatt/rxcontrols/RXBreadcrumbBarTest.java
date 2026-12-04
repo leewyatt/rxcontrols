@@ -12,7 +12,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
-import javafx.scene.control.SkinBase;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -39,6 +38,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
@@ -650,30 +651,44 @@ public class RXBreadcrumbBarTest {
     }
 
     @Test
-    public void buttonsLeftBehindByADisposedSkinAreInert() throws InterruptedException {
+    public void switchingToAnotherSkinClassRemovesTheOldNodes() throws InterruptedException {
         runOnFx(() -> {
             RXBreadcrumbBar<String> bar = show(
                     new RXBreadcrumbBar<>("Components", "Data Display", "Inputs", "Buttons", "Badge"), 1200);
             bar.setChildrenFactory(prefix -> List.of("Badge", "Chip"));
             bar.setMaxVisibleItems(2);
             layout(bar, 1200);
-            List<RXBreadcrumbEvent<String>> events = new ArrayList<>();
-            bar.setOnNavigate(events::add);
-            Button oldLink = link(bar, 0);
-            Button oldArrow = branchButton(bar, 4);
-            Button oldOverflow = overflow(bar);
 
-            // SkinBase does not clear the children, so the old buttons stay in the scene.
-            bar.setSkin(new SkinBase<RXBreadcrumbBar<String>>(bar) {
+            ReplacementSkin.install(bar).assertOldSkinCleanedUp();
+        });
+    }
+
+    @Test
+    public void switchingToAnotherSkinClassReleasesThePlaceholder() throws InterruptedException {
+        runOnFx(() -> {
+            RXBreadcrumbBar<String> bar = new RXBreadcrumbBar<>();
+            Label placeholder = new Label("No path");
+            bar.setPlaceholder(placeholder);
+            show(bar, 800);
+            assertSame(bar, placeholder.getParent());
+
+            ReplacementSkin.install(bar).assertOldSkinCleanedUp();
+            assertNull(placeholder.getParent(), "the placeholder is released");
+        });
+    }
+
+    @Test
+    public void switchingToASubclassSkinKeepsThePlaceholder() throws InterruptedException {
+        runOnFx(() -> {
+            RXBreadcrumbBar<String> bar = new RXBreadcrumbBar<>();
+            Label placeholder = new Label("No path");
+            bar.setPlaceholder(placeholder);
+            show(bar, 800);
+
+            // A distinct class: JavaFX ignores a new skin of the same class.
+            bar.setSkin(new RXBreadcrumbBarSkin<>(bar) {
             });
-            assertTrue(bar.getChildrenUnmodifiable().contains(oldArrow));
-
-            oldLink.fire();
-            oldArrow.fire();
-            oldArrow.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.DOWN, false, false, false, false));
-            oldOverflow.fire();
-            assertTrue(events.isEmpty(), "no request from a disposed skin");
-            assertTrue(openMenus().isEmpty(), "no menu from a disposed skin");
+            assertSame(bar, placeholder.getParent(), "the new skin's placeholder stays");
         });
     }
 

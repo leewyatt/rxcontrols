@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXMenuHeader;
 import io.github.leewyatt.rxcontrols.RXMenuItem;
 import io.github.leewyatt.rxcontrols.RXMenuList;
 import io.github.leewyatt.rxcontrols.RXMenuSeparator;
+import io.github.leewyatt.rxcontrols.ReplacementSkin;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
@@ -61,6 +62,20 @@ public class RXMenuListSkinTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+    }
+
+    /**
+     * Switching to a skin of another class leaves only the new skin's node.
+     */
+    @Test
+    public void switchingToAnotherSkinClassRemovesTheOldScrollPane() throws Exception {
+        runOnFx(() -> {
+            RXMenuList list = new RXMenuList();
+            list.getItems().addAll(RXMenuItem.of("A"), RXMenuItem.of("B"));
+            hostFor(list);
+
+            ReplacementSkin.install(list).assertOldSkinCleanedUp();
+        });
     }
 
     /**

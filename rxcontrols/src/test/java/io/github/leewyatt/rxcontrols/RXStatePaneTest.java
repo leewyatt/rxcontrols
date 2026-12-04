@@ -238,6 +238,40 @@ public class RXStatePaneTest {
         });
     }
 
+    @Test
+    public void switchingToAnotherSkinClassRemovesOnlyTheOldSkinsNodesAndState() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            Label content = new Label("content");
+            Label loadingGraphic = new Label("loading");
+            pane.setContent(content);
+            pane.setLoadingGraphic(loadingGraphic);
+            pane.setLoading(true);
+            attach(pane);
+            assertTrue(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("loading")));
+
+            ReplacementSkin.install(pane, PseudoClass.getPseudoClass("loading"),
+                    PseudoClass.getPseudoClass("blocking")).assertOldSkinCleanedUp();
+            assertNull(content.getParent(), "the content is released");
+            assertNull(loadingGraphic.getParent(), "the loading graphic is released");
+        });
+    }
+
+    @Test
+    public void removingTheSkinClearsTheLoadingPseudoClasses() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            pane.setLoading(true);
+            attach(pane);
+            assertTrue(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("blocking")));
+
+            pane.setSkin(null);
+            assertNull(pane.getClip());
+            assertFalse(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("loading")));
+            assertFalse(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("blocking")));
+        });
+    }
+
     // ==================== Attach with preset values ====================
 
     @Test

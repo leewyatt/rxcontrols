@@ -191,4 +191,16 @@ public class RXDigitSkin extends RXSkinBase<RXDigit> {
                                       double bottomInset, double leftInset) {
         return getSkinnable().prefHeight(width);
     }
+
+    // ==================== Dispose ====================
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected void disposeSkin() {
+        // A replacement skin is constructed before this one is disposed and has
+        // already added its nodes: remove only our own.
+        getChildren().remove(digitShape);
+    }
 }
