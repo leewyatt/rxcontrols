@@ -50,8 +50,6 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
 
     private static final double MAX_FRAME_SECONDS = 1.0 / 20.0;
 
-    private static final double MIN_DB_RANGE_EPS = 1.0e-6;
-
     private static final int PEAK_HOLD_FRAMES = 30;
 
     private static final double PEAK_FALL_PER_FRAME = 0.015;
@@ -279,17 +277,18 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
     }
 
     /**
-     * Normalizes a dB magnitude into an amplitude level. The divisor guard and
-     * the NaN/Infinity-to-zero rule keep one bad frame from killing the
-     * animation loop — a deliberate resilience choice local to this call site.
+     * Normalizes a dB magnitude into an amplitude level. The NaN/Infinity-to-zero
+     * rule keeps one bad frame from killing the animation loop — a deliberate
+     * resilience choice local to this call site.
      *
      * @param magnitude   the raw magnitude in dB (non-positive by convention)
-     * @param minDecibels the lower bound of the decibel window
+     * @param minDecibels the lower bound of the decibel window; {@code NaN} or a
+     *                    non-negative value uses the default window
      * @return the level in {@code [0, 1]}; {@code 0} for NaN/Infinity
      */
     static double normalizedLevel(double magnitude, double minDecibels) {
-        double range = Math.max(0.0 - minDecibels, MIN_DB_RANGE_EPS);
-        double level = (magnitude - minDecibels) / range;
+        double floor = minDecibels < 0.0 ? minDecibels : RXAudioSpectrum.DEFAULT_MIN_DECIBELS;
+        double level = (magnitude - floor) / -floor;
         if (Double.isNaN(level) || Double.isInfinite(level)) {
             return 0.0;
         }

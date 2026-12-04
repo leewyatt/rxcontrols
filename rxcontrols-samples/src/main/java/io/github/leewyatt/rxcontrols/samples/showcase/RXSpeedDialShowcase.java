@@ -32,7 +32,7 @@ import java.util.List;
 /**
  * Showcase application for {@link RXSpeedDial}.
  *
- * <p>Exposes the main FAB size, direction, open trigger, label mode, close
+ * <p>Exposes the main FAB size, direction, show trigger, label mode, close
  * policies, animation timing, and per-action visibility / disabled state. For a
  * minimal quick-actions sample see {@link RXSpeedDialDemo}.</p>
  */
@@ -159,11 +159,11 @@ public class RXSpeedDialShowcase extends RXShowcaseApplication {
         direction.setMaxWidth(Double.MAX_VALUE);
         direction.valueProperty().bindBidirectional(speedDial.directionProperty());
 
-        ComboBox<RXSpeedDial.OpenTrigger> trigger = new ComboBox<>();
-        trigger.getItems().setAll(RXSpeedDial.OpenTrigger.values());
-        trigger.setValue(speedDial.getOpenTrigger());
+        ComboBox<RXSpeedDial.ShowTrigger> trigger = new ComboBox<>();
+        trigger.getItems().setAll(RXSpeedDial.ShowTrigger.values());
+        trigger.setValue(speedDial.getShowTrigger());
         trigger.setMaxWidth(Double.MAX_VALUE);
-        trigger.valueProperty().bindBidirectional(speedDial.openTriggerProperty());
+        trigger.valueProperty().bindBidirectional(speedDial.showTriggerProperty());
 
         ComboBox<RXSpeedDial.LabelMode> labels = new ComboBox<>();
         labels.getItems().setAll(RXSpeedDial.LabelMode.values());
@@ -195,7 +195,7 @@ public class RXSpeedDialShowcase extends RXShowcaseApplication {
 
         return createGrid(
                 row("Direction", direction),
-                row("Open trigger", trigger),
+                row("Show trigger", trigger),
                 row("Labels", labels),
                 row("Label placement", labelPlacement),
                 row("Action spacing", actionSpacing, actionSpacingValue),
@@ -249,16 +249,16 @@ public class RXSpeedDialShowcase extends RXShowcaseApplication {
     }
 
     private Node buildCommandBox() {
-        Button open = new Button("open()");
-        open.setMaxWidth(Double.MAX_VALUE);
-        open.setOnAction(event -> speedDial.open());
+        Button show = new Button("show()");
+        show.setMaxWidth(Double.MAX_VALUE);
+        show.setOnAction(event -> speedDial.show());
         Button close = new Button("close()");
         close.setMaxWidth(Double.MAX_VALUE);
         close.setOnAction(event -> speedDial.close());
         Button toggle = new Button("toggle()");
         toggle.setMaxWidth(Double.MAX_VALUE);
         toggle.setOnAction(event -> speedDial.toggle());
-        commandBox = new VBox(8.0, open, close, toggle);
+        commandBox = new VBox(8.0, show, close, toggle);
         return commandBox;
     }
 

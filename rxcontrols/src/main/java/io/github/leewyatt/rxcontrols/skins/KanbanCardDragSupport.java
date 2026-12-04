@@ -17,8 +17,9 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
-import javafx.util.Callback;
 import javafx.util.Duration;
+
+import java.util.function.Predicate;
 
 /**
  * Pointer drag-and-drop for kanban cards, owned by {@link RXKanbanViewSkin}. It
@@ -259,13 +260,13 @@ final class KanbanCardDragSupport<T> {
     }
 
     private boolean validateDrop(RXKanbanColumn<T> targetColumn, int index) {
-        Callback<RXKanbanView.CardDropContext<T>, Boolean> validator = control.getDropValidator();
+        Predicate<RXKanbanView.CardDropContext<T>> validator = control.getDropValidator();
         if (validator == null) {
             return true;
         }
         RXKanbanView.CardDropContext<T> context =
                 new RXKanbanView.CardDropContext<>(card, sourceColumn, sourceIndex, targetColumn, index);
-        return Boolean.TRUE.equals(validator.call(context));
+        return validator.test(context);
     }
 
     private void setGhostValid(boolean valid) {

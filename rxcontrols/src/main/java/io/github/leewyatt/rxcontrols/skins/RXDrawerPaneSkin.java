@@ -61,8 +61,8 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
 
     private Timeline animation;
     private boolean initialized;
-    // Guard lifecycle-event firing: OPENED/CLOSED fire only when a matching
-    // OPENING/CLOSING transition is in flight, never on a redundant settle.
+    // Guard lifecycle-event firing: SHOWN/HIDDEN fire only when a matching
+    // SHOWING/HIDING transition is in flight, never on a redundant settle.
     private boolean openInFlight;
     private boolean closeInFlight;
     // The focus owner captured when a modal drawer opened, restored when it closes.
@@ -324,12 +324,12 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
             closeInFlight = false;
             applyDrawerWrapperRest(true);
             moveFocusIntoDrawer();
-            fireLifecycle(RXDrawerEvent.OPENING);
+            fireLifecycle(RXDrawerEvent.SHOWING);
             playOpen();
         } else {
             closeInFlight = true;
             openInFlight = false;
-            fireLifecycle(RXDrawerEvent.CLOSING);
+            fireLifecycle(RXDrawerEvent.HIDING);
             playClose();
         }
     }
@@ -402,7 +402,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         applyBackdropRest(true);
         if (openInFlight) {
             openInFlight = false;
-            fireLifecycle(RXDrawerEvent.OPENED);
+            fireLifecycle(RXDrawerEvent.SHOWN);
         }
     }
 
@@ -429,7 +429,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         }
         applyDrawerWrapperRest(false);
         if (wasCloseInFlight) {
-            fireLifecycle(RXDrawerEvent.CLOSED);
+            fireLifecycle(RXDrawerEvent.HIDDEN);
         }
     }
 
@@ -640,7 +640,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
     }
 
     // Stop any slide and settle the in-flight transition to its terminal — the
-    // inFlight guard fires the matching OPENED/CLOSED at most once and is cleared, so
+    // inFlight guard fires the matching SHOWN/HIDDEN at most once and is cleared, so
     // a later detach cannot fire a stale event. The listener runs after the property
     // updates, so finalize* already uses the new side/mode. Layout then re-snaps.
     private void settleAndRelayout() {

@@ -72,17 +72,17 @@ public class RXNavigationMenuTest {
             assertTrue(menu.getStyleClass().contains("rx-navigation-menu"));
             assertTrue(menu.getItems().isEmpty());
             assertNull(menu.getActiveItem());
-            assertEquals(RXNavigationMenu.OpenTrigger.HOVER, menu.getOpenTrigger());
+            assertEquals(RXNavigationMenu.ShowTrigger.HOVER, menu.getShowTrigger());
             assertEquals(RXNavigationMenu.DEFAULT_SHOW_DELAY, menu.getShowDelay());
             assertEquals(RXNavigationMenu.DEFAULT_HIDE_DELAY, menu.getHideDelay());
             assertTrue(menu.isHideOnAction());
             assertTrue(menu.isAnimated());
             assertTrue(menu.isArrowVisible());
 
-            menu.setOpenTrigger(null);
+            menu.setShowTrigger(null);
             menu.setShowDelay(null);
             menu.setHideDelay(null);
-            assertNull(menu.getOpenTrigger(), "null is kept; the skin falls back where it reads it");
+            assertNull(menu.getShowTrigger(), "null is kept; the skin falls back where it reads it");
             assertNull(menu.getShowDelay());
             assertNull(menu.getHideDelay());
 

@@ -83,14 +83,4 @@ public interface PageAnimation {
      */
     default void setupInitialLayout(TransitionContext context) {
     }
-
-    /**
-     * Indicates whether this animation supports drag gestures.
-     * Reserved for future use.
-     *
-     * @return {@code true} if draggable, defaults to {@code false}
-     */
-    default boolean isDraggable() {
-        return false;
-    }
 }

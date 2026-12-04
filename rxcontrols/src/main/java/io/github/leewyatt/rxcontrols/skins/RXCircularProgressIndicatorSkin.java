@@ -13,7 +13,6 @@ import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
-import javafx.scene.paint.Paint;
 import javafx.scene.shape.Arc;
 import javafx.scene.shape.ArcType;
 import javafx.scene.shape.StrokeLineCap;
@@ -211,11 +210,8 @@ public class RXCircularProgressIndicatorSkin extends RXSkinBase<RXCircularProgre
     private void applyStrokeStyles() {
         RXCircularProgressIndicator control = getSkinnable();
 
-        Paint track = control.getTrackStroke();
-        trackArc.setStroke(track != null ? track : RXCircularProgressIndicator.DEFAULT_TRACK_STROKE);
-
-        Paint progress = control.getProgressStroke();
-        progressArc.setStroke(progress != null ? progress : RXCircularProgressIndicator.DEFAULT_PROGRESS_STROKE);
+        trackArc.setStroke(control.getTrackStroke());
+        progressArc.setStroke(control.getProgressStroke());
 
         trackArc.setStrokeWidth(RXMath.sanitizeNonNegative(control.getTrackStrokeWidth()));
         progressArc.setStrokeWidth(RXMath.sanitizeNonNegative(control.getProgressStrokeWidth()));

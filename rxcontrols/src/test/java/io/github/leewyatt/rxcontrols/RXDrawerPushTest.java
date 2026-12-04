@@ -90,7 +90,7 @@ public class RXDrawerPushTest {
             assertFalse(pane.getPseudoClassStates().contains(PUSH), "effective fallback is OVERLAY");
 
             attach(pane);
-            pane.open();
+            pane.show();
             pane.layout();
             assertEquals(WIDTH, contentLayer(pane).getWidth(), EPSILON,
                     "bound-null fallback lays out as OVERLAY");
@@ -119,7 +119,7 @@ public class RXDrawerPushTest {
             Region content = contentLayer(pane);
             Region drawer = drawerLayer(pane);
 
-            pane.open();
+            pane.show();
             pane.layout();
             assertEquals(WIDTH - THICKNESS, content.getWidth(), EPSILON, "content shrinks from the right");
             assertEquals(WIDTH - THICKNESS, drawer.getLayoutX(), EPSILON, "panel rests at the right edge");
@@ -139,7 +139,7 @@ public class RXDrawerPushTest {
             Region content = contentLayer(pane);
             Region drawer = drawerLayer(pane);
 
-            pane.open();
+            pane.show();
             pane.layout();
             assertEquals(THICKNESS, content.getLayoutX(), EPSILON, "content pushed right");
             assertEquals(WIDTH - THICKNESS, content.getWidth(), EPSILON, "content shrinks");
@@ -160,7 +160,7 @@ public class RXDrawerPushTest {
             Region content = contentLayer(pane);
             Region drawer = drawerLayer(pane);
 
-            pane.open();
+            pane.show();
             pane.layout();
             assertEquals(THICKNESS, content.getLayoutY(), EPSILON, "content pushed down");
             assertEquals(HEIGHT - THICKNESS, content.getHeight(), EPSILON, "content shrinks");
@@ -181,7 +181,7 @@ public class RXDrawerPushTest {
             Region content = contentLayer(pane);
             Region drawer = drawerLayer(pane);
 
-            pane.open();
+            pane.show();
             pane.layout();
             assertEquals(HEIGHT - THICKNESS, content.getHeight(), EPSILON, "content shrinks from the bottom");
             assertEquals(HEIGHT - THICKNESS, drawer.getLayoutY(), EPSILON, "panel rests at the bottom edge");
@@ -202,7 +202,7 @@ public class RXDrawerPushTest {
             pane.setAnimated(false);
             attach(pane);
 
-            pane.open();
+            pane.show();
             pane.layout();
             assertEquals(WIDTH, contentLayer(pane).getWidth(), EPSILON, "overlay leaves content full-width");
         });
@@ -214,7 +214,7 @@ public class RXDrawerPushTest {
             RXDrawerPane pane = pushDrawer(Side.RIGHT);
             // the backdrop is enabled by default, but PUSH ignores it.
             attach(pane);
-            pane.open();
+            pane.show();
             pane.layout();
             assertFalse(backdropLayer(pane).isVisible(), "PUSH shows no backdrop");
         });
@@ -229,7 +229,7 @@ public class RXDrawerPushTest {
             pane.setAnimated(false);
             attach(pane);
 
-            pane.open();
+            pane.show();
             pane.layout();
             assertEquals(WIDTH, contentLayer(pane).getWidth(), EPSILON, "overlay: content full");
 

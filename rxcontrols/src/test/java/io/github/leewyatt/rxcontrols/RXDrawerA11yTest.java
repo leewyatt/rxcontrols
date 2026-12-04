@@ -68,7 +68,7 @@ public class RXDrawerA11yTest {
             pane.setDrawerContent(field);
             relayout(pane);
 
-            pane.open();
+            pane.show();
             assertSame(field, pane.getScene().getFocusOwner(),
                     "focus moved to the first focusable in the drawer");
         });
@@ -84,7 +84,7 @@ public class RXDrawerA11yTest {
             trigger.requestFocus();
             assertSame(trigger, pane.getScene().getFocusOwner(), "focus starts on the content button");
 
-            pane.open();
+            pane.show();
             assertSame(pane.getDrawerContent(), pane.getScene().getFocusOwner(), "focus entered the drawer");
 
             pane.close();
@@ -122,7 +122,7 @@ public class RXDrawerA11yTest {
             relayout(pane);
             trigger.requestFocus();
 
-            pane.open();
+            pane.show();
             assertSame(trigger, pane.getScene().getFocusOwner(), "non-modal drawer does not steal focus");
         });
     }
@@ -132,7 +132,7 @@ public class RXDrawerA11yTest {
         onScene(pane -> {
             pane.setDrawerContent(new VBox(new TextField(), new TextField()));
             relayout(pane);
-            pane.open();
+            pane.show();
             Region drawer = (Region) pane.lookup(".drawer-wrapper");
             assertNotNull(drawer);
 
@@ -154,7 +154,7 @@ public class RXDrawerA11yTest {
             pane.setDrawerContent(new VBox(first, second));
             relayout(pane);
 
-            pane.open();
+            pane.show();
             assertSame(first, pane.getScene().getFocusOwner(), "open focuses the first field");
 
             fireTab(pane, false);
@@ -176,7 +176,7 @@ public class RXDrawerA11yTest {
             Region drawer = (Region) pane.lookup(".drawer-wrapper");
             assertNotNull(drawer);
 
-            pane.open();
+            pane.show();
             assertSame(drawer, pane.getScene().getFocusOwner(),
                     "drawer panel is the last-resort focus target");
             fireTab(pane, false);

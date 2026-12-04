@@ -108,7 +108,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         disposer.registerListener(control.labelModeProperty(), this::onLabelModeChanged);
         disposer.registerListener(control.showingProperty(), this::onShowingChanged);
         disposer.registerListener(control.sceneProperty(), this::onSceneChanged);
-        disposer.registerEventHandler(control, RXSpeedDialEvent.CLOSING, this::onClosing);
+        disposer.registerEventHandler(control, RXSpeedDialEvent.HIDING, this::onHiding);
         disposer.registerEventHandler(mainFab, ActionEvent.ACTION, event -> control.toggle());
         disposer.registerEventHandler(control, MouseEvent.MOUSE_ENTERED, this::handleMouseEntered);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_EXITED, this::handleMouseExited);
@@ -285,9 +285,9 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         return direction == null ? RXSpeedDial.Direction.UP : direction;
     }
 
-    private RXSpeedDial.OpenTrigger openTriggerOrDefault() {
-        RXSpeedDial.OpenTrigger trigger = getSkinnable().getOpenTrigger();
-        return trigger == null ? RXSpeedDial.OpenTrigger.CLICK : trigger;
+    private RXSpeedDial.ShowTrigger showTriggerOrDefault() {
+        RXSpeedDial.ShowTrigger trigger = getSkinnable().getShowTrigger();
+        return trigger == null ? RXSpeedDial.ShowTrigger.CLICK : trigger;
     }
 
     private RXSpeedDial.LabelMode labelModeOrDefault() {
@@ -456,18 +456,18 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         terminalEventPending = false;
         RXSpeedDial control = getSkinnable();
         if (showing) {
-            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.OPENED, null));
+            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.SHOWN, null));
         } else {
             RXSpeedDial.CloseReason reason =
                     pendingHiddenReason == null ? RXSpeedDial.CloseReason.TOGGLE : pendingHiddenReason;
             pendingHiddenReason = null;
-            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.CLOSED, reason));
+            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.HIDDEN, reason));
         }
     }
 
-    private void onClosing(RXSpeedDialEvent event) {
+    private void onHiding(RXSpeedDialEvent event) {
         pendingHiddenReason = event.getCloseReason();
-        if (openTriggerOrDefault() == RXSpeedDial.OpenTrigger.HOVER
+        if (showTriggerOrDefault() == RXSpeedDial.ShowTrigger.HOVER
                 && event.getCloseReason() != RXSpeedDial.CloseReason.MOUSE_EXIT) {
             pointerOpenSuppressed = getSkinnable().isHover();
             focusOpenSuppressed = isFocusWithin();
@@ -489,14 +489,14 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
     }
 
     private void handleMouseEntered(MouseEvent event) {
-        if (openTriggerOrDefault() != RXSpeedDial.OpenTrigger.HOVER || pointerOpenSuppressed) {
+        if (showTriggerOrDefault() != RXSpeedDial.ShowTrigger.HOVER || pointerOpenSuppressed) {
             return;
         }
-        getSkinnable().open();
+        getSkinnable().show();
     }
 
     private void handleMouseExited(MouseEvent event) {
-        if (openTriggerOrDefault() == RXSpeedDial.OpenTrigger.HOVER) {
+        if (showTriggerOrDefault() == RXSpeedDial.ShowTrigger.HOVER) {
             pointerOpenSuppressed = false;
             if (getSkinnable().isShowing() && !isFocusWithin()) {
                 getSkinnable().close(RXSpeedDial.CloseReason.MOUSE_EXIT);
@@ -519,10 +519,10 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         if (!isFocusWithin()) {
             focusOpenSuppressed = false;
         }
-        if (openTriggerOrDefault() == RXSpeedDial.OpenTrigger.HOVER
+        if (showTriggerOrDefault() == RXSpeedDial.ShowTrigger.HOVER
                 && isFocusWithin()
                 && !focusOpenSuppressed) {
-            control.open();
+            control.show();
             return;
         }
         Scene scene = control.getScene();

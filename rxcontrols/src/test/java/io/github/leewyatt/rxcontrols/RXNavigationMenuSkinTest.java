@@ -397,7 +397,7 @@ public class RXNavigationMenuSkinTest {
             showMenu();
             enter(menu);
             enter(products);
-            menu.setOpenTrigger(RXNavigationMenu.OpenTrigger.CLICK);
+            menu.setShowTrigger(RXNavigationMenu.ShowTrigger.CLICK);
             exit(products);
             exit(menu);
             assertSame(products, menu.getActiveItem());

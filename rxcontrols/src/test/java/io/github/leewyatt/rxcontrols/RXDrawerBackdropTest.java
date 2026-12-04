@@ -73,7 +73,7 @@ public class RXDrawerBackdropTest {
             attach(pane);
             Region backdrop = backdrop(pane);
 
-            pane.open();
+            pane.show();
             assertTrue(backdrop.isVisible(), "backdrop visible when open");
             assertFalse(backdrop.isMouseTransparent(), "backdrop catches clicks when open");
             assertEquals(1.0, backdrop.getOpacity(), EPSILON, "node opacity is 1; dim comes from CSS");
@@ -94,7 +94,7 @@ public class RXDrawerBackdropTest {
             attach(pane);
             Region backdrop = backdrop(pane);
 
-            pane.open();
+            pane.show();
             assertFalse(backdrop.isVisible(), "non-modal: backdrop stays hidden");
             assertTrue(backdrop.isMouseTransparent(), "non-modal: clicks pass through");
             assertEquals(0.0, backdrop.getOpacity(), EPSILON);
@@ -110,14 +110,14 @@ public class RXDrawerBackdropTest {
             pane.setAnimated(false);
             List<String> log = recordEvents(pane);
             attach(pane);
-            pane.open();
+            pane.show();
             log.clear();
 
             fireClick(backdrop(pane));
 
             assertFalse(pane.isShowing(), "backdrop click closes the drawer");
             assertEquals(List.of(
-                    "RX_DRAWER_CLOSE_REQUEST", "RX_DRAWER_CLOSING", "RX_DRAWER_CLOSED"), log);
+                    "RX_DRAWER_CLOSE_REQUEST", "RX_DRAWER_HIDING", "RX_DRAWER_HIDDEN"), log);
         });
     }
 
@@ -127,7 +127,7 @@ public class RXDrawerBackdropTest {
             RXDrawerPane pane = new RXDrawerPane();
             pane.setAnimated(false);
             attach(pane);
-            pane.open();
+            pane.show();
             pane.setOnCloseRequest(Event::consume);
 
             fireClick(backdrop(pane));
@@ -143,7 +143,7 @@ public class RXDrawerBackdropTest {
             pane.setCloseOnBackdropClick(false);
             List<String> log = recordEvents(pane);
             attach(pane);
-            pane.open();
+            pane.show();
             log.clear();
 
             fireClick(backdrop(pane));
@@ -161,14 +161,14 @@ public class RXDrawerBackdropTest {
             pane.setAnimated(false);
             List<String> log = recordEvents(pane);
             attach(pane);
-            pane.open();
+            pane.show();
             log.clear();
 
             fireKey(drawerWrapper(pane), KeyCode.ESCAPE);
 
             assertFalse(pane.isShowing(), "ESC closes the drawer");
             assertEquals(List.of(
-                    "RX_DRAWER_CLOSE_REQUEST", "RX_DRAWER_CLOSING", "RX_DRAWER_CLOSED"), log);
+                    "RX_DRAWER_CLOSE_REQUEST", "RX_DRAWER_HIDING", "RX_DRAWER_HIDDEN"), log);
         });
     }
 
@@ -178,7 +178,7 @@ public class RXDrawerBackdropTest {
             RXDrawerPane pane = new RXDrawerPane();
             pane.setAnimated(false);
             attach(pane);
-            pane.open();
+            pane.show();
             pane.setOnCloseRequest(Event::consume);
 
             fireKey(drawerWrapper(pane), KeyCode.ESCAPE);
@@ -193,7 +193,7 @@ public class RXDrawerBackdropTest {
             pane.setAnimated(false);
             pane.setCloseOnEscape(false);
             attach(pane);
-            pane.open();
+            pane.show();
 
             fireKey(drawerWrapper(pane), KeyCode.ESCAPE);
             assertTrue(pane.isShowing(), "ESC ignored when closeOnEscape is false");
@@ -224,7 +224,7 @@ public class RXDrawerBackdropTest {
             AtomicInteger reachedScene = new AtomicInteger();
             attach(pane);
             pane.getScene().addEventHandler(KeyEvent.KEY_PRESSED, event -> reachedScene.incrementAndGet());
-            pane.open();
+            pane.show();
 
             fireKey(mainField, KeyCode.ESCAPE);
             assertTrue(pane.isShowing(), "ESC in the main content is not the drawer's");
@@ -241,7 +241,7 @@ public class RXDrawerBackdropTest {
             field.setTextFormatter(new TextFormatter<>(new DefaultStringConverter(), "saved"));
             pane.setDrawerContent(field);
             attach(pane);
-            pane.open();
+            pane.show();
             // setText would commit the value; an edit goes through the content.
             field.replaceText(0, field.getLength(), "draft");
 

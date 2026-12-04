@@ -8,7 +8,7 @@ import javafx.event.EventType;
 import java.io.Serializable;
 
 /**
- * Event fired by {@link RXSpeedDial} across open and close lifecycle
+ * Event fired by {@link RXSpeedDial} across show and close lifecycle
  * transitions. Consuming {@link #CLOSE_REQUEST} keeps the dial open, also in a
  * handler on a parent of the dial, which gets a copy of the event: consuming any
  * copy consumes them all.
@@ -24,14 +24,14 @@ public class RXSpeedDialEvent extends Event {
     /**
      * Fired before the dial expands.
      */
-    public static final EventType<RXSpeedDialEvent> OPENING =
-            new EventType<>(ANY, "RX_SPEED_DIAL_OPENING");
+    public static final EventType<RXSpeedDialEvent> SHOWING =
+            new EventType<>(ANY, "RX_SPEED_DIAL_SHOWING");
 
     /**
      * Fired after the dial has expanded.
      */
-    public static final EventType<RXSpeedDialEvent> OPENED =
-            new EventType<>(ANY, "RX_SPEED_DIAL_OPENED");
+    public static final EventType<RXSpeedDialEvent> SHOWN =
+            new EventType<>(ANY, "RX_SPEED_DIAL_SHOWN");
 
     /**
      * Fired before any close proceeds; consuming it aborts the close.
@@ -42,14 +42,14 @@ public class RXSpeedDialEvent extends Event {
     /**
      * Fired before the dial collapses after close was not vetoed.
      */
-    public static final EventType<RXSpeedDialEvent> CLOSING =
-            new EventType<>(ANY, "RX_SPEED_DIAL_CLOSING");
+    public static final EventType<RXSpeedDialEvent> HIDING =
+            new EventType<>(ANY, "RX_SPEED_DIAL_HIDING");
 
     /**
      * Fired after the dial has collapsed.
      */
-    public static final EventType<RXSpeedDialEvent> CLOSED =
-            new EventType<>(ANY, "RX_SPEED_DIAL_CLOSED");
+    public static final EventType<RXSpeedDialEvent> HIDDEN =
+            new EventType<>(ANY, "RX_SPEED_DIAL_HIDDEN");
 
     private final RXSpeedDial.CloseReason closeReason;
     // Shared by the copies JavaFX makes for the handlers of each parent, so a
@@ -96,7 +96,7 @@ public class RXSpeedDialEvent extends Event {
     /**
      * Returns the close reason for close-path events.
      *
-     * @return the close reason, or {@code null} for open-path events
+     * @return the close reason, or {@code null} for show-path events
      */
     public RXSpeedDial.CloseReason getCloseReason() {
         return closeReason;

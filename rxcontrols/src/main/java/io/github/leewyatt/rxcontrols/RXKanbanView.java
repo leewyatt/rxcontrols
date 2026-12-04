@@ -46,6 +46,7 @@ import javafx.util.StringConverter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * A kanban board control: a horizontal row of columns (e.g. TODO / DOING / DONE),
@@ -690,18 +691,18 @@ public class RXKanbanView<T> extends Control {
 
     // ==================== Drop Validator ====================
 
-    private final ObjectProperty<Callback<CardDropContext<T>, Boolean>> dropValidator =
+    private final ObjectProperty<Predicate<CardDropContext<T>>> dropValidator =
             new SimpleObjectProperty<>(this, "dropValidator");
 
     /**
      * Predicate consulted while a card is dragged over a candidate drop position.
-     * Returning {@code Boolean.FALSE} rejects the drop (red / hidden indicator,
+     * Returning {@code false} rejects the drop (red / hidden indicator,
      * no-op bounce, no {@link RXKanbanCardMovedEvent}). When {@code null}, every drop is
      * allowed. WIP limits are soft and never rejected here.
      *
      * @return the drop-validator property
      */
-    public final ObjectProperty<Callback<CardDropContext<T>, Boolean>> dropValidatorProperty() {
+    public final ObjectProperty<Predicate<CardDropContext<T>>> dropValidatorProperty() {
         return dropValidator;
     }
 
@@ -710,7 +711,7 @@ public class RXKanbanView<T> extends Control {
      *
      * @return the drop validator, or {@code null}
      */
-    public final Callback<CardDropContext<T>, Boolean> getDropValidator() {
+    public final Predicate<CardDropContext<T>> getDropValidator() {
         return dropValidator.get();
     }
 
@@ -719,7 +720,7 @@ public class RXKanbanView<T> extends Control {
      *
      * @param value the drop validator, or {@code null} to allow every drop
      */
-    public final void setDropValidator(Callback<CardDropContext<T>, Boolean> value) {
+    public final void setDropValidator(Predicate<CardDropContext<T>> value) {
         dropValidator.set(value);
     }
 

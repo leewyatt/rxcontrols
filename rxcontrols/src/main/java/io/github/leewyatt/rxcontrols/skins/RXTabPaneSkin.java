@@ -618,7 +618,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         if (cells.isEmpty()) {
             return;
         }
-        boolean vertical = getSkinnable().effectiveSide().isVertical();
+        boolean vertical = sideOrDefault().isVertical();
         // Mirror the horizontal arrows in a right-to-left layout (Left advances).
         int horizontal = getSkinnable().getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT
                 ? -1 : 1;
@@ -786,7 +786,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     }
 
     private boolean isVertical() {
-        return getSkinnable().effectiveSide().isVertical();
+        return sideOrDefault().isVertical();
     }
 
     private double alignmentOffset(double slack) {
@@ -959,6 +959,11 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return lastViewportPrimary;
     }
 
+    private Side sideOrDefault() {
+        Side side = getSkinnable().getSide();
+        return side == null ? RXTabPane.DEFAULT_SIDE : side;
+    }
+
     private RXTabPane.ScrollButtonPolicy scrollButtonPolicy() {
         RXTabPane.ScrollButtonPolicy policy = getSkinnable().getScrollButtonPolicy();
         return policy == null ? RXTabPane.ScrollButtonPolicy.AUTO : policy;
@@ -1063,7 +1068,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
      */
     private void positionSelectedIndicator(TabHeaderCell cell, boolean vertical,
                                            double crossStart, double crossExtent) {
-        Side side = getSkinnable().effectiveSide();
+        Side side = sideOrDefault();
         boolean innerAtFar = side == Side.TOP || side == Side.LEFT;
         double thickness = vertical ? indicator.prefWidth(-1) : indicator.prefHeight(-1);
         double crossPos = crossStart + (innerAtFar ? crossExtent - thickness : 0.0);
@@ -1147,7 +1152,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
-        Side side = getSkinnable().effectiveSide();
+        Side side = sideOrDefault();
         boolean vertical = side.isVertical();
         double thickness = Math.min(vertical ? w : h, computeHeaderThickness());
 

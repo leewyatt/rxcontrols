@@ -23,6 +23,7 @@ import java.util.function.Function;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -96,22 +97,22 @@ public class RXAudioSpectrumTest {
     }
 
     @Test
-    public void minDecibelsNonNegativeOrNaNCoercesAndThrows() {
+    public void minDecibelsKeepsNonNegativeAndNaNValues() {
         RXAudioSpectrum spectrum = new RXAudioSpectrum();
-        assertThrows(IllegalArgumentException.class, () -> spectrum.setMinDecibels(0.0));
-        assertEquals(-60.0, spectrum.getMinDecibels());
+        spectrum.setMinDecibels(0.0);
+        assertEquals(0.0, spectrum.getMinDecibels());
 
-        assertThrows(IllegalArgumentException.class, () -> spectrum.setMinDecibels(Double.NaN));
-        assertEquals(-60.0, spectrum.getMinDecibels());
+        spectrum.setMinDecibels(Double.NaN);
+        assertTrue(Double.isNaN(spectrum.getMinDecibels()));
     }
 
     @Test
-    public void minDecibelsBoundOnlyThrows() {
+    public void minDecibelsBoundToANonNegativeValueDoesNotThrow() {
         RXAudioSpectrum spectrum = new RXAudioSpectrum();
         SimpleDoubleProperty source = new SimpleDoubleProperty(-40.0);
         spectrum.minDecibelsProperty().bind(source);
         Throwable thrown = captureListenerException(() -> source.set(5.0));
-        assertInstanceOf(IllegalArgumentException.class, thrown);
+        assertNull(thrown);
         assertEquals(5.0, spectrum.getMinDecibels());
         assertTrue(spectrum.minDecibelsProperty().isBound());
     }

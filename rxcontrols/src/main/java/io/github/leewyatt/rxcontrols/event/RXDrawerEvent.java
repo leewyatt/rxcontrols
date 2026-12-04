@@ -8,12 +8,12 @@ import javafx.event.EventType;
 import java.io.Serializable;
 
 /**
- * Events fired across the open/close lifecycle of an {@link RXDrawerPane}.
+ * Events fired across the show/close lifecycle of an {@link RXDrawerPane}.
  *
  * <p>The lifecycle is:</p>
  * <pre>
- * OPENING → OPENED        (open)
- * CLOSE_REQUEST → CLOSING → CLOSED   (close; CLOSE_REQUEST may veto)
+ * SHOWING → SHOWN                   (show)
+ * CLOSE_REQUEST → HIDING → HIDDEN   (close; CLOSE_REQUEST may veto)
  * </pre>
  *
  * <p>{@link #CLOSE_REQUEST} is fired before any close proceeds and can be
@@ -21,8 +21,8 @@ import java.io.Serializable;
  * {@code Stage.setOnCloseRequest} — also in a handler on a parent of the drawer
  * pane, which gets a copy of the event: consuming any copy consumes them all. The
  * other four are pure notifications:
- * {@link #OPENING} / {@link #CLOSING} when the slide starts, {@link #OPENED} /
- * {@link #CLOSED} when it finishes.</p>
+ * {@link #SHOWING} / {@link #HIDING} when the slide starts, {@link #SHOWN} /
+ * {@link #HIDDEN} when it finishes.</p>
  */
 public class RXDrawerEvent extends Event {
 
@@ -32,14 +32,14 @@ public class RXDrawerEvent extends Event {
     public static final EventType<RXDrawerEvent> ANY = new EventType<>(Event.ANY, "RX_DRAWER");
 
     /**
-     * Fired when an open slide starts.
+     * Fired when the slide-in starts.
      */
-    public static final EventType<RXDrawerEvent> OPENING = new EventType<>(ANY, "RX_DRAWER_OPENING");
+    public static final EventType<RXDrawerEvent> SHOWING = new EventType<>(ANY, "RX_DRAWER_SHOWING");
 
     /**
-     * Fired when an open slide has fully completed.
+     * Fired when the slide-in has fully completed.
      */
-    public static final EventType<RXDrawerEvent> OPENED = new EventType<>(ANY, "RX_DRAWER_OPENED");
+    public static final EventType<RXDrawerEvent> SHOWN = new EventType<>(ANY, "RX_DRAWER_SHOWN");
 
     /**
      * Fired before any close proceeds; {@link Event#consume() consuming} it aborts
@@ -48,14 +48,14 @@ public class RXDrawerEvent extends Event {
     public static final EventType<RXDrawerEvent> CLOSE_REQUEST = new EventType<>(ANY, "RX_DRAWER_CLOSE_REQUEST");
 
     /**
-     * Fired when a close slide starts (the close was not vetoed).
+     * Fired when the slide-out starts (the close was not vetoed).
      */
-    public static final EventType<RXDrawerEvent> CLOSING = new EventType<>(ANY, "RX_DRAWER_CLOSING");
+    public static final EventType<RXDrawerEvent> HIDING = new EventType<>(ANY, "RX_DRAWER_HIDING");
 
     /**
-     * Fired when a close slide has fully completed.
+     * Fired when the slide-out has fully completed.
      */
-    public static final EventType<RXDrawerEvent> CLOSED = new EventType<>(ANY, "RX_DRAWER_CLOSED");
+    public static final EventType<RXDrawerEvent> HIDDEN = new EventType<>(ANY, "RX_DRAWER_HIDDEN");
 
     private final transient RXDrawerPane drawer;
     // Shared by the copies JavaFX makes for the handlers of each parent, so a

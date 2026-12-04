@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXNavigationMenu;
-import io.github.leewyatt.rxcontrols.RXNavigationMenu.OpenTrigger;
+import io.github.leewyatt.rxcontrols.RXNavigationMenu.ShowTrigger;
 import io.github.leewyatt.rxcontrols.RXNavigationMenuItem;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXPlacement;
@@ -178,7 +178,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         disposer.registerListener(menu.getItems(), this::syncItems);
         disposer.registerListener(menu.activeItemProperty(), (obs, oldItem, newItem) -> onActiveItemChanged(oldItem));
         disposer.registerListener(NavigationMenuAccess.showRequestsOf(menu), this::onShowRequested);
-        disposer.registerListener(menu.openTriggerProperty(), this::onOpenTriggerChanged);
+        disposer.registerListener(menu.showTriggerProperty(), this::onShowTriggerChanged);
         // Off the CSS pass that may have changed it: placing the panel applies CSS.
         disposer.registerListener(menu.arrowVisibleProperty(), () -> Platform.runLater(this::refreshArrow));
         disposer.registerListener(menu.disabledProperty(), () -> {
@@ -383,8 +383,8 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         }
     }
 
-    private void onOpenTriggerChanged() {
-        if (trigger() == OpenTrigger.CLICK) {
+    private void onShowTriggerChanged() {
+        if (trigger() == ShowTrigger.CLICK) {
             cancelPending();
             engage();
         }
@@ -503,7 +503,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
             return;
         }
         Duration delay = getSkinnable().getShowDelay();
-        if (trigger() != OpenTrigger.HOVER || item == suppressedItem || (delay != null && delay.isIndefinite())) {
+        if (trigger() != ShowTrigger.HOVER || item == suppressedItem || (delay != null && delay.isIndefinite())) {
             return;
         }
         if (everClosed && System.nanoTime() - closedAt < REOPEN_WINDOW_NANOS) {
@@ -1030,9 +1030,9 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
 
     // ==================== Helpers ====================
 
-    private OpenTrigger trigger() {
-        OpenTrigger value = getSkinnable().getOpenTrigger();
-        return value == null ? RXNavigationMenu.DEFAULT_OPEN_TRIGGER : value;
+    private ShowTrigger trigger() {
+        ShowTrigger value = getSkinnable().getShowTrigger();
+        return value == null ? RXNavigationMenu.DEFAULT_SHOW_TRIGGER : value;
     }
 
     private boolean menuAnimated() {

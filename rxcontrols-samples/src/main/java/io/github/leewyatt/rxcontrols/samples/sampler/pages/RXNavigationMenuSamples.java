@@ -48,7 +48,7 @@ public final class RXNavigationMenuSamples {
                                         + "item's own onAction runs on a click. Choosing a link closes the panel.",
                                 siteHeader()),
                         SampleCard.large("Open on a click",
-                                "openTrigger CLICK opens a panel only on a click or the keyboard; while it is "
+                                "showTrigger CLICK opens a panel only on a click or the keyboard; while it is "
                                         + "open, the pointer switches between the items.",
                                 clickMenu()),
                         SampleCard.large("Without the arrow",
@@ -107,7 +107,7 @@ public final class RXNavigationMenuSamples {
                         "Docs", "How it works",
                         "Shortcuts", "Work faster",
                         "Support", "Talk to us")));
-        menu.setOpenTrigger(RXNavigationMenu.OpenTrigger.CLICK);
+        menu.setShowTrigger(RXNavigationMenu.ShowTrigger.CLICK);
         return bar(menu);
     }
 

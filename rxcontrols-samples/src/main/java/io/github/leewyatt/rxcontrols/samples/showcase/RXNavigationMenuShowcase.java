@@ -35,7 +35,7 @@ import java.util.List;
  * two menus of links in slightly different sizes, a link item without a
  * panel (Pricing), and an Account menu whose panel holds a combo box, a date
  * picker, a check box and a button. A link marks the pointer with a light
- * background. The right pane sets the open trigger and the two hover delays,
+ * background. The right pane sets the show trigger and the two hover delays,
  * whether the panel animates, shows its arrow and closes on an action, the
  * reading direction, a header at the bottom of the page (the panel opens
  * upward), and content that grows a second after Products opens, so the panel
@@ -125,11 +125,11 @@ public class RXNavigationMenuShowcase extends RXShowcaseApplication {
     // ==================== Sections ====================
 
     private Node buildOpeningGrid() {
-        ComboBox<RXNavigationMenu.OpenTrigger> trigger = new ComboBox<>();
-        trigger.getItems().setAll(RXNavigationMenu.OpenTrigger.values());
-        trigger.setValue(menu.getOpenTrigger());
+        ComboBox<RXNavigationMenu.ShowTrigger> trigger = new ComboBox<>();
+        trigger.getItems().setAll(RXNavigationMenu.ShowTrigger.values());
+        trigger.setValue(menu.getShowTrigger());
         trigger.setMaxWidth(Double.MAX_VALUE);
-        menu.openTriggerProperty().bind(trigger.valueProperty());
+        menu.showTriggerProperty().bind(trigger.valueProperty());
 
         Slider showDelay = createSlider(0.0, 1000.0, menu.getShowDelay().toMillis());
         menu.showDelayProperty().bind(Bindings.createObjectBinding(

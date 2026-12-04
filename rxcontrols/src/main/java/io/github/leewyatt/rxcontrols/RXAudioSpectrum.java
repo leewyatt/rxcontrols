@@ -76,9 +76,10 @@ public class RXAudioSpectrum extends Control {
     public static final int MIN_BAND_COUNT = 2;
 
     /**
-     * Default lower bound of the decibel window mapped to zero amplitude.
+     * Default lower bound of the decibel window mapped to zero amplitude, also
+     * the fallback for a {@code NaN} or non-negative {@code minDecibels}.
      */
-    private static final double DEFAULT_MIN_DECIBELS = -60.0;
+    public static final double DEFAULT_MIN_DECIBELS = -60.0;
 
     /**
      * Default arrangement of source bands across the display slots.
@@ -233,25 +234,15 @@ public class RXAudioSpectrum extends Control {
 
     // ==================== Min Decibels ====================
 
-    private final DoubleProperty minDecibels = new SimpleDoubleProperty(this, "minDecibels", DEFAULT_MIN_DECIBELS) {
-        @Override
-        protected void invalidated() {
-            double value = get();
-            if (Double.isNaN(value) || value >= 0.0) {
-                if (!isBound()) {
-                    set(DEFAULT_MIN_DECIBELS);
-                }
-                throw new IllegalArgumentException(
-                        "minDecibels must be a negative decibel value, but was " + value);
-            }
-        }
-    };
+    private final DoubleProperty minDecibels = new SimpleDoubleProperty(this, "minDecibels", DEFAULT_MIN_DECIBELS);
 
     /**
      * The lower bound of the decibel window, mapped to zero amplitude;
      * {@code 0 dB} maps to full amplitude. Matches the
      * {@code MediaPlayer.audioSpectrumThreshold} convention of non-positive
-     * decibel magnitudes.
+     * decibel magnitudes. Initial value is {@link #DEFAULT_MIN_DECIBELS}; a
+     * {@code NaN} or non-negative value is kept as set and rendered with the
+     * default window.
      *
      * @return the min-decibels property
      */
@@ -266,10 +257,8 @@ public class RXAudioSpectrum extends Control {
     /**
      * Sets the lower bound of the decibel window.
      *
-     * @param value a strictly negative decibel value
-     * @throws IllegalArgumentException if {@code value} is {@code NaN} or
-     *                                  {@code >= 0} (the property is coerced
-     *                                  to {@link #DEFAULT_MIN_DECIBELS})
+     * @param value a negative decibel value; {@code NaN} or a non-negative value
+     *              renders with {@link #DEFAULT_MIN_DECIBELS}
      */
     public final void setMinDecibels(double value) {
         minDecibels.set(value);

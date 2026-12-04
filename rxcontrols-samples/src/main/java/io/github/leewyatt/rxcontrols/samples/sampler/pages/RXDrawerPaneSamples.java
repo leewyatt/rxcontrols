@@ -127,7 +127,7 @@ public final class RXDrawerPaneSamples {
         for (String[] order : ORDERS) {
             Runnable open = () -> {
                 show.accept(order);
-                drawer.open();
+                drawer.show();
             };
             RXButton detailsButton = plain("Details");
             detailsButton.setOnAction(event -> open.run());
@@ -140,7 +140,7 @@ public final class RXDrawerPaneSamples {
         }
         drawer.setContent(list);
         show.accept(ORDERS[0]);
-        drawer.open();
+        drawer.show();
         return frame(FRAME_WIDTH, FRAME_HEIGHT, drawer);
     }
 
@@ -153,7 +153,7 @@ public final class RXDrawerPaneSamples {
 
         Label title = text("Home", "page-title");
         StackPane burger = iconButton("menu-icon");
-        burger.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> drawer.open());
+        burger.addEventHandler(MouseEvent.MOUSE_CLICKED, event -> drawer.show());
         HBox bar = new HBox(10.0, beckon(burger, drawer), title);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("frame-bar");
@@ -182,7 +182,7 @@ public final class RXDrawerPaneSamples {
         }
         items.getChildren().addAll(spacer(), closeButton(drawer));
         drawer.setDrawerContent(items);
-        drawer.open();
+        drawer.show();
         return frame(FRAME_WIDTH, FRAME_HEIGHT, drawer);
     }
 
@@ -205,7 +205,7 @@ public final class RXDrawerPaneSamples {
 
         RXButton open = plain("Open Drawer");
         open.setGraphic(icon("tune-icon"));
-        open.setOnAction(event -> drawer.open());
+        open.setOnAction(event -> drawer.show());
         HBox bar = new HBox(10.0, text("24 products", "headline"), spacer(), beckon(open, drawer));
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("frame-bar");
@@ -221,7 +221,7 @@ public final class RXDrawerPaneSamples {
         BorderPane page = new BorderPane(grid);
         page.setTop(bar);
         drawer.setContent(page);
-        drawer.open();
+        drawer.show();
         return frame(FRAME_WIDTH, FRAME_HEIGHT, drawer);
     }
 
@@ -266,7 +266,7 @@ public final class RXDrawerPaneSamples {
             from.setText("From the " + name.toLowerCase(Locale.ROOT));
             property.setText("side " + side.name());
             drawer.setSide(side);
-            drawer.open();
+            drawer.show();
         });
         return button;
     }

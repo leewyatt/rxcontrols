@@ -378,8 +378,10 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
     };
 
     /**
-     * Paint used for the background track ring. Tolerates {@code null} (skin
-     * falls back to {@link #DEFAULT_TRACK_STROKE}).
+     * Paint used for the background track ring. The library stylesheet derives
+     * it from the theme accent color; without that stylesheet, its initial value
+     * is {@link #DEFAULT_TRACK_STROKE}. Setting {@code null} draws no track ring,
+     * per the JavaFX {@code Shape.setStroke} convention.
      *
      * @return the track-stroke property
      */
@@ -415,8 +417,10 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
     };
 
     /**
-     * Paint used for the progress arc. Tolerates {@code null} (skin falls back
-     * to {@link #DEFAULT_PROGRESS_STROKE}).
+     * Paint used for the progress arc. The library stylesheet sets it to the
+     * theme accent color; without that stylesheet, its initial value is
+     * {@link #DEFAULT_PROGRESS_STROKE}. Setting {@code null} draws no progress
+     * arc, per the JavaFX {@code Shape.setStroke} convention.
      *
      * @return the progress-stroke property
      */

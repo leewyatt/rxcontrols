@@ -29,7 +29,7 @@ import javafx.stage.Stage;
  * all four edges; a live label echoes the {@code showing} state and the last
  * {@link RXDrawerEvent}; an "unsaved changes" check box vetoes the close.
  *
- * <p>Everything here uses only the public API — {@code open}/{@code close}/
+ * <p>Everything here uses only the public API — {@code show}/{@code close}/
  * {@code toggle}, the read-only {@code showing} state, and the
  * {@code CLOSE_REQUEST} veto — to keep the demo an honest illustration of the
  * control's surface.</p>

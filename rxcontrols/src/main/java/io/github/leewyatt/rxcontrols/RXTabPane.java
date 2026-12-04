@@ -56,7 +56,7 @@ import java.util.List;
  * four sides render with real geometry — TOP/BOTTOM lay the strip out horizontally,
  * LEFT/RIGHT vertically — and each drives the matching
  * {@code :top/:right/:bottom/:left} pseudo-class; only a {@code null} side falls back
- * to TOP (see {@link #effectiveSide()}).</p>
+ * to TOP.</p>
  */
 @DefaultProperty("tabs")
 public class RXTabPane extends Control {
@@ -64,10 +64,15 @@ public class RXTabPane extends Control {
     // ==================== Constants ====================
 
     private static final String DEFAULT_STYLE_CLASS = "rx-tab-pane";
+
+    /**
+     * Default header side, also the {@code null} fallback.
+     */
+    public static final Side DEFAULT_SIDE = Side.TOP;
+
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(250.0);
     private static final double DEFAULT_TAB_MIN_WIDTH = 0.0;
     private static final double DEFAULT_TAB_MAX_WIDTH = Double.MAX_VALUE;
-    private static final Side DEFAULT_SIDE = Side.TOP;
     private static final Variant DEFAULT_VARIANT = Variant.STANDARD;
     private static final ScrollButtonPolicy DEFAULT_SCROLL_BUTTON_POLICY = ScrollButtonPolicy.AUTO;
     private static final TabClosingPolicy DEFAULT_TAB_CLOSING_POLICY = TabClosingPolicy.UNAVAILABLE;
@@ -300,7 +305,7 @@ public class RXTabPane extends Control {
      * so the state holds from construction, before any skin is attached.
      */
     private void updateSidePseudoClasses() {
-        Side s = effectiveSide();
+        Side s = sideOrDefault();
         pseudoClassStateChanged(TOP_PSEUDO, s == Side.TOP);
         pseudoClassStateChanged(RIGHT_PSEUDO, s == Side.RIGHT);
         pseudoClassStateChanged(BOTTOM_PSEUDO, s == Side.BOTTOM);
@@ -309,8 +314,9 @@ public class RXTabPane extends Control {
 
     /**
      * Position of the tab header. Initial value is {@link Side#TOP}; {@code null}
-     * falls back to TOP. All four sides render with real geometry (see
-     * {@link #effectiveSide()}).
+     * falls back to TOP. All four sides render with real geometry: {@code TOP} and
+     * {@code BOTTOM} lay the strip out horizontally, {@code LEFT} and {@code RIGHT}
+     * vertically.
      *
      * @return the side property
      */
@@ -336,17 +342,9 @@ public class RXTabPane extends Control {
         side.set(value);
     }
 
-    /**
-     * The side actually used for layout, pseudo-classes and orientation — the
-     * single source of truth that keeps them consistent. All four sides are
-     * implemented ({@code TOP}/{@code BOTTOM} horizontal, {@code LEFT}/{@code RIGHT}
-     * vertical); {@code null} falls back to {@link Side#TOP}.
-     *
-     * @return the effective side, never {@code null}
-     */
-    public final Side effectiveSide() {
+    private Side sideOrDefault() {
         Side s = getSide();
-        return s == null ? Side.TOP : s;
+        return s == null ? DEFAULT_SIDE : s;
     }
 
     // ==================== Variant ====================
