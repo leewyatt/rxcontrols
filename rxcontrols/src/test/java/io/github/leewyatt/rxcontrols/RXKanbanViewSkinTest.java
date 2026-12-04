@@ -19,6 +19,7 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.Cursor;
 import javafx.scene.AccessibleRole;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -35,6 +36,7 @@ import javafx.scene.control.ContentDisplay;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
@@ -44,6 +46,7 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -495,7 +498,7 @@ public class RXKanbanViewSkinTest {
             RXKanbanColumn<String> c = board.getColumns().get(2);
             b.setVisible(false);
             pump(host(board, 1000, 500));
-            board.updateFocus(a, 1);
+            board.focus(a, 1);
             key(board, KeyCode.RIGHT);
             assertSame(c, board.getFocusedColumn(), "RIGHT skips hidden B and lands on C");
             key(board, KeyCode.LEFT);
@@ -511,7 +514,7 @@ public class RXKanbanViewSkinTest {
             AtomicReference<RXKanbanCardActionEvent<String>> action = new AtomicReference<>();
             board.setOnCardAction(action::set);
             pump(host(board, 900, 500));
-            board.updateFocus(a, 1);
+            board.focus(a, 1);
             a.setVisible(false);   // the focused column becomes hidden after it was focused
             pump(board);
             key(board, KeyCode.ENTER);
@@ -528,7 +531,7 @@ public class RXKanbanViewSkinTest {
             RXKanbanColumn<String> a = board.getColumns().get(0);
             RXKanbanColumn<String> b = board.getColumns().get(1);
             pump(host(board, 900, 500));
-            board.updateFocus(a, 1);
+            board.focus(a, 1);
             a.setVisible(false);   // the focused column becomes hidden after it was focused
             pump(board);
             key(board, KeyCode.DOWN);
@@ -543,8 +546,8 @@ public class RXKanbanViewSkinTest {
             RXKanbanView<String> board = twoColumnBoard();   // A = [A0, A1, A2]
             RXKanbanColumn<String> a = board.getColumns().get(0);
             pump(host(board, 900, 500));
-            board.updateSelection(a, 1);
-            board.updateFocus(a, 1);
+            board.select(a, 1);
+            board.focus(a, 1);
             assertEquals("A1", board.getSelectedCard());
             assertEquals("A1", board.getFocusedCard());
 
@@ -602,16 +605,16 @@ public class RXKanbanViewSkinTest {
     }
 
     @Test
-    public void selectionClampsWhenFocusedColumnShrinks() throws Exception {
+    public void selectionOnLastCardFollowsItWhenACardAboveIsRemoved() throws Exception {
         onFx(() -> {
             RXKanbanView<String> board = board("TODO", 5);
             RXKanbanColumn<String> todo = board.getColumns().get(0);
             pump(host(board, 500, 500));
             press(cellByText(board, "card-4"));       // select last
             assertEquals(4, board.getSelectedCardIndex());
-            todo.getCards().remove(0);                // now 4 cards, index 4 out of range
-            assertEquals(3, board.getSelectedCardIndex(), "selection index clamped to new size");
-            assertEquals("card-4", board.getSelectedCard(), "projection re-derived to card now at index 3");
+            todo.getCards().remove(0);                // now 4 cards
+            assertEquals(3, board.getSelectedCardIndex(), "the selection moves up with its card");
+            assertEquals("card-4", board.getSelectedCard(), "and stays on it");
         });
     }
 
@@ -2780,6 +2783,210 @@ public class RXKanbanViewSkinTest {
             assertTrue(overlay.getOpacity() <= layer.getOverlayTargetOpacity(),
                     "the re-indexed card does not inherit the deeper press tint");
         });
+    }
+
+    // ==================== Converter refresh ====================
+
+    @Test
+    public void converterChangeRefreshesShownCards() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = board("A", 2);
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            assertEquals("card-0", cellByText(board, "card-0").getText());
+            board.setConverter(new StringConverter<>() {
+                @Override
+                public String toString(String value) {
+                    return "<" + value + ">";
+                }
+
+                @Override
+                public String fromString(String value) {
+                    return value;
+                }
+            });
+            pump(root);
+            assertEquals("<card-0>", cellByText(board, "card-0").getText(),
+                    "a converter set while the board is shown re-renders the shown cards");
+        });
+    }
+
+    // ==================== Preferred size ====================
+
+    @Test
+    public void boardInVBoxWithoutGrowShowsCards() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = board("A", 3, "B", 3);
+            VBox root = new VBox(new Label("toolbar"), board);
+            new Scene(root, 900, 700);
+            pump(root);
+            assertTrue(board.prefWidth(-1) >= 2 * 280.0 + 12.0,
+                    "the preferred width lays the shown columns out side by side: " + board.prefWidth(-1));
+            assertTrue(board.getHeight() > 0.0, "the board gets a preferred height");
+            assertNotNull(cellByText(board, "card-2"), "the cards are shown without vgrow");
+        });
+    }
+
+    // ==================== Drop commit after a source change ====================
+
+    @Test
+    public void dropAfterInsertAboveMovesTheDraggedCard() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            RXKanbanColumn<String> b = board.getColumns().get(1);
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            List<RXKanbanCardMovedEvent<?>> events = new ArrayList<>();
+            board.addEventHandler(RXKanbanCardMovedEvent.CARD_MOVED, events::add);
+            startCardDrag(board, cellByText(board, "A0"));
+            a.getCards().add(0, "X");   // a background sync inserts above the dragged card
+            pump(root);
+            dropAt(board, center(cellByText(board, "B1")));
+            pump(root);
+            assertEquals(1, events.size(), "one move event");
+            assertEquals(1, events.get(0).getFromIndex(), "the event names where the card is now");
+            assertEquals(List.of("X", "A1", "A2"), a.getCards(), "the dragged card left its column");
+            assertTrue(b.getCards().contains("A0"), "and landed in the target column");
+        });
+    }
+
+    @Test
+    public void dropAfterTheCardWasRemovedFiresNoMove() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            RXKanbanColumn<String> b = board.getColumns().get(1);
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            List<RXKanbanCardMovedEvent<?>> events = new ArrayList<>();
+            board.addEventHandler(RXKanbanCardMovedEvent.CARD_MOVED, events::add);
+            startCardDrag(board, cellByText(board, "A0"));
+            a.getCards().remove("A0");   // the card is deleted elsewhere during the drag
+            pump(root);
+            dropAt(board, center(cellByText(board, "B1")));
+            pump(root);
+            assertTrue(events.isEmpty(), "a card no longer in its column is not reported as moved");
+            assertEquals(List.of("A1", "A2"), a.getCards());
+            assertEquals(List.of("B0", "B1"), b.getCards());
+        });
+    }
+
+    // ==================== Programmatic selection and focus ====================
+
+    @Test
+    public void programmaticSelectAndFocusRefreshShownCards() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            RXKanbanColumn<String> b = board.getColumns().get(1);
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            board.select(b, 1);
+            assertTrue(cellByText(board, "B1").isSelected(), "selecting highlights the card");
+            board.focus(a, 2);
+            assertTrue(hasPseudo(cellByText(board, "A2"), "focused"), "focusing moves the focus ring");
+            board.select(a, 0);
+            assertFalse(cellByText(board, "B1").isSelected(), "the previous card loses the highlight");
+            assertTrue(cellByText(board, "A0").isSelected());
+            board.focus(null, -1);
+            assertFalse(hasPseudo(cellByText(board, "A2"), "focused"), "clearing the focus drops the ring");
+        });
+    }
+
+    // ==================== Selection follows the card ====================
+
+    @Test
+    public void selectionAndFocusFollowTheCardWhenCardsAreInsertedAbove() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = board("A", 5);
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            StackPane root = host(board, 900, 800);
+            pump(root);
+            press(cellByText(board, "card-2"));
+            a.getCards().add(0, "new");
+            pump(root);
+            assertEquals("card-2", board.getSelectedCard(), "the selection stays on its card");
+            assertEquals(3, board.getSelectedCardIndex());
+            assertEquals("card-2", board.getFocusedCard(), "so does the focus");
+            assertEquals(3, board.getFocusedCardIndex());
+            assertTrue(cellByText(board, "card-2").isSelected());
+            assertFalse(cellByText(board, "card-1").isSelected(), "no other card takes the highlight");
+            assertTrue(hasPseudo(cellByText(board, "card-2"), "focused"));
+
+            a.getCards().remove("new");
+            pump(root);
+            assertEquals("card-2", board.getSelectedCard(), "a removal above shifts it back");
+            assertEquals(2, board.getSelectedCardIndex());
+        });
+    }
+
+    @Test
+    public void removingTheSelectedCardSelectsThePreviousCard() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = board("A", 5);
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            StackPane root = host(board, 900, 800);
+            pump(root);
+            press(cellByText(board, "card-2"));
+            a.getCards().remove(2);
+            pump(root);
+            assertEquals("card-1", board.getSelectedCard(), "the card before the removed one is selected");
+            assertEquals(1, board.getSelectedCardIndex());
+            assertEquals("card-1", board.getFocusedCard());
+
+            press(cellByText(board, "card-0"));
+            a.getCards().remove(0);
+            pump(root);
+            assertEquals("card-1", board.getSelectedCard(), "removing the first card selects the new first");
+            assertEquals(0, board.getSelectedCardIndex());
+        });
+    }
+
+    @Test
+    public void selectionFollowsTheCardThroughASort() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = board("A", 5);
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            StackPane root = host(board, 900, 800);
+            pump(root);
+            press(cellByText(board, "card-1"));
+            FXCollections.sort(a.getCards(), Comparator.reverseOrder());
+            pump(root);
+            assertEquals("card-1", board.getSelectedCard());
+            assertEquals(3, board.getSelectedCardIndex());
+            assertEquals(3, board.getFocusedCardIndex());
+        });
+    }
+
+    // ==================== Right-to-left arrows ====================
+
+    @Test
+    public void arrowKeysFollowTheMirroredColumnsInRightToLeft() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = board("A", 3, "B", 3);
+            board.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            RXKanbanColumn<String> b = board.getColumns().get(1);
+            pump(host(board, 900, 500));
+            press(cellByText(board, "card-1"));   // column A, drawn on the right
+            key(board, KeyCode.LEFT);
+            assertSame(b, board.getFocusedColumn(), "LEFT moves to the column drawn on the left");
+            key(board, KeyCode.RIGHT);
+            assertSame(a, board.getFocusedColumn(), "RIGHT moves back");
+        });
+    }
+
+    // Presses the card and drags past the threshold, leaving the drag in progress.
+    private static void startCardDrag(RXKanbanView<?> board, Node source) {
+        double[] start = center(source);
+        source.fireEvent(mouse(MouseEvent.MOUSE_PRESSED, start[0], start[1], source));
+        board.fireEvent(mouse(MouseEvent.MOUSE_DRAGGED, start[0] + 12, start[1] + 12, board));
+    }
+
+    private static void dropAt(RXKanbanView<?> board, double[] target) {
+        board.fireEvent(mouse(MouseEvent.MOUSE_DRAGGED, target[0], target[1], board));
+        board.fireEvent(mouse(MouseEvent.MOUSE_RELEASED, target[0], target[1], board));
     }
 
     @SafeVarargs

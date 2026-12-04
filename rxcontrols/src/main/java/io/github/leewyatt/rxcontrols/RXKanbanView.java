@@ -57,9 +57,14 @@ import java.util.function.Predicate;
  *
  * <p>Data lives in {@link #getColumns() columns}, an observable list of
  * {@link RXKanbanColumn} models; each column embeds its own observable cards list.
- * Selection and focus are board-level and position-keyed
- * ({@code focusedColumn} + {@code focusedCardIndex}); the {@code selectedCard} /
- * {@code focusedCard} properties are read-only projections of those keys.
+ * Selection and focus are board-level: each is a column plus a card index
+ * ({@code selectedColumn} + {@code selectedCardIndex}, {@code focusedColumn} +
+ * {@code focusedCardIndex}), set by the user or with {@link #select(RXKanbanColumn, int)}
+ * and {@link #focus(RXKanbanColumn, int)}; {@code selectedCard} and
+ * {@code focusedCard} are the cards they point at. As in a {@code ListView}, the
+ * default skin keeps them on their card when cards are added, removed or reordered
+ * in its column; removing the card moves them to the card before it, or to the new
+ * first card when it was first.
  *
  * <p>Drag-and-drop is pointer-based and toggled via {@link #cardDragEnabledProperty()
  * cardDragEnabled} and {@link #columnReorderEnabledProperty() columnReorderEnabled}
@@ -442,7 +447,7 @@ public class RXKanbanView<T> extends Control {
         emptyColumnPlaceholderFactory.set(value);
     }
 
-    // ==================== Selection (read-only, position-keyed) ====================
+    // ==================== Selection ====================
 
     private final ReadOnlyObjectWrapper<RXKanbanColumn<T>> selectedColumn =
             new ReadOnlyObjectWrapper<>(this, "selectedColumn");
@@ -453,7 +458,7 @@ public class RXKanbanView<T> extends Control {
 
     /**
      * The column of the currently selected card, or {@code null} when nothing is
-     * selected. Authoritative half of the selection position key.
+     * selected.
      *
      * @return the selected-column property
      */
@@ -490,8 +495,9 @@ public class RXKanbanView<T> extends Control {
     }
 
     /**
-     * The selected card — a read-only projection of the selection position key, or
-     * {@code null} when nothing is selected or the key is out of range.
+     * The selected card: the card at {@code selectedCardIndex} in
+     * {@code selectedColumn}, or {@code null} when nothing is selected or the index
+     * is out of range.
      *
      * @return the selected-card property
      */
@@ -508,7 +514,21 @@ public class RXKanbanView<T> extends Control {
         return selectedCard.get();
     }
 
-    // ==================== Focus (read-only, position-keyed) ====================
+    /**
+     * Selects the card at {@code cardIndex} in {@code column}; pass {@code null} and
+     * {@code -1} to clear the selection. The keyboard focus stays where it is: call
+     * {@link #focus(RXKanbanColumn, int)} as well to move it to the card.
+     *
+     * @param column    the column of the card to select, or {@code null}
+     * @param cardIndex the card's index in {@code column}, or {@code -1}
+     */
+    public final void select(RXKanbanColumn<T> column, int cardIndex) {
+        selectedColumn.set(column);
+        selectedCardIndex.set(cardIndex);
+        selectedCard.set(resolveCard(column, cardIndex));
+    }
+
+    // ==================== Focus ====================
 
     private final ReadOnlyObjectWrapper<RXKanbanColumn<T>> focusedColumn =
             new ReadOnlyObjectWrapper<>(this, "focusedColumn");
@@ -519,7 +539,7 @@ public class RXKanbanView<T> extends Control {
 
     /**
      * The column of the currently focused card, or {@code null} when nothing is
-     * focused. Authoritative half of the focus position key.
+     * focused.
      *
      * @return the focused-column property
      */
@@ -556,8 +576,9 @@ public class RXKanbanView<T> extends Control {
     }
 
     /**
-     * The focused card — a read-only projection of the focus position key, or
-     * {@code null} when nothing is focused or the key is out of range.
+     * The focused card: the card at {@code focusedCardIndex} in
+     * {@code focusedColumn}, or {@code null} when nothing is focused or the index is
+     * out of range.
      *
      * @return the focused-card property
      */
@@ -575,33 +596,20 @@ public class RXKanbanView<T> extends Control {
     }
 
     /**
-     * Updates the board selection position key and its card projection. Intended
-     * for the skin / behavior, not application code.
+     * Moves the keyboard focus to the card at {@code cardIndex} in {@code column},
+     * without changing the selection; pass {@code null} and {@code -1} to clear it.
+     * Assistive technologies are told when the focus moves.
      *
-     * @param column    the selected column, or {@code null} to clear
-     * @param cardIndex the selected card index, or {@code -1} to clear
+     * @param column    the column of the card to focus, or {@code null}
+     * @param cardIndex the card's index in {@code column}, or {@code -1}
      */
-    public final void updateSelection(RXKanbanColumn<T> column, int cardIndex) {
-        selectedColumn.set(column);
-        selectedCardIndex.set(cardIndex);
-        selectedCard.set(resolveCard(column, cardIndex));
-    }
-
-    /**
-     * Updates the board focus position key and its card projection, and tells
-     * assistive technologies when the focus moved. Intended for the skin / behavior,
-     * not application code.
-     *
-     * @param column    the focused column, or {@code null} to clear
-     * @param cardIndex the focused card index, or {@code -1} to clear
-     */
-    public final void updateFocus(RXKanbanColumn<T> column, int cardIndex) {
+    public final void focus(RXKanbanColumn<T> column, int cardIndex) {
         boolean moved = column != getFocusedColumn() || cardIndex != getFocusedCardIndex();
         focusedColumn.set(column);
         focusedCardIndex.set(cardIndex);
         focusedCard.set(resolveCard(column, cardIndex));
-        // Told once both halves of the key are set, so a screen reader never reads a
-        // card from the new column at the old index.
+        // Told once both the column and the index are set, so a screen reader never
+        // reads a card from the new column at the old index.
         if (moved) {
             notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
         }

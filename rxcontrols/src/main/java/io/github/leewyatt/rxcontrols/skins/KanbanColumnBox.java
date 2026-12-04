@@ -10,6 +10,8 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.collections.ListChangeListener;
+import javafx.collections.WeakListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -20,6 +22,8 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.util.Callback;
 import javafx.util.Duration;
+
+import java.util.function.Consumer;
 
 /**
  * Chrome container for one kanban column: it stacks the column header, the
@@ -59,15 +63,22 @@ final class KanbanColumnBox<T> extends Region {
     private final WeakInvalidationListener weakVisibilityListener =
             new WeakInvalidationListener(visibilityListener);
 
+    // Set by the board skin so board-level selection and focus follow their card when
+    // this column's cards change.
+    private Consumer<ListChangeListener.Change<? extends T>> cardsChangeHandler;
+    private final ListChangeListener<T> cardsListener = change -> {
+        if (cardsChangeHandler != null) {
+            cardsChangeHandler.accept(change);
+        }
+    };
+    private final WeakListChangeListener<T> weakCardsListener = new WeakListChangeListener<>(cardsListener);
+
     // Hide progress: 0 fully shown, 1 fully hidden. The board skin reads it to
     // interpolate this column's width to zero; the box reads it to fade its card area.
     // Animated by a Timeline when animation is enabled, else stepped.
     private final DoubleProperty hideProgress = new SimpleDoubleProperty(this, "hideProgress");
     private Timeline hideAnimation;
 
-    // Set by the board skin so it can migrate / refresh board-level selection and
-    // focus when this column's model changes.
-    private Runnable modelListener;
     // Set by the board skin so a hide-progress frame relays out the board (columns
     // reflow to the interpolating width).
     private Runnable boardRelayout;
@@ -95,13 +106,11 @@ final class KanbanColumnBox<T> extends Region {
             requestLayout();
         });
 
-        // cardCount is a Bindings.size(cards) binding, so this InvalidationListener fires on
-        // ANY cards change — add/remove AND same-size set()/permutation — which is what keeps
-        // the board's selected/focused card projection in sync (see reconcileSelectionFocus).
         column.cardCountProperty().addListener(weakColumnListener);
         column.titleProperty().addListener(weakColumnListener);
         column.wipLimitProperty().addListener(weakColumnListener);
         column.visibleProperty().addListener(weakVisibilityListener);
+        column.getCards().addListener(weakCardsListener);
         refreshFromModel();
     }
 
@@ -134,8 +143,8 @@ final class KanbanColumnBox<T> extends Region {
         return child != null && child == header;
     }
 
-    void setModelListener(Runnable modelListener) {
-        this.modelListener = modelListener;
+    void setCardsChangeHandler(Consumer<ListChangeListener.Change<? extends T>> cardsChangeHandler) {
+        this.cardsChangeHandler = cardsChangeHandler;
     }
 
     void setBoardRelayout(Runnable boardRelayout) {
@@ -276,12 +285,24 @@ final class KanbanColumnBox<T> extends Region {
         // layoutChildren owns placeholder visibility (it also factors in hiding); a
         // card-count change re-runs it.
         requestLayout();
-        if (modelListener != null) {
-            modelListener.run();
-        }
     }
 
     // ==================== Layout ====================
+
+    /**
+     * The height this column takes besides its card area: its insets, header and
+     * footer. The board skin adds the card area to it for its preferred height.
+     *
+     * @param width the column width
+     * @return the chrome height in pixels
+     */
+    double chromeHeight(double width) {
+        Insets in = getInsets();
+        double innerW = Math.max(0.0, width - in.getLeft() - in.getRight());
+        double headerH = header != null ? snapSizeY(header.prefHeight(innerW)) : 0.0;
+        double footerH = footer != null ? snapSizeY(footer.prefHeight(innerW)) : 0.0;
+        return snapSpaceY(in.getTop()) + headerH + footerH + snapSpaceY(in.getBottom());
+    }
 
     @Override
     protected void layoutChildren() {
@@ -344,6 +365,7 @@ final class KanbanColumnBox<T> extends Region {
         column.titleProperty().removeListener(weakColumnListener);
         column.wipLimitProperty().removeListener(weakColumnListener);
         column.visibleProperty().removeListener(weakVisibilityListener);
+        column.getCards().removeListener(weakCardsListener);
         viewport.dispose();
     }
 }

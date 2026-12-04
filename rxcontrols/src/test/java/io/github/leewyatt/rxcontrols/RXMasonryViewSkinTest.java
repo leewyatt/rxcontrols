@@ -2,12 +2,14 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.MasonryViewAccess;
 import io.github.leewyatt.rxcontrols.skins.RXMasonryViewSkin;
+import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.EventType;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -486,6 +488,44 @@ public class RXMasonryViewSkinTest {
     }
 
     @Test
+    public void horizontalArrowsFollowTheMirroredColumnsInRightToLeft() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(60);
+            view.setColumnCount(3);
+            view.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            StackPane root = host(view, 340, 400);
+            pump(root);
+            MultipleSelectionModel<Integer> sm = view.getSelectionModel();
+            fireCellPress(cellByIndex(view, 1), false, false);
+            fireKey(view, KeyCode.LEFT, false, false);
+            assertEquals(2, sm.getSelectedIndex(), "LEFT moves to the item drawn on the left");
+            fireKey(view, KeyCode.RIGHT, false, false);
+            fireKey(view, KeyCode.RIGHT, false, false);
+            assertEquals(0, sm.getSelectedIndex(), "RIGHT moves back");
+        });
+    }
+
+    @Test
+    public void programmaticSelectionMovesKeyboardFocus() throws Exception {
+        onFx(() -> {
+            RXMasonryView<Integer> view = uniformGallery(60);
+            view.setColumnCount(3);
+            StackPane root = host(view, 340, 400);
+            pump(root);
+            MultipleSelectionModel<Integer> sm = view.getSelectionModel();
+            fireCellPress(cellByIndex(view, 3), false, false);
+            assertTrue(hasFocusRing(cellByIndex(view, 3)));
+
+            sm.clearAndSelect(0);
+            pump(root);
+            assertTrue(hasFocusRing(cellByIndex(view, 0)), "programmatic selection moves the keyboard focus");
+            assertFalse(hasFocusRing(cellByIndex(view, 3)));
+            fireKey(view, KeyCode.RIGHT, false, false);
+            assertEquals(1, sm.getSelectedIndex(), "the next arrow continues from the selected item");
+        });
+    }
+
+    @Test
     public void nullSelectionModelKeepsNavigationAndActivationAlive() throws Exception {
         onFx(() -> {
             RXMasonryView<Integer> view = uniformGallery(30);
@@ -726,6 +766,85 @@ public class RXMasonryViewSkinTest {
             List<Node> children = ((Parent) viewport).getChildrenUnmodifiable();
             assertTrue(children.indexOf(overlay) < children.indexOf(vbar),
                     "the scroll bar is rendered above the marquee overlay");
+        });
+    }
+
+    @Test
+    public void marqueeAutoScrollRepacksTheCellsItMeasures() throws Exception {
+        AtomicReference<RXMasonryView<Integer>> viewRef = new AtomicReference<>();
+        AtomicReference<StackPane> rootRef = new AtomicReference<>();
+        onFx(() -> {
+            RXMasonryView<Integer> view = estimatedGallery(120);
+            view.setPadding(new Insets(0.0, 0.0, 0.0, 30.0));
+            view.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 370, 400);
+            assertTrue(pumpUntilStable(root, 60));
+            viewRef.set(view);
+            rootRef.set(root);
+            // From the left padding (blank space) down to the bottom edge, which auto-scrolls.
+            Node viewport = view.lookup(".viewport");
+            double x = viewport.getLayoutX() - 10.0;
+            fireMouse(view, MouseEvent.MOUSE_PRESSED, x, viewport.getLayoutY() + 20.0, true);
+            fireMouse(view, MouseEvent.MOUSE_DRAGGED, x + 200.0,
+                    viewport.getLayoutY() + viewport.getLayoutBounds().getHeight() - 2.0, true);
+        });
+        waitForFx(400);
+        onFx(() -> {
+            RXMasonryView<Integer> view = viewRef.get();
+            Node viewport = view.lookup(".viewport");
+            fireMouse(view, MouseEvent.MOUSE_RELEASED, viewport.getLayoutX() + 190.0,
+                    viewport.getLayoutY() + viewport.getLayoutBounds().getHeight() - 2.0, false);
+            assertTrue(pumpUntilStable(rootRef.get(), 60));
+            assertTrue(verticalBar(view).getValue() > 0.0, "setup: the marquee scrolled the view");
+            int checked = 0;
+            for (Node node : view.lookupAll(".rx-masonry-cell")) {
+                if (node instanceof RXMasonryCell<?> cell && node.isVisible() && !cell.isEmpty()
+                        && cell.getIndex() >= 0) {
+                    assertEquals(measuredHeightOf(cell.getIndex()), cell.getHeight(), 0.5,
+                            "item " + cell.getIndex() + " takes its measured height");
+                    checked++;
+                }
+            }
+            assertTrue(checked > 0, "setup: cells in view");
+        });
+    }
+
+    @Test
+    public void pageAppendedFromVisibleBoundsListenerIsLaidOut() throws Exception {
+        ObservableList<Integer> items = FXCollections.observableArrayList();
+        for (int i = 0; i < 30; i++) {
+            items.add(i);
+        }
+        AtomicReference<RXMasonryView<Integer>> viewRef = new AtomicReference<>();
+        onFx(() -> {
+            RXMasonryView<Integer> view = new RXMasonryView<>(items);
+            view.setCellHeightProvider(context -> 100.0);
+            view.setColumnCount(3);
+            // Infinite scrolling: the next page loads once the last item is in view.
+            view.visibleBoundsProperty().addListener((obs, oldBounds, bounds) -> {
+                if (bounds.lastIndex() == items.size() - 1 && items.size() < 60) {
+                    List<Integer> page = new ArrayList<>();
+                    for (int i = items.size(); i < 60; i++) {
+                        page.add(i);
+                    }
+                    items.addAll(page);
+                }
+            });
+            // Left showing: hiding the last window would end the toolkit for the tests after it.
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new StackPane(view), 340, 300));
+            stage.show();
+            viewRef.set(view);
+        });
+        waitForFx(100);
+        onFx(() -> viewRef.get().scrollTo(29));
+        waitForFx(400);
+        onFx(() -> {
+            RXMasonryView<Integer> view = viewRef.get();
+            assertEquals(60, items.size(), "setup: the listener loaded the next page");
+            ScrollBar bar = verticalBar(view);
+            // Twenty rows of 100 px plus the gaps, less the 300 px viewport.
+            assertTrue(bar.getMax() > 1500.0, "the scroll range covers the new page: " + bar.getMax());
         });
     }
 
@@ -2071,6 +2190,18 @@ public class RXMasonryViewSkinTest {
             }
         }
         return false;
+    }
+
+    private static void waitForFx(double millis) throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            PauseTransition pause = new PauseTransition(Duration.millis(millis));
+            pause.setOnFinished(event -> latch.countDown());
+            pause.play();
+        });
+        if (!latch.await(5, TimeUnit.SECONDS)) {
+            throw new AssertionError("Timed out waiting for JavaFX pulse");
+        }
     }
 
     private static void onFx(Runnable body) throws Exception {

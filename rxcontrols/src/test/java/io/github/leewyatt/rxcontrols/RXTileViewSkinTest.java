@@ -12,6 +12,7 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.event.EventType;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -2518,7 +2519,7 @@ public class RXTileViewSkinTest {
     }
 
     @Test
-    public void programmaticSelectionChangeUpdatesFocusLeadStateBeforeFocusedRemoval() throws Exception {
+    public void programmaticSelectionMovesKeyboardFocus() throws Exception {
         onFx(() -> {
             ObservableList<String> items = items(20);
             RXTileView<String> view = new RXTileView<>(items);
@@ -2529,26 +2530,21 @@ public class RXTileViewSkinTest {
 
             fireMousePressed(cellByIndex(view, 3), false, false);
             pump(root);
-            assertEquals(3, sm.getSelectedIndex());
             assertTrue(hasFocusRing(cellByIndex(view, 3)));
 
             sm.clearAndSelect(0);
             pump(root);
-            assertEquals(0, sm.getSelectedIndex());
-            assertTrue(hasFocusRing(cellByIndex(view, 3)),
-                    "programmatic selection changes do not move keyboard focus");
+            assertTrue(hasFocusRing(cellByIndex(view, 0)), "programmatic selection moves the keyboard focus");
+            assertFalse(hasFocusRing(cellByIndex(view, 3)));
 
-            items.remove(3);
+            fireKey(view, KeyCode.RIGHT, false, false);
             pump(root);
-            assertEquals(0, sm.getSelectedIndex());
-            assertTrue(hasFocusRing(cellByIndex(view, 2)),
-                    "deleting focus-only item uses the local fallback after programmatic selection");
-            assertFalse(hasFocusRing(cellByIndex(view, 0)));
+            assertEquals(1, sm.getSelectedIndex(), "the next arrow continues from the selected item");
         });
     }
 
     @Test
-    public void programmaticLeadChangeWithoutSelectedIndicesChangeUpdatesFocusLeadState() throws Exception {
+    public void programmaticLeadChangeMovesKeyboardFocus() throws Exception {
         onFx(() -> {
             ObservableList<String> items = items(20);
             RXTileView<String> view = new RXTileView<>(items);
@@ -2563,21 +2559,101 @@ public class RXTileViewSkinTest {
             sm.select(1);
             sm.select(5);
             assertEquals(List.of(1, 5), sm.getSelectedIndices());
-            assertEquals(5, sm.getSelectedIndex());
             assertTrue(hasFocusRing(cellByIndex(view, 5)));
 
             sm.select(1);
             assertEquals(List.of(1, 5), sm.getSelectedIndices(),
                     "selecting an already-selected item only changes the lead");
-            assertEquals(1, sm.getSelectedIndex());
+            pump(root);
+            assertTrue(hasFocusRing(cellByIndex(view, 1)), "the focus follows the new lead");
+            assertFalse(hasFocusRing(cellByIndex(view, 5)));
 
             items.remove(5);
             pump(root);
             assertEquals(List.of(1), sm.getSelectedIndices());
-            assertEquals(1, sm.getSelectedIndex());
-            assertTrue(hasFocusRing(cellByIndex(view, 4)),
-                    "focus does not follow a programmatically changed lead when its item is deleted");
-            assertFalse(hasFocusRing(cellByIndex(view, 1)));
+            assertTrue(hasFocusRing(cellByIndex(view, 1)), "removing another item leaves the focus on the lead");
+        });
+    }
+
+    @Test
+    public void shortcutDeselectAndSelectAllKeepTheFocus() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(20);
+            view.setMaxColumns(3);
+            view.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 400, 400);
+            pump(root);
+            MultipleSelectionModel<String> sm = view.getSelectionModel();
+
+            fireMousePressed(cellByIndex(view, 2), false, false);
+            fireMousePressed(cellByIndex(view, 5), false, true);
+            fireMousePressed(cellByIndex(view, 5), false, true);   // Shortcut-click deselects
+            pump(root);
+            assertEquals(List.of(2), sm.getSelectedIndices());
+            assertTrue(hasFocusRing(cellByIndex(view, 5)), "the focus stays on the deselected item");
+
+            fireKey(view, KeyCode.A, false, true);
+            pump(root);
+            assertEquals(20, sm.getSelectedIndices().size());
+            assertTrue(hasFocusRing(cellByIndex(view, 5)), "select-all leaves the focus where it is");
+        });
+    }
+
+    @Test
+    public void horizontalArrowsFollowTheMirroredTilesInRightToLeft() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(20);
+            view.setMaxColumns(3);
+            view.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            view.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 400, 400);
+            pump(root);
+            MultipleSelectionModel<String> sm = view.getSelectionModel();
+            fireMousePressed(cellByIndex(view, 1), false, false);
+            fireKey(view, KeyCode.LEFT, false, false);
+            assertEquals(2, sm.getSelectedIndex(), "LEFT moves to the tile drawn on the left");
+            fireKey(view, KeyCode.RIGHT, false, false);
+            fireKey(view, KeyCode.RIGHT, false, false);
+            assertEquals(0, sm.getSelectedIndex(), "RIGHT moves back");
+            fireKey(view, KeyCode.LEFT, true, false);
+            assertEquals(List.of(0, 1), sm.getSelectedIndices(), "Shift+LEFT extends the same way");
+        });
+    }
+
+    // ==================== Changes made from published properties ====================
+
+    @Test
+    public void pageAppendedFromVisibleRangeListenerIsLaidOut() throws Exception {
+        ObservableList<String> items = items(40);
+        AtomicReference<RXTileView<String>> viewRef = new AtomicReference<>();
+        onFx(() -> {
+            RXTileView<String> view = new RXTileView<>(items);
+            view.setMaxColumns(4);
+            view.setPrefTileWidth(80);
+            view.setPrefTileHeight(40);
+            // Infinite scrolling: the next page loads once the last item is in view.
+            view.visibleRangeProperty().addListener((obs, oldRange, range) -> {
+                if (range.lastIndex() == items.size() - 1 && items.size() < 80) {
+                    List<String> page = new ArrayList<>();
+                    for (int i = items.size(); i < 80; i++) {
+                        page.add("Item " + i);
+                    }
+                    items.addAll(page);
+                }
+            });
+            // Left showing: hiding the last window would end the toolkit for the tests after it.
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new StackPane(view), 420, 300));
+            stage.show();
+            viewRef.set(view);
+        });
+        waitForFx(100);
+        onFx(() -> viewRef.get().scrollTo(39));
+        waitForFx(400);
+        onFx(() -> {
+            RXTileView<String> view = viewRef.get();
+            assertEquals(80, items.size(), "setup: the listener loaded the next page");
+            assertEquals(20, view.getRowCount(), "the rows of the new page are laid out");
         });
     }
 

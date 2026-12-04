@@ -118,7 +118,8 @@ public class RXKanbanCardMovedEvent<T> extends Event {
     }
 
     /**
-     * Returns the card's index in the source column.
+     * Returns the card's index in the source column when it is dropped. Cards
+     * inserted or removed above it during the drag are taken into account.
      *
      * @return the source index
      */

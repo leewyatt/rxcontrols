@@ -63,7 +63,11 @@ import java.util.List;
  * height from its data (an image gallery returns {@code cellWidth / aspectRatio});
  * the layout is then exact and never jumps. With no provider the view seeds each item
  * at the {@link #estimatedCellHeightProperty() estimatedCellHeight}, then measures each
- * cell as it is realized and re-packs to converge on the real heights.
+ * cell as it is realized and re-packs to converge on the real heights. A cell whose
+ * content grows after it is shown (an image that finishes loading) is measured again
+ * only when the view next fills that area, for example after a scroll; until then it
+ * keeps the height it was measured at. For such content, give the heights with a
+ * {@code cellHeightProvider}, or show a placeholder of the final height while it loads.
  *
  * <p>The column count is derived from {@link #columnWidthProperty() columnWidth} and
  * the available width, or forced by {@link #columnCountProperty() columnCount} or by
@@ -87,7 +91,8 @@ import java.util.List;
  * (in multiple-selection mode), and activates the focused item — firing
  * {@link #onActionProperty() onAction} — with {@code Enter} or a double-click.
  * In multiple-selection mode, dragging from blank space draws a marquee that selects
- * the intersected cells; {@code Escape} cancels it. There is no property to switch
+ * the intersected cells; {@code Escape} ends it, and the cells it already selected
+ * stay selected. There is no property to switch
  * the keyboard handling off; to disable a key (or all of them), add a consuming
  * filter, e.g. {@code masonryView.addEventFilter(KeyEvent.KEY_PRESSED, KeyEvent::consume)}.
  *
@@ -387,7 +392,10 @@ public class RXMasonryView<T> extends Control {
      * cell, so scrolling and the scroll bar are exact and the layout never jumps. When
      * {@code null} (the default), the view seeds each item at
      * {@link #estimatedCellHeightProperty() estimatedCellHeight}, then measures each
-     * realized cell and re-packs to converge on the real heights.
+     * realized cell and re-packs to converge on the real heights; content that grows
+     * after its cell is shown, such as an image that loads later, is measured again
+     * only when the view next fills that area. Content that loads asynchronously is
+     * best given its height here.
      *
      * @return the cell-height-provider property
      */
@@ -1265,8 +1273,12 @@ public class RXMasonryView<T> extends Control {
     /**
      * Whether cells glide to their new positions when a change in the column count
      * reflows the grid. On by default; turning it off while a reflow is in flight
-     * snaps every cell to its final position. While a glide runs, the skin drives
-     * the affected cells' {@code translateX} / {@code translateY}.
+     * snaps every cell to its final position. Without a
+     * {@link #cellHeightProviderProperty() cellHeightProvider} the view measures the
+     * cells again at the new column width; when the heights it measures differ from
+     * the ones it placed, the cells move straight to their final slots instead of
+     * gliding. While a glide runs, the skin drives the affected cells'
+     * {@code translateX} / {@code translateY}.
      *
      * @return the animated property
      */
