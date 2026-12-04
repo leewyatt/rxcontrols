@@ -129,8 +129,9 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
     /**
      * Re-syncs the rendered columns to the desired set with a keep-prefix /
      * replace-tail diff: columns whose backing list is unchanged (by identity) are
-     * reused, only the changed tail is disposed and rebuilt, and the ordinal style
-     * classes are restamped by position. This avoids the flicker and defensive CSS
+     * reused, only the changed tail is disposed and rebuilt, and each new column
+     * gets the ordinal style class of its position. A kept column keeps its position,
+     * so its style classes are left alone. This avoids the flicker and defensive CSS
      * re-pass of a full teardown.
      */
     private void syncColumns() {
@@ -151,10 +152,10 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
         }
         for (int i = keep; i < desired.size(); i++) {
             ListView<RXCascaderItem<T>> column = createColumn(desired.get(i));
+            column.getStyleClass().add(COLUMN_STYLE_CLASS + i);
             columnViews.add(column);
             columns.getChildren().add(column);
         }
-        restampOrdinals();
         // Keyboard focus rows live on the column focus models (rebuilt tail
         // columns lose theirs naturally); only the active column index needs
         // clamping when the tail was rebuilt away.
@@ -262,39 +263,6 @@ public class RXCascaderViewSkin<T> extends RXSkinBase<RXCascaderView<T>> {
         clip.heightProperty().bind(column.heightProperty());
         column.setClip(clip);
         return column;
-    }
-
-    /**
-     * Stamps each column's positional ordinal style class ({@code columnN}, no
-     * hyphen, matching the chart-style {@code data0} / {@code seriesN} convention),
-     * removing any stale ordinal so a tail-diff always leaves lookups and author CSS
-     * targeting the column at that position.
-     */
-    private void restampOrdinals() {
-        for (int i = 0; i < columnViews.size(); i++) {
-            ListView<RXCascaderItem<T>> column = columnViews.get(i);
-            column.getStyleClass().removeIf(RXCascaderViewSkin::isOrdinalStyleClass);
-            column.getStyleClass().add(COLUMN_STYLE_CLASS + i);
-        }
-    }
-
-    /**
-     * Whether a style class is one of our positional ordinals ({@code column}
-     * followed by digits). Deliberately excludes the base {@code column} class and
-     * any author class that merely shares the prefix (e.g. {@code column-custom}),
-     * so restamping never strips those.
-     */
-    private static boolean isOrdinalStyleClass(String styleClass) {
-        if (!styleClass.startsWith(COLUMN_STYLE_CLASS)
-                || styleClass.length() == COLUMN_STYLE_CLASS.length()) {
-            return false;
-        }
-        for (int i = COLUMN_STYLE_CLASS.length(); i < styleClass.length(); i++) {
-            if (!Character.isDigit(styleClass.charAt(i))) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private void disposeColumn(ListView<RXCascaderItem<T>> column) {

@@ -3,11 +3,13 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.carousel.DefaultNavigator;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.PopupControl;
 import javafx.scene.control.SelectionMode;
@@ -19,6 +21,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -73,8 +76,8 @@ public class ControlIconSizingTest {
         Map<String, Supplier<Node>> cases = new LinkedHashMap<>();
         cases.put(".box > .mark", RXCheckBox::new);
         cases.put(".suffix > .icon", RXDatePicker::new);
-        cases.put(".clear-button > .clear-icon", RXMaterialTextField::new);
-        cases.put(".reveal-button > .reveal-icon", RXMaterialPasswordField::new);
+        cases.put(".builtin-clear-button > .clear-icon", RXMaterialTextField::new);
+        cases.put(".builtin-reveal-button > .reveal-icon", RXMaterialPasswordField::new);
         cases.put(".indicator-button > .indicator", RXTitledPane::new);
         cases.put(".thumb > .icon", RXSwitchButton::new);
         cases.put(".item > .empty", RXRating::new);
@@ -113,6 +116,15 @@ public class ControlIconSizingTest {
             assertEquals(2, carouselArrows.size(), "carousel arrows");
             carouselArrows.forEach(arrow -> assertLocked(arrow, "RXCarousel arrow"));
             compactArrows.forEach(arrow -> assertLocked(arrow, "DefaultNavigator compact arrow"));
+       
+            DefaultNavigator dotted = new DefaultNavigator();
+            RXCarousel withDots = new RXCarousel();
+            withDots.setNavigator(dotted);
+            withDots.setPages(new Label("A"), new Label("B"));
+            layOut(new StackPane(withDots));
+            Set<Node> dots = withDots.lookupAll(".dot-indicator > .dot");
+            assertEquals(2, dots.size(), "navigator dots");
+            dots.forEach(dot -> assertLocked(dot, "DefaultNavigator dot"));
         });
     }
 
@@ -236,6 +248,80 @@ public class ControlIconSizingTest {
                 }
             });
         }
+    }
+
+    // ==================== Em Sizing ====================
+
+    // Icons beside text are sized in em, so at a 24px font they are twice their
+    // 12px-base size. Width or height NaN: that axis is laid out by the skin.
+    @Test
+    public void iconsBesideTextFollowTheFontSize() throws Exception {
+        final double fontSize = 24.0;
+        List<EmCase> cases = List.of(
+                new EmCase(".copy-face > .indicator", 14, 14, RXCopyButton::new),
+                new EmCase(".item > .empty", 20, 19, RXRating::new),
+                new EmCase(".reaction-icon", 20, 20, RXReactionButton::new),
+                new EmCase(".empty-icon", 48, 48, () -> {
+                    RXStatePane pane = new RXStatePane();
+                    pane.setAnimated(false);
+                    pane.setState(RXStatePane.State.EMPTY);
+                    return pane;
+                }),
+                new EmCase(".item > .arrow", 8, 5,
+                        () -> new RXNavigationMenu(RXNavigationMenuItem.of("Products", new Label("x")))),
+                new EmCase(".item > .disclosure > .arrow", 10, 6, () -> {
+                    RXSidebar sidebar = new RXSidebar();
+                    RXSidebarItem group = RXSidebarItem.of("Group");
+                    group.getItems().add(RXSidebarItem.of("Child"));
+                    sidebar.getItems().add(group);
+                    return sidebar;
+                }),
+                new EmCase(".separator > .icon", 4, 9, () -> new RXBreadcrumbBar<>("Home", "Docs")),
+                new EmCase(".selection-indicator > .check", 14, 14, () -> {
+                    RXMenuList list = new RXMenuList();
+                    list.getItems().add(RXMenuItem.checkbox("Check", new SimpleBooleanProperty(true)));
+                    return list;
+                }),
+                new EmCase(".track", Double.NaN, 4, RXSlider::new),
+                new EmCase(".fill", Double.NaN, 6, RXSlider::new),
+                new EmCase(".track", Double.NaN, 3, () -> withStyleClass(new RXSlider(), "small")),
+                new EmCase(".fill", Double.NaN, 4, () -> withStyleClass(new RXSlider(), "small")),
+                new EmCase(".track", Double.NaN, 6, () -> withStyleClass(new RXSlider(), "large")),
+                new EmCase(".fill", Double.NaN, 8, () -> withStyleClass(new RXSlider(), "large")),
+                new EmCase(".tick-mark", 2, 2, () -> {
+                    RXSlider slider = new RXSlider(0, 10, 5);
+                    slider.setMajorTickUnit(5);
+                    slider.setShowTickMarks(true);
+                    return slider;
+                }),
+                new EmCase(".track", Double.NaN, 4, RXRangeSlider::new),
+                new EmCase(".fill", Double.NaN, 6, RXRangeSlider::new));
+        runOnFx(() -> {
+            List<String> mismatches = new ArrayList<>();
+            double scale = fontSize / 12.0;
+            for (EmCase c : cases) {
+                Control control = c.factory().get();
+                control.setStyle("-fx-font-size: " + fontSize + "px;");
+                layOut(new StackPane(control));
+                String where = control.getClass().getSimpleName() + " " + control.getStyleClass() + " " + c.selector();
+                Region icon = assertInstanceOf(Region.class, control.lookup(c.selector()), where + " not found");
+                if (!Double.isNaN(c.width()) && Math.abs(c.width() * scale - icon.prefWidth(-1)) > 1.0) {
+                    mismatches.add(where + " width " + icon.prefWidth(-1));
+                }
+                if (Math.abs(c.height() * scale - icon.prefHeight(-1)) > 1.0) {
+                    mismatches.add(where + " height " + icon.prefHeight(-1));
+                }
+            }
+            assertTrue(mismatches.isEmpty(), String.join("\n", mismatches));
+        });
+    }
+
+    private record EmCase(String selector, double width, double height, Supplier<? extends Control> factory) {
+    }
+
+    private static <T extends Control> T withStyleClass(T control, String styleClass) {
+        control.getStyleClass().add(styleClass);
+        return control;
     }
 
     // ==================== Helpers ====================

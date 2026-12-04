@@ -209,6 +209,7 @@ public class RXCascaderCell<T> extends ListCell<RXCascaderItem<T>> {
         RXSizing.lockToPrefSize(check);
         check.setMouseTransparent(true);
         content.getStyleClass().add("content");
+        textLabel.getStyleClass().add("text-label");
         arrow.getStyleClass().add("arrow");
         RXSizing.lockToPrefSize(arrow);
         arrow.setMouseTransparent(true);

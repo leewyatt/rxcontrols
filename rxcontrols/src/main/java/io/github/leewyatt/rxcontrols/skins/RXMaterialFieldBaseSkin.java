@@ -82,7 +82,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     private static final String ACTIVATION_LINE_CLASS = "activation-line";
     private static final String ACCENT_LINE_CLASS = "accent-line";
     private static final String SUPPORTING_CLASS = "supporting";
-    private static final String CLEAR_BUTTON_CLASS = "clear-button";
+    private static final String CLEAR_BUTTON_CLASS = "builtin-clear-button";
     private static final String CLEAR_ICON_CLASS = "clear-icon";
 
     // ==================== Observed control state ====================
@@ -110,7 +110,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
 
     // ==================== Decoration nodes ====================
 
-    private final Label labelNode = new Label();
+    private final Label label = new Label();
     private final Scale labelScale = new Scale(1.0, 1.0, 0.0, 0.0);
     private final Region activationLine = new Region();
     private final Region accentLine = new Region();
@@ -223,9 +223,9 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
 
         // A Label already carries the built-in ".label" style class; the CSS
         // targets it through the direct-child path.
-        labelNode.setManaged(false);
-        labelNode.setMouseTransparent(true);
-        labelNode.getTransforms().add(labelScale);
+        label.setManaged(false);
+        label.setMouseTransparent(true);
+        label.getTransforms().add(labelScale);
         // Label the control for assistive technology via the LABELED_BY channel
         // (labelFor stamps Node.labeledBy on the control). Deferred to the
         // actual skin attach: on a skin replacement this constructor runs
@@ -243,7 +243,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
             if (newSkin == this) {
                 control.skinProperty().removeListener(pendingAttachListener);
                 pendingAttachListener = null;
-                labelNode.setGraphic(labelGraphic.getValue());
+                label.setGraphic(labelGraphic.getValue());
                 updateTrailing();
                 syncLabelFor();
             } else if (newSkin != null) {
@@ -285,7 +285,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         clearButton.setOpacity(0.0);
         builtinTrailing.setAlignment(Pos.CENTER);
 
-        getChildren().addAll(activationLine, accentLine, labelNode, supporting);
+        getChildren().addAll(activationLine, accentLine, label, supporting);
 
         // Map normalized progress onto the decoration transforms. Registered on
         // the shared disposer so every listener is removed at the single cleanup
@@ -293,7 +293,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         disposer.registerListener(floatProgress, this::applyFloatVisual);
         disposer.registerListener(accentProgress, this::applyAccentVisual);
 
-        disposer.registerBinding(labelNode.fontProperty(), control.fontProperty());
+        disposer.registerBinding(label.fontProperty(), control.fontProperty());
 
         disposer.registerListener(labelText, this::onLabelSourceChanged);
         disposer.registerListener(labelGraphic, this::onLabelGraphicChanged);
@@ -346,15 +346,15 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
             // field WITHOUT a label source untouched; combining an external
             // stamp WITH an internal label source is unsupported (Node.labeledBy
             // is a single slot — the last writer wins, no restore on teardown).
-            labelNode.setLabelFor(null);
-            labelNode.setGraphic(null);
-            labelNode.getTransforms().remove(labelScale);
+            label.setLabelFor(null);
+            label.setGraphic(null);
+            label.getTransforms().remove(labelScale);
             accentLine.getTransforms().remove(accentScale);
             builtinTrailing.getChildren().clear();
-            getChildren().removeAll(activationLine, accentLine, labelNode, supporting);
+            getChildren().removeAll(activationLine, accentLine, label, supporting);
         });
 
-        labelNode.setText(effectiveLabelText());
+        label.setText(effectiveLabelText());
         updateSupporting();
         // Initial state snaps (no opening animation). Apply the pose explicitly
         // so the decoration is established by code, not by relying on set()
@@ -371,7 +371,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     // ==================== State reactions ====================
 
     private void onLabelSourceChanged() {
-        labelNode.setText(effectiveLabelText());
+        label.setText(effectiveLabelText());
         syncLabelFor();
         getSkinnable().requestLayout();
     }
@@ -380,7 +380,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         if (getSkinnable().getSkin() != this) {
             return;
         }
-        labelNode.setGraphic(labelGraphic.getValue());
+        label.setGraphic(labelGraphic.getValue());
         // The label is unmanaged, so its own layout request stops at the label.
         getSkinnable().requestLayout();
     }
@@ -403,9 +403,9 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
             return;
         }
         if (hasLabelSource()) {
-            labelNode.setLabelFor(control);
+            label.setLabelFor(control);
         } else {
-            labelNode.setLabelFor(null);
+            label.setLabelFor(null);
         }
     }
 
@@ -641,7 +641,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
 
     private void applyFloatVisual() {
         double p = floatProgress.get();
-        labelNode.setTranslateY(p * floatedTranslateY);
+        label.setTranslateY(p * floatedTranslateY);
         double s = 1.0 + p * (floatScale() - 1.0);
         labelScale.setX(s);
         labelScale.setY(s);
@@ -757,7 +757,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     }
 
     private double unscaledLabelHeight() {
-        return Math.max(0.0, labelNode.prefHeight(-1));
+        return Math.max(0.0, label.prefHeight(-1));
     }
 
     private double lineBand() {
@@ -806,21 +806,21 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
 
     private void layoutFloatingLabel(double x, double y, double w, double labelBand, double editorH) {
         if (!hasLabelSource()) {
-            labelNode.setVisible(false);
+            label.setVisible(false);
             return;
         }
-        labelNode.setVisible(true);
+        label.setVisible(true);
         // Clamp to the editor's inner width so a long label (or promptText
         // fallback) ellipsizes like the native prompt instead of painting past
         // the control onto its neighbours; the unmanaged label has no clip.
         final double innerWidth = Math.max(0.0, w - editorLeadingOffset() - editorTrailingOffset());
-        final double labelWidth = Math.min(snapSizeX(labelNode.prefWidth(-1)), snapSizeX(innerWidth));
-        final double labelHeight = snapSizeY(labelNode.prefHeight(-1));
+        final double labelWidth = Math.min(snapSizeX(label.prefWidth(-1)), snapSizeX(innerWidth));
+        final double labelHeight = snapSizeY(label.prefHeight(-1));
         // Align with the editor text: reuse the base skin's exact left offset
         // (past the left wrapper + left text padding) rather than re-deriving it.
         final double textStartX = x + editorLeadingOffset();
         final double restingY = y + labelBand + Math.max(0.0, (editorH - labelHeight) / 2.0);
-        labelNode.resizeRelocate(textStartX, restingY, labelWidth, labelHeight);
+        label.resizeRelocate(textStartX, restingY, labelWidth, labelHeight);
         // Floated position sits at the top of the content area; progress maps
         // the label between resting (0) and floated (1).
         floatedTranslateY = y - restingY;

@@ -272,7 +272,7 @@ public class RXFieldSkinLifecycleTest {
 
             field.setSkin(skin);
 
-            assertNull(field.lookup(".reveal-button"),
+            assertNull(field.lookup(".builtin-reveal-button"),
                     "degradation must withdraw the reveal button");
             // The handler is still on the detached button node; firing it must
             // be a no-op because the dynamic binding never installed.
