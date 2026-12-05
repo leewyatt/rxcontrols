@@ -41,7 +41,7 @@ import javafx.util.Duration;
  *   <li>Left sidebar: icon navigation controlling the main carousel (Slide animation)</li>
  *   <li>Main page 1 "Home": banner carousel (auto-play) + feature buttons
  *       that switch to sub-pages via a Box animation</li>
- *   <li>Main page 2 "News": message cards introducing CarouselFX features</li>
+ *   <li>Main page 2 "News": message cards introducing RXCarousel features</li>
  *   <li>Main page 3 "Settings": static settings page</li>
  * </ul>
  *
@@ -50,7 +50,7 @@ import javafx.util.Duration;
 public class CarouselAppDemo extends Application {
 
     private static final int BANNER_COUNT = 4;
-    private static final String[] BANNER_TITLES = {"Welcome to CarouselFX", "70+ Animations", "Fully Customizable", "Open Source"};
+    private static final String[] BANNER_TITLES = {"Welcome to RXCarousel", "70+ Animations", "Fully Customizable", "Open Source"};
     private static final String[] BANNER_SUBTITLES = {
             "A powerful carousel component for JavaFX",
             "Slide, Fade, Flip, Box, Blinds, Wipe and more",
@@ -130,7 +130,7 @@ public class CarouselAppDemo extends Application {
         Scene scene = new Scene(root, 960, 600);
         scene.getStylesheets().add(getClass().getResource("carousel-app-demo.css").toExternalForm());
         scene.setCamera(new PerspectiveCamera());
-        stage.setTitle("CarouselFX - App Demo");
+        stage.setTitle("RXCarousel App Demo");
         stage.setScene(scene);
         stage.show();
     }
@@ -274,7 +274,7 @@ public class CarouselAppDemo extends Application {
         }
 
         // Welcome section
-        Label welcomeTitle = new Label("CarouselFX App Demo");
+        Label welcomeTitle = new Label("RXCarousel App Demo");
         welcomeTitle.getStyleClass().add("home-welcome-title");
 
         Label welcomeDesc = new Label(
@@ -352,7 +352,7 @@ public class CarouselAppDemo extends Application {
     private StackPane createMessagesPage() {
         String[][] messages = {
                 {"Nested Carousels", "This app uses nested Carousels — the sidebar switches main pages via Slide animation, while the Home page has its own Banner and sub-page Carousels."},
-                {"70+ Animations", "CarouselFX ships with 70+ built-in transition animations: Slide, Fade, Flip, Box, Blinds, Wipe, Rotate, Zoom, and many more."},
+                {"70+ Animations", "RXCarousel ships with 70+ built-in transition animations: Slide, Fade, Flip, Box, Blinds, Wipe, Rotate, Zoom, and many more."},
                 {"Auto Play", "Enable auto-play with configurable interval and pause-on-hover. The Home banner above demonstrates this feature."},
                 {"Keyboard Navigation", "Press Left/Right arrow keys to switch pages when the RXCarousel has focus. Click any arrow button or navigator to grab focus."},
                 {"Custom Navigator", "Replace the built-in dot navigator with your own implementation via the CarouselNavigator interface."},

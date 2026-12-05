@@ -51,7 +51,7 @@ public class CustomNavigatorDemo extends Application {
         Scene scene = new Scene(new StackPane(carousel), 800, 500);
         scene.getStylesheets().add(getClass().getResource("custom-navigator-demo.css").toExternalForm());
         scene.setCamera(new PerspectiveCamera());
-        stage.setTitle("CarouselFX - Custom Navigator Demo");
+        stage.setTitle("RXCarousel Custom Navigator Demo");
         stage.setScene(scene);
         stage.show();
     }

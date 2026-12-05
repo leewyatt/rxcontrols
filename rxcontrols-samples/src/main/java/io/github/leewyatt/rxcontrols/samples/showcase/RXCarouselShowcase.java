@@ -44,7 +44,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 /**
- * Comprehensive showcase of all CarouselFX features: animations, navigation,
+ * Comprehensive showcase of all RXCarousel features: animations, navigation,
  * playback, display modes, and a log of the page lifecycle events and the
  * transitioning flag as they happen.
  */
@@ -77,7 +77,7 @@ public class RXCarouselShowcase extends RXShowcaseApplication {
 
     @Override
     protected String windowTitle() {
-        return "CarouselFX Showcase";
+        return "RXCarousel Showcase";
     }
 
     @Override
