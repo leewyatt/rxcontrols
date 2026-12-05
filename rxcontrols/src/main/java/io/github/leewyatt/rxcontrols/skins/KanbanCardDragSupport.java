@@ -266,8 +266,14 @@ final class KanbanCardDragSupport<T> {
         if (validator == null) {
             return true;
         }
+        // Validate against where the card is now, as the commit does: the source list may
+        // have changed during the gesture. A card gone from its column has nothing to move.
+        int currentIndex = indexOfCard(sourceColumn.getCards(), card, sourceIndex);
+        if (currentIndex < 0) {
+            return false;
+        }
         RXKanbanView.CardDropContext<T> context =
-                new RXKanbanView.CardDropContext<>(card, sourceColumn, sourceIndex, targetColumn, index);
+                new RXKanbanView.CardDropContext<>(card, sourceColumn, currentIndex, targetColumn, index);
         return validator.test(context);
     }
 
@@ -279,7 +285,9 @@ final class KanbanCardDragSupport<T> {
 
     private void finishDrag() {
         stopAutoScroll();
-        boolean commit = dropValid && targetBox != null;
+        // Check the drop again: the board may have changed since the last pointer move,
+        // and a release without moving sends no move before it.
+        boolean commit = dropValid && targetBox != null && validateDrop(targetBox.getColumn(), dropIndex);
         RXKanbanColumn<T> target = targetBox != null ? targetBox.getColumn() : null;
         int toIndex = dropIndex;
         RXKanbanColumn<T> from = sourceColumn;

@@ -1731,7 +1731,8 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
         @Override
         public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
-            if (action == AccessibleAction.REQUEST_FOCUS) {
+            // Windows selects a tab item with REQUEST_FOCUS; macOS maps its press action to FIRE.
+            if (action == AccessibleAction.REQUEST_FOCUS || action == AccessibleAction.FIRE) {
                 activateCell(this);
                 getSkinnable().notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
             } else {

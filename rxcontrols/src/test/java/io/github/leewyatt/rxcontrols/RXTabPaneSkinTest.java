@@ -363,6 +363,26 @@ public class RXTabPaneSkinTest {
     }
 
     @Test
+    public void accessibleFireActionSelectsTheTab() throws Exception {
+        runOnFx(() -> {
+            RXTab disabled = tab("C");
+            disabled.setDisable(true);
+            RXTabPane pane = laidOut(new RXTabPane(tab("A"), tab("B"), disabled));
+            pane.setSelectionFollowsFocus(false);
+            pane.getSelectionModel().select(0);
+
+            // macOS maps the press action on a tab item to FIRE.
+            cellAt(pane, 1).executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(1, pane.getSelectedIndex(), "the tab is selected");
+            assertSame(cellAt(pane, 1), pane.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM),
+                    "the roving focus moves with it");
+
+            cellAt(pane, 2).executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(1, pane.getSelectedIndex(), "a disabled tab is not selected");
+        });
+    }
+
+    @Test
     public void iconOnlyTabReportsAccessibleText() throws Exception {
         runOnFx(() -> {
             RXTab icon = RXTab.of(null, new StackPane(), new Label("page"));
