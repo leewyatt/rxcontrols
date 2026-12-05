@@ -738,7 +738,9 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
 
     // As in ListView, the selection and the focus stay on their card when cards are added,
     // removed or reordered in its column; a removed card hands them to the card before it
-    // (the first card when it was first). Replacing the card in place keeps the index.
+    // (the first card when it was first). A replace that puts the same card back (setAll with
+    // the cards in a new order) follows it to its new index; a card replaced by another
+    // keeps the index.
     private void onCardsChanged(RXKanbanColumn<T> column, ListChangeListener.Change<? extends T> change) {
         RXKanbanView<T> control = getSkinnable();
         int size = column.getCards().size();
@@ -767,6 +769,15 @@ public class RXKanbanViewSkin<T> extends RXSkinBase<RXKanbanView<T>> {
                     index += change.getAddedSize() - removed;
                 } else if (index >= from && change.getAddedSize() == 0) {
                     index = Math.max(from - 1, 0);
+                } else if (index >= from) {
+                    Object card = change.getRemoved().get(index - from);
+                    List<?> added = change.getAddedSubList();
+                    for (int i = 0; i < added.size(); i++) {
+                        if (added.get(i) == card) {
+                            index = from + i;
+                            break;
+                        }
+                    }
                 }
             }
         }

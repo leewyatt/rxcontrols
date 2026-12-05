@@ -2902,6 +2902,175 @@ public class RXKanbanViewSkinTest {
         });
     }
 
+    @Test
+    public void dropValidatorSeesTheCardBecomeFirstAfterARemovalAbove() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            RXKanbanColumn<String> b = board.getColumns().get(1);
+            // The first card of a column must stay in it.
+            board.setDropValidator(ctx -> ctx.getTargetColumn() == ctx.getSourceColumn() || ctx.getSourceIndex() != 0);
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            List<RXKanbanCardMovedEvent<?>> events = new ArrayList<>();
+            board.addEventHandler(RXKanbanCardMovedEvent.CARD_MOVED, events::add);
+            startCardDrag(board, cellByText(board, "A1"));
+            a.getCards().remove("A0");   // a background sync makes the dragged card the first
+            pump(root);
+            dropAt(board, center(cellByText(board, "B1")));
+            pump(root);
+            assertTrue(events.isEmpty(), "the validator rejects the now-first card");
+            assertEquals(List.of("A1", "A2"), a.getCards());
+            assertEquals(List.of("B0", "B1"), b.getCards());
+        });
+    }
+
+    @Test
+    public void dropValidatorRunsAgainOnARelease() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            RXKanbanColumn<String> b = board.getColumns().get(1);
+            // The first card of a column must stay in it.
+            board.setDropValidator(ctx -> ctx.getTargetColumn() == ctx.getSourceColumn() || ctx.getSourceIndex() != 0);
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            List<RXKanbanCardMovedEvent<?>> events = new ArrayList<>();
+            board.addEventHandler(RXKanbanCardMovedEvent.CARD_MOVED, events::add);
+            startCardDrag(board, cellByText(board, "A1"));
+            double[] target = center(cellByText(board, "B1"));
+            board.fireEvent(mouse(MouseEvent.MOUSE_DRAGGED, target[0], target[1], board));   // valid here
+            a.getCards().remove("A0");   // a background sync makes the dragged card the first
+            pump(root);
+            board.fireEvent(mouse(MouseEvent.MOUSE_RELEASED, target[0], target[1], board));   // no move first
+            pump(root);
+            assertTrue(events.isEmpty(), "the release checks the drop again");
+            assertEquals(List.of("A1", "A2"), a.getCards());
+            assertEquals(List.of("B0", "B1"), b.getCards());
+        });
+    }
+
+    @Test
+    public void releaseFindsTheDropAgainAfterTheTargetColumnShrinks() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            RXKanbanColumn<String> b = board.getColumns().get(1);
+            // The validator reads the card the drop lands under.
+            List<Integer> seen = new ArrayList<>();
+            board.setDropValidator(ctx -> {
+                seen.add(ctx.getTargetIndex());
+                int index = ctx.getTargetIndex();
+                return index == 0 || ctx.getTargetColumn().getCards().get(index - 1) != null;
+            });
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            startCardDrag(board, cellByText(board, "A1"));
+            Bounds last = cellByText(board, "B1").localToScene(cellByText(board, "B1").getBoundsInLocal());
+            double x = (last.getMinX() + last.getMaxX()) / 2.0;
+            double y = last.getMaxY() + 4.0;
+            board.fireEvent(mouse(MouseEvent.MOUSE_DRAGGED, x, y, board));   // after B1, the end of B
+            assertEquals(2, seen.get(seen.size() - 1), "the drop starts at the end of a two-card column");
+            b.getCards().remove("B1");   // a background sync shrinks the target column
+            pump(root);
+            board.fireEvent(mouse(MouseEvent.MOUSE_RELEASED, x, y, board));   // no move first
+            pump(root);
+            assertEquals(1, seen.get(seen.size() - 1), "the release finds the drop in the column as it is now");
+            assertEquals(List.of("B0", "A1"), b.getCards());
+            assertEquals(List.of("A0", "A2"), a.getCards());
+            Pane overlay = (Pane) board.lookup(".drag-overlay");
+            assertTrue(overlay.getChildrenUnmodifiable().isEmpty(), "no ghost stranded on the overlay");
+        });
+    }
+
+    @Test
+    public void releaseCancelsWhenTheAimedColumnWasRemoved() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            RXKanbanColumn<String> b = board.getColumns().get(1);
+            RXKanbanColumn<String> c = new RXKanbanColumn<>("C");
+            c.getCards().addAll("C0", "C1");
+            board.getColumns().add(c);
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            List<RXKanbanCardMovedEvent<?>> events = new ArrayList<>();
+            board.addEventHandler(RXKanbanCardMovedEvent.CARD_MOVED, events::add);
+            startCardDrag(board, cellByText(board, "A1"));
+            double[] target = center(cellByText(board, "B0"));
+            board.fireEvent(mouse(MouseEvent.MOUSE_DRAGGED, target[0], target[1], board));
+            board.getColumns().remove(b);   // a background sync removes B; C takes its place
+            pump(root);
+            assertEquals(target[0], center(cellByText(board, "C0"))[0], 1.0,
+                    "C is now under the pointer");
+            board.fireEvent(mouse(MouseEvent.MOUSE_RELEASED, target[0], target[1], board));   // no move first
+            pump(root);
+            assertTrue(events.isEmpty(), "the drop was aimed at B, so it is cancelled");
+            assertEquals(List.of("A0", "A1", "A2"), a.getCards());
+            assertEquals(List.of("C0", "C1"), c.getCards());
+            Pane overlay = (Pane) board.lookup(".drag-overlay");
+            assertTrue(overlay.getChildrenUnmodifiable().isEmpty(), "no ghost stranded on the overlay");
+        });
+    }
+
+    @Test
+    public void moveWithinAColumnStaysInRangeAfterCardsAboveLeave() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            a.getCards().add("A3");   // A = [A0, A1, A2, A3]
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            List<int[]> moves = new ArrayList<>();
+            board.addEventHandler(RXKanbanCardMovedEvent.CARD_MOVED, e -> {
+                // The application applies the move itself, as the event documents.
+                moves.add(new int[]{e.getFromIndex(), e.getToIndex()});
+                String card = a.getCards().remove(e.getFromIndex());
+                a.getCards().add(e.getToIndex(), card);
+                e.consume();
+            });
+            startCardDrag(board, cellByText(board, "A2"));
+            Bounds last = cellByText(board, "A3").localToScene(cellByText(board, "A3").getBoundsInLocal());
+            double x = (last.getMinX() + last.getMaxX()) / 2.0;
+            double y = last.getMaxY() + 4.0;
+            board.fireEvent(mouse(MouseEvent.MOUSE_DRAGGED, x, y, board));   // after A3
+            a.getCards().removeAll("A0", "A1");   // a background sync removes the cards above
+            pump(root);
+            board.fireEvent(mouse(MouseEvent.MOUSE_RELEASED, x, y, board));   // no move first
+            pump(root);
+            assertEquals(1, moves.size());
+            assertEquals(0, moves.get(0)[0]);
+            assertEquals(1, moves.get(0)[1], "the last place in a column of two, once A2 is taken out");
+            assertEquals(List.of("A3", "A2"), a.getCards());
+        });
+    }
+
+    @Test
+    public void dropValidatorSeesTheCardMoveDownAfterAnInsertAbove() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            RXKanbanColumn<String> b = board.getColumns().get(1);
+            List<Integer> seen = new ArrayList<>();
+            board.setDropValidator(ctx -> {
+                seen.add(ctx.getSourceIndex());
+                return ctx.getTargetColumn() == ctx.getSourceColumn() || ctx.getSourceIndex() != 0;
+            });
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            startCardDrag(board, cellByText(board, "A0"));
+            a.getCards().add(0, "X");   // the dragged card is no longer the first
+            pump(root);
+            seen.clear();
+            dropAt(board, center(cellByText(board, "B1")));
+            pump(root);
+            assertFalse(seen.isEmpty(), "the validator was consulted over column B");
+            assertEquals(1, seen.get(seen.size() - 1), "it sees the card's current index");
+            assertEquals(List.of("X", "A1", "A2"), a.getCards());
+            assertTrue(b.getCards().contains("A0"), "the drop is allowed and the card moves");
+        });
+    }
+
     // ==================== Programmatic selection and focus ====================
 
     @Test
@@ -2986,6 +3155,32 @@ public class RXKanbanViewSkinTest {
             assertEquals("card-1", board.getSelectedCard());
             assertEquals(3, board.getSelectedCardIndex());
             assertEquals(3, board.getFocusedCardIndex());
+        });
+    }
+
+    @Test
+    public void selectionFollowsTheCardThroughSetAllInANewOrder() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();   // A = [A0, A1, A2]
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            String a0 = a.getCards().get(0);
+            String a1 = a.getCards().get(1);
+            String a2 = a.getCards().get(2);
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            board.select(a, 0);
+            board.focus(a, 0);
+            a.getCards().setAll(a2, a0, a1);   // the same cards, re-ordered by a replace
+            pump(root);
+            assertSame(a0, board.getSelectedCard(), "the selection stays on its card");
+            assertEquals(1, board.getSelectedCardIndex());
+            assertSame(a0, board.getFocusedCard(), "so does the focus");
+            assertEquals(1, board.getFocusedCardIndex());
+
+            a.getCards().setAll(new String(a2), new String(a0), new String(a1));   // all new objects
+            pump(root);
+            assertEquals(1, board.getSelectedCardIndex(), "a replaced card keeps its index");
+            assertEquals(1, board.getFocusedCardIndex());
         });
     }
 

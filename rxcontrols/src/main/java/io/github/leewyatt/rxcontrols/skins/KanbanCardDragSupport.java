@@ -243,6 +243,11 @@ final class KanbanCardDragSupport<T> {
         Point2D localInViewport = viewport.sceneToLocal(sceneX, sceneY);
         double contentY = localInViewport.getY() + viewport.scrollOffset();
         int index = viewport.dropIndexAt(contentY);
+        if (box.getColumn() == sourceColumn) {
+            // A move within the column inserts after taking the card out, so the column
+            // has one card fewer; the lifted gap lags when cards above it left mid-drag.
+            index = Math.min(index, Math.max(0, sourceColumn.getCards().size() - 1));
+        }
         boolean valid = validateDrop(box.getColumn(), index);
 
         if (box != targetBox) {
@@ -266,8 +271,14 @@ final class KanbanCardDragSupport<T> {
         if (validator == null) {
             return true;
         }
+        // Validate against where the card is now, as the commit does: the source list may
+        // have changed during the gesture. A card gone from its column has nothing to move.
+        int currentIndex = indexOfCard(sourceColumn.getCards(), card, sourceIndex);
+        if (currentIndex < 0) {
+            return false;
+        }
         RXKanbanView.CardDropContext<T> context =
-                new RXKanbanView.CardDropContext<>(card, sourceColumn, sourceIndex, targetColumn, index);
+                new RXKanbanView.CardDropContext<>(card, sourceColumn, currentIndex, targetColumn, index);
         return validator.test(context);
     }
 
@@ -279,7 +290,13 @@ final class KanbanCardDragSupport<T> {
 
     private void finishDrag() {
         stopAutoScroll();
-        boolean commit = dropValid && targetBox != null;
+        // Find the drop again under the pointer, as an auto-scroll step does: the board may
+        // have changed since the last pointer move, and a release without moving sends none.
+        // The drop stays in the column it was aimed at; another column now under the
+        // pointer (the aimed one was removed) cancels it.
+        RXKanbanColumn<T> aimed = targetBox != null ? targetBox.getColumn() : null;
+        updateDropTarget(lastPointerSceneX, lastPointerSceneY);
+        boolean commit = dropValid && targetBox != null && targetBox.getColumn() == aimed;
         RXKanbanColumn<T> target = targetBox != null ? targetBox.getColumn() : null;
         int toIndex = dropIndex;
         RXKanbanColumn<T> from = sourceColumn;
