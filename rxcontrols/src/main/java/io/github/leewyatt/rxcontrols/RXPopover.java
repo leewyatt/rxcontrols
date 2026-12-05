@@ -41,10 +41,10 @@ import java.util.List;
 
 /**
  * A floating card anchored to a node that takes the keyboard focus while it is
- * open: filter panels, quick forms, color or emoji panels, confirmations. The
- * content is any node; it sits in the same card as the library's other popups
- * (menus, pickers), padded and clipped to the card's rounded corners. An arrow on
- * the card points at the anchor.
+ * open, unless it was opened on hover: filter panels, quick forms, color or emoji
+ * panels, confirmations. The content is any node; it sits in the same card as the
+ * library's other popups (menus, pickers), padded and clipped to the card's rounded
+ * corners. An arrow on the card points at the anchor.
  *
  * <pre>{@code
  * RXPopover popover = new RXPopover(filterPanel);

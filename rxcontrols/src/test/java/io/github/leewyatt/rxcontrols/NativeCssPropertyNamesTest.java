@@ -42,7 +42,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests that every styleable property copied from a native JavaFX property (same name,
  * type and meaning) is styled under the JavaFX {@code -fx-} name, that the old
- * {@code -rx-} name is gone, and that no control lists the same CSS name twice.
+ * {@code -rx-} name is gone, and that no control lists the same CSS name twice. Properties
+ * named like a JavaFX one but with a different meaning keep the {@code -rx-} name.
  */
 public class NativeCssPropertyNamesTest {
 
@@ -80,7 +81,6 @@ public class NativeCssPropertyNamesTest {
                 Arguments.of("RXBox", box, "alignment", "bottom-right", Pos.BOTTOM_RIGHT),
                 Arguments.of("RXBox", box, "orientation", "vertical", Orientation.VERTICAL),
                 Arguments.of("RXBox", box, "spacing", "17.5", SIZE),
-                Arguments.of("RXFlowPane", flowPane, "alignment", "bottom-right", Pos.BOTTOM_RIGHT),
                 Arguments.of("RXFlowPane", flowPane, "orientation", "vertical", Orientation.VERTICAL),
                 Arguments.of("RXFlowPane", flowPane, "hgap", "17.5", SIZE),
                 Arguments.of("RXFlowPane", flowPane, "vgap", "17.5", SIZE),
@@ -105,7 +105,6 @@ public class NativeCssPropertyNamesTest {
                 Arguments.of("RXDashboardPane", dashboardPane, "hgap", "17.5", SIZE),
                 Arguments.of("RXDashboardPane", dashboardPane, "vgap", "17.5", SIZE),
                 Arguments.of("RXDashboardPane", dashboardPane, "animated", FLIP, null),
-                Arguments.of("RXMasonryView", masonryView, "alignment", "bottom-right", Pos.BOTTOM_RIGHT),
                 Arguments.of("RXMasonryView", masonryView, "hgap", "17.5", SIZE),
                 Arguments.of("RXMasonryView", masonryView, "vgap", "17.5", SIZE),
                 Arguments.of("RXMasonryView", masonryView, "pref-columns", "7", 7.0),
@@ -114,14 +113,11 @@ public class NativeCssPropertyNamesTest {
                 Arguments.of("RXTileView", tileView, "vgap", "17.5", SIZE),
                 Arguments.of("RXTileView", tileView, "pref-columns", "7", 7.0),
                 Arguments.of("RXTileView", tileView, "animated", FLIP, null),
-                Arguments.of("RXChipSet", chipSet, "alignment", "bottom-right", Pos.BOTTOM_RIGHT),
                 Arguments.of("RXChipSet", chipSet, "hgap", "17.5", SIZE),
                 Arguments.of("RXChipSet", chipSet, "vgap", "17.5", SIZE),
                 Arguments.of("RXChipInput", chipInput, "hgap", "17.5", SIZE),
                 Arguments.of("RXChipInput", chipInput, "vgap", "17.5", SIZE),
                 Arguments.of("RXListView", (Supplier<Node>) RXListView::new, "fixed-cell-size", "17.5", SIZE),
-                Arguments.of("RXTabPane", (Supplier<Node>) RXTabPane::new, "tab-min-width", "17.5", SIZE),
-                Arguments.of("RXTabPane", (Supplier<Node>) RXTabPane::new, "tab-max-width", "17.5", SIZE),
                 Arguments.of("RXTextView", (Supplier<Node>) RXTextView::new, "text-fill", "red", Color.RED),
                 Arguments.of("RXHighlightTextView", (Supplier<Node>) RXHighlightTextView::new, "text-fill", "red",
                         Color.RED),
@@ -205,9 +201,58 @@ public class NativeCssPropertyNamesTest {
         });
     }
 
+    /**
+     * Verifies a property named like a JavaFX one but laid out differently is styled only
+     * under its {@code -rx-} name: the {@code -fx-} declaration leaves it unchanged.
+     */
+    @ParameterizedTest(name = "{0} -rx-{2}")
+    @MethodSource("rxCases")
+    public void differentLayoutUsesRxNameOnly(String type, Supplier<Node> factory, String name,
+                                              String value, Object expected) throws Exception {
+        runOnFx(() -> {
+            Node node = factory.get();
+            StackPane root = new StackPane(node);
+            new Scene(root, 300, 200);
+            root.applyCss();
+
+            CssMetaData<? extends Styleable, ?> meta = find(node, "-rx-" + name);
+            assertNotNull(meta, type + " has no -rx-" + name);
+            assertTrue(find(node, "-fx-" + name) == null, type + " lists -fx-" + name);
+
+            Object before = valueOf(meta, node);
+            assertFalse(same(before, expected), type + " -rx-" + name + " already holds " + before);
+
+            node.setStyle("-fx-" + name + ": " + value + ";");
+            root.applyCss();
+            assertTrue(same(valueOf(meta, node), before),
+                    type + " -fx-" + name + " changed the property to " + valueOf(meta, node));
+
+            node.setStyle("-rx-" + name + ": " + value + ";");
+            root.applyCss();
+            assertTrue(same(valueOf(meta, node), expected),
+                    type + " -rx-" + name + ": expected " + expected + " but was " + valueOf(meta, node));
+        });
+    }
+
+    // FlowPane aligns each run on the main axis, RXFlowPane (and the chip set built on it)
+    // aligns the whole block once; RXMasonryView ignores the vertical component; TabPane
+    // clamps the tab's content width before adding padding, RXTabPane clamps the whole tab.
+    static Stream<Arguments> rxCases() {
+        return Stream.of(
+                Arguments.of("RXFlowPane", (Supplier<Node>) RXFlowPane::new, "alignment", "bottom-right",
+                        Pos.BOTTOM_RIGHT),
+                Arguments.of("RXChipSet", (Supplier<Node>) RXChipSet::new, "alignment", "bottom-right",
+                        Pos.BOTTOM_RIGHT),
+                Arguments.of("RXMasonryView", (Supplier<Node>) RXMasonryView::new, "alignment", "bottom-right",
+                        Pos.BOTTOM_RIGHT),
+                Arguments.of("RXTabPane", (Supplier<Node>) RXTabPane::new, "tab-min-width", "17.5", SIZE),
+                Arguments.of("RXTabPane", (Supplier<Node>) RXTabPane::new, "tab-max-width", "17.5", SIZE));
+    }
+
     static Stream<Arguments> types() {
         Map<String, Supplier<?>> byType = new LinkedHashMap<>();
-        cases().forEach(arguments -> byType.putIfAbsent((String) arguments.get()[0], (Supplier<?>) arguments.get()[1]));
+        Stream.concat(cases(), rxCases()).forEach(arguments ->
+                byType.putIfAbsent((String) arguments.get()[0], (Supplier<?>) arguments.get()[1]));
         return byType.entrySet().stream().map(entry -> Arguments.of(entry.getKey(), entry.getValue()));
     }
 

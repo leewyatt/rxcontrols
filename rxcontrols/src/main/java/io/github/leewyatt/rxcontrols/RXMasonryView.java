@@ -1906,7 +1906,7 @@ public class RXMasonryView<T> extends Control {
                 };
 
         private static final CssMetaData<RXMasonryView<?>, Pos> ALIGNMENT =
-                new CssMetaData<>("-fx-alignment", new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
+                new CssMetaData<>("-rx-alignment", new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
                     @Override
                     public boolean isSettable(RXMasonryView<?> node) {
                         return !node.alignment.isBound();

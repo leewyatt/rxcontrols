@@ -343,7 +343,7 @@ Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>
 | `RXSnackbarHost` | Snackbar display, queue, replacement, and dismissal lifecycle host. |
 | `RXTour` | Step-by-step guided tour that dims an `RXOverlayPane`, leaves each step's target uncovered, and shows a step card beside it. |
 
-Non-Node types in this family are `RXPopupMenu`, `RXPopover` (a floating card anchored to a node that takes the focus while open), `RXDialogs`, and `RXSnackbars`.
+Non-Node types in this family are `RXPopupMenu`, `RXPopover` (a floating card anchored to a node; opening it moves the focus into its content, while opening it on hover leaves the focus where it was), `RXDialogs`, and `RXSnackbars`.
 
 Dialogs, snackbars, bursts, tours, and navigation-menu panels are shown in the nearest `RXOverlayPane` above the node they are requested from, so an application wraps its scene root in one:
 

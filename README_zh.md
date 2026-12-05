@@ -343,7 +343,7 @@ View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、�
 | `RXSnackbarHost` | 管理 Snackbar 展示、队列、替换和 dismissal 生命周期。 |
 | `RXTour` | 分步引导：在 `RXOverlayPane` 上加遮罩，露出每一步的目标节点，并在旁边显示步骤卡片。 |
 
-这个家族中的非 Node 类型包括 `RXPopupMenu`、`RXPopover`（锚定在节点上、打开时获得焦点的浮动卡片）、`RXDialogs` 和 `RXSnackbars`。
+这个家族中的非 Node 类型包括 `RXPopupMenu`、`RXPopover`（锚定在节点上的浮动卡片；打开时焦点移入卡片内容，悬停打开时焦点留在原处）、`RXDialogs` 和 `RXSnackbars`。
 
 Dialog、Snackbar、粒子爆发、引导和导航菜单面板都显示在发起请求的节点上方最近的 `RXOverlayPane` 里，所以应用需要把场景根包进一个：
 

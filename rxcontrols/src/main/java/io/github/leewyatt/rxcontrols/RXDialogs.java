@@ -88,9 +88,9 @@ public final class RXDialogs {
      * @param message the body text
      * @param buttons the buttons to offer; empty for a single OK
      * @return a future completed with the clicked button (or the dismiss result)
-     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
-     *                               {@link RXOverlayPane} above it, or that pane is
-     *                               not in a scene
+     * @throws NullPointerException  if {@code owner} is {@code null}
+     * @throws IllegalStateException if there is no {@link RXOverlayPane} above
+     *                               {@code owner}, or that pane is not in a scene
      */
     public static CompletableFuture<ButtonType> information(Node owner, String title, String message,
                                                             ButtonType... buttons) {
@@ -106,9 +106,9 @@ public final class RXDialogs {
      * @param message the body text
      * @param buttons the buttons to offer; empty for a single OK
      * @return a future completed with the clicked button (or the dismiss result)
-     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
-     *                               {@link RXOverlayPane} above it, or that pane is
-     *                               not in a scene
+     * @throws NullPointerException  if {@code owner} is {@code null}
+     * @throws IllegalStateException if there is no {@link RXOverlayPane} above
+     *                               {@code owner}, or that pane is not in a scene
      */
     public static CompletableFuture<ButtonType> warning(Node owner, String title, String message,
                                                         ButtonType... buttons) {
@@ -124,9 +124,9 @@ public final class RXDialogs {
      * @param message the body text
      * @param buttons the buttons to offer; empty for a single OK
      * @return a future completed with the clicked button (or the dismiss result)
-     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
-     *                               {@link RXOverlayPane} above it, or that pane is
-     *                               not in a scene
+     * @throws NullPointerException  if {@code owner} is {@code null}
+     * @throws IllegalStateException if there is no {@link RXOverlayPane} above
+     *                               {@code owner}, or that pane is not in a scene
      */
     public static CompletableFuture<ButtonType> error(Node owner, String title, String message,
                                                       ButtonType... buttons) {
@@ -140,9 +140,9 @@ public final class RXDialogs {
      * @param title   the heading text
      * @param message the body text
      * @return a future completed with the chosen button (or the dismiss result)
-     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
-     *                               {@link RXOverlayPane} above it, or that pane is
-     *                               not in a scene
+     * @throws NullPointerException  if {@code owner} is {@code null}
+     * @throws IllegalStateException if there is no {@link RXOverlayPane} above
+     *                               {@code owner}, or that pane is not in a scene
      */
     public static CompletableFuture<ButtonType> confirm(Node owner, String title, String message) {
         return confirm(owner, title, message, ButtonType.CANCEL, ButtonType.OK);
@@ -156,9 +156,9 @@ public final class RXDialogs {
      * @param message the body text
      * @param buttons the buttons to offer
      * @return a future completed with the chosen button (or the dismiss result)
-     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
-     *                               {@link RXOverlayPane} above it, or that pane is
-     *                               not in a scene
+     * @throws NullPointerException  if {@code owner} is {@code null}
+     * @throws IllegalStateException if there is no {@link RXOverlayPane} above
+     *                               {@code owner}, or that pane is not in a scene
      */
     public static CompletableFuture<ButtonType> confirm(Node owner, String title, String message,
                                                         ButtonType... buttons) {

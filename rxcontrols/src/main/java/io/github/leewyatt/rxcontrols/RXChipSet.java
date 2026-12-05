@@ -569,7 +569,7 @@ public class RXChipSet extends Control {
 
     /**
      * The block alignment of the wrapped chips within the set. Default
-     * {@link Pos#TOP_LEFT}. Settable from CSS via {@code -fx-alignment}. {@code null}
+     * {@link Pos#TOP_LEFT}. Settable from CSS via {@code -rx-alignment}. {@code null}
      * is treated as the default by the skin.
      *
      * @return the alignment property
@@ -658,7 +658,7 @@ public class RXChipSet extends Control {
                 };
 
         private static final CssMetaData<RXChipSet, Pos> ALIGNMENT =
-                new CssMetaData<>("-fx-alignment", new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
+                new CssMetaData<>("-rx-alignment", new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
                     @Override
                     public boolean isSettable(RXChipSet set) {
                         return !set.alignment.isBound();
