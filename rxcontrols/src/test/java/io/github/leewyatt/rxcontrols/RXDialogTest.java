@@ -30,6 +30,7 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.MultipleSelectionModel;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -1536,6 +1537,41 @@ public class RXDialogTest {
 
                 pressAtFocusOwner(scene, KeyCode.SPACE);
                 assertEquals(0, pageFires.get(), "the button behind the backdrop is not fired");
+            } finally {
+                dialog.close();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void modalTabMovesPastAnEditableSpinner() throws Exception {
+        // An editable Spinner's editor is a separate focus traversable node that hands focus back to the Spinner.
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog();
+            Spinner<Integer> spinner = new Spinner<>(0, 10, 5);
+            spinner.setEditable(true);
+            Button save = new Button("Save");
+            dialog.setContent(new VBox(spinner, save));
+            Button page = new Button("page");
+            RXOverlayPane root = new RXOverlayPane(new VBox(page));
+            Stage stage = new Stage();
+            Scene scene = new Scene(root, 480, 360);
+            stage.setScene(scene);
+            stage.show();
+            dialog.show(page);
+            root.applyCss();
+            root.layout();
+            try {
+                spinner.requestFocus();
+                pressChordAtFocusOwner(scene, KeyCode.TAB, false, false);
+                assertSame(save, scene.getFocusOwner(), "Tab moves from the spinner to Save");
+
+                pressChordAtFocusOwner(scene, KeyCode.TAB, true, false);
+                assertSame(spinner, scene.getFocusOwner(), "Shift+Tab moves from Save back to the spinner");
+
+                pressChordAtFocusOwner(scene, KeyCode.TAB, false, true);
+                assertSame(save, scene.getFocusOwner(), "Ctrl+Tab moves from the spinner to Save");
             } finally {
                 dialog.close();
                 stage.hide();

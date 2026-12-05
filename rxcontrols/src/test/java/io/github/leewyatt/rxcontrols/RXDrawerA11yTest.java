@@ -8,6 +8,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
@@ -232,6 +233,28 @@ public class RXDrawerA11yTest {
 
             pressAtFocusOwner(pane.getScene(), KeyCode.SPACE, false, false);
             assertEquals(0, pageFires.get(), "the button behind the backdrop is not fired");
+        });
+    }
+
+    @Test
+    public void modalTabMovesPastAnEditableSpinner() throws Exception {
+        // An editable Spinner's editor is a separate focus traversable node that hands focus back to the Spinner.
+        onScene(pane -> {
+            Spinner<Integer> spinner = new Spinner<>(0, 10, 5);
+            spinner.setEditable(true);
+            Button save = new Button("Save");
+            pane.setContent(new Button("page"));
+            pane.setDrawerContent(new VBox(spinner, save));
+            relayout(pane);
+            pane.show();
+            relayout(pane);
+            spinner.requestFocus();
+
+            pressAtFocusOwner(pane.getScene(), KeyCode.TAB, false, false);
+            assertSame(save, pane.getScene().getFocusOwner(), "Tab moves from the spinner to Save");
+
+            pressAtFocusOwner(pane.getScene(), KeyCode.TAB, true, false);
+            assertSame(spinner, pane.getScene().getFocusOwner(), "Shift+Tab moves from Save back to the spinner");
         });
     }
 
