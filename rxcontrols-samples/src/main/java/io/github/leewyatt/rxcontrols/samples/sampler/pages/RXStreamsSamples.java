@@ -55,15 +55,16 @@ import java.util.concurrent.locks.LockSupport;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.icon;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.spacer;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.text;
+
 /**
  * The RXStreams page: search as you type, a sign-up form that waits for a server check, the timing operators and
  * the async operators on moving lanes, a list that saves itself, polling that pauses with the page and progress
  * posted from a worker thread. Every server here is a timer; nothing is sent anywhere.
  */
 public final class RXStreamsSamples {
-
-    private static final String STYLESHEET =
-            RXStreamsSamples.class.getResource("rx-stream-samples.css").toExternalForm();
 
     private static final PseudoClass SAVING = PseudoClass.getPseudoClass("saving");
     private static final PseudoClass UNSAVED = PseudoClass.getPseudoClass("unsaved");
@@ -141,7 +142,7 @@ public final class RXStreamsSamples {
                                 "A background thread posts 200,000 updates. RXSubject.post hands only the latest"
                                         + " one to the FX thread, which redraws for a small share of them.",
                                 progress(life))),
-                STYLESHEET);
+                ReactiveKit.STYLESHEET);
     }
 
     // ==================== Search as you type ====================
@@ -166,9 +167,9 @@ public final class RXStreamsSamples {
         results.setPlaceholder(text("No language matches", "muted"));
         results.setPrefHeight(196.0);
 
-        Counter sent = new Counter("lookups sent");
-        Counter shown = new Counter("answers shown");
-        Counter cancelled = new Counter("cancelled");
+        ReactiveKit.Counter sent = new ReactiveKit.Counter("lookups sent");
+        ReactiveKit.Counter shown = new ReactiveKit.Counter("answers shown");
+        ReactiveKit.Counter cancelled = new ReactiveKit.Counter("cancelled");
         cancelled.getStyleClass().add("accent");
         BooleanProperty running = new SimpleBooleanProperty();
         // switchMapAsync runs one lookup at a time: every other lookup sent was cancelled.
@@ -717,33 +718,6 @@ public final class RXStreamsSamples {
 
     // ==================== Helpers ====================
 
-    /**
-     * A number over a short name, for the tallies under the search.
-     */
-    private static final class Counter extends VBox {
-
-        private final Label value = new Label("0");
-        private int count;
-
-        Counter(String name) {
-            super(1.0);
-            getStyleClass().add("counter");
-            value.getStyleClass().add("value");
-            Label nameLabel = new Label(name);
-            nameLabel.getStyleClass().add("name");
-            getChildren().addAll(value, nameLabel);
-        }
-
-        int get() {
-            return count;
-        }
-
-        void set(int newCount) {
-            count = newCount;
-            value.setText(String.valueOf(newCount));
-        }
-    }
-
     // A server that answers after a random delay; no thread waits meanwhile.
     private static <T> CompletableFuture<T> later(long minMillis, long maxMillis, Supplier<T> answer) {
         long millis = ThreadLocalRandom.current().nextLong(minMillis, maxMillis + 1L);
@@ -762,28 +736,9 @@ public final class RXStreamsSamples {
         return spinner;
     }
 
-    private static Region icon(String styleClass) {
-        Region icon = new Region();
-        icon.getStyleClass().addAll("symbol", styleClass);
-        RXSizing.lockToPrefSize(icon);
-        return icon;
-    }
-
-    private static Label text(String value, String styleClass) {
-        Label label = new Label(value);
-        label.getStyleClass().add(styleClass);
-        return label;
-    }
-
     private static RXButton solid(String value) {
         RXButton button = new RXButton(value);
         button.getStyleClass().add("solid");
         return button;
-    }
-
-    private static Region spacer() {
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        return spacer;
     }
 }

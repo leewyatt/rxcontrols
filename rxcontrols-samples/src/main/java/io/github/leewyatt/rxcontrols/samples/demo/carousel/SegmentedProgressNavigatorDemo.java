@@ -43,7 +43,7 @@ public class SegmentedProgressNavigatorDemo extends Application {
         Scene scene = new Scene(new StackPane(carousel), 760.0, 480.0);
         scene.setCamera(new PerspectiveCamera());
 
-        stage.setTitle("CarouselFX - Segmented Progress Navigator Demo");
+        stage.setTitle("RXCarousel Segmented Progress Navigator Demo");
         stage.setScene(scene);
         stage.show();
     }

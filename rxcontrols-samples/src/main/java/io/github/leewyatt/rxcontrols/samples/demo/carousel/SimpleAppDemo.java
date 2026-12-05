@@ -62,7 +62,7 @@ public class SimpleAppDemo extends Application {
         root.setCenter(mainCarousel);
 
         Scene scene = new Scene(root, 700, 450);
-        stage.setTitle("CarouselFX - Simple App");
+        stage.setTitle("RXCarousel Simple App Demo");
         stage.setScene(scene);
         stage.show();
     }

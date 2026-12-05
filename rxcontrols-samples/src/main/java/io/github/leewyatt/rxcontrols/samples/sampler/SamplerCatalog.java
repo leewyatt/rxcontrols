@@ -164,10 +164,14 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXIntegerFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDashboardPaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXKanbanViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXLineButtonDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXListViewCollapsibleDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXListViewContactsDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXListViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXLongFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXLrcViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMasonryPaneDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXMasonryPaneFXMLDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXMasonryResponsiveDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMasonryViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMaterialDecimalFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMaterialDoubleFieldDemo;
@@ -190,7 +194,9 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXRangeSliderDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRatingDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXReactionButtonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRowDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXRowFXMLDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSeekBarDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXSeekBarMediaDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSegmentedControlDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSegmentedProgressBarDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSegmentedStepIndicatorDemo;
@@ -216,6 +222,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXTimelineViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTitledPaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTourDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTransitionButtonDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXTreeShowingPropertyDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWaveProgressIndicatorDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWeekPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWeekRangePickerDemo;
@@ -225,8 +232,27 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXYearPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXYearRangePickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXYearRangeViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXYearViewDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.carousel.AutoPlayProgressDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.carousel.CarouselAppDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.carousel.CustomNavigatorDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.carousel.ImageCarouselDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.carousel.LifecycleEventDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.carousel.SegmentedProgressNavigatorDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.carousel.SimpleAppDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.SimpleDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoCompleteDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoRefreshDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoSaveDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.DownloadProgressDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.MessageBusDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.ProductFilterDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.ProfileFallbackDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.RaceConditionDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.SearchDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.SignUpFormDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.SubmitDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.TagPickerDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.ThrottleDemo;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.MaterialNumberFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.NumberFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXAccordionSamples;
@@ -325,6 +351,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTourSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionLabelSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionPaneSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTreeShowingPropertySamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWaveProgressIndicatorSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWeekRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWeekSamples;
@@ -451,6 +478,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXYearRangePickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXYearRangeViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXYearViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
 import io.github.leewyatt.rxcontrols.utils.stream.RXStreams;
 import javafx.application.Application;
 
@@ -515,7 +543,9 @@ final class SamplerCatalog {
                 .withSamples(RXSliderSamples::create));
         list.add(single(c, RXRangeSlider.class, RXRangeSliderShowcase::new, RXRangeSliderDemo.class)
                 .withSamples(RXRangeSliderSamples::create));
-        list.add(single(c, RXSeekBar.class, RXSeekBarShowcase::new, RXSeekBarDemo.class)
+        list.add(single(c, RXSeekBar.class, RXSeekBarShowcase::new,
+                demo("Two progress layers", RXSeekBarDemo.class),
+                demo("Media player", RXSeekBarMediaDemo.class))
                 .withSamples(RXSeekBarSamples::create));
         list.add(single(c, RXRating.class, RXRatingShowcase::new, RXRatingDemo.class)
                 .withSamples(RXRatingSamples::create));
@@ -631,7 +661,10 @@ final class SamplerCatalog {
                 .withSamples(RXYearRangeSamples::create));
 
         c = SamplerCategory.DATA_VIEWS;
-        list.add(single(c, RXListView.class, RXListViewShowcase::new, RXListViewDemo.class)
+        list.add(single(c, RXListView.class, RXListViewShowcase::new,
+                demo("Pick your interests", RXListViewDemo.class),
+                demo("Contacts", RXListViewContactsDemo.class),
+                demo("Collapsible sections", RXListViewCollapsibleDemo.class))
                 .withSamples(RXListViewSamples::create));
         list.add(single(c, RXTileView.class, RXTileViewShowcase::new, RXTileViewDemo.class)
                 .withSamples(RXTileViewSamples::create));
@@ -707,7 +740,15 @@ final class SamplerCatalog {
                 .withSamples(RXDrawerPaneSamples::create));
         list.add(single(c, RXDualPane.class, RXDualPaneShowcase::new, null)
                 .withSamples(RXDualPaneSamples::create));
-        list.add(single(c, RXCarousel.class, RXCarouselShowcase::new, SimpleDemo.class)
+        list.add(single(c, RXCarousel.class, RXCarouselShowcase::new,
+                demo("Simplest setup", SimpleDemo.class),
+                demo("Image pages", ImageCarouselDemo.class),
+                demo("Auto-play progress", AutoPlayProgressDemo.class),
+                demo("Custom navigator", CustomNavigatorDemo.class),
+                demo("Segmented progress navigator", SegmentedProgressNavigatorDemo.class),
+                demo("Page lifecycle events", LifecycleEventDemo.class),
+                demo("App skeleton", SimpleAppDemo.class),
+                demo("Complete app", CarouselAppDemo.class))
                 .withSamples(RXCarouselSamples::create));
         list.add(single(c, RXTransitionPane.class, RXTransitionPaneShowcase::new, null)
                 .withSamples(RXTransitionPaneSamples::create));
@@ -740,13 +781,19 @@ final class SamplerCatalog {
         c = SamplerCategory.LAYOUT;
         list.add(single(c, RXBox.class, RXBoxShowcase::new, RXBoxDemo.class)
                 .withSamples(RXBoxSamples::create));
-        list.add(family(c, "RXRow / RXCol", variant("RXRow", RXRow.class, RXRowShowcase::new, RXRowDemo.class))
+        list.add(family(c, "RXRow / RXCol", variant("RXRow", RXRow.class, RXRowShowcase::new,
+                        demo("Power dashboard", RXRowDemo.class),
+                        demo("Gallery with RXMasonryPane", RXMasonryResponsiveDemo.class),
+                        demo("FXML", RXRowFXMLDemo.class)))
                 .withSamples(RXRowSamples::create));
         list.add(single(c, RXFlowPane.class, RXFlowPaneShowcase::new, RXFlowPaneDemo.class)
                 .withSamples(RXFlowPaneSamples::create));
         list.add(single(c, RXTilePane.class, RXTilePaneShowcase::new, RXTilePaneDemo.class)
                 .withSamples(RXTilePaneSamples::create));
-        list.add(single(c, RXMasonryPane.class, RXMasonryPaneShowcase::new, RXMasonryPaneDemo.class)
+        list.add(single(c, RXMasonryPane.class, RXMasonryPaneShowcase::new,
+                demo("Notes wall", RXMasonryPaneDemo.class),
+                demo("Gallery with RXRow", RXMasonryResponsiveDemo.class),
+                demo("FXML", RXMasonryPaneFXMLDemo.class))
                 .withSamples(RXMasonryPaneSamples::create));
         list.add(single(c, RXDashboardPane.class, RXDashboardPaneShowcase::new, RXDashboardPaneDemo.class)
                 .withSamples(RXDashboardPaneSamples::create));
@@ -761,8 +808,24 @@ final class SamplerCatalog {
         list.add(single(c, RXSmoothScroller.class, RXSmoothScrollerShowcase::new, RXSmoothScrollerDemo.class)
                 .withSamples(RXSmoothScrollerSamples::create));
 
-        c = SamplerCategory.STREAMS;
-        list.add(single(c, RXStreams.class, null, SearchDemo.class).withSamples(RXStreamsSamples::create));
+        c = SamplerCategory.REACTIVE;
+        list.add(single(c, RXStreams.class, null,
+                demo("Search", SearchDemo.class),
+                demo("Auto-complete", AutoCompleteDemo.class),
+                demo("Product filters", ProductFilterDemo.class),
+                demo("Sign-up form", SignUpFormDemo.class),
+                demo("Submit once", SubmitDemo.class),
+                demo("Auto-save", AutoSaveDemo.class),
+                demo("Auto-refresh", AutoRefreshDemo.class),
+                demo("Throttling", ThrottleDemo.class),
+                demo("Race condition", RaceConditionDemo.class),
+                demo("Background progress", DownloadProgressDemo.class),
+                demo("Tag picker", TagPickerDemo.class),
+                demo("Message bus", MessageBusDemo.class),
+                demo("Profile fallback", ProfileFallbackDemo.class))
+                .withSamples(RXStreamsSamples::create));
+        list.add(single(c, RXTreeShowingProperty.class, null, RXTreeShowingPropertyDemo.class)
+                .withSamples(RXTreeShowingPropertySamples::create));
         return List.copyOf(list);
     }
 
@@ -772,12 +835,36 @@ final class SamplerCatalog {
         return family(category, type.getSimpleName(), variant(type.getSimpleName(), type, showcase, demo));
     }
 
+    private static SamplerEntry single(SamplerCategory category, Class<?> type,
+                                       Supplier<RXShowcaseApplication> showcase,
+                                       SamplerVariant.Demo first, SamplerVariant.Demo second,
+                                       SamplerVariant.Demo... more) {
+        return family(category, type.getSimpleName(),
+                variant(type.getSimpleName(), type, showcase, first, second, more));
+    }
+
     private static SamplerEntry family(SamplerCategory category, String name, SamplerVariant... variants) {
         return new SamplerEntry(name, category, List.of(variants));
     }
 
     private static SamplerVariant variant(String label, Class<?> type, Supplier<RXShowcaseApplication> showcase,
                                           Class<? extends Application> demo) {
-        return new SamplerVariant(label, type, showcase, demo);
+        List<SamplerVariant.Demo> demos = demo == null
+                ? List.of()
+                : List.of(new SamplerVariant.Demo(demo.getSimpleName(), demo));
+        return new SamplerVariant(label, type, showcase, demos);
+    }
+
+    // Several demos open from a menu, so each one needs a label; one demo opens from a plain button.
+    private static SamplerVariant variant(String label, Class<?> type, Supplier<RXShowcaseApplication> showcase,
+                                          SamplerVariant.Demo first, SamplerVariant.Demo second,
+                                          SamplerVariant.Demo... more) {
+        List<SamplerVariant.Demo> demos = new ArrayList<>(List.of(first, second));
+        demos.addAll(List.of(more));
+        return new SamplerVariant(label, type, showcase, List.copyOf(demos));
+    }
+
+    private static SamplerVariant.Demo demo(String label, Class<? extends Application> type) {
+        return new SamplerVariant.Demo(label, type);
     }
 }

@@ -69,7 +69,7 @@ public class ImageCarouselDemo extends Application {
 
         Scene scene = new Scene(carousel, 650, 350);
         scene.setCamera(new PerspectiveCamera());
-        stage.setTitle("CarouselFX - Image Carousel Demo");
+        stage.setTitle("RXCarousel Image Pages Demo");
         stage.setScene(scene);
         stage.show();
     }
