@@ -13,6 +13,8 @@ import javafx.scene.control.TreeTableView;
 import javafx.scene.control.TreeView;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.stage.PopupWindow;
+import javafx.stage.Window;
 
 import java.util.Objects;
 import java.util.function.Predicate;
@@ -27,8 +29,9 @@ import java.util.function.Predicate;
  * <p>Some JavaFX controls use up every Escape, also when they have nothing to do with
  * it, so the handler would never see an Escape from them. The filter closes the
  * overlay before such a control while it has nothing to do: a {@link TextField} with a
- * {@link TextFormatter} that has nothing to revert and is not in a cell being edited
- * (a text area does not use Escape, formatter or not);
+ * {@link TextFormatter} that has nothing to revert, is not in a cell being edited and
+ * has no drop-down of its own open, such as autocomplete suggestions (a text area does
+ * not use Escape, formatter or not);
  * a {@link ListView} or {@link TreeView}, or an editable {@link TableView} or
  * {@link TreeTableView}, that is not editing a cell; a {@link MenuButton} with its
  * menu closed.</p>
@@ -101,7 +104,7 @@ public final class EscapeCloseSupport {
     // table leaves Escape alone, and an open menu closes on it.
     private static boolean idle(EventTarget target) {
         if (target instanceof TextField field) {
-            return nothingToRevert(field) && !inEditedCell(field);
+            return nothingToRevert(field) && !inEditedCell(field) && !ownsShowingPopup(field);
         }
         if (target instanceof ListView<?> list) {
             return list.getEditingIndex() == -1;
@@ -129,6 +132,18 @@ public final class EscapeCloseSupport {
             return false;
         }
         return formatter.getValueConverter() == null || Objects.equals(committedText(formatter), field.getText());
+    }
+
+    // A drop-down of the field itself, such as autocomplete suggestions, that is still
+    // showing here handles Escape in the field. JavaFX popups that hide on Escape have
+    // already closed before the overlay sees the key.
+    private static boolean ownsShowingPopup(TextField field) {
+        for (Window window : Window.getWindows()) {
+            if (window instanceof PopupWindow popup && popup.isShowing() && popup.getOwnerNode() == field) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean inEditedCell(TextField field) {

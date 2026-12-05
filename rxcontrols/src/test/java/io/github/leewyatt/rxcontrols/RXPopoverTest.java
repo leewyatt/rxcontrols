@@ -928,6 +928,31 @@ public class RXPopoverTest {
     }
 
     @Test
+    public void escapeClosesOpenSuggestionsOfAFormattedFieldBeforeThePopover() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            FocusableAutoCompleteField field = new FocusableAutoCompleteField();
+            field.getSuggestions().setAll("1001", "1002", "2001");
+            field.setTextFormatter(new TextFormatter<String>(change ->
+                    change.getControlNewText().matches("\\d*") ? change : null));
+            RXPopover popover = recorded(new RXPopover(new VBox(field)));
+            popover.show(anchor);
+            assertSame(field, popupFocusOwner(field));
+            field.focusInPlace();
+            key(KeyCode.DOWN);
+            assertTrue(field.isPopupShowing(), "precondition: the suggestions are open");
+
+            key(KeyCode.ESCAPE);
+            assertFalse(field.isPopupShowing(), "the first Escape closes the suggestions");
+            assertTrue(popover.isShowing(), "and leaves the popover open");
+
+            key(KeyCode.ESCAPE);
+            assertFalse(popover.isShowing());
+            assertEquals("HIDDEN open ESCAPE", log.get(log.size() - 1));
+        });
+    }
+
+    @Test
     public void aReadOnlyTableLeavesTheFirstEscapeToTheApplication() throws InterruptedException {
         runOnFx(() -> {
             showOwner();
@@ -1948,6 +1973,16 @@ public class RXPopoverTest {
             root.removeHandler(handler);
         }
         return messages;
+    }
+
+    // Suggestions open only in a focused field, and a test JVM may not get the
+    // window focus that node focus needs; the field is marked focused directly.
+    private static final class FocusableAutoCompleteField extends RXAutoCompleteField {
+
+        private void focusInPlace() {
+            requestFocus();
+            setFocused(true);
+        }
     }
 
     private static void runOnFx(Runnable action) throws InterruptedException {

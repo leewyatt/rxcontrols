@@ -75,8 +75,8 @@ import java.util.List;
  * <ul>
  *   <li>Escape is pressed and the content does not use it
  *       ({@link CloseReason#ESCAPE}), unless {@link #hideOnEscapeProperty()
- *       hideOnEscape} is off. A drop-down list inside the content closes first;
- *       the next Escape closes the popover;</li>
+ *       hideOnEscape} is off. When a control in the content uses the Escape,
+ *       for example to close its open drop-down, the popover stays open;</li>
  *   <li>the mouse is pressed or the wheel is scrolled outside the popover, or a
  *       shortcut or the application moves the focus of the anchor's window to a
  *       node outside the anchor ({@link CloseReason#OUTSIDE}), unless
@@ -134,9 +134,10 @@ import java.util.List;
  * another anchor does not return the focus to the previous one.
  *
  * <p>In a text field with a {@code TextFormatter}, Escape first restores the
- * committed text; when there is nothing to restore, it closes the popover. That
- * close comes before the field's own event filters, so a filter on such a field
- * does not see an Escape that closes the popover. A list or tree, an editable
+ * committed text; when there is nothing to restore and the field's own drop-down,
+ * such as autocomplete suggestions, is closed, it closes the popover. That close
+ * comes before the field's own event filters, so a filter on such a field does
+ * not see an Escape that closes the popover. A list or tree, an editable
  * table, and a menu button whose menu is closed are treated the same way. While a
  * cell is edited, Escape first cancels the edit, also from a formatted text field
  * in the cell.

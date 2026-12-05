@@ -775,7 +775,8 @@ public class RXTour extends Control {
      * Escape it uses, for example to close a drop-down open in the target,
      * does not end the tour. In a text field with a {@code TextFormatter},
      * Escape first restores the committed text; when there is nothing to
-     * restore, it asks to end the tour, before the field's own event filters
+     * restore and the field's own drop-down, such as autocomplete suggestions,
+     * is closed, it asks to end the tour, before the field's own event filters
      * see it. A list or tree, an editable table, and a menu button whose menu is
      * closed are treated the same way. While a cell is edited, Escape first
      * cancels the edit, also from a formatted text field in the cell. Initial

@@ -9,6 +9,7 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.event.Event;
 import javafx.event.EventHandler;
+import javafx.event.EventTarget;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -1544,6 +1545,36 @@ public class RXDialogTest {
     }
 
     @Test
+    public void escapeClosesOpenSuggestionsOfAFormattedFieldBeforeTheDialog() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+            FocusableAutoCompleteField field = new FocusableAutoCompleteField();
+            field.getSuggestions().setAll("1001", "1002", "2001");
+            field.setTextFormatter(new TextFormatter<String>(change ->
+                    change.getControlNewText().matches("\\d*") ? change : null));
+            Stage stage = showInWindow(dialog, new VBox(field));
+            try {
+                field.focusInPlace();
+                Scene scene = stage.getScene();
+                pressAtFocusOwner(scene, KeyCode.DOWN);
+                assertTrue(field.isPopupShowing(), "precondition: the suggestions are open");
+
+                pressAtFocusOwner(scene, KeyCode.ESCAPE);
+                assertFalse(field.isPopupShowing(), "the first Escape closes the suggestions");
+                assertTrue(dialog.isShowing(), "and leaves the dialog open");
+
+                pressAtFocusOwner(scene, KeyCode.ESCAPE);
+                assertFalse(dialog.isShowing(), "the next Escape closes the dialog");
+            } finally {
+                if (dialog.isShowing()) {
+                    dialog.close();
+                }
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
     public void escapeRevertsAnEditBeforeClosingTheDialog() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
@@ -1900,6 +1931,26 @@ public class RXDialogTest {
     private static void pressEscape(Node node) {
         Event.fireEvent(node, new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "", KeyCode.ESCAPE,
                 false, false, false, false));
+    }
+
+    // Fired at the scene's focus owner, as the window delivers system input: press, then release.
+    private static void pressAtFocusOwner(Scene scene, KeyCode code) {
+        Node owner = scene.getFocusOwner();
+        EventTarget target = owner != null ? owner : scene;
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "", code,
+                false, false, false, false));
+        Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_RELEASED, KeyEvent.CHAR_UNDEFINED, "", code,
+                false, false, false, false));
+    }
+
+    // Suggestions open only in a focused field, and a test JVM may not get the
+    // window focus that node focus needs; the field is marked focused directly.
+    private static final class FocusableAutoCompleteField extends RXAutoCompleteField {
+
+        private void focusInPlace() {
+            requestFocus();
+            setFocused(true);
+        }
     }
 
     // A text field in a cell cancels the cell's edit when Escape is released.
