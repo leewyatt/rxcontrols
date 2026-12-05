@@ -222,6 +222,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXTimelineViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTitledPaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTourDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTransitionButtonDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXTreeShowingPropertyDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWaveProgressIndicatorDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWeekPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXWeekRangePickerDemo;
@@ -350,6 +351,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTourSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionLabelSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionPaneSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTreeShowingPropertySamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWaveProgressIndicatorSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWeekRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWeekSamples;
@@ -476,6 +478,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXYearRangePickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXYearRangeViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXYearViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
 import io.github.leewyatt.rxcontrols.utils.stream.RXStreams;
 import javafx.application.Application;
 
@@ -805,7 +808,7 @@ final class SamplerCatalog {
         list.add(single(c, RXSmoothScroller.class, RXSmoothScrollerShowcase::new, RXSmoothScrollerDemo.class)
                 .withSamples(RXSmoothScrollerSamples::create));
 
-        c = SamplerCategory.STREAMS;
+        c = SamplerCategory.REACTIVE;
         list.add(single(c, RXStreams.class, null,
                 demo("Search", SearchDemo.class),
                 demo("Auto-complete", AutoCompleteDemo.class),
@@ -821,6 +824,8 @@ final class SamplerCatalog {
                 demo("Message bus", MessageBusDemo.class),
                 demo("Profile fallback", ProfileFallbackDemo.class))
                 .withSamples(RXStreamsSamples::create));
+        list.add(single(c, RXTreeShowingProperty.class, null, RXTreeShowingPropertyDemo.class)
+                .withSamples(RXTreeShowingPropertySamples::create));
         return List.copyOf(list);
     }
 
