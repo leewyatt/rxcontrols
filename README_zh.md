@@ -510,6 +510,17 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 - `RXTreeShowingProperty` —— 观察节点通过祖先、Scene 和 Window 链是否实际显示。
 - `RXAtlantaFXThemeBridge` —— 可选的逐 Scene AtlantaFX 颜色 token 桥。
 
+### 值流
+
+包 `io.github.leewyatt.rxcontrols.utils.stream`。运行在 JavaFX Application Thread 上的值流，用于输入防抖、丢弃过期结果的异步任务和忙碌状态：
+
+- `RXStreams` —— 入口：从属性、可观察列表、事件、定时器、Future 和自定义来源创建流。
+- `RXObservableStream` —— 流及其操作符。
+- `RXTaskStream` —— 异步操作符返回的流，增加 `cancelOn`。
+- `RXSubject` —— 手动推入值的流，也可以从后台线程推入。
+- `RXSubscription` —— `subscribe` 返回的句柄。
+- `RXEmitter` —— 接收流的值和错误。
+
 ## 构建与测试
 
 编译核心模块：

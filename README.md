@@ -510,6 +510,17 @@ Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so appli
 - `RXTreeShowingProperty` — observes whether a node is effectively showing through its ancestor/Scene/Window chain.
 - `RXAtlantaFXThemeBridge` — optional per-Scene AtlantaFX color-token bridge.
 
+### Value streams
+
+Package `io.github.leewyatt.rxcontrols.utils.stream`. Streams of values that live on the JavaFX Application Thread, for debounced input, asynchronous work whose obsolete results are dropped, and busy state:
+
+- `RXStreams` — entry point: creates streams from properties, observable lists, events, timers, futures, and custom sources.
+- `RXObservableStream` — a stream and its operators.
+- `RXTaskStream` — the stream returned by the asynchronous operators; adds `cancelOn`.
+- `RXSubject` — a stream whose values are pushed in by hand, also from a background thread.
+- `RXSubscription` — the handle returned by `subscribe`.
+- `RXEmitter` — receives the values and errors of a stream.
+
 ## Build and test
 
 Compile the core module:

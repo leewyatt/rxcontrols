@@ -1,0 +1,340 @@
+/*******************************************************************************
+ *                                                                             *
+ * Shared text and surfaces                                                    *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .panel {
+    -fx-padding: 16px;
+    -fx-background-color: -fx-text-box-border, -fx-background;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 12px, 11px;
+}
+
+.example-card .headline {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .muted {
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .rx-button.solid {
+    -fx-background-color: -rx-primary;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6px;
+    -fx-padding: 7px 16px;
+    -fx-text-fill: white;
+    -rx-ripple-fill: white;
+}
+
+.example-card .symbol {
+    -fx-background-color: -showcase-caption-color;
+}
+
+.example-card .search-icon {
+    -fx-pref-width: 14px;
+    -fx-pref-height: 14px;
+    -fx-shape: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z";
+}
+
+.example-card .pointer-icon {
+    -fx-pref-width: 22px;
+    -fx-pref-height: 22px;
+    -fx-shape: "M5 3L19 12L13 13.5L16.5 20L14 21.3L10.6 14.8L6 19Z";
+}
+
+.example-card .busy-indicator {
+    -fx-pref-width: 16px;
+    -fx-pref-height: 16px;
+    -rx-track-stroke-width: 2;
+    -rx-progress-stroke-width: 2;
+}
+
+/* Lane colors: -lane-soft draws running work, -lane-dim cancelled work and -lane-faint the marble of cancelled
+   work; -lane-on is the text on a filled marble, and amber is too light for white text. */
+.example-card .input {
+    -lane-color: -showcase-caption-color;
+    -lane-on: -fx-control-inner-background;
+}
+
+.example-card .violet {
+    -lane-color: #8b5cf6;
+    -lane-soft: rgba(139, 92, 246, 0.45);
+    -lane-dim: rgba(139, 92, 246, 0.2);
+    -lane-faint: rgba(139, 92, 246, 0.65);
+    -lane-on: white;
+}
+
+.example-card .sky {
+    -lane-color: #0ea5e9;
+    -lane-soft: rgba(14, 165, 233, 0.45);
+    -lane-dim: rgba(14, 165, 233, 0.2);
+    -lane-faint: rgba(14, 165, 233, 0.65);
+    -lane-on: white;
+}
+
+.example-card .teal {
+    -lane-color: #14b8a6;
+    -lane-soft: rgba(20, 184, 166, 0.45);
+    -lane-dim: rgba(20, 184, 166, 0.2);
+    -lane-faint: rgba(20, 184, 166, 0.65);
+    -lane-on: white;
+}
+
+.example-card .amber {
+    -lane-color: #f59e0b;
+    -lane-soft: rgba(245, 158, 11, 0.45);
+    -lane-dim: rgba(245, 158, 11, 0.2);
+    -lane-faint: rgba(245, 158, 11, 0.65);
+    -lane-on: #451a03;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * Search as you type                                                          *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .panel > .rx-list-view {
+    -fx-background-radius: 6px;
+}
+
+.example-card .panel > .rx-list-view .rx-highlight-text-view {
+    -rx-highlight-fill: ladder(-fx-background, rgba(139, 92, 246, 0.45) 45%, rgba(139, 92, 246, 0.22) 46%);
+}
+
+.example-card .panel > .rx-list-view .year {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .counter > .value {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .counter.accent > .value {
+    -fx-text-fill: #8b5cf6;
+}
+
+.example-card .counter > .name {
+    -fx-font-size: 11px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * Lanes                                                                       *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .lanes-row {
+    -fx-padding: 4px 4px 0 4px;
+}
+
+.example-card .pad {
+    -fx-pref-width: 200px;
+    -fx-min-width: 200px;
+    -fx-background-color: -fx-background;
+    -fx-background-radius: 12px;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-style: segments(6px, 4px);
+    -fx-border-radius: 12px;
+    -fx-cursor: crosshair;
+}
+
+.example-card .pad:hover {
+    -fx-border-color: -rx-primary;
+}
+
+.example-card .controls {
+    -fx-pref-width: 200px;
+    -fx-min-width: 200px;
+}
+
+.stream-lanes {
+    -fx-spacing: 6px;
+}
+
+.stream-lanes > .lane,
+.stream-lanes > .axis {
+    -fx-spacing: 14px;
+}
+
+.stream-lanes > .lane > .header,
+.stream-lanes > .axis > .header-space {
+    -fx-pref-width: 172px;
+    -fx-min-width: 172px;
+}
+
+.stream-lanes > .lane > .count,
+.stream-lanes > .axis > .count-space {
+    -fx-pref-width: 36px;
+    -fx-min-width: 36px;
+}
+
+.stream-lanes > .lane > .header > .name {
+    -fx-font-family: monospace;
+    -fx-font-size: 12.5px;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.stream-lanes > .lane.input > .header > .name {
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.stream-lanes > .lane > .header > .caption {
+    -fx-font-size: 11px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+/* The background draws the lane's axis: a two-pixel line through the middle. */
+.stream-lanes > .lane > .track {
+    -fx-pref-height: 26px;
+    -fx-min-height: 26px;
+    -fx-background-color: -fx-text-box-border;
+    -fx-background-insets: 12px 0 12px 0;
+    -fx-background-radius: 1px;
+}
+
+.stream-lanes > .lane > .count {
+    -fx-alignment: center-right;
+    -fx-font-family: monospace;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -lane-color;
+}
+
+.stream-lanes > .axis > .label {
+    -fx-font-size: 11px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.stream-lanes .tick {
+    -fx-pref-width: 2px;
+    -fx-pref-height: 14px;
+    -fx-background-color: -lane-color;
+    -fx-background-radius: 1px;
+}
+
+.stream-lanes .dot {
+    -fx-pref-width: 12px;
+    -fx-pref-height: 12px;
+    -fx-background-color: -lane-color;
+    -fx-background-radius: 50%;
+}
+
+.stream-lanes .marble {
+    -fx-pref-width: 20px;
+    -fx-pref-height: 20px;
+    -fx-alignment: center;
+    -fx-background-color: -lane-color;
+    -fx-background-radius: 50%;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -lane-on;
+}
+
+.stream-lanes .span {
+    -fx-pref-height: 4px;
+    -fx-background-color: -lane-soft;
+    -fx-background-radius: 2px;
+}
+
+.stream-lanes .span:done {
+    -fx-background-color: -lane-color;
+}
+
+.stream-lanes .span:cancelled {
+    -fx-background-color: -lane-dim;
+}
+
+/* A hollow ring: the inner layer takes the card color, so the span behind it does not show through. */
+.stream-lanes .marble:cancelled,
+.example-card .legend .marble:cancelled {
+    -fx-background-color: -lane-faint, -fx-control-inner-background;
+    -fx-background-insets: 0, 1.5px;
+    -fx-text-fill: -lane-faint;
+}
+
+.example-card .legend .swatch {
+    -fx-pref-width: 24px;
+    -fx-min-width: 24px;
+}
+
+.example-card .legend .span {
+    -fx-pref-width: 20px;
+    -fx-pref-height: 4px;
+    -fx-background-color: -lane-soft;
+    -fx-background-radius: 2px;
+}
+
+.example-card .legend .marble {
+    -fx-pref-width: 12px;
+    -fx-pref-height: 12px;
+    -fx-background-color: -lane-color;
+    -fx-background-radius: 50%;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * Autosave                                                                    *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .rx-check-box.task {
+    -fx-font-size: 13px;
+}
+
+.example-card .rx-check-box.task:selected {
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .rx-check-box.task:selected > .text {
+    -fx-strikethrough: true;
+}
+
+.example-card .save-status {
+    -fx-padding: 3px 10px 3px 8px;
+    -fx-graphic-text-gap: 6px;
+    -fx-background-radius: 999px;
+    -fx-background-color: rgba(34, 197, 94, 0.16);
+    -fx-font-size: 11.5px;
+    -fx-text-fill: ladder(-fx-background, #4ade80 45%, #15803d 46%);
+}
+
+.example-card .save-status > .status-dot {
+    -fx-pref-width: 7px;
+    -fx-pref-height: 7px;
+    -fx-background-radius: 50%;
+    -fx-background-color: ladder(-fx-background, #4ade80 45%, #16a34a 46%);
+}
+
+.example-card .save-status:unsaved {
+    -fx-background-color: rgba(245, 158, 11, 0.18);
+    -fx-text-fill: ladder(-fx-background, #fbbf24 45%, #b45309 46%);
+}
+
+.example-card .save-status:unsaved > .status-dot {
+    -fx-background-color: #f59e0b;
+}
+
+.example-card .save-status:saving {
+    -fx-background-color: -sampler-accent-soft;
+    -fx-text-fill: -sampler-accent-text;
+}
+
+.example-card .save-status:saving > .status-dot {
+    -fx-background-color: -sampler-accent-text;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * Progress from a worker thread                                               *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .import-ring {
+    -rx-track-stroke-width: 8;
+    -rx-progress-stroke-width: 8;
+}

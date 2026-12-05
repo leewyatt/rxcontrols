@@ -226,6 +226,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXYearRangePickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXYearRangeViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXYearViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.SimpleDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.SearchDemo;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.MaterialNumberFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.NumberFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXAccordionSamples;
@@ -307,6 +308,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSmoothScrollerSampl
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSnackbarHostSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSpeedDialSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXStatePaneSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXStreamsSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSwitchButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTabPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTaskButtonSamples;
@@ -449,6 +451,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXYearRangePickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXYearRangeViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXYearViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import io.github.leewyatt.rxcontrols.utils.stream.RXStreams;
 import javafx.application.Application;
 
 import java.util.ArrayList;
@@ -757,6 +760,9 @@ final class SamplerCatalog {
                 .withSamples(RXRipplePaneSamples::create));
         list.add(single(c, RXSmoothScroller.class, RXSmoothScrollerShowcase::new, RXSmoothScrollerDemo.class)
                 .withSamples(RXSmoothScrollerSamples::create));
+
+        c = SamplerCategory.STREAMS;
+        list.add(single(c, RXStreams.class, null, SearchDemo.class).withSamples(RXStreamsSamples::create));
         return List.copyOf(list);
     }
 
