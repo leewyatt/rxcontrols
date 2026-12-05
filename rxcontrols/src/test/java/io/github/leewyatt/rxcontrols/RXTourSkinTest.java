@@ -212,7 +212,7 @@ public class RXTourSkinTest {
                 assertEquals(0.3, shadow.getOpacity(), EPS, "at 30%");
             });
         } finally {
-            onFx(() -> Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA));
+            closeWindowAndRestoreModena();
         }
     }
 
@@ -243,7 +243,7 @@ public class RXTourSkinTest {
             });
             waitUntil(() -> shownView((RXTour) pane.lookup(".rx-tour")) != null);
         } finally {
-            onFx(() -> Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA));
+            closeWindowAndRestoreModena();
         }
         assertTrue(unresolved(atlantafx).isEmpty(), "unresolved: " + unresolved(atlantafx));
     }
@@ -273,7 +273,7 @@ public class RXTourSkinTest {
                         "the card is lighter than Primer Dark's raised surface: " + fill);
             });
         } finally {
-            onFx(() -> Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA));
+            closeWindowAndRestoreModena();
         }
     }
 
@@ -825,6 +825,18 @@ public class RXTourSkinTest {
             Platform.requestNextPulse();
         });
         waitUntil(shown::get);
+    }
+
+    // Hide the AtlantaFX window before switching back: while it still shows,
+    // the bridge's rules look up AtlantaFX colors that Modena does not define.
+    private void closeWindowAndRestoreModena() throws InterruptedException {
+        onFx(() -> {
+            if (stage != null) {
+                stage.hide();
+                stage = null;
+            }
+            Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+        });
     }
 
     private void waitForOpened(RXTour tour) throws Exception {
