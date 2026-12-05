@@ -1,8 +1,11 @@
 package io.github.leewyatt.rxcontrols.internal.popup;
 
 import io.github.leewyatt.rxcontrols.RXPlacement;
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -418,5 +421,37 @@ public class PopupGeometryTest {
 
     private static double arrowX(PopupGeometry.Result r, double anchorX, double anchorW) {
         return PopupGeometry.arrowCenter(anchorX, anchorW, r.anchorX, r.width, ARROW_INSET);
+    }
+
+    // ==================== Screen choice ====================
+
+    // Two 1000x800 screens side by side; the right one is listed second.
+    private static final List<Rectangle2D> SIDE_BY_SIDE = List.of(
+            new Rectangle2D(0, 0, 1000, 800), new Rectangle2D(1000, 0, 1000, 800));
+
+    @Test
+    public void anchorAcrossTwoScreensUsesTheScreenItOverlapsMost() {
+        // 30 px on the first screen, 70 px on the second, and the other way round.
+        assertEquals(1, PopupGeometry.screenIndexFor(SIDE_BY_SIDE, 970, 100, 100, 30));
+        assertEquals(0, PopupGeometry.screenIndexFor(SIDE_BY_SIDE, 930, 100, 100, 30));
+        List<Rectangle2D> stacked = List.of(new Rectangle2D(0, 0, 1000, 800), new Rectangle2D(0, 800, 1000, 800));
+        assertEquals(1, PopupGeometry.screenIndexFor(stacked, 100, 790, 200, 30));
+    }
+
+    @Test
+    public void equalOverlapKeepsTheEarlierScreen() {
+        assertEquals(0, PopupGeometry.screenIndexFor(SIDE_BY_SIDE, 950, 100, 100, 30));
+    }
+
+    @Test
+    public void anchorWithoutOverlapUsesTheNearestScreen() {
+        assertEquals(1, PopupGeometry.screenIndexFor(SIDE_BY_SIDE, 2100, 100, 100, 30));
+        // A point anchor has no area: the screen that contains it is the nearest.
+        assertEquals(1, PopupGeometry.screenIndexFor(SIDE_BY_SIDE, 1500, 400, 0, 0));
+    }
+
+    @Test
+    public void noScreenGivesNoChoice() {
+        assertEquals(-1, PopupGeometry.screenIndexFor(List.of(), 0, 0, 100, 30));
     }
 }

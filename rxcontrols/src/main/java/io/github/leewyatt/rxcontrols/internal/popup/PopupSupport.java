@@ -947,11 +947,14 @@ public final class PopupSupport {
     }
 
     private static Screen screenFor(Bounds anchorScreen) {
-        List<Screen> screens = Screen.getScreensForRectangle(
-                anchorScreen.getMinX(), anchorScreen.getMinY(),
-                Math.max(1.0, anchorScreen.getWidth()),
-                Math.max(1.0, anchorScreen.getHeight()));
-        return screens.isEmpty() ? Screen.getPrimary() : screens.get(0);
+        List<Screen> screens = Screen.getScreens();
+        List<Rectangle2D> screenBounds = new ArrayList<>(screens.size());
+        for (Screen screen : screens) {
+            screenBounds.add(screen.getBounds());
+        }
+        int index = PopupGeometry.screenIndexFor(screenBounds, anchorScreen.getMinX(), anchorScreen.getMinY(),
+                anchorScreen.getWidth(), anchorScreen.getHeight());
+        return index < 0 ? Screen.getPrimary() : screens.get(index);
     }
 
     // ==================== Popup card ====================

@@ -2,16 +2,20 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
+import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
+
+import java.util.List;
 
 /**
  * Pure anchored-popup positioning math, kept free of any {@code Screen} /
  * {@code Window} dependency so it can be unit-tested headlessly with plain
- * doubles. All inputs and results are in one coordinate system of the caller's
+ * values. All inputs and results are in one coordinate system of the caller's
  * choosing: {@link PopupSupport} passes the anchor's on-screen rectangle and the
  * target screen's visual bounds, an in-scene card its layer's coordinates and
  * bounds. Given the content's natural size, it returns the popup anchor point,
- * resolved size, and an optional max-height cap.
+ * resolved size, and an optional max-height cap; given the screens' bounds, it
+ * picks the screen to place the popup on.
  *
  * <p>Execution order is offset &rarr; flip &rarr; shift &rarr; size: size
  * (the max-height cap along the primary axis) is decided last and is independent
@@ -159,6 +163,55 @@ public final class PopupGeometry {
             default:
                 return Math.max(anchorW, naturalW);
         }
+    }
+
+    /**
+     * Picks the screen a popup for the given anchor rectangle is placed on, the way
+     * JavaFX places a {@code ComboBox} popup: the screen the anchor overlaps most;
+     * with no overlap (a point anchor or an anchor off every screen), the nearest
+     * one. Ties go to the earlier screen. The first overlapping screen is not enough:
+     * an anchor across two screens would put the popup on the screen listed first,
+     * away from the anchor. Package-private so the choice is testable without screens.
+     *
+     * @return the index into {@code screens}, or -1 when none can be chosen
+     */
+    static int screenIndexFor(List<Rectangle2D> screens, double x, double y, double width, double height) {
+        double maxX = x + width;
+        double maxY = y + height;
+        int best = -1;
+        double bestOverlap = 0.0;
+        for (int i = 0; i < screens.size(); i++) {
+            Rectangle2D screen = screens.get(i);
+            double overlap = overlapLength(x, maxX, screen.getMinX(), screen.getMaxX())
+                    * overlapLength(y, maxY, screen.getMinY(), screen.getMaxY());
+            if (overlap > bestOverlap) {
+                bestOverlap = overlap;
+                best = i;
+            }
+        }
+        if (best >= 0) {
+            return best;
+        }
+        double bestDistance = Double.MAX_VALUE;
+        for (int i = 0; i < screens.size(); i++) {
+            Rectangle2D screen = screens.get(i);
+            double dx = gapLength(x, maxX, screen.getMinX(), screen.getMaxX());
+            double dy = gapLength(y, maxY, screen.getMinY(), screen.getMaxY());
+            double distance = dx * dx + dy * dy;
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    private static double overlapLength(double start, double end, double otherStart, double otherEnd) {
+        return Math.max(0.0, Math.min(end, otherEnd) - Math.max(start, otherStart));
+    }
+
+    private static double gapLength(double start, double end, double otherStart, double otherEnd) {
+        return Math.max(0.0, Math.max(otherStart - end, start - otherEnd));
     }
 
     private static Result resolveVertical(double anchorX, double anchorY, double anchorW, double anchorH,
