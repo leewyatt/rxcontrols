@@ -20,6 +20,7 @@ import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
@@ -482,12 +483,18 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         if (event.getCode() != KeyCode.TAB || !backdropActive() || !getSkinnable().isShowing()) {
             return;
         }
-        // Ctrl / Alt / Meta + Tab belong to the focused control (TabPane switches tabs).
-        if (event.isControlDown() || event.isAltDown() || event.isMetaDown()) {
-            return;
-        }
         Scene scene = getSkinnable().getScene();
         if (scene == null) {
+            return;
+        }
+        // Ctrl / Alt / Meta + Tab belong to the focused control (TabPane switches tabs). A text
+        // input is the exception: JavaFX binds Ctrl+Tab there to focus traversal (a text area's
+        // plain Tab inserts a tab character), so it is trapped like a plain Tab. The target, not
+        // the focus owner, is checked: an editable ComboBox, DatePicker or Spinner forwards the
+        // key to its editor as a copy targeted at the editor, which passes this filter too.
+        boolean textInputTraversal = event.isControlDown() && !event.isAltDown() && !event.isMetaDown()
+                && event.getTarget() instanceof TextInputControl;
+        if ((event.isControlDown() || event.isAltDown() || event.isMetaDown()) && !textInputTraversal) {
             return;
         }
         List<Node> focusables = new ArrayList<>();

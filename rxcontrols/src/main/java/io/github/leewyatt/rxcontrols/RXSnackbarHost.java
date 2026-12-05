@@ -372,9 +372,10 @@ public class RXSnackbarHost extends Control {
     };
 
     /**
-     * Where the bar sits within the host. Every {@link Pos} value is accepted and
-     * interpreted as a physical position (no RTL flipping); the baseline positions
-     * sit at the bottom. A single bar is shown regardless of position — corner
+     * Where the bar sits within the host. Every {@link Pos} value is accepted; the
+     * baseline positions sit at the bottom. The horizontal part follows the node
+     * orientation, as in JavaFX layouts: in a right-to-left host the {@code LEFT}
+     * positions sit on the right. A single bar is shown regardless of position — corner
      * positions do not stack.
      * {@code null} falls back to {@link #DEFAULT_POSITION} at the use site.
      * Styleable via {@code -rx-position}.

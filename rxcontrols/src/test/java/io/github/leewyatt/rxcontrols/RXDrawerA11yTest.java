@@ -10,6 +10,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -210,6 +212,30 @@ public class RXDrawerA11yTest {
     }
 
     @Test
+    public void modalCtrlShiftTabInATextAreaStaysInTheDrawer() throws Exception {
+        onScene(pane -> {
+            AtomicInteger pageFires = new AtomicInteger();
+            Button page = new Button("page");
+            page.setOnAction(e -> pageFires.incrementAndGet());
+            TextArea notes = new TextArea();
+            pane.setContent(page);
+            pane.setDrawerContent(new VBox(notes, new Button("Save")));
+            relayout(pane);
+            pane.show();
+            relayout(pane);
+            Region drawer = (Region) pane.lookup(".drawer-wrapper");
+            notes.requestFocus();
+
+            pressAtFocusOwner(pane.getScene(), KeyCode.TAB, true, true);
+            assertTrue(isDescendant(pane.getScene().getFocusOwner(), drawer),
+                    "Ctrl+Shift+Tab in a text area keeps focus in the drawer");
+
+            pressAtFocusOwner(pane.getScene(), KeyCode.SPACE, false, false);
+            assertEquals(0, pageFires.get(), "the button behind the backdrop is not fired");
+        });
+    }
+
+    @Test
     public void modalOpenFallsBackToDrawerPaneWhenNoFocusableChild() throws Exception {
         onScene(pane -> {
             pane.setDrawerContent(new Region());
@@ -256,6 +282,14 @@ public class RXDrawerA11yTest {
     private static void fireTab(RXDrawerPane pane, boolean shiftDown) {
         pane.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB,
                 shiftDown, false, false, false));
+    }
+
+    // Fired as system input: the press at the focus owner, the release at whatever owns focus after it.
+    private static void pressAtFocusOwner(Scene scene, KeyCode code, boolean shift, boolean control) {
+        Event.fireEvent(scene.getFocusOwner(), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
+                shift, control, false, false));
+        Event.fireEvent(scene.getFocusOwner(), new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code,
+                shift, control, false, false));
     }
 
     private static void runOnFx(Runnable action) throws Exception {

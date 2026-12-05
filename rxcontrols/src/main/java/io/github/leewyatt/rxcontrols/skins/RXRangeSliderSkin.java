@@ -710,8 +710,8 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         }
     }
 
-    // Assistive technology acts on a thumb, or on the control for the active thumb, the
-    // same way the arrow and Home / End keys do.
+    // Assistive technology acts on a thumb the same way the arrow and Home / End keys do.
+    // Actions on the control itself go to the low thumb, the value the control reports.
     private boolean executeThumbAction(boolean isLow, AccessibleAction action, Object[] parameters) {
         switch (action) {
             case INCREMENT:
@@ -735,7 +735,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
      */
     @Override
     protected void executeAccessibleAction(AccessibleAction action, Object... parameters) {
-        if (!executeThumbAction(activeThumbIsLow, action, parameters)) {
+        if (!executeThumbAction(true, action, parameters)) {
             super.executeAccessibleAction(action, parameters);
         }
     }
