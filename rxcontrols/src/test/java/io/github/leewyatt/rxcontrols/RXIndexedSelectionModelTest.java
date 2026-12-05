@@ -4,12 +4,14 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.scene.control.ListView;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.SelectionMode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -45,12 +47,16 @@ public class RXIndexedSelectionModelTest {
         }
     }
 
-    private static RXTileView<String> view(int count) {
+    private static ObservableList<String> items(int count) {
         ObservableList<String> items = FXCollections.observableArrayList();
         for (int i = 0; i < count; i++) {
             items.add("Item " + i);
         }
-        return new RXTileView<>(items);
+        return items;
+    }
+
+    private static RXTileView<String> view(int count) {
+        return new RXTileView<>(items(count));
     }
 
     @Test
@@ -114,7 +120,74 @@ public class RXIndexedSelectionModelTest {
         sm.setSelectionMode(SelectionMode.MULTIPLE);
         sm.selectIndices(5, 1, 3, 1, 99); // 99 out of range, 1 duplicate
         assertEquals(List.of(1, 3, 5), sm.getSelectedIndices());
-        assertEquals(3, sm.getSelectedIndex(), "lead is the last valid distinct argument");
+        assertEquals(1, sm.getSelectedIndex(), "lead is the last valid argument, a repeat included");
+    }
+
+    @Test
+    public void selectIndicesWithRepeatedArgumentsMatchesListView() {
+        int[][] calls = {{5, 3, 5}, {5, 1, 3, 1, 99}, {2, 2}};
+        for (SelectionMode mode : SelectionMode.values()) {
+            for (int[] call : calls) {
+                int[] rest = Arrays.copyOfRange(call, 1, call.length);
+                MultipleSelectionModel<String> sm = view(10).getSelectionModel();
+                sm.setSelectionMode(mode);
+                sm.selectIndices(call[0], rest);
+                MultipleSelectionModel<String> expected = new ListView<>(items(10)).getSelectionModel();
+                expected.setSelectionMode(mode);
+                expected.selectIndices(call[0], rest);
+                String label = mode + " " + Arrays.toString(call);
+                assertEquals(expected.getSelectedIndices(), sm.getSelectedIndices(), label);
+                assertEquals(expected.getSelectedIndex(), sm.getSelectedIndex(), label);
+                assertEquals(expected.getSelectedItem(), sm.getSelectedItem(), label);
+            }
+        }
+    }
+
+    @Test
+    public void selectIndicesOfSelectedRowsMovesOnlyTheLead() {
+        MultipleSelectionModel<String> sm = view(10).getSelectionModel();
+        sm.setSelectionMode(SelectionMode.MULTIPLE);
+        sm.selectIndices(1, 3, 5);
+        AtomicInteger indexChanges = new AtomicInteger();
+        AtomicInteger itemChanges = new AtomicInteger();
+        sm.getSelectedIndices().addListener((ListChangeListener<Integer>) c -> indexChanges.incrementAndGet());
+        sm.getSelectedItems().addListener((ListChangeListener<String>) c -> itemChanges.incrementAndGet());
+
+        sm.selectIndices(1, 3, 5);
+        sm.selectIndices(5, 1);
+
+        assertEquals(0, indexChanges.get(), "selecting rows that are already selected fires no change");
+        assertEquals(0, itemChanges.get(), "selecting rows that are already selected fires no change");
+        assertEquals(List.of(1, 3, 5), sm.getSelectedIndices());
+        assertEquals(1, sm.getSelectedIndex(), "the lead still moves to the last argument");
+        assertEquals("Item 1", sm.getSelectedItem());
+
+        sm.selectIndices(3, 4);
+
+        assertEquals(1, indexChanges.get(), "a new row is still one coalesced change");
+        assertEquals(1, itemChanges.get(), "a new row is still one coalesced change");
+        assertEquals(List.of(1, 3, 4, 5), sm.getSelectedIndices());
+    }
+
+    @Test
+    public void singleSelectIndicesOfTheSelectedRowFiresNoChange() {
+        MultipleSelectionModel<String> sm = view(10).getSelectionModel();
+        sm.select(2);
+        AtomicInteger indexChanges = new AtomicInteger();
+        sm.getSelectedIndices().addListener((ListChangeListener<Integer>) c -> indexChanges.incrementAndGet());
+
+        sm.selectIndices(2);
+        sm.selectIndices(5, 2);
+
+        assertEquals(0, indexChanges.get(), "re-selecting the selected row fires no change");
+        assertEquals(List.of(2), sm.getSelectedIndices());
+        assertEquals(2, sm.getSelectedIndex());
+
+        sm.selectIndices(2, 5);
+
+        assertEquals(1, indexChanges.get(), "another row is one replace");
+        assertEquals(List.of(5), sm.getSelectedIndices());
+        assertEquals(5, sm.getSelectedIndex());
     }
 
     @Test
