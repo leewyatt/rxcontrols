@@ -129,9 +129,9 @@ public final class RXBoxVerification {
         });
 
         check(results, "CSS metadata contains RXBox properties", () -> {
-            assertTrue(hasCssProperty("-rx-orientation"), "orientation metadata");
-            assertTrue(hasCssProperty("-rx-spacing"), "spacing metadata");
-            assertTrue(hasCssProperty("-rx-alignment"), "alignment metadata");
+            assertTrue(hasCssProperty("-fx-orientation"), "orientation metadata");
+            assertTrue(hasCssProperty("-fx-spacing"), "spacing metadata");
+            assertTrue(hasCssProperty("-fx-alignment"), "alignment metadata");
             assertTrue(hasCssProperty("-rx-fill-cross-axis"), "fill metadata");
         });
     }

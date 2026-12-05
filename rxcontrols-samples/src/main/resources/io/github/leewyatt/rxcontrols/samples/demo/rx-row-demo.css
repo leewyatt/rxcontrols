@@ -54,14 +54,14 @@
 .energy-dashboard {
     -fx-padding: 28px;
     -fx-background-color: #f3f8ff;
-    -rx-hgap: 20px;
-    -rx-vgap: 20px;
+    -fx-hgap: 20px;
+    -fx-vgap: 20px;
 }
 
 .energy-dashboard:xs {
     -fx-padding: 16px;
-    -rx-hgap: 14px;
-    -rx-vgap: 14px;
+    -fx-hgap: 14px;
+    -fx-vgap: 14px;
 }
 
 .energy-card {

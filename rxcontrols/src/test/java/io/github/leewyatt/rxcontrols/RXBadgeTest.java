@@ -258,7 +258,7 @@ public class RXBadgeTest {
                     .map(CssMetaData::getProperty)
                     .collect(Collectors.toSet());
             assertTrue(names.containsAll(Set.of("-rx-variant", "-rx-position", "-rx-overlap",
-                    "-rx-offset-x", "-rx-offset-y", "-rx-animated", "-rx-animation-duration", "-rx-pulsing")),
+                    "-rx-offset-x", "-rx-offset-y", "-fx-animated", "-rx-animation-duration", "-rx-pulsing")),
                     names.toString());
             RXBadge badge = new RXBadge();
             for (CssMetaData<? extends Styleable, ?> metaData : badge.getCssMetaData()) {
@@ -276,7 +276,7 @@ public class RXBadgeTest {
             RXBadge badge = new RXBadge(content());
             StackPane root = new StackPane(badge);
             root.getStylesheets().add("data:text/css,.rx-badge{-rx-variant:dot;-rx-position:bottom-start;"
-                    + "-rx-overlap:circular;-rx-offset-x:3;-rx-offset-y:4;-rx-animated:false;-rx-animation-duration:350ms;-rx-pulsing:true;}");
+                    + "-rx-overlap:circular;-rx-offset-x:3;-rx-offset-y:4;-fx-animated:false;-rx-animation-duration:350ms;-rx-pulsing:true;}");
             new Scene(root);
             root.applyCss();
             assertEquals(Variant.DOT, badge.getVariant());

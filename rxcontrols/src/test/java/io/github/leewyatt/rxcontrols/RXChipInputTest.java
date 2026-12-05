@@ -97,7 +97,7 @@ public class RXChipInputTest {
 
     /**
      * The chip gaps are real styleable properties: they round-trip through the Java
-     * setters and expose {@code -rx-hgap} / {@code -rx-vgap} CSS metadata.
+     * setters and expose {@code -fx-hgap} / {@code -fx-vgap} CSS metadata.
      *
      * @throws Exception if the FX-thread assertion fails
      */
@@ -114,8 +114,8 @@ public class RXChipInputTest {
             List<String> cssNames = RXChipInput.getClassCssMetaData().stream()
                     .map(m -> m.getProperty())
                     .collect(Collectors.toList());
-            assertTrue(cssNames.contains("-rx-hgap"), "hgap is settable from CSS");
-            assertTrue(cssNames.contains("-rx-vgap"), "vgap is settable from CSS");
+            assertTrue(cssNames.contains("-fx-hgap"), "hgap is settable from CSS");
+            assertTrue(cssNames.contains("-fx-vgap"), "vgap is settable from CSS");
         });
     }
 

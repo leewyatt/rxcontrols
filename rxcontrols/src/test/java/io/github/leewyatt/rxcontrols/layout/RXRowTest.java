@@ -45,7 +45,7 @@ public class RXRowTest {
     }
 
     /**
-     * Verifies the gaps are styleable as {@code -rx-hgap} / {@code -rx-vgap}, the
+     * Verifies the gaps are styleable as {@code -fx-hgap} / {@code -fx-vgap}, the
      * names the other two-dimensional layouts use.
      */
     @Test
@@ -53,8 +53,8 @@ public class RXRowTest {
         List<String> names = RXRow.getClassCssMetaData().stream()
                 .map(CssMetaData::getProperty)
                 .collect(Collectors.toList());
-        assertTrue(names.contains("-rx-hgap"), "hgap CSS property");
-        assertTrue(names.contains("-rx-vgap"), "vgap CSS property");
+        assertTrue(names.contains("-fx-hgap"), "hgap CSS property");
+        assertTrue(names.contains("-fx-vgap"), "vgap CSS property");
     }
 
     /**

@@ -610,8 +610,8 @@ public class RXListView<T> extends Control {
      * again only when the list next fills that area, for example after a scroll; until
      * then it keeps the height it was measured at. For such content, use a fixed row
      * height, or give the cell a placeholder of the final height while it loads.
-     * Styleable via {@code -rx-fixed-cell-size}, mirroring the native
-     * {@code -fx-fixed-cell-size}.
+     * Styleable via {@code -fx-fixed-cell-size}, the same CSS property as on
+     * {@link javafx.scene.control.ListView}.
      *
      * @return the fixed-cell-size property
      */
@@ -1629,7 +1629,7 @@ public class RXListView<T> extends Control {
     private static class StyleableProperties {
 
         private static final CssMetaData<RXListView<?>, Number> FIXED_CELL_SIZE =
-                new CssMetaData<>("-rx-fixed-cell-size", SizeConverter.getInstance(),
+                new CssMetaData<>("-fx-fixed-cell-size", SizeConverter.getInstance(),
                         DEFAULT_FIXED_CELL_SIZE) {
                     @Override
                     public boolean isSettable(RXListView<?> node) {

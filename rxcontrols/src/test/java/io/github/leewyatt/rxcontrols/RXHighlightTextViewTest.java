@@ -51,7 +51,7 @@ public class RXHighlightTextViewTest {
     @Test
     public void controlCssMetaDataInheritsTextViewColors() {
         Set<String> names = cssPropertyNames(new RXHighlightTextView());
-        assertTrue(names.contains("-rx-text-fill"));
+        assertTrue(names.contains("-fx-text-fill"));
         assertTrue(names.contains("-rx-selection-fill"));
         assertTrue(names.contains("-rx-selected-text-fill"));
     }

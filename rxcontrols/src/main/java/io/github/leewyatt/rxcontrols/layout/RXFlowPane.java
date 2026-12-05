@@ -1697,7 +1697,7 @@ public class RXFlowPane extends Pane {
     private static class StyleableProperties {
 
         private static final CssMetaData<RXFlowPane, Orientation> ORIENTATION =
-                new CssMetaData<>("-rx-orientation",
+                new CssMetaData<>("-fx-orientation",
                         new EnumConverter<>(Orientation.class), DEFAULT_ORIENTATION) {
                     @Override
                     public Orientation getInitialValue(RXFlowPane node) {
@@ -1717,7 +1717,7 @@ public class RXFlowPane extends Pane {
                 };
 
         private static final CssMetaData<RXFlowPane, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
                     @Override
                     public boolean isSettable(RXFlowPane node) {
                         return !node.hgap.isBound();
@@ -1731,7 +1731,7 @@ public class RXFlowPane extends Pane {
                 };
 
         private static final CssMetaData<RXFlowPane, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
                     @Override
                     public boolean isSettable(RXFlowPane node) {
                         return !node.vgap.isBound();
@@ -1745,7 +1745,7 @@ public class RXFlowPane extends Pane {
                 };
 
         private static final CssMetaData<RXFlowPane, Pos> ALIGNMENT =
-                new CssMetaData<>("-rx-alignment",
+                new CssMetaData<>("-fx-alignment",
                         new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
                     @Override
                     public boolean isSettable(RXFlowPane node) {
@@ -1775,7 +1775,7 @@ public class RXFlowPane extends Pane {
                 };
 
         private static final CssMetaData<RXFlowPane, VPos> ROW_VALIGNMENT =
-                new CssMetaData<>("-rx-row-valignment",
+                new CssMetaData<>("-fx-row-valignment",
                         new EnumConverter<>(VPos.class), DEFAULT_ROW_VALIGNMENT) {
                     @Override
                     public boolean isSettable(RXFlowPane node) {
@@ -1805,7 +1805,7 @@ public class RXFlowPane extends Pane {
                 };
 
         private static final CssMetaData<RXFlowPane, HPos> COLUMN_HALIGNMENT =
-                new CssMetaData<>("-rx-column-halignment",
+                new CssMetaData<>("-fx-column-halignment",
                         new EnumConverter<>(HPos.class), DEFAULT_COLUMN_HALIGNMENT) {
                     @Override
                     public boolean isSettable(RXFlowPane node) {
@@ -1820,7 +1820,7 @@ public class RXFlowPane extends Pane {
                 };
 
         private static final CssMetaData<RXFlowPane, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXFlowPane node) {
                         return !node.animated.isBound();

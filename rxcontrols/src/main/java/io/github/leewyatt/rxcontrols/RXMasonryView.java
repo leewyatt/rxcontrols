@@ -1822,7 +1822,7 @@ public class RXMasonryView<T> extends Control {
                 };
 
         private static final CssMetaData<RXMasonryView<?>, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
                     @Override
                     public boolean isSettable(RXMasonryView<?> node) {
                         return !node.hgap.isBound();
@@ -1836,7 +1836,7 @@ public class RXMasonryView<T> extends Control {
                 };
 
         private static final CssMetaData<RXMasonryView<?>, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
                     @Override
                     public boolean isSettable(RXMasonryView<?> node) {
                         return !node.vgap.isBound();
@@ -1864,7 +1864,7 @@ public class RXMasonryView<T> extends Control {
                 };
 
         private static final CssMetaData<RXMasonryView<?>, Number> PREF_COLUMNS =
-                new CssMetaData<>("-rx-pref-columns", SizeConverter.getInstance(), DEFAULT_PREF_COLUMNS) {
+                new CssMetaData<>("-fx-pref-columns", SizeConverter.getInstance(), DEFAULT_PREF_COLUMNS) {
                     @Override
                     public boolean isSettable(RXMasonryView<?> node) {
                         return !node.prefColumns.isBound();
@@ -1906,7 +1906,7 @@ public class RXMasonryView<T> extends Control {
                 };
 
         private static final CssMetaData<RXMasonryView<?>, Pos> ALIGNMENT =
-                new CssMetaData<>("-rx-alignment", new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
+                new CssMetaData<>("-fx-alignment", new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
                     @Override
                     public boolean isSettable(RXMasonryView<?> node) {
                         return !node.alignment.isBound();
@@ -1920,7 +1920,7 @@ public class RXMasonryView<T> extends Control {
                 };
 
         private static final CssMetaData<RXMasonryView<?>, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXMasonryView<?> node) {
                         return !node.animated.isBound();

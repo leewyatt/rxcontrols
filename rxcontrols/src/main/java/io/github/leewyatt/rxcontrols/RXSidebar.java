@@ -666,7 +666,7 @@ public class RXSidebar extends Control {
     /**
      * Whether a mode change animates the width and expanding or collapsing a
      * group animates its height; {@code true} by default. Styleable as
-     * {@code -rx-animated}.
+     * {@code -fx-animated}.
      *
      * @return the animated property
      */
@@ -801,7 +801,7 @@ public class RXSidebar extends Control {
     /**
      * The distance each nesting level is indented by. A negative or non-finite
      * value is treated as {@link #DEFAULT_INDENT}. Styleable as
-     * {@code -rx-indent}.
+     * {@code -fx-indent}.
      *
      * @return the indent property
      */
@@ -990,7 +990,7 @@ public class RXSidebar extends Control {
 
     private static class StyleableProperties {
         private static final CssMetaData<RXSidebar, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXSidebar node) {
                         return !node.animated.isBound();
@@ -1017,7 +1017,7 @@ public class RXSidebar extends Control {
                     }
                 };
         private static final CssMetaData<RXSidebar, Number> INDENT =
-                new CssMetaData<>("-rx-indent", SizeConverter.getInstance(), DEFAULT_INDENT) {
+                new CssMetaData<>("-fx-indent", SizeConverter.getInstance(), DEFAULT_INDENT) {
                     @Override
                     public boolean isSettable(RXSidebar node) {
                         return !node.indent.isBound();

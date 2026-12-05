@@ -136,7 +136,7 @@ public class RXTourTest {
             for (CssMetaData<? extends Styleable, ?> meta : RXTour.getClassCssMetaData()) {
                 names.add(meta.getProperty());
             }
-            for (String name : List.of("-rx-backdrop-visible", "-rx-animated", "-rx-arrow-visible",
+            for (String name : List.of("-rx-backdrop-visible", "-fx-animated", "-rx-arrow-visible",
                     "-rx-spotlight-padding", "-rx-spotlight-radius")) {
                 assertTrue(names.contains(name), name + " in " + names);
             }

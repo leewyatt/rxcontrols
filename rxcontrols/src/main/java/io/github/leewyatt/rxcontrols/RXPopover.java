@@ -173,7 +173,7 @@ import java.util.List;
  * }</pre>
  *
  * <p>Like every popup, the popover shows at once by default. With
- * {@code -rx-animated: true} on its card it fades in when it opens, over the
+ * {@code -fx-animated: true} on its card it fades in when it opens, over the
  * card's {@code -rx-animation-duration} (150 ms by default). Set it on
  * {@code .my-popover > .popup-card} for one popover, or on {@code .popup-card} for
  * every popup opened from the scene that has the stylesheet. Moving to another

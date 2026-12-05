@@ -1088,7 +1088,7 @@ public class RXTour extends Control {
     /**
      * Whether the tour animates when it starts, moves to another step,
      * follows a moving target and ends; otherwise every change is immediate.
-     * Initial value is {@code true}; CSS: {@code -rx-animated}. A change
+     * Initial value is {@code true}; CSS: {@code -fx-animated}. A change
      * applies from the next change of the tour; one already playing goes on.
      *
      * @return the animated property
@@ -1593,7 +1593,7 @@ public class RXTour extends Control {
                 };
 
         private static final CssMetaData<RXTour, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXTour node) {
                         return !node.animated.isBound();

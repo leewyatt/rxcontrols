@@ -133,8 +133,8 @@ public class RXDialog<R> extends Control {
         /**
          * A plain {@link io.github.leewyatt.rxcontrols.layout.RXBox RXBox} row of buttons in
          * {@code buttonTypes} order, fully styled by CSS on the {@code .actions}
-         * sub-structure: alignment ({@code -rx-alignment}), spacing ({@code -rx-spacing}),
-         * and axis ({@code -rx-orientation}, e.g. a vertical full-width stack). For
+         * sub-structure: alignment ({@code -fx-alignment}), spacing ({@code -fx-spacing}),
+         * and axis ({@code -fx-orientation}, e.g. a vertical full-width stack). For
          * equal-width buttons, give them an explicit {@code -fx-pref-width} in CSS. The
          * default; the theme aligns it to the trailing edge.
          */
@@ -1754,7 +1754,7 @@ public class RXDialog<R> extends Control {
                 };
 
         private static final CssMetaData<RXDialog<?>, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
                         return !node.animated.isBound();

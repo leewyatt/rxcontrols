@@ -632,7 +632,7 @@ public class RXRow extends Pane {
      * the class documentation for what counts as structure). Off by default, unlike the
      * other animated panes: a responsive row usually frames a whole page, where every
      * breakpoint switch would set the page in motion. Enable it per row, or for all rows
-     * with {@code .rx-row { -rx-animated: true; }}. Turning it off mid-flight snaps every
+     * with {@code .rx-row { -fx-animated: true; }}. Turning it off mid-flight snaps every
      * column to its final state. The first layout and a row outside a scene never
      * animate.
      *
@@ -1448,7 +1448,7 @@ public class RXRow extends Pane {
                 };
 
         private static final CssMetaData<RXRow, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
                     @Override
                     public boolean isSettable(RXRow row) {
                         return !row.hgap.isBound();
@@ -1462,7 +1462,7 @@ public class RXRow extends Pane {
                 };
 
         private static final CssMetaData<RXRow, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
                     @Override
                     public boolean isSettable(RXRow row) {
                         return !row.vgap.isBound();
@@ -1506,7 +1506,7 @@ public class RXRow extends Pane {
                 };
 
         private static final CssMetaData<RXRow, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXRow row) {
                         return !row.animated.isBound();

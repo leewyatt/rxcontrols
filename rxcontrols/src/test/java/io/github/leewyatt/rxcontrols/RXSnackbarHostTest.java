@@ -122,14 +122,14 @@ public class RXSnackbarHostTest {
             for (CssMetaData<?, ?> metaData : RXSnackbarHost.getClassCssMetaData()) {
                 names.add(metaData.getProperty());
             }
-            assertTrue(names.contains("-rx-animated"));
+            assertTrue(names.contains("-fx-animated"));
             assertTrue(names.contains("-rx-animation-duration"));
             assertTrue(names.contains("-rx-margin"));
             assertTrue(names.contains("-rx-max-snackbar-width"));
 
             StackPane root = new StackPane(host);
             new Scene(root, 400.0, 300.0);
-            host.setStyle("-rx-max-snackbar-width: 300; -rx-animated: false; "
+            host.setStyle("-rx-max-snackbar-width: 300; -fx-animated: false; "
                     + "-rx-margin: 8; -rx-animation-duration: 100ms;");
             host.applyCss();
             assertEquals(300.0, host.getMaxSnackbarWidth());

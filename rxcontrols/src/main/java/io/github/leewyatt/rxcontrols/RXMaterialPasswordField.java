@@ -816,7 +816,7 @@ public class RXMaterialPasswordField extends PasswordField {
                 };
 
         private static final CssMetaData<RXMaterialPasswordField, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated",
+                new CssMetaData<>("-fx-animated",
                         BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXMaterialPasswordField n) {

@@ -182,7 +182,7 @@ public class RXTextViewShowcase extends RXShowcaseApplication {
         // Inline styles beat every stylesheet, and clearing them gives the colors
         // back to the theme; a fill set in code would keep its value.
         Runnable applyColors = () -> textView.setStyle(customColors.isSelected()
-                ? "-rx-text-fill: " + SampleColors.toCss(textFillPicker.getValue())
+                ? "-fx-text-fill: " + SampleColors.toCss(textFillPicker.getValue())
                 + "; -rx-selection-fill: " + SampleColors.toCss(selectionFillPicker.getValue())
                 + "; -rx-selected-text-fill: " + SampleColors.toCss(selectedTextFillPicker.getValue()) + ";"
                 : "");

@@ -871,7 +871,7 @@ public class PopupSupportTest {
 
     // ==================== Entrance ====================
 
-    private static final String FADE_ON = ".popup-card { -rx-animated: true; }";
+    private static final String FADE_ON = ".popup-card { -fx-animated: true; }";
 
     @Test
     @Tag("ui")
@@ -903,7 +903,7 @@ public class PopupSupportTest {
     @Test
     @Tag("ui")
     public void aZeroDurationShowsTheWindowAtOnce() throws Exception {
-        String sheet = stylesheet(".popup-card { -rx-animated: true; -rx-animation-duration: 0ms; }");
+        String sheet = stylesheet(".popup-card { -fx-animated: true; -rx-animation-duration: 0ms; }");
         runOnFx(() -> {
             Region anchor = newShownAnchor(150);
             anchor.getScene().getStylesheets().add(sheet);

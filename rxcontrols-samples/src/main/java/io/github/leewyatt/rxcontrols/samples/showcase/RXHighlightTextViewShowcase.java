@@ -237,7 +237,7 @@ public class RXHighlightTextViewShowcase extends RXShowcaseApplication {
         // back to the theme; a fill set in code would keep its value.
         Runnable applyColors = () -> highlightTextView.setStyle(customColors.isSelected()
                 ? "-rx-highlight-fill: " + SampleColors.toCss(highlightFillPicker.getValue())
-                + "; -rx-text-fill: " + SampleColors.toCss(textFillPicker.getValue())
+                + "; -fx-text-fill: " + SampleColors.toCss(textFillPicker.getValue())
                 + "; -rx-selection-fill: " + SampleColors.toCss(selectionFillPicker.getValue())
                 + "; -rx-selected-text-fill: " + SampleColors.toCss(selectedTextFillPicker.getValue()) + ";"
                 : "");

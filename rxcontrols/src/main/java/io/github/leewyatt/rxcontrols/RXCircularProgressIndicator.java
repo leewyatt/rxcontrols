@@ -555,7 +555,7 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
     private static final class StyleableProperties {
 
         private static final CssMetaData<RXCircularProgressIndicator, Number> START_ANGLE =
-                new CssMetaData<>("-rx-start-angle", SizeConverter.getInstance(), DEFAULT_START_ANGLE) {
+                new CssMetaData<>("-fx-start-angle", SizeConverter.getInstance(), DEFAULT_START_ANGLE) {
                     @Override
                     public boolean isSettable(RXCircularProgressIndicator n) {
                         return !n.startAngle.isBound();
@@ -569,7 +569,7 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
                 };
 
         private static final CssMetaData<RXCircularProgressIndicator, Boolean> CLOCKWISE =
-                new CssMetaData<>("-rx-clockwise", BooleanConverter.getInstance(), DEFAULT_CLOCKWISE) {
+                new CssMetaData<>("-fx-clockwise", BooleanConverter.getInstance(), DEFAULT_CLOCKWISE) {
                     @Override
                     public boolean isSettable(RXCircularProgressIndicator n) {
                         return !n.clockwise.isBound();
@@ -671,7 +671,7 @@ public class RXCircularProgressIndicator extends ProgressIndicator {
                 };
 
         private static final CssMetaData<RXCircularProgressIndicator, StrokeLineCap> STROKE_LINE_CAP =
-                new CssMetaData<>("-rx-stroke-line-cap",
+                new CssMetaData<>("-fx-stroke-line-cap",
                         new EnumConverter<>(StrokeLineCap.class),
                         DEFAULT_STROKE_LINE_CAP) {
                     @Override

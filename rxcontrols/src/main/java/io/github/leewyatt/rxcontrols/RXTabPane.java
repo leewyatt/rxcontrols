@@ -1006,7 +1006,7 @@ public class RXTabPane extends Control {
                 };
 
         private static final CssMetaData<RXTabPane, Number> TAB_MIN_WIDTH =
-                new CssMetaData<>("-rx-tab-min-width",
+                new CssMetaData<>("-fx-tab-min-width",
                         SizeConverter.getInstance(), DEFAULT_TAB_MIN_WIDTH) {
                     @Override
                     public boolean isSettable(RXTabPane control) {
@@ -1021,7 +1021,7 @@ public class RXTabPane extends Control {
                 };
 
         private static final CssMetaData<RXTabPane, Number> TAB_MAX_WIDTH =
-                new CssMetaData<>("-rx-tab-max-width",
+                new CssMetaData<>("-fx-tab-max-width",
                         SizeConverter.getInstance(), DEFAULT_TAB_MAX_WIDTH) {
                     @Override
                     public boolean isSettable(RXTabPane control) {

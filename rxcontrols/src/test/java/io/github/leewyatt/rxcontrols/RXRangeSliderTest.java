@@ -105,7 +105,7 @@ public class RXRangeSliderTest {
                 "-fx-major-tick-unit", "-fx-minor-tick-count", "-fx-snap-to-ticks",
                 "-fx-show-tick-marks", "-fx-show-tick-labels", "-rx-indicator-display",
                 "-rx-indicator-position", "-rx-ripple-enabled", "-rx-state-overlay-enabled",
-                "-rx-ripple-fill", "-rx-animated")));
+                "-rx-ripple-fill", "-fx-animated")));
     }
 
     /**

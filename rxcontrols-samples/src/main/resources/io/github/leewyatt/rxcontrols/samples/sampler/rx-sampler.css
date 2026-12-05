@@ -424,7 +424,7 @@
 }
 
 .page-title {
-    -rx-text-fill: -fx-text-base-color;
+    -fx-text-fill: -fx-text-base-color;
 }
 
 .page-title .plain {
@@ -522,7 +522,7 @@
 }
 
 .example-card > .meta .title {
-    -rx-text-fill: -fx-text-base-color;
+    -fx-text-fill: -fx-text-base-color;
 }
 
 .example-card > .meta .title .plain {

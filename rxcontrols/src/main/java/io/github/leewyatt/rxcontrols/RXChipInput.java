@@ -569,7 +569,7 @@ public class RXChipInput<T> extends Control {
 
     /**
      * The horizontal gap between chips (and between a chip and the editor caret), in
-     * pixels. Settable from CSS via {@code -rx-hgap}. Non-positive values are not
+     * pixels. Settable from CSS via {@code -fx-hgap}. Non-positive values are not
      * rejected here; the layout clamps the rendered gap to at least one pixel so the
      * caret always has room.
      *
@@ -600,7 +600,7 @@ public class RXChipInput<T> extends Control {
     /**
      * The vertical gap between wrapped chip rows, in pixels. Every row is at least one
      * text line tall (the editor's height), so chips in neighboring rows are already
-     * apart with no gap. Settable from CSS via {@code -rx-vgap}. Negative values are not
+     * apart with no gap. Settable from CSS via {@code -fx-vgap}. Negative values are not
      * rejected here; the layout clamps the rendered gap to zero.
      *
      * @return the vertical-gap property
@@ -1141,7 +1141,7 @@ public class RXChipInput<T> extends Control {
                 };
 
         private static final CssMetaData<RXChipInput<?>, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
                     @Override
                     public boolean isSettable(RXChipInput<?> input) {
                         return !input.hgap.isBound();
@@ -1155,7 +1155,7 @@ public class RXChipInput<T> extends Control {
                 };
 
         private static final CssMetaData<RXChipInput<?>, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
                     @Override
                     public boolean isSettable(RXChipInput<?> input) {
                         return !input.vgap.isBound();

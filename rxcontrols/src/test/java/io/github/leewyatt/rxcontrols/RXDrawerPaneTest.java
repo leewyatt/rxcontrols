@@ -14,6 +14,7 @@ import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.Skin;
 import javafx.scene.layout.Region;
@@ -148,13 +149,13 @@ public class RXDrawerPaneTest {
     public void cssMetadataExposesDrawerProperties() throws Exception {
         runOnFx(() -> {
             Set<String> customProperties = RXDrawerPane.getClassCssMetaData().stream()
+                    .filter(meta -> !Control.getClassCssMetaData().contains(meta))
                     .map(CssMetaData<? extends Styleable, ?>::getProperty)
-                    .filter(property -> property.startsWith("-rx-"))
                     .collect(Collectors.toSet());
             assertEquals(Set.of(
                     "-rx-side",
                     "-rx-drawer-mode",
-                    "-rx-animated",
+                    "-fx-animated",
                     "-rx-animation-duration",
                     "-rx-backdrop-visible"), customProperties);
         });
@@ -166,7 +167,7 @@ public class RXDrawerPaneTest {
             RXDrawerPane pane = new RXDrawerPane();
             pane.setStyle("-rx-side: left;"
                     + "-rx-drawer-mode: push;"
-                    + "-rx-animated: false;"
+                    + "-fx-animated: false;"
                     + "-rx-animation-duration: 75ms;"
                     + "-rx-backdrop-visible: false;");
 

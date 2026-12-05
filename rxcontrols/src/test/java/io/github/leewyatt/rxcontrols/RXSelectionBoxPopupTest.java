@@ -621,7 +621,7 @@ public class RXSelectionBoxPopupTest {
     public void popupListFollowsARowHeightSetInCss() throws InterruptedException {
         runOnFx(() -> {
             RXSelectionBox<String> box = newShownBox("a", "b", "c");
-            addStylesheet(box, ".rx-selection-box-popup .rx-list-view { -rx-fixed-cell-size: 40; }");
+            addStylesheet(box, ".rx-selection-box-popup .rx-list-view { -fx-fixed-cell-size: 40; }");
             for (int open = 0; open < 2; open++) {
                 box.show();
                 RXListView<?> list = popupList();

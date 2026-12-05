@@ -519,7 +519,7 @@ public class RXDashboardPane extends Region {
     private final DoubleProperty hgap = gapProperty("hgap", true);
 
     /**
-     * The horizontal gap between columns, 10 by default; settable from CSS as {@code -rx-hgap}. A value that is not
+     * The horizontal gap between columns, 10 by default; settable from CSS as {@code -fx-hgap}. A value that is not
      * finite or is negative is accepted and lays out as 0. Spare pixels left by rounding the columns to the device
      * grid widen the gaps slightly.
      *
@@ -552,7 +552,7 @@ public class RXDashboardPane extends Region {
     private final DoubleProperty vgap = gapProperty("vgap", false);
 
     /**
-     * The vertical gap between rows, 10 by default; settable from CSS as {@code -rx-vgap}. A value that is not finite
+     * The vertical gap between rows, 10 by default; settable from CSS as {@code -fx-vgap}. A value that is not finite
      * or is negative is accepted and lays out as 0.
      *
      * @return the vgap property
@@ -864,7 +864,7 @@ public class RXDashboardPane extends Region {
 
     /**
      * Whether cards glide to their new positions when the layout changes, and fade in, rising a few pixels, when
-     * added while the pane shows. On by default; settable from CSS as {@code -rx-animated}. Turning it off mid-flight
+     * added while the pane shows. On by default; settable from CSS as {@code -fx-animated}. Turning it off mid-flight
      * snaps every card into place. A width change imposed by the parent (a window edge dragged) applies at once, so
      * cards never trail it. A removed card disappears at once.
      *
@@ -2261,7 +2261,7 @@ public class RXDashboardPane extends Region {
                 };
 
         private static final CssMetaData<RXDashboardPane, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_GAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_GAP) {
                     @Override
                     public boolean isSettable(RXDashboardPane node) {
                         return !node.hgap.isBound();
@@ -2275,7 +2275,7 @@ public class RXDashboardPane extends Region {
                 };
 
         private static final CssMetaData<RXDashboardPane, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_GAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_GAP) {
                     @Override
                     public boolean isSettable(RXDashboardPane node) {
                         return !node.vgap.isBound();
@@ -2289,7 +2289,7 @@ public class RXDashboardPane extends Region {
                 };
 
         private static final CssMetaData<RXDashboardPane, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXDashboardPane node) {
                         return !node.animated.isBound();

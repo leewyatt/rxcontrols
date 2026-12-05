@@ -272,7 +272,7 @@ public class RXMaterialPasswordFieldTest {
             // not '#': a quoted hash does not survive the JavaFX CSS parser
             // (the whole declaration is silently dropped).
             field.setStyle("-rx-echo-char: 'x'; -rx-floating-label: false;"
-                    + " -rx-animated: false; -rx-animation-duration: 250ms;"
+                    + " -fx-animated: false; -rx-animation-duration: 250ms;"
                     + " -rx-label-float-scale: 0.9; -rx-label-gap: 9;"
                     + " -rx-supporting-gap: 7; -rx-text-padding: 1 2 3 4;");
             inScene(field);
