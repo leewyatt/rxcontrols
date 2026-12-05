@@ -691,10 +691,10 @@ public class RXDrawerPane extends Control {
      * requests a close; ESC in the main content is left to the content. The
      * focused control comes first: an ESC it uses, for example to close its open
      * drop-down, does not close the drawer. In a text field with a
-     * {@code TextFormatter}, ESC first restores the committed text; when there is
-     * nothing to restore and the field's own drop-down, such as autocomplete
-     * suggestions, is closed, it requests the close, before the field's own event
-     * filters see it. A list or tree, an editable table, and a menu button whose
+     * {@code TextFormatter}, ESC first closes the field's own drop-down, such as
+     * autocomplete suggestions, then restores the committed text; when there is
+     * neither, it requests the close, before the field's own event filters see
+     * it. A list or tree, an editable table, and a menu button whose
      * menu is closed are treated the same way. While a cell is edited, ESC first
      * cancels the edit, also from a formatted text field in the cell.
      *

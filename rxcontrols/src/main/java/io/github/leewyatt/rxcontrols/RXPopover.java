@@ -133,9 +133,9 @@ import java.util.List;
  * cannot. After a press outside, it stays where the press put it. Showing on
  * another anchor does not return the focus to the previous one.
  *
- * <p>In a text field with a {@code TextFormatter}, Escape first restores the
- * committed text; when there is nothing to restore and the field's own drop-down,
- * such as autocomplete suggestions, is closed, it closes the popover. That close
+ * <p>In a text field with a {@code TextFormatter}, Escape first closes the
+ * field's own drop-down, such as autocomplete suggestions, then restores the
+ * committed text; when there is neither, it closes the popover. That close
  * comes before the field's own event filters, so a filter on such a field does
  * not see an Escape that closes the popover. A list or tree, an editable
  * table, and a menu button whose menu is closed are treated the same way. While a
