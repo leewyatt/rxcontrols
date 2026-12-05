@@ -173,14 +173,19 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         // The last valid argument leads even when it repeats an earlier one, as in ListView.
         int lead = valid.get(valid.size() - 1);
         if (getSelectionMode() == SelectionMode.SINGLE) {
-            selectedIndicesBacking.setAll(List.of(lead));
+            if (!(selectedIndicesBacking.size() == 1 && selectedIndicesBacking.get(0) == lead)) {
+                selectedIndicesBacking.setAll(List.of(lead));
+            }
         } else {
             // Retain existing selection (MultipleSelectionModel contract), merge,
             // and emit one coalesced replace. The sorted set also drops duplicate
             // arguments, so they are not filtered while collecting.
             TreeSet<Integer> merged = new TreeSet<>(selectedIndicesBacking);
             merged.addAll(valid);
-            selectedIndicesBacking.setAll(new ArrayList<>(merged));
+            // Merging only adds, so an equal size means every argument was already selected.
+            if (merged.size() != selectedIndicesBacking.size()) {
+                selectedIndicesBacking.setAll(new ArrayList<>(merged));
+            }
         }
         setSelectedIndex(lead);
         setSelectedItem(getModelItem(lead));

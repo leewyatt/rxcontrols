@@ -144,6 +144,53 @@ public class RXIndexedSelectionModelTest {
     }
 
     @Test
+    public void selectIndicesOfSelectedRowsMovesOnlyTheLead() {
+        MultipleSelectionModel<String> sm = view(10).getSelectionModel();
+        sm.setSelectionMode(SelectionMode.MULTIPLE);
+        sm.selectIndices(1, 3, 5);
+        AtomicInteger indexChanges = new AtomicInteger();
+        AtomicInteger itemChanges = new AtomicInteger();
+        sm.getSelectedIndices().addListener((ListChangeListener<Integer>) c -> indexChanges.incrementAndGet());
+        sm.getSelectedItems().addListener((ListChangeListener<String>) c -> itemChanges.incrementAndGet());
+
+        sm.selectIndices(1, 3, 5);
+        sm.selectIndices(5, 1);
+
+        assertEquals(0, indexChanges.get(), "selecting rows that are already selected fires no change");
+        assertEquals(0, itemChanges.get(), "selecting rows that are already selected fires no change");
+        assertEquals(List.of(1, 3, 5), sm.getSelectedIndices());
+        assertEquals(1, sm.getSelectedIndex(), "the lead still moves to the last argument");
+        assertEquals("Item 1", sm.getSelectedItem());
+
+        sm.selectIndices(3, 4);
+
+        assertEquals(1, indexChanges.get(), "a new row is still one coalesced change");
+        assertEquals(1, itemChanges.get(), "a new row is still one coalesced change");
+        assertEquals(List.of(1, 3, 4, 5), sm.getSelectedIndices());
+    }
+
+    @Test
+    public void singleSelectIndicesOfTheSelectedRowFiresNoChange() {
+        MultipleSelectionModel<String> sm = view(10).getSelectionModel();
+        sm.select(2);
+        AtomicInteger indexChanges = new AtomicInteger();
+        sm.getSelectedIndices().addListener((ListChangeListener<Integer>) c -> indexChanges.incrementAndGet());
+
+        sm.selectIndices(2);
+        sm.selectIndices(5, 2);
+
+        assertEquals(0, indexChanges.get(), "re-selecting the selected row fires no change");
+        assertEquals(List.of(2), sm.getSelectedIndices());
+        assertEquals(2, sm.getSelectedIndex());
+
+        sm.selectIndices(2, 5);
+
+        assertEquals(1, indexChanges.get(), "another row is one replace");
+        assertEquals(List.of(5), sm.getSelectedIndices());
+        assertEquals(5, sm.getSelectedIndex());
+    }
+
+    @Test
     public void selectedItemsTracksIndicesAndIsObservable() {
         MultipleSelectionModel<String> sm = view(10).getSelectionModel();
         sm.setSelectionMode(SelectionMode.MULTIPLE);
