@@ -20,6 +20,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
@@ -34,6 +35,11 @@ import java.util.function.Consumer;
  * panel drives every configurable property — transition, animation, modality and
  * dismissal behaviour, and the close (X) button — and shows a live read-out of the
  * {@code showing} state, the last {@link RXDialogEvent}, and the last result.</p>
+ *
+ * <p>Two stacking scenarios sit below it: four modal dialogs shown one above another,
+ * and a modal form whose help dialog, modal or not, is shown above it. A page button
+ * counts its clicks, so it is easy to see whether the page behind a dialog still
+ * takes input.</p>
  */
 public class RXDialogShowcase extends RXShowcaseApplication {
 
@@ -41,6 +47,7 @@ public class RXDialogShowcase extends RXShowcaseApplication {
     private RXDialogContent layout;
     private final StringProperty lastEvent = new SimpleStringProperty("—");
     private final StringProperty lastResult = new SimpleStringProperty("—");
+    private int pageClicks;
 
     @Override
     protected String title() {
@@ -87,7 +94,19 @@ public class RXDialogShowcase extends RXShowcaseApplication {
         stack.getStyleClass().add("preview-show");
         stack.setOnAction(event -> showStackedDialogs(stack));
 
-        VBox box = new VBox(14.0, heading, hint, show, stack);
+        Button pageButton = new Button("Page button (clicked 0 times)");
+        pageButton.setOnAction(event -> {
+            pageClicks++;
+            pageButton.setText("Page button (clicked " + pageClicks + " times)");
+        });
+
+        CheckBox helpModal = new CheckBox("Help dialog is modal");
+        Button openForm = new Button("Open form + help");
+        openForm.getStyleClass().add("preview-show");
+        RXDialog<ButtonType> form = createFormWithHelp(helpModal);
+        openForm.setOnAction(event -> form.show(openForm));
+
+        VBox box = new VBox(14.0, heading, hint, show, stack, openForm, helpModal, pageButton);
         box.getStyleClass().add("preview-content");
         box.setAlignment(Pos.CENTER);
         return box;
@@ -120,6 +139,38 @@ public class RXDialogShowcase extends RXShowcaseApplication {
         stacked.setResizeEnabled(true);
         stacked.setCloseOnBackdropClick(false);
         stacked.show(owner);
+    }
+
+    // A modal form with a text field and an "Open help" button; the help dialog it opens
+    // is non-modal unless the check box says otherwise, and its "Close form" button closes
+    // the form below it while the help stays open.
+    private RXDialog<ButtonType> createFormWithHelp(CheckBox helpModal) {
+        RXDialog<ButtonType> form = new RXDialog<>();
+        RXDialog<ButtonType> help = new RXDialog<>();
+
+        Button openHelp = new Button("Open help");
+        openHelp.setOnAction(event -> {
+            help.setModal(helpModal.isSelected());
+            help.show(openHelp);
+        });
+        RXDialogContent formContent = new RXDialogContent();
+        formContent.setHeaderText("Form");
+        formContent.setContent(new VBox(8.0, new TextField(), openHelp));
+        form.setContent(formContent);
+        form.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
+        form.setPrefCardWidth(440.0);
+
+        Button closeForm = new Button("Close form");
+        closeForm.setOnAction(event -> form.close());
+        RXDialogContent helpContent = new RXDialogContent();
+        helpContent.setHeaderText("Help");
+        Label helpText = new Label("Close the form below while this help stays open.");
+        helpText.setWrapText(true);
+        helpContent.setContent(new VBox(8.0, helpText, closeForm));
+        help.setContent(helpContent);
+        help.getButtonTypes().setAll(ButtonType.OK);
+        help.setPrefCardWidth(280.0);
+        return form;
     }
 
     @Override

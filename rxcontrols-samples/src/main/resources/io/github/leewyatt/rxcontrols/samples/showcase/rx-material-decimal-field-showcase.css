@@ -3,7 +3,7 @@
 }
 
 .field-readout {
-    -fx-text-fill: #5a6072;
+    -fx-text-fill: -showcase-caption-color;
     -fx-font-size: 12px;
     -fx-line-spacing: 4px;
 }
