@@ -32,6 +32,7 @@ import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.control.ButtonBase;
@@ -91,7 +92,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     private final StackPane contentWrapper = new StackPane();
     // Dialog chrome: an optional close (X) overlaid at the content's trailing top corner,
     // shown only while closeButtonVisible is set. Works over any content (see updateContent).
-    private final StackPane closeButton = createCloseButton();
+    private final Button closeButton = createCloseButton();
     // The action bar (a ButtonBar for PLATFORM, else an RXBox), rebuilt when buttonTypes
     // or actionsLayout change; null when there are no buttons.
     private Region actions;
@@ -207,14 +208,12 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             }
         });
 
-        // Close (X) button: shown only while closeButtonVisible is set; a click closes through
-        // the vetoable gate (reason CLOSE_BUTTON).
+        // Close (X) button: shown only while closeButtonVisible is set; a click, a key press or
+        // a screen reader's press closes through the vetoable gate (reason CLOSE_BUTTON).
         disposer.registerBinding(closeButton.visibleProperty(), control.closeButtonVisibleProperty());
         disposer.registerBinding(closeButton.managedProperty(), control.closeButtonVisibleProperty());
-        disposer.registerEventHandler(closeButton, MouseEvent.MOUSE_CLICKED, event -> {
-            getSkinnable().requestClose(null, CloseReason.CLOSE_BUTTON);
-            event.consume();
-        });
+        disposer.registerEventHandler(closeButton, ActionEvent.ACTION,
+                event -> getSkinnable().requestClose(null, CloseReason.CLOSE_BUTTON));
 
         // ESC in the dialog subtree requests a close once the focused control has
         // no use for it: an open drop-down closes and an edit is reverted first.
@@ -280,7 +279,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     private void updateContent() {
         Node content = getSkinnable().getContent();
         // The close (X) stays on top of the content (last child), so it overlays whatever
-        // content node is set; it only paints / picks while closeButtonVisible is set.
+        // content node is set and Tab reaches it after the content, before the actions; it
+        // only paints / picks / takes focus while closeButtonVisible is set.
         if (content == null) {
             contentWrapper.getChildren().setAll(closeButton);
         } else {
@@ -288,18 +288,18 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         }
     }
 
-    // The close (X): a shape-backed icon in a transparent, pickable wrapper, pinned to its
-    // preferred size and aligned to the content's trailing top corner. Clicking it closes the
-    // dialog through the vetoable gate (reason CLOSE_BUTTON); it is excluded from the drag band
-    // (isInteractiveTarget) so a press on it never starts a move.
-    private StackPane createCloseButton() {
-        Region icon = new Region();
+    // The close (X): a Button, so Tab reaches it and a screen reader can press it, aligned to
+    // the content's trailing top corner. It is never the initial focus target: firstFocusTarget
+    // looks only in the actions and the content. Sized by the stylesheet: a button with no text
+    // is still as tall as a line of text, which would make its round hover fill an upright oval.
+    private Button createCloseButton() {
+        Region icon = RXSizing.lockToPrefSize(new Region());
         icon.getStyleClass().add("icon");
-        RXSizing.lockToPrefSize(icon);
         icon.setMouseTransparent(true);
-        StackPane closeButton = new StackPane(icon);
+        Button closeButton = RXSizing.lockToPrefSize(new Button());
         closeButton.getStyleClass().add("close-button");
-        closeButton.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        closeButton.setGraphic(icon);
+        closeButton.setAccessibleText("Close");
         StackPane.setAlignment(closeButton, Pos.TOP_RIGHT);
         StackPane.setMargin(closeButton, new Insets(8, 8, 0, 0));
         return closeButton;
@@ -1157,15 +1157,14 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     }
 
     // Walks the pick chain from the event target up to (not including) the card; true if any
-    // node is a button, a focus-traversable control, or the header close (X) button — those
-    // keep their own click handling, so a press on them never starts a drag.
+    // node is a button (the close (X) included) or a focus-traversable control — those keep
+    // their own click handling, so a press on them never starts a drag.
     private boolean isInteractiveTarget(EventTarget target) {
         if (!(target instanceof Node node)) {
             return false;
         }
         while (node != null && node != panel) {
-            if (node instanceof ButtonBase || node.isFocusTraversable()
-                    || node.getStyleClass().contains("close-button")) {
+            if (node instanceof ButtonBase || node.isFocusTraversable()) {
                 return true;
             }
             node = node.getParent();

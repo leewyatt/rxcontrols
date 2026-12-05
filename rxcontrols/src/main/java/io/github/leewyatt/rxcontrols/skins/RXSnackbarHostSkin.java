@@ -229,9 +229,9 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
     }
 
     // The close button: a Button, focusable and pressable from the keyboard and by
-    // assistive technology, unlike the dialog's close (X): for a persistent bar with
-    // no action it is the keyboard user's only way out. Sized by the stylesheet: a
-    // button with no text is still as tall as a line of text.
+    // assistive technology: for a persistent bar with no action it is the keyboard
+    // user's only way out. Sized by the stylesheet: a button with no text is still as
+    // tall as a line of text.
     private Button createCloseButton() {
         Region icon = RXSizing.lockToPrefSize(new Region());
         icon.getStyleClass().add("icon");
