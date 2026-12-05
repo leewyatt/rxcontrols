@@ -63,9 +63,10 @@ import java.util.function.Predicate;
  * and {@link #focus(RXKanbanColumn, int)}; {@code selectedCard} and
  * {@code focusedCard} are the cards they point at. As in a {@code ListView}, the
  * default skin keeps them on their card when cards are added, removed or reordered
- * in its column, including a {@code setAll} that puts the same cards back in a new
- * order; removing the card moves them to the card before it, or to the new first card
- * when it was first, and replacing it with another card keeps the index.
+ * in its column. It also keeps them on their card through a {@code setAll} that puts
+ * the same cards back in a new order, where a {@code ListView} clears its selection.
+ * Removing the card moves them to the card before it, or to the new first card when
+ * it was first; replacing it with another card keeps the index.
  *
  * <p>Drag-and-drop is pointer-based and toggled via {@link #cardDragEnabledProperty()
  * cardDragEnabled} and {@link #columnReorderEnabledProperty() columnReorderEnabled}

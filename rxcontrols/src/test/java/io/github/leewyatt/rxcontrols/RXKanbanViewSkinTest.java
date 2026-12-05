@@ -2951,6 +2951,39 @@ public class RXKanbanViewSkinTest {
     }
 
     @Test
+    public void releaseFindsTheDropAgainAfterTheTargetColumnShrinks() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            RXKanbanColumn<String> b = board.getColumns().get(1);
+            // The validator reads the card the drop lands under.
+            List<Integer> seen = new ArrayList<>();
+            board.setDropValidator(ctx -> {
+                seen.add(ctx.getTargetIndex());
+                int index = ctx.getTargetIndex();
+                return index == 0 || ctx.getTargetColumn().getCards().get(index - 1) != null;
+            });
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            startCardDrag(board, cellByText(board, "A1"));
+            Bounds last = cellByText(board, "B1").localToScene(cellByText(board, "B1").getBoundsInLocal());
+            double x = (last.getMinX() + last.getMaxX()) / 2.0;
+            double y = last.getMaxY() + 4.0;
+            board.fireEvent(mouse(MouseEvent.MOUSE_DRAGGED, x, y, board));   // after B1, the end of B
+            assertEquals(2, seen.get(seen.size() - 1), "the drop starts at the end of a two-card column");
+            b.getCards().remove("B1");   // a background sync shrinks the target column
+            pump(root);
+            board.fireEvent(mouse(MouseEvent.MOUSE_RELEASED, x, y, board));   // no move first
+            pump(root);
+            assertEquals(1, seen.get(seen.size() - 1), "the release finds the drop in the column as it is now");
+            assertEquals(List.of("B0", "A1"), b.getCards());
+            assertEquals(List.of("A0", "A2"), a.getCards());
+            Pane overlay = (Pane) board.lookup(".drag-overlay");
+            assertTrue(overlay.getChildrenUnmodifiable().isEmpty(), "no ghost stranded on the overlay");
+        });
+    }
+
+    @Test
     public void dropValidatorSeesTheCardMoveDownAfterAnInsertAbove() throws Exception {
         onFx(() -> {
             RXKanbanView<String> board = twoColumnBoard();

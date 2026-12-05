@@ -285,9 +285,10 @@ final class KanbanCardDragSupport<T> {
 
     private void finishDrag() {
         stopAutoScroll();
-        // Check the drop again: the board may have changed since the last pointer move,
-        // and a release without moving sends no move before it.
-        boolean commit = dropValid && targetBox != null && validateDrop(targetBox.getColumn(), dropIndex);
+        // Find the drop again under the pointer, as an auto-scroll step does: the board may
+        // have changed since the last pointer move, and a release without moving sends none.
+        updateDropTarget(lastPointerSceneX, lastPointerSceneY);
+        boolean commit = dropValid && targetBox != null;
         RXKanbanColumn<T> target = targetBox != null ? targetBox.getColumn() : null;
         int toIndex = dropIndex;
         RXKanbanColumn<T> from = sourceColumn;
