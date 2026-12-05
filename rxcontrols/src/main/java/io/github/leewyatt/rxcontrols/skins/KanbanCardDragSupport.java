@@ -243,6 +243,11 @@ final class KanbanCardDragSupport<T> {
         Point2D localInViewport = viewport.sceneToLocal(sceneX, sceneY);
         double contentY = localInViewport.getY() + viewport.scrollOffset();
         int index = viewport.dropIndexAt(contentY);
+        if (box.getColumn() == sourceColumn) {
+            // A move within the column inserts after taking the card out, so the column
+            // has one card fewer; the lifted gap lags when cards above it left mid-drag.
+            index = Math.min(index, Math.max(0, sourceColumn.getCards().size() - 1));
+        }
         boolean valid = validateDrop(box.getColumn(), index);
 
         if (box != targetBox) {
@@ -287,8 +292,11 @@ final class KanbanCardDragSupport<T> {
         stopAutoScroll();
         // Find the drop again under the pointer, as an auto-scroll step does: the board may
         // have changed since the last pointer move, and a release without moving sends none.
+        // The drop stays in the column it was aimed at; another column now under the
+        // pointer (the aimed one was removed) cancels it.
+        RXKanbanColumn<T> aimed = targetBox != null ? targetBox.getColumn() : null;
         updateDropTarget(lastPointerSceneX, lastPointerSceneY);
-        boolean commit = dropValid && targetBox != null;
+        boolean commit = dropValid && targetBox != null && targetBox.getColumn() == aimed;
         RXKanbanColumn<T> target = targetBox != null ? targetBox.getColumn() : null;
         int toIndex = dropIndex;
         RXKanbanColumn<T> from = sourceColumn;

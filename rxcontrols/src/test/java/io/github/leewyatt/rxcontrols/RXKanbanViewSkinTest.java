@@ -2984,6 +2984,68 @@ public class RXKanbanViewSkinTest {
     }
 
     @Test
+    public void releaseCancelsWhenTheAimedColumnWasRemoved() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            RXKanbanColumn<String> b = board.getColumns().get(1);
+            RXKanbanColumn<String> c = new RXKanbanColumn<>("C");
+            c.getCards().addAll("C0", "C1");
+            board.getColumns().add(c);
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            List<RXKanbanCardMovedEvent<?>> events = new ArrayList<>();
+            board.addEventHandler(RXKanbanCardMovedEvent.CARD_MOVED, events::add);
+            startCardDrag(board, cellByText(board, "A1"));
+            double[] target = center(cellByText(board, "B0"));
+            board.fireEvent(mouse(MouseEvent.MOUSE_DRAGGED, target[0], target[1], board));
+            board.getColumns().remove(b);   // a background sync removes B; C takes its place
+            pump(root);
+            assertEquals(target[0], center(cellByText(board, "C0"))[0], 1.0,
+                    "C is now under the pointer");
+            board.fireEvent(mouse(MouseEvent.MOUSE_RELEASED, target[0], target[1], board));   // no move first
+            pump(root);
+            assertTrue(events.isEmpty(), "the drop was aimed at B, so it is cancelled");
+            assertEquals(List.of("A0", "A1", "A2"), a.getCards());
+            assertEquals(List.of("C0", "C1"), c.getCards());
+            Pane overlay = (Pane) board.lookup(".drag-overlay");
+            assertTrue(overlay.getChildrenUnmodifiable().isEmpty(), "no ghost stranded on the overlay");
+        });
+    }
+
+    @Test
+    public void moveWithinAColumnStaysInRangeAfterCardsAboveLeave() throws Exception {
+        onFx(() -> {
+            RXKanbanView<String> board = twoColumnBoard();
+            RXKanbanColumn<String> a = board.getColumns().get(0);
+            a.getCards().add("A3");   // A = [A0, A1, A2, A3]
+            StackPane root = host(board, 900, 500);
+            pump(root);
+            List<int[]> moves = new ArrayList<>();
+            board.addEventHandler(RXKanbanCardMovedEvent.CARD_MOVED, e -> {
+                // The application applies the move itself, as the event documents.
+                moves.add(new int[]{e.getFromIndex(), e.getToIndex()});
+                String card = a.getCards().remove(e.getFromIndex());
+                a.getCards().add(e.getToIndex(), card);
+                e.consume();
+            });
+            startCardDrag(board, cellByText(board, "A2"));
+            Bounds last = cellByText(board, "A3").localToScene(cellByText(board, "A3").getBoundsInLocal());
+            double x = (last.getMinX() + last.getMaxX()) / 2.0;
+            double y = last.getMaxY() + 4.0;
+            board.fireEvent(mouse(MouseEvent.MOUSE_DRAGGED, x, y, board));   // after A3
+            a.getCards().removeAll("A0", "A1");   // a background sync removes the cards above
+            pump(root);
+            board.fireEvent(mouse(MouseEvent.MOUSE_RELEASED, x, y, board));   // no move first
+            pump(root);
+            assertEquals(1, moves.size());
+            assertEquals(0, moves.get(0)[0]);
+            assertEquals(1, moves.get(0)[1], "the last place in a column of two, once A2 is taken out");
+            assertEquals(List.of("A3", "A2"), a.getCards());
+        });
+    }
+
+    @Test
     public void dropValidatorSeesTheCardMoveDownAfterAnInsertAbove() throws Exception {
         onFx(() -> {
             RXKanbanView<String> board = twoColumnBoard();
