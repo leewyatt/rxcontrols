@@ -1,5 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.sampler;
 
+import io.github.leewyatt.rxcontrols.RXMenuButton;
+import io.github.leewyatt.rxcontrols.RXMenuItem;
 import io.github.leewyatt.rxcontrols.RXSidebar;
 import io.github.leewyatt.rxcontrols.RXSidebarItem;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSpeedDialDemo;
@@ -8,6 +10,8 @@ import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Labeled;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
@@ -71,6 +75,41 @@ public class SamplerSmokeTest {
         assertTrue(week.matches("weekrangeview"));
         assertTrue(week.matches("date"));
         assertFalse(week.matches("monthpicker"));
+    }
+
+    /** A variant's demos have distinct labels, and each has the constructor the sampler opens it with. */
+    @Test
+    public void demosHaveDistinctLabelsAndCanBeCreated() throws NoSuchMethodException {
+        for (SamplerEntry entry : SamplerCatalog.entries()) {
+            for (SamplerVariant variant : entry.variants()) {
+                Set<String> labels = new HashSet<>();
+                for (SamplerVariant.Demo demo : variant.demos()) {
+                    assertFalse(demo.label().isBlank(), "blank demo label on " + entry.name());
+                    assertTrue(labels.add(demo.label()), "duplicate label " + demo.label() + " on " + entry.name());
+                    demo.type().getDeclaredConstructor();
+                }
+            }
+        }
+    }
+
+    /** One demo opens from a plain button; several open from a menu that lists them in order. */
+    @Test
+    public void severalDemosOpenFromAMenu() throws Exception {
+        runOnFx(() -> {
+            SamplerPage single = new SamplerPage(entry("RXBox"));
+            assertEquals(Button.class, demoLauncher(single).getClass());
+            single.dispose();
+
+            SamplerEntry listView = entry("RXListView");
+            SamplerPage several = new SamplerPage(listView);
+            RXMenuButton menu = (RXMenuButton) demoLauncher(several);
+            List<String> items = menu.getItems().stream().map(RXMenuItem::getText).toList();
+            List<String> labels = listView.variants().get(0).demos().stream()
+                    .map(SamplerVariant.Demo::label).toList();
+            assertTrue(labels.size() > 1);
+            assertEquals(labels, items);
+            several.dispose();
+        });
     }
 
     /** The standalone Speed Dial demo and playground both ship their stylesheets. */
@@ -201,6 +240,23 @@ public class SamplerSmokeTest {
             page.dispose();
         });
         return sizes;
+    }
+
+    private static SamplerEntry entry(String name) {
+        return SamplerCatalog.entries().stream().filter(entry -> entry.name().equals(name)).findFirst().orElseThrow();
+    }
+
+    // The visible launcher that opens the demo; the page keeps a button and a menu and shows one of them.
+    private static Labeled demoLauncher(SamplerPage page) {
+        List<Labeled> visible = new ArrayList<>();
+        for (Node node : page.lookupAll(".demo-button")) {
+            Labeled launcher = (Labeled) node;
+            if (launcher.isVisible() && "Open demo".equals(launcher.getText())) {
+                visible.add(launcher);
+            }
+        }
+        assertEquals(1, visible.size());
+        return visible.get(0);
     }
 
     private static void mount(Node node) {

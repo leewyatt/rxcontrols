@@ -1,5 +1,8 @@
 package io.github.leewyatt.rxcontrols.samples.sampler;
 
+import io.github.leewyatt.rxcontrols.RXMenuButton;
+import io.github.leewyatt.rxcontrols.RXMenuItem;
+import io.github.leewyatt.rxcontrols.RXPopupMenu;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.RXTextView;
@@ -28,6 +31,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,6 +70,8 @@ final class SamplerPage extends BorderPane {
     private final Label chip = new Label();
     private final Label description = new Label();
     private final Button demoButton = launcherButton("Open demo");
+    // Takes the place of the demo button when the variant has several demos.
+    private final RXMenuButton demoMenu = launcherMenu("Open demo");
     private final Button showcaseButton = launcherButton("Open showcase");
     private final StackPane body = new StackPane();
 
@@ -84,13 +90,12 @@ final class SamplerPage extends BorderPane {
         description.setWrapText(true);
         body.getStyleClass().add("page-body");
 
-        demoButton.setOnAction(event -> launch(variant.demo() == null ? null : () -> newInstance(variant.demo()),
-                variant.typeName() + " demo"));
+        demoButton.setOnAction(event -> launch(variant.demos().get(0)));
         showcaseButton.setOnAction(event -> launch(variant.showcase(), variant.typeName() + " showcase"));
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox titleRow = new HBox(10.0, title, chip, spacer, showcaseButton, demoButton);
+        HBox titleRow = new HBox(10.0, title, chip, spacer, showcaseButton, demoButton, demoMenu);
         titleRow.setAlignment(Pos.CENTER_LEFT);
 
         VBox header = new VBox(6.0, titleRow, description);
@@ -219,9 +224,14 @@ final class SamplerPage extends BorderPane {
                 continue;
             }
             Hyperlink demo = new Hyperlink("Demo");
-            demo.setOnAction(event -> launch(() -> newInstance(v.demo()), v.typeName() + " demo"));
-            demo.setVisible(v.demo() != null);
-            demo.setManaged(v.demo() != null);
+            if (v.demos().size() > 1) {
+                RXPopupMenu menu = new RXPopupMenu();
+                menu.getItems().setAll(demoItems(v));
+                demo.setOnAction(event -> menu.toggle(demo));
+            } else if (v.demos().size() == 1) {
+                demo.setOnAction(event -> launch(v.demos().get(0)));
+            }
+            show(demo, !v.demos().isEmpty());
             Hyperlink showcase = new Hyperlink("Showcase");
             showcase.setOnAction(event -> launch(v.showcase(), v.typeName() + " showcase"));
             showcase.setVisible(v.showcase() != null);
@@ -263,7 +273,11 @@ final class SamplerPage extends BorderPane {
         chip.setText(entry.variants().size() == 1 || samples == null ? lineage(picked.type()) : "");
         chip.setVisible(!chip.getText().isEmpty());
         chip.setManaged(chip.isVisible());
-        show(demoButton, launchers && picked.demo() != null);
+        show(demoButton, launchers && picked.demos().size() == 1);
+        show(demoMenu, launchers && picked.demos().size() > 1);
+        if (demoMenu.isVisible()) {
+            demoMenu.getItems().setAll(demoItems(picked));
+        }
         // A page without examples already hosts the showcase.
         show(showcaseButton, samples != null && launchers && picked.showcase() != null);
         body.getChildren().setAll(samples != null ? examples : playgrounds.get(variant));
@@ -325,6 +339,26 @@ final class SamplerPage extends BorderPane {
         return button;
     }
 
+    private static RXMenuButton launcherMenu(String text) {
+        Region glyph = new Region();
+        glyph.getStyleClass().add("open-glyph");
+        RXSizing.lockToPrefSize(glyph);
+        RXMenuButton button = new RXMenuButton(text, glyph);
+        button.getStyleClass().add("demo-button");
+        button.setMinWidth(Region.USE_PREF_SIZE);
+        return button;
+    }
+
+    private static List<RXMenuItem> demoItems(SamplerVariant v) {
+        List<RXMenuItem> items = new ArrayList<>();
+        for (SamplerVariant.Demo demo : v.demos()) {
+            RXMenuItem item = new RXMenuItem(demo.label());
+            item.setOnAction(event -> launch(demo));
+            items.add(item);
+        }
+        return items;
+    }
+
     private static void show(Node node, boolean value) {
         node.setVisible(value);
         node.setManaged(value);
@@ -336,6 +370,10 @@ final class SamplerPage extends BorderPane {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static void launch(SamplerVariant.Demo demo) {
+        launch(() -> newInstance(demo.type()), demo.type().getSimpleName());
     }
 
     private static void launch(Supplier<? extends Application> factory, String name) {
