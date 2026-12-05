@@ -27,7 +27,10 @@ enum SamplerCategory {
     LAYOUT("Layout",
             "M3 3H10V10H3Z M14 3H21V10H14Z M3 14H10V21H3Z M14 14H21V21H14Z"),
     MOTION("Motion & effects",
-            "M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10Z");
+            "M12 2L14 10L22 12L14 14L12 22L10 14L2 12L10 10Z"),
+    STREAMS("Streams & async",
+            "M2 6.2H22V7.8H2Z M3.2 7A2.8 2.8 0 1 1 8.8 7A2.8 2.8 0 1 1 3.2 7Z M9.2 7A2.8 2.8 0 1 1 14.8 7"
+                    + "A2.8 2.8 0 1 1 9.2 7Z M2 16.2H22V17.8H2Z M15.2 17A2.8 2.8 0 1 1 20.8 17A2.8 2.8 0 1 1 15.2 17Z");
 
     private final String title;
     private final String glyph;
