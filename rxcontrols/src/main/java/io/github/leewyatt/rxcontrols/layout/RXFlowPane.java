@@ -1745,7 +1745,7 @@ public class RXFlowPane extends Pane {
                 };
 
         private static final CssMetaData<RXFlowPane, Pos> ALIGNMENT =
-                new CssMetaData<>("-fx-alignment",
+                new CssMetaData<>("-rx-alignment",
                         new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
                     @Override
                     public boolean isSettable(RXFlowPane node) {

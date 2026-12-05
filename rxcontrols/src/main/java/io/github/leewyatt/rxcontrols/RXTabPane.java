@@ -570,7 +570,8 @@ public class RXTabPane extends Control {
     };
 
     /**
-     * Minimum width of each tab header, in pixels. Initial value is {@code 0}.
+     * Minimum width of each tab header, in pixels. The width is the whole tab, padding
+     * included. Initial value is {@code 0}.
      *
      * @return the tab-min-width property
      */
@@ -616,8 +617,8 @@ public class RXTabPane extends Control {
     };
 
     /**
-     * Maximum width of each tab header, in pixels. Initial value is
-     * {@link Double#MAX_VALUE} (unbounded).
+     * Maximum width of each tab header, in pixels. The width is the whole tab, padding
+     * included. Initial value is {@link Double#MAX_VALUE} (unbounded).
      *
      * @return the tab-max-width property
      */
@@ -1006,7 +1007,7 @@ public class RXTabPane extends Control {
                 };
 
         private static final CssMetaData<RXTabPane, Number> TAB_MIN_WIDTH =
-                new CssMetaData<>("-fx-tab-min-width",
+                new CssMetaData<>("-rx-tab-min-width",
                         SizeConverter.getInstance(), DEFAULT_TAB_MIN_WIDTH) {
                     @Override
                     public boolean isSettable(RXTabPane control) {
@@ -1021,7 +1022,7 @@ public class RXTabPane extends Control {
                 };
 
         private static final CssMetaData<RXTabPane, Number> TAB_MAX_WIDTH =
-                new CssMetaData<>("-fx-tab-max-width",
+                new CssMetaData<>("-rx-tab-max-width",
                         SizeConverter.getInstance(), DEFAULT_TAB_MAX_WIDTH) {
                     @Override
                     public boolean isSettable(RXTabPane control) {

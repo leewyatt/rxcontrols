@@ -178,7 +178,7 @@ public class RXMasonryViewTest {
         assertTrue(hasProperty(metadata, "-fx-pref-columns"));
         assertTrue(hasProperty(metadata, "-rx-max-columns"));
         assertTrue(hasProperty(metadata, "-rx-fill-width"));
-        assertTrue(hasProperty(metadata, "-fx-alignment"));
+        assertTrue(hasProperty(metadata, "-rx-alignment"));
         assertTrue(hasProperty(metadata, "-fx-animated"));
         assertTrue(hasProperty(metadata, "-rx-animation-duration"));
 

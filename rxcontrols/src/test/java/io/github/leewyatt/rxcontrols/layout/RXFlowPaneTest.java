@@ -886,7 +886,7 @@ public class RXFlowPaneTest {
         assertTrue(hasCssProperty("-fx-orientation"), "-fx-orientation");
         assertTrue(hasCssProperty("-fx-hgap"), "-fx-hgap");
         assertTrue(hasCssProperty("-fx-vgap"), "-fx-vgap");
-        assertTrue(hasCssProperty("-fx-alignment"), "-fx-alignment");
+        assertTrue(hasCssProperty("-rx-alignment"), "-rx-alignment");
         assertTrue(hasCssProperty("-rx-row-halignment"), "-rx-row-halignment");
         assertTrue(hasCssProperty("-fx-row-valignment"), "-fx-row-valignment");
         assertTrue(hasCssProperty("-rx-column-valignment"), "-rx-column-valignment");
@@ -1281,7 +1281,7 @@ public class RXFlowPaneTest {
             RXFlowPane pane = flowPane(0.0, 0.0, cards(3, 100.0, 40.0));
             new Scene(pane, 400.0, 400.0);
             pane.setStyle("-fx-orientation: vertical; -fx-hgap: 14; -fx-vgap: 6;"
-                    + " -fx-alignment: bottom-right; -rx-row-halignment: center;"
+                    + " -rx-alignment: bottom-right; -rx-row-halignment: center;"
                     + " -fx-row-valignment: bottom; -rx-column-valignment: center;"
                     + " -fx-column-halignment: right; -fx-animated: false;"
                     + " -rx-animation-duration: 350ms;");

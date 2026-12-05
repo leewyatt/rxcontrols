@@ -133,7 +133,7 @@
 }
 
 .example-card .dialog-toolbar {
-    -fx-alignment: center-left;
+    -rx-alignment: center-left;
 }
 
 .example-card .dialog-playground {
