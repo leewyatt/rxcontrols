@@ -2835,9 +2835,13 @@
 
 /* Close (X) is dialog chrome: the skin overlays it at the content's trailing top corner. */
 .rx-dialog > .panel > .content-wrapper > .close-button {
+    -fx-pref-width: 2em; /* 24 */
+    -fx-pref-height: 2em; /* 24 */
     -fx-background-color: transparent;
-    -fx-background-radius: 999;
+    -fx-background-insets: 0;
+    -fx-background-radius: 50%;
     -fx-padding: 0.5em; /* 6 */
+    -fx-effect: null;
     -fx-cursor: hand;
 }
 
@@ -6644,6 +6648,7 @@
     -fx-border-radius: 6, 5;
 }
 
+.rx-dialog > .panel > .content-wrapper > .close-button:focused,
 .rx-tour > .morph-card > .viewport > .content-wrapper > .step > .header > .close-button:focused {
     -fx-border-color: -fx-faint-focus-color, -fx-focus-color;
     -fx-border-width: 1.2, 1.2;
@@ -6783,6 +6788,8 @@
     -fx-border-radius: 5px;
 }
 
+.rx-theme-atlantafx .rx-dialog > .panel > .content-wrapper > .close-button:focused,
+.rx-theme-atlantafx.rx-dialog > .panel > .content-wrapper > .close-button:focused,
 .rx-theme-atlantafx .rx-tour > .morph-card > .viewport > .content-wrapper > .step > .header > .close-button:focused,
 .rx-theme-atlantafx.rx-tour > .morph-card > .viewport > .content-wrapper > .step > .header > .close-button:focused {
     -fx-border-color: -rx-focus;

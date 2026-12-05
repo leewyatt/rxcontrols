@@ -55,7 +55,7 @@ import java.util.function.Consumer;
  * <p>The card hosts the {@link #contentProperty() content} node (often an
  * {@link RXDialogContent}, or any bare {@code Node}) above an action bar the skin
  * builds from {@link #getButtonTypes() buttonTypes}. Clicking an action button,
- * pressing ESC, clicking the backdrop, or clicking the optional
+ * pressing ESC, clicking the backdrop, or pressing the optional
  * {@link #closeButtonVisibleProperty() close (X) button} all flow
  * through one vetoable gate: a {@code CLOSE_REQUEST}
  * {@link RXDialogEvent} fires first (consume it to keep the dialog open); if not
@@ -110,8 +110,9 @@ public class RXDialog<R> extends Control {
         BACKDROP,
 
         /**
-         * The user clicked the card's close (X) button. The candidate button type is
-         * the cancel-type button in {@code buttonTypes}, if any, else {@code null}.
+         * The user pressed the card's close (X) button, with the mouse, the keyboard or
+         * assistive technology. The candidate button type is the cancel-type button in
+         * {@code buttonTypes}, if any, else {@code null}.
          */
         CLOSE_BUTTON,
 
@@ -730,7 +731,9 @@ public class RXDialog<R> extends Control {
      * Whether the skin overlays a close (X) button at the card's trailing top corner.
      * Default {@code false}. The button is dialog chrome — it works over any content
      * (a bare node or an {@link RXDialogContent}) and closes the dialog through the
-     * vetoable gate (reason {@link CloseReason#CLOSE_BUTTON}). For a custom close
+     * vetoable gate (reason {@link CloseReason#CLOSE_BUTTON}). It is a regular button:
+     * Tab reaches it after the content and before the action buttons, and it never takes
+     * the initial focus when the dialog opens. For a custom close
      * affordance, hide this and place your own node in a content's trailing slot (for
      * example {@link RXDialogContent#headerTrailingProperty() RXDialogContent.headerTrailing}).
      *

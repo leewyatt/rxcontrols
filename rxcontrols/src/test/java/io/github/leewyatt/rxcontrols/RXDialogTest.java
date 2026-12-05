@@ -14,6 +14,7 @@ import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAction;
 import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -674,15 +675,95 @@ public class RXDialogTest {
 
             Node closeButton = dialog.lookup(".close-button");
             assertNotNull(closeButton, "closeButtonVisible overlays a close (X) — dialog chrome, over any content");
-            closeButton.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 0, 0, 0, 0,
-                    MouseButton.PRIMARY, 1, false, false, false, false, true, false, false,
-                    false, false, false, null));
+            Point2D point = closeButton.localToScene(4, 4);
+            fire(closeButton, MouseEvent.MOUSE_PRESSED, point.getX(), point.getY(), MouseButton.PRIMARY, true);
+            fire(closeButton, MouseEvent.MOUSE_RELEASED, point.getX(), point.getY(), MouseButton.PRIMARY, false);
 
             assertFalse(dialog.isShowing(), "clicking the X closes the dialog");
             RXDialogEvent hidden = events.stream()
                     .filter(e -> e.getEventType() == RXDialogEvent.HIDDEN).findFirst().orElseThrow();
             assertEquals(CloseReason.CLOSE_BUTTON, hidden.getCloseReason(),
                     "the X closes with reason CLOSE_BUTTON");
+        });
+    }
+
+    @Test
+    public void closeButtonIsInTheTabCycleButNeverTakesTheInitialFocus() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
+            dialog.setCloseButtonVisible(true);
+            TextField field = new TextField();
+            Stage stage = showInWindow(dialog, new VBox(new Label("Name"), field));
+            try {
+                Scene scene = stage.getScene();
+                Node closeButton = dialog.lookup(".close-button");
+                List<Node> actions = ((Parent) dialog.lookup(".rx-dialog > .panel > .actions")).getChildrenUnmodifiable();
+                Node cancel = actions.get(0);
+                Node ok = actions.get(1);
+                assertSame(cancel, scene.getFocusOwner(), "the first action button takes the initial focus, not the X");
+
+                List<Node> visited = new ArrayList<>();
+                for (int i = 0; i < 4; i++) {
+                    pressTab(scene.getFocusOwner(), false);
+                    visited.add(scene.getFocusOwner());
+                }
+                assertEquals(List.of(ok, field, closeButton, cancel), visited,
+                        "Tab runs through the content, then the X, then the actions");
+
+                pressTab(scene.getFocusOwner(), true);
+                assertSame(closeButton, scene.getFocusOwner(), "Shift+Tab from the first action reaches the X");
+            } finally {
+                dialog.close();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void closeButtonIsASquareThatFollowsTheFontSize() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = gestureDialog();
+            dialog.setCloseButtonVisible(true);
+            dialog.setStyle("-fx-font-size: 24px;");
+            showAndLayout(dialog, 800, 600);
+
+            // 2em at a 24px font. A button with no text measures a line of text, so only the
+            // stylesheet's size, locked in code, keeps its round hover fill a circle.
+            Region closeButton = (Region) dialog.lookup(".close-button");
+            assertEquals(48.0, closeButton.getWidth(), 1.0, "the X is 2em wide");
+            assertEquals(48.0, closeButton.getHeight(), 1.0, "the X is 2em tall");
+            Region icon = (Region) closeButton.lookup(".icon");
+            assertEquals(24.0, icon.getWidth(), 1.0, "the X's icon is 1em");
+            dialog.close();
+        });
+    }
+
+    @Test
+    public void assistiveFireOnTheCloseButtonRequestsAVetoableClose() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.OK);
+            dialog.setCloseButtonVisible(true);
+            List<CloseReason> requests = new ArrayList<>();
+            EventHandler<RXDialogEvent> veto = event -> {
+                requests.add(event.getCloseReason());
+                event.consume();
+            };
+            dialog.addEventHandler(RXDialogEvent.CLOSE_REQUEST, veto);
+
+            Region owner = new Region();
+            new Scene(new RXOverlayPane(new StackPane(owner)), 400, 300);
+            dialog.show(owner);
+
+            // A screen reader presses a button through FIRE; only a ButtonBase acts on it.
+            Node closeButton = dialog.lookup(".close-button");
+            closeButton.executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(List.of(CloseReason.CLOSE_BUTTON), requests, "FIRE on the X requests a close");
+            assertTrue(dialog.isShowing(), "the request can be vetoed");
+
+            dialog.removeEventHandler(RXDialogEvent.CLOSE_REQUEST, veto);
+            closeButton.executeAccessibleAction(AccessibleAction.FIRE);
+            assertFalse(dialog.isShowing(), "FIRE closes the dialog once the veto is lifted");
+            assertEquals("Close", closeButton.getAccessibleText(), "a screen reader announces the X as Close");
         });
     }
 
@@ -1068,6 +1149,8 @@ public class RXDialogTest {
             Point2D press = closeButton.localToScene(4, 4);
             fire(closeButton, MouseEvent.MOUSE_PRESSED, press.getX(), press.getY(), MouseButton.PRIMARY, true);
             fire(closeButton, MouseEvent.MOUSE_DRAGGED, press.getX() + 120, press.getY() + 120, MouseButton.NONE, true);
+            // The scene tells the button the pointer left it, which disarms it: releasing outside does not click.
+            fire(closeButton, MouseEvent.MOUSE_EXITED_TARGET, press.getX() + 120, press.getY() + 120, MouseButton.NONE, true);
             fire(closeButton, MouseEvent.MOUSE_RELEASED, press.getX() + 120, press.getY() + 120, MouseButton.PRIMARY, false);
             layoutTree((Region) card.getScene().getRoot(), 800, 600);
 
