@@ -20,6 +20,7 @@ import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -506,23 +507,14 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         if (focusables.isEmpty()) {
             return;
         }
-        Node owner = scene.getFocusOwner();
-        int size = focusables.size();
-        int index = focusables.indexOf(owner);
-        // A candidate may refuse focus: an editable Spinner's editor is focus traversable but
-        // hands focus straight back to the Spinner. Keep going in the same direction until the
-        // focus owner changes, trying each candidate at most once.
-        for (int attempt = 0; attempt < size; attempt++) {
-            if (event.isShiftDown()) {
-                index = index <= 0 ? size - 1 : index - 1;
-            } else {
-                index = (index < 0 || index >= size - 1) ? 0 : index + 1;
-            }
-            focusables.get(index).requestFocus();
-            if (scene.getFocusOwner() != owner) {
-                return;
-            }
+        int index = focusables.indexOf(scene.getFocusOwner());
+        int next;
+        if (event.isShiftDown()) {
+            next = index <= 0 ? focusables.size() - 1 : index - 1;
+        } else {
+            next = (index < 0 || index >= focusables.size() - 1) ? 0 : index + 1;
         }
+        focusables.get(next).requestFocus();
     }
 
     private static void collectFocusable(Node node, List<Node> out) {
@@ -531,6 +523,11 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         }
         if (node.isFocusTraversable()) {
             out.add(node);
+        }
+        // JavaFX traversal does not enter a Spinner: its editor is focus traversable when the
+        // Spinner is editable, but hands focus straight back to the Spinner.
+        if (node instanceof Spinner<?>) {
+            return;
         }
         if (node instanceof Parent parent) {
             for (Node child : parent.getChildrenUnmodifiable()) {
