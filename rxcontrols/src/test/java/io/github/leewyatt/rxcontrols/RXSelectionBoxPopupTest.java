@@ -755,6 +755,7 @@ public class RXSelectionBoxPopupTest {
     private static void addStylesheet(RXSelectionBox<?> box, String css) {
         box.getScene().getStylesheets().add("data:text/css;base64,"
                 + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8)));
+        box.getScene().getRoot().applyCss();
     }
 
     private static TextInputControl popupSearchField() {

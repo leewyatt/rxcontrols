@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
+import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -82,6 +83,9 @@ public class RXRipplePaneTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+        // Real applications get Modena as soon as any Control class initializes;
+        // this class uses only Regions, so load it the same way up front.
+        Platform.runLater(() -> Application.setUserAgentStylesheet(null));
     }
 
     /**
