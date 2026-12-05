@@ -37,6 +37,8 @@ import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -853,12 +855,18 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if (event.getCode() != KeyCode.TAB || !inFrontOfBackdrop() || !getSkinnable().isShowing()) {
             return;
         }
-        // Ctrl / Alt / Meta + Tab belong to the focused control (TabPane switches tabs).
-        if (event.isControlDown() || event.isAltDown() || event.isMetaDown()) {
-            return;
-        }
         Scene scene = getSkinnable().getScene();
         if (scene == null) {
+            return;
+        }
+        // Ctrl / Alt / Meta + Tab belong to the focused control (TabPane switches tabs). A text
+        // input is the exception: JavaFX binds Ctrl+Tab there to focus traversal (a text area's
+        // plain Tab inserts a tab character), so it is trapped like a plain Tab. The target, not
+        // the focus owner, is checked: an editable ComboBox, DatePicker or Spinner forwards the
+        // key to its editor as a copy targeted at the editor, which passes this filter too.
+        boolean textInputTraversal = event.isControlDown() && !event.isAltDown() && !event.isMetaDown()
+                && event.getTarget() instanceof TextInputControl;
+        if ((event.isControlDown() || event.isAltDown() || event.isMetaDown()) && !textInputTraversal) {
             return;
         }
         List<Node> focusables = new ArrayList<>();
@@ -886,6 +894,11 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         }
         if (node.isFocusTraversable()) {
             out.add(node);
+        }
+        // JavaFX traversal does not enter a Spinner: its editor is focus traversable when the
+        // Spinner is editable, but hands focus straight back to the Spinner.
+        if (node instanceof Spinner<?>) {
+            return;
         }
         if (node instanceof Parent parent) {
             for (Node child : parent.getChildrenUnmodifiable()) {

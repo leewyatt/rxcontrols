@@ -8,8 +8,10 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -20,6 +22,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -210,6 +213,85 @@ public class RXDrawerA11yTest {
     }
 
     @Test
+    public void modalCtrlShiftTabInATextAreaStaysInTheDrawer() throws Exception {
+        onScene(pane -> {
+            AtomicInteger pageFires = new AtomicInteger();
+            Button page = new Button("page");
+            page.setOnAction(e -> pageFires.incrementAndGet());
+            TextArea notes = new TextArea();
+            pane.setContent(page);
+            pane.setDrawerContent(new VBox(notes, new Button("Save")));
+            relayout(pane);
+            pane.show();
+            relayout(pane);
+            Region drawer = (Region) pane.lookup(".drawer-wrapper");
+            notes.requestFocus();
+
+            pressAtFocusOwner(pane.getScene(), KeyCode.TAB, true, true);
+            assertTrue(isDescendant(pane.getScene().getFocusOwner(), drawer),
+                    "Ctrl+Shift+Tab in a text area keeps focus in the drawer");
+
+            pressAtFocusOwner(pane.getScene(), KeyCode.SPACE, false, false);
+            assertEquals(0, pageFires.get(), "the button behind the backdrop is not fired");
+        });
+    }
+
+    @Test
+    public void modalTabRequestsFocusOnceWhenAFieldTakesItBack() throws Exception {
+        // A required field that takes focus back when left empty sees one Tab as one attempt to leave.
+        onScene(pane -> {
+            TextField name = new TextField();
+            TextField city = new TextField();
+            Button save = new Button("Save");
+            pane.setContent(new Button("page"));
+            pane.setDrawerContent(new VBox(name, city, save));
+            relayout(pane);
+            pane.show();
+            relayout(pane);
+            Scene scene = pane.getScene();
+            AtomicInteger validations = new AtomicInteger();
+            AtomicInteger saveFocused = new AtomicInteger();
+            scene.focusOwnerProperty().addListener((obs, oldOwner, newOwner) -> {
+                if (newOwner == save) {
+                    saveFocused.incrementAndGet();
+                }
+                if (oldOwner == name && newOwner != name && name.getText().isEmpty()) {
+                    validations.incrementAndGet();
+                    name.requestFocus();
+                }
+            });
+            name.requestFocus();
+
+            pressAtFocusOwner(scene, KeyCode.TAB, false, false);
+            assertEquals(1, validations.get(), "one Tab leaves the empty field once");
+            assertEquals(0, saveFocused.get(), "the trap does not try the controls further on");
+            assertSame(name, scene.getFocusOwner(), "the field keeps the focus it took back");
+        });
+    }
+
+    @Test
+    public void modalTabMovesPastAnEditableSpinner() throws Exception {
+        // An editable Spinner's editor is a separate focus traversable node that hands focus back to the Spinner.
+        onScene(pane -> {
+            Spinner<Integer> spinner = new Spinner<>(0, 10, 5);
+            spinner.setEditable(true);
+            Button save = new Button("Save");
+            pane.setContent(new Button("page"));
+            pane.setDrawerContent(new VBox(spinner, save));
+            relayout(pane);
+            pane.show();
+            relayout(pane);
+            spinner.requestFocus();
+
+            pressAtFocusOwner(pane.getScene(), KeyCode.TAB, false, false);
+            assertSame(save, pane.getScene().getFocusOwner(), "Tab moves from the spinner to Save");
+
+            pressAtFocusOwner(pane.getScene(), KeyCode.TAB, true, false);
+            assertSame(spinner, pane.getScene().getFocusOwner(), "Shift+Tab moves from Save back to the spinner");
+        });
+    }
+
+    @Test
     public void modalOpenFallsBackToDrawerPaneWhenNoFocusableChild() throws Exception {
         onScene(pane -> {
             pane.setDrawerContent(new Region());
@@ -256,6 +338,14 @@ public class RXDrawerA11yTest {
     private static void fireTab(RXDrawerPane pane, boolean shiftDown) {
         pane.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.TAB,
                 shiftDown, false, false, false));
+    }
+
+    // Fired as system input: the press at the focus owner, the release at whatever owns focus after it.
+    private static void pressAtFocusOwner(Scene scene, KeyCode code, boolean shift, boolean control) {
+        Event.fireEvent(scene.getFocusOwner(), new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
+                shift, control, false, false));
+        Event.fireEvent(scene.getFocusOwner(), new KeyEvent(KeyEvent.KEY_RELEASED, "", "", code,
+                shift, control, false, false));
     }
 
     private static void runOnFx(Runnable action) throws Exception {

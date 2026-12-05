@@ -1614,8 +1614,29 @@ public class RXRangeSliderTest {
             assertEquals(90.0, slider.getHighValue(), EPSILON);
 
             slider.executeAccessibleAction(AccessibleAction.SET_VALUE, 10.0);
-            assertEquals(10.0, slider.getLowValue(), EPSILON, "the control acts on the active thumb");
+            assertEquals(10.0, slider.getLowValue(), EPSILON, "the control acts on the low thumb");
             assertEquals(90.0, slider.getHighValue(), EPSILON);
+        });
+    }
+
+    @Test
+    public void controlActionsWriteTheValueTheControlReportsAfterTheHighThumbWasUsed() throws Exception {
+        runOnFx(() -> {
+            RXRangeSlider slider = scened(200.0, 30.0);
+            pressRelease(roleThumb(slider, false));
+            double step = slider.getBlockIncrement();
+
+            slider.executeAccessibleAction(AccessibleAction.INCREMENT);
+            assertEquals(25.0 + step, slider.getLowValue(), EPSILON, "INCREMENT on the control moves the low value");
+            assertEquals(75.0, slider.getHighValue(), EPSILON);
+            assertEquals(25.0 + step, (Double) slider.queryAccessibleAttribute(AccessibleAttribute.VALUE),
+                    EPSILON, "the control reads back the value it just stepped");
+
+            slider.executeAccessibleAction(AccessibleAction.SET_VALUE, 65.0);
+            assertEquals(65.0, slider.getLowValue(), EPSILON, "SET_VALUE on the control moves the low value");
+            assertEquals(75.0, slider.getHighValue(), EPSILON);
+            assertEquals(65.0, (Double) slider.queryAccessibleAttribute(AccessibleAttribute.VALUE), EPSILON,
+                    "the control reads back the value it just set");
         });
     }
 

@@ -23,12 +23,14 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Control;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.MultipleSelectionModel;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.SplitMenuButton;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -1477,6 +1479,149 @@ public class RXDialogTest {
     }
 
     @Test
+    public void modalCtrlTabInATextAreaStaysInTheCard() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog();
+            TextArea notes = new TextArea();
+            dialog.setContent(notes);
+            AtomicInteger pageFires = new AtomicInteger();
+            Button page = new Button("page");
+            page.setOnAction(e -> pageFires.incrementAndGet());
+            RXOverlayPane root = new RXOverlayPane(new VBox(page));
+            Stage stage = new Stage();
+            Scene scene = new Scene(root, 480, 360);
+            stage.setScene(scene);
+            stage.show();
+            dialog.show(page);
+            root.applyCss();
+            root.layout();
+            try {
+                notes.requestFocus();
+                pressChordAtFocusOwner(scene, KeyCode.TAB, false, true);
+                assertTrue(isInside(scene.getFocusOwner(), dialog),
+                        "Ctrl+Tab in a text area keeps focus in the card");
+
+                pressAtFocusOwner(scene, KeyCode.SPACE);
+                assertEquals(0, pageFires.get(), "the button behind the backdrop is not fired");
+            } finally {
+                dialog.close();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void modalCtrlTabInAnEditableComboBoxStaysInTheCard() throws Exception {
+        // An editable ComboBox forwards the key to its editor, whose text input binds Ctrl+Tab to traversal.
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog();
+            ComboBox<String> combo = new ComboBox<>();
+            combo.setEditable(true);
+            dialog.setContent(combo);
+            AtomicInteger pageFires = new AtomicInteger();
+            Button page = new Button("page");
+            page.setOnAction(e -> pageFires.incrementAndGet());
+            RXOverlayPane root = new RXOverlayPane(new VBox(page));
+            Stage stage = new Stage();
+            Scene scene = new Scene(root, 480, 360);
+            stage.setScene(scene);
+            stage.show();
+            dialog.show(page);
+            root.applyCss();
+            root.layout();
+            try {
+                combo.requestFocus();
+                pressChordAtFocusOwner(scene, KeyCode.TAB, false, true);
+                assertTrue(isInside(scene.getFocusOwner(), dialog),
+                        "Ctrl+Tab in an editable combo box keeps focus in the card");
+
+                pressAtFocusOwner(scene, KeyCode.SPACE);
+                assertEquals(0, pageFires.get(), "the button behind the backdrop is not fired");
+            } finally {
+                dialog.close();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void modalTabRequestsFocusOnceWhenAFieldTakesItBack() throws Exception {
+        // A required field that takes focus back when left empty sees one Tab as one attempt to leave.
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog();
+            TextField name = new TextField();
+            TextField city = new TextField();
+            Button save = new Button("Save");
+            dialog.setContent(new VBox(name, city, save));
+            Button page = new Button("page");
+            RXOverlayPane root = new RXOverlayPane(new VBox(page));
+            Stage stage = new Stage();
+            Scene scene = new Scene(root, 480, 360);
+            stage.setScene(scene);
+            stage.show();
+            dialog.show(page);
+            root.applyCss();
+            root.layout();
+            AtomicInteger validations = new AtomicInteger();
+            AtomicInteger saveFocused = new AtomicInteger();
+            scene.focusOwnerProperty().addListener((obs, oldOwner, newOwner) -> {
+                if (newOwner == save) {
+                    saveFocused.incrementAndGet();
+                }
+                if (oldOwner == name && newOwner != name && name.getText().isEmpty()) {
+                    validations.incrementAndGet();
+                    name.requestFocus();
+                }
+            });
+            try {
+                name.requestFocus();
+                pressChordAtFocusOwner(scene, KeyCode.TAB, false, false);
+                assertEquals(1, validations.get(), "one Tab leaves the empty field once");
+                assertEquals(0, saveFocused.get(), "the trap does not try the controls further on");
+                assertSame(name, scene.getFocusOwner(), "the field keeps the focus it took back");
+            } finally {
+                dialog.close();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void modalTabMovesPastAnEditableSpinner() throws Exception {
+        // An editable Spinner's editor is a separate focus traversable node that hands focus back to the Spinner.
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog();
+            Spinner<Integer> spinner = new Spinner<>(0, 10, 5);
+            spinner.setEditable(true);
+            Button save = new Button("Save");
+            dialog.setContent(new VBox(spinner, save));
+            Button page = new Button("page");
+            RXOverlayPane root = new RXOverlayPane(new VBox(page));
+            Stage stage = new Stage();
+            Scene scene = new Scene(root, 480, 360);
+            stage.setScene(scene);
+            stage.show();
+            dialog.show(page);
+            root.applyCss();
+            root.layout();
+            try {
+                spinner.requestFocus();
+                pressChordAtFocusOwner(scene, KeyCode.TAB, false, false);
+                assertSame(save, scene.getFocusOwner(), "Tab moves from the spinner to Save");
+
+                pressChordAtFocusOwner(scene, KeyCode.TAB, true, false);
+                assertSame(spinner, scene.getFocusOwner(), "Shift+Tab moves from Save back to the spinner");
+
+                pressChordAtFocusOwner(scene, KeyCode.TAB, false, true);
+                assertSame(save, scene.getFocusOwner(), "Ctrl+Tab moves from the spinner to Save");
+            } finally {
+                dialog.close();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
     public void escapeInAFormattedTextAreaGoesToTheApplicationFirst() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL, ButtonType.OK);
@@ -1941,6 +2086,14 @@ public class RXDialogTest {
                 false, false, false, false));
         Event.fireEvent(target, new KeyEvent(KeyEvent.KEY_RELEASED, KeyEvent.CHAR_UNDEFINED, "", code,
                 false, false, false, false));
+    }
+
+    // Fired as system input: the press at the focus owner, the release at whatever owns focus after it.
+    private static void pressChordAtFocusOwner(Scene scene, KeyCode code, boolean shift, boolean control) {
+        Event.fireEvent(scene.getFocusOwner(), new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "",
+                code, shift, control, false, false));
+        Event.fireEvent(scene.getFocusOwner(), new KeyEvent(KeyEvent.KEY_RELEASED, KeyEvent.CHAR_UNDEFINED, "",
+                code, shift, control, false, false));
     }
 
     // Suggestions open only in a focused field, and a test JVM may not get the
