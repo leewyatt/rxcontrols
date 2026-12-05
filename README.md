@@ -115,7 +115,7 @@ public class HelloRxControls extends Application {
 
 ## Themes and CSS
 
-Every component exposes its root and substructure through JavaFX style classes. Custom styleable properties use the `-rx-*` prefix; standard JavaFX properties retain `-fx-*` names.
+Every component exposes its root and substructure through JavaFX style classes. Custom styleable properties use the `-rx-*` prefix; standard JavaFX properties retain `-fx-*` names, and so does a property that matches a JavaFX one in name, type and meaning (for example `-fx-hgap` on `RXFlowPane`, as on `FlowPane`).
 
 ```css
 .rx-button.primary {

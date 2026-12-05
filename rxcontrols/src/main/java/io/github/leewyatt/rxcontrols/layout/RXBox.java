@@ -1298,7 +1298,7 @@ public class RXBox extends Pane {
     private static class StyleableProperties {
 
         private static final CssMetaData<RXBox, Orientation> ORIENTATION =
-                new CssMetaData<>("-rx-orientation",
+                new CssMetaData<>("-fx-orientation",
                         new EnumConverter<>(Orientation.class), DEFAULT_ORIENTATION) {
                     @Override
                     public Orientation getInitialValue(RXBox node) {
@@ -1318,7 +1318,7 @@ public class RXBox extends Pane {
                 };
 
         private static final CssMetaData<RXBox, Number> SPACING =
-                new CssMetaData<>("-rx-spacing",
+                new CssMetaData<>("-fx-spacing",
                         SizeConverter.getInstance(), DEFAULT_SPACING) {
                     @Override
                     public boolean isSettable(RXBox node) {
@@ -1333,7 +1333,7 @@ public class RXBox extends Pane {
                 };
 
         private static final CssMetaData<RXBox, Pos> ALIGNMENT =
-                new CssMetaData<>("-rx-alignment",
+                new CssMetaData<>("-fx-alignment",
                         new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
                     @Override
                     public boolean isSettable(RXBox node) {

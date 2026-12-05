@@ -985,7 +985,7 @@ public class RXBadge extends Control {
                 };
 
         private static final CssMetaData<RXBadge, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXBadge control) {
                         return !control.animated.isBound();

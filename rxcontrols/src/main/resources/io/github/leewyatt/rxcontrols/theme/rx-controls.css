@@ -944,7 +944,7 @@
  ******************************************************************************/
 
 .rx-text-view {
-    -rx-text-fill: -rx-on-surface;
+    -fx-text-fill: -rx-on-surface;
     -rx-selection-fill: -rx-selection;
     -rx-selected-text-fill: -rx-on-surface;
 }
@@ -1954,7 +1954,7 @@
 .rx-material-text-field,
 .rx-material-password-field {
     -rx-floating-label: true;
-    -rx-animated: true;
+    -fx-animated: true;
     -rx-animation-duration: 180ms;
     -rx-label-float-scale: 0.85;
     -rx-label-gap: 4px;
@@ -2819,8 +2819,8 @@
     -fx-padding: 8 16 16 16;
     /* Material 2: actions trailing-aligned. The default BOX layout is an RXBox styled
        here; the PLATFORM ButtonBar ignores these and uses its own OS-ordered layout. */
-    -rx-spacing: 8;
-    -rx-alignment: center-right;
+    -fx-spacing: 8;
+    -fx-alignment: center-right;
 }
 
 /*******************************************************************************

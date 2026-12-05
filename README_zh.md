@@ -115,7 +115,7 @@ public class HelloRxControls extends Application {
 
 ## 主题与 CSS
 
-每个组件都会通过 JavaFX style class 暴露根节点和内部结构。自定义 styleable property 使用 `-rx-*` 前缀，JavaFX 标准属性仍使用 `-fx-*` 名称。
+每个组件都会通过 JavaFX style class 暴露根节点和内部结构。自定义 styleable property 使用 `-rx-*` 前缀，JavaFX 标准属性仍使用 `-fx-*` 名称；和 JavaFX 某个属性同名、同类型、同语义的属性也沿用 `-fx-*` 名称（例如 `RXFlowPane` 的 `-fx-hgap`，同 `FlowPane`）。
 
 ```css
 .rx-button.primary {

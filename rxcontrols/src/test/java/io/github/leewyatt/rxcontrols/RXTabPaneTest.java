@@ -105,8 +105,8 @@ public class RXTabPaneTest {
                 .map(metadata -> metadata.getProperty())
                 .collect(Collectors.toSet());
         assertTrue(properties.contains("-rx-animation-duration"));
-        assertTrue(properties.contains("-rx-tab-min-width"));
-        assertTrue(properties.contains("-rx-tab-max-width"));
+        assertTrue(properties.contains("-fx-tab-min-width"));
+        assertTrue(properties.contains("-fx-tab-max-width"));
     }
 
     @Test

@@ -161,7 +161,7 @@ public class RXNavigationMenuTest {
     public void animatedAndArrowVisibleAreStyleableUnlessBound() throws Exception {
         onFx(() -> {
             List<CssMetaData<? extends Styleable, ?>> metaData = RXNavigationMenu.getClassCssMetaData();
-            CssMetaData<RXNavigationMenu, ?> animated = find(metaData, "-rx-animated");
+            CssMetaData<RXNavigationMenu, ?> animated = find(metaData, "-fx-animated");
             CssMetaData<RXNavigationMenu, ?> arrowVisible = find(metaData, "-rx-arrow-visible");
             RXNavigationMenu menu = new RXNavigationMenu();
             assertTrue(animated.isSettable(menu));
@@ -172,7 +172,7 @@ public class RXNavigationMenuTest {
             assertFalse(arrowVisible.isSettable(menu));
 
             RXNavigationMenu styled = new RXNavigationMenu();
-            styled.setStyle("-rx-animated: false; -rx-arrow-visible: false;");
+            styled.setStyle("-fx-animated: false; -rx-arrow-visible: false;");
             new Scene(new StackPane(styled), 200.0, 100.0);
             styled.applyCss();
             assertFalse(styled.isAnimated());

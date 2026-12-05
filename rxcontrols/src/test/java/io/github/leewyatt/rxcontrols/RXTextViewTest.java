@@ -216,7 +216,7 @@ public class RXTextViewTest {
     @Test
     public void controlCssMetaDataExposesColorProperties() {
         Set<String> names = cssPropertyNames(new RXTextView());
-        assertTrue(names.contains("-rx-text-fill"));
+        assertTrue(names.contains("-fx-text-fill"));
         assertTrue(names.contains("-rx-selection-fill"));
         assertTrue(names.contains("-rx-selected-text-fill"));
     }

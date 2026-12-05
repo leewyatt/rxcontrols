@@ -1760,7 +1760,7 @@ public class RXMasonryPane extends Pane {
                 };
 
         private static final CssMetaData<RXMasonryPane, Number> HGAP =
-                new CssMetaData<>("-rx-hgap",
+                new CssMetaData<>("-fx-hgap",
                         SizeConverter.getInstance(), DEFAULT_HGAP) {
                     @Override
                     public boolean isSettable(RXMasonryPane node) {
@@ -1775,7 +1775,7 @@ public class RXMasonryPane extends Pane {
                 };
 
         private static final CssMetaData<RXMasonryPane, Number> VGAP =
-                new CssMetaData<>("-rx-vgap",
+                new CssMetaData<>("-fx-vgap",
                         SizeConverter.getInstance(), DEFAULT_VGAP) {
                     @Override
                     public boolean isSettable(RXMasonryPane node) {
@@ -1805,7 +1805,7 @@ public class RXMasonryPane extends Pane {
                 };
 
         private static final CssMetaData<RXMasonryPane, Number> PREF_COLUMNS =
-                new CssMetaData<>("-rx-pref-columns",
+                new CssMetaData<>("-fx-pref-columns",
                         SizeConverter.getInstance(), DEFAULT_PREF_COLUMNS) {
                     @Override
                     public boolean isSettable(RXMasonryPane node) {
@@ -1850,7 +1850,7 @@ public class RXMasonryPane extends Pane {
                 };
 
         private static final CssMetaData<RXMasonryPane, Pos> ALIGNMENT =
-                new CssMetaData<>("-rx-alignment",
+                new CssMetaData<>("-fx-alignment",
                         new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
                     @Override
                     public boolean isSettable(RXMasonryPane node) {
@@ -1865,7 +1865,7 @@ public class RXMasonryPane extends Pane {
                 };
 
         private static final CssMetaData<RXMasonryPane, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated",
+                new CssMetaData<>("-fx-animated",
                         BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXMasonryPane node) {

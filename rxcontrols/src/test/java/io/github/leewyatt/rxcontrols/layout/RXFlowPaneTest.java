@@ -883,15 +883,15 @@ public class RXFlowPaneTest {
      */
     @Test
     public void cssMetadataExposesStyleableProperties() {
-        assertTrue(hasCssProperty("-rx-orientation"), "-rx-orientation");
-        assertTrue(hasCssProperty("-rx-hgap"), "-rx-hgap");
-        assertTrue(hasCssProperty("-rx-vgap"), "-rx-vgap");
-        assertTrue(hasCssProperty("-rx-alignment"), "-rx-alignment");
+        assertTrue(hasCssProperty("-fx-orientation"), "-fx-orientation");
+        assertTrue(hasCssProperty("-fx-hgap"), "-fx-hgap");
+        assertTrue(hasCssProperty("-fx-vgap"), "-fx-vgap");
+        assertTrue(hasCssProperty("-fx-alignment"), "-fx-alignment");
         assertTrue(hasCssProperty("-rx-row-halignment"), "-rx-row-halignment");
-        assertTrue(hasCssProperty("-rx-row-valignment"), "-rx-row-valignment");
+        assertTrue(hasCssProperty("-fx-row-valignment"), "-fx-row-valignment");
         assertTrue(hasCssProperty("-rx-column-valignment"), "-rx-column-valignment");
-        assertTrue(hasCssProperty("-rx-column-halignment"), "-rx-column-halignment");
-        assertTrue(hasCssProperty("-rx-animated"), "-rx-animated");
+        assertTrue(hasCssProperty("-fx-column-halignment"), "-fx-column-halignment");
+        assertTrue(hasCssProperty("-fx-animated"), "-fx-animated");
         assertTrue(hasCssProperty("-rx-animation-duration"), "-rx-animation-duration");
         assertFalse(hasCssProperty("-rx-pref-wrap-length"), "prefWrapLength is not styleable");
         assertFalse(hasCssProperty("-rx-animation-interpolator"), "interpolator is not styleable");
@@ -1280,22 +1280,22 @@ public class RXFlowPaneTest {
         onFx(() -> {
             RXFlowPane pane = flowPane(0.0, 0.0, cards(3, 100.0, 40.0));
             new Scene(pane, 400.0, 400.0);
-            pane.setStyle("-rx-orientation: vertical; -rx-hgap: 14; -rx-vgap: 6;"
-                    + " -rx-alignment: bottom-right; -rx-row-halignment: center;"
-                    + " -rx-row-valignment: bottom; -rx-column-valignment: center;"
-                    + " -rx-column-halignment: right; -rx-animated: false;"
+            pane.setStyle("-fx-orientation: vertical; -fx-hgap: 14; -fx-vgap: 6;"
+                    + " -fx-alignment: bottom-right; -rx-row-halignment: center;"
+                    + " -fx-row-valignment: bottom; -rx-column-valignment: center;"
+                    + " -fx-column-halignment: right; -fx-animated: false;"
                     + " -rx-animation-duration: 350ms;");
             pane.applyCss();
 
             assertSame(Orientation.VERTICAL, pane.getOrientation());
-            assertClose(14.0, pane.getHgap(), "-rx-hgap");
-            assertClose(6.0, pane.getVgap(), "-rx-vgap");
+            assertClose(14.0, pane.getHgap(), "-fx-hgap");
+            assertClose(6.0, pane.getVgap(), "-fx-vgap");
             assertSame(Pos.BOTTOM_RIGHT, pane.getAlignment());
             assertSame(HPos.CENTER, pane.getRowHalignment());
             assertSame(VPos.BOTTOM, pane.getRowValignment());
             assertSame(VPos.CENTER, pane.getColumnValignment());
             assertSame(HPos.RIGHT, pane.getColumnHalignment());
-            assertFalse(pane.isAnimated(), "-rx-animated");
+            assertFalse(pane.isAnimated(), "-fx-animated");
             assertEquals(Duration.millis(350.0), pane.getAnimationDuration());
         });
     }

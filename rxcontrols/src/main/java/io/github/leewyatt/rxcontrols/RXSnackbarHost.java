@@ -1270,7 +1270,7 @@ public class RXSnackbarHost extends Control {
     private static class StyleableProperties {
 
         private static final CssMetaData<RXSnackbarHost, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXSnackbarHost node) {
                         return !node.animated.isBound();

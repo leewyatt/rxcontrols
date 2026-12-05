@@ -601,7 +601,7 @@ public class RXBarSpinner extends Control {
                 };
 
         private static final CssMetaData<RXBarSpinner, Number> BAR_GAP =
-                new CssMetaData<>("-rx-bar-gap",
+                new CssMetaData<>("-fx-bar-gap",
                         SizeConverter.getInstance(),
                         DEFAULT_BAR_GAP) {
                     @Override

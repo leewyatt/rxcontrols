@@ -11,6 +11,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Control;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.WritableImage;
@@ -168,13 +169,13 @@ public class RXAvatarTest {
     public void cssSetsShapeAndArcs() throws Exception {
         runOnFx(() -> {
             Set<String> properties = RXAvatar.getClassCssMetaData().stream()
+                    .filter(meta -> !Control.getClassCssMetaData().contains(meta))
                     .map(CssMetaData<? extends Styleable, ?>::getProperty)
-                    .filter(property -> property.startsWith("-rx-"))
                     .collect(Collectors.toSet());
-            assertEquals(Set.of("-rx-shape-type", "-rx-arc-width", "-rx-arc-height"), properties);
+            assertEquals(Set.of("-rx-shape-type", "-fx-arc-width", "-fx-arc-height"), properties);
 
             RXAvatar avatar = new RXAvatar();
-            avatar.setStyle("-rx-shape-type: square; -rx-arc-width: 16; -rx-arc-height: 12;");
+            avatar.setStyle("-rx-shape-type: square; -fx-arc-width: 16; -fx-arc-height: 12;");
             laidOut(avatar, 100.0, 100.0);
             assertEquals(ShapeType.SQUARE, avatar.getShapeType());
             assertEquals(16.0, avatar.getArcWidth(), EPSILON);

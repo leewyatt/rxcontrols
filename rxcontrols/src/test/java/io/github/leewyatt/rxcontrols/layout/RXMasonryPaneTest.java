@@ -1281,14 +1281,14 @@ public class RXMasonryPaneTest {
     @Test
     public void cssMetadataContainsRxProperties() {
         assertTrue(hasCssProperty("-rx-column-width"));
-        assertTrue(hasCssProperty("-rx-hgap"));
-        assertTrue(hasCssProperty("-rx-vgap"));
+        assertTrue(hasCssProperty("-fx-hgap"));
+        assertTrue(hasCssProperty("-fx-vgap"));
         assertTrue(hasCssProperty("-rx-column-count"));
-        assertTrue(hasCssProperty("-rx-pref-columns"));
+        assertTrue(hasCssProperty("-fx-pref-columns"));
         assertTrue(hasCssProperty("-rx-max-columns"));
         assertTrue(hasCssProperty("-rx-fill-width"));
-        assertTrue(hasCssProperty("-rx-alignment"));
-        assertTrue(hasCssProperty("-rx-animated"));
+        assertTrue(hasCssProperty("-fx-alignment"));
+        assertTrue(hasCssProperty("-fx-animated"));
         assertTrue(hasCssProperty("-rx-animation-duration"));
     }
 

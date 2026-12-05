@@ -111,7 +111,7 @@ import java.util.Objects;
  * card stays where positioning puts it.
  *
  * <h2>Entrance</h2>
- * The popup window shows at once by default. With {@code -rx-animated: true} on
+ * The popup window shows at once by default. With {@code -fx-animated: true} on
  * the card it fades in when it opens, over the card's
  * {@code -rx-animation-duration} (150 ms by default); a duration of zero or less
  * shows it at once. The fade runs on the window's opacity, not on the content,
@@ -975,7 +975,7 @@ public final class PopupSupport {
         private double arrowAnchorExtent;
 
         private static final CssMetaData<PopupCard, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(PopupCard node) {
                         return !node.animated.isBound();

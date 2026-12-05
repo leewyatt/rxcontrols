@@ -1663,7 +1663,7 @@ public class RXKanbanView<T> extends Control {
                 };
 
         private static final CssMetaData<RXKanbanView<?>, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXKanbanView<?> n) {
                         return !n.animated.isBound();

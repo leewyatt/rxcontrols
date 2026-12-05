@@ -508,7 +508,7 @@ public class RXChipSet extends Control {
 
     /**
      * The horizontal gap between chips in a row. Settable from CSS via
-     * {@code -rx-hgap}.
+     * {@code -fx-hgap}.
      *
      * @return the hgap property
      */
@@ -538,7 +538,7 @@ public class RXChipSet extends Control {
             new SimpleStyleableDoubleProperty(StyleableProperties.VGAP, this, "vgap", DEFAULT_GAP);
 
     /**
-     * The vertical gap between rows of chips. Settable from CSS via {@code -rx-vgap}.
+     * The vertical gap between rows of chips. Settable from CSS via {@code -fx-vgap}.
      *
      * @return the vgap property
      */
@@ -569,7 +569,7 @@ public class RXChipSet extends Control {
 
     /**
      * The block alignment of the wrapped chips within the set. Default
-     * {@link Pos#TOP_LEFT}. Settable from CSS via {@code -rx-alignment}. {@code null}
+     * {@link Pos#TOP_LEFT}. Settable from CSS via {@code -fx-alignment}. {@code null}
      * is treated as the default by the skin.
      *
      * @return the alignment property
@@ -630,7 +630,7 @@ public class RXChipSet extends Control {
     private static class StyleableProperties {
 
         private static final CssMetaData<RXChipSet, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_GAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_GAP) {
                     @Override
                     public boolean isSettable(RXChipSet set) {
                         return !set.hgap.isBound();
@@ -644,7 +644,7 @@ public class RXChipSet extends Control {
                 };
 
         private static final CssMetaData<RXChipSet, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_GAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_GAP) {
                     @Override
                     public boolean isSettable(RXChipSet set) {
                         return !set.vgap.isBound();
@@ -658,7 +658,7 @@ public class RXChipSet extends Control {
                 };
 
         private static final CssMetaData<RXChipSet, Pos> ALIGNMENT =
-                new CssMetaData<>("-rx-alignment", new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
+                new CssMetaData<>("-fx-alignment", new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
                     @Override
                     public boolean isSettable(RXChipSet set) {
                         return !set.alignment.isBound();

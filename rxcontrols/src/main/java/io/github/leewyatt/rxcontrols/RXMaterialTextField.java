@@ -692,7 +692,7 @@ public class RXMaterialTextField extends TextField {
                 };
 
         private static final CssMetaData<RXMaterialTextField, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated",
+                new CssMetaData<>("-fx-animated",
                         BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXMaterialTextField n) {

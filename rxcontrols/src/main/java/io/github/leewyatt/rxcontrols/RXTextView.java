@@ -345,7 +345,7 @@ public class RXTextView extends Control {
             };
 
     /**
-     * The colour of ordinary (non-selected) text. Styleable via {@code -rx-text-fill}.
+     * The colour of ordinary (non-selected) text. Styleable via {@code -fx-text-fill}.
      * Initial value is a dark gray ({@code #1b1f2a}); the library theme sets it to the
      * theme's on-surface colour. Setting {@code null} renders no fill (transparent) per
      * the JavaFX {@code Text.setFill} convention.
@@ -729,7 +729,7 @@ public class RXTextView extends Control {
                 };
 
         private static final CssMetaData<RXTextView, Paint> TEXT_FILL =
-                new CssMetaData<>("-rx-text-fill", PaintConverter.getInstance(), DEFAULT_TEXT_FILL) {
+                new CssMetaData<>("-fx-text-fill", PaintConverter.getInstance(), DEFAULT_TEXT_FILL) {
 
                     @Override
                     public boolean isSettable(RXTextView node) {

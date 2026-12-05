@@ -277,7 +277,7 @@ public class RXSpeedDialTest {
             assertTrue(properties.contains("-rx-action-spacing"));
             assertTrue(properties.contains("-rx-label-gap"));
             assertTrue(properties.contains("-rx-label-placement"));
-            assertFalse(properties.contains("-rx-animated"));
+            assertFalse(properties.contains("-fx-animated"));
             assertEquals(1L, propertyNames.stream()
                     .filter("-rx-animation-duration"::equals)
                     .count());

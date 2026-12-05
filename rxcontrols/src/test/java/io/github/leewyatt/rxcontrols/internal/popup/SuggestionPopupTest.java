@@ -274,7 +274,7 @@ public class SuggestionPopupTest {
         runOnFx(() -> {
             SuggestionPopup<String> popup = new SuggestionPopup<>();
             popup.setSuggestions(FXCollections.observableArrayList("a", "b", "c"));
-            Stage stage = shownStage(".rx-suggestion-popup .rx-list-view { -rx-fixed-cell-size: 40; }");
+            Stage stage = shownStage(".rx-suggestion-popup .rx-list-view { -fx-fixed-cell-size: 40; }");
             try {
                 for (int open = 0; open < 2; open++) {
                     popup.show(stage.getScene().getRoot().getChildrenUnmodifiable().get(0));

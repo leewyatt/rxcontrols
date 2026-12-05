@@ -618,8 +618,8 @@ public class RXTileViewTest {
         List<CssMetaData<? extends Styleable, ?>> metadata = RXTileView.getClassCssMetaData();
         assertTrue(hasProperty(metadata, "-rx-pref-tile-width"));
         assertTrue(hasProperty(metadata, "-rx-pref-tile-height"));
-        assertTrue(hasProperty(metadata, "-rx-hgap"));
-        assertTrue(hasProperty(metadata, "-rx-vgap"));
+        assertTrue(hasProperty(metadata, "-fx-hgap"));
+        assertTrue(hasProperty(metadata, "-fx-vgap"));
         assertTrue(hasProperty(metadata, "-rx-max-tile-width"));
         assertTrue(hasProperty(metadata, "-rx-max-columns"));
         assertTrue(hasProperty(metadata, "-rx-section-header-height"));
@@ -668,7 +668,7 @@ public class RXTileViewTest {
     @Test
     public void animatedAndDurationAreStyleable() {
         List<CssMetaData<? extends Styleable, ?>> metadata = new RXTileView<>().getCssMetaData();
-        assertTrue(hasProperty(metadata, "-rx-animated"));
+        assertTrue(hasProperty(metadata, "-fx-animated"));
         assertTrue(hasProperty(metadata, "-rx-animation-duration"));
     }
 

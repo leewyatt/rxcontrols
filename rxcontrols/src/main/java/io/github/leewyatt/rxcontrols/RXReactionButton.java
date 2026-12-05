@@ -401,7 +401,7 @@ public class RXReactionButton extends RXToggleButton {
     /**
      * Whether selecting the button pops its icon and plays the burst. When
      * {@code false} the icon only switches state, and {@link #playBurst()}
-     * does nothing. Settable from CSS as {@code -rx-animated}.
+     * does nothing. Settable from CSS as {@code -fx-animated}.
      *
      * @return the animated property
      */
@@ -492,7 +492,7 @@ public class RXReactionButton extends RXToggleButton {
                 };
 
         private static final CssMetaData<RXReactionButton, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), true) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), true) {
                     @Override
                     public boolean isSettable(RXReactionButton button) {
                         return !button.animated.isBound();

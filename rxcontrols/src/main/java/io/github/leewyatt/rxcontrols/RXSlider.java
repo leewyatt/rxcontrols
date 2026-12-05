@@ -485,7 +485,7 @@ public class RXSlider extends Slider {
                 };
 
         private static final CssMetaData<RXSlider, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated",
+                new CssMetaData<>("-fx-animated",
                         BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXSlider slider) {

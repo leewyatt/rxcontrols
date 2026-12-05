@@ -807,7 +807,7 @@ public class RXTitledPane extends Control {
                 };
 
         private static final CssMetaData<RXTitledPane, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXTitledPane node) {
                         return !node.animated.isBound();

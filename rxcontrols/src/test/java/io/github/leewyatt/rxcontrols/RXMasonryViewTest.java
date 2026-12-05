@@ -172,14 +172,14 @@ public class RXMasonryViewTest {
     public void classCssMetadataExposesStyleableProperties() {
         List<CssMetaData<? extends Styleable, ?>> metadata = RXMasonryView.getClassCssMetaData();
         assertTrue(hasProperty(metadata, "-rx-column-width"));
-        assertTrue(hasProperty(metadata, "-rx-hgap"));
-        assertTrue(hasProperty(metadata, "-rx-vgap"));
+        assertTrue(hasProperty(metadata, "-fx-hgap"));
+        assertTrue(hasProperty(metadata, "-fx-vgap"));
         assertTrue(hasProperty(metadata, "-rx-column-count"));
-        assertTrue(hasProperty(metadata, "-rx-pref-columns"));
+        assertTrue(hasProperty(metadata, "-fx-pref-columns"));
         assertTrue(hasProperty(metadata, "-rx-max-columns"));
         assertTrue(hasProperty(metadata, "-rx-fill-width"));
-        assertTrue(hasProperty(metadata, "-rx-alignment"));
-        assertTrue(hasProperty(metadata, "-rx-animated"));
+        assertTrue(hasProperty(metadata, "-fx-alignment"));
+        assertTrue(hasProperty(metadata, "-fx-animated"));
         assertTrue(hasProperty(metadata, "-rx-animation-duration"));
 
         RXMasonryView<String> view = new RXMasonryView<>();

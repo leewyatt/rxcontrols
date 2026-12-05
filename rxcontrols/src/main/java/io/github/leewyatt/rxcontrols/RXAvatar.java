@@ -485,7 +485,7 @@ public class RXAvatar extends Control {
                 };
 
         private static final CssMetaData<RXAvatar, Number> ARC_WIDTH =
-                new CssMetaData<>("-rx-arc-width",
+                new CssMetaData<>("-fx-arc-width",
                         SizeConverter.getInstance(), DEFAULT_ARC) {
                     @Override
                     public boolean isSettable(RXAvatar control) {
@@ -500,7 +500,7 @@ public class RXAvatar extends Control {
                 };
 
         private static final CssMetaData<RXAvatar, Number> ARC_HEIGHT =
-                new CssMetaData<>("-rx-arc-height",
+                new CssMetaData<>("-fx-arc-height",
                         SizeConverter.getInstance(), DEFAULT_ARC) {
                     @Override
                     public boolean isSettable(RXAvatar control) {

@@ -1463,7 +1463,7 @@ public class RXRangeSlider extends Control {
                 };
 
         private static final CssMetaData<RXRangeSlider, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated",
+                new CssMetaData<>("-fx-animated",
                         BooleanConverter.getInstance(), RXSlider.DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXRangeSlider slider) {

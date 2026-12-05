@@ -529,7 +529,7 @@ public class RXNavigationMenu extends Control {
     /**
      * Whether the panel animates when it opens, moves to another item and
      * closes; otherwise every change is immediate. Initial value is
-     * {@code true}; CSS: {@code -rx-animated}. A change applies from the next
+     * {@code true}; CSS: {@code -fx-animated}. A change applies from the next
      * change of the panel.
      *
      * @return the animated property
@@ -620,7 +620,7 @@ public class RXNavigationMenu extends Control {
     private static final class StyleableProperties {
 
         private static final CssMetaData<RXNavigationMenu, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXNavigationMenu node) {
                         return !node.animated.isBound();

@@ -313,7 +313,7 @@ public class RXSidebarTest {
     public void cssMetadataExposesStyleables() {
         List<String> names = RXSidebar.getClassCssMetaData().stream()
                 .map(CssMetaData<? extends Styleable, ?>::getProperty).toList();
-        assertTrue(names.containsAll(List.of("-rx-animated", "-rx-animation-duration", "-rx-indent",
+        assertTrue(names.containsAll(List.of("-fx-animated", "-rx-animation-duration", "-fx-indent",
                 "-rx-ripple-enabled", "-rx-ripple-fill", "-rx-ripple-opacity")));
     }
 }

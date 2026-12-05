@@ -60,7 +60,7 @@ public final class RXCircularProgressIndicatorSamples {
                                 storage()),
                         SampleCard.large("Track and arc widths",
                                 "-rx-track-stroke-width and -rx-progress-stroke-width set apart in CSS: a wide groove, "
-                                        + "a thin line under a bold arc, and flat ends through -rx-stroke-line-cap.",
+                                        + "a thin line under a bold arc, and flat ends through -fx-stroke-line-cap.",
                                 widths()),
                         SampleCard.large("Indeterminate",
                                 "Without a progress value the arc spins; three sizes and stroke widths.",

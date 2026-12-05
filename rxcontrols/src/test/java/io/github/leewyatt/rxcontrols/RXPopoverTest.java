@@ -1293,7 +1293,7 @@ public class RXPopoverTest {
 
     @Test
     public void movingToAnotherAnchorShowsTheCardThereWithoutFadingIn() throws Exception {
-        String sheet = stylesheet(".popup-card { -rx-animated: true; }");
+        String sheet = stylesheet(".popup-card { -fx-animated: true; }");
         runOnFx(() -> {
             showOwner();
             ownerScene.getStylesheets().add(sheet);
@@ -1310,7 +1310,7 @@ public class RXPopoverTest {
 
     @Test
     public void movingToAnotherAnchorFromAnAnimationLeavesTheCardOpaque() throws Exception {
-        String sheet = stylesheet(".popup-card { -rx-animated: true; -rx-animation-duration: 800ms; }");
+        String sheet = stylesheet(".popup-card { -fx-animated: true; -rx-animation-duration: 800ms; }");
         AtomicReference<Window> windowRef = new AtomicReference<>();
         CountDownLatch moved = new CountDownLatch(1);
         runOnFx(() -> {

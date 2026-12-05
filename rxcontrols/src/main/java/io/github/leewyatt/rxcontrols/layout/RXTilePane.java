@@ -1761,7 +1761,7 @@ public class RXTilePane extends Pane {
     private static final class StyleableProperties {
 
         private static final CssMetaData<RXTilePane, Number> PREF_TILE_WIDTH =
-                new CssMetaData<>("-rx-pref-tile-width", SizeConverter.getInstance(), DEFAULT_PREF_TILE_WIDTH) {
+                new CssMetaData<>("-fx-pref-tile-width", SizeConverter.getInstance(), DEFAULT_PREF_TILE_WIDTH) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
                         return !node.prefTileWidth.isBound();
@@ -1775,7 +1775,7 @@ public class RXTilePane extends Pane {
                 };
 
         private static final CssMetaData<RXTilePane, Number> PREF_TILE_HEIGHT =
-                new CssMetaData<>("-rx-pref-tile-height", SizeConverter.getInstance(), DEFAULT_PREF_TILE_HEIGHT) {
+                new CssMetaData<>("-fx-pref-tile-height", SizeConverter.getInstance(), DEFAULT_PREF_TILE_HEIGHT) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
                         return !node.prefTileHeight.isBound();
@@ -1803,7 +1803,7 @@ public class RXTilePane extends Pane {
                 };
 
         private static final CssMetaData<RXTilePane, Number> PREF_COLUMNS =
-                new CssMetaData<>("-rx-pref-columns", SizeConverter.getInstance(), DEFAULT_PREF_COLUMNS) {
+                new CssMetaData<>("-fx-pref-columns", SizeConverter.getInstance(), DEFAULT_PREF_COLUMNS) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
                         return !node.prefColumns.isBound();
@@ -1831,7 +1831,7 @@ public class RXTilePane extends Pane {
                 };
 
         private static final CssMetaData<RXTilePane, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
                         return !node.hgap.isBound();
@@ -1845,7 +1845,7 @@ public class RXTilePane extends Pane {
                 };
 
         private static final CssMetaData<RXTilePane, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
                         return !node.vgap.isBound();
@@ -1889,7 +1889,7 @@ public class RXTilePane extends Pane {
                 };
 
         private static final CssMetaData<RXTilePane, Pos> TILE_ALIGNMENT =
-                new CssMetaData<>("-rx-tile-alignment",
+                new CssMetaData<>("-fx-tile-alignment",
                         new EnumConverter<>(Pos.class), DEFAULT_TILE_ALIGNMENT) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
@@ -1904,7 +1904,7 @@ public class RXTilePane extends Pane {
                 };
 
         private static final CssMetaData<RXTilePane, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
                         return !node.animated.isBound();
