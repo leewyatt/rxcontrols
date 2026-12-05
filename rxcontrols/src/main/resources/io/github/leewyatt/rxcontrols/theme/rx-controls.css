@@ -4285,27 +4285,20 @@
  * RXMenuButton                                                                *
  *                                                                             *
  ******************************************************************************/
-/* Modena's own menu button (.menu-button), layer for layer and padded as its label,
-   so it is as tall as a button. The body already answers hover, so the ripple runs
-   without its overlay. */
+/* The control also carries .menu-button, so the theme paints its body and its
+   hover, pressed, focused and disabled states as on JavaFX's MenuButton. That one
+   pads its label child; this one draws its own text, so it takes the label's
+   padding and is as tall as a button. The body already answers hover, so the
+   ripple runs without its overlay. */
 .rx-menu-button {
-    -fx-background-color: -fx-shadow-highlight-color, -fx-outer-border, -fx-inner-border, -fx-body-color;
-    -fx-background-insets: 0 0 -1 0, 0, 1, 2;
-    -fx-background-radius: 3px, 3px, 2px, 1px;
     -fx-padding: 0.333333em 0.666667em; /* 4 8 */
     -fx-alignment: CENTER_LEFT;
-    -fx-text-fill: -fx-text-base-color;
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.18;
     -rx-ripple-enabled: true;
     -rx-state-overlay-enabled: false;
 }
 
-.rx-menu-button:hover {
-    -fx-color: -fx-hover-base;
-}
-
-.rx-menu-button:armed,
 .rx-menu-button:showing {
     -fx-color: -fx-pressed-base;
 }
@@ -4318,34 +4311,51 @@
     -fx-shape: "M 0 0 h 7 l -3.5 4 z";
 }
 
-.rx-menu-button:disabled {
-    -fx-opacity: 0.4;
-}
-
-/* AtlantaFX: its own menu button. Its hover color is a step up from the default
-   background in light themes and a step down in dark ones. */
+/* AtlantaFX: its menu button also pads its label child, and colors the label and
+   the arrow per state, which a variant such as .accent.button-outlined changes on
+   hover. Here the text is the button's own, so the button takes those colors. */
 .rx-theme-atlantafx .rx-menu-button,
 .rx-theme-atlantafx.rx-menu-button {
-    -fx-background-color: -color-border-default, -color-bg-subtle;
-    -fx-background-insets: 0, 1px;
-    -fx-background-radius: 4px, 3px;
     -fx-padding: 8px 12px;
-    -fx-text-fill: -color-fg-default;
-}
-
-.rx-theme-atlantafx .rx-menu-button:hover,
-.rx-theme-atlantafx.rx-menu-button:hover {
-    -fx-background-color: -color-border-default, ladder(-color-bg-default, -color-base-6 49%, -color-base-1 50%);
-    -fx-opacity: 0.9;
 }
 
 .rx-theme-atlantafx .rx-menu-button > .arrow,
 .rx-theme-atlantafx.rx-menu-button > .arrow {
-    -fx-background-color: -color-fg-default;
+    -fx-background-color: -color-button-fg;
     -fx-background-insets: 0;
     -fx-pref-width: 0.833333em; /* 10 */
     -fx-pref-height: 0.416667em; /* 5 */
     -fx-shape: "M7 10l5 5 5-5z";
+}
+
+.rx-theme-atlantafx .rx-menu-button:hover,
+.rx-theme-atlantafx.rx-menu-button:hover {
+    -fx-text-fill: -color-button-fg-hover;
+}
+
+.rx-theme-atlantafx .rx-menu-button:hover > .arrow,
+.rx-theme-atlantafx.rx-menu-button:hover > .arrow {
+    -fx-background-color: -color-button-fg-hover;
+}
+
+.rx-theme-atlantafx .rx-menu-button:focused,
+.rx-theme-atlantafx.rx-menu-button:focused {
+    -fx-text-fill: -color-button-fg-focused;
+}
+
+.rx-theme-atlantafx .rx-menu-button:focused > .arrow,
+.rx-theme-atlantafx.rx-menu-button:focused > .arrow {
+    -fx-background-color: -color-button-fg-focused;
+}
+
+.rx-theme-atlantafx .rx-menu-button:armed,
+.rx-theme-atlantafx.rx-menu-button:armed {
+    -fx-text-fill: -color-button-fg-pressed;
+}
+
+.rx-theme-atlantafx .rx-menu-button:armed > .arrow,
+.rx-theme-atlantafx.rx-menu-button:armed > .arrow {
+    -fx-background-color: -color-button-fg-pressed;
 }
 
 /*******************************************************************************
@@ -6607,8 +6617,7 @@
    a popup is open its owner's window has lost the focus, so, as Modena's own
    controls, they show only the pressed body. */
 .rx-color-picker:focused,
-.rx-selection-box:focused > .display,
-.rx-menu-button:focused {
+.rx-selection-box:focused > .display {
     -fx-background-color: -fx-focus-color, -fx-inner-border, -fx-body-color, -fx-faint-focus-color, -fx-body-color;
     -fx-background-insets: -0.2, 1, 2, -1.4, 2.6;
     -fx-background-radius: 3, 2, 1, 4, 1;
@@ -6717,18 +6726,6 @@
 .rx-theme-atlantafx .rx-chip-input:error,
 .rx-theme-atlantafx.rx-chip-input:error {
     -fx-background-color: -rx-danger, -fx-control-inner-background;
-}
-
-.rx-theme-atlantafx .rx-menu-button:focused,
-.rx-theme-atlantafx.rx-menu-button:focused {
-    -fx-background-color: -color-accent-emphasis, -color-bg-subtle;
-    -fx-background-insets: 0, 1px;
-    -fx-background-radius: 4px, 3px;
-}
-
-.rx-theme-atlantafx .rx-menu-button:armed,
-.rx-theme-atlantafx.rx-menu-button:armed {
-    -fx-background-color: transparent, -color-bg-subtle;
 }
 
 .rx-theme-atlantafx .rx-selection-box:focused > .display,

@@ -48,6 +48,11 @@ import java.util.List;
  * observes to open / close the popup; the popup's own close paths (Escape, an
  * item activation, an outside click, the focus of the window moving to another
  * node) pull this flag back to {@code false}.
+ *
+ * <p>Besides {@code rx-menu-button} it carries {@code menu-button}, the style class
+ * of JavaFX's {@code MenuButton}, so the theme paints its body, corners, shadow and
+ * focus ring as it paints a menu button, and the theme's style class variants of a
+ * menu button apply to it. Rules written for {@code .menu-button} select it too.
  */
 public class RXMenuButton extends ButtonBase {
 
@@ -85,7 +90,7 @@ public class RXMenuButton extends ButtonBase {
     }
 
     private void initialize() {
-        getStyleClass().add(DEFAULT_STYLE_CLASS);
+        getStyleClass().addAll("menu-button", DEFAULT_STYLE_CLASS);
         setAccessibleRole(AccessibleRole.MENU_BUTTON);
     }
 

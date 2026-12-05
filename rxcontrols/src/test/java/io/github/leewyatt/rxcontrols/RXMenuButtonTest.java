@@ -88,6 +88,7 @@ public class RXMenuButtonTest {
         runOnFx(() -> {
             RXMenuButton button = new RXMenuButton();
             assertTrue(button.getStyleClass().contains("rx-menu-button"));
+            assertTrue(button.getStyleClass().contains("menu-button"));
             assertSame(AccessibleRole.MENU_BUTTON, button.getAccessibleRole());
             assertFalse(button.isShowing());
             assertNotNull(button.showingProperty());
