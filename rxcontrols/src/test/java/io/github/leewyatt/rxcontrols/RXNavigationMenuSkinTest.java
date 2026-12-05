@@ -705,6 +705,7 @@ public class RXNavigationMenuSkinTest {
         List<String> atlantafx;
         try {
             atlantafx = captureCssMessages(() -> {
+                stage.hide();
                 Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
                 showMenu(true);
                 menu.show(products);
@@ -713,7 +714,10 @@ public class RXNavigationMenuSkinTest {
                 assertTrue(card().getBackground() != null && !card().getBackground().getFills().isEmpty());
             });
         } finally {
-            onFx(() -> Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA));
+            onFx(() -> {
+                stage.hide();
+                Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            });
         }
         assertTrue(unresolved(atlantafx).isEmpty(), "unresolved: " + unresolved(atlantafx));
     }

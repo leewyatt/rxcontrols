@@ -5,7 +5,7 @@
 
 .selection-box-preview .state-label {
     -fx-font-size: 12px;
-    -fx-text-fill: #52606d;
+    -fx-text-fill: -showcase-caption-color;
     -fx-max-width: 260px;
 }
 

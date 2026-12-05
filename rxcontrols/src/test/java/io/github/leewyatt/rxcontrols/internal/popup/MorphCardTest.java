@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import javafx.animation.Animation;
 import javafx.animation.Timeline;
+import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.geometry.Dimension2D;
@@ -72,6 +73,9 @@ public class MorphCardTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+        // Real applications get Modena as soon as any Control class initializes;
+        // this class uses only Regions, so load it the same way up front.
+        Platform.runLater(() -> Application.setUserAgentStylesheet(null));
         Platform.setImplicitExit(false);
     }
 

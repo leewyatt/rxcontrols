@@ -2,7 +2,7 @@
 
 中文 | [English](README.md)
 
-RXControls 是一个面向桌面应用的 JavaFX 17 控件库，提供 120 个 UI 组件和 6 个布局容器，补充了标准控件集之外的常用能力：虚拟化数据视图、日期与时间选择器、动画按钮、内容转场、加载与空状态、图片展示、导航、场景覆盖层，以及可复用的交互基础设施。
+RXControls 是一个面向桌面应用的 JavaFX 17 控件库，提供 126 个 UI 组件和 8 个布局容器，补充了标准控件集之外的常用能力：虚拟化数据视图、日期与时间选择器、动画按钮、内容转场、加载与空状态、图片展示、导航、场景覆盖层，以及可复用的交互基础设施。
 
 核心模块唯一的 JavaFX 依赖是 `javafx-controls`。需要样式的控件会自动提供兼容 Modena 的 user-agent stylesheet；应用可以通过 style class 和 `-rx-*` CSS 属性定制外观。使用 AtlantaFX 的应用还可以安装不引入编译期依赖的可选主题桥。
 
@@ -11,7 +11,7 @@ RXControls 是一个面向桌面应用的 JavaFX 17 控件库，提供 120 个 U
 ## 主要特性
 
 - Java 17 和 JavaFX 17 基线。
-- 120 个具体的 public UI 组件和 6 个具体的 public 布局容器。
+- 126 个具体的 public UI 组件和 8 个具体的 public 布局容器。
 - 遵循 JavaFX 的 Property、CSS metadata、伪类、事件、选择模型、Cell 和 Skin 机制。
 - 面向普通场景图节点的响应式布局与动画布局。
 - 自建虚拟化 List、Tile、Masonry 和 Kanban 视图。
@@ -123,7 +123,7 @@ public class HelloRxControls extends Application {
     -fx-text-fill: white;
 }
 
-.rx-badge.danger > .indicator {
+.rx-badge.danger > .label {
     -fx-font-size: 11px;
 }
 ```
@@ -334,22 +334,24 @@ View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、�
 | `RXAccordion` | 协调多个 `RXTitledPane` 的单开或多开展开规则。 |
 | `RXMenuList` | 内联展示 RXControls 菜单模型。 |
 | `RXMenuButton` | 菜单触发按钮。 |
+| `RXNavigationMenu` | 横向导航条，各项共用一张面板，在项之间切换时面板平滑移动并改变尺寸。 |
 | `RXDrawerPane` | 覆盖在主内容之上的临时场景内侧边抽屉。 |
-| `RXOverlayPane` | Dialog、Snackbar 和粒子爆发的宿主：一个内容槽，覆盖层叠在内容上方。 |
-| `RXDialog<R>` | 显示在 `RXOverlayPane` 里的模态 Dialog，带可拒绝关闭和异步结果回调。 |
+| `RXOverlayPane` | Dialog、Snackbar、粒子爆发、引导和导航菜单面板的宿主：一个内容槽，覆盖层叠在内容上方。 |
+| `RXDialog<R>` | 显示在 `RXOverlayPane` 里、默认模态的 Dialog，带可拒绝关闭和异步结果回调。 |
 | `RXDialogContent` | `RXDialog` 常用的标题/正文内容。 |
 | `RXDialogContentBase` | 自定义 Dialog 内容使用的 dialog-aware Region 基类。 |
 | `RXSnackbarHost` | 管理 Snackbar 展示、队列、替换和 dismissal 生命周期。 |
+| `RXTour` | 分步引导：在 `RXOverlayPane` 上加遮罩，露出每一步的目标节点，并在旁边显示步骤卡片。 |
 
-这个家族中的非 Node facade 包括 `RXPopupMenu`、`RXDialogs` 和 `RXSnackbars`。
+这个家族中的非 Node 类型包括 `RXPopupMenu`、`RXPopover`（锚定在节点上、打开时获得焦点的浮动卡片）、`RXDialogs` 和 `RXSnackbars`。
 
-Dialog、Snackbar 和粒子爆发都显示在发起请求的节点上方最近的 `RXOverlayPane` 里，所以应用需要把场景根包进一个：
+Dialog、Snackbar、粒子爆发、引导和导航菜单面板都显示在发起请求的节点上方最近的 `RXOverlayPane` 里，所以应用需要把场景根包进一个：
 
 ```java
 stage.setScene(new Scene(new RXOverlayPane(root), 960, 620));
 ```
 
-owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar 会抛 `IllegalStateException`，粒子爆发不播放。把 `RXOverlayPane` 包在场景的某一块内容外面，从那块内容里发起的覆盖层就只显示在这一块里。
+owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动引导会抛 `IllegalStateException`，粒子爆发不播放，导航菜单不打开面板。把 `RXOverlayPane` 包在场景的某一块内容外面，从那块内容里发起的覆盖层就只显示在这一块里。
 
 ## 完整公开 API 索引
 
@@ -364,13 +366,16 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar 会抛 `
 - 虚拟视图支持：`RXIndexedSelectionModel`、`RXListSection`、`RXTileSection`。
 - Cascader 模型：`RXCascaderItem`、`RXCascaderPath`。
 - Kanban 模型：`RXKanbanColumn`。
+- 颜色模型：`RXColorFormat`、`RXColorPresetGroup`。
 - 菜单模型：`RXMenuItem`、`RXMenuHeader`、`RXMenuSeparator`。
+- 导航菜单模型：`RXNavigationMenuItem`。
 - SegmentedControl 模型：`RXSegmentedItem`。
 - Sidebar 模型：`RXSidebarItemBase`、`RXSidebarItem`、`RXSidebarCaption`、`RXSidebarSeparator`。
 - Snackbar 模型和配置：`RXSnackbarRequest`、`RXSnackbarSeverity`、`RXSnackbarStrategy`。
 - SpeedDial 模型：`RXSpeedDialAction`。
 - Tab 模型：`RXTab`、`RXTabEvent`、`RXTabPaneSelectionModel`。
 - Timeline 模型：`RXTimelineItem`。
+- 引导模型：`RXTourStep`。
 - 动画按钮基类：`RXAnimatedButton`、`RXAnimatedLabel`。
 - 日期时间基类：`RXPickerBase`、`RXTemporalViewBase`。
 
@@ -471,11 +476,13 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar 会抛 `
 - `RXLrcLineEvent`
 - `RXMasonryViewActionEvent`
 - `RXMenuEvent`
+- `RXPopoverEvent`
 - `RXSegmentInteractionEvent`
 - `RXSnackbarEvent`
 - `RXSpeedDialEvent`
 - `RXTileViewActionEvent`
 - `RXTimelineItemEvent`
+- `RXTourEvent`
 - `RXTransitionPaneEvent`
 
 `RXTabEvent` 从根包导出，`RXPageLifecycleEvent` 从 carousel 包导出。
@@ -485,11 +492,11 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar 会抛 `
 包 `io.github.leewyatt.rxcontrols.skins` 导出默认 Skin，应用可以在确有需要时继承或替换：
 
 - 基础设施与基类：`RXSkinBase`、`RXSkinDisposer`、`RXFieldBaseSkin`、`RXMaterialFieldBaseSkin`。
-- 通用控件：`RXAccordionSkin`、`RXAudioSpectrumSkin`、`RXAvatarSkin`、`RXBadgeSkin`、`RXBarSpinnerSkin`、`RXBorderBeamSkin`、`RXBreadcrumbBarSkin`、`RXCarouselSkin`、`RXCircularProgressIndicatorSkin`、`RXDialogSkin`、`RXDigitSkin`、`RXDotPulseSkin`、`RXDrawerPaneSkin`、`RXDualPaneSkin`、`RXPlaceholderSkin`、`RXRibbonBadgeSkin`、`RXSkeletonSkin`、`RXSnackbarHostSkin`、`RXStatePaneSkin`、`RXTimelineViewSkin`、`RXTitledPaneSkin`。
-- 按钮与选择：`RXButtonSkin`、`RXCheckBoxSkin`、`RXChipSkin`、`RXChipInputSkin`、`RXChipSetSkin`、`RXCopyButtonSkin`、`RXFillButtonSkin`、`RXFillLabelSkin`、`RXFloatingActionButtonSkin`、`RXHoldButtonSkin`、`RXLineButtonSkin`、`RXLineLabelSkin`、`RXMenuButtonSkin`、`RXMenuListSkin`、`RXRadioButtonSkin`、`RXReactionButtonSkin`、`RXSegmentedControlSkin`、`RXSelectionBoxSkin`、`RXSidebarSkin`、`RXSpeedDialSkin`、`RXSwitchButtonSkin`、`RXTabPaneSkin`、`RXTaskButtonSkin`、`RXToggleButtonSkin`、`RXTransitionButtonSkin`、`RXTransitionLabelSkin`。
+- 通用控件：`RXAccordionSkin`、`RXAudioSpectrumSkin`、`RXAvatarSkin`、`RXBadgeSkin`、`RXBarSpinnerSkin`、`RXBorderBeamSkin`、`RXBreadcrumbBarSkin`、`RXCarouselSkin`、`RXCircularProgressIndicatorSkin`、`RXDialogSkin`、`RXDigitSkin`、`RXDotPulseSkin`、`RXDrawerPaneSkin`、`RXDualPaneSkin`、`RXPlaceholderSkin`、`RXRibbonBadgeSkin`、`RXSkeletonSkin`、`RXSnackbarHostSkin`、`RXStatePaneSkin`、`RXTimelineViewSkin`、`RXTitledPaneSkin`、`RXTourSkin`。
+- 按钮与选择：`RXButtonSkin`、`RXCheckBoxSkin`、`RXChipSkin`、`RXChipInputSkin`、`RXChipSetSkin`、`RXCopyButtonSkin`、`RXFillButtonSkin`、`RXFillLabelSkin`、`RXFloatingActionButtonSkin`、`RXHoldButtonSkin`、`RXLineButtonSkin`、`RXLineLabelSkin`、`RXMenuButtonSkin`、`RXMenuListSkin`、`RXNavigationMenuSkin`、`RXRadioButtonSkin`、`RXReactionButtonSkin`、`RXSegmentedControlSkin`、`RXSelectionBoxSkin`、`RXSidebarSkin`、`RXSpeedDialSkin`、`RXSwitchButtonSkin`、`RXTabPaneSkin`、`RXTaskButtonSkin`、`RXToggleButtonSkin`、`RXTransitionButtonSkin`、`RXTransitionLabelSkin`。
 - 文本和数字字段：`RXAutoCompleteFieldSkin`、`RXMaterialPasswordFieldSkin`、`RXMaterialTextFieldSkin`、`RXPasswordFieldSkin`、`RXTextFieldSkin`。
 - 日期时间控件：`RXCalendarViewSkin`、`RXDatePickerSkin`、`RXDateRangePickerSkin`、`RXDateRangeViewSkin`、`RXDateTimePickerSkin`、`RXDateTimeRangePickerSkin`、`RXDateTimeViewSkin`、`RXMonthPickerSkin`、`RXMonthRangePickerSkin`、`RXMonthRangeViewSkin`、`RXMonthViewSkin`、`RXQuarterPickerSkin`、`RXQuarterRangePickerSkin`、`RXQuarterRangeViewSkin`、`RXQuarterViewSkin`、`RXTimePickerSkin`、`RXTimeRangePickerSkin`、`RXTimeViewSkin`、`RXWeekPickerSkin`、`RXWeekRangePickerSkin`、`RXWeekRangeViewSkin`、`RXWeekViewSkin`、`RXYearPickerSkin`、`RXYearRangePickerSkin`、`RXYearRangeViewSkin`、`RXYearViewSkin`。
-- 数据视图与 Cell：`RXCascaderSkin`、`RXCascaderViewSkin`、`RXKanbanCardCellSkin`、`RXKanbanViewSkin`、`RXListCellSkin`、`RXListSectionHeaderCellSkin`、`RXListViewSkin`、`RXMasonryViewSkin`、`RXTileViewSkin`。
+- 数据视图与 Cell：`RXCascaderCellSkin`、`RXCascaderSkin`、`RXCascaderViewSkin`、`RXKanbanCardCellSkin`、`RXKanbanViewSkin`、`RXListCellSkin`、`RXListSectionHeaderCellSkin`、`RXListViewSkin`、`RXMasonryViewSkin`、`RXTileViewSkin`。
 - 媒体、文本、转场与数值控件：`RXHighlightTextViewSkin`、`RXLrcLineViewSkin`、`RXLrcViewSkin`、`RXColorPickerSkin`、`RXColorViewSkin`、`RXRangeSliderSkin`、`RXRatingSkin`、`RXSeekBarSkin`、`RXSegmentedProgressBarSkin`、`RXSegmentedStepIndicatorSkin`、`RXSliderSkin`、`RXTextViewSkin`、`RXTransitionPaneSkin`、`RXWaveProgressIndicatorSkin`。
 
 ### 工具与主题集成
@@ -498,6 +505,7 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar 会抛 `
 - `RXMath` —— 有限值清洗与 clamp 工具。
 - `RXMouse` —— 鼠标与输入辅助方法。
 - `RXOS` —— 操作系统识别。
+- `RXSizing` —— 把 Region 的最小、最大尺寸锁定到首选尺寸。
 - `RXStyles` —— style class 与 stylesheet 列表辅助方法。
 - `RXTreeShowingProperty` —— 观察节点通过祖先、Scene 和 Window 链是否实际显示。
 - `RXAtlantaFXThemeBridge` —— 可选的逐 Scene AtlantaFX 颜色 token 桥。
@@ -528,7 +536,6 @@ mvn package
 rxcontrols/
 ├── rxcontrols/          核心控件库
 ├── rxcontrols-samples/  Sampler、Sample 与 Showcase
-├── devdoc/              设计、研究与维护文档
 ├── pom.xml              Maven reactor
 └── LICENSE              Apache License 2.0
 ```
