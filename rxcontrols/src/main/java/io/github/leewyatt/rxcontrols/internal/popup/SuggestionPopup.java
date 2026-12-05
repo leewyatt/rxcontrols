@@ -29,7 +29,7 @@ import java.util.function.Predicate;
  * bridge driven by the host editor, and mouse selection. Content-selection semantics (how a chosen item is written back) stay
  * with the consumer via {@link #setOnSuggestionSelected}.
  *
- * <p>Kept internal: the first consumer is {@code RXAutoCompleteField}. Focus stays on
+ * <p>Focus stays on
  * the host editor — the list is not focus-traversable and is never asked to take
  * focus; navigation is expressed through the list's public selection model as a
  * highlight cursor. Use on the JavaFX Application Thread.
@@ -600,7 +600,7 @@ public final class SuggestionPopup<T> {
     private double listPrefHeight() {
         int count = filtered.size();
         // Empty reserves one row of height so the placeholder-when-empty node has
-        // vertical room to render (the spec's min(count,rows) formula would give 0).
+        // vertical room to render.
         int rows = (count == 0) ? 1 : Math.min(count, Math.max(1, visibleRowCount));
         double cell = listView.getFixedCellSize();
         if (!(cell > 0.0)) {

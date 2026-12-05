@@ -83,17 +83,13 @@ public class AnimRandomTiles extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
         Node nextPage = context.getNextPage();
         Duration duration = context.getDuration();
         animContentPane = context.getContentPane();
-
-        double w = animContentPane.getWidth();
-        double h = animContentPane.getHeight();
-
-        installResizeGuard(animContentPane);
 
         // Next page visible as background
         if (nextPage != null) {
@@ -109,6 +105,12 @@ public class AnimRandomTiles extends PageAnimationBase {
         if (currentPage != null) {
             currentPage.setVisible(false);
         }
+
+        // Read the size and guard it only after the snapshot: taking it lays
+        // the scene out, which resizes a host that sizes to its content.
+        double w = animContentPane.getWidth();
+        double h = animContentPane.getHeight();
+        installResizeGuard(animContentPane);
 
         // Create tiles
         int total = cols * rows;
@@ -142,6 +144,10 @@ public class AnimRandomTiles extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeTiles();
             if (currentPage != null) {
@@ -214,6 +220,7 @@ public class AnimRandomTiles extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -224,6 +231,7 @@ public class AnimRandomTiles extends PageAnimationBase {
         removeTiles();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

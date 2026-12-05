@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.carousel.CarouselNavigator;
 import io.github.leewyatt.rxcontrols.carousel.DefaultNavigator;
 import io.github.leewyatt.rxcontrols.carousel.RXPageLifecycleEvent;
+import io.github.leewyatt.rxcontrols.internal.CarouselAccess;
 import io.github.leewyatt.rxcontrols.internal.CarouselSignals;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXCarouselSkin;
@@ -97,6 +98,46 @@ public class RXCarousel extends Control {
     private static final String DEFAULT_STYLE_CLASS = "rx-carousel";
 
     /**
+     * Default interval between automatic page advances, also the fallback for
+     * a {@code null} or unknown interval.
+     */
+    public static final Duration DEFAULT_AUTO_PLAY_INTERVAL = Duration.seconds(3);
+
+    /**
+     * Default display mode of the navigation arrows, also the {@code null} fallback.
+     */
+    public static final DisplayMode DEFAULT_ARROW_DISPLAY_MODE = DisplayMode.AUTO;
+
+    /**
+     * Default display mode of the navigator, also the {@code null} fallback.
+     */
+    public static final DisplayMode DEFAULT_NAVIGATOR_DISPLAY_MODE = DisplayMode.ALWAYS;
+
+    static {
+        CarouselAccess.install(new CarouselAccess.Bridge() {
+            @Override
+            public void setAutoPlayProgress(RXCarousel carousel, double progress) {
+                carousel.setAutoPlayProgress(progress);
+            }
+
+            @Override
+            public void setTransitioning(RXCarousel carousel, boolean transitioning) {
+                carousel.setTransitioning(transitioning);
+            }
+
+            @Override
+            public boolean isAnimateTransition(RXCarousel carousel) {
+                return carousel.animateTransition;
+            }
+
+            @Override
+            public TransitionDirection directionHintOf(RXCarousel carousel) {
+                return carousel.directionHint;
+            }
+        });
+    }
+
+    /**
      * Creates a new carousel with default settings.
      */
     public RXCarousel() {
@@ -127,11 +168,17 @@ public class RXCarousel extends Control {
         pseudoClassStateChanged(LAST_PAGE, !empty && idx == count - 1);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXCarouselSkin(this);
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -269,15 +316,7 @@ public class RXCarousel extends Control {
         return selectedIndex.get();
     }
 
-    /**
-     * Sets the selected index. This method is intended to be used by experts,
-     * primarily by those implementing new Skins or Behaviors. It is not common
-     * for developers to access this method directly. Prefer using
-     * {@link #goToPage(int)} for programmatic navigation.
-     *
-     * @param index the new selected index
-     */
-    public final void setSelectedIndex(int index) {
+    private void setSelectedIndex(int index) {
         selectedIndex.set(index);
     }
 
@@ -378,11 +417,14 @@ public class RXCarousel extends Control {
     }
 
     private final ObjectProperty<Duration> autoPlayInterval =
-            new SimpleObjectProperty<>(this, "autoPlayInterval", Duration.seconds(3));
+            new SimpleObjectProperty<>(this, "autoPlayInterval", DEFAULT_AUTO_PLAY_INTERVAL);
 
     /**
-     * The interval between automatic page advances. The minimum accepted value
-     * is 100ms to prevent UI thread starvation.
+     * The interval between automatic page advances. Initial value is
+     * {@link #DEFAULT_AUTO_PLAY_INTERVAL}; {@code null} and
+     * {@link Duration#UNKNOWN} are treated as that default. Shorter intervals,
+     * including zero and negative ones, count down 100ms to prevent UI thread
+     * starvation. {@link Duration#INDEFINITE} never advances the page.
      *
      * @return the auto play interval property
      */
@@ -475,10 +517,11 @@ public class RXCarousel extends Control {
     // ==================== Navigation Arrows ====================
 
     private final ObjectProperty<DisplayMode> arrowDisplayMode =
-            new SimpleObjectProperty<>(this, "arrowDisplayMode", DisplayMode.AUTO);
+            new SimpleObjectProperty<>(this, "arrowDisplayMode", DEFAULT_ARROW_DISPLAY_MODE);
 
     /**
-     * Controls the visibility of the left/right navigation arrows.
+     * Controls the visibility of the left/right navigation arrows. Initial value
+     * is {@link #DEFAULT_ARROW_DISPLAY_MODE}; {@code null} is treated as that default.
      *
      * @return the arrow display mode property
      */
@@ -539,10 +582,11 @@ public class RXCarousel extends Control {
     }
 
     private final ObjectProperty<DisplayMode> navigatorDisplayMode =
-            new SimpleObjectProperty<>(this, "navigatorDisplayMode", DisplayMode.ALWAYS);
+            new SimpleObjectProperty<>(this, "navigatorDisplayMode", DEFAULT_NAVIGATOR_DISPLAY_MODE);
 
     /**
-     * Controls the visibility of the bottom navigator.
+     * Controls the visibility of the bottom navigator. Initial value is
+     * {@link #DEFAULT_NAVIGATOR_DISPLAY_MODE}; {@code null} is treated as that default.
      *
      * @return the navigator display mode property
      */
@@ -618,7 +662,8 @@ public class RXCarousel extends Control {
             new SimpleObjectProperty<>(this, "placeholder");
 
     /**
-     * A node to display when the carousel has no pages ({@code pageCount == 0}).
+     * A node to display when the carousel has no pages: the page count is 0 or no
+     * page factory is set.
      *
      * @return the placeholder property
      */
@@ -675,14 +720,7 @@ public class RXCarousel extends Control {
         return autoPlayProgress.get();
     }
 
-    /**
-     * Sets the auto-play progress. This method is intended to be used by experts,
-     * primarily by those implementing new Skins or Behaviors. It is not common
-     * for developers to access this method directly.
-     *
-     * @param value the progress value between 0.0 and 1.0
-     */
-    public final void setAutoPlayProgress(double value) {
+    private void setAutoPlayProgress(double value) {
         autoPlayProgress.set(value);
     }
 
@@ -698,7 +736,8 @@ public class RXCarousel extends Control {
      * before the {@link RXPageLifecycleEvent#CLOSED CLOSED} and
      * {@link RXPageLifecycleEvent#OPENED OPENED} events of that transition. An
      * animation stopped from outside, for example by a resize guard, is
-     * completed on the next pulse. It remains {@code false} during direct cuts
+     * completed on the next turn of the event loop, or before the next change if that
+     * comes first. It remains {@code false} during direct cuts
      * ({@link #goToPage(int, boolean) goToPage(index, false)}).
      *
      * <p>Typical usage — disable controls while animating:</p>
@@ -721,46 +760,17 @@ public class RXCarousel extends Control {
         return transitioning.get();
     }
 
-    /**
-     * Sets the page transitioning state. This method is intended to be used by experts,
-     * primarily by those implementing new Skins or Behaviors. It is not common
-     * for developers to access this method directly.
-     *
-     * @param value true if a page transition is in progress
-     */
-    public final void setTransitioning(boolean value) {
+    private void setTransitioning(boolean value) {
         transitioning.set(value);
     }
 
     // ==================== Internal transition flags ====================
 
+    // Set for the call that changes the selected index only; the skin reads them
+    // when it handles that change. A null direction hint lets the skin derive the
+    // direction from the indices.
     private boolean animateTransition = true;
     private TransitionDirection directionHint;
-
-    /**
-     * Returns whether the current transition should be animated. This method
-     * is intended to be used by experts, primarily by those implementing new
-     * Skins or Behaviors. It is not common for developers to access this
-     * method directly.
-     *
-     * @return true if the transition should be animated
-     */
-    public boolean isAnimateTransition() {
-        return animateTransition;
-    }
-
-    /**
-     * Returns the direction hint for the current transition, or {@code null}
-     * if the skin should compute the direction from index comparison. This
-     * method is intended to be used by experts, primarily by those implementing
-     * new Skins or Behaviors. It is not common for developers to access this
-     * method directly.
-     *
-     * @return the direction hint, or null
-     */
-    public TransitionDirection getDirectionHint() {
-        return directionHint;
-    }
 
     // ==================== Public API ====================
 

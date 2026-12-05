@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * Self-built virtualizing viewport for {@link RXListViewSkin}, the list-shaped
  * member of the {@link VirtualViewportBase} family: a single column, one item
- * per row, uniform height. On top of the shell it adds an independent
+ * per row. On top of the shell it adds an independent
  * section-header pool so the interleaved sequence of header rows and data rows
  * (described by the {@link ListRowPlan}) virtualizes by row.
  *
@@ -188,6 +188,30 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
     }
 
     /**
+     * The realized header of the given section: the sticky header while it shows the
+     * section, else the section's in-flow header row.
+     *
+     * @param sectionIndex the section index
+     * @return the realized header, or {@code null} when the section's header has no cell
+     */
+    RXListSectionHeaderCell realizedHeader(int sectionIndex) {
+        if (stickyHeader != null && stickyHeader.isVisible() && isHeaderOf(stickyHeader, sectionIndex)) {
+            return stickyHeader;
+        }
+        for (RXListSectionHeaderCell header : headerPool) {
+            if (header.isVisible() && isHeaderOf(header, sectionIndex)) {
+                return header;
+            }
+        }
+        return null;
+    }
+
+    private static boolean isHeaderOf(RXListSectionHeaderCell header, int sectionIndex) {
+        RXListSection section = header.getItem();
+        return section != null && section.sectionIndex() == sectionIndex;
+    }
+
+    /**
      * Scrolls the minimum distance that fully shows the given section's header —
      * the keyboard cursor's scroll when it rests on a header. While the sticky header
      * pins that section, the sticky is its header: only the push-up by the next
@@ -217,8 +241,7 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
             if (nextTop - scrollY < stickyH) {
                 double maxScroll = Math.max(0.0, plan.contentHeight() - viewportHeight);
                 stopSmoothScrolling();
-                setVerticalScrollOffset(RXMath.clamp(nextTop - stickyH, 0.0, maxScroll),
-                        ScrollOffsetWriteReason.PROGRAMMATIC_JUMP);
+                setVerticalScrollOffset(RXMath.clamp(nextTop - stickyH, 0.0, maxScroll));
                 requestLayout();
             }
         }
@@ -279,7 +302,7 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
         double target = targetScrollFor(info.top(), info.height(), viewportHeight,
                 stickyOverlayHeight(plan), alignment);
         stopSmoothScrolling();
-        setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll), ScrollOffsetWriteReason.PROGRAMMATIC_JUMP);
+        setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll));
         requestLayout();
         return true;
     }
@@ -311,7 +334,7 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
         double maxScroll = Math.max(0.0, plan.contentHeight() - viewportHeight);
         double target = targetScrollFor(info.top(), info.height(), viewportHeight, alignment);
         stopSmoothScrolling();
-        setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll), ScrollOffsetWriteReason.PROGRAMMATIC_JUMP);
+        setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll));
         requestLayout();
         return true;
     }
@@ -386,9 +409,12 @@ final class ListViewport<T> extends VirtualViewportBase<T, RXListCell<T>> {
 
     /**
      * Discards the section-header pool; used when the section-header factory
-     * changes. A normal layout repopulates it.
+     * changes. Each discarded header is parked first, so it receives the empty
+     * update. A normal layout repopulates the pool.
      */
     void recreateHeaders() {
+        parkHeadersFrom(0);
+        parkStickyHeader();
         content.getChildren().removeAll(headerPool);
         headerPool.clear();
         // Drop the sticky too; the next layout rebuilds it with the new factory.

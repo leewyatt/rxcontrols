@@ -201,8 +201,8 @@ final class SamplerHome extends ScrollPane {
         // one-line strip stands in for it, so the tiles below show sooner.
         RXRow row = new RXRow();
         row.setBreakpointProfile(HERO_PROFILE);
-        row.setGutter(40.0);
-        row.setRowGap(24.0);
+        row.setHgap(40.0);
+        row.setVgap(24.0);
         row.setAlign(RXRow.Align.CENTER);
         row.setAnimated(true);
         // The narrow layout keeps only the essentials: the strip below links to GitHub,

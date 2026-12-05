@@ -12,6 +12,13 @@ import javafx.util.Duration;
  */
 public class AnimNone extends PageAnimationBase {
 
+    /**
+     * Creates a no-animation transition.
+     */
+    public AnimNone() {
+    }
+
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();

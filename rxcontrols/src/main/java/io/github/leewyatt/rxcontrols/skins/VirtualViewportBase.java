@@ -242,7 +242,7 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
         }
         double target = RXMath.clamp(scrollY + deltaY, 0.0, maxScroll);
         stopSmoothScrolling();
-        return setVerticalScrollOffset(target, ScrollOffsetWriteReason.PROGRAMMATIC_JUMP);
+        return setVerticalScrollOffset(target);
     }
 
     /**
@@ -268,17 +268,20 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
         double target = RXMath.clamp(scrollY + deltaY, 0.0, maxScroll);
         if (target != scrollY) {
             stopSmoothScrolling();
-            setVerticalScrollOffset(target, ScrollOffsetWriteReason.PROGRAMMATIC_JUMP);
+            setVerticalScrollOffset(target);
         }
         return true;
     }
 
     /**
      * Discards the data cell pool (the only path that drops cell instances); used
-     * when the cell factory changes. A normal layout repopulates it. Subclasses
-     * with in-flight glides override to snap them first.
+     * when the cell factory changes. Each discarded cell is parked first, so it
+     * receives the empty update and can release its item. A normal layout
+     * repopulates the pool. Subclasses with in-flight glides override to snap
+     * them first.
      */
     protected void recreateCells() {
+        parkCellsFrom(0);
         content.getChildren().removeAll(cellPool);
         cellPool.clear();
         requestLayout();
@@ -421,13 +424,14 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
     }
 
     /**
-     * Writes the vertical pixel offset and requests layout.
+     * Writes the vertical pixel offset and requests layout. Every changed offset
+     * counts as an explicit scroll, whether it comes from a smooth-scroll frame,
+     * the wheel, the scroll bar or a programmatic jump.
      *
-     * @param value  the requested scroll offset
-     * @param reason why the offset is being written
+     * @param value the requested scroll offset
      * @return {@code true} if the offset changed
      */
-    final boolean setVerticalScrollOffset(double value, ScrollOffsetWriteReason reason) {
+    final boolean setVerticalScrollOffset(double value) {
         double target = RXMath.clamp(value, 0.0, maxVerticalScrollOffset());
         if (target == scrollY) {
             return false;
@@ -486,6 +490,25 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
         return null;
     }
 
+    /**
+     * The realized cell bound to the given item index, or {@code null} when the item has
+     * no cell (outside the realized window, or hidden).
+     *
+     * @param index the item index
+     * @return the realized cell, or {@code null}
+     */
+    final C realizedCell(int index) {
+        if (index < 0) {
+            return null;
+        }
+        for (C cell : cellPool) {
+            if (cell.isVisible() && cell.getIndex() == index && !cell.isEmpty()) {
+                return cell;
+            }
+        }
+        return null;
+    }
+
     // ==================== Scrolling ====================
 
     private void onScrollBarValue() {
@@ -493,7 +516,7 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
             return;
         }
         stopSmoothScrolling();
-        setVerticalScrollOffset(vbar.getValue(), ScrollOffsetWriteReason.SCROLL_BAR);
+        setVerticalScrollOffset(vbar.getValue());
     }
 
     private void onScroll(ScrollEvent event) {

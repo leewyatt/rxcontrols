@@ -71,11 +71,11 @@ final class HomeKit {
         return spacer;
     }
 
-    static RXRow row(double gutter, double rowGap) {
+    static RXRow row(double hgap, double vgap) {
         RXRow row = new RXRow();
         row.setBreakpointProfile(PROFILE);
-        row.setGutter(gutter);
-        row.setRowGap(rowGap);
+        row.setHgap(hgap);
+        row.setVgap(vgap);
         return row;
     }
 

@@ -116,8 +116,8 @@ import java.util.Objects;
  * While the tour runs, Tab and Shift+Tab cycle through the card, and through
  * the target of an interactive step after it. Left and Right go to the
  * previous and the next step (swapped right-to-left), Escape ends the tour
- * ({@link #closeOnEscapeProperty() closeOnEscape}), also from a text field in the
- * target, and other shortcuts work as usual. While the focus is in the
+ * ({@link #closeOnEscapeProperty() closeOnEscape}) once the focused node has no
+ * use for it, and other shortcuts work as usual. While the focus is in the
  * target, the arrow keys are the target's. Each step puts the focus on its
  * Next or Finish button, or on the card itself on a step that waits for its
  * target. When the focus moves to a node below the backdrop, such as the button
@@ -195,7 +195,8 @@ public class RXTour extends Control {
          */
         PROGRAMMATIC,
         /**
-         * The pane of the tour left its scene, or its window was hidden.
+         * The pane of the tour stopped showing: it left its scene, it or a parent
+         * was hidden, or its window was hidden.
          */
         OWNER_DETACHED
     }
@@ -770,9 +771,15 @@ public class RXTour extends Control {
 
     /**
      * Whether Escape asks to end the tour ({@link EndReason#ESCAPE}) while the
-     * focus is in the pane the tour covers, also in a text field of the
-     * target. Initial value is {@code true}. When {@code false}, the tour
-     * leaves Escape to the focused node.
+     * focus is in the pane the tour covers. The focused node comes first: an
+     * Escape it uses, for example to close a drop-down open in the target,
+     * does not end the tour. In a text field with a {@code TextFormatter},
+     * Escape first closes the field's own drop-down, such as autocomplete
+     * suggestions, then restores the committed text; when there is neither, it
+     * asks to end the tour, before the field's own event filters see it. A list or tree, an editable table, and a menu button whose menu is
+     * closed are treated the same way. While a cell is edited, Escape first
+     * cancels the edit, also from a formatted text field in the cell. Initial
+     * value is {@code true}. When {@code false}, the tour leaves Escape alone.
      *
      * @return the close-on-Escape property
      */
@@ -914,8 +921,9 @@ public class RXTour extends Control {
      * {@code BOTTOM}. Where the card does not fit, it goes to the other side;
      * where neither side has room, as above and below a tall target, it goes
      * beside the target instead, or below a wide one; and it is kept within
-     * the pane. {@code START} and {@code END} follow the target's
-     * orientation.
+     * the pane. For {@code TOP_*} and {@code BOTTOM_*}, {@code START} and
+     * {@code END} follow the target's orientation; {@code LEFT_*} and
+     * {@code RIGHT_*} are physical sides, aligned top to bottom.
      *
      * @return the placement property
      */
@@ -1080,7 +1088,7 @@ public class RXTour extends Control {
     /**
      * Whether the tour animates when it starts, moves to another step,
      * follows a moving target and ends; otherwise every change is immediate.
-     * Initial value is {@code true}; CSS: {@code -rx-animated}. A change
+     * Initial value is {@code true}; CSS: {@code -fx-animated}. A change
      * applies from the next change of the tour; one already playing goes on.
      *
      * @return the animated property
@@ -1585,7 +1593,7 @@ public class RXTour extends Control {
                 };
 
         private static final CssMetaData<RXTour, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXTour node) {
                         return !node.animated.isBound();

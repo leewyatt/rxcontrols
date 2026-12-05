@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXRadioButton;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
@@ -16,6 +17,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.HorizontalDirection;
+import javafx.scene.Scene;
 import javafx.scene.control.skin.RadioButtonSkin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -51,12 +53,10 @@ import javafx.util.Duration;
  * and plays a centred M2 ripple ink (the {@code .ripple-layer}, drawn behind the ring with
  * the halo, clipped to the touch circle); a press on the label does not. The halo's round
  * shape and colour come entirely from CSS ({@code -fx-background-radius:50%} +
- * {@code -rx-state-overlay-color}); the {@link StateOverlay} stays in its default
- * {@code ClipMode.NONE} and {@code setFill} is never called — doing so would run
- * {@code setBackground(null)}, pinning the USER style origin and blocking the
- * user-agent background so the halo would never paint (matching
- * {@link RXCheckBoxSkin} / {@link RXSwitchButtonSkin}). The ink colour follows that
- * CSS-resolved halo colour, with no Java property.</p>
+ * {@code -rx-state-overlay-color}); the skin never sets the halo's background in
+ * code, so the stylesheet always decides it (as in {@link RXCheckBoxSkin} /
+ * {@link RXSwitchButtonSkin}). The ink colour follows that CSS-resolved halo colour,
+ * with no Java property.</p>
  *
  * <p>Right-to-left layout is left to JavaFX's automatic node-orientation mirroring:
  * positions are computed in left-to-right layout space and the platform flips the
@@ -171,7 +171,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
         disposer.registerEventHandler(control, KeyEvent.KEY_RELEASED, this::onKeyReleased);
         disposer.registerListener(control.disabledProperty(), this::handleDisabledChanged);
         disposer.registerListener(control.radioPositionProperty(), control::requestLayout);
-        // The press ink shares the halo's CSS-resolved colour (Pattern B: no Control property).
+        // The press ink shares the halo's CSS-resolved colour; there is no Java property for it.
         disposer.registerListener(stateOverlay.backgroundProperty(), this::syncRippleFill);
         syncRippleFill();
 
@@ -191,6 +191,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
 
     // ==================== Children ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();   // installs text / graphic + the native .radio
@@ -211,6 +212,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         RXRadioButton control = getControl();
@@ -269,6 +271,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
     // reduce to the LabeledSkinBase label metrics, to which we add the self-drawn
     // indicator's size (matching the RXCheckBoxSkin structure).
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -276,6 +279,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
                 + snapSizeX(radio.minWidth(-1));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -284,6 +288,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
                 topInset + snapSizeY(radio.minHeight(-1)) + bottomInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -291,6 +296,7 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
                 + snapSizeX(radio.prefWidth(-1));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -383,8 +389,8 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
 
     private void updateHalo() {
         RXRadioButton control = getControl();
-        // No stateOverlayEnabled property (Pattern B): to turn the halo off, set the
-        // tier opacities to 0 via CSS. A disabled control shows no halo.
+        // The halo colour is CSS-only, so there is no enable property: to turn the halo
+        // off, set the tier opacities to 0 via CSS. A disabled control shows no halo.
         boolean enabled = !control.isDisabled();
         // Show the focus tier unless the focus came from a pointer click, even when the
         // click landed on the label.
@@ -398,8 +404,12 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
 
     private void handleFocusChanged() {
         if (!getControl().isFocused()) {
-            // Reset so the next focus shows the tier again.
-            mouseFocus = false;
+            // Reset once focus really leaves, so the next focus shows the tier again. A
+            // deactivating window keeps the scene's focus owner and only clears focused;
+            // the click still holds when the window returns.
+            if (!isFocusOwner()) {
+                mouseFocus = false;
+            }
             // Losing focus while an activation key is held would otherwise strand the
             // pressed tier + ink (the KEY_RELEASED goes to the new focus owner).
             if (keyDown) {
@@ -408,6 +418,11 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
             }
         }
         updateHalo();
+    }
+
+    private boolean isFocusOwner() {
+        Scene scene = getControl().getScene();
+        return scene != null && scene.getFocusOwner() == getControl();
     }
 
     private void onIndicatorPressed(MouseEvent event) {
@@ -429,7 +444,9 @@ public class RXRadioButtonSkin extends RadioButtonSkin {
     }
 
     private void onKeyPressed(KeyEvent event) {
-        if (isActivationKey(event.getCode()) && !keyDown && !getControl().isDisabled()) {
+        // A chord does not activate (ToggleButtonBehavior ignores it), so no press feedback.
+        if (isActivationKey(event.getCode()) && !ClickBehavior.hasModifier(event)
+                && !keyDown && !getControl().isDisabled()) {
             // Mirror the ring-press feedback for keyboard activation: pressed tier + centred
             // ink. Never arm / fire / consume — the inherited ToggleButtonBehavior owns that
             // (and consuming would suppress activation). The !keyDown guard ignores OS auto-repeat.

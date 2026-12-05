@@ -109,12 +109,12 @@ public class RXReactionButtonTest {
         RXReactionButton button = new RXReactionButton();
         List<CssMetaData<? extends Styleable, ?>> metaData = button.getCssMetaData();
         for (String property : List.of("-rx-burst-animation", "-rx-burst-duration", "-rx-burst-color",
-                "-rx-burst-scale", "-rx-animated", "-rx-ripple-fill")) {
+                "-rx-burst-scale", "-fx-animated", "-rx-ripple-fill")) {
             assertTrue(metaData.stream().anyMatch(item -> item.getProperty().equals(property)), property);
         }
         assertTrue(metaData.stream().noneMatch(item -> item.getProperty().contains("palette")));
 
-        CssMetaData<RXReactionButton, ?> animated = metaData(button, "-rx-animated");
+        CssMetaData<RXReactionButton, ?> animated = metaData(button, "-fx-animated");
         assertTrue(animated.isSettable(button));
         button.animatedProperty().bind(new SimpleBooleanProperty(false));
         assertFalse(animated.isSettable(button));

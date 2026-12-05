@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXDualPane;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
+import io.github.leewyatt.rxcontrols.internal.DualPaneAccess;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
 import io.github.leewyatt.rxcontrols.internal.transition.TransitionPages;
 import javafx.application.Platform;
@@ -20,8 +21,8 @@ import javafx.util.Duration;
  * <p>Two page wrappers host the two persistent faces with fixed addressing:
  * the first face is always page A, the second always page B. A flip of the
  * control's {@code showingSecond} state plays a transition towards the target
- * face through the shared {@link TransitionPages} surface; the direction is
- * derived (forward to the second face, backward to the first). Unlike a
+ * face; the direction is derived (forward to the second face, backward to the
+ * first). Unlike a
  * value-follow pane, neither face is ever detached after a flip — both nodes
  * stay parented to their own page. Replacing a face's content updates that
  * page in place without playing a transition.</p>
@@ -292,7 +293,7 @@ public class RXDualPaneSkin extends RXSkinBase<RXDualPane> {
         if (id != transitionId || disposed) {
             return;
         }
-        getSkinnable().setTransitioning(true);
+        DualPaneAccess.setTransitioning(getSkinnable(), true);
         if (!disposed) {
             moveFocusOutOf(leaving);
         }
@@ -327,7 +328,7 @@ public class RXDualPaneSkin extends RXSkinBase<RXDualPane> {
         settlePending = false;
         transitionId++;
         pages.directCutTo(pages.getCurrentPage());
-        getSkinnable().setTransitioning(false);
+        DualPaneAccess.setTransitioning(getSkinnable(), false);
         if (focusHandOff && !disposed && pages.getCurrentPage() == targetPage()) {
             focusHandOff = false;
             if (focusOwner() == getSkinnable()) {
@@ -435,7 +436,7 @@ public class RXDualPaneSkin extends RXSkinBase<RXDualPane> {
         // already taken by another parent are no longer in these lists.
         pages.getPageA().getChildren().clear();
         pages.getPageB().getChildren().clear();
-        control.setTransitioning(false);
+        DualPaneAccess.setTransitioning(control, false);
         getChildren().remove(pages);
     }
 }

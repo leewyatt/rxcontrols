@@ -204,6 +204,15 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
     private final DoubleProperty displayedProgress =
             new SimpleDoubleProperty(this, "displayedProgress", 0.0);
 
+    /**
+     * Breathing level driven by the indeterminate Timeline, copied into
+     * {@code displayedProgress} by a listener. A Timeline stopped from another
+     * animation's callback still receives that frame's pulse and writes once more;
+     * going through the listener lets that write be ignored.
+     */
+    private final DoubleProperty indeterminateLevel =
+            new SimpleDoubleProperty(this, "indeterminateLevel", INDETERMINATE_REST);
+
     private final ReadOnlyBooleanProperty treeShowing;
 
     private Timeline progressTween;
@@ -362,6 +371,13 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
                 rebuildIndeterminateTimeline();
             }
         });
+        // A change listener always reads the value, so a write that is ignored here
+        // does not leave the property invalid and silence the next frames.
+        disposer.registerListener(indeterminateLevel, (obs, oldValue, newValue) -> {
+            if (indeterminateMode && indeterminateTimeline != null) {
+                displayedProgress.set(newValue.doubleValue());
+            }
+        });
 
         disposer.registerListener(treeShowing, () -> onTreeShowingChanged(treeShowing.get()));
     }
@@ -447,11 +463,11 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
 
         indeterminateTimeline = new Timeline(
                 new KeyFrame(Duration.ZERO,
-                        new KeyValue(displayedProgress, INDETERMINATE_LOW, Interpolator.EASE_BOTH)),
+                        new KeyValue(indeterminateLevel, INDETERMINATE_LOW, Interpolator.EASE_BOTH)),
                 new KeyFrame(halfCycle,
-                        new KeyValue(displayedProgress, INDETERMINATE_HIGH, Interpolator.EASE_BOTH)),
+                        new KeyValue(indeterminateLevel, INDETERMINATE_HIGH, Interpolator.EASE_BOTH)),
                 new KeyFrame(cycle,
-                        new KeyValue(displayedProgress, INDETERMINATE_LOW, Interpolator.EASE_BOTH))
+                        new KeyValue(indeterminateLevel, INDETERMINATE_LOW, Interpolator.EASE_BOTH))
         );
         indeterminateTimeline.setCycleCount(Animation.INDEFINITE);
         if (treeShowing.get()) {
@@ -529,7 +545,7 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
      * indeterminate breathing or a determinate tween is in progress.
      */
     private boolean isWaveActive() {
-        return indeterminateMode
+        return (indeterminateMode && indeterminateTimeline != null)
                 || scrollEnabled()
                 || (progressTween != null
                 && progressTween.getStatus() == Animation.Status.RUNNING);
@@ -753,6 +769,7 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY,
                                   double contentWidth, double contentHeight) {
@@ -792,36 +809,42 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
         positionLabels();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + DEFAULT_MIN_SIZE + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + DEFAULT_MIN_SIZE + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + DEFAULT_PREF_SIZE + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return topInset + DEFAULT_PREF_SIZE + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -830,6 +853,7 @@ public class RXWaveProgressIndicatorSkin extends RXSkinBase<RXWaveProgressIndica
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // The frame timer and the two timelines are not managed by the embedded

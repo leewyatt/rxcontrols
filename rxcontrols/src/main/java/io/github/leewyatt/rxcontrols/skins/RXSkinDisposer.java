@@ -31,19 +31,16 @@ import java.util.Objects;
  * about one cleanup mechanism. Use {@link #registerDisposeTask(Runnable)} as
  * the catch-all for anything else (animation stop, transform removal, custom
  * resources).
- *
- * <p><b>Future migration note:</b> when the project's minimum JavaFX is
- * raised to 21+, the {@code registerListener} overloads can be rewritten on
- * top of {@code Observable.subscribe(...)} /
- * {@code ObservableValue.subscribe(...)} returning
- * {@code javafx.util.Subscription}. The internal {@code List<Runnable>} would
- * collapse into a single {@code Subscription} chain built via
- * {@code Subscription.and(...)}, removing the manual listener-reference +
- * removal-closure dance done here.
  */
 public final class RXSkinDisposer {
 
     private final List<Runnable> tasks = new ArrayList<>();
+
+    /**
+     * Creates an empty disposer.
+     */
+    public RXSkinDisposer() {
+    }
 
     /**
      * Registers a cleanup task. May be called any number of times; each call

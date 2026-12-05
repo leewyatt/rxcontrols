@@ -4,8 +4,6 @@ import io.github.leewyatt.rxcontrols.RXDateRange;
 import io.github.leewyatt.rxcontrols.RXDateRangeView;
 import io.github.leewyatt.rxcontrols.internal.datetime.CalendarPanel;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeTexts;
-import io.github.leewyatt.rxcontrols.internal.datetime.RangeAnchorSource;
-import io.github.leewyatt.rxcontrols.internal.datetime.TemporalKeyTarget;
 import io.github.leewyatt.rxcontrols.internal.datetime.TemporalRules;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
@@ -23,8 +21,7 @@ import java.util.Objects;
  * Default skin for {@link RXDateRangeView}: linked day pages with an anchor-then-end
  * range selection and a live preview.
  */
-public class RXDateRangeViewSkin extends RXSkinBase<RXDateRangeView>
-        implements TemporalKeyTarget, RangeAnchorSource {
+public class RXDateRangeViewSkin extends TemporalViewSkinBase<RXDateRangeView> {
 
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
 
@@ -95,9 +92,18 @@ public class RXDateRangeViewSkin extends RXSkinBase<RXDateRangeView>
 
     // ==================== Keyboard / anchor ====================
 
-    /** {@inheritDoc} */
+    /**
+     * Returns the first endpoint the user chose while the second is still pending. Pickers observe it to move their
+     * active field; it is never part of the committed value.
+     *
+     * @return the anchor property; {@code null} while no range is half picked
+     */
+    ReadOnlyObjectProperty<LocalDate> anchorProperty() {
+        return anchor.getReadOnlyProperty();
+    }
+
     @Override
-    public boolean handleKey(KeyEvent event) {
+    boolean handleKey(KeyEvent event) {
         if (event.getEventType() == KeyEvent.KEY_PRESSED && event.getCode() == KeyCode.ESCAPE
                 && anchor.get() != null) {
             clearAnchor();
@@ -106,22 +112,14 @@ public class RXDateRangeViewSkin extends RXSkinBase<RXDateRangeView>
         return panel.handleKey(event);
     }
 
-    /** {@inheritDoc} */
     @Override
-    public boolean isKeyboardCursorVisible() {
+    boolean isKeyboardCursorVisible() {
         return panel.isKeyboardCursorVisible();
     }
 
-    /** {@inheritDoc} */
     @Override
-    public void clearKeyboardCursor() {
+    void clearKeyboardCursor() {
         panel.clearKeyboardCursor();
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public ReadOnlyObjectProperty<LocalDate> anchorProperty() {
-        return anchor.getReadOnlyProperty();
     }
 
     // ==================== Panel callbacks ====================
@@ -189,9 +187,10 @@ public class RXDateRangeViewSkin extends RXSkinBase<RXDateRangeView>
         }
     }
 
-    /** {@inheritDoc} */
-    @Override
-    public void clearAnchor() {
+    /**
+     * Drops the pending first endpoint, if any.
+     */
+    void clearAnchor() {
         hover = null;
         anchor.set(null);
         panel.refresh();
@@ -283,12 +282,14 @@ public class RXDateRangeViewSkin extends RXSkinBase<RXDateRangeView>
 
     // SkinBase's default preferred size leaves the padding out, while its minimum size
     // and its layout both count it.
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + panel.prefWidth(-1) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {

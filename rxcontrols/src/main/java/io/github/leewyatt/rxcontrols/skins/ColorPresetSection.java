@@ -10,6 +10,7 @@ import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -188,8 +189,7 @@ final class ColorPresetSection extends ScrollPane {
             return;
         }
         event.consume();
-        node.moveCursor(node.swatchList.indexOf(swatch), false);
-        host.pick(swatch.getColor());
+        node.pick(swatch);
     }
 
     private void onKey(KeyEvent event) {
@@ -306,7 +306,18 @@ final class ColorPresetSection extends ScrollPane {
             swatches.setFocusTraversable(true);
             swatches.setAccessibleRole(AccessibleRole.LIST_VIEW);
             for (Color color : group.colors()) {
-                ColorSwatch swatch = new ColorSwatch("preset");
+                // Not a Tab stop (the group is), so it stays a region and handles the
+                // assistive press itself, as a click does.
+                ColorSwatch swatch = new ColorSwatch("preset") {
+                    @Override
+                    public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+                        if (action == AccessibleAction.FIRE) {
+                            pick(this);
+                        } else {
+                            super.executeAccessibleAction(action, parameters);
+                        }
+                    }
+                };
                 swatch.setPrefSize(SWATCH_SIZE, SWATCH_SIZE);
                 swatch.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
                 swatch.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -351,6 +362,12 @@ final class ColorPresetSection extends ScrollPane {
                 swatches.setAccessibleText(label);
                 root = pane;
             }
+        }
+
+        /** Picks a swatch's color as a click does; the cursor stays hidden. */
+        private void pick(ColorSwatch swatch) {
+            moveCursor(swatchList.indexOf(swatch), false);
+            host.pick(swatch.getColor());
         }
 
         /** Where the cursor starts: the first selected swatch, else the first one; -1 when empty. */

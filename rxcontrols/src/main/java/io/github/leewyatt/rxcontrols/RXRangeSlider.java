@@ -40,10 +40,8 @@ import java.util.List;
  * Material dual-value range slider: two thumbs selecting a low and a high value
  * within {@code [min, max]}, with the active fill drawn between them. It is the
  * range counterpart to {@link RXSlider} and shares the same in-skin value
- * indicator, thumb state-layer feedback, and self-rendered tick scale; the two
- * controls align by same-named properties rather than a shared base class (a
- * single-value control is best as {@code extends Slider}, a dual-value one must
- * be {@code extends Control}).
+ * indicator, thumb state-layer feedback, and self-rendered tick scale; properties
+ * with the same role carry the same names in both controls.
  *
  * <p>The low value is always held at or below the high value. With no
  * {@link #minGapProperty() minGap}, a thumb dragged or stepped past the other one
@@ -462,9 +460,10 @@ public class RXRangeSlider extends Control {
 
     private void adjustValues() {
         // The trailing low pass re-clamps low against the settled high: when a
-        // min/max change boundary-clamps a value that was out of range, the
-        // death-loop guard skipped the gap on the first pass (the other value was
-        // still out of range), so low could otherwise be left closer than minGap.
+        // min/max change boundary-clamps a value that was out of range, the first
+        // pass skipped the gap (the cross-clamp applies only against a partner value
+        // that is itself within [min, max]), so low could otherwise be left closer
+        // than minGap.
         // It is a no-op once at the fixpoint, so it fires no extra invalidation.
         adjustLowValues();
         adjustHighValues();
@@ -1224,7 +1223,7 @@ public class RXRangeSlider extends Control {
             };
 
     /**
-     * Whether the value indicator transition is animated. Initial value is
+     * Whether the value indicator show / hide transition is animated. Initial value is
      * {@link RXSlider#DEFAULT_ANIMATED}.
      *
      * @return the animated property
@@ -1234,18 +1233,18 @@ public class RXRangeSlider extends Control {
     }
 
     /**
-     * Returns whether interaction feedback is animated.
+     * Returns whether the value indicator show / hide transition is animated.
      *
-     * @return whether interaction feedback is animated
+     * @return whether the value indicator transition is animated
      */
     public final boolean isAnimated() {
         return animated.get();
     }
 
     /**
-     * Sets whether interaction feedback is animated.
+     * Sets whether the value indicator show / hide transition is animated.
      *
-     * @param value {@code true} to animate interaction feedback
+     * @param value {@code true} to animate the value indicator transition
      */
     public final void setAnimated(boolean value) {
         animated.set(value);
@@ -1464,7 +1463,7 @@ public class RXRangeSlider extends Control {
                 };
 
         private static final CssMetaData<RXRangeSlider, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated",
+                new CssMetaData<>("-fx-animated",
                         BooleanConverter.getInstance(), RXSlider.DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXRangeSlider slider) {

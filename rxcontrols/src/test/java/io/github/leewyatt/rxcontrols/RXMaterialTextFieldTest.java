@@ -289,7 +289,7 @@ public class RXMaterialTextFieldTest {
         assertTrue(names.contains("-rx-floating-label"), names::toString);
         assertTrue(names.contains("-rx-label-gap"), names::toString);
         assertTrue(names.contains("-rx-supporting-gap"), names::toString);
-        assertTrue(names.contains("-rx-animated"), names::toString);
+        assertTrue(names.contains("-fx-animated"), names::toString);
         assertTrue(names.contains("-rx-animation-duration"), names::toString);
         assertTrue(names.contains("-rx-label-float-scale"), names::toString);
         assertTrue(names.contains("-rx-text-padding"), names::toString);
@@ -413,7 +413,7 @@ public class RXMaterialTextFieldTest {
     // The snap-vs-animate gate while showing (animated flag / duration<=0) lives in
     // the @Tag("ui") RXMaterialTextFieldUITest. The focus-driven states — the focus
     // branch of :floated and the accent-line expansion to scaleX=1 / opacity=1 — are
-    // verified manually / via TestFX (design §19); headless focus is unreliable.
+    // verified on a real machine; headless focus is unreliable.
 
     // ==================== Height bands ====================
 
@@ -580,13 +580,13 @@ public class RXMaterialTextFieldTest {
     public void cssDrivesAllMaterialStyleables() {
         runOnFx(() -> {
             RXMaterialTextField field = new RXMaterialTextField();
-            field.setStyle("-rx-floating-label: false; -rx-animated: false;"
+            field.setStyle("-rx-floating-label: false; -fx-animated: false;"
                     + " -rx-animation-duration: 250ms; -rx-label-float-scale: 0.9;"
                     + " -rx-label-gap: 9; -rx-supporting-gap: 7;"
                     + " -rx-text-padding: 1 2 3 4;");
             inScene(field);
             assertFalse(field.isFloatingLabel(), "-rx-floating-label must reach the property");
-            assertFalse(field.isAnimated(), "-rx-animated must reach the property");
+            assertFalse(field.isAnimated(), "-fx-animated must reach the property");
             assertEquals(Duration.millis(250), field.getAnimationDuration(),
                     "-rx-animation-duration must reach the property");
             assertEquals(0.9, field.getLabelFloatScale(), 0.001,
@@ -599,7 +599,7 @@ public class RXMaterialTextFieldTest {
 
             RXMaterialTextField bound = new RXMaterialTextField();
             bound.animatedProperty().bind(new SimpleBooleanProperty(true));
-            bound.setStyle("-rx-animated: false;");
+            bound.setStyle("-fx-animated: false;");
             inScene(bound);
             assertTrue(bound.isAnimated(), "a bound property must not be overwritten by CSS");
         });
@@ -1291,7 +1291,7 @@ public class RXMaterialTextFieldTest {
     }
 
     private static StackPane clearButton(RXMaterialTextField field) {
-        Node node = field.lookup(".clear-button");
+        Node node = field.lookup(".builtin-clear-button");
         return node instanceof StackPane stackPane ? stackPane : null;
     }
 
@@ -1366,6 +1366,8 @@ public class RXMaterialTextFieldTest {
             new Scene(new StackPane(field), 300, 80);
             field.applyCss();
             assertNull(icon.getShape(), "the built-in X is not drawn on the application's icon");
+            assertNull(button.getBackground(), "the built-in button chrome stays off the application's button");
+            assertEquals(Insets.EMPTY, button.getPadding(), "the built-in button padding stays off the application's button");
         });
     }
 

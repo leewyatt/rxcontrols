@@ -36,7 +36,7 @@ abstract class PeriodPickerSkinBase<T extends Comparable<? super T>, C extends R
      * @param control the picker
      * @param view    the popup view
      */
-    protected PeriodPickerSkinBase(C control, V view) {
+    PeriodPickerSkinBase(C control, V view) {
         super(control);
         this.view = view;
         editor.setPrefColumnCount(FIELD_COLUMNS);
@@ -51,8 +51,8 @@ abstract class PeriodPickerSkinBase<T extends Comparable<? super T>, C extends R
      * @param formatProperties     properties that change the text format
      * @param constraintProperties properties that change the constraints
      */
-    protected final void initialize(ObservableValue<String> promptText, List<Observable> formatProperties,
-                                    List<Observable> constraintProperties) {
+    final void initialize(ObservableValue<String> promptText, List<Observable> formatProperties,
+                          List<Observable> constraintProperties) {
         disposer.registerBinding(editor.promptTextProperty(), promptText);
         install(List.of(editor), view);
         for (Observable format : formatProperties) {
@@ -73,71 +73,71 @@ abstract class PeriodPickerSkinBase<T extends Comparable<? super T>, C extends R
      *
      * @return the picker's converter, or the default one
      */
-    protected abstract StringConverter<T> converter();
+    abstract StringConverter<T> converter();
 
     /**
      * Returns the picker's lower bound.
      *
      * @return the bound, or {@code null}
      */
-    protected abstract T minValue();
+    abstract T minValue();
 
     /**
      * Returns the picker's upper bound.
      *
      * @return the bound, or {@code null}
      */
-    protected abstract T maxValue();
+    abstract T maxValue();
 
     /**
      * Returns the picker's filter.
      *
      * @return the filter, or {@code null}
      */
-    protected abstract Predicate<T> filter();
+    abstract Predicate<T> filter();
 
     /**
      * Resets the view's displayed page to the default for its value.
      */
-    protected abstract void resetDisplay();
+    abstract void resetDisplay();
 
     /**
      * Returns the popup view.
      *
      * @return the view
      */
-    protected final V periodView() {
+    final V periodView() {
         return view;
     }
 
     @Override
-    protected void seedDraft() {
+    void seedDraft() {
         view.setValue(getSkinnable().getValue());
         resetDisplay();
     }
 
     @Override
-    protected void writeFieldsFromValue() {
+    void writeFieldsFromValue() {
         setFieldText(editor, DateTimeTexts.format(converter(), getSkinnable().getValue()));
     }
 
     @Override
-    protected ParseResult<T> parseFields() {
+    ParseResult<T> parseFields() {
         return DateTimeTexts.parse(converter(), editor.getText());
     }
 
     @Override
-    protected boolean isAllowed(T value) {
+    boolean isAllowed(T value) {
         return TemporalRules.isSelectable(value, minValue(), maxValue(), filter());
     }
 
     @Override
-    protected void onViewAction() {
+    void onViewAction() {
         commit(view.getValue());
     }
 
     @Override
-    protected void showTypedDraft(T value) {
+    void showTypedDraft(T value) {
         view.setValue(value);
     }
 }

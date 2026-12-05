@@ -30,9 +30,9 @@ import java.util.List;
  * <p>{@code valueChanging} is {@code true} only while the thumb is dragged with
  * the pointer. When a drag ends the value is snapped first and the flag cleared
  * after, so its {@code true -> false} transition already sees the final value.
- * Track clicks and the keyboard change the value without flipping it. To commit
- * every user change once, commit on that falling edge and on value changes while
- * the flag is {@code false}.</p>
+ * Track presses, drags that start on the track, and the keyboard change the value
+ * without flipping it, as in {@link Slider}: pressing on the track and dragging
+ * changes the value at every step while the flag stays {@code false}.</p>
  *
  * <p>The default style class is {@code rx-slider}; the inherited {@code slider}
  * class is intentionally dropped so the modena {@code .slider} visuals do not
@@ -58,8 +58,7 @@ public class RXSlider extends Slider {
             RXSliderIndicatorPosition.START;
 
     /**
-     * Default for whether interaction feedback and indicator transitions are
-     * animated.
+     * Default for whether the value indicator show / hide transition is animated.
      */
     public static final boolean DEFAULT_ANIMATED = true;
 
@@ -389,18 +388,18 @@ public class RXSlider extends Slider {
     }
 
     /**
-     * Returns whether interaction feedback is animated.
+     * Returns whether the value indicator show / hide transition is animated.
      *
-     * @return whether interaction feedback is animated
+     * @return whether the value indicator transition is animated
      */
     public final boolean isAnimated() {
         return animated.get();
     }
 
     /**
-     * Sets whether interaction feedback is animated.
+     * Sets whether the value indicator show / hide transition is animated.
      *
-     * @param value {@code true} to animate interaction feedback
+     * @param value {@code true} to animate the value indicator transition
      */
     public final void setAnimated(boolean value) {
         animated.set(value);
@@ -486,7 +485,7 @@ public class RXSlider extends Slider {
                 };
 
         private static final CssMetaData<RXSlider, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated",
+                new CssMetaData<>("-fx-animated",
                         BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXSlider slider) {

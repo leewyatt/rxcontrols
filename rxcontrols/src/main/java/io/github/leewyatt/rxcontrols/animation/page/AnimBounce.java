@@ -93,6 +93,7 @@ public class AnimBounce extends PageAnimationBase {
         this.bounceStrength = Math.max(0.1, bounceStrength);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -112,6 +113,10 @@ public class AnimBounce extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 resetNode(currentPage, horizontal);
                 currentPage.setVisible(false);
@@ -207,6 +212,7 @@ public class AnimBounce extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -221,6 +227,7 @@ public class AnimBounce extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

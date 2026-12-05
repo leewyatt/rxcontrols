@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.popup;
 
 import io.github.leewyatt.rxcontrols.RXPlacement;
+import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
@@ -81,6 +82,9 @@ public class PopupSupportTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+        // Real applications get Modena as soon as any Control class initializes;
+        // this class uses only Regions, so load it the same way up front.
+        Platform.runLater(() -> Application.setUserAgentStylesheet(null));
         // The window-level tests hide real windows; with the default implicit
         // exit, hiding the last one would shut the toolkit down for the fork.
         Platform.setImplicitExit(false);
@@ -871,7 +875,7 @@ public class PopupSupportTest {
 
     // ==================== Entrance ====================
 
-    private static final String FADE_ON = ".popup-card { -rx-animated: true; }";
+    private static final String FADE_ON = ".popup-card { -fx-animated: true; }";
 
     @Test
     @Tag("ui")
@@ -903,7 +907,7 @@ public class PopupSupportTest {
     @Test
     @Tag("ui")
     public void aZeroDurationShowsTheWindowAtOnce() throws Exception {
-        String sheet = stylesheet(".popup-card { -rx-animated: true; -rx-animation-duration: 0ms; }");
+        String sheet = stylesheet(".popup-card { -fx-animated: true; -rx-animation-duration: 0ms; }");
         runOnFx(() -> {
             Region anchor = newShownAnchor(150);
             anchor.getScene().getStylesheets().add(sheet);

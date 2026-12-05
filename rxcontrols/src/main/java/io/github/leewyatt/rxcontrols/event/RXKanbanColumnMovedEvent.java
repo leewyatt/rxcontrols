@@ -5,11 +5,15 @@ import io.github.leewyatt.rxcontrols.RXKanbanView;
 import javafx.event.Event;
 import javafx.event.EventType;
 
+import java.io.Serializable;
+
 /**
  * Event fired when a column is reordered in an {@link RXKanbanView} by dragging
  * its header. Fired <em>before</em> the built-in reorder and vetoable via
- * {@link #consume()}. When not consumed the control commits the new order, in which
- * the moved column sits at {@link #getToIndex() toIndex}.
+ * {@link #consume()}, also in a handler on a parent of the kanban view, which gets a
+ * copy of the event: consuming any copy consumes them all. When not consumed the
+ * control commits the new order, in which the moved column sits at
+ * {@link #getToIndex() toIndex}.
  *
  * <p>Only the <em>visible</em> columns are reordered; hidden columns stay pinned to
  * their absolute slots. A consumer that reproduces the move on its own model should
@@ -29,9 +33,16 @@ public class RXKanbanColumnMovedEvent<T> extends Event {
             new EventType<>(Event.ANY, "RX_KANBAN_COLUMN_MOVED");
 
     private final transient RXKanbanView<T> kanbanView;
+    /** Index of the column before the move. */
     private final int fromIndex;
+    /** Index of the column after the move. */
     private final int toIndex;
     private final transient RXKanbanColumn<T> column;
+    /**
+     * Consumption state shared by the copies JavaFX makes for the handlers of each
+     * parent, so a consume on the way up counts for the kanban view too.
+     */
+    private final Consumption consumption = new Consumption();
 
     /**
      * Creates a column move event whose source and target are the kanban view.
@@ -58,6 +69,28 @@ public class RXKanbanColumnMovedEvent<T> extends Event {
     @SuppressWarnings("unchecked")
     public static <T> EventType<RXKanbanColumnMovedEvent<T>> columnMovedType() {
         return (EventType<RXKanbanColumnMovedEvent<T>>) (EventType<?>) COLUMN_MOVED;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Consuming a copy of this event consumes the event and all its other
+     * copies.</p>
+     */
+    @Override
+    public void consume() {
+        super.consume();
+        consumption.consumed = true;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @return {@code true} if this event or a copy of it has been consumed
+     */
+    @Override
+    public boolean isConsumed() {
+        return super.isConsumed() || consumption.consumed;
     }
 
     /**
@@ -95,5 +128,10 @@ public class RXKanbanColumnMovedEvent<T> extends Event {
      */
     public RXKanbanColumn<T> getColumn() {
         return column;
+    }
+
+    private static final class Consumption implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private boolean consumed;
     }
 }

@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXSeekBar;
 import io.github.leewyatt.rxcontrols.RXSliderIndicatorDisplay;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
 import io.github.leewyatt.rxcontrols.internal.slider.IndicatorAnimator;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderAxis;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderValueIndicator;
@@ -148,8 +149,8 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
             updateIndicator();
             control.requestLayout();
         });
-        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, event -> setKeyboardFocus(true));
-        disposer.registerEventFilter(control, KeyEvent.KEY_RELEASED, event -> setKeyboardFocus(true));
+        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::onKeyFiltered);
+        disposer.registerEventFilter(control, KeyEvent.KEY_RELEASED, this::onKeyFiltered);
         disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, event -> setKeyboardFocus(false));
         disposer.registerListener(control.focusedProperty(), () -> {
             // A focus leaving the window keeps the owner, so its bubble returns with it.
@@ -289,7 +290,18 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
 
     // ==================== Discrete interaction ====================
 
+    // A modifier or a shortcut chord (Ctrl+S, Cmd+Tab) does not move the user to the keyboard.
+    private void onKeyFiltered(KeyEvent event) {
+        if (FocusShownTracker.movesToKeyboard(event)) {
+            setKeyboardFocus(true);
+        }
+    }
+
     private void onKeyPressed(KeyEvent event) {
+        // Chords belong to accelerators and to the platform.
+        if (ClickBehavior.hasModifier(event)) {
+            return;
+        }
         if (pointerSeeking) {
             // A key commit would end the pointer seek before the button is released.
             return;
@@ -380,6 +392,7 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double thumbW = snapSizeX(thumb.prefWidth(-1));
@@ -430,6 +443,7 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
         thumb.relocate(snapPositionX(trackStart - thumbW * HALF), thumbTop);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -438,30 +452,35 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
         return leftInset + 3.0 * thumbW + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + Math.max(track.prefHeight(-1), thumb.prefHeight(-1)) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + DEFAULT_PREF_WIDTH + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return topInset + Math.max(track.prefHeight(-1), thumb.prefHeight(-1)) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -477,6 +496,7 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         indicatorAnimator.dispose();
@@ -495,6 +515,7 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
 
     // ==================== Accessibility ====================
 
+    /** {@inheritDoc} */
     @Override
     protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         switch (attribute) {
@@ -511,6 +532,7 @@ public class RXSeekBarSkin extends RXSkinBase<RXSeekBar> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void executeAccessibleAction(AccessibleAction action, Object... parameters) {
         switch (action) {

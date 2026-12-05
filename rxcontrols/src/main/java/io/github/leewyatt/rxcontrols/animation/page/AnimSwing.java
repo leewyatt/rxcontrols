@@ -78,6 +78,7 @@ public class AnimSwing extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -95,6 +96,10 @@ public class AnimSwing extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setEffect(null);
                 currentPage.setVisible(false);
@@ -210,6 +215,7 @@ public class AnimSwing extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -222,6 +228,7 @@ public class AnimSwing extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

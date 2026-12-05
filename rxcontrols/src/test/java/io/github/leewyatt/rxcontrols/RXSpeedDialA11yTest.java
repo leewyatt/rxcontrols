@@ -84,7 +84,7 @@ public class RXSpeedDialA11yTest {
             RXSpeedDial dial = new RXSpeedDial(new Region(), action);
             dial.setAnimated(false);
             attachAndApplyCss(dial);
-            dial.open();
+            dial.show();
             applyCssAndLayout(dial);
 
             RXFloatingActionButton mainFab = mainFab(dial);
@@ -114,7 +114,7 @@ public class RXSpeedDialA11yTest {
 
             assertFalse(actionFab.isFocusTraversable());
 
-            dial.open();
+            dial.show();
             assertTrue(actionFab.isFocusTraversable());
 
             action.setDisable(true);
@@ -156,7 +156,7 @@ public class RXSpeedDialA11yTest {
 
             assertFalse(actionFab.isFocusTraversable());
 
-            dial.open();
+            dial.show();
             assertTrue(actionFab.isFocusTraversable());
 
             dial.close();
@@ -184,7 +184,7 @@ public class RXSpeedDialA11yTest {
             dial.setAnimated(false);
             dial.setDirection(Direction.UP);
             showInStage(dial);
-            dial.open();
+            dial.show();
             applyCssAndLayout(dial);
             List<RXFloatingActionButton> fabs = actionFabs(dial);
             RXFloatingActionButton mainFab = mainFab(dial);
@@ -224,7 +224,7 @@ public class RXSpeedDialA11yTest {
                     new RXSpeedDialAction("Second", new Region()));
             dial.setAnimated(false);
             showInStage(dial);
-            dial.open();
+            dial.show();
             applyCssAndLayout(dial);
             List<RXFloatingActionButton> fabs = actionFabs(dial);
             RXFloatingActionButton mainFab = mainFab(dial);
@@ -253,7 +253,7 @@ public class RXSpeedDialA11yTest {
             RXSpeedDial dial = new RXSpeedDial(new Region(), disabledFirst, first, last, hiddenLast);
             dial.setAnimated(false);
             showInStage(dial);
-            dial.open();
+            dial.show();
             applyCssAndLayout(dial);
             List<RXFloatingActionButton> fabs = actionFabs(dial);
             RXFloatingActionButton mainFab = mainFab(dial);
@@ -286,7 +286,7 @@ public class RXSpeedDialA11yTest {
             assertFalse(collapsed.isConsumed());
             assertSame(mainFab, dial.getScene().getFocusOwner());
 
-            dial.open();
+            dial.show();
             KeyEvent orthogonal = fireKey(mainFab, KeyEvent.KEY_PRESSED, KeyCode.LEFT);
             assertFalse(orthogonal.isConsumed());
             assertSame(mainFab, dial.getScene().getFocusOwner());

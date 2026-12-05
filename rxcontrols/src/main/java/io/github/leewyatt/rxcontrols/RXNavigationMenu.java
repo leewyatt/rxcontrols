@@ -50,7 +50,7 @@ import java.util.logging.Logger;
  * }</pre>
  *
  * <p>By default the panel opens when the pointer rests on an item, and a click
- * or the keyboard opens it too ({@link OpenTrigger}). The open item is
+ * or the keyboard opens it too ({@link ShowTrigger}). The open item is
  * {@link #activeItemProperty() activeItem}; {@link #show(RXNavigationMenuItem)}
  * and {@link #hide()} open and close the panel from code.</p>
  *
@@ -121,7 +121,7 @@ public class RXNavigationMenu extends Control {
     /**
      * What opens an item's panel.
      */
-    public enum OpenTrigger {
+    public enum ShowTrigger {
         /**
          * Resting the pointer on an item for the {@link #showDelayProperty()
          * showDelay} opens its panel, and leaving the items and the panel closes
@@ -144,9 +144,9 @@ public class RXNavigationMenu extends Control {
     private static final Logger LOGGER = Logger.getLogger(RXNavigationMenu.class.getName());
 
     /**
-     * Default open trigger, also the {@code null} fallback.
+     * Default show trigger, also the {@code null} fallback.
      */
-    public static final OpenTrigger DEFAULT_OPEN_TRIGGER = OpenTrigger.HOVER;
+    public static final ShowTrigger DEFAULT_SHOW_TRIGGER = ShowTrigger.HOVER;
     /**
      * Default show delay, also the {@code null} fallback.
      */
@@ -360,38 +360,38 @@ public class RXNavigationMenu extends Control {
         }
     }
 
-    // ==================== Open Trigger ====================
+    // ==================== Show Trigger ====================
 
-    private final ObjectProperty<OpenTrigger> openTrigger =
-            new SimpleObjectProperty<>(this, "openTrigger", DEFAULT_OPEN_TRIGGER);
+    private final ObjectProperty<ShowTrigger> showTrigger =
+            new SimpleObjectProperty<>(this, "showTrigger", DEFAULT_SHOW_TRIGGER);
 
     /**
-     * What opens an item's panel. Initial value is {@link OpenTrigger#HOVER};
+     * What opens an item's panel. Initial value is {@link ShowTrigger#HOVER};
      * {@code null} means {@code HOVER}. Changing it to {@code CLICK} while a
      * panel is open on hover keeps it open as if it had been clicked.
      *
-     * @return the open trigger property
+     * @return the show trigger property
      */
-    public final ObjectProperty<OpenTrigger> openTriggerProperty() {
-        return openTrigger;
+    public final ObjectProperty<ShowTrigger> showTriggerProperty() {
+        return showTrigger;
     }
 
     /**
-     * Returns the open trigger.
+     * Returns the show trigger.
      *
-     * @return the open trigger, or {@code null}
+     * @return the show trigger, or {@code null}
      */
-    public final OpenTrigger getOpenTrigger() {
-        return openTrigger.get();
+    public final ShowTrigger getShowTrigger() {
+        return showTrigger.get();
     }
 
     /**
-     * Sets the open trigger.
+     * Sets the show trigger.
      *
-     * @param value the open trigger, or {@code null} for the default
+     * @param value the show trigger, or {@code null} for the default
      */
-    public final void setOpenTrigger(OpenTrigger value) {
-        openTrigger.set(value);
+    public final void setShowTrigger(ShowTrigger value) {
+        showTrigger.set(value);
     }
 
     // ==================== Show Delay ====================
@@ -529,7 +529,7 @@ public class RXNavigationMenu extends Control {
     /**
      * Whether the panel animates when it opens, moves to another item and
      * closes; otherwise every change is immediate. Initial value is
-     * {@code true}; CSS: {@code -rx-animated}. A change applies from the next
+     * {@code true}; CSS: {@code -fx-animated}. A change applies from the next
      * change of the panel.
      *
      * @return the animated property
@@ -620,7 +620,7 @@ public class RXNavigationMenu extends Control {
     private static final class StyleableProperties {
 
         private static final CssMetaData<RXNavigationMenu, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXNavigationMenu node) {
                         return !node.animated.isBound();

@@ -14,6 +14,7 @@ import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Control;
 import javafx.scene.control.Label;
 import javafx.scene.control.Skin;
 import javafx.scene.layout.Region;
@@ -36,8 +37,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for {@link RXDrawerPane} and its skin, covering the PR1 surface: slots,
- * {@code showing} as the single source of truth, open/close/toggle, overlay
+ * Tests for {@link RXDrawerPane} and its skin, covering the core surface: slots,
+ * {@code showing} as the single source of truth, show/close/toggle, overlay
  * translate sliding (snap and real-Timeline paths), the four directions,
  * pseudo-classes, the self-clip, and disposal.
  */
@@ -48,7 +49,7 @@ public class RXDrawerPaneTest {
     private static final double HEIGHT = 300.0;
     private static final double THICKNESS = 200.0;
 
-    private static final PseudoClass OPEN = PseudoClass.getPseudoClass("open");
+    private static final PseudoClass SHOWING = PseudoClass.getPseudoClass("showing");
     private static final PseudoClass LEFT = PseudoClass.getPseudoClass("left");
     private static final PseudoClass RIGHT = PseudoClass.getPseudoClass("right");
     private static final PseudoClass TOP = PseudoClass.getPseudoClass("top");
@@ -122,7 +123,7 @@ public class RXDrawerPaneTest {
             pane.setAnimated(false);
             attach(pane);
             Region drawer = drawerPanel(pane);
-            pane.open();
+            pane.show();
             assertEquals(0.0, drawer.getTranslateX(), EPSILON, "default-side geometry stays sane");
         });
     }
@@ -139,7 +140,7 @@ public class RXDrawerPaneTest {
             assertEquals(Duration.millis(-10.0), pane.getAnimationDuration(), "negative is stored, not rejected");
             attach(pane);
             Region drawer = drawerPanel(pane);
-            pane.open();
+            pane.show();
             assertEquals(0.0, drawer.getTranslateX(), EPSILON, "non-positive duration snaps (no animation)");
         });
     }
@@ -148,13 +149,13 @@ public class RXDrawerPaneTest {
     public void cssMetadataExposesDrawerProperties() throws Exception {
         runOnFx(() -> {
             Set<String> customProperties = RXDrawerPane.getClassCssMetaData().stream()
+                    .filter(meta -> !Control.getClassCssMetaData().contains(meta))
                     .map(CssMetaData<? extends Styleable, ?>::getProperty)
-                    .filter(property -> property.startsWith("-rx-"))
                     .collect(Collectors.toSet());
             assertEquals(Set.of(
                     "-rx-side",
                     "-rx-drawer-mode",
-                    "-rx-animated",
+                    "-fx-animated",
                     "-rx-animation-duration",
                     "-rx-backdrop-visible"), customProperties);
         });
@@ -166,7 +167,7 @@ public class RXDrawerPaneTest {
             RXDrawerPane pane = new RXDrawerPane();
             pane.setStyle("-rx-side: left;"
                     + "-rx-drawer-mode: push;"
-                    + "-rx-animated: false;"
+                    + "-fx-animated: false;"
                     + "-rx-animation-duration: 75ms;"
                     + "-rx-backdrop-visible: false;");
 
@@ -216,7 +217,7 @@ public class RXDrawerPaneTest {
         });
     }
 
-    // ==================== open / close / toggle ====================
+    // ==================== show / close / toggle ====================
 
     @Test
     public void openAndCloseDriveShowingAndTranslate() throws Exception {
@@ -225,7 +226,7 @@ public class RXDrawerPaneTest {
             attach(pane);
             Region drawer = drawerPanel(pane);
 
-            pane.open();
+            pane.show();
             assertTrue(pane.isShowing());
             assertEquals(0.0, drawer.getTranslateX(), EPSILON, "open parks at the edge");
 
@@ -257,7 +258,7 @@ public class RXDrawerPaneTest {
             attach(pane);
             Region drawer = drawerPanel(pane);
 
-            pane.open();
+            pane.show();
             assertTrue(pane.isShowing());
             // Mid-slide toggle reverses from the request, not from the translate.
             pane.toggle();
@@ -277,10 +278,10 @@ public class RXDrawerPaneTest {
             Region drawer = drawerPanel(pane);
 
             // showing is exposed read-only (like ComboBoxBase): no public writer or
-            // binding, only open()/close()/toggle() drive it.
+            // binding, only show()/close()/toggle() drive it.
             assertFalse(pane.showingProperty() instanceof Property, "showing is exposed read-only");
 
-            pane.open();
+            pane.show();
             assertTrue(pane.isShowing());
             assertEquals(0.0, drawer.getTranslateX(), EPSILON, "open parks at the edge");
             pane.close();
@@ -313,7 +314,7 @@ public class RXDrawerPaneTest {
         attach(pane);
         Region drawer = drawerPanel(pane);
 
-        pane.open();
+        pane.show();
         assertEquals(0.0, horizontal ? drawer.getTranslateX() : drawer.getTranslateY(), EPSILON,
                 side + " open offset is zero");
 
@@ -343,33 +344,33 @@ public class RXDrawerPaneTest {
     }
 
     @Test
-    public void openPseudoClassReflectsShowing() throws Exception {
+    public void showingPseudoClassReflectsShowing() throws Exception {
         runOnFx(() -> {
             RXDrawerPane pane = rightDrawer();
             attach(pane);
-            assertFalse(pane.getPseudoClassStates().contains(OPEN));
+            assertFalse(pane.getPseudoClassStates().contains(SHOWING));
 
-            pane.open();
-            assertTrue(pane.getPseudoClassStates().contains(OPEN));
+            pane.show();
+            assertTrue(pane.getPseudoClassStates().contains(SHOWING));
 
             pane.close();
-            assertFalse(pane.getPseudoClassStates().contains(OPEN));
+            assertFalse(pane.getPseudoClassStates().contains(SHOWING));
         });
     }
 
     @Test
-    public void openPseudoClassActivatesImmediatelyWhenAnimated() throws Exception {
+    public void showingPseudoClassActivatesImmediatelyWhenAnimated() throws Exception {
         runOnFx(() -> {
             RXDrawerPane pane = new RXDrawerPane();
             pane.setAnimationDuration(Duration.millis(500.0));
             attach(pane);
 
-            // :open tracks the request, so it flips the instant open()/close() is
+            // :showing tracks the request, so it flips the instant show()/close() is
             // called — not when the slide finishes.
-            pane.open();
-            assertTrue(pane.getPseudoClassStates().contains(OPEN));
+            pane.show();
+            assertTrue(pane.getPseudoClassStates().contains(SHOWING));
             pane.close();
-            assertFalse(pane.getPseudoClassStates().contains(OPEN));
+            assertFalse(pane.getPseudoClassStates().contains(SHOWING));
         });
     }
 
@@ -390,7 +391,7 @@ public class RXDrawerPaneTest {
             attach(pane);
             Region drawer = drawerPanel(pane);
 
-            pane.open();
+            pane.show();
             pane.layout();
             assertEquals(600.0, drawer.getWidth(), EPSILON, "panel fits the content, not the 320 default");
             pane.close();
@@ -412,14 +413,14 @@ public class RXDrawerPaneTest {
 
             // An explicit width below the content min is floored at the min (no truncation).
             pane.setPrefDrawerWidth(360.0);
-            pane.open();
+            pane.show();
             pane.layout();
             assertEquals(500.0, drawer.getWidth(), EPSILON, "thickness floored at the content min");
 
             // An explicit width above the content min pins exactly.
             pane.close();
             pane.setPrefDrawerWidth(700.0);
-            pane.open();
+            pane.show();
             pane.layout();
             assertEquals(700.0, drawer.getWidth(), EPSILON, "explicit width wider than the min pins");
         });
@@ -438,7 +439,7 @@ public class RXDrawerPaneTest {
             attach(pane);
             Region drawer = drawerPanel(pane);
 
-            pane.open();
+            pane.show();
             pane.layout();
             assertEquals(400.0, drawer.getWidth(), EPSILON, "thickness capped at the content max");
         });
@@ -542,7 +543,7 @@ public class RXDrawerPaneTest {
                     arrived.countDown();
                 }
             });
-            pane.open();
+            pane.show();
             // Intent flips immediately; the Timeline carries the translate to zero.
             assertTrue(pane.isShowing());
             drawerRef.set(drawer);
@@ -559,13 +560,13 @@ public class RXDrawerPaneTest {
             pane.setPrefDrawerWidth(THICKNESS);
             pane.setAnimationDuration(Duration.millis(500.0));
             AtomicBoolean opened = new AtomicBoolean(false);
-            pane.setOnOpened(e -> opened.set(true));
+            pane.setOnShown(e -> opened.set(true));
             attach(pane);
             Region drawer = drawerPanel(pane);
 
-            pane.open();
+            pane.show();
             // Disabling animation mid-slide no longer force-settles the running slide:
-            // the open Timeline is still in flight, so OPENED has not fired.
+            // the open Timeline is still in flight, so SHOWN has not fired.
             pane.setAnimated(false);
             assertFalse(opened.get(), "disabling animation mid-slide does not settle the running slide");
 
@@ -583,11 +584,11 @@ public class RXDrawerPaneTest {
             pane.setPrefDrawerWidth(THICKNESS);
             pane.setAnimationDuration(Duration.millis(500.0));
             AtomicBoolean opened = new AtomicBoolean(false);
-            pane.setOnOpened(e -> opened.set(true));
+            pane.setOnShown(e -> opened.set(true));
             attach(pane);
             Region drawer = drawerPanel(pane);
 
-            pane.open();
+            pane.show();
             // Dropping the duration to ZERO mid-slide does not settle the running slide either.
             pane.setAnimationDuration(Duration.ZERO);
             assertFalse(opened.get(), "zero duration mid-slide does not settle the running slide");
@@ -605,13 +606,30 @@ public class RXDrawerPaneTest {
         runOnFx(() -> {
             RXDrawerPane pane = rightDrawer();
             attach(pane);
-            pane.open();
+            pane.show();
             pane.close();
 
             Skin<?> skin = pane.getSkin();
             assertNotNull(skin);
             skin.dispose();
             assertNull(pane.getClip(), "dispose releases the clip");
+        });
+    }
+
+    @Test
+    public void switchingToAnotherSkinClassRemovesOnlyTheOldSkinsNodesAndClip() throws Exception {
+        runOnFx(() -> {
+            RXDrawerPane pane = rightDrawer();
+            Label content = new Label("content");
+            Label drawerContent = new Label("drawer");
+            pane.setContent(content);
+            pane.setDrawerContent(drawerContent);
+            attach(pane);
+            pane.show();
+
+            ReplacementSkin.install(pane).assertOldSkinCleanedUp();
+            assertNull(content.getParent(), "the content is released");
+            assertNull(drawerContent.getParent(), "the drawer content is released");
         });
     }
 
@@ -628,7 +646,7 @@ public class RXDrawerPaneTest {
             pane.layout();
             Region drawer = drawerPanel(pane);
 
-            pane.open();
+            pane.show();
             assertTrue(pane.isShowing());
             // Detaching mid-slide stops the Timeline and settles to the open pose.
             scene.setRoot(new Region());

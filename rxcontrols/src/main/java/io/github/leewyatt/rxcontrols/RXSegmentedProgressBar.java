@@ -27,9 +27,9 @@ import java.util.List;
  * {@link #segmentCountProperty() segmentCount} equal-width pills; as
  * {@link #getProgress() progress} grows from {@code 0} to {@code 1} the
  * segments fill from left to right, and the boundary segment fills partially.
- * Common use cases include Stories-style progress, step / chapter completion,
- * battery-level meters, and any multi-stage activity that reads better as
- * discrete bars than as a single sweep.
+ * Common use cases include per-page progress in a full-screen viewer, step /
+ * chapter completion, battery-level meters, and any multi-stage activity that
+ * reads better as discrete bars than as a single sweep.
  *
  * <p>Extends {@link ProgressIndicator} so the bar can be bound to
  * {@code javafx.concurrent.Task#progressProperty()} interchangeably with the
@@ -131,11 +131,13 @@ public class RXSegmentedProgressBar extends ProgressIndicator {
         updateCompletedPseudoClass();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXSegmentedProgressBarSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -501,6 +503,7 @@ public class RXSegmentedProgressBar extends ProgressIndicator {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

@@ -42,8 +42,8 @@ public final class SampleGallery {
         RXRow row = new RXRow();
         row.getStyleClass().add("example-gallery");
         row.setBreakpointProfile(PROFILE);
-        row.setGutter(GAP);
-        row.setRowGap(GAP);
+        row.setHgap(GAP);
+        row.setVgap(GAP);
         row.setAlign(RXRow.Align.STRETCH);
         for (SampleCard card : cards) {
             RXCol col = new RXCol(cell(card));

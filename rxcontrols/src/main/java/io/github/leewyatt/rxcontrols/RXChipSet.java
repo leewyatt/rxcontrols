@@ -48,13 +48,17 @@ import java.util.Map;
  * {@link #allowEmptySelectionProperty() allowEmptySelection}{@code =false} prevents
  * deselecting the last selected chip. The read-only
  * {@link #selectedChipsProperty() selectedChips} tracks the current selection and a
- * {@link RXChipEvent#SELECTION_CHANGED} event fires when it changes.</p>
+ * {@link RXChipEvent#SELECTION_CHANGED} event fires when it changes. Only chips that
+ * are {@link RXChip#selectableProperty() selectable} toggle on activation; make the
+ * member chips selectable for {@code SINGLE} / {@code MULTIPLE}.</p>
  *
  * <p>A member chip may also carry a remove affordance: setting a chip
  * {@link RXChip#removableProperty() removable} lets the user delete it from the set
  * (its close button, or DELETE / BACKSPACE on a focused chip). The set removes it from
  * {@link #getChips() chips}; a {@link RXChipEvent#REMOVED} fires whenever a chip leaves
- * the set (from the affordance or a direct {@code chips} mutation). Removal is
+ * the set (from the affordance or a direct {@code chips} mutation). When the removed chip
+ * had the focus, the default skin moves it to the chip that takes its place, or the
+ * previous one. Removal is
  * structural, so it is allowed even for the sole selected chip under
  * {@code allowEmptySelection=false} (that floor guards only user deselection).</p>
  */
@@ -504,7 +508,7 @@ public class RXChipSet extends Control {
 
     /**
      * The horizontal gap between chips in a row. Settable from CSS via
-     * {@code -rx-hgap}.
+     * {@code -fx-hgap}.
      *
      * @return the hgap property
      */
@@ -534,7 +538,7 @@ public class RXChipSet extends Control {
             new SimpleStyleableDoubleProperty(StyleableProperties.VGAP, this, "vgap", DEFAULT_GAP);
 
     /**
-     * The vertical gap between rows of chips. Settable from CSS via {@code -rx-vgap}.
+     * The vertical gap between rows of chips. Settable from CSS via {@code -fx-vgap}.
      *
      * @return the vgap property
      */
@@ -594,6 +598,7 @@ public class RXChipSet extends Control {
 
     // ==================== Control ====================
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXChipSetSkin(this);
@@ -625,7 +630,7 @@ public class RXChipSet extends Control {
     private static class StyleableProperties {
 
         private static final CssMetaData<RXChipSet, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_GAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_GAP) {
                     @Override
                     public boolean isSettable(RXChipSet set) {
                         return !set.hgap.isBound();
@@ -639,7 +644,7 @@ public class RXChipSet extends Control {
                 };
 
         private static final CssMetaData<RXChipSet, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_GAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_GAP) {
                     @Override
                     public boolean isSettable(RXChipSet set) {
                         return !set.vgap.isBound();

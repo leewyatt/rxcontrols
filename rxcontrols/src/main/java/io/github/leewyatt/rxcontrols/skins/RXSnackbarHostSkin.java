@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXSnackbarHost;
 import io.github.leewyatt.rxcontrols.RXSnackbarRequest;
 import io.github.leewyatt.rxcontrols.RXSnackbarSeverity;
+import io.github.leewyatt.rxcontrols.internal.SnackbarHostAccess;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 
@@ -43,15 +44,13 @@ import java.util.List;
  * positions a single bar node inside it per the host's {@code position} and
  * {@code margin}, and plays the bar's enter / exit transitions.
  *
- * <p>A single scalar {@link #progress} in {@code [0, 1]} drives the transition
- * through {@link #applyPose(double)} — slide (from the nearest vertical edge) plus
- * fade. One superseded {@link Timeline} (stop-and-replace) runs at a time, like
- * {@code RXDialogSkin}. The skin observes
+ * <p>A single progress value in {@code [0, 1]} drives the transition: the bar slides
+ * in from the nearest vertical edge while fading. An interrupted transition resumes
+ * from the current pose. The skin observes
  * {@link RXSnackbarHost#currentRequestProperty() currentRequest}: {@code null → R}
  * plays the enter, {@code R → null} plays the exit, and a non-null {@code A → B}
  * switch (same-key in-place update) swaps content and restarts the auto-hide timer
- * without transitions. Transition ends report back through
- * {@link RXSnackbarHost#notifyShown()} / {@link RXSnackbarHost#notifyDismissed()}.</p>
+ * without transitions. The skin tells the host when each transition ends.</p>
  *
  * <p>The auto-hide timer lives here: it starts when a bar has fully entered and,
  * on expiry, routes through
@@ -159,8 +158,8 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         snapToCurrent();
         // Settle transitions orphaned by a previous skin disposed mid-flight; both
         // hooks are guarded no-ops otherwise.
-        control.notifyShown();
-        control.notifyDismissed();
+        SnackbarHostAccess.notifyShown(control);
+        SnackbarHostAccess.notifyDismissed(control);
     }
 
     // ==================== Content ====================
@@ -207,9 +206,9 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
     }
 
     // The action: a dogfooded RXButton (ripple + state overlay for free), a direct
-    // bar child. The "action" class scopes author CSS to it (custom content may
-    // carry its own RXButtons); pref-height pinning keeps the bar's fillHeight
-    // from stretching it, so the bar's center-left alignment centers it. Runs the
+    // bar child. The "action-button" class scopes author CSS to it (custom content
+    // may carry its own RXButtons); capping the height at its pref keeps the bar's
+    // fillHeight from stretching it, so the bar's center-left alignment centers it. Runs the
     // request handler, then always dismisses with ACTION — a throwing handler
     // still closes the bar, and its exception propagates uncaught.
     private RXButton createActionButton(RXSnackbarRequest request) {
@@ -230,9 +229,9 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
     }
 
     // The close button: a Button, focusable and pressable from the keyboard and by
-    // assistive technology, unlike the dialog's close (X): for a persistent bar with
-    // no action it is the keyboard user's only way out. Sized by the stylesheet: a
-    // button with no text is still as tall as a line of text.
+    // assistive technology: for a persistent bar with no action it is the keyboard
+    // user's only way out. Sized by the stylesheet: a button with no text is still as
+    // tall as a line of text.
     private Button createCloseButton() {
         Region icon = RXSizing.lockToPrefSize(new Region());
         icon.getStyleClass().add("icon");
@@ -441,7 +440,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         if (openInFlight) {
             openInFlight = false;
             RXSnackbarRequest opened = getSkinnable().getCurrentRequest();
-            getSkinnable().notifyShown();
+            SnackbarHostAccess.notifyShown(getSkinnable());
             // A SHOWN handler may have dismissed this bar (and, synchronously, a
             // successor may already be current with its own timer running): start
             // the timer only for the request this finalize opened.
@@ -459,7 +458,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         if (closeInFlight) {
             closeInFlight = false;
             // Last action: the host settles the request and promotes the next one.
-            getSkinnable().notifyDismissed();
+            SnackbarHostAccess.notifyDismissed(getSkinnable());
         }
     }
 
@@ -696,5 +695,10 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         // The scene/window listener chain is manually paired (its targets change);
         // detach from whatever is currently observed.
         observeScene(null);
+        // Releases the request's graphic or custom content.
+        snackbar.getChildren().clear();
+        // A replacement skin is constructed before this one is disposed and has
+        // already added its nodes: remove only our own.
+        getChildren().remove(snackbar);
     }
 }

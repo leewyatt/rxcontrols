@@ -26,9 +26,13 @@ import javafx.util.Duration;
  */
 public class AnimCube extends PageAnimationBase {
 
+    private static final double DEFAULT_FOCAL_LENGTH_FACTOR = 2.0;
+    // At or below this the focal length does not reach past the front face.
+    private static final double MIN_FOCAL_LENGTH_FACTOR = 0.5;
+
     private final Orientation orientation;
     private Interpolator interpolator = Interpolator.EASE_BOTH;
-    private double focalLengthFactor = 2.0;
+    private double focalLengthFactor = DEFAULT_FOCAL_LENGTH_FACTOR;
 
     private final PerspectiveTransform ptCurrent = new PerspectiveTransform();
     private final PerspectiveTransform ptNext = new PerspectiveTransform();
@@ -63,12 +67,13 @@ public class AnimCube extends PageAnimationBase {
     }
 
     /**
-     * Sets the focal length factor.
+     * Sets the focal length factor. A value that is not finite or not above 0.5
+     * falls back to the default 2.0.
      *
-     * @param focalLengthFactor value &gt; 0.5, typically 1.5 to 4.0
+     * @param focalLengthFactor typically 1.5 to 4.0
      */
     public void setFocalLengthFactor(double focalLengthFactor) {
-        this.focalLengthFactor = Math.max(0.5, focalLengthFactor);
+        this.focalLengthFactor = focalLengthFactor;
     }
 
     /**
@@ -89,6 +94,7 @@ public class AnimCube extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -104,6 +110,10 @@ public class AnimCube extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setEffect(null);
                 currentPage.setVisible(false);
@@ -172,11 +182,18 @@ public class AnimCube extends PageAnimationBase {
         return timeline;
     }
 
+    private double focalLengthOrDefault() {
+        // NaN fails the comparison.
+        return focalLengthFactor > MIN_FOCAL_LENGTH_FACTOR && Double.isFinite(focalLengthFactor)
+                ? focalLengthFactor : DEFAULT_FOCAL_LENGTH_FACTOR;
+    }
+
     // ==================== Horizontal (Y-axis rotation) ====================
 
     private void updateHorizontal(double p, double w, double h, boolean forward) {
-        // At endpoints, snap to exact full-screen to avoid jump when effect is removed
-        if (p <= 0.001) {
+        // At endpoints, snap to exact full-screen to avoid jump when effect is removed.
+        // A pane with no width has nothing to project.
+        if (p <= 0.001 || w <= 0) {
             setPT(ptCurrent, 0, 0, w, 0, w, h, 0, h);
             setPT(ptNext, w, 0, w, 0, w, h, w, h);
             return;
@@ -190,7 +207,7 @@ public class AnimCube extends PageAnimationBase {
         double halfW = w / 2.0;
         double halfH = h / 2.0;
 
-        double f = w * focalLengthFactor;
+        double f = w * focalLengthOrDefault();
         // Scale factor so the front face (at z = s) projects to exactly the
         // viewport size: f·s/(f+s) = halfW requires s = halfW·f/(f-halfW).
         // Both X and Y extents use the same factor so aspect ratio is preserved.
@@ -256,7 +273,8 @@ public class AnimCube extends PageAnimationBase {
     // ==================== Vertical (X-axis rotation) ====================
 
     private void updateVertical(double p, double w, double h, boolean forward) {
-        if (p <= 0.001) {
+        // A pane with no height has nothing to project.
+        if (p <= 0.001 || h <= 0) {
             setPT(ptCurrent, 0, 0, w, 0, w, h, 0, h);
             setPT(ptNext, 0, h, w, h, w, h, 0, h);
             return;
@@ -270,7 +288,7 @@ public class AnimCube extends PageAnimationBase {
         double halfW = w / 2.0;
         double halfH = h / 2.0;
 
-        double f = h * focalLengthFactor;
+        double f = h * focalLengthOrDefault();
         double scale = f / (f - halfH);
         double s = halfH * scale;
         double sW = halfW * scale;
@@ -343,6 +361,7 @@ public class AnimCube extends PageAnimationBase {
         pt.setLly(lly);
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -355,6 +374,7 @@ public class AnimCube extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

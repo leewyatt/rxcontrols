@@ -50,9 +50,9 @@ import java.util.List;
  *       (both {@code Region.heightChanged} and {@code Node.layoutX} escalate, even
  *       for an unmanaged child) and drag the whole ancestor chain into a relayout
  *       each frame. {@code layoutChildren} fixes each bar's box at peak height; the
- *       frame loop only writes transforms. Since {@code .bar} uses
- *       {@code -fx-background-radius: 50%} (an ellipse), a vertical scale is
- *       pixel-identical to a shorter ellipse.</li>
+ *       frame loop only writes transforms. The scale applies to the bar as drawn
+ *       at peak height, so a shorter bar's rounded ends are flattened rather than
+ *       redrawn as a shorter capsule.</li>
  * </ul>
  */
 public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
@@ -166,7 +166,11 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
             }
         });
 
-        disposer.registerListener(phase, this::updateBarHeights);
+        // A Timeline stopped from another animation's callback still receives that
+        // frame's pulse and writes the phase once more; refreshBars keeps the bars at
+        // rest once no Timeline runs. A change listener always reads the value, so an
+        // ignored write does not leave the phase invalid and silence the next frames.
+        disposer.registerListener(phase, (obs, oldValue, newValue) -> refreshBars());
 
         disposer.registerListener(treeShowing, () -> {
             if (timeline == null) {
@@ -340,6 +344,7 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY,
                                   double contentWidth, double contentHeight) {
@@ -385,12 +390,14 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
         refreshBars();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + computeRowWidth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -401,12 +408,14 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
         return topInset + RXMath.sanitizeNonNegative(getSkinnable().getBarHeight()) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + computeRowWidth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -417,12 +426,14 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
         return topInset + RXMath.sanitizeNonNegative(getSkinnable().getBarHeight()) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -442,6 +453,7 @@ public class RXBarSpinnerSkin extends RXSkinBase<RXBarSpinner> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // Timelines are rebuilt many times during the skin's life; stop the

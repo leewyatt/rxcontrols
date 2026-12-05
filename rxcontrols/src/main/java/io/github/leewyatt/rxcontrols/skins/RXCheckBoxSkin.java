@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXCheckBox;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
@@ -18,6 +19,7 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.HorizontalDirection;
 import javafx.geometry.NodeOrientation;
+import javafx.scene.Scene;
 import javafx.scene.control.skin.LabeledSkinBase;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -149,6 +151,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
 
     // ==================== Children ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
@@ -163,6 +166,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         RXCheckBox control = getSkinnable();
@@ -205,6 +209,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
         clip.setRadius(Math.min(haloW, haloH) / 2.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -212,6 +217,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
                 + snapSizeX(box.minWidth(-1));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -220,6 +226,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
                 topInset + snapSizeY(box.minHeight(-1)) + bottomInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -227,6 +234,7 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
                 + snapSizeX(box.prefWidth(-1));
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -336,8 +344,12 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
     private void handleFocusChanged() {
         RXCheckBox control = getSkinnable();
         if (!control.isFocused()) {
-            // Reset pointer-focus tracking so the next focus shows the tier again.
-            mouseFocus = false;
+            // Reset pointer-focus tracking once focus really leaves, so the next focus
+            // shows the tier again. A deactivating window keeps the scene's focus owner
+            // and only clears focused; the click still holds when the window returns.
+            if (!isFocusOwner()) {
+                mouseFocus = false;
+            }
             // Losing focus while a key is held would otherwise strand the control armed
             // (the KEY_RELEASED goes to the new focus owner); matches ButtonBehavior.
             if (keyDown) {
@@ -347,6 +359,11 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
             }
         }
         updateHaloState();
+    }
+
+    private boolean isFocusOwner() {
+        Scene scene = getSkinnable().getScene();
+        return scene != null && scene.getFocusOwner() == getSkinnable();
     }
 
     // ==================== Interaction ====================
@@ -432,7 +449,8 @@ public class RXCheckBoxSkin extends LabeledSkinBase<RXCheckBox> {
 
     private void onKeyPressed(KeyEvent event) {
         RXCheckBox control = getSkinnable();
-        if (isActivationKey(event.getCode())) {
+        // A chord belongs to accelerators: no arm, no consume, as ButtonBehavior.
+        if (isActivationKey(event.getCode()) && !ClickBehavior.hasModifier(event)) {
             if (!control.isPressed() && !control.isArmed()) {
                 keyDown = true;
                 control.arm();

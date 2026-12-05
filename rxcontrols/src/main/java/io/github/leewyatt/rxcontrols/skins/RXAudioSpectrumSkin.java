@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXAudioSpectrum;
+import io.github.leewyatt.rxcontrols.internal.AudioSpectrumAccess;
 import io.github.leewyatt.rxcontrols.internal.spectrum.MutableSpectrumContext;
 import io.github.leewyatt.rxcontrols.spectrum.BandLayout;
 import io.github.leewyatt.rxcontrols.spectrum.SpectrumVisualization;
@@ -48,8 +49,6 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
     private static final double MIN_FRAME_SECONDS = 1.0 / 240.0;
 
     private static final double MAX_FRAME_SECONDS = 1.0 / 20.0;
-
-    private static final double MIN_DB_RANGE_EPS = 1.0e-6;
 
     private static final int PEAK_HOLD_FRAMES = 30;
 
@@ -147,7 +146,7 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
         registerListeners(control);
         updateGlow();
 
-        if (control.getMagnitudeCount() > 0) {
+        if (AudioSpectrumAccess.magnitudeCountOf(control) > 0) {
             // Data was fed before the skin attached (e.g. skin churn mid-play).
             onSpectrumUpdate();
         }
@@ -156,7 +155,7 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
     // ==================== Listeners ====================
 
     private void registerListeners(RXAudioSpectrum control) {
-        disposer.registerListener(control.updateSequenceProperty(), this::onSpectrumUpdate);
+        disposer.registerListener(AudioSpectrumAccess.updateSequenceOf(control), this::onSpectrumUpdate);
 
         disposer.registerListener(control.bandCountProperty(), () -> {
             reallocBuffers();
@@ -205,15 +204,15 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
 
     private void onSpectrumUpdate() {
         RXAudioSpectrum control = getSkinnable();
-        int count = control.getMagnitudeCount();
+        int count = AudioSpectrumAccess.magnitudeCountOf(control);
         if (count > raw.length) {
             raw = new float[count];
         }
-        rawCount = control.copyMagnitudesTo(raw);
+        rawCount = AudioSpectrumAccess.copyMagnitudes(control, raw);
         rebuildTarget();
         idleFrames = 0;
         idleSuspended = false;
-        control.setActive(true);
+        AudioSpectrumAccess.setActive(control, true);
         if (treeShowing.get()) {
             startTimer();
         }
@@ -278,17 +277,18 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
     }
 
     /**
-     * Normalizes a dB magnitude into an amplitude level. The divisor guard and
-     * the NaN/Infinity-to-zero rule keep one bad frame from killing the
-     * animation loop — a deliberate resilience choice local to this call site.
+     * Normalizes a dB magnitude into an amplitude level. The NaN/Infinity-to-zero
+     * rule keeps one bad frame from killing the animation loop — a deliberate
+     * resilience choice local to this call site.
      *
      * @param magnitude   the raw magnitude in dB (non-positive by convention)
-     * @param minDecibels the lower bound of the decibel window
+     * @param minDecibels the lower bound of the decibel window; {@code NaN} or a
+     *                    non-negative value uses the default window
      * @return the level in {@code [0, 1]}; {@code 0} for NaN/Infinity
      */
     static double normalizedLevel(double magnitude, double minDecibels) {
-        double range = Math.max(0.0 - minDecibels, MIN_DB_RANGE_EPS);
-        double level = (magnitude - minDecibels) / range;
+        double floor = minDecibels < 0.0 ? minDecibels : RXAudioSpectrum.DEFAULT_MIN_DECIBELS;
+        double level = (magnitude - floor) / -floor;
         if (Double.isNaN(level) || Double.isInfinite(level)) {
             return 0.0;
         }
@@ -387,7 +387,7 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
         }
         idleSuspended = true;
         // Flip :silent before stopping so styling reacts ahead of the freeze.
-        getSkinnable().setActive(false);
+        AudioSpectrumAccess.setActive(getSkinnable(), false);
         stopTimer();
     }
 
@@ -462,6 +462,7 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         canvas.setWidth(w);
@@ -472,24 +473,28 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
         renderFrame(0.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + MIN_VISUAL_WIDTH + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + MIN_VISUAL_HEIGHT + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + DEFAULT_PREF_WIDTH + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -498,6 +503,7 @@ public class RXAudioSpectrumSkin extends RXSkinBase<RXAudioSpectrum> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         RXAudioSpectrum control = getSkinnable();

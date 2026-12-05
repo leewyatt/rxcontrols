@@ -166,9 +166,10 @@ public class RXMenuItem implements Toggle {
 
     /**
      * The keyboard accelerator for this item. It is shown as a hint in the
-     * item's trailing slot via {@link KeyCombination#getDisplayText()};
-     * actually registering it as a global shortcut is a separate, opt-in
-     * capability. {@code null} means no accelerator hint is shown.
+     * item's trailing slot via {@link KeyCombination#getDisplayText()}. An
+     * {@link RXMenuButton} registers it as a shortcut of the button's scene while the
+     * button is in a scene; in a standalone {@link RXPopupMenu} or {@link RXMenuList}
+     * it is only shown as a hint. {@code null} means no accelerator hint is shown.
      *
      * @return the accelerator property
      */

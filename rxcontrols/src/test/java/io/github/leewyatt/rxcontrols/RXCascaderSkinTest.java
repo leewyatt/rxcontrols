@@ -182,8 +182,7 @@ public class RXCascaderSkinTest {
 
     /**
      * Verifies the field updates when a selected path item's value changes: the
-     * skin observes the displayed path items' {@code valueProperty} (D3, fixed in
-     * Phase 5).
+     * skin observes the displayed path items' {@code valueProperty}.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
@@ -296,6 +295,49 @@ public class RXCascaderSkinTest {
 
             cascader.setShowAllLevels(false);
             assertEquals("b", field.getText(), "only the last level when showAllLevels is false");
+        });
+    }
+
+    /**
+     * Verifies Delete and Backspace clear a clearable cascader's selection from
+     * the keyboard, and pass through when there is nothing to clear or the
+     * cascader is not clearable.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void deleteAndBackspaceClearAClearableSelection() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascader<String> cascader = new RXCascader<>();
+            RXCascaderItem<String> leaf = new RXCascaderItem<>("leaf");
+            cascader.getRootItems().add(leaf);
+            StackPane root = new StackPane(cascader);
+            int[] bubbled = {0};
+            root.addEventHandler(KeyEvent.KEY_PRESSED, event -> bubbled[0]++);
+            Scene scene = new Scene(root);
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+
+            for (KeyCode code : List.of(KeyCode.DELETE, KeyCode.BACK_SPACE)) {
+                cascader.setClearable(false);
+                cascader.select(leaf);
+                bubbled[0] = 0;
+                Event.fireEvent(cascader, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
+                        false, false, false, false));
+                assertNotNull(cascader.getSelectedPath(), code + " leaves a non-clearable selection");
+                assertEquals(1, bubbled[0], code + " passes through when not clearable");
+
+                cascader.setClearable(true);
+                bubbled[0] = 0;
+                Event.fireEvent(cascader, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
+                        false, false, false, false));
+                assertNull(cascader.getSelectedPath(), code + " clears the selection");
+                assertEquals(0, bubbled[0], code + " is consumed when it clears");
+
+                Event.fireEvent(cascader, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code,
+                        false, false, false, false));
+                assertEquals(1, bubbled[0], code + " passes through with nothing to clear");
+            }
         });
     }
 

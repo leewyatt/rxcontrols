@@ -44,20 +44,18 @@ import java.util.List;
  * slides a {@link #drawerContentProperty() drawerContent} panel in from one edge
  * on top of it. The panel is shown and hidden through the single boolean source
  * of truth {@link #showingProperty() showing}, a read-only state driven by
- * {@link #open()} / {@link #close()} / {@link #toggle()}.
+ * {@link #show()} / {@link #close()} / {@link #toggle()}.
  *
- * <p>The slide is a pure {@code translate} animation: layout always places the
- * panel at its open (edge-attached) position, and the closed state is expressed
- * by translating the panel off its edge. {@link #showingProperty() showing} is the
- * single source of truth (as in {@code ComboBoxBase}); queries never inspect the
- * transient translate value.</p>
+ * <p>{@link #showingProperty() showing} is the single source of truth (as in
+ * {@code ComboBoxBase}); a mid-slide toggle reverses from the current
+ * position.</p>
  *
  * <pre>{@code
  * RXDrawerPane drawer = new RXDrawerPane();
  * drawer.setContent(mainPage);
  * drawer.setSide(Side.RIGHT);
  * drawer.setDrawerContent(detailForm);
- * openButton.setOnAction(e -> drawer.open());
+ * openButton.setOnAction(e -> drawer.show());
  * }</pre>
  *
  * <p>The drawer can {@link DrawerMode#OVERLAY overlay} the content (optionally
@@ -72,7 +70,7 @@ public class RXDrawerPane extends Control {
 
     private static final String DEFAULT_STYLE_CLASS = "rx-drawer-pane";
 
-    private static final PseudoClass OPEN_PSEUDO_CLASS = PseudoClass.getPseudoClass("open");
+    private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
     private static final PseudoClass LEFT_PSEUDO_CLASS = PseudoClass.getPseudoClass("left");
     private static final PseudoClass RIGHT_PSEUDO_CLASS = PseudoClass.getPseudoClass("right");
     private static final PseudoClass TOP_PSEUDO_CLASS = PseudoClass.getPseudoClass("top");
@@ -357,15 +355,15 @@ public class RXDrawerPane extends Control {
             new ReadOnlyBooleanWrapper(this, "showing", DEFAULT_SHOWING) {
                 @Override
                 protected void invalidated() {
-                    updateOpenPseudoClass(get());
+                    updateShowingPseudoClass(get());
                 }
             };
 
     /**
      * Whether the drawer is open ({@code true}) or closed ({@code false}). This is
      * the read-only, committed source of truth, mirroring {@code ComboBoxBase.showing}:
-     * it is driven through {@link #open()} / {@link #close()} / {@link #toggle()}, not
-     * written directly. The skin observes it to run the slide and the {@code :open}
+     * it is driven through {@link #show()} / {@link #close()} / {@link #toggle()}, not
+     * written directly. The skin observes it to run the slide and the {@code :showing}
      * pseudo-class tracks it.
      *
      * @return the read-only showing property
@@ -404,7 +402,8 @@ public class RXDrawerPane extends Control {
 
     /**
      * Whether open/close transitions animate. When {@code false}, transitions snap
-     * to their final state; turning it off mid-flight snaps the running transition.
+     * to their final state. A change applies to the next transition; one already
+     * running finishes.
      *
      * @return the animated property
      */
@@ -688,7 +687,16 @@ public class RXDrawerPane extends Control {
             new SimpleBooleanProperty(this, "closeOnEscape", DEFAULT_CLOSE_ON_ESCAPE);
 
     /**
-     * Whether pressing ESC while the drawer is open requests a close.
+     * Whether pressing ESC while the drawer is open and the focus is in it
+     * requests a close; ESC in the main content is left to the content. The
+     * focused control comes first: an ESC it uses, for example to close its open
+     * drop-down, does not close the drawer. In a text field with a
+     * {@code TextFormatter}, ESC first closes the field's own drop-down, such as
+     * autocomplete suggestions, then restores the committed text; when there is
+     * neither, it requests the close, before the field's own event filters see
+     * it. A list or tree, an editable table, and a menu button whose
+     * menu is closed are treated the same way. While a cell is edited, ESC first
+     * cancels the edit, also from a formatted text field in the cell.
      *
      * @return the close-on-escape property
      */
@@ -714,12 +722,12 @@ public class RXDrawerPane extends Control {
         closeOnEscape.set(value);
     }
 
-    // ==================== Open / Close / Toggle ====================
+    // ==================== Show / Close / Toggle ====================
 
     /**
-     * Opens the drawer. A no-op when already open.
+     * Shows the drawer. A no-op when already showing.
      */
-    public final void open() {
+    public final void show() {
         if (!isShowing()) {
             showing.set(true);
         }
@@ -741,16 +749,16 @@ public class RXDrawerPane extends Control {
     }
 
     /**
-     * Toggles the drawer: opens it when closed, or requests a close — through the
+     * Toggles the drawer: shows it when closed, or requests a close — through the
      * {@code CLOSE_REQUEST} veto — when open. A mid-slide toggle reverses cleanly
      * because the committed {@link #showingProperty() showing} state, not the
-     * transient translate, decides the direction.
+     * panel's current position, decides the direction.
      */
     public final void toggle() {
         if (isShowing()) {
             close();
         } else {
-            open();
+            show();
         }
     }
 
@@ -767,68 +775,68 @@ public class RXDrawerPane extends Control {
 
     // ==================== Events ====================
 
-    private ObjectProperty<EventHandler<RXDrawerEvent>> onOpening;
+    private ObjectProperty<EventHandler<RXDrawerEvent>> onShowing;
 
     /**
-     * Handler called when an open slide starts.
+     * Handler called when the slide-in starts.
      *
-     * @return the onOpening property
+     * @return the onShowing property
      */
-    public final ObjectProperty<EventHandler<RXDrawerEvent>> onOpeningProperty() {
-        if (onOpening == null) {
-            onOpening = newHandlerProperty("onOpening", RXDrawerEvent.OPENING);
+    public final ObjectProperty<EventHandler<RXDrawerEvent>> onShowingProperty() {
+        if (onShowing == null) {
+            onShowing = newHandlerProperty("onShowing", RXDrawerEvent.SHOWING);
         }
-        return onOpening;
+        return onShowing;
     }
 
     /**
-     * Returns the onOpening handler.
+     * Returns the onShowing handler.
      *
-     * @return the onOpening handler, or {@code null}
+     * @return the onShowing handler, or {@code null}
      */
-    public final EventHandler<RXDrawerEvent> getOnOpening() {
-        return onOpening == null ? null : onOpening.get();
+    public final EventHandler<RXDrawerEvent> getOnShowing() {
+        return onShowing == null ? null : onShowing.get();
     }
 
     /**
-     * Sets the onOpening handler.
+     * Sets the onShowing handler.
      *
      * @param value the handler, or {@code null} to clear
      */
-    public final void setOnOpening(EventHandler<RXDrawerEvent> value) {
-        onOpeningProperty().set(value);
+    public final void setOnShowing(EventHandler<RXDrawerEvent> value) {
+        onShowingProperty().set(value);
     }
 
-    private ObjectProperty<EventHandler<RXDrawerEvent>> onOpened;
+    private ObjectProperty<EventHandler<RXDrawerEvent>> onShown;
 
     /**
-     * Handler called when an open slide has fully completed.
+     * Handler called when the slide-in has fully completed.
      *
-     * @return the onOpened property
+     * @return the onShown property
      */
-    public final ObjectProperty<EventHandler<RXDrawerEvent>> onOpenedProperty() {
-        if (onOpened == null) {
-            onOpened = newHandlerProperty("onOpened", RXDrawerEvent.OPENED);
+    public final ObjectProperty<EventHandler<RXDrawerEvent>> onShownProperty() {
+        if (onShown == null) {
+            onShown = newHandlerProperty("onShown", RXDrawerEvent.SHOWN);
         }
-        return onOpened;
+        return onShown;
     }
 
     /**
-     * Returns the onOpened handler.
+     * Returns the onShown handler.
      *
-     * @return the onOpened handler, or {@code null}
+     * @return the onShown handler, or {@code null}
      */
-    public final EventHandler<RXDrawerEvent> getOnOpened() {
-        return onOpened == null ? null : onOpened.get();
+    public final EventHandler<RXDrawerEvent> getOnShown() {
+        return onShown == null ? null : onShown.get();
     }
 
     /**
-     * Sets the onOpened handler.
+     * Sets the onShown handler.
      *
      * @param value the handler, or {@code null} to clear
      */
-    public final void setOnOpened(EventHandler<RXDrawerEvent> value) {
-        onOpenedProperty().set(value);
+    public final void setOnShown(EventHandler<RXDrawerEvent> value) {
+        onShownProperty().set(value);
     }
 
     private ObjectProperty<EventHandler<RXDrawerEvent>> onCloseRequest;
@@ -864,68 +872,68 @@ public class RXDrawerPane extends Control {
         onCloseRequestProperty().set(value);
     }
 
-    private ObjectProperty<EventHandler<RXDrawerEvent>> onClosing;
+    private ObjectProperty<EventHandler<RXDrawerEvent>> onHiding;
 
     /**
-     * Handler called when a close slide starts (the close was not vetoed).
+     * Handler called when the slide-out starts (the close was not vetoed).
      *
-     * @return the onClosing property
+     * @return the onHiding property
      */
-    public final ObjectProperty<EventHandler<RXDrawerEvent>> onClosingProperty() {
-        if (onClosing == null) {
-            onClosing = newHandlerProperty("onClosing", RXDrawerEvent.CLOSING);
+    public final ObjectProperty<EventHandler<RXDrawerEvent>> onHidingProperty() {
+        if (onHiding == null) {
+            onHiding = newHandlerProperty("onHiding", RXDrawerEvent.HIDING);
         }
-        return onClosing;
+        return onHiding;
     }
 
     /**
-     * Returns the onClosing handler.
+     * Returns the onHiding handler.
      *
-     * @return the onClosing handler, or {@code null}
+     * @return the onHiding handler, or {@code null}
      */
-    public final EventHandler<RXDrawerEvent> getOnClosing() {
-        return onClosing == null ? null : onClosing.get();
+    public final EventHandler<RXDrawerEvent> getOnHiding() {
+        return onHiding == null ? null : onHiding.get();
     }
 
     /**
-     * Sets the onClosing handler.
+     * Sets the onHiding handler.
      *
      * @param value the handler, or {@code null} to clear
      */
-    public final void setOnClosing(EventHandler<RXDrawerEvent> value) {
-        onClosingProperty().set(value);
+    public final void setOnHiding(EventHandler<RXDrawerEvent> value) {
+        onHidingProperty().set(value);
     }
 
-    private ObjectProperty<EventHandler<RXDrawerEvent>> onClosed;
+    private ObjectProperty<EventHandler<RXDrawerEvent>> onHidden;
 
     /**
-     * Handler called when a close slide has fully completed.
+     * Handler called when the slide-out has fully completed.
      *
-     * @return the onClosed property
+     * @return the onHidden property
      */
-    public final ObjectProperty<EventHandler<RXDrawerEvent>> onClosedProperty() {
-        if (onClosed == null) {
-            onClosed = newHandlerProperty("onClosed", RXDrawerEvent.CLOSED);
+    public final ObjectProperty<EventHandler<RXDrawerEvent>> onHiddenProperty() {
+        if (onHidden == null) {
+            onHidden = newHandlerProperty("onHidden", RXDrawerEvent.HIDDEN);
         }
-        return onClosed;
+        return onHidden;
     }
 
     /**
-     * Returns the onClosed handler.
+     * Returns the onHidden handler.
      *
-     * @return the onClosed handler, or {@code null}
+     * @return the onHidden handler, or {@code null}
      */
-    public final EventHandler<RXDrawerEvent> getOnClosed() {
-        return onClosed == null ? null : onClosed.get();
+    public final EventHandler<RXDrawerEvent> getOnHidden() {
+        return onHidden == null ? null : onHidden.get();
     }
 
     /**
-     * Sets the onClosed handler.
+     * Sets the onHidden handler.
      *
      * @param value the handler, or {@code null} to clear
      */
-    public final void setOnClosed(EventHandler<RXDrawerEvent> value) {
-        onClosedProperty().set(value);
+    public final void setOnHidden(EventHandler<RXDrawerEvent> value) {
+        onHiddenProperty().set(value);
     }
 
     private ObjectProperty<EventHandler<RXDrawerEvent>> newHandlerProperty(String name,
@@ -961,8 +969,8 @@ public class RXDrawerPane extends Control {
         pseudoClassStateChanged(BOTTOM_PSEUDO_CLASS, current == Side.BOTTOM);
     }
 
-    private void updateOpenPseudoClass(boolean showing) {
-        pseudoClassStateChanged(OPEN_PSEUDO_CLASS, showing);
+    private void updateShowingPseudoClass(boolean showing) {
+        pseudoClassStateChanged(SHOWING_PSEUDO_CLASS, showing);
     }
 
     private void updatePushPseudoClass() {
@@ -988,7 +996,7 @@ public class RXDrawerPane extends Control {
                 };
 
         private static final CssMetaData<RXDrawerPane, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXDrawerPane node) {
                         return !node.animated.isBound();

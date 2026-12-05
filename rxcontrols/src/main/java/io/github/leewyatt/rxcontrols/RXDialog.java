@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
+import io.github.leewyatt.rxcontrols.internal.DialogAccess;
 import io.github.leewyatt.rxcontrols.internal.DialogLayer;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXDialogSkin;
@@ -54,7 +55,7 @@ import java.util.function.Consumer;
  * <p>The card hosts the {@link #contentProperty() content} node (often an
  * {@link RXDialogContent}, or any bare {@code Node}) above an action bar the skin
  * builds from {@link #getButtonTypes() buttonTypes}. Clicking an action button,
- * pressing ESC, clicking the backdrop, or clicking the optional
+ * pressing ESC, clicking the backdrop, or pressing the optional
  * {@link #closeButtonVisibleProperty() close (X) button} all flow
  * through one vetoable gate: a {@code CLOSE_REQUEST}
  * {@link RXDialogEvent} fires first (consume it to keep the dialog open); if not
@@ -71,10 +72,8 @@ import java.util.function.Consumer;
  * dialog.show(anyNodeInTheScene);
  * }</pre>
  *
- * <p>The result is delivered asynchronously through {@code resultHandler} rather than a
- * blocking {@code showAndWait()}: an in-scene overlay animates, and a blocking
- * nested event loop cannot run during animation. A future {@code RXStageDialog}
- * may offer the blocking, cross-window variant.</p>
+ * <p>The result is delivered asynchronously through {@code resultHandler}; there is
+ * no blocking {@code showAndWait()}.</p>
  *
  * @param <R> the result type produced by {@link #resultConverterProperty() resultConverter}
  */
@@ -111,8 +110,9 @@ public class RXDialog<R> extends Control {
         BACKDROP,
 
         /**
-         * The user clicked the card's close (X) button. The candidate button type is
-         * the cancel-type button in {@code buttonTypes}, if any, else {@code null}.
+         * The user pressed the card's close (X) button, with the mouse, the keyboard or
+         * assistive technology. The candidate button type is the cancel-type button in
+         * {@code buttonTypes}, if any, else {@code null}.
          */
         CLOSE_BUTTON,
 
@@ -134,10 +134,10 @@ public class RXDialog<R> extends Control {
         /**
          * A plain {@link io.github.leewyatt.rxcontrols.layout.RXBox RXBox} row of buttons in
          * {@code buttonTypes} order, fully styled by CSS on the {@code .actions}
-         * sub-structure: alignment ({@code -rx-alignment}), spacing ({@code -rx-spacing}),
-         * and axis ({@code -rx-orientation}, e.g. a vertical full-width stack). For
+         * sub-structure: alignment ({@code -fx-alignment}), spacing ({@code -fx-spacing}),
+         * and axis ({@code -fx-orientation}, e.g. a vertical full-width stack). For
          * equal-width buttons, give them an explicit {@code -fx-pref-width} in CSS. The
-         * default (centered + spaced out of the box).
+         * default; the theme aligns it to the trailing edge.
          */
         BOX,
 
@@ -229,6 +229,15 @@ public class RXDialog<R> extends Control {
 
     private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
 
+    static {
+        DialogAccess.install(new DialogAccess.Bridge() {
+            @Override
+            public void hideCompleted(RXDialog<?> dialog) {
+                dialog.hideCompleted();
+            }
+        });
+    }
+
     // ==================== Close gate context ====================
 
     // Captured when a non-vetoed close starts (requestClose) and replayed once the
@@ -237,8 +246,9 @@ public class RXDialog<R> extends Control {
     private ButtonType pendingButtonType;
     private CloseReason pendingCloseReason;
     private R pendingResult;
-    // True between a non-vetoed requestClose and the matching hideCompleted, so a
-    // stray external hideCompleted() cannot deliver a result / detach out of band.
+    // True between a non-vetoed requestClose and the matching hideCompleted: a
+    // second close request in between is ignored, and hideCompleted acts only on
+    // a close in flight.
     private boolean hideInProgress;
     // True while a requestClose pass is on the stack, so a re-entrant close()/requestClose()
     // from a CLOSE_REQUEST / HIDING handler or a result listener is a no-op (no recursion,
@@ -257,7 +267,7 @@ public class RXDialog<R> extends Control {
         // this scene-filling control would swallow every mouse event even when
         // non-modal. With it off, picking falls back to geometry — the control
         // paints no background, so blocking is owned by the parts that should own
-        // it: the backdrop (mouse-transparent unless modal + top-most) and the card.
+        // it: the backdrop (mouse-transparent unless the top-most modal dialog's) and the card.
         setPickOnBounds(false);
     }
 
@@ -595,6 +605,11 @@ public class RXDialog<R> extends Control {
      * unless it went into a {@code SubScene}. A non-modal dialog shows no backdrop and
      * leaves the content below it interactive.
      *
+     * <p>Among dialogs stacked in one pane, only the top-most modal dialog shows the
+     * backdrop. A non-modal dialog shown above a modal one floats over that backdrop: it
+     * takes focus on show and gives it back on hide, and Tab stays in whichever card holds
+     * focus.</p>
+     *
      * @return the modal property
      */
     public final BooleanProperty modalProperty() {
@@ -625,7 +640,16 @@ public class RXDialog<R> extends Control {
             new SimpleBooleanProperty(this, "closeOnEscape", DEFAULT_CLOSE_ON_ESCAPE);
 
     /**
-     * Whether pressing ESC while the dialog is shown requests a close.
+     * Whether pressing ESC while the dialog is shown requests a close
+     * ({@link CloseReason#ESCAPE}). The focused control comes first: an ESC it
+     * uses, for example to close its open drop-down or to clear a text
+     * selection, does not close the dialog. In a text field with a
+     * {@code TextFormatter}, ESC first closes the field's own drop-down, such as
+     * autocomplete suggestions, then restores the committed text; when there is
+     * neither, it requests the close, before the field's own event filters see
+     * it. A list or tree, an editable table, and a menu button whose
+     * menu is closed are treated the same way. While a cell is edited, ESC first
+     * cancels the edit, also from a formatted text field in the cell.
      *
      * @return the close-on-escape property
      */
@@ -658,7 +682,8 @@ public class RXDialog<R> extends Control {
 
     /**
      * Whether clicking the backdrop (the dimmed area outside the card) requests a
-     * close. Only effective while modal (a non-modal dialog has no backdrop).
+     * close. Only effective while modal (a non-modal dialog has no backdrop). With stacked
+     * dialogs, the setting of the dialog that shows the backdrop decides.
      *
      * @return the close-on-backdrop-click property
      */
@@ -707,7 +732,9 @@ public class RXDialog<R> extends Control {
      * Whether the skin overlays a close (X) button at the card's trailing top corner.
      * Default {@code false}. The button is dialog chrome — it works over any content
      * (a bare node or an {@link RXDialogContent}) and closes the dialog through the
-     * vetoable gate (reason {@link CloseReason#CLOSE_BUTTON}). For a custom close
+     * vetoable gate (reason {@link CloseReason#CLOSE_BUTTON}). It is a regular button:
+     * Tab reaches it after the content and before the action buttons, and it never takes
+     * the initial focus when the dialog opens. For a custom close
      * affordance, hide this and place your own node in a content's trailing slot (for
      * example {@link RXDialogContent#headerTrailingProperty() RXDialogContent.headerTrailing}).
      *
@@ -755,9 +782,6 @@ public class RXDialog<R> extends Control {
      * off cancels an in-progress resize and stops new ones, but keeps the card at its
      * current size; the size resets to automatic only when the dialog has fully hidden.
      *
-     * <p>Named {@code resizeEnabled} (not {@code resizable}) so it does not override
-     * {@link javafx.scene.Node#isResizable()}, the unrelated layout-contract method.</p>
-     *
      * @return the user-resizable property
      */
     public final BooleanProperty resizeEnabledProperty() {
@@ -784,8 +808,6 @@ public class RXDialog<R> extends Control {
 
     // ==================== Drag Enabled ====================
 
-    // Named dragEnabled for symmetry with resizeEnabled (both are end-user mouse
-    // gestures); Node has no draggable member, so the name is otherwise free.
     private final BooleanProperty dragEnabled =
             new SimpleBooleanProperty(this, "dragEnabled", DEFAULT_DRAG_ENABLED);
 
@@ -1162,9 +1184,11 @@ public class RXDialog<R> extends Control {
      * Where the card appears from when the dialog opens, and leaves to when it
      * closes. A {@code null} value is not rejected; it resolves to
      * {@link #DEFAULT_TRANSITION_ORIGIN} at the use site. Read when the card starts
-     * moving from rest; a show / hide that reverses a transition still in flight keeps
-     * the origin in use, so the card retraces its path. A change made mid-transition
-     * therefore applies from the next show / hide that starts at rest.
+     * moving from rest. A close that interrupts an opening retraces its path with the
+     * origin in use; a show during a closing first completes that close (HIDDEN fires and
+     * the result is delivered) and then opens from rest with the current origin. A change
+     * made mid-transition therefore applies from the next show / close that starts at
+     * rest.
      *
      * @return the transition origin property
      */
@@ -1325,6 +1349,8 @@ public class RXDialog<R> extends Control {
     /**
      * Shows the dialog in the nearest {@link RXOverlayPane} above the previously set
      * {@link #ownerProperty() owner}, covering that pane. A no-op when already shown.
+     * Called during the close transition, it first completes that close (HIDDEN fires
+     * and the result is delivered), then opens from rest.
      *
      * @throws IllegalStateException if no owner is set, there is no overlay pane above
      *                               the owner, or that pane is not in a scene
@@ -1338,7 +1364,9 @@ public class RXDialog<R> extends Control {
 
     /**
      * Sets the owner and shows the dialog in the nearest {@link RXOverlayPane} above
-     * it, covering that pane. A no-op when already shown.
+     * it, covering that pane. A no-op when already shown. Called during the close
+     * transition, it first completes that close (HIDDEN fires and the result is
+     * delivered), then opens from rest.
      *
      * @param owner a node inside the target overlay pane, or the pane itself; if
      *              {@code null}, the current owner is used instead
@@ -1457,15 +1485,10 @@ public class RXDialog<R> extends Control {
         }
     }
 
-    /**
-     * Invoked by the skin when the hide transition has fully completed: fires
-     * {@code HIDDEN} with the close payload, delivers the result to
-     * {@code resultHandler}, and detaches the dialog from its overlay layer. Not intended
-     * to be called by applications.
-     */
-    public final void hideCompleted() {
-        // Guard the public hook: only act when a real close is in flight, so a stray
-        // external call cannot deliver a result or detach out of band.
+    // Called by the skin when the hide transition has fully completed: fires HIDDEN
+    // with the close payload, delivers the result to resultHandler, and detaches the
+    // dialog from its overlay layer.
+    private void hideCompleted() {
         if (!hideInProgress) {
             return;
         }
@@ -1735,7 +1758,7 @@ public class RXDialog<R> extends Control {
                 };
 
         private static final CssMetaData<RXDialog<?>, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXDialog<?> node) {
                         return !node.animated.isBound();

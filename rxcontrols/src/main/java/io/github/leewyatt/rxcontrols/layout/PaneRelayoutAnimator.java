@@ -4,6 +4,8 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.value.WritableDoubleValue;
 import javafx.css.StyleOrigin;
 import javafx.css.StyleableProperty;
 import javafx.scene.Node;
@@ -15,6 +17,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 /**
  * Drives FLIP relayout and exit animations for layout panes.
@@ -30,6 +33,13 @@ import java.util.Set;
  * externally) the shared relayout timeline is rebuilt for the remaining nodes from
  * their current transforms, so no two timelines ever write the same node and a
  * removed node is not retained by a running timeline.</p>
+ *
+ * <p>A timeline writes a node, and settles it when it ends, only while it still owns
+ * the node: the shared timeline while it is the current one and the node is still
+ * tracked, an exit timeline while it is the node's exit. JavaFX still pulses a timeline
+ * stopped earlier in the same frame, for example from another animation's handler that
+ * turns animation off or takes the pane out of its scene, and still finishes it if that
+ * pulse reaches its end; such a timeline neither writes nor settles anything.</p>
  *
  * <p>Both channels are only borrowed. When the animator first takes a node over it
  * records the node's translate as its resting translate; every glide ends there, and
@@ -276,6 +286,7 @@ final class PaneRelayoutAnimator {
         }
         // A listener reached from a later write may still have let an earlier node go or
         // bound one of its channels.
+        Timeline timeline = new Timeline();
         List<KeyValue> keyValues = new ArrayList<>();
         List<Node> animated = new ArrayList<>();
         for (int i = 0; i < armedNodes.size(); i++) {
@@ -288,17 +299,19 @@ final class PaneRelayoutAnimator {
                 finalizeMove(node);
                 continue;
             }
+            BooleanSupplier owned = relayoutOwns(timeline, node);
             if (state.fade() && !node.opacityProperty().isBound()) {
-                keyValues.add(new KeyValue(node.opacityProperty(), state.targetOpacity(), interpolator));
+                keyValues.add(new KeyValue(new Channel(node.opacityProperty(), owned), state.targetOpacity(),
+                        interpolator));
             }
-            keyValues.add(new KeyValue(node.translateXProperty(), state.restX(), interpolator));
-            keyValues.add(new KeyValue(node.translateYProperty(), state.restY(), interpolator));
+            keyValues.add(new KeyValue(new Channel(node.translateXProperty(), owned), state.restX(), interpolator));
+            keyValues.add(new KeyValue(new Channel(node.translateYProperty(), owned), state.restY(), interpolator));
             animated.add(node);
         }
         if (keyValues.isEmpty()) {
             return;
         }
-        relayoutTimeline = playRelayout(keyValues, animated, duration);
+        relayoutTimeline = playRelayout(timeline, keyValues, animated, duration);
     }
 
     private boolean ownsStill(Node node, MoveState state) {
@@ -404,10 +417,20 @@ final class PaneRelayoutAnimator {
         }
         // The exit starts where the node shows: a glide offset left stays, and the node
         // drifts from there. Its resting translate comes back when the exit ends.
-        Timeline timeline = new Timeline(new KeyFrame(duration,
-                new KeyValue(node.opacityProperty(), 0.0, interpolator),
-                new KeyValue(node.translateYProperty(), node.getTranslateY() + exitTranslateY, interpolator)));
-        timeline.setOnFinished(event -> finishExit(node));
+        Timeline timeline = new Timeline();
+        BooleanSupplier owned = () -> {
+            ExitState exit = exits.get(node);
+            return exit != null && exit.timeline() == timeline;
+        };
+        timeline.getKeyFrames().add(new KeyFrame(duration,
+                new KeyValue(new Channel(node.opacityProperty(), owned), 0.0, interpolator),
+                new KeyValue(new Channel(node.translateYProperty(), owned), node.getTranslateY() + exitTranslateY,
+                        interpolator)));
+        timeline.setOnFinished(event -> {
+            if (owned.getAsBoolean()) {
+                finishExit(node);
+            }
+        });
         exits.put(node, new ExitState(timeline, onFinished, baseOpacity, baseOrigin, restX, restY));
         timeline.play();
     }
@@ -665,22 +688,32 @@ final class PaneRelayoutAnimator {
         if (activeMoves.isEmpty()) {
             return;
         }
+        Timeline timeline = new Timeline();
         List<KeyValue> keyValues = new ArrayList<>();
         List<Node> animated = new ArrayList<>(activeMoves.keySet());
         for (Node remaining : animated) {
             MoveState state = activeMoves.get(remaining);
-            keyValues.add(new KeyValue(remaining.translateXProperty(), state.restX(), lastInterpolator));
-            keyValues.add(new KeyValue(remaining.translateYProperty(), state.restY(), lastInterpolator));
+            BooleanSupplier owned = relayoutOwns(timeline, remaining);
+            keyValues.add(new KeyValue(new Channel(remaining.translateXProperty(), owned), state.restX(),
+                    lastInterpolator));
+            keyValues.add(new KeyValue(new Channel(remaining.translateYProperty(), owned), state.restY(),
+                    lastInterpolator));
             if (state.fade()) {
-                keyValues.add(new KeyValue(remaining.opacityProperty(), state.targetOpacity(), lastInterpolator));
+                keyValues.add(new KeyValue(new Channel(remaining.opacityProperty(), owned), state.targetOpacity(),
+                        lastInterpolator));
             }
         }
-        relayoutTimeline = playRelayout(keyValues, animated, lastDuration);
+        relayoutTimeline = playRelayout(timeline, keyValues, animated, lastDuration);
     }
 
-    private Timeline playRelayout(List<KeyValue> keyValues, List<Node> animated, Duration duration) {
-        Timeline timeline = new Timeline(new KeyFrame(duration, keyValues.toArray(new KeyValue[0])));
+    private Timeline playRelayout(Timeline timeline, List<KeyValue> keyValues, List<Node> animated,
+                                  Duration duration) {
+        timeline.getKeyFrames().add(new KeyFrame(duration, keyValues.toArray(new KeyValue[0])));
         timeline.setOnFinished(event -> {
+            // Stopped and replaced, it may still reach its end in the frame it was stopped in.
+            if (relayoutTimeline != timeline) {
+                return;
+            }
             for (Node node : animated) {
                 finalizeMove(node);
             }
@@ -690,6 +723,12 @@ final class PaneRelayoutAnimator {
         });
         timeline.play();
         return timeline;
+    }
+
+    // The shared timeline owns a node while it is the current one and the node is still
+    // tracked: letting any node go stops it, and a timeline rebuilt for the rest replaces it.
+    private BooleanSupplier relayoutOwns(Timeline timeline, Node node) {
+        return () -> relayoutTimeline == timeline && activeMoves.containsKey(node);
     }
 
     private void finishExit(Node node) {
@@ -782,5 +821,47 @@ final class PaneRelayoutAnimator {
     private static boolean isAnimatable(Duration duration, Interpolator interpolator) {
         return interpolator != null && duration != null && !duration.isUnknown()
                 && !duration.isIndefinite() && duration.greaterThan(Duration.ZERO);
+    }
+
+    // ==================== Channel ====================
+
+    // What a tween writes through instead of the node's property. It reads the property, so
+    // the tween starts wherever the node is and is shaped exactly as on the property itself,
+    // and it writes only while its timeline still owns the node. JavaFX still pulses a
+    // timeline stopped earlier in the same frame, and a node let go is no longer tracked,
+    // so a write that late would stick.
+    private static final class Channel implements WritableDoubleValue {
+
+        private final DoubleProperty property;
+        private final BooleanSupplier owned;
+
+        Channel(DoubleProperty property, BooleanSupplier owned) {
+            this.property = property;
+            this.owned = owned;
+        }
+
+        @Override
+        public double get() {
+            return property.get();
+        }
+
+        @Override
+        public void set(double value) {
+            if (owned.getAsBoolean()) {
+                property.set(value);
+            }
+        }
+
+        @Override
+        public Number getValue() {
+            return property.getValue();
+        }
+
+        @Override
+        public void setValue(Number value) {
+            if (owned.getAsBoolean()) {
+                property.setValue(value);
+            }
+        }
     }
 }

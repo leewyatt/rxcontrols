@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.skins.RXSegmentedStepIndicatorSkin;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -23,7 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests the RXSegmentedStepIndicator skin lifecycle and its completed state.
+ * Tests the RXSegmentedStepIndicator skin lifecycle, its completed state and what
+ * it reports to assistive technology.
  */
 public class RXSegmentedStepIndicatorTest {
 
@@ -261,5 +264,29 @@ public class RXSegmentedStepIndicatorTest {
             }
         }
         return parts;
+    }
+
+    // ==================== Accessibility ====================
+
+    @Test
+    public void reportsTheStepsDoneAsAProgressValue() {
+        RXSegmentedStepIndicator indicator = new RXSegmentedStepIndicator(5);
+        assertEquals(AccessibleRole.PROGRESS_INDICATOR, indicator.getAccessibleRole());
+        assertEquals(Boolean.FALSE, indicator.queryAccessibleAttribute(AccessibleAttribute.INDETERMINATE));
+        assertEquals(0.0, indicator.queryAccessibleAttribute(AccessibleAttribute.MIN_VALUE));
+        assertEquals(5.0, indicator.queryAccessibleAttribute(AccessibleAttribute.MAX_VALUE));
+
+        indicator.setSelectedIndex(2);
+        indicator.setSegmentProgress(0.5);
+        assertEquals(2.5, indicator.queryAccessibleAttribute(AccessibleAttribute.VALUE));
+
+        // Same clamping as the completed state.
+        indicator.setSelectedIndex(9);
+        indicator.setSegmentProgress(3.0);
+        assertEquals(5.0, indicator.queryAccessibleAttribute(AccessibleAttribute.VALUE));
+
+        indicator.setStepCount(0);
+        assertEquals(0.0, indicator.queryAccessibleAttribute(AccessibleAttribute.VALUE));
+        assertEquals(0.0, indicator.queryAccessibleAttribute(AccessibleAttribute.MAX_VALUE));
     }
 }

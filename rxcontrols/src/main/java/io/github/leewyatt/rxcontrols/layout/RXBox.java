@@ -596,26 +596,31 @@ public class RXBox extends Pane {
         return hasBaseline ? max + snappedTopInset() : Node.BASELINE_OFFSET_SAME_AS_HEIGHT;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         return computeWidth(height, true);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         return computeHeight(width, true);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         return computeWidth(height, false);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         return computeHeight(width, false);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         List<Node> managed = getManagedChildren();
@@ -1293,7 +1298,7 @@ public class RXBox extends Pane {
     private static class StyleableProperties {
 
         private static final CssMetaData<RXBox, Orientation> ORIENTATION =
-                new CssMetaData<>("-rx-orientation",
+                new CssMetaData<>("-fx-orientation",
                         new EnumConverter<>(Orientation.class), DEFAULT_ORIENTATION) {
                     @Override
                     public Orientation getInitialValue(RXBox node) {
@@ -1313,7 +1318,7 @@ public class RXBox extends Pane {
                 };
 
         private static final CssMetaData<RXBox, Number> SPACING =
-                new CssMetaData<>("-rx-spacing",
+                new CssMetaData<>("-fx-spacing",
                         SizeConverter.getInstance(), DEFAULT_SPACING) {
                     @Override
                     public boolean isSettable(RXBox node) {
@@ -1328,7 +1333,7 @@ public class RXBox extends Pane {
                 };
 
         private static final CssMetaData<RXBox, Pos> ALIGNMENT =
-                new CssMetaData<>("-rx-alignment",
+                new CssMetaData<>("-fx-alignment",
                         new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
                     @Override
                     public boolean isSettable(RXBox node) {

@@ -96,7 +96,7 @@ public class RXTitledPaneTest {
             Set<String> css = RXTitledPane.getClassCssMetaData().stream()
                     .map(CssMetaData::getProperty).collect(Collectors.toSet());
             assertTrue(css.containsAll(Set.of("-rx-toggle-trigger", "-rx-indicator-position",
-                    "-rx-animated", "-rx-animation-duration")));
+                    "-fx-animated", "-rx-animation-duration")));
         });
     }
 

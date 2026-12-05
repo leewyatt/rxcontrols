@@ -3,7 +3,9 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionContext;
 import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.Event;
@@ -272,6 +274,86 @@ public class RXCarouselAutoPlayTest {
             });
             Thread.sleep(200L);
             onFx(() -> assertEquals(paused[0], carousel[0].getAutoPlayProgress()));
+        } finally {
+            onFx(() -> carousel[0].getScene().getRoot().setVisible(false));
+        }
+    }
+
+    @Test
+    public void nullOrUnknownIntervalCountsDownTheDefaultInterval() throws Exception {
+        for (Duration interval : new Duration[] {null, Duration.UNKNOWN}) {
+            RXCarousel[] carousel = new RXCarousel[1];
+            onFx(() -> {
+                carousel[0] = showingCarousel(4);
+                carousel[0].setAutoPlayInterval(interval);
+                carousel[0].setAutoPlay(true);
+            });
+            Thread.sleep(400L);
+            try {
+                onFx(() -> {
+                    assertEquals(0, carousel[0].getSelectedIndex());
+                    double progress = carousel[0].getAutoPlayProgress();
+                    // About 400ms of the 3s default.
+                    assertTrue(progress > 0.0 && progress < 0.4, "progress " + progress);
+                });
+            } finally {
+                onFx(() -> carousel[0].getScene().getRoot().setVisible(false));
+            }
+        }
+    }
+
+    @Test
+    public void indefiniteIntervalNeverAdvances() throws Exception {
+        RXCarousel[] carousel = new RXCarousel[1];
+        onFx(() -> {
+            carousel[0] = showingCarousel(4);
+            carousel[0].setAutoPlayInterval(Duration.INDEFINITE);
+            carousel[0].setAutoPlay(true);
+        });
+        Thread.sleep(300L);
+        try {
+            onFx(() -> {
+                assertEquals(0, carousel[0].getSelectedIndex());
+                assertEquals(0.0, carousel[0].getAutoPlayProgress());
+            });
+        } finally {
+            onFx(() -> carousel[0].getScene().getRoot().setVisible(false));
+        }
+    }
+
+    @Test
+    public void pageChangedFromAnotherAnimationRestartsTheCountdownFromZero() throws Exception {
+        RXCarousel[] carousel = new RXCarousel[1];
+        ManualAnimation animation = new ManualAnimation();
+        onFx(() -> {
+            carousel[0] = showingCarousel(4);
+            carousel[0].setAnimation(animation);
+            carousel[0].setPauseOnHover(true);
+            carousel[0].setAutoPlayInterval(Duration.seconds(2.0));
+            carousel[0].setAutoPlay(true);
+        });
+        Thread.sleep(600L);
+        try {
+            onFx(() -> {
+                Event.fireEvent(carousel[0], mouse(MouseEvent.MOUSE_ENTERED));
+                assertTrue(carousel[0].getAutoPlayProgress() > 0.15);
+                // Played before the resumed countdown: the countdown stopped by
+                // this handler still receives the same pulse.
+                Timeline app = new Timeline(new KeyFrame(Duration.millis(300.0), e -> carousel[0].next()));
+                app.play();
+                Event.fireEvent(carousel[0], mouse(MouseEvent.MOUSE_EXITED));
+            });
+            Thread.sleep(600L);
+            onFx(() -> {
+                assertTrue(carousel[0].isTransitioning());
+                assertEquals(0.0, carousel[0].getAutoPlayProgress());
+                animation.finishNaturally();
+            });
+            Thread.sleep(100L);
+            onFx(() -> {
+                double progress = carousel[0].getAutoPlayProgress();
+                assertTrue(progress < 0.15, "progress " + progress);
+            });
         } finally {
             onFx(() -> carousel[0].getScene().getRoot().setVisible(false));
         }

@@ -30,11 +30,11 @@ import java.util.Locale;
  * changes when the user commits — by picking in the popup, confirming with OK,
  * pressing Enter on valid typed text, leaving the field with valid typed text, or
  * clearing. Browsing and partial edits in the popup are a draft that is discarded
- * when the popup closes without a commit. Valid typed text that is not committed yet
- * is shown in the popup as a draft, whether it was typed before or after the popup
- * opened. Every user commit fires an
- * {@link ActionEvent} (also when the committed value equals the current one);
- * programmatic {@link #setValue} calls fire none.
+ * when the popup closes without a commit (see each picker for the cases where
+ * closing commits). Valid typed text that is not committed yet is shown in the popup
+ * as a draft, whether it was typed before or after the popup opened. Every commit
+ * fires an {@link ActionEvent} (also when the committed value equals the current
+ * one); programmatic {@link #setValue} calls fire none.
  *
  * <p><b>Focus.</b> The picker itself is not a Tab stop: keyboard focus lives in its
  * text field(s), and the picker reports {@link #isFocused() focused} (and the
@@ -336,7 +336,9 @@ public abstract class RXPickerBase<T> extends Control {
     }
 
     /**
-     * Closes the popup, discarding any uncommitted draft.
+     * Closes the popup. An uncommitted draft is discarded, unless the picker
+     * documents that closing commits it (the time range and date-time range
+     * pickers).
      */
     public final void hide() {
         showing.set(false);

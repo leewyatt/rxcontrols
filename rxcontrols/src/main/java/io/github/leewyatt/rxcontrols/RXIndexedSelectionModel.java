@@ -20,21 +20,27 @@ import java.util.TreeSet;
 
 /**
  * Reusable index-based {@link MultipleSelectionModel} for virtualized,
- * data-driven RX controls (such as {@link RXTileView} and {@code RXMasonryView}).
- * JavaFX exposes no reusable public multiple-selection implementation (the
- * {@code TableView} / {@code ListView} models hang off {@code com.sun} internals),
- * so this is hand-rolled on the public API and bound only to an items property —
- * not to any one control — so both controls share it directly.
+ * data-driven RX controls (such as {@link RXListView}, {@link RXTileView} and
+ * {@link RXMasonryView}). It is bound only to an items property and does not
+ * depend on any particular control.
  *
  * <p>The selected indices are kept in a sorted, distinct observable list — the
  * read-only {@link #getSelectedIndices()} view — which fires precise list changes
- * for free (single-item add/remove for {@code select}/{@code clearSelection},
- * one coalesced replace for {@code clearAndSelect}, {@link #clearAndSelectRange(int, int)},
+ * (in {@code MULTIPLE} mode a single-item add for {@code select} and a single-item
+ * remove for {@code clearSelection(int)}; in {@code SINGLE} mode {@code select} is
+ * one replace; one coalesced replace for {@code clearAndSelect}, {@link #clearAndSelectRange(int, int)},
  * {@link #clearAndSelectIndices(Collection, int)}, {@code selectIndices} and
  * {@code selectAll}). {@link #getSelectedItems()} is derived from the indices.
  * The model maintains the selection as the items list mutates (add/remove shift,
  * permutation re-map, removal drop) and re-resolves the lead on a list swap, all
  * independently of any skin so a headless control selects correctly.
+ *
+ * <p>{@link #select(Object) select(T)} with an item that is not in the list makes
+ * it the {@link #selectedItemProperty() selected item} without a selected index.
+ * It is kept only until the next change to the items or a new items list: if that
+ * change brings the item into the list, it becomes selected at its index; otherwise
+ * it is dropped. When items arrive in batches, call {@code select(T)} again after
+ * the batch that contains the item.
  *
  * <p>Focus is not managed here — the skin owns the (internal) focus model and
  * coordinates focus, anchor and scrolling around the selection.
@@ -84,11 +90,13 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
 
     // ==================== Selected indices / items ====================
 
+    /** {@inheritDoc} */
     @Override
     public ObservableList<Integer> getSelectedIndices() {
         return selectedIndicesView;
     }
 
+    /** {@inheritDoc} */
     @Override
     public ObservableList<T> getSelectedItems() {
         return selectedItemsView;
@@ -104,6 +112,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
 
     // ==================== Select ====================
 
+    /** {@inheritDoc} */
     @Override
     public void select(int index) {
         if (index < 0) {
@@ -124,6 +133,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         setSelectedItem(getModelItem(index));
     }
 
+    /** {@inheritDoc} */
     @Override
     public void select(T obj) {
         ObservableList<T> items = getItems();
@@ -134,10 +144,11 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
                 return;
             }
         }
-        // Not in the list: remember the item so a later add can re-resolve it. In SINGLE
-        // mode select replaces the selection, so drop any prior index — otherwise a
-        // surviving index is promoted as the lead ahead of the remembered item when it
-        // later appears. (MULTIPLE mode keeps the others, matching select-adds semantics.)
+        // Not in the list: remember the item so the next items change can re-resolve
+        // it. In SINGLE mode select replaces the selection, so drop any prior index —
+        // otherwise a surviving index is promoted as the lead ahead of the remembered
+        // item when it later appears. (MULTIPLE mode keeps the others, matching
+        // select-adds semantics.)
         if (getSelectionMode() == SelectionMode.SINGLE) {
             selectedIndicesBacking.clear();
         }
@@ -145,6 +156,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         setSelectedItem(obj);
     }
 
+    /** {@inheritDoc} */
     @Override
     public void selectIndices(int index, int... indices) {
         int itemCount = getItemCount();
@@ -172,6 +184,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         setSelectedItem(getModelItem(lead));
     }
 
+    /** {@inheritDoc} */
     @Override
     public void selectAll() {
         if (getSelectionMode() == SelectionMode.SINGLE) {
@@ -190,6 +203,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         setSelectedItem(getModelItem(itemCount - 1));
     }
 
+    /** {@inheritDoc} */
     @Override
     public void selectFirst() {
         if (getItemCount() > 0) {
@@ -197,6 +211,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void selectLast() {
         int itemCount = getItemCount();
@@ -205,6 +220,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void selectPrevious() {
         int lead = getSelectedIndex();
@@ -213,6 +229,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void selectNext() {
         int lead = getSelectedIndex();
@@ -221,6 +238,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearAndSelect(int index) {
         if (index < 0 || index >= getItemCount()) {
@@ -309,6 +327,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
 
     // ==================== Clear ====================
 
+    /** {@inheritDoc} */
     @Override
     public void clearSelection(int index) {
         int pos = Collections.binarySearch(selectedIndicesBacking, index);
@@ -329,6 +348,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearSelection() {
         setSelectedIndex(-1);
@@ -338,11 +358,13 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isSelected(int index) {
         return index >= 0 && Collections.binarySearch(selectedIndicesBacking, index) >= 0;
     }
 
+    /** {@inheritDoc} */
     @Override
     public boolean isEmpty() {
         return selectedIndicesBacking.isEmpty();

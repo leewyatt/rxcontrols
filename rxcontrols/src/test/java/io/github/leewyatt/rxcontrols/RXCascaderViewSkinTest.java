@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXCascaderItem.LoadState;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.skins.RXCascaderCellSkin;
 import javafx.application.Platform;
+import javafx.collections.ListChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.event.EventType;
@@ -188,7 +189,7 @@ public class RXCascaderViewSkinTest {
                 assertNotNull(col0, "root column should exist");
                 assertNotNull(col1, "second column should exist after expand");
 
-                assertEquals(RXCascaderView.DEFAULT_COLUMN_WIDTH, col0.prefWidth(-1.0), 0.001,
+                assertEquals(RXCascaderView.DEFAULT_PREF_COLUMN_WIDTH, col0.prefWidth(-1.0), 0.001,
                         "first column keeps the default width");
                 assertEquals(300.0, col1.prefWidth(-1.0), 0.001,
                         "author CSS should widen only the second column");
@@ -323,6 +324,57 @@ public class RXCascaderViewSkinTest {
             assertNotNull(content, "custom content label should be present");
             assertEquals("X-a", content.getText(), "createContent override should render");
         });
+    }
+
+    /**
+     * Verifies the active-path accent targets the default text label only: a label the
+     * application returns from {@code createContent} keeps its own weight.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void activePathAccentSkipsAnApplicationContentLabel() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderItem<String> asia = item("asia");
+            asia.getChildren().add(item("beijing"));
+            RXCascaderView<String> plain = new RXCascaderView<>();
+            plain.getRootItems().setAll(List.of(asia));
+            Label defaultLabel = activeContentLabel(plain, asia);
+            assertTrue(defaultLabel.getStyleClass().contains("text-label"));
+            assertTrue(defaultLabel.getFont().getStyle().toLowerCase().contains("bold"),
+                    "the default label takes the active-path accent");
+
+            RXCascaderItem<String> europe = item("europe");
+            europe.getChildren().add(item("paris"));
+            RXCascaderView<String> custom = new RXCascaderView<>();
+            custom.setCellFactory(v -> new RXCascaderCell<>(v) {
+                private final Label own = new Label();
+
+                @Override
+                protected Node createContent(RXCascaderItem<String> cellItem) {
+                    own.setText(cellItem.getValue());
+                    return own;
+                }
+            });
+            custom.getRootItems().setAll(List.of(europe));
+            Label own = activeContentLabel(custom, europe);
+            assertFalse(own.getFont().getStyle().toLowerCase().contains("bold"),
+                    "an application content label is not bolded");
+        });
+    }
+
+    private static Label activeContentLabel(RXCascaderView<String> view, RXCascaderItem<String> branch) {
+        Scene scene = new Scene(new StackPane(view), 420, 240);
+        view.expand(branch);
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
+        ListView<?> column = (ListView<?>) view.lookup(".column0");
+        for (Node node : column.lookupAll(".rx-cascader-cell")) {
+            if (node instanceof ListCell<?> cell && cell.getItem() == branch) {
+                return (Label) cell.lookup(".content > .label");
+            }
+        }
+        throw new AssertionError("no cell for " + branch.getValue());
     }
 
     /**
@@ -579,24 +631,22 @@ public class RXCascaderViewSkinTest {
         });
     }
 
+    /**
+     * Verifies a focused inline view shows the container focus ring. A cascader's popup
+     * view never takes focus (see RXCascaderPopupTest), so it needs no rule of its own.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
     @Test
-    public void focusRingIsInlineOnlyAndNeverFramesThePopup() throws InterruptedException {
+    public void focusRingFramesTheInlineView() throws InterruptedException {
         runOnFx(() -> {
             FocusableView inline = new FocusableView();
-            FocusableView inPopup = new FocusableView();
-            // The popup shell draws the card; the view it hosts draws no frame.
-            StackPane popupShell = new StackPane(inPopup);
-            popupShell.getStyleClass().add("popup-card");
-            Scene scene = new Scene(new StackPane(inline, popupShell), 400, 300);
+            Scene scene = new Scene(new StackPane(inline), 400, 300);
             inline.showFocus();
-            inPopup.showFocus();
             relayout(scene);
 
             assertEquals(-1.4, inline.getBackground().getFills().get(0).getInsets().getTop(), 1e-9,
                     "the inline view shows the container focus ring");
-            assertTrue(inPopup.getBackground() == null && (inPopup.getBorder() == null
-                            || inPopup.getBorder().getStrokes().isEmpty()),
-                    "the popup view holds the popup scene's focus, but the field already shows it");
         });
     }
 
@@ -606,14 +656,13 @@ public class RXCascaderViewSkinTest {
     }
 
     /**
-     * Verifies restamping the positional ordinals removes only the {@code columnN}
-     * ordinal classes, not the base {@code column} class or an author class that
-     * merely shares the prefix (e.g. {@code column-custom}).
+     * Verifies a column kept across a re-sync keeps its style classes untouched (no
+     * change, so no CSS pass), while a new column gets the ordinal of its position.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
     @Test
-    public void restampingKeepsBaseAndAuthorPrefixedColumnClasses() throws InterruptedException {
+    public void keptColumnStyleClassesStayUntouchedOnResync() throws InterruptedException {
         runOnFx(() -> {
             RXCascaderView<String> view = new RXCascaderView<>();
             RXCascaderItem<String> asia = item("asia");
@@ -626,21 +675,20 @@ public class RXCascaderViewSkinTest {
 
             ListView<?> rootColumn = (ListView<?>) view.lookup(".column0");
             assertNotNull(rootColumn, "root column should exist");
-            // An author class sharing the "column" prefix but not an ordinal.
-            rootColumn.getStyleClass().add("column-custom");
+            List<String> before = List.copyOf(rootColumn.getStyleClass());
+            AtomicInteger changes = new AtomicInteger();
+            rootColumn.getStyleClass().addListener((ListChangeListener<String>) change -> changes.incrementAndGet());
 
-            // Expanding adds a second column and re-syncs, which restamps ordinals
-            // on the reused root column.
+            // Expanding adds a second column and re-syncs; the root column is kept.
             view.expand(asia);
             scene.getRoot().applyCss();
             scene.getRoot().layout();
 
-            assertTrue(rootColumn.getStyleClass().contains("column"),
-                    "the base column class survives restamping");
-            assertTrue(rootColumn.getStyleClass().contains("column0"),
-                    "the reused root column keeps ordinal column0");
-            assertTrue(rootColumn.getStyleClass().contains("column-custom"),
-                    "an author class sharing the column prefix must survive restamping");
+            assertEquals(0, changes.get(), "the kept root column's style classes are not touched");
+            assertEquals(before, rootColumn.getStyleClass());
+            ListView<?> second = (ListView<?>) view.lookup(".column1");
+            assertNotNull(second, "the new column carries the ordinal of its position");
+            assertTrue(second.getStyleClass().contains("column"));
         });
     }
 
@@ -752,8 +800,8 @@ public class RXCascaderViewSkinTest {
 
     /**
      * Baseline navigation harness: expanding deeper adds columns and switching to
-     * a shallower branch drops them. Guards the per-step column count contract
-     * the Phase 3 tail-diff rewrite must preserve.
+     * a shallower branch drops them. Guards the per-step column count, which the
+     * skin's tail-diff column update must preserve.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
@@ -790,7 +838,7 @@ public class RXCascaderViewSkinTest {
     /**
      * Verifies a descendant cell reflects an ancestor becoming disabled
      * (effective-disabled): the cell observes its whole ancestor chain's
-     * disabled state, not only its own item's (D1, fixed in Phase 3).
+     * disabled state, not only its own item's.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
@@ -908,13 +956,13 @@ public class RXCascaderViewSkinTest {
     }
 
     /**
-     * Verifies setting the view's columnWidth / rowHeight applies to the rendered
+     * Verifies setting the view's prefColumnWidth / fixedCellSize applies to the rendered
      * columns at runtime.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
     @Test
-    public void columnWidthAndRowHeightApplyToColumns() throws InterruptedException {
+    public void prefColumnWidthAndFixedCellSizeApplyToColumns() throws InterruptedException {
         runOnFx(() -> {
             RXCascaderView<String> view = new RXCascaderView<>();
             view.getRootItems().setAll(List.of(item("a"), item("b")));
@@ -922,27 +970,27 @@ public class RXCascaderViewSkinTest {
             Scene scene = new Scene(new StackPane(view));
             relayout(scene);
 
-            view.setColumnWidth(250.0);
-            view.setRowHeight(50.0);
+            view.setPrefColumnWidth(250.0);
+            view.setFixedCellSize(50.0);
             relayout(scene);
 
             ListView<?> column = (ListView<?>) view.lookup(".column0");
             assertNotNull(column, "root column should exist");
-            assertEquals(250.0, column.prefWidth(-1.0), 0.001, "column adopts the view's columnWidth");
-            assertEquals(50.0, column.getFixedCellSize(), 0.001, "column adopts the view's rowHeight");
+            assertEquals(250.0, column.prefWidth(-1.0), 0.001, "column adopts the view's prefColumnWidth");
+            assertEquals(50.0, column.getFixedCellSize(), 0.001, "column adopts the view's fixedCellSize");
         });
     }
 
     /**
-     * Verifies {@code -rx-column-width} on the view sets the column default, while
+     * Verifies {@code -rx-pref-column-width} on the view sets the column default, while
      * author CSS targeting {@code .column} still wins over it.
      *
      * @throws Exception if the temp stylesheet cannot be created or the FX task fails
      */
     @Test
-    public void rxColumnWidthCssAppliesAndAuthorColumnCssWins() throws Exception {
+    public void rxPrefColumnWidthCssAppliesAndAuthorColumnCssWins() throws Exception {
         Path css = Files.createTempFile("rx-cascader-colwidth", ".css");
-        Files.writeString(css, ".rx-cascader-view { -rx-column-width: 250; }"
+        Files.writeString(css, ".rx-cascader-view { -rx-pref-column-width: 250; }"
                 + " .column1 { -fx-pref-width: 300; }");
         try {
             runOnFx(() -> {
@@ -955,7 +1003,7 @@ public class RXCascaderViewSkinTest {
                 scene.getStylesheets().add(css.toUri().toString());
                 relayout(scene);
 
-                assertEquals(250.0, view.getColumnWidth(), 0.001, "-rx-column-width sets the view property");
+                assertEquals(250.0, view.getPrefColumnWidth(), 0.001, "-rx-pref-column-width sets the view property");
 
                 view.expand(asia);
                 relayout(scene);
@@ -964,7 +1012,7 @@ public class RXCascaderViewSkinTest {
                 ListView<?> col1 = (ListView<?>) view.lookup(".column1");
                 assertNotNull(col0, "root column should exist");
                 assertNotNull(col1, "second column should exist after expand");
-                assertEquals(250.0, col0.prefWidth(-1.0), 0.001, "column adopts the -rx-column-width default");
+                assertEquals(250.0, col0.prefWidth(-1.0), 0.001, "column adopts the -rx-pref-column-width default");
                 assertEquals(300.0, col1.prefWidth(-1.0), 0.001, "author .column CSS wins over the default");
             });
         } finally {
@@ -973,13 +1021,13 @@ public class RXCascaderViewSkinTest {
     }
 
     /**
-     * Verifies a runtime {@code columnWidth} change does not clobber a column whose
+     * Verifies a runtime {@code prefColumnWidth} change does not clobber a column whose
      * width was set by author CSS (the "author wins" contract holds at runtime).
      *
      * @throws Exception if the temp stylesheet cannot be created or the FX task fails
      */
     @Test
-    public void runtimeColumnWidthDoesNotClobberAuthorColumnCss() throws Exception {
+    public void runtimePrefColumnWidthDoesNotClobberAuthorColumnCss() throws Exception {
         Path css = Files.createTempFile("rx-cascader-runtime-width", ".css");
         Files.writeString(css, ".column0 { -fx-pref-width: 300; }");
         try {
@@ -994,10 +1042,10 @@ public class RXCascaderViewSkinTest {
                 assertNotNull(col0, "root column should exist");
                 assertEquals(300.0, col0.prefWidth(-1.0), 0.001, "author CSS sets the column width");
 
-                view.setColumnWidth(250.0);
+                view.setPrefColumnWidth(250.0);
                 relayout(scene);
                 assertEquals(300.0, col0.prefWidth(-1.0), 0.001,
-                        "author column CSS still wins after a runtime columnWidth change");
+                        "author column CSS still wins after a runtime prefColumnWidth change");
             });
         } finally {
             Files.deleteIfExists(css);
@@ -1005,26 +1053,26 @@ public class RXCascaderViewSkinTest {
     }
 
     /**
-     * Verifies a non-positive rowHeight falls back to the default so fixed-cell
+     * Verifies a non-positive fixedCellSize falls back to the default so fixed-cell
      * mode (and a sane row slot height) is preserved.
      *
      * @throws InterruptedException if the FX task is interrupted
      */
     @Test
-    public void nonPositiveRowHeightFallsBackToDefault() throws InterruptedException {
+    public void nonPositiveFixedCellSizeFallsBackToDefault() throws InterruptedException {
         runOnFx(() -> {
             RXCascaderView<String> view = new RXCascaderView<>();
             view.getRootItems().setAll(List.of(item("a")));
             Scene scene = new Scene(new StackPane(view));
             relayout(scene);
 
-            view.setRowHeight(0.0);
+            view.setFixedCellSize(0.0);
             relayout(scene);
 
             ListView<?> col0 = (ListView<?>) view.lookup(".column0");
             assertNotNull(col0, "root column should exist");
             assertEquals(RXCascaderView.DEFAULT_FIXED_CELL_SIZE, col0.getFixedCellSize(), 0.001,
-                    "a non-positive rowHeight falls back to the default fixed cell size");
+                    "a non-positive fixedCellSize falls back to the default fixed cell size");
         });
     }
 
@@ -1382,6 +1430,41 @@ public class RXCascaderViewSkinTest {
     }
 
     /**
+     * Verifies only a plain primary press on a row's check box toggles it:
+     * secondary and middle presses leave the check and the columns alone.
+     *
+     * @throws InterruptedException if the FX task is interrupted
+     */
+    @Test
+    public void nonPrimaryPressOnCheckBoxDoesNotToggle() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderView<String> view = new RXCascaderView<>();
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            RXCascaderItem<String> asia = item("asia");
+            RXCascaderItem<String> europe = item("europe");
+            asia.getChildren().add(item("shanghai"));
+            europe.getChildren().add(item("paris"));
+            view.getRootItems().setAll(List.of(asia, europe));
+            Scene scene = new Scene(new StackPane(view), 420, 240);
+            relayout(scene);
+
+            ListView<?> column0 = (ListView<?>) view.lookup(".column0");
+            Node checkBox = filledCell(column0, europe).lookup(".check-box");
+            for (MouseButton button : List.of(MouseButton.SECONDARY, MouseButton.MIDDLE)) {
+                checkBox.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 5, 5, 5, 5,
+                        button, 1, false, false, false, false,
+                        false, button == MouseButton.MIDDLE, button == MouseButton.SECONDARY,
+                        false, false, true, null));
+                assertFalse(europe.isChecked(), button + " press must not toggle the check");
+                assertTrue(view.getActivePath().isEmpty(), button + " press must not expand the branch");
+            }
+
+            press(checkBox);
+            assertTrue(europe.isChecked(), "a primary press still toggles");
+        });
+    }
+
+    /**
      * Verifies swapping in an empty forced-branch column leaks no transient
      * child bounds outside the view at event time (before any manual layout
      * pass). Inside the popup the window natively tracks the content bounds,
@@ -1484,11 +1567,11 @@ public class RXCascaderViewSkinTest {
     }
 
     @Test
-    public void cellsKeepTheViewRowHeight() throws InterruptedException {
+    public void cellsKeepTheViewFixedCellSize() throws InterruptedException {
         runOnFx(() -> {
             RXCascaderItem<String> a = item("a");
             RXCascaderView<String> view = new RXCascaderView<>();
-            view.setRowHeight(40.0);
+            view.setFixedCellSize(40.0);
             view.getRootItems().setAll(List.of(a));
             relayout(new Scene(new StackPane(view), 420, 240));
             Node cell = filledCell((ListView<?>) view.lookup(".column0"), a);

@@ -5,7 +5,6 @@ import io.github.leewyatt.rxcontrols.RXTimeRangePicker;
 import io.github.leewyatt.rxcontrols.RXTimeView;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeTexts;
 import io.github.leewyatt.rxcontrols.internal.datetime.TemporalRules;
-import io.github.leewyatt.rxcontrols.internal.datetime.TimeEndpointTarget;
 import javafx.scene.control.Skin;
 import javafx.util.StringConverter;
 
@@ -46,7 +45,7 @@ public class RXTimeRangePickerSkin
     }
 
     @Override
-    protected StringConverter<LocalTime> converter() {
+    StringConverter<LocalTime> converter() {
         RXTimeRangePicker control = getSkinnable();
         StringConverter<LocalTime> converter = control.getConverter();
         return converter != null ? converter : DateTimeTexts.timeConverter(control.getLocale(),
@@ -54,7 +53,7 @@ public class RXTimeRangePickerSkin
     }
 
     @Override
-    protected boolean isAcceptable(LocalTime endpoint) {
+    boolean isAcceptable(LocalTime endpoint) {
         RXTimeRangePicker control = getSkinnable();
         // Not the steps: they only shape what the columns offer, a typed endpoint may lie off them.
         return TemporalRules.isSelectable(endpoint, control.getMinTime(), control.getMaxTime(),
@@ -62,25 +61,25 @@ public class RXTimeRangePickerSkin
     }
 
     @Override
-    protected RXTimeRange rangeOf(LocalTime first, LocalTime second) {
+    RXTimeRange rangeOf(LocalTime first, LocalTime second) {
         return getSkinnable().isOrdered() ? RXTimeRange.ofOrdered(first, second) : RXTimeRange.of(first, second);
     }
 
     @Override
-    protected LocalTime startOf(RXTimeRange range) {
+    LocalTime startOf(RXTimeRange range) {
         return range.start();
     }
 
     @Override
-    protected LocalTime endOf(RXTimeRange range) {
+    LocalTime endOf(RXTimeRange range) {
         return range.end();
     }
 
     @Override
-    protected void showOtherEndpoint(LocalTime other) {
+    void showOtherEndpoint(LocalTime other) {
         Skin<?> skin = popupView().getSkin();
-        if (skin instanceof TimeEndpointTarget) {
-            ((TimeEndpointTarget) skin).setOtherEndpoint(other);
+        if (skin instanceof RXTimeViewSkin) {
+            ((RXTimeViewSkin) skin).setOtherEndpoint(other);
         }
     }
 }

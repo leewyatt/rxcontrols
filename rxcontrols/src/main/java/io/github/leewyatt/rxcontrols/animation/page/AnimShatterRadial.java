@@ -77,6 +77,7 @@ public class AnimShatterRadial extends AnimShatter {
         this.randomOrigin = true;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void computeFlightData(List<double[]> triangles,
                                       double paneWidth, double paneHeight,
@@ -108,7 +109,7 @@ public class AnimShatterRadial extends AnimShatter {
             flightDx[i] = (dx / len) * flightDistance;
             flightDy[i] = (dy / len) * flightDistance;
 
-            delays[i] = (dist / maxDist) * 0.5;
+            delays[i] = maxDist > 0 ? (dist / maxDist) * 0.5 : 0.0;
         }
     }
 }

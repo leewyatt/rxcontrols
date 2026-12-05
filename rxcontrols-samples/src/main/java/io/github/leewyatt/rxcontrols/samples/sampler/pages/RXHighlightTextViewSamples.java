@@ -71,7 +71,7 @@ public final class RXHighlightTextViewSamples {
                                 "Each word in the field becomes a keyword; highlightRanges counts the matches.",
                                 search()),
                         SampleCard.large("Select and copy",
-                                "Selection is off by default; setSelectable(true) lets people select a line and copy it.",
+                                "Selection is off by default; setSelectable(true) lets people select a line and copy it, and setFocusTraversable(true) makes the view a Tab stop.",
                                 selectAndCopy()),
                         SampleCard.large("Regular expressions",
                                 "MatchRules REGEX finds patterns such as dates and prices.",
@@ -108,6 +108,7 @@ public final class RXHighlightTextViewSamples {
     private static Node selectAndCopy() {
         RXHighlightTextView view = new RXHighlightTextView(LOG, "error");
         view.setSelectable(true);
+        view.setFocusTraversable(true);
         view.getStyleClass().add("mono");
         view.setLineSpacing(6.0);
         int firstError = LOG.indexOf("09:41:07");

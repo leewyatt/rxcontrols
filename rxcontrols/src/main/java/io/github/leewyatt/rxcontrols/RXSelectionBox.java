@@ -105,11 +105,13 @@ public class RXSelectionBox<T> extends Control {
         setItems(items);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXSelectionBoxSkin<>(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -174,8 +176,10 @@ public class RXSelectionBox<T> extends Control {
     /**
      * The authoritative selection model over {@link #itemsProperty() items}
      * (source indices, not the filtered popup view). Defaults to a non-null
-     * {@link RXIndexedSelectionModel}. Its cardinality is kept in sync with
-     * {@link #selectionModeProperty()}.
+     * {@link RXIndexedSelectionModel}. Its selection mode is copied from
+     * {@link #selectionModeProperty()} whenever either property changes. Set the mode
+     * through {@code selectionModeProperty()}; changing the mode on the model directly
+     * is not supported.
      *
      * @return the selection model property
      */
@@ -218,7 +222,8 @@ public class RXSelectionBox<T> extends Control {
      * Whether one or many items may be selected. Drives the popup indicator
      * (checkmark for single, checkbox for multiple) and the {@code :single} /
      * {@code :multiple} pseudo-classes. A {@code null} value is treated as
-     * {@link SelectionMode#SINGLE} by the model.
+     * {@link SelectionMode#SINGLE} by the model. This property is the only source of
+     * the mode: it is copied into the selection model, never read back from it.
      *
      * @return the selection mode property
      */
@@ -942,11 +947,22 @@ public class RXSelectionBox<T> extends Control {
         showing.set(false);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     *
+     * <p>{@code TEXT} is the {@link #accessibleTextProperty() accessible text} when the
+     * application set one, otherwise the selection summary the box shows.</p>
+     */
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.EXPANDED) {
             return isShowing();
+        }
+        if (attribute == AccessibleAttribute.TEXT) {
+            String text = getAccessibleText();
+            if (text != null && !text.isEmpty()) {
+                return text;
+            }
         }
         return super.queryAccessibleAttribute(attribute, parameters);
     }
@@ -1283,6 +1299,7 @@ public class RXSelectionBox<T> extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

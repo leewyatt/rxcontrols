@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXPopoverEvent;
+import io.github.leewyatt.rxcontrols.internal.EscapeCloseSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
@@ -24,8 +25,6 @@ import javafx.geometry.Point2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.TextFormatter;
-import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
@@ -39,14 +38,13 @@ import javafx.scene.shape.Rectangle;
 import javafx.util.Duration;
 
 import java.util.List;
-import java.util.Objects;
 
 /**
  * A floating card anchored to a node that takes the keyboard focus while it is
- * open: filter panels, quick forms, color or emoji panels, confirmations. The
- * content is any node; it sits in the same card as the library's other popups
- * (menus, pickers), padded and clipped to the card's rounded corners. An arrow on
- * the card points at the anchor.
+ * open, unless it was opened on hover: filter panels, quick forms, color or emoji
+ * panels, confirmations. The content is any node; it sits in the same card as the
+ * library's other popups (menus, pickers), padded and clipped to the card's rounded
+ * corners. An arrow on the card points at the anchor.
  *
  * <pre>{@code
  * RXPopover popover = new RXPopover(filterPanel);
@@ -77,8 +75,8 @@ import java.util.Objects;
  * <ul>
  *   <li>Escape is pressed and the content does not use it
  *       ({@link CloseReason#ESCAPE}), unless {@link #hideOnEscapeProperty()
- *       hideOnEscape} is off. A drop-down list inside the content closes first;
- *       the next Escape closes the popover;</li>
+ *       hideOnEscape} is off. When a control in the content uses the Escape,
+ *       for example to close its open drop-down, the popover stays open;</li>
  *   <li>the mouse is pressed or the wheel is scrolled outside the popover, or a
  *       shortcut or the application moves the focus of the anchor's window to a
  *       node outside the anchor ({@link CloseReason#OUTSIDE}), unless
@@ -135,10 +133,14 @@ import java.util.Objects;
  * cannot. After a press outside, it stays where the press put it. Showing on
  * another anchor does not return the focus to the previous one.
  *
- * <p>In a text field with a {@code TextFormatter}, Escape first restores the
- * committed text; when there is nothing to restore, it closes the popover. That
- * close comes before the field's own event filters, so a filter on such a field
- * does not see an Escape that closes the popover.
+ * <p>In a text field with a {@code TextFormatter}, Escape first closes the
+ * field's own drop-down, such as autocomplete suggestions, then restores the
+ * committed text; when there is neither, it closes the popover. That close
+ * comes before the field's own event filters, so a filter on such a field does
+ * not see an Escape that closes the popover. A list or tree, an editable
+ * table, and a menu button whose menu is closed are treated the same way. While a
+ * cell is edited, Escape first cancels the edit, also from a formatted text field
+ * in the cell.
  *
  * <h2>Content</h2>
  * A node has only one parent at a time. If the application moves the content
@@ -172,7 +174,7 @@ import java.util.Objects;
  * }</pre>
  *
  * <p>Like every popup, the popover shows at once by default. With
- * {@code -rx-animated: true} on its card it fades in when it opens, over the
+ * {@code -fx-animated: true} on its card it fades in when it opens, over the
  * card's {@code -rx-animation-duration} (150 ms by default). Set it on
  * {@code .my-popover > .popup-card} for one popover, or on {@code .popup-card} for
  * every popup opened from the scene that has the stylesheet. Moving to another
@@ -227,8 +229,8 @@ public class RXPopover {
 
     private final ReadOnlyBooleanWrapper showing = new ReadOnlyBooleanWrapper(this, "showing", false);
     private final InvalidationListener anchorDisabledListener = obs -> closeIfAnchorDisabled();
-    private final EventHandler<KeyEvent> escapeHandler = this::onPopupEscape;
-    private final EventHandler<KeyEvent> unchangedFieldEscapeFilter = this::onPopupEscapeInUnchangedField;
+    private final EscapeCloseSupport escape =
+            new EscapeCloseSupport(event -> closesOnEscape(), () -> close(CloseReason.ESCAPE));
     private final EventHandler<KeyEvent> leakedKeyFilter = this::onKeyLeaked;
     private final ChangeListener<Node> anchorFocusListener = (obs, oldOwner, newOwner) ->
             onAnchorWindowFocusMoved(oldOwner, newOwner);
@@ -911,8 +913,8 @@ public class RXPopover {
             popupScene.setEventDispatcher((event, tail) -> event instanceof KeyEvent && !ownsKeys()
                     ? onKeyNotOwned((KeyEvent) event)
                     : sceneDispatcher.dispatchEvent(event, tail));
-            popupScene.addEventFilter(KeyEvent.KEY_PRESSED, unchangedFieldEscapeFilter);
-            popupScene.addEventHandler(KeyEvent.KEY_PRESSED, escapeHandler);
+            popupScene.addEventFilter(KeyEvent.KEY_PRESSED, escape.getFilter());
+            popupScene.addEventHandler(KeyEvent.KEY_PRESSED, escape.getHandler());
         }
         newAnchor.disabledProperty().addListener(anchorDisabledListener);
         anchorScene = newAnchor.getScene();
@@ -1040,23 +1042,6 @@ public class RXPopover {
         return event;
     }
 
-    private void onPopupEscape(KeyEvent event) {
-        if (event.getCode() == KeyCode.ESCAPE && closesOnEscape()) {
-            event.consume();
-            close(CloseReason.ESCAPE);
-        }
-    }
-
-    // A text field with a TextFormatter consumes every Escape, whether or not it
-    // has an edit to revert, so the popover could never close from it. Close
-    // before it when there is nothing to revert; otherwise let it revert first.
-    private void onPopupEscapeInUnchangedField(KeyEvent event) {
-        if (event.getCode() == KeyCode.ESCAPE && closesOnEscape() && nothingToRevert(popupScene.getFocusOwner())) {
-            event.consume();
-            close(CloseReason.ESCAPE);
-        }
-    }
-
     // Keys the popup did not use come back to the anchor's window, where Enter
     // fires the default button, Space the trigger, arrows move the focus and
     // letters land in a text field. Stop them while the popover holds the focus;
@@ -1088,24 +1073,6 @@ public class RXPopover {
             }
         }
         return false;
-    }
-
-    private static boolean nothingToRevert(Node node) {
-        if (!(node instanceof TextInputControl)) {
-            return false;
-        }
-        TextInputControl field = (TextInputControl) node;
-        TextFormatter<?> formatter = field.getTextFormatter();
-        if (formatter == null) {
-            return false;
-        }
-        return formatter.getValueConverter() == null || Objects.equals(committedText(formatter), field.getText());
-    }
-
-    // JavaFX shows a converter's null as an empty field; compare the same way.
-    private static <V> String committedText(TextFormatter<V> formatter) {
-        String text = formatter.getValueConverter().toString(formatter.getValue());
-        return text == null ? "" : text;
     }
 
     // The first visible, enabled, focus-traversable node in tree order.

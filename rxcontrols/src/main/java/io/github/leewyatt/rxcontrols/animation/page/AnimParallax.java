@@ -17,8 +17,7 @@ import javafx.util.Duration;
 /**
  * Parallax slide transition. The current page slides out at full speed
  * while the next page drifts in from a closer starting position at a
- * slower pace, creating a layered depth illusion — the hallmark of
- * modern parallax scrolling seen on Apple-style websites.
+ * slower pace, creating a layered depth illusion.
  *
  * <p>The {@link #setParallaxFactor(double) parallaxFactor} controls how
  * much distance the incoming page travels relative to the viewport
@@ -103,6 +102,7 @@ public class AnimParallax extends PageAnimationBase {
         this.parallaxFactor = RXMath.clamp(parallaxFactor, 0.0, 1.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -124,6 +124,10 @@ public class AnimParallax extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 resetNode(currentPage);
                 currentPage.setVisible(false);
@@ -184,6 +188,7 @@ public class AnimParallax extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -197,6 +202,7 @@ public class AnimParallax extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

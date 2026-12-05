@@ -8,11 +8,19 @@ import javafx.scene.shape.Circle;
  */
 public final class FillAnimCircle implements FillAnimation {
 
+    /**
+     * Creates a circular fill expanding from the center.
+     */
+    public FillAnimCircle() {
+    }
+
+    /** {@inheritDoc} */
     @Override
     public Node createClip() {
         return new Circle();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void update(Node clip, double progress, double width, double height) {
         Circle circle = (Circle) clip;

@@ -13,8 +13,6 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
-import javafx.css.PseudoClass;
-import javafx.event.EventHandler;
 import javafx.event.EventTarget;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
@@ -47,14 +45,14 @@ import java.util.List;
  * <p>Structure: {@code .header} is a single {@link RXRipplePane} spanning the whole
  * header row; it is the hover / ripple surface, the keyboard focus stop and the
  * accessible {@link AccessibleRole#TITLED_PANE} node. Its {@code .row} lays out the
- * {@code .indicator-button > .indicator}, the {@code .slot} holding the default
- * {@code .label} or the custom header node, and the {@code .trailing} slot holding the
- * header-trailing node; with an end indicator the order is slot, trailing,
+ * {@code .indicator-button > .indicator}, the {@code .title-slot} holding the default
+ * {@code .label} or the custom header node, and the {@code .trailing-slot} holding the
+ * header-trailing node; with an end indicator the order is title slot, trailing slot,
  * indicator. One rule covers the whole row: a primary press that no descendant
  * consumed starts the ripple and arms a toggle, which fires when the button is
- * released inside the header; a consumed press (every JavaFX control consumes its
- * own) does neither. {@code .body} is a skin-owned clipping viewport around the
- * content.</p>
+ * released inside the header; a consumed press (interactive controls such as buttons
+ * and fields consume their own) does neither. {@code .body} is a skin-owned clipping
+ * viewport around the content.</p>
  *
  * <p>The body is revealed, not squeezed: the content is laid out at its natural
  * height for the current width and the viewport height follows the transition
@@ -70,24 +68,6 @@ public class RXTitledPaneSkin extends RXSkinBase<RXTitledPane> {
      * keyboard events.
      */
     static final String TRIGGER_KEY = "rx-titled-pane-trigger";
-
-    private static final PseudoClass FOCUS_SHOWN = PseudoClass.getPseudoClass("focus-shown");
-
-    // Like the browser :focus-visible heuristic: a focus ring shows only when the last
-    // input in the scene was a key press, so the window's initial focus or a focus
-    // set from code after a click stays quiet. One stateless pair of filters per scene,
-    // so no skin is retained by the scene.
-    private static final String KEYBOARD_MODALITY_KEY = "rx-titled-pane-keyboard-modality";
-    private static final EventHandler<KeyEvent> KEY_MODALITY_FILTER = event -> {
-        if (event.getSource() instanceof Scene) {
-            ((Scene) event.getSource()).getProperties().put(KEYBOARD_MODALITY_KEY, Boolean.TRUE);
-        }
-    };
-    private static final EventHandler<MouseEvent> POINTER_MODALITY_FILTER = event -> {
-        if (event.getSource() instanceof Scene) {
-            ((Scene) event.getSource()).getProperties().put(KEYBOARD_MODALITY_KEY, Boolean.FALSE);
-        }
-    };
 
     private static final double INDICATOR_START_ANGLE = 0.0;
     private static final double INDICATOR_END_BASE_ANGLE = 90.0;
@@ -118,7 +98,6 @@ public class RXTitledPaneSkin extends RXSkinBase<RXTitledPane> {
     private boolean armed;
     private Node armedArea;
     private boolean keyDown;
-    private boolean mouseFocus;
 
     private final InvalidationListener focusOwnerListener = obs -> forwardFocus();
     private Scene trackedScene;
@@ -190,6 +169,7 @@ public class RXTitledPaneSkin extends RXSkinBase<RXTitledPane> {
         disposer.registerEventHandler(header, MouseEvent.MOUSE_RELEASED, this::onHeaderReleased);
         disposer.registerEventHandler(header, KeyEvent.KEY_PRESSED, this::onHeaderKeyPressed);
         disposer.registerEventHandler(header, KeyEvent.KEY_RELEASED, this::onHeaderKeyReleased);
+        FocusShownTracker.install(header, disposer);
     }
 
     // ==================== Package API ====================
@@ -286,10 +266,7 @@ public class RXTitledPaneSkin extends RXSkinBase<RXTitledPane> {
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
-        mouseFocus = true;
-        if (header.isFocused()) {
-            header.setFocusShown(false);
-        } else {
+        if (!header.isFocused()) {
             header.requestFocus();
         }
         if (indicatorOnlyTrigger()) {
@@ -321,8 +298,6 @@ public class RXTitledPaneSkin extends RXSkinBase<RXTitledPane> {
         if (event.getTarget() != header) {
             return;
         }
-        mouseFocus = false;
-        header.setFocusShown(true);
         KeyCode code = event.getCode();
         if (code == KeyCode.SPACE || code == KeyCode.ENTER) {
             if (!keyDown) {
@@ -345,11 +320,7 @@ public class RXTitledPaneSkin extends RXSkinBase<RXTitledPane> {
     }
 
     private void onHeaderFocusChanged() {
-        if (header.isFocused()) {
-            header.setFocusShown(!mouseFocus && keyboardModality());
-        } else {
-            header.setFocusShown(false);
-            mouseFocus = false;
+        if (!header.isFocused()) {
             keyDown = false;
             armed = false;
         }
@@ -367,23 +338,9 @@ public class RXTitledPaneSkin extends RXSkinBase<RXTitledPane> {
         }
         trackedScene = scene;
         if (scene != null) {
-            installModalityFilters(scene);
             scene.focusOwnerProperty().addListener(focusOwnerListener);
             forwardFocus();
         }
-    }
-
-    private static void installModalityFilters(Scene scene) {
-        if (!scene.getProperties().containsKey(KEYBOARD_MODALITY_KEY)) {
-            scene.getProperties().put(KEYBOARD_MODALITY_KEY, Boolean.FALSE);
-            scene.addEventFilter(KeyEvent.KEY_PRESSED, KEY_MODALITY_FILTER);
-            scene.addEventFilter(MouseEvent.MOUSE_PRESSED, POINTER_MODALITY_FILTER);
-        }
-    }
-
-    private boolean keyboardModality() {
-        Scene scene = header.getScene();
-        return scene != null && Boolean.TRUE.equals(scene.getProperties().get(KEYBOARD_MODALITY_KEY));
     }
 
     private void forwardFocus() {
@@ -697,10 +654,6 @@ public class RXTitledPaneSkin extends RXSkinBase<RXTitledPane> {
             getStyleClass().add("header");
             setFocusTraversable(true);
             setAccessibleRole(AccessibleRole.TITLED_PANE);
-        }
-
-        void setFocusShown(boolean value) {
-            pseudoClassStateChanged(FOCUS_SHOWN, value);
         }
 
         @Override

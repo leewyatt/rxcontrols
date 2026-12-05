@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXBackdrop;
 import io.github.leewyatt.rxcontrols.RXDrawerPane;
 import io.github.leewyatt.rxcontrols.RXDrawerPane.DrawerMode;
 import io.github.leewyatt.rxcontrols.event.RXDrawerEvent;
+import io.github.leewyatt.rxcontrols.internal.EscapeCloseSupport;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Animation;
 import javafx.animation.Interpolator;
@@ -19,6 +20,8 @@ import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
@@ -31,19 +34,8 @@ import java.util.List;
 
 /**
  * Skin for {@link RXDrawerPane}. Stacks a fill-the-area content layer under an
- * edge-attached drawer panel and slides the panel with a single, superseded
- * {@link Timeline} that only tweens {@code translate} — layout always writes the
- * panel's open position, so reopening is always geometrically correct and a
- * mid-flight reversal resumes smoothly from the current value.
- *
- * <p>The animation paradigm mirrors {@code PaneRelayoutAnimator}: a single
- * {@link #animation} field is stopped and replaced rather than reused, every
- * termination path converges on {@link #finalizeOpen()} / {@link #finalizeClose()},
- * and because the field is rebuilt repeatedly it is stopped explicitly in
- * {@link #disposeSkin()} instead of being registered with the disposer. The
- * authoritative open/close intent is the control's
- * {@link RXDrawerPane#showingProperty() showing} property; the skin never invents
- * a parallel state.</p>
+ * edge-attached drawer panel and slides the panel in and out with a translate
+ * animation; a reversal midway resumes smoothly from the current position.
  */
 public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
 
@@ -58,10 +50,14 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
     private final StackPane drawerWrapper = new StackPane();
     private final Rectangle clipRect = new Rectangle();
 
+    // Stopped and replaced rather than reused; every termination path converges on
+    // finalizeOpen() / finalizeClose(). Because it is rebuilt repeatedly it is stopped
+    // explicitly in disposeSkin() instead of being registered with the disposer. Layout
+    // always writes the panel's open position, so the animation only tweens translate.
     private Timeline animation;
     private boolean initialized;
-    // Guard lifecycle-event firing: OPENED/CLOSED fire only when a matching
-    // OPENING/CLOSING transition is in flight, never on a redundant settle.
+    // Guard lifecycle-event firing: SHOWN/HIDDEN fire only when a matching
+    // SHOWING/HIDING transition is in flight, never on a redundant settle.
     private boolean openInFlight;
     private boolean closeInFlight;
     // The focus owner captured when a modal drawer opened, restored when it closes.
@@ -92,10 +88,6 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         drawerWrapper.getStyleClass().add("drawer-wrapper");
         drawerWrapper.setPickOnBounds(false);
 
-        // The drawer wrapper is the last-resort focus target when modal and nothing
-        // inside is focusable.
-        drawerWrapper.setFocusTraversable(true);
-
         // z-order: content (bottom) → backdrop (middle) → drawer (top).
         getChildren().setAll(contentPane, backdrop, drawerWrapper);
         updateContent();
@@ -104,7 +96,12 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         applyBackdropRest(control.isShowing());
 
         control.setClip(clipRect);
-        disposer.registerDisposeTask(() -> control.setClip(null));
+        // A replacement skin may already have installed its own clip.
+        disposer.registerDisposeTask(() -> {
+            if (control.getClip() == clipRect) {
+                control.setClip(null);
+            }
+        });
 
         // Focus trap: while modal and open, Tab / Shift+Tab cycle within the drawer
         // subtree and never escape (capturing filter takes over traversal).
@@ -119,14 +116,13 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
             }
         });
 
-        // ESC anywhere in the drawer subtree requests a close. A capturing filter
-        // catches it before the focused descendant consumes it.
-        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, event -> {
-            if (event.getCode() == KeyCode.ESCAPE && control.isCloseOnEscape() && control.isShowing()) {
-                control.close();
-                event.consume();
-            }
-        });
+        // ESC in the drawer requests a close once the focused control has no use for
+        // it: an open drop-down closes and an edit is reverted first. ESC in the main
+        // content is left to it; a modal drawer keeps the focus in the drawer anyway.
+        EscapeCloseSupport escape = new EscapeCloseSupport(
+                event -> control.isCloseOnEscape() && control.isShowing(), control::close);
+        disposer.registerEventFilter(drawerWrapper, KeyEvent.KEY_PRESSED, escape.getFilter());
+        disposer.registerEventHandler(drawerWrapper, KeyEvent.KEY_PRESSED, escape.getHandler());
 
         // A ChangeListener observes only committed value changes; vetoed or
         // redundant close requests leave showing unchanged and do not restart transitions.
@@ -319,12 +315,12 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
             closeInFlight = false;
             applyDrawerWrapperRest(true);
             moveFocusIntoDrawer();
-            fireLifecycle(RXDrawerEvent.OPENING);
+            fireLifecycle(RXDrawerEvent.SHOWING);
             playOpen();
         } else {
             closeInFlight = true;
             openInFlight = false;
-            fireLifecycle(RXDrawerEvent.CLOSING);
+            fireLifecycle(RXDrawerEvent.HIDING);
             playClose();
         }
     }
@@ -397,7 +393,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         applyBackdropRest(true);
         if (openInFlight) {
             openInFlight = false;
-            fireLifecycle(RXDrawerEvent.OPENED);
+            fireLifecycle(RXDrawerEvent.SHOWN);
         }
     }
 
@@ -424,7 +420,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         }
         applyDrawerWrapperRest(false);
         if (wasCloseInFlight) {
-            fireLifecycle(RXDrawerEvent.CLOSED);
+            fireLifecycle(RXDrawerEvent.HIDDEN);
         }
     }
 
@@ -457,7 +453,8 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
     }
 
     private Node firstFocusTarget() {
-        // Discovery order: first focusable in drawerContent → the panel.
+        // Discovery order: first focusable in drawerContent → the panel. The panel is
+        // not focus traversable (no extra Tab stop); requestFocus does not need that.
         Node inContent = firstFocusableIn(getSkinnable().getDrawerContent());
         if (inContent != null) {
             return inContent;
@@ -491,6 +488,16 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         if (scene == null) {
             return;
         }
+        // Ctrl / Alt / Meta + Tab belong to the focused control (TabPane switches tabs). A text
+        // input is the exception: JavaFX binds Ctrl+Tab there to focus traversal (a text area's
+        // plain Tab inserts a tab character), so it is trapped like a plain Tab. The target, not
+        // the focus owner, is checked: an editable ComboBox, DatePicker or Spinner forwards the
+        // key to its editor as a copy targeted at the editor, which passes this filter too.
+        boolean textInputTraversal = event.isControlDown() && !event.isAltDown() && !event.isMetaDown()
+                && event.getTarget() instanceof TextInputControl;
+        if ((event.isControlDown() || event.isAltDown() || event.isMetaDown()) && !textInputTraversal) {
+            return;
+        }
         List<Node> focusables = new ArrayList<>();
         for (Node child : drawerWrapper.getChildrenUnmodifiable()) {
             collectFocusable(child, focusables);
@@ -516,6 +523,11 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         }
         if (node.isFocusTraversable()) {
             out.add(node);
+        }
+        // JavaFX traversal does not enter a Spinner: its editor is focus traversable when the
+        // Spinner is editable, but hands focus straight back to the Spinner.
+        if (node instanceof Spinner<?>) {
+            return;
         }
         if (node instanceof Parent parent) {
             for (Node child : parent.getChildrenUnmodifiable()) {
@@ -563,7 +575,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
 
     /**
      * Settles the backdrop to its resting pose: opaque (its dim comes from the
-     * {@code .backdrop} CSS background colour) and pickable when open and active,
+     * {@code .rx-backdrop} CSS background colour) and pickable when open and active,
      * fully transparent and click-through otherwise.
      *
      * @param open whether the drawer rests open
@@ -635,7 +647,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
     }
 
     // Stop any slide and settle the in-flight transition to its terminal — the
-    // inFlight guard fires the matching OPENED/CLOSED at most once and is cleared, so
+    // inFlight guard fires the matching SHOWN/HIDDEN at most once and is cleared, so
     // a later detach cannot fire a stale event. The listener runs after the property
     // updates, so finalize* already uses the new side/mode. Layout then re-snaps.
     private void settleAndRelayout() {
@@ -752,5 +764,10 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         // than via the disposer, which would hold a stale Timeline reference.
         stopAnimation();
         backdrop.hide(false);
+        contentPane.getChildren().clear();
+        drawerWrapper.getChildren().clear();
+        // A replacement skin is constructed before this one is disposed and has
+        // already added its nodes: remove only our own.
+        getChildren().removeAll(contentPane, backdrop, drawerWrapper);
     }
 }

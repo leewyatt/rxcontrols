@@ -189,6 +189,7 @@ public class RXClipPathImageView extends Region {
         setImage(image);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -237,9 +238,11 @@ public class RXClipPathImageView extends Region {
     };
 
     /**
-     * SVG path used to clip the rendered image, in 0-100 coordinate space;
-     * scaled and centered to the control bounds. A {@code null}, empty,
-     * or degenerate path disables clipping.
+     * SVG path used to clip the rendered image. The path's own bounding box is
+     * stretched (independently in x and y) to fill the content area, so only its
+     * shape matters, not its coordinates or any margin around it; the
+     * {@code SHAPE_*} constants are authored in a 0-100 space. A {@code null},
+     * empty, or degenerate path disables clipping.
      *
      * @return the clipSvg property
      */
@@ -304,6 +307,7 @@ public class RXClipPathImageView extends Region {
         cachedClipBoundsHeight = bh;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         Insets insets = getInsets();
@@ -347,12 +351,14 @@ public class RXClipPathImageView extends Region {
         internalImageView.relocate(insets.getLeft(), insets.getTop());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         Insets insets = getInsets();
         return insets.getLeft() + DEFAULT_SIZE + insets.getRight();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         Insets insets = getInsets();
@@ -395,6 +401,7 @@ public class RXClipPathImageView extends Region {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
         return getClassCssMetaData();

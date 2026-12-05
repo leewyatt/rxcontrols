@@ -32,7 +32,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.wrap
 
 /**
  * The RXRow / RXCol page: a dashboard and a sign-up form that reflow inside a
- * resizable frame, a panel centered with an offset, gutters, justify and align.
+ * resizable frame, a panel centered with an offset, gaps, justify and align.
  */
 public final class RXRowSamples {
 
@@ -62,9 +62,9 @@ public final class RXRowSamples {
                         SampleCard.large("Centered with an offset",
                                 "span 12 with offset 6 centers a panel on the 24 columns shown behind it.",
                                 centered()),
-                        SampleCard.large("Gutters",
-                                "gutter sets the space between columns and rowGap the space between wrapped lines; both follow the picker here.",
-                                gutters()),
+                        SampleCard.large("Gaps",
+                                "hgap sets the space between columns and vgap the space between wrapped lines; both follow the picker here.",
+                                gaps()),
                         SampleCard.large("Justify",
                                 "justify spreads the columns a line leaves unused: at the start, centered, at the end or between the cells.",
                                 justify()),
@@ -79,8 +79,8 @@ public final class RXRowSamples {
     private static Node dashboard() {
         RXRow row = new RXRow();
         row.setBreakpointProfile(COMPACT_PROFILE);
-        row.setGutter(12.0);
-        row.setRowGap(12.0);
+        row.setHgap(12.0);
+        row.setVgap(12.0);
 
         row.getChildren().addAll(
                 stat("Revenue", "$48.2K", "+12%", "teal"),
@@ -173,8 +173,8 @@ public final class RXRowSamples {
     private static Node signUp() {
         RXRow row = new RXRow();
         row.setBreakpointProfile(COMPACT_PROFILE);
-        row.setGutter(14.0);
-        row.setRowGap(12.0);
+        row.setHgap(14.0);
+        row.setVgap(12.0);
 
         row.getChildren().addAll(
                 field("First name", "Lee", 24, 12, 12),
@@ -209,7 +209,7 @@ public final class RXRowSamples {
 
     private static Node centered() {
         RXRow row = new RXRow();
-        row.setGutter(8.0);
+        row.setHgap(8.0);
         VBox panel = new VBox(8.0, icon("inbox-icon", "sky", "large"), text("All caught up", "headline"),
                 wrapped("New messages will show up here.", "muted"));
         panel.setAlignment(Pos.CENTER);
@@ -221,9 +221,9 @@ public final class RXRowSamples {
         return guided(row);
     }
 
-    // ==================== Gutters ====================
+    // ==================== Gaps ====================
 
-    private static Node gutters() {
+    private static Node gaps() {
         RXRow row = new RXRow();
         String[] colors = {"rose", "orange", "amber", "lime", "teal", "sky"};
         for (String color : colors) {
@@ -235,8 +235,8 @@ public final class RXRowSamples {
             row.getChildren().add(col);
         }
         RXSegmentedControl<Integer> picker = picker(gap -> {
-            row.setGutter(gap);
-            row.setRowGap(gap);
+            row.setHgap(gap);
+            row.setVgap(gap);
         }, 0, 8, 16, 24);
         picker.setValue(16);
         StackPane grid = new StackPane(row);
@@ -259,7 +259,7 @@ public final class RXRowSamples {
             col.setSpan(5);
             row.getChildren().add(col);
         }
-        row.setGutter(8.0);
+        row.setHgap(8.0);
         RXSegmentedControl<RXRow.Justify> picker = picker(row::setJustify,
                 RXRow.Justify.START, RXRow.Justify.CENTER, RXRow.Justify.END, RXRow.Justify.SPACE_BETWEEN);
         return withPicker(picker, guided(row));
@@ -269,7 +269,7 @@ public final class RXRowSamples {
 
     private static Node align() {
         RXRow row = new RXRow();
-        row.setGutter(8.0);
+        row.setHgap(8.0);
         double[] heights = {50.0, 96.0, 70.0};
         String[] colors = {"indigo", "violet", "pink"};
         for (int i = 0; i < heights.length; i++) {
@@ -289,7 +289,7 @@ public final class RXRowSamples {
     // ==================== Helpers ====================
 
     private static Node guided(RXRow row) {
-        StackPane grid = new StackPane(columnGuide(row.gutterProperty(), COLUMNS), row);
+        StackPane grid = new StackPane(columnGuide(row.hgapProperty(), COLUMNS), row);
         grid.getStyleClass().add("grid-area");
         grid.setPrefWidth(GRID_WIDTH);
         grid.setMaxWidth(Region.USE_PREF_SIZE);

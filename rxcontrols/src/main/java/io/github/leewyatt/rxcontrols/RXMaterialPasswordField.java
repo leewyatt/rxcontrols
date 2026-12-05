@@ -60,6 +60,11 @@ import java.util.List;
  * the {@code :invalid} pseudo-class) and optionally {@link #errorTextProperty()
  * errorText} from your own validation logic. The control bundles no validator
  * framework.
+ * <p>
+ * <b>Slot actions.</b> An {@code ActionEvent} fired by a node in a slot, such as a
+ * button, stops at the slot after the node's own handlers have run: it does not
+ * reach the field's {@code onAction} handler or the field's ancestors, so pressing
+ * a slot button never submits the way Enter in the field does.
  */
 public class RXMaterialPasswordField extends PasswordField {
 
@@ -76,13 +81,13 @@ public class RXMaterialPasswordField extends PasswordField {
     /** Default of {@link #revealButtonVisibleProperty()}. */
     private static final boolean DEFAULT_REVEAL_BUTTON_VISIBLE = true;
     /** Default of {@link #animationDurationProperty()}. */
-    public static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(180.0);
+    public static final Duration DEFAULT_ANIMATION_DURATION = RXMaterialTextField.DEFAULT_ANIMATION_DURATION;
     /** Default of {@link #labelGapProperty()}. */
-    private static final double DEFAULT_LABEL_GAP = 4.0;
+    private static final double DEFAULT_LABEL_GAP = RXMaterialTextField.DEFAULT_LABEL_GAP;
     /** Default of {@link #supportingGapProperty()}. */
-    private static final double DEFAULT_SUPPORTING_GAP = 4.0;
+    private static final double DEFAULT_SUPPORTING_GAP = RXMaterialTextField.DEFAULT_SUPPORTING_GAP;
     /** Default of {@link #labelFloatScaleProperty()}. */
-    public static final double DEFAULT_LABEL_FLOAT_SCALE = 0.85;
+    public static final double DEFAULT_LABEL_FLOAT_SCALE = RXMaterialTextField.DEFAULT_LABEL_FLOAT_SCALE;
     /** Default mask character (U+25CF BLACK CIRCLE); this control's own constant. */
     public static final char DEFAULT_ECHO_CHAR = '●';
 
@@ -811,7 +816,7 @@ public class RXMaterialPasswordField extends PasswordField {
                 };
 
         private static final CssMetaData<RXMaterialPasswordField, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated",
+                new CssMetaData<>("-fx-animated",
                         BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXMaterialPasswordField n) {

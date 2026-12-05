@@ -124,14 +124,13 @@ public class AnimPixelate extends PageAnimationBase {
         this.maxBlockSize = Math.max(2, maxBlockSize);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
         Node nextPage = context.getNextPage();
         Duration duration = context.getDuration();
         animContentPane = context.getContentPane();
-
-        installResizeGuard(animContentPane);
 
         // Next page as background
         if (nextPage != null) {
@@ -149,6 +148,11 @@ public class AnimPixelate extends PageAnimationBase {
             currentPage.setVisible(false);
         }
 
+        // Guard the size only after the snapshot: taking it lays the scene
+        // out, which resizes a host that sizes to its content. The pixel
+        // buffers follow the snapshot's own size.
+        installResizeGuard(animContentPane);
+
         if (sourceSnap != null) {
             int sw = (int) sourceSnap.getWidth();
             int sh = (int) sourceSnap.getHeight();
@@ -162,6 +166,10 @@ public class AnimPixelate extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removePixelView();
             if (currentPage != null) {
@@ -271,6 +279,7 @@ public class AnimPixelate extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -281,6 +290,7 @@ public class AnimPixelate extends PageAnimationBase {
         removePixelView();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

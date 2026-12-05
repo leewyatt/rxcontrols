@@ -28,26 +28,12 @@ import java.util.Objects;
  *   ELEMENT       24   0    768   992   1200   1920   --     --
  *   BOOTSTRAP     12   0    576   768   992    1200   1400   --
  * </pre>
- *
- * <p>Other ecosystems map onto the same tiers; port the pixel thresholds
- * deliberately rather than assuming {@code MD} is one fixed value (build via
- * {@link #of(int, Map)}; values in CSS pixels). The values below are a
- * reference only and may change as those frameworks evolve; their official
- * documentation is authoritative:</p>
- * <pre>
- *                cols  thresholds (px)
- *   Tailwind     (12)  SM 640 / MD 768 / LG 1024 / XL 1280 / XXL 1536   (base = mobile)
- *   MUI           12   XS 0 / SM 600 / MD 900 / LG 1200 / XL 1536
- *   Foundation    12   XS 0 / SM 640 / MD 1024 / LG 1200 / XL 1440      (small..xxlarge)
- *   Bulma         12   XS 0 / SM 769 / MD 1024 / LG 1216 / XL 1408      (mobile..fullhd)
- *   Material 3    --   XS 0 / SM 600 / MD 840 / LG 1200 / XL 1600       (Compact..ExtraLarge)
- * </pre>
  */
 public final class RXBreakpointProfile {
 
     /**
      * Ant Design-style profile and library default: 24 columns and
-     * XS/SM/MD/LG/XL/XXL/XXXL thresholds, aligned with Ant Design 6.3+
+     * XS/SM/MD/LG/XL/XXL/XXXL thresholds, values taken from Ant Design 6.3
      * ({@code XXXL} = 1920). This is a fixed preset, not a live mirror of the
      * framework. Shares the XS..XL thresholds with {@link #BOOTSTRAP}.
      */
@@ -181,11 +167,13 @@ public final class RXBreakpointProfile {
     }
 
     /**
-     * Resolves the active tier for the given row width.
+     * Resolves the active tier for the given row width. A NaN or negative width is
+     * treated as {@code 0}.
      *
      * @param width the row width
      * @return the widest tier whose minimum width is not greater than
-     *         {@code width}
+     *         {@code width}, or the narrowest tier when {@code width} is below every
+     *         threshold
      */
     public RXBreakpoint resolve(double width) {
         double normalizedWidth = Double.isNaN(width) || width < 0.0 ? 0.0 : width;

@@ -1,6 +1,8 @@
 package io.github.leewyatt.rxcontrols.layout;
 
 import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
@@ -17,6 +19,7 @@ import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -880,15 +883,15 @@ public class RXFlowPaneTest {
      */
     @Test
     public void cssMetadataExposesStyleableProperties() {
-        assertTrue(hasCssProperty("-rx-orientation"), "-rx-orientation");
-        assertTrue(hasCssProperty("-rx-hgap"), "-rx-hgap");
-        assertTrue(hasCssProperty("-rx-vgap"), "-rx-vgap");
+        assertTrue(hasCssProperty("-fx-orientation"), "-fx-orientation");
+        assertTrue(hasCssProperty("-fx-hgap"), "-fx-hgap");
+        assertTrue(hasCssProperty("-fx-vgap"), "-fx-vgap");
         assertTrue(hasCssProperty("-rx-alignment"), "-rx-alignment");
         assertTrue(hasCssProperty("-rx-row-halignment"), "-rx-row-halignment");
-        assertTrue(hasCssProperty("-rx-row-valignment"), "-rx-row-valignment");
+        assertTrue(hasCssProperty("-fx-row-valignment"), "-fx-row-valignment");
         assertTrue(hasCssProperty("-rx-column-valignment"), "-rx-column-valignment");
-        assertTrue(hasCssProperty("-rx-column-halignment"), "-rx-column-halignment");
-        assertTrue(hasCssProperty("-rx-animated"), "-rx-animated");
+        assertTrue(hasCssProperty("-fx-column-halignment"), "-fx-column-halignment");
+        assertTrue(hasCssProperty("-fx-animated"), "-fx-animated");
         assertTrue(hasCssProperty("-rx-animation-duration"), "-rx-animation-duration");
         assertFalse(hasCssProperty("-rx-pref-wrap-length"), "prefWrapLength is not styleable");
         assertFalse(hasCssProperty("-rx-animation-interpolator"), "interpolator is not styleable");
@@ -1277,22 +1280,22 @@ public class RXFlowPaneTest {
         onFx(() -> {
             RXFlowPane pane = flowPane(0.0, 0.0, cards(3, 100.0, 40.0));
             new Scene(pane, 400.0, 400.0);
-            pane.setStyle("-rx-orientation: vertical; -rx-hgap: 14; -rx-vgap: 6;"
+            pane.setStyle("-fx-orientation: vertical; -fx-hgap: 14; -fx-vgap: 6;"
                     + " -rx-alignment: bottom-right; -rx-row-halignment: center;"
-                    + " -rx-row-valignment: bottom; -rx-column-valignment: center;"
-                    + " -rx-column-halignment: right; -rx-animated: false;"
+                    + " -fx-row-valignment: bottom; -rx-column-valignment: center;"
+                    + " -fx-column-halignment: right; -fx-animated: false;"
                     + " -rx-animation-duration: 350ms;");
             pane.applyCss();
 
             assertSame(Orientation.VERTICAL, pane.getOrientation());
-            assertClose(14.0, pane.getHgap(), "-rx-hgap");
-            assertClose(6.0, pane.getVgap(), "-rx-vgap");
+            assertClose(14.0, pane.getHgap(), "-fx-hgap");
+            assertClose(6.0, pane.getVgap(), "-fx-vgap");
             assertSame(Pos.BOTTOM_RIGHT, pane.getAlignment());
             assertSame(HPos.CENTER, pane.getRowHalignment());
             assertSame(VPos.BOTTOM, pane.getRowValignment());
             assertSame(VPos.CENTER, pane.getColumnValignment());
             assertSame(HPos.RIGHT, pane.getColumnHalignment());
-            assertFalse(pane.isAnimated(), "-rx-animated");
+            assertFalse(pane.isAnimated(), "-fx-animated");
             assertEquals(Duration.millis(350.0), pane.getAnimationDuration());
         });
     }
@@ -2479,6 +2482,67 @@ public class RXFlowPaneTest {
             assertClose(200.0, shownX(child(pane, 2)), "back in the same scene, C shows in its slot at once");
             assertFalse(anyTranslated(pane), "the first layout back in the scene snaps");
         });
+    }
+
+    /**
+     * Verifies a card whose entrance a page switch stops, taking the page out of the
+     * scene from an animation handler, is left fully opaque in its slot, while the page
+     * is away and once it is put back. JavaFX still pulses the stopped entrance in that
+     * frame, after the handler, and that write must not stick.
+     */
+    @Test
+    public void entranceStoppedByAPageSwitchLeavesTheCardAtRest() throws Exception {
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        AtomicReference<StackPane> rootRef = new AtomicReference<>();
+        AtomicReference<VBox> pageRef = new AtomicReference<>();
+        AtomicReference<Region> cardRef = new AtomicReference<>();
+        AtomicReference<Double> opacityAtSwitch = new AtomicReference<>();
+
+        onFx(() -> {
+            // Closing this window must not shut the toolkit down for the next test.
+            Platform.setImplicitExit(false);
+            VBox page = new VBox(flowPane(8.0, 8.0, cards(3, 60.0, 40.0)));
+            StackPane root = new StackPane(page);
+            Stage stage = new Stage();
+            stage.setScene(new Scene(root, 400.0, 300.0));
+            stage.show();
+            stageRef.set(stage);
+            rootRef.set(root);
+            pageRef.set(page);
+        });
+        try {
+            // Lets the window lay the pane out, so the card added next enters animated.
+            Thread.sleep(200);
+            onFx(() -> {
+                Region card = card(60.0, 40.0);
+                cardRef.set(card);
+                // Played before the card's entrance starts, so in the frame the page goes
+                // away, this handler runs before the entrance's pulse.
+                new Timeline(new KeyFrame(Duration.millis(100.0), event -> {
+                    opacityAtSwitch.set(card.getOpacity());
+                    rootRef.get().getChildren().remove(pageRef.get());
+                })).play();
+                ((Pane) pageRef.get().getChildren().get(0)).getChildren().add(card);
+            });
+            Thread.sleep(400);
+            onFx(() -> {
+                Region card = cardRef.get();
+                assertTrue(opacityAtSwitch.get() != null && opacityAtSwitch.get() < 1.0,
+                        "setup: the card was still entering when the page went away");
+                assertNull(card.getScene(), "setup: the page is away");
+                assertEquals(1.0, card.getOpacity(), EPSILON, "fully opaque while away");
+                assertEquals(0.0, card.getTranslateY(), EPSILON, "in its slot while away");
+                rootRef.get().getChildren().add(pageRef.get());
+            });
+            Thread.sleep(200);
+            onFx(() -> {
+                Region card = cardRef.get();
+                assertEquals(1.0, card.getOpacity(), EPSILON, "fully opaque once put back");
+                assertEquals(0.0, card.getTranslateY(), EPSILON, "in its slot once put back");
+            });
+        } finally {
+            onFx(() -> stageRef.get().close());
+        }
     }
 
     // Six 100 x 40 cards laid out once in a scene at 340 px, ready to animate.

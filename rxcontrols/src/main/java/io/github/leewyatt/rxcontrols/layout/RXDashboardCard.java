@@ -700,6 +700,7 @@ public class RXDashboardCard extends Region {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         layoutHandles();

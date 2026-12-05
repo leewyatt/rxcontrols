@@ -33,6 +33,7 @@ import javafx.css.converter.InsetsConverter;
 import javafx.css.converter.SizeConverter;
 import javafx.event.EventHandler;
 import javafx.geometry.Insets;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
@@ -45,6 +46,7 @@ import javafx.util.StringConverter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * A kanban board control: a horizontal row of columns (e.g. TODO / DOING / DONE),
@@ -55,9 +57,16 @@ import java.util.List;
  *
  * <p>Data lives in {@link #getColumns() columns}, an observable list of
  * {@link RXKanbanColumn} models; each column embeds its own observable cards list.
- * Selection and focus are board-level and position-keyed
- * ({@code focusedColumn} + {@code focusedCardIndex}); the {@code selectedCard} /
- * {@code focusedCard} properties are read-only projections of those keys.
+ * Selection and focus are board-level: each is a column plus a card index
+ * ({@code selectedColumn} + {@code selectedCardIndex}, {@code focusedColumn} +
+ * {@code focusedCardIndex}), set by the user or with {@link #select(RXKanbanColumn, int)}
+ * and {@link #focus(RXKanbanColumn, int)}; {@code selectedCard} and
+ * {@code focusedCard} are the cards they point at. As in a {@code ListView}, the
+ * default skin keeps them on their card when cards are added, removed or reordered
+ * in its column. It also keeps them on their card through a {@code setAll} that puts
+ * the same cards back in a new order, where a {@code ListView} clears its selection.
+ * Removing the card moves them to the card before it, or to the new first card when
+ * it was first; replacing it with another card keeps the index.
  *
  * <p>Drag-and-drop is pointer-based and toggled via {@link #cardDragEnabledProperty()
  * cardDragEnabled} and {@link #columnReorderEnabledProperty() columnReorderEnabled}
@@ -72,22 +81,50 @@ public class RXKanbanView<T> extends Control {
 
     private static final String DEFAULT_STYLE_CLASS = "rx-kanban-view";
 
-    private static final double DEFAULT_COLUMN_SPACING = 12.0;
-    private static final double DEFAULT_PREF_COLUMN_WIDTH = 280.0;
+    /**
+     * Default horizontal space between columns, in pixels.
+     */
+    public static final double DEFAULT_COLUMN_SPACING = 12.0;
+
+    /**
+     * Default preferred column width, in pixels.
+     */
+    public static final double DEFAULT_PREF_COLUMN_WIDTH = 280.0;
+
+    /**
+     * Default distribution of the columns along the board, {@code START}.
+     */
+    public static final RXItemsJustify DEFAULT_COLUMNS_JUSTIFY = RXItemsJustify.START;
+
+    /**
+     * Default vertical space between cards in a column, in pixels.
+     */
+    public static final double DEFAULT_CARD_SPACING = 8.0;
+
+    /**
+     * Default preferred card height, in pixels.
+     */
+    public static final double DEFAULT_PREF_CARD_HEIGHT = 96.0;
+
+    /**
+     * Default padding around a column's cards, 6 pixels on every side.
+     */
+    public static final Insets DEFAULT_COLUMN_CONTENT_PADDING = new Insets(6.0);
+
+    /**
+     * Default interpolator of the card and column animations, {@code EASE_BOTH}.
+     */
+    public static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
+
     // USE_COMPUTED_SIZE (-1) is the "unset" sentinel (mirrors Region min/max): a negative
     // min disables shrinking, a negative max disables the stretch cap. 0 stays a real
     // value (min 0 = shrink to nothing, never scroll).
     private static final double DEFAULT_MIN_COLUMN_WIDTH = Region.USE_COMPUTED_SIZE;
     private static final double DEFAULT_MAX_COLUMN_WIDTH = Region.USE_COMPUTED_SIZE;
-    private static final RXItemsJustify DEFAULT_COLUMNS_JUSTIFY = RXItemsJustify.START;
-    private static final double DEFAULT_CARD_SPACING = 8.0;
-    private static final double DEFAULT_PREF_CARD_HEIGHT = 96.0;
-    private static final Insets DEFAULT_COLUMN_CONTENT_PADDING = new Insets(6.0);
     private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
     private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
     private static final boolean DEFAULT_ANIMATED = true;
     private static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(200.0);
-    private static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_BOTH;
 
     // ==================== Constructors ====================
 
@@ -112,11 +149,13 @@ public class RXKanbanView<T> extends Control {
         setColumns(columns);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXKanbanViewSkin<>(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -128,7 +167,7 @@ public class RXKanbanView<T> extends Control {
      * Immutable value object passed to a kanban {@code dropValidator} while a card is
      * dragged over a candidate drop position. It describes the tentative move so the
      * validator can accept or reject it. {@code targetIndex} shares the coordinate
-     * system of {@link io.github.leewyatt.rxcontrols.event.RXKanbanCardMovedEvent#getToIndex()}
+     * system of {@link RXKanbanCardMovedEvent#getToIndex()}
      * — the target column index after the source removal.
      *
      * @param <T> the card type
@@ -178,7 +217,9 @@ public class RXKanbanView<T> extends Control {
         }
 
         /**
-         * Returns the card's index in the source column.
+         * Returns the card's current index in the source column. When the source
+         * column's cards change during the drag, this is where the card is now, not
+         * where it was picked up.
          *
          * @return the source index
          */
@@ -440,7 +481,7 @@ public class RXKanbanView<T> extends Control {
         emptyColumnPlaceholderFactory.set(value);
     }
 
-    // ==================== Selection (read-only, position-keyed) ====================
+    // ==================== Selection ====================
 
     private final ReadOnlyObjectWrapper<RXKanbanColumn<T>> selectedColumn =
             new ReadOnlyObjectWrapper<>(this, "selectedColumn");
@@ -451,7 +492,7 @@ public class RXKanbanView<T> extends Control {
 
     /**
      * The column of the currently selected card, or {@code null} when nothing is
-     * selected. Authoritative half of the selection position key.
+     * selected.
      *
      * @return the selected-column property
      */
@@ -488,8 +529,9 @@ public class RXKanbanView<T> extends Control {
     }
 
     /**
-     * The selected card — a read-only projection of the selection position key, or
-     * {@code null} when nothing is selected or the key is out of range.
+     * The selected card: the card at {@code selectedCardIndex} in
+     * {@code selectedColumn}, or {@code null} when nothing is selected or the index
+     * is out of range.
      *
      * @return the selected-card property
      */
@@ -506,7 +548,21 @@ public class RXKanbanView<T> extends Control {
         return selectedCard.get();
     }
 
-    // ==================== Focus (read-only, position-keyed) ====================
+    /**
+     * Selects the card at {@code cardIndex} in {@code column}; pass {@code null} and
+     * {@code -1} to clear the selection. The keyboard focus stays where it is: call
+     * {@link #focus(RXKanbanColumn, int)} as well to move it to the card.
+     *
+     * @param column    the column of the card to select, or {@code null}
+     * @param cardIndex the card's index in {@code column}, or {@code -1}
+     */
+    public final void select(RXKanbanColumn<T> column, int cardIndex) {
+        selectedColumn.set(column);
+        selectedCardIndex.set(cardIndex);
+        selectedCard.set(resolveCard(column, cardIndex));
+    }
+
+    // ==================== Focus ====================
 
     private final ReadOnlyObjectWrapper<RXKanbanColumn<T>> focusedColumn =
             new ReadOnlyObjectWrapper<>(this, "focusedColumn");
@@ -517,7 +573,7 @@ public class RXKanbanView<T> extends Control {
 
     /**
      * The column of the currently focused card, or {@code null} when nothing is
-     * focused. Authoritative half of the focus position key.
+     * focused.
      *
      * @return the focused-column property
      */
@@ -554,8 +610,9 @@ public class RXKanbanView<T> extends Control {
     }
 
     /**
-     * The focused card — a read-only projection of the focus position key, or
-     * {@code null} when nothing is focused or the key is out of range.
+     * The focused card: the card at {@code focusedCardIndex} in
+     * {@code focusedColumn}, or {@code null} when nothing is focused or the index is
+     * out of range.
      *
      * @return the focused-card property
      */
@@ -573,29 +630,23 @@ public class RXKanbanView<T> extends Control {
     }
 
     /**
-     * Updates the board selection position key and its card projection. Intended
-     * for the skin / behavior, not application code.
+     * Moves the keyboard focus to the card at {@code cardIndex} in {@code column},
+     * without changing the selection; pass {@code null} and {@code -1} to clear it.
+     * Assistive technologies are told when the focus moves.
      *
-     * @param column    the selected column, or {@code null} to clear
-     * @param cardIndex the selected card index, or {@code -1} to clear
+     * @param column    the column of the card to focus, or {@code null}
+     * @param cardIndex the card's index in {@code column}, or {@code -1}
      */
-    public final void updateSelection(RXKanbanColumn<T> column, int cardIndex) {
-        selectedColumn.set(column);
-        selectedCardIndex.set(cardIndex);
-        selectedCard.set(resolveCard(column, cardIndex));
-    }
-
-    /**
-     * Updates the board focus position key and its card projection. Intended for
-     * the skin / behavior, not application code.
-     *
-     * @param column    the focused column, or {@code null} to clear
-     * @param cardIndex the focused card index, or {@code -1} to clear
-     */
-    public final void updateFocus(RXKanbanColumn<T> column, int cardIndex) {
+    public final void focus(RXKanbanColumn<T> column, int cardIndex) {
+        boolean moved = column != getFocusedColumn() || cardIndex != getFocusedCardIndex();
         focusedColumn.set(column);
         focusedCardIndex.set(cardIndex);
         focusedCard.set(resolveCard(column, cardIndex));
+        // Told once both the column and the index are set, so a screen reader never
+        // reads a card from the new column at the old index.
+        if (moved) {
+            notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+        }
     }
 
     private static <T> T resolveCard(RXKanbanColumn<T> column, int index) {
@@ -682,18 +733,18 @@ public class RXKanbanView<T> extends Control {
 
     // ==================== Drop Validator ====================
 
-    private final ObjectProperty<Callback<CardDropContext<T>, Boolean>> dropValidator =
+    private final ObjectProperty<Predicate<CardDropContext<T>>> dropValidator =
             new SimpleObjectProperty<>(this, "dropValidator");
 
     /**
      * Predicate consulted while a card is dragged over a candidate drop position.
-     * Returning {@code Boolean.FALSE} rejects the drop (red / hidden indicator,
-     * no-op bounce, no {@link RXKanbanCardMovedEvent}). When {@code null}, every drop is
-     * allowed. WIP limits are soft and never rejected here.
+     * Returning {@code false} rejects the drop: no drop gap opens, the dragged card
+     * dims, and releasing there fires no {@link RXKanbanCardMovedEvent}. When
+     * {@code null}, every drop is allowed. WIP limits are soft and never rejected here.
      *
      * @return the drop-validator property
      */
-    public final ObjectProperty<Callback<CardDropContext<T>, Boolean>> dropValidatorProperty() {
+    public final ObjectProperty<Predicate<CardDropContext<T>>> dropValidatorProperty() {
         return dropValidator;
     }
 
@@ -702,7 +753,7 @@ public class RXKanbanView<T> extends Control {
      *
      * @return the drop validator, or {@code null}
      */
-    public final Callback<CardDropContext<T>, Boolean> getDropValidator() {
+    public final Predicate<CardDropContext<T>> getDropValidator() {
         return dropValidator.get();
     }
 
@@ -711,7 +762,7 @@ public class RXKanbanView<T> extends Control {
      *
      * @param value the drop validator, or {@code null} to allow every drop
      */
-    public final void setDropValidator(Callback<CardDropContext<T>, Boolean> value) {
+    public final void setDropValidator(Predicate<CardDropContext<T>> value) {
         dropValidator.set(value);
     }
 
@@ -1616,7 +1667,7 @@ public class RXKanbanView<T> extends Control {
                 };
 
         private static final CssMetaData<RXKanbanView<?>, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXKanbanView<?> n) {
                         return !n.animated.isBound();
@@ -1665,6 +1716,7 @@ public class RXKanbanView<T> extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

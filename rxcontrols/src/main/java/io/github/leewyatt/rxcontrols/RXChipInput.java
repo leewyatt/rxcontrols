@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXChipEvent;
+import io.github.leewyatt.rxcontrols.internal.ChipInputAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXChipInputSkin;
 import javafx.beans.property.BooleanProperty;
@@ -61,6 +62,11 @@ import java.util.function.Predicate;
  * <p>The default skin sets the {@code :focus-within} pseudo-class while the editor or
  * one of the chips holds the focus, so the field can show focus like a text field.</p>
  *
+ * <p>To veto a removal, consume {@link RXChipEvent#REMOVE_REQUEST} in an event filter
+ * on the input, or in a handler on a chip returned by the
+ * {@link #chipFactoryProperty() chipFactory}; a handler on the input itself runs
+ * alongside the skin's and cannot veto.</p>
+ *
  * @param <T> the chip item type
  */
 public class RXChipInput<T> extends Control {
@@ -92,13 +98,26 @@ public class RXChipInput<T> extends Control {
     private static final PseudoClass EMPTY_PSEUDO_CLASS = PseudoClass.getPseudoClass("empty");
     private static final PseudoClass POPUP_SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("popup-showing");
 
+    static {
+        ChipInputAccess.install(new ChipInputAccess.Bridge() {
+            @Override
+            public void setPopupShowing(RXChipInput<?> input, boolean showing) {
+                input.setPopupShowing(showing);
+            }
+        });
+    }
+
     // ==================== Custom Input Policy ====================
 
     /**
      * How the editor's text is committed when it does not match a suggestion.
      */
     public enum CustomInputPolicy {
-        /** Unmatched text is rejected: the text is kept and {@code :error} is flashed. */
+        /**
+         * Unmatched text is rejected: the text is kept and {@code :error} is flashed.
+         * Text equal to the shown text of a suggestion (case-sensitive) commits that
+         * suggestion.
+         */
         STRICT,
         /** Unmatched text becomes a new chip (not added to the suggestion source). */
         FREE,
@@ -172,7 +191,8 @@ public class RXChipInput<T> extends Control {
     /**
      * The item/text converter: {@code toString} renders a chip's text, {@code
      * fromString} parses committed text into an item. When {@code null}, the text is
-     * used directly (the item type is treated as {@code String}).
+     * used directly (the item type is treated as {@code String}). Changing it
+     * rebuilds the chips already shown.
      *
      * @return the converter property
      */
@@ -436,8 +456,11 @@ public class RXChipInput<T> extends Control {
 
     /**
      * An optional factory for the chip node of an item. When {@code null} a default
-     * removable input chip labelled by the converter is used. The skin binds the
-     * item to its node and installs the close handler.
+     * removable input chip labelled by the converter is used. The returned chip is
+     * removable by the user (its close button, Delete / Backspace) only if it is
+     * {@link RXChip#removableProperty() removable}; the skin removes the item when
+     * the chip's removal is not vetoed. Changing the factory rebuilds the chips
+     * already shown.
      *
      * @return the chip-factory property
      */
@@ -546,7 +569,7 @@ public class RXChipInput<T> extends Control {
 
     /**
      * The horizontal gap between chips (and between a chip and the editor caret), in
-     * pixels. Settable from CSS via {@code -rx-hgap}. Non-positive values are not
+     * pixels. Settable from CSS via {@code -fx-hgap}. Non-positive values are not
      * rejected here; the layout clamps the rendered gap to at least one pixel so the
      * caret always has room.
      *
@@ -577,7 +600,7 @@ public class RXChipInput<T> extends Control {
     /**
      * The vertical gap between wrapped chip rows, in pixels. Every row is at least one
      * text line tall (the editor's height), so chips in neighboring rows are already
-     * apart with no gap. Settable from CSS via {@code -rx-vgap}. Negative values are not
+     * apart with no gap. Settable from CSS via {@code -fx-vgap}. Negative values are not
      * rejected here; the layout clamps the rendered gap to zero.
      *
      * @return the vertical-gap property
@@ -612,7 +635,9 @@ public class RXChipInput<T> extends Control {
     /**
      * The maximum number of visible chip rows before the content scrolls vertically.
      * Default {@code -1} (unlimited: the input grows with the row count). Settable
-     * from CSS via {@code -rx-max-rows}.
+     * from CSS via {@code -rx-max-rows}. While the editor has the focus, the skin
+     * scrolls just far enough to keep the editor's row in view when chips are added
+     * or removed or the editor wraps; a scroll away from it is kept until then.
      *
      * @return the max-rows property
      */
@@ -821,13 +846,7 @@ public class RXChipInput<T> extends Control {
         return popupShowing.get();
     }
 
-    /**
-     * Sets the popup-showing state. Intended for skin / behavior implementors, which
-     * mirror the popup here; not for general use.
-     *
-     * @param value whether the popup is showing
-     */
-    public final void setPopupShowing(boolean value) {
+    private void setPopupShowing(boolean value) {
         popupShowing.set(value);
     }
 
@@ -853,6 +872,8 @@ public class RXChipInput<T> extends Control {
 
     /**
      * The handler invoked after a chip is added (the {@link RXChipEvent#ADDED} event).
+     * The event is fired by the skin; chips added while no skin is attached fire
+     * nothing.
      *
      * @return the on-chip-added property
      */
@@ -898,7 +919,8 @@ public class RXChipInput<T> extends Control {
 
     /**
      * The handler invoked after a chip is removed (the {@link RXChipEvent#REMOVED}
-     * event).
+     * event). The event is fired by the skin; chips removed while no skin is
+     * attached fire nothing.
      *
      * @return the on-chip-removed property
      */
@@ -929,23 +951,34 @@ public class RXChipInput<T> extends Control {
     /**
      * Commits the current editor text as a chip, following {@link
      * #customInputPolicyProperty() customInputPolicy} (as if Enter were pressed).
-     * Empty text is a no-op.
+     * Under {@link CustomInputPolicy#STRICT} the text commits the suggestion whose
+     * shown text (the converter's {@code toString}) equals it exactly. Empty text is
+     * a no-op.
      */
     public final void commitInput() {
         String text = getEditorText();
         if (text == null || text.isEmpty()) {
             return;
         }
-        T created = createFromText(text);
         switch (customInputPolicyOrDefault()) {
-            case STRICT -> setErrorState(true);
+            case STRICT -> {
+                T match = suggestionShownAs(text);
+                if (match == null) {
+                    setErrorState(true);
+                } else if (acceptCreated(match)) {
+                    getChips().add(match);
+                    clearInput();
+                }
+            }
             case FREE -> {
+                T created = createFromText(text);
                 if (acceptCreated(created)) {
                     getChips().add(created);
                     clearInput();
                 }
             }
             case CREATE -> {
+                T created = createFromText(text);
                 if (acceptCreated(created)) {
                     getChips().add(created);
                     if (!getSuggestions().contains(created)) {
@@ -965,11 +998,12 @@ public class RXChipInput<T> extends Control {
     }
 
     /**
-     * Removes the first chip equal to {@code item} (by {@code T.equals}). When a skin
-     * is attached the removal runs through the vetoable {@link RXChipEvent#REMOVE_REQUEST}
-     * flow on the chip node and fires {@link RXChipEvent#REMOVED} on success; without
-     * a skin the item is removed directly and no {@code REMOVED} event is fired (that
-     * event originates in the skin).
+     * Removes the first chip equal to {@code item} (by {@code T.equals}). With
+     * {@link RXChipInputSkin} or a subclass of it, the removal runs through the vetoable
+     * {@link RXChipEvent#REMOVE_REQUEST} flow on the chip node and fires
+     * {@link RXChipEvent#REMOVED} on success; with no skin or another skin, the item is
+     * removed directly and no {@code REMOVED} event is fired (that event originates in
+     * the skin).
      *
      * @param item the item to remove
      * @return {@code true} if a chip was removed
@@ -987,8 +1021,9 @@ public class RXChipInput<T> extends Control {
     }
 
     /**
-     * Opens the suggestion popup (as if the user pressed the open shortcut). No-op
-     * when no skin is attached.
+     * Opens the suggestion popup (as if the user pressed the open shortcut). Works
+     * with {@link RXChipInputSkin} or a subclass of it; does nothing with no skin or
+     * another skin.
      */
     public final void showSuggestions() {
         if (getSkin() instanceof RXChipInputSkin<?> skin) {
@@ -997,7 +1032,8 @@ public class RXChipInput<T> extends Control {
     }
 
     /**
-     * Closes the suggestion popup. No-op when no skin is attached.
+     * Closes the suggestion popup. Works with {@link RXChipInputSkin} or a subclass of
+     * it; does nothing with no skin or another skin.
      */
     public final void hideSuggestions() {
         if (getSkin() instanceof RXChipInputSkin<?> skin) {
@@ -1024,6 +1060,19 @@ public class RXChipInput<T> extends Control {
         return (T) text;
     }
 
+    // The first suggestion whose shown text (the converter's, as in the popup) equals the
+    // typed text exactly, case included.
+    private T suggestionShownAs(String text) {
+        StringConverter<T> converter = getConverter();
+        for (T suggestion : getSuggestions()) {
+            String shown = converter != null ? converter.toString(suggestion) : String.valueOf(suggestion);
+            if (text.equals(shown)) {
+                return suggestion;
+            }
+        }
+        return null;
+    }
+
     private boolean acceptCreated(T created) {
         if (created == null) {
             setErrorState(true);
@@ -1046,6 +1095,7 @@ public class RXChipInput<T> extends Control {
 
     // ==================== Control ====================
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXChipInputSkin<>(this);
@@ -1091,7 +1141,7 @@ public class RXChipInput<T> extends Control {
                 };
 
         private static final CssMetaData<RXChipInput<?>, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
                     @Override
                     public boolean isSettable(RXChipInput<?> input) {
                         return !input.hgap.isBound();
@@ -1105,7 +1155,7 @@ public class RXChipInput<T> extends Control {
                 };
 
         private static final CssMetaData<RXChipInput<?>, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
                     @Override
                     public boolean isSettable(RXChipInput<?> input) {
                         return !input.vgap.isBound();

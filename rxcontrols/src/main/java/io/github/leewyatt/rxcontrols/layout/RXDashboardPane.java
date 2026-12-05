@@ -115,8 +115,6 @@ import java.util.logging.Logger;
  *
  * <p><b>Changing the layout from callbacks.</b> A commit first records the new layout, then updates the cards'
  * placement properties, then the {@code layout} property, and fires the event last when the user made the change.
- * When the user lets go of a card, the pane first gives the card back (its translate, its view order and its
- * {@code :dragging} or {@code :resizing} state); listeners reached from that count as listeners on the placement.
  * Calling {@link #moveCard}, {@link #resizeCard}, {@link #compact()} or {@link #applyLayout} from a listener on a
  * card's placement properties or on {@code layout} throws {@link IllegalStateException}; from a
  * {@link RXDashboardEvent} handler it is allowed and commits at once. Other changes made from those listeners
@@ -132,7 +130,7 @@ import java.util.logging.Logger;
  * many cards without a position at once can take a large part of a second.</p>
  *
  * <p>Style class {@code rx-dashboard-pane}; pseudo-class {@code :editable}. The pane's first child is the region that
- * marks where a held card will land (style class {@code placeholder}); the cards follow in reading order, row first,
+ * marks where a held card will land (style class {@code drop-placeholder}); the cards follow in reading order, row first,
  * then column, which is also the keyboard focus order; {@link #getCards()} keeps the order the application gave.</p>
  */
 @DefaultProperty("cards")
@@ -521,7 +519,7 @@ public class RXDashboardPane extends Region {
     private final DoubleProperty hgap = gapProperty("hgap", true);
 
     /**
-     * The horizontal gap between columns, 10 by default; settable from CSS as {@code -rx-hgap}. A value that is not
+     * The horizontal gap between columns, 10 by default; settable from CSS as {@code -fx-hgap}. A value that is not
      * finite or is negative is accepted and lays out as 0. Spare pixels left by rounding the columns to the device
      * grid widen the gaps slightly.
      *
@@ -554,7 +552,7 @@ public class RXDashboardPane extends Region {
     private final DoubleProperty vgap = gapProperty("vgap", false);
 
     /**
-     * The vertical gap between rows, 10 by default; settable from CSS as {@code -rx-vgap}. A value that is not finite
+     * The vertical gap between rows, 10 by default; settable from CSS as {@code -fx-vgap}. A value that is not finite
      * or is negative is accepted and lays out as 0.
      *
      * @return the vgap property
@@ -866,7 +864,7 @@ public class RXDashboardPane extends Region {
 
     /**
      * Whether cards glide to their new positions when the layout changes, and fade in, rising a few pixels, when
-     * added while the pane shows. On by default; settable from CSS as {@code -rx-animated}. Turning it off mid-flight
+     * added while the pane shows. On by default; settable from CSS as {@code -fx-animated}. Turning it off mid-flight
      * snaps every card into place. A width change imposed by the parent (a window edge dragged) applies at once, so
      * cards never trail it. A removed card disappears at once.
      *
@@ -1991,6 +1989,7 @@ public class RXDashboardPane extends Region {
 
     // ==================== Sizing ====================
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         int columns = effectiveColumns;
@@ -1998,6 +1997,7 @@ public class RXDashboardPane extends Region {
         return PixelGrid.ceilX(this, snappedLeftInset() + content + snappedRightInset());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         int columns = effectiveColumns;
@@ -2005,6 +2005,7 @@ public class RXDashboardPane extends Region {
         return PixelGrid.ceilX(this, snappedLeftInset() + content + snappedRightInset());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         int rows = rowCount();
@@ -2014,6 +2015,7 @@ public class RXDashboardPane extends Region {
         return PixelGrid.ceilY(this, snappedTopInset() + content + snappedBottomInset());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         return computePrefHeight(width);
@@ -2036,6 +2038,7 @@ public class RXDashboardPane extends Region {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         // A count the CSS engine handed back and a preview worked out again change the preferred size from inside
@@ -2258,7 +2261,7 @@ public class RXDashboardPane extends Region {
                 };
 
         private static final CssMetaData<RXDashboardPane, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_GAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_GAP) {
                     @Override
                     public boolean isSettable(RXDashboardPane node) {
                         return !node.hgap.isBound();
@@ -2272,7 +2275,7 @@ public class RXDashboardPane extends Region {
                 };
 
         private static final CssMetaData<RXDashboardPane, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_GAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_GAP) {
                     @Override
                     public boolean isSettable(RXDashboardPane node) {
                         return !node.vgap.isBound();
@@ -2286,7 +2289,7 @@ public class RXDashboardPane extends Region {
                 };
 
         private static final CssMetaData<RXDashboardPane, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXDashboardPane node) {
                         return !node.animated.isBound();

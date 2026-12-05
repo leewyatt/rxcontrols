@@ -43,6 +43,7 @@ public class RXYearPicker extends RXPickerBase<Year> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXYearPickerSkin(this);

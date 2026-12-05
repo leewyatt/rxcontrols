@@ -518,7 +518,9 @@ public class RXTimelineView extends Control {
 
     /**
      * Convenience handler for item-click events. The control is purely
-     * presentational until a handler is set.
+     * presentational until a handler is set. A click counts only when the
+     * mouse has not moved since the press, so releasing a drag does not fire
+     * it.
      *
      * @return the item-click handler property
      */
@@ -549,8 +551,12 @@ public class RXTimelineView extends Control {
     /**
      * Creates an empty timeline view.
      */
+    @SuppressWarnings("unchecked")
     public RXTimelineView() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        // No keyboard behavior of its own: initialize focusTraversable to false
+        // with a null StyleOrigin so CSS can still override it, mirroring Label.
+        ((StyleableProperty<Boolean>) focusTraversableProperty()).applyStyle(null, Boolean.FALSE);
         // A plain container role: items are read as ordinary scene-graph children (each
         // exposing its composed accessibleText). LIST_VIEW/LIST_ITEM are deliberately NOT
         // used — those trigger JavaFX's virtualized row protocol (ITEM_COUNT/ITEM_AT_INDEX/
@@ -583,7 +589,7 @@ public class RXTimelineView extends Control {
 
     /**
      * Returns the live, modifiable item list. The list is final and cannot be
-     * replaced; mutate it in place.
+     * replaced; mutate it in place. {@code null} elements are not shown.
      *
      * @return the item list
      */

@@ -10,16 +10,21 @@ import io.github.leewyatt.rxcontrols.event.RXTileViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.PixelGrid;
 import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
+import io.github.leewyatt.rxcontrols.internal.TileViewAccess;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.collections.WeakListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.EventTarget;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.ScrollBar;
@@ -35,8 +40,7 @@ import javafx.util.Duration;
 import java.util.List;
 
 /**
- * Skin for {@link RXTileView}. It assembles the self-built virtualizing
- * {@link TileViewport}, resolves the column count from {@code prefTileWidth}, the
+ * Skin for {@link RXTileView}. It hosts a virtualizing viewport, resolves the column count from {@code prefTileWidth}, the
  * available content width and the measured vertical scroll-bar breadth, drives
  * the placeholder and the {@code :empty} state, consumes pending scroll requests
  * and publishes the read-only layout
@@ -44,8 +48,8 @@ import java.util.List;
  * {@code visibleSection}) after every pass.
  *
  * <p>Grouping is supplied by the control's width-independent
- * {@link RXTileView#sectionsProperty() sections}; the skin builds a
- * {@link TileRowPlan} (header rows interleaved with data rows), caches stable
+ * {@link RXTileView#sectionsProperty() sections}; the skin builds a row plan
+ * (header rows interleaved with data rows), caches stable
  * plans across repeated parent layouts, and shares the resolved plan with the
  * viewport. A flat view (no section-key factory) is the degenerate plan with no
  * header rows.
@@ -61,13 +65,10 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     private static final int MAX_RESOLVED_COLUMNS = 4096;
     private static final int DEFAULT_VISIBLE_ROWS = 4;
     private static final double MIN_VIEWPORT_CONTENT_WIDTH = 2.0;
+    // Bounds how often one layout pass lays the content out again for listeners of the
+    // published properties that keep changing the items.
+    private static final int MAX_CONTENT_LAYOUTS = 8;
 
-    // Degenerate-case fallbacks for the geometry. prefTileWidth / prefTileHeight are
-    // lenient (illegal values are accepted, not rejected), so these resolve a
-    // non-positive / non-finite value to the default at the layout use-site.
-    private static final double FALLBACK_PREF_TILE_WIDTH = 100.0;
-    private static final double FALLBACK_PREF_TILE_HEIGHT = 100.0;
-    private static final double FALLBACK_SECTION_HEADER_HEIGHT = 32.0;
     private static final double MARQUEE_START_THRESHOLD = 4.0;
     private static final double MARQUEE_AUTO_SCROLL_EDGE = 32.0;
     private static final double MARQUEE_AUTO_SCROLL_MAX_STEP = 24.0;
@@ -82,7 +83,11 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     private final Rectangle selectionRectangle;
     private final Timeline marqueeAutoScroll;
 
+    // The items list may outlive the view (an application-held list); a strong listener
+    // would keep this skin, the control and its scene reachable from it.
     private final ListChangeListener<T> itemsContentListener = change -> onItemsContentChanged();
+    private final WeakListChangeListener<T> weakItemsContentListener =
+            new WeakListChangeListener<>(itemsContentListener);
     private ObservableList<T> observedItems;
     private int rowPlanRevision;
     private RowPlanKey primaryRowPlanKey;
@@ -93,13 +98,21 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     private final IndexedFocusModel<T> focusModel;
     private MultipleSelectionModel<T> observedSelectionModel;
     private final ListChangeListener<Integer> selectionListener = change -> onSelectionChanged();
-    private final ChangeListener<Number> selectedIndexListener = (obs, oldIndex, newIndex) -> syncFocusSelectionLead();
+    private final ChangeListener<Number> selectedIndexListener =
+            (obs, oldIndex, newIndex) -> onSelectedIndexChanged(newIndex.intValue());
+    // True while a gesture changes the selection without moving the focus (see keepingFocus).
+    private boolean keepFocus;
     private final ChangeListener<SelectionMode> selectionModeListener = (obs, oldMode, newMode) -> onSelectionModeChanged();
 
     private int preferredVerticalColumn = -1;
     private int preferredColumnDataRow = -1;
     private int preferredColumnActualColumn = -1;
     private int preferredColumnPlanColumns = -1;
+
+    // A screen reader asked for the focus item while the focused item had no cell (a
+    // keyboard move scrolls it into view only on the next layout pass); that pass tells
+    // it again.
+    private boolean focusItemUnrealized;
 
     private boolean marqueeArmed;
     private boolean marqueeActive;
@@ -154,8 +167,8 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         // here would clobber live state on the same-class setSkin short-circuit
         // (which constructs but never installs the new skin).
         disposer.registerListener(focusModel.focusedIndexProperty(),
-                () -> control.setFocusedIndex(focusModel.getFocusedIndex()));
-        disposer.registerDisposeTask(() -> control.setFocusedIndex(-1));
+                () -> TileViewAccess.setFocusedIndex(control, focusModel.getFocusedIndex()));
+        disposer.registerDisposeTask(() -> TileViewAccess.setFocusedIndex(control, -1));
 
         attachItems(control.getItems());
         updatePlaceholder();
@@ -212,6 +225,8 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         // selection-model swap; install keyboard and mouse handlers on the control.
         // Control-level mouse handling lets padding act as marquee-start whitespace.
         disposer.registerListener(focusModel.focusedIndexProperty(), this::refreshSelectionAndFocus);
+        disposer.registerListener(focusModel.focusedIndexProperty(),
+                () -> control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM));
         disposer.registerListener(control.selectionModelProperty(), this::onSelectionModelSwapped);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_PRESSED, this::onMousePressed);
@@ -269,13 +284,13 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         detachItems();
         observedItems = items;
         if (items != null) {
-            items.addListener(itemsContentListener);
+            items.addListener(weakItemsContentListener);
         }
     }
 
     private void detachItems() {
         if (observedItems != null) {
-            observedItems.removeListener(itemsContentListener);
+            observedItems.removeListener(weakItemsContentListener);
             observedItems = null;
         }
     }
@@ -320,11 +335,11 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
             plan = buildPlan(columns);
         }
         if (control.getActualColumnCount() != columns) {
-            control.setActualColumnCount(columns);
+            TileViewAccess.setActualColumnCount(control, columns);
         }
         int visualRows = plan.totalVisualRows();
         if (control.getRowCount() != visualRows) {
-            control.setRowCount(visualRows);
+            TileViewAccess.setRowCount(control, visualRows);
         }
         viewport.setRowPlan(plan);
         syncPreferredColumnWithFocusedCell();
@@ -398,13 +413,13 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
 
     private void setVisibleRangeIfChanged(RXTileView<T> control, RXTileView.VisibleRange range) {
         if (!range.equals(control.getVisibleRange())) {
-            control.setVisibleRange(range);
+            TileViewAccess.setVisibleRange(control, range);
         }
     }
 
     private void updateVisibleSection() {
         // The viewport reports the section at the top of the window (null when flat).
-        getSkinnable().setVisibleSection(viewport.getTopSection());
+        TileViewAccess.setVisibleSection(getSkinnable(), viewport.getTopSection());
     }
 
     // ==================== Placeholder / :empty ====================
@@ -429,46 +444,67 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
 
     private void consumePendingScroll() {
         RXTileView<T> control = getSkinnable();
-        if (!control.hasPendingScroll()) {
+        if (!TileViewAccess.hasPendingScroll(control)) {
             return;
         }
         int itemCount = itemCount();
         if (itemCount == 0) {
-            control.clearPendingScroll();
+            TileViewAccess.clearPendingScroll(control);
             return;
         }
-        int sectionIndex = control.getPendingScrollSectionIndex();
+        int sectionIndex = TileViewAccess.pendingScrollSectionIndexOf(control);
         if (sectionIndex >= 0) {
             if (sectionIndex >= control.getSections().size()
-                    || viewport.scrollToSectionIndex(sectionIndex, control.getPendingScrollAlignment())) {
-                control.clearPendingScroll();
+                    || viewport.scrollToSectionIndex(sectionIndex, TileViewAccess.pendingScrollAlignmentOf(control))) {
+                TileViewAccess.clearPendingScroll(control);
             }
             return;
         }
-        int index = control.getPendingScrollIndex();
+        int index = TileViewAccess.pendingScrollIndexOf(control);
         if (index >= 0) {
             int clamped = RXMath.clamp(index, 0, itemCount - 1);
             // Clear only when the request was actually applied. On a zero-height pass
             // scrollToIndex cannot compute geometry and returns false; keeping the
             // request armed lets the first sized pass honor it.
-            if (viewport.scrollToIndex(clamped, control.getPendingScrollAlignment())) {
-                control.clearPendingScroll();
+            if (viewport.scrollToIndex(clamped, TileViewAccess.pendingScrollAlignmentOf(control))) {
+                TileViewAccess.clearPendingScroll(control);
             }
             return;
         }
-        if (viewport.applyPendingScrollDelta(control.getPendingScrollDelta())) {
-            control.clearPendingScroll();
+        if (viewport.applyPendingScrollDelta(TileViewAccess.pendingScrollDeltaOf(control))) {
+            TileViewAccess.clearPendingScroll(control);
         }
     }
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY, double contentWidth, double contentHeight) {
         RXTileView<T> control = getSkinnable();
         double rightInset = Math.max(0.0, control.getWidth() - contentX - contentWidth);
         double bottomInset = Math.max(0.0, control.getHeight() - contentY - contentHeight);
         viewport.setChromeInsets(contentX, contentY, rightInset, bottomInset);
+        // A listener of a published property may change the items, for example to load the
+        // next page once the last item shows. The layout that change asks for is not taken
+        // while this pass runs, so lay the content out again with the new items.
+        for (int pass = 0; pass < MAX_CONTENT_LAYOUTS; pass++) {
+            int revision = rowPlanRevision;
+            layoutContent(contentX, contentY, contentWidth, contentHeight);
+            if (rowPlanRevision == revision) {
+                break;
+            }
+        }
+        layoutMarqueeRectangle();
+        if (focusItemUnrealized) {
+            focusItemUnrealized = false;
+            if (viewport.realizedCell(focusModel.getFocusedIndex()) != null) {
+                control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+            }
+        }
+    }
+
+    private void layoutContent(double contentX, double contentY, double contentWidth, double contentHeight) {
         updateColumns(contentWidth, contentHeight);
         viewport.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
         placeholderRegion.resizeRelocate(contentX, contentY, contentWidth, contentHeight);
@@ -478,9 +514,9 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         viewport.layout();
         updateVisibleRange();
         updateVisibleSection();
-        layoutMarqueeRectangle();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -494,6 +530,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
                 + viewport.scrollBarBreadth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -502,6 +539,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         return topInset + DEFAULT_VISIBLE_ROWS * slot + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -524,24 +562,28 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         return columns * tileWidth + (columns - 1) * hgap;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // detachItems / detachSelectionModel run via the disposer (registerDisposeTask).
@@ -552,6 +594,61 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         // has already added its own: remove exactly ours, or the old viewport stays in
         // the control and keeps laying out (and re-creating cells) under the new one.
         getChildren().removeAll(viewport, placeholderRegion);
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Answers the list attributes as JavaFX's ListView does, except that only items with
+     * a realized cell are reported: the viewport keeps no cells outside its window, so
+     * the focus item, an item at an index or a selected item without a cell is
+     * {@code null} or left out.
+     */
+    @Override
+    protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        switch (attribute) {
+            case FOCUS_ITEM:
+                return accessibleFocusItem();
+            case ITEM_COUNT:
+                return itemCount();
+            case ITEM_AT_INDEX:
+                return parameters.length > 0 && parameters[0] instanceof Integer index
+                        ? viewport.realizedCell(index) : null;
+            case SELECTED_ITEMS: {
+                MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
+                ObservableList<Node> selected = FXCollections.observableArrayList();
+                if (sm != null) {
+                    for (int index : sm.getSelectedIndices()) {
+                        RXTileCell<T> cell = viewport.realizedCell(index);
+                        if (cell != null) {
+                            selected.add(cell);
+                        }
+                    }
+                }
+                return selected;
+            }
+            default:
+                return super.queryAccessibleAttribute(attribute, parameters);
+        }
+    }
+
+    // The focused item's cell. Without a focused item, the placeholder while it shows,
+    // else the first item.
+    private Node accessibleFocusItem() {
+        int focused = focusModel.getFocusedIndex();
+        if (focused >= 0) {
+            RXTileCell<T> cell = viewport.realizedCell(focused);
+            if (cell == null) {
+                focusItemUnrealized = true;
+            }
+            return cell;
+        }
+        if (placeholderRegion.isVisible() && !placeholderRegion.getChildren().isEmpty()) {
+            return placeholderRegion.getChildren().get(0);
+        }
+        return viewport.realizedCell(0);
     }
 
     // ==================== Selection model wiring ====================
@@ -570,6 +667,27 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     private void syncFocusSelectionLead() {
         if (!IndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
             focusModel.syncSelectionLeadState();
+        }
+    }
+
+    // As in JavaFX's ListView, selecting an item from code moves the keyboard focus to it,
+    // so the next arrow key continues from there. The skin's own gestures place the focus
+    // themselves, and an items change leaves it to the focus model's own repair.
+    private void onSelectedIndexChanged(int lead) {
+        if (lead >= 0 && !keepFocus && !IndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
+            focusModel.focus(lead);
+        }
+        syncFocusSelectionLead();
+    }
+
+    // Runs a selection change from a gesture that leaves the focus where it is: toggling
+    // an item off or selecting everything moves the selection lead, not the focus.
+    private void keepingFocus(Runnable selectionChange) {
+        keepFocus = true;
+        try {
+            selectionChange.run();
+        } finally {
+            keepFocus = false;
         }
     }
 
@@ -705,9 +823,11 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         int focus = focusModel.getFocusedIndex();
         boolean shift = event.isShiftDown();
         boolean shortcut = event.isShortcutDown();
+        // The arrows follow what the user sees: right-to-left mirrors the items.
+        int rightStep = isRightToLeft() ? -1 : 1;
         switch (event.getCode()) {
-            case LEFT, KP_LEFT -> consume(event, () -> horizontalArrow(focus, -1, shift, shortcut));
-            case RIGHT, KP_RIGHT -> consume(event, () -> horizontalArrow(focus, 1, shift, shortcut));
+            case LEFT, KP_LEFT -> consume(event, () -> horizontalArrow(focus, -rightStep, shift, shortcut));
+            case RIGHT, KP_RIGHT -> consume(event, () -> horizontalArrow(focus, rightStep, shift, shortcut));
             case UP, KP_UP -> consume(event, () -> verticalArrow(focus, -1, shift, shortcut));
             case DOWN, KP_DOWN -> consume(event, () -> verticalArrow(focus, 1, shift, shortcut));
             case HOME -> consume(event, () -> moveToAndResetPreferredColumn(0, shift, shortcut));
@@ -729,7 +849,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
             case A -> {
                 if (shortcut) {
                     if (sm != null) {
-                        sm.selectAll();
+                        keepingFocus(sm::selectAll);
                         focusModel.syncSelectionLeadState();
                     }
                     event.consume();
@@ -737,6 +857,10 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
             }
             default -> { }
         }
+    }
+
+    private boolean isRightToLeft() {
+        return getSkinnable().getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
     }
 
     private static void consume(KeyEvent event, Runnable action) {
@@ -876,7 +1000,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         }
         if (sm.getSelectionMode() == SelectionMode.MULTIPLE) {
             if (sm.isSelected(focus)) {
-                sm.clearSelection(focus);
+                keepingFocus(() -> sm.clearSelection(focus));
             } else {
                 sm.select(focus);
             }
@@ -899,7 +1023,9 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     // ==================== Mouse ====================
 
     private void onMousePressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY) {
+        // A secondary press made while the primary button is held belongs to that gesture.
+        boolean secondary = event.getButton() == MouseButton.SECONDARY && !event.isPrimaryButtonDown();
+        if (event.getButton() != MouseButton.PRIMARY && !secondary) {
             return;
         }
         RXTileView<T> control = getSkinnable();
@@ -908,6 +1034,12 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         }
         MultipleSelectionModel<T> sm = control.getSelectionModel();
         RXTileCell<T> cell = viewport.cellAt(event.getTarget());
+        // As in ListView, a secondary press on a selected tile keeps the selection, so a
+        // context menu acts on all of it; on any other tile it is a plain press. Off the
+        // tiles it starts no marquee.
+        if (secondary && (cell == null || sm != null && sm.isSelected(cell.getIndex()))) {
+            return;
+        }
         if (cell == null) {
             if (sm == null) {
                 return;
@@ -933,7 +1065,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         }
         if (event.isShortcutDown()) {
             if (sm.isSelected(index)) {
-                sm.clearSelection(index);
+                keepingFocus(() -> sm.clearSelection(index));
             } else {
                 sm.select(index);
             }
@@ -1222,15 +1354,15 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     }
 
     static double prefTileWidthOrDefault(RXTileView<?> control) {
-        return finitePositiveOrDefault(control.getPrefTileWidth(), FALLBACK_PREF_TILE_WIDTH);
+        return finitePositiveOrDefault(control.getPrefTileWidth(), RXTileView.DEFAULT_PREF_TILE_WIDTH);
     }
 
     static double prefTileHeightOrDefault(RXTileView<?> control) {
-        return finitePositiveOrDefault(control.getPrefTileHeight(), FALLBACK_PREF_TILE_HEIGHT);
+        return finitePositiveOrDefault(control.getPrefTileHeight(), RXTileView.DEFAULT_PREF_TILE_HEIGHT);
     }
 
     static double sectionHeaderHeightOrDefault(RXTileView<?> control) {
-        return finitePositiveOrDefault(control.getSectionHeaderHeight(), FALLBACK_SECTION_HEADER_HEIGHT);
+        return finitePositiveOrDefault(control.getSectionHeaderHeight(), RXTileView.DEFAULT_SECTION_HEADER_HEIGHT);
     }
 
     static double gapOrZero(double value) {
@@ -1242,6 +1374,6 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     }
 
     static RXItemsJustify justifyOrDefault(RXItemsJustify justify) {
-        return justify == null ? RXItemsJustify.START : justify;
+        return justify == null ? RXTileView.DEFAULT_ITEMS_JUSTIFY : justify;
     }
 }

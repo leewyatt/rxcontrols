@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.layout;
 
 import io.github.leewyatt.rxcontrols.internal.PixelGrid;
+import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 
@@ -45,7 +46,8 @@ import java.util.Objects;
  * {@linkplain Orientation#HORIZONTAL horizontal} flow (the default) wraps rows at the
  * width; a {@linkplain Orientation#VERTICAL vertical} flow wraps columns at the height.
  *
- * <p>This decoupling fixes FlowPane's "centered last run" behavior. Setting
+ * <p>This decoupling lets a short last run stay at the block's leading edge instead of
+ * being centered on its own as in FlowPane. Setting
  * {@code alignment = Pos.TOP_CENTER} with {@code rowHalignment = HPos.LEFT}, a horizontal
  * 7-card / 3-column flow renders
  * <pre>
@@ -76,8 +78,8 @@ import java.util.Objects;
  *     <td>{@link #columnHalignmentProperty() columnHalignment} (HPos)</td></tr>
  * </table>
  *
- * <p>The <em>run-within-block</em> layer (rowHalignment / columnValignment) is the fix:
- * FlowPane lacks it and folds the main axis into its {@code alignment} as a per-run offset.
+ * <p>The <em>run-within-block</em> layer (rowHalignment / columnValignment) is the one
+ * FlowPane lacks: it and folds the main axis into its {@code alignment} as a per-run offset.
  * The <em>item-within-run</em> layer (rowValignment / columnHalignment) matches FlowPane's
  * properties of the same name.</p>
  *
@@ -85,14 +87,14 @@ import java.util.Objects;
  *
  * <p>{@code alignment} shares its name with
  * {@link javafx.scene.layout.FlowPane#alignmentProperty()} but differs on the
- * <em>main-axis</em> component: FlowPane applies it per run (the source of the bug),
+ * <em>main-axis</em> component: FlowPane applies it per run;
  * RXFlowPane applies it to the whole block once. The cross-axis component is identical
  * (whole block in both). FlowPane's run alignment is reproducible as an opt-in special
  * case: for a horizontal flow, {@code alignment = X} together with
  * {@code rowHalignment = X.getHpos()} aligns every run as
  * {@code FlowPane.alignment = X} does — the block offset and the run-in-block offset compose to
  * the per-run offset (the block extent cancels) — and choosing {@code rowHalignment = LEFT}
- * instead is the fix. A vertical flow reproduces FlowPane the same way through
+ * instead keeps a short last run at the block's leading edge. A vertical flow reproduces FlowPane the same way through
  * {@code columnValignment}.</p>
  *
  * <p>The equivalence covers the alignment rules, not every coordinate. Children are never
@@ -102,8 +104,8 @@ import java.util.Objects;
  *
  * <p>The default {@code alignment} is {@link Pos#TOP_LEFT}, matching {@code FlowPane} and
  * the wider JavaFX layout convention: at its defaults an RXFlowPane aligns runs and items
- * like a {@code FlowPane} (the last-run fix is a no-op until the block leaves the leading
- * edge). To see the fix, center the block on the flow's main axis —
+ * like a {@code FlowPane} (a short last run looks the same until the block leaves the
+ * leading edge). To see the difference, center the block on the flow's main axis —
  * {@code alignment = TOP_CENTER} for a horizontal flow, {@code alignment = CENTER_LEFT} for
  * a vertical one — while keeping the run-within-block alignment at the leading edge
  * ({@code rowHalignment = LEFT} / {@code columnValignment = TOP}, the defaults).</p>
@@ -209,8 +211,6 @@ public class RXFlowPane extends Pane {
 
     // ==================== Animation state ====================
 
-    // The same FLIP relayout animator RXTilePane / RXMasonryPane use (same package).
-    // All children are real and persistent, so no recycler pin-set is needed.
     private final PaneRelayoutAnimator animator = new PaneRelayoutAnimator();
     private final ResizeGate resizeGate = new ResizeGate();
     // Who the previous pass laid out: only those children glide.
@@ -253,6 +253,9 @@ public class RXFlowPane extends Pane {
         // Region only re-lays out the parent on a snapToPixel change, and the runs are
         // cached per wrap length, so without this they would keep the old snapped sizes.
         snapToPixelProperty().addListener((obs, oldValue, newValue) -> requestLayout());
+        // Neither is Region re-laid out when the render scale changes; the cached runs and
+        // Region's cached preferred size would keep the old scale.
+        new RenderScaleWatch(this, this::requestLayout);
         sceneProperty().addListener((obs, oldScene, newScene) -> {
             membership.sceneChanged(newScene);
             if (newScene == null) {
@@ -557,8 +560,8 @@ public class RXFlowPane extends Pane {
      * Alignment of the whole content block (the bounding box of all runs) within
      * the pane's inside area, applied once on both axes. The default is
      * {@link Pos#TOP_LEFT}, matching {@link javafx.scene.layout.FlowPane}: at the
-     * defaults the block is pinned to the top-left and the last-run fix is a no-op.
-     * Centering the block on the flow's main axis is what makes the fix visible —
+     * defaults the block is pinned to the top-left and a short last run looks as in FlowPane.
+     * Centering the block on the flow's main axis is what makes the difference visible —
      * each run then stays at the block's leading edge (see
      * {@link #rowHalignmentProperty()} / {@link #columnValignmentProperty()}). The
      * content block has no baseline, so a vertical {@link VPos#BASELINE} component is
@@ -956,25 +959,18 @@ public class RXFlowPane extends Pane {
      * child had before are kept: a glide ends at the earlier translate, an entrance starts
      * offset from it, and a fade returns to the earlier opacity. Writing these from
      * elsewhere while the child animates, by one assignment or a running animation, is not
-     * supported: the pane may overwrite them, and when the animation settles it puts back
-     * the values from before, which a still-running animation may then change again. Keep
-     * independent effects on a node inside the child. A child with {@code translateX} or
-     * {@code translateY} bound snaps instead, whether moving or entering, and one with
-     * {@code opacity} bound enters without fading; either binding, or a bound
-     * {@code managed}, makes {@link #removeAnimated(Node)} and {@link #clearAnimated()}
-     * remove the child at once. Binding these while the child is animating is not
-     * supported. Neither is turning animation off from a listener on the children list
-     * while children are fading out: finishing their exits removes children, which JavaFX
-     * forbids during that list's change notification.</p>
+     * supported; keep independent effects on a node inside the child. A child with
+     * {@code translateX} or {@code translateY} bound snaps instead, whether moving or
+     * entering, and one with {@code opacity} bound enters without fading; either
+     * binding, or a bound {@code managed}, makes {@link #removeAnimated(Node)} and
+     * {@link #clearAnimated()} remove the child at once. Binding these while the child
+     * is animating is not supported. Neither is turning animation off from a listener on
+     * the children list while children are fading out; defer that with
+     * {@code Platform.runLater}.</p>
      *
-     * <p>A listener the pane's own layout reaches (one on a child's position or size, say)
-     * may change the children or turn animation off while that layout runs. The pane then
-     * throws nothing, keeps no reference to a child it no longer holds, does not lay out a
-     * child that left it or was unmanaged before its turn, stops driving a child that
-     * moved to another parent, and writes no animation once animation is off. Where the
-     * transitions of that layout start from, and how smoothly they go on, is best effort,
-     * and a child that leaves while its own layout is under way may still be placed by
-     * that layout.</p>
+     * <p>Changing the children, the animation settings or the pane's scene from a
+     * listener on a child's layout position, size, translate or opacity is not supported;
+     * defer such changes with {@code Platform.runLater}.</p>
      *
      * @return the animated property
      */
@@ -1701,7 +1697,7 @@ public class RXFlowPane extends Pane {
     private static class StyleableProperties {
 
         private static final CssMetaData<RXFlowPane, Orientation> ORIENTATION =
-                new CssMetaData<>("-rx-orientation",
+                new CssMetaData<>("-fx-orientation",
                         new EnumConverter<>(Orientation.class), DEFAULT_ORIENTATION) {
                     @Override
                     public Orientation getInitialValue(RXFlowPane node) {
@@ -1721,7 +1717,7 @@ public class RXFlowPane extends Pane {
                 };
 
         private static final CssMetaData<RXFlowPane, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
                     @Override
                     public boolean isSettable(RXFlowPane node) {
                         return !node.hgap.isBound();
@@ -1735,7 +1731,7 @@ public class RXFlowPane extends Pane {
                 };
 
         private static final CssMetaData<RXFlowPane, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
                     @Override
                     public boolean isSettable(RXFlowPane node) {
                         return !node.vgap.isBound();
@@ -1779,7 +1775,7 @@ public class RXFlowPane extends Pane {
                 };
 
         private static final CssMetaData<RXFlowPane, VPos> ROW_VALIGNMENT =
-                new CssMetaData<>("-rx-row-valignment",
+                new CssMetaData<>("-fx-row-valignment",
                         new EnumConverter<>(VPos.class), DEFAULT_ROW_VALIGNMENT) {
                     @Override
                     public boolean isSettable(RXFlowPane node) {
@@ -1809,7 +1805,7 @@ public class RXFlowPane extends Pane {
                 };
 
         private static final CssMetaData<RXFlowPane, HPos> COLUMN_HALIGNMENT =
-                new CssMetaData<>("-rx-column-halignment",
+                new CssMetaData<>("-fx-column-halignment",
                         new EnumConverter<>(HPos.class), DEFAULT_COLUMN_HALIGNMENT) {
                     @Override
                     public boolean isSettable(RXFlowPane node) {
@@ -1824,7 +1820,7 @@ public class RXFlowPane extends Pane {
                 };
 
         private static final CssMetaData<RXFlowPane, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXFlowPane node) {
                         return !node.animated.isBound();

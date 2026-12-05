@@ -81,17 +81,13 @@ public class AnimHoneycomb extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
         Node nextPage = context.getNextPage();
         Duration duration = context.getDuration();
         animContentPane = context.getContentPane();
-
-        double w = animContentPane.getWidth();
-        double h = animContentPane.getHeight();
-
-        installResizeGuard(animContentPane);
 
         if (nextPage != null) {
             nextPage.setVisible(true);
@@ -106,6 +102,12 @@ public class AnimHoneycomb extends PageAnimationBase {
         if (currentPage != null) {
             currentPage.setVisible(false);
         }
+
+        // Read the size and guard it only after the snapshot: taking it lays
+        // the scene out, which resizes a host that sizes to its content.
+        double w = animContentPane.getWidth();
+        double h = animContentPane.getHeight();
+        installResizeGuard(animContentPane);
 
         List<ImageView> cellList = new ArrayList<>();
         List<Double> delayList = new ArrayList<>();
@@ -159,6 +161,10 @@ public class AnimHoneycomb extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeCells();
             if (currentPage != null) {
@@ -237,6 +243,7 @@ public class AnimHoneycomb extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -247,6 +254,7 @@ public class AnimHoneycomb extends PageAnimationBase {
         removeCells();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

@@ -35,6 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -184,6 +185,25 @@ public class RXListViewCollapsibleSectionsInteractionTest {
             assertEquals(Boolean.FALSE, header.queryAccessibleAttribute(AccessibleAttribute.EXPANDED));
             header.executeAccessibleAction(AccessibleAction.EXPAND);
             assertTrue(view.isSectionExpanded(1));
+        });
+    }
+
+    /**
+     * Verifies a header holding the keyboard cursor is the view's focus item, and an item
+     * takes over once the cursor moves to it.
+     */
+    @Test
+    public void headerHoldingTheCursorIsTheFocusItem() throws Exception {
+        onFx(() -> {
+            RXListView<Integer> view = collapsible(100);
+            StackPane root = host(view);
+            pump(root);
+            press(header(view, 1), false, false);
+            pump(root);
+            assertEquals(-1, view.getFocusedIndex(), "setup: the cursor rests on the header");
+            assertSame(header(view, 1), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            press(cellByIndex(view, 2), false, false);
+            assertSame(cellByIndex(view, 2), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
         });
     }
 

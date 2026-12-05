@@ -7,6 +7,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.input.MouseButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -41,6 +42,12 @@ public class DefaultNavigator implements CarouselNavigator {
     private boolean usingCompact;
 
     /**
+     * Creates a default navigator.
+     */
+    public DefaultNavigator() {
+    }
+
+    /**
      * Returns the maximum number of dots before this navigator switches
      * to compact mode.
      *
@@ -59,6 +66,9 @@ public class DefaultNavigator implements CarouselNavigator {
         this.maxDots = maxDots;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public Node createNode(RXCarousel carousel) {
         this.carousel = carousel;
@@ -73,6 +83,9 @@ public class DefaultNavigator implements CarouselNavigator {
         return navigator;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void onPageChanged(int oldIndex, int newIndex, int pageCount) {
         if (navigator == null) {
@@ -103,6 +116,9 @@ public class DefaultNavigator implements CarouselNavigator {
         currentIndex = newIndex;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void dispose() {
         dots.clear();
@@ -127,9 +143,11 @@ public class DefaultNavigator implements CarouselNavigator {
         for (int i = 0; i < pageCount; i++) {
             Region dot = new Region();
             dot.getStyleClass().add("dot");
+            RXSizing.lockToPrefSize(dot);
             final int index = i;
+            // Like the carousel's arrows, a dot answers the primary button only.
             dot.setOnMouseClicked(e -> {
-                if (carousel != null) {
+                if (carousel != null && e.getButton() == MouseButton.PRIMARY) {
                     carousel.goToPage(index);
                 }
             });

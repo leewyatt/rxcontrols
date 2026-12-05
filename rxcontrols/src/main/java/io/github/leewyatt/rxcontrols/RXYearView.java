@@ -47,6 +47,7 @@ public class RXYearView extends RXTemporalViewBase<Year> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXYearViewSkin(this);

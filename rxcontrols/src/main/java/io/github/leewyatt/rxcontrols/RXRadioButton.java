@@ -32,13 +32,10 @@ import java.util.List;
  * state, the {@link javafx.scene.control.ToggleGroup ToggleGroup} mutual exclusion
  * (including the "click the already-selected button does not deselect it"
  * {@link #fire()} guard and the "an empty selection is allowed" rule), the
- * arrow-key group traversal, the single-tab-stop focus reachability and the native
+ * arrow-key group traversal, the single Tab stop of a group that has a selected button
+ * (with no selection, Tab stops on each button) and the native
  * {@link javafx.scene.AccessibleRole#RADIO_BUTTON RADIO_BUTTON} accessibility are
- * all inherited unchanged. This is the opposite inheritance choice from
- * {@link RXSwitchButton}, which extends {@code ButtonBase} because a switch must
- * <em>not</em> carry the radio-style mutual exclusion; a radio's defining
- * behaviour <em>is</em> the {@code ToggleGroup}, so this control reuses
- * {@code RadioButton} wholesale and only reworks the look (Material ring / dot,
+ * all inherited unchanged; this control only reworks the look (Material ring / dot,
  * scale-in animation and a state-layer halo).</p>
  *
  * <p>The inner dot appear / disappear is a Java scale animation; colours are
@@ -51,15 +48,16 @@ import java.util.List;
  * {@link #animationDurationProperty() animationDuration}, plus the plain
  * {@link #animationInterpolatorProperty() animationInterpolator}.</p>
  *
- * <p>{@link #fire()} (click, SPACE, ENTER off macOS, arrow-key group traversal or
- * accessibility activation) selects this button and fires an {@link ActionEvent}; a
- * programmatic {@link #setSelected(boolean)} does <em>not</em> fire one. Listen on
+ * <p>{@link #fire()} (click, SPACE, ENTER off macOS or accessibility activation)
+ * selects this button and fires an {@link ActionEvent}. Arrow keys move the selection
+ * within the group without firing an {@code ActionEvent}, and a programmatic
+ * {@link #setSelected(boolean)} does <em>not</em> fire one either. Listen on
  * {@link #selectedProperty()} (or the group's
  * {@code ToggleGroup.selectedToggleProperty()}) to be notified of changes from any
  * source.</p>
  *
  * <p>This is a different control from {@link RXRadioToggleButton}, which is a
- * segmented, dot-less toggle button; {@code RXRadioButton} is the classic ring +
+ * dot-less toggle button; {@code RXRadioButton} is the classic ring +
  * dot radio.</p>
  */
 public class RXRadioButton extends RadioButton {
@@ -69,23 +67,18 @@ public class RXRadioButton extends RadioButton {
     private static final String DEFAULT_STYLE_CLASS = "rx-radio-button";
 
     /**
-     * Default side the ring sits on relative to the label (ring leading, label
-     * trailing). Public because the skin reads it to default a {@code null}
-     * {@link #radioPositionProperty() radioPosition}.
+     * Default side the ring sits on relative to the label: ring on the left, label on
+     * the right.
      */
     public static final HorizontalDirection DEFAULT_RADIO_POSITION = HorizontalDirection.LEFT;
 
     /**
-     * Default dot grow / shrink duration. Public because the skin reads it through
-     * {@code RXRadioButton.DEFAULT_ANIMATION_DURATION} to default a {@code null}
-     * {@link #animationDurationProperty() animationDuration} (a default shared
-     * across Control and Skin lives on the Control).
+     * Default dot grow / shrink duration, 180 ms.
      */
     public static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(180.0);
 
     /**
-     * Default dot animation interpolator. Public because the skin reads it to default
-     * a {@code null} {@link #animationInterpolatorProperty() animationInterpolator}.
+     * Default dot animation interpolator, {@link Interpolator#EASE_OUT}.
      */
     public static final Interpolator DEFAULT_ANIMATION_INTERPOLATOR = Interpolator.EASE_OUT;
 

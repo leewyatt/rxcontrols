@@ -81,8 +81,9 @@ public class RXSkeletonSkin extends RXSkinBase<RXSkeleton> {
 
     /**
      * Snapshot of the timeline-inducing parameters from the last rebuild.
-     * Used to short-circuit layout-driven rebuilds when nothing material has
-     * changed, so the band's {@code translateX} is not reset on every resize.
+     * Used to short-circuit layout-driven rebuilds, so a layout pass that does not
+     * change the width, band width or cycle does not reset the band's
+     * {@code translateX}.
      */
     private double timelineBandWidth = Double.NaN;
     private double timelineSpan = Double.NaN;
@@ -130,7 +131,7 @@ public class RXSkeletonSkin extends RXSkinBase<RXSkeleton> {
 
     private void registerListeners(RXSkeleton control) {
         disposer.registerListener(control.variantProperty(), control::requestLayout);
-        disposer.registerListener(control.cornerRadiusProperty(), control::requestLayout);
+        disposer.registerListener(control.rectangleRadiusProperty(), control::requestLayout);
 
         disposer.registerListener(control.baseFillProperty(), this::applyBaseFill);
         disposer.registerListener(control.shimmerFillProperty(), this::applyShimmerFill);
@@ -256,6 +257,7 @@ public class RXSkeletonSkin extends RXSkinBase<RXSkeleton> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY,
                                   double contentWidth, double contentHeight) {
@@ -334,7 +336,7 @@ public class RXSkeletonSkin extends RXSkinBase<RXSkeleton> {
                 }
             }
             case ROUNDED_RECTANGLE -> {
-                double radius = RXMath.sanitizeNonNegative(getSkinnable().getCornerRadius());
+                double radius = RXMath.sanitizeNonNegative(getSkinnable().getRectangleRadius());
                 blocks.add(new Block(0.0, 0.0, cw, ch, radius * 2.0, radius * 2.0));
             }
         }
@@ -405,18 +407,21 @@ public class RXSkeletonSkin extends RXSkinBase<RXSkeleton> {
 
     // ==================== Sizing — deliberately stretchable ====================
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -428,6 +433,7 @@ public class RXSkeletonSkin extends RXSkinBase<RXSkeleton> {
         return leftInset + inner + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -449,6 +455,7 @@ public class RXSkeletonSkin extends RXSkinBase<RXSkeleton> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // Timelines are rebuilt many times during the skin's life; stop the

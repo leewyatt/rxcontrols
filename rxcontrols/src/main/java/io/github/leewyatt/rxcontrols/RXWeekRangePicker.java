@@ -63,6 +63,7 @@ public class RXWeekRangePicker extends RXPickerBase<RXDateRange> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXWeekRangePickerSkin(this);

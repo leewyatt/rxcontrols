@@ -39,6 +39,8 @@ public final class RXSidebarCaption extends RXSidebarItemBase {
     }
 
     /**
+     * Gets the value of the {@code text} property.
+     *
      * @return the text, or {@code null}
      */
     public final String getText() {
@@ -46,6 +48,8 @@ public final class RXSidebarCaption extends RXSidebarItemBase {
     }
 
     /**
+     * Sets the value of the {@code text} property.
+     *
      * @param value the text, or {@code null}
      */
     public final void setText(String value) {

@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXTransitionPane;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.event.RXTransitionPaneEvent;
+import io.github.leewyatt.rxcontrols.internal.TransitionPaneAccess;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
 import io.github.leewyatt.rxcontrols.internal.transition.TransitionPages;
 import javafx.application.Platform;
@@ -24,8 +25,7 @@ import javafx.util.Duration;
  * page shows (or is animating in) the current content, the spare page is the
  * off-stage node reused for the next transition. Wrapping isolates the
  * animation's visual side effects (translates, visibility, transforms) from
- * the user's content nodes. The double-page surface and transition glue live
- * in the shared {@link TransitionPages}.</p>
+ * the user's content nodes.</p>
  *
  * <p>The skin fires the pane's content lifecycle events. Every content change
  * is processed to completion before the next one starts: a change made by an
@@ -339,7 +339,7 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
         shown = target;
         int id = ++transitionId;
         pages.transitionTo(pages.getSparePage(), animation, direction, duration,
-                () -> control.setTransitioning(true),
+                () -> TransitionPaneAccess.setTransitioning(control, true),
                 () -> onTransitionFinished(id),
                 () -> onTransitionStopped(id));
     }
@@ -385,7 +385,7 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
         StackPane incomingPage = pages.getCurrentPage();
         outgoingPage.setVisible(false);
         incomingPage.setVisible(true);
-        getSkinnable().setTransitioning(false);
+        TransitionPaneAccess.setTransitioning(getSkinnable(), false);
         if (closing != null && !announce(RXTransitionPaneEvent.CLOSED, closing)) {
             return;
         }
@@ -448,7 +448,7 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
             if (current != null && current.getParent() == null) {
                 pages.getCurrentPage().getChildren().setAll(current);
             }
-            control.setTransitioning(false);
+            TransitionPaneAccess.setTransitioning(control, false);
             ledger.finish(!replaced,
                     node -> setPageVisible(node, false),
                     node -> setPageVisible(node, true));

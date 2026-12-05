@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXMenuHeader;
 import io.github.leewyatt.rxcontrols.RXMenuItem;
 import io.github.leewyatt.rxcontrols.RXMenuList;
 import io.github.leewyatt.rxcontrols.RXMenuSeparator;
+import io.github.leewyatt.rxcontrols.ReplacementSkin;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
@@ -41,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PR2 gate tests for {@link RXMenuListSkin}: roving keyboard focus (Down/Up
+ * Tests for {@link RXMenuListSkin}: roving keyboard focus (Down/Up
  * wrap, skip separators / headers / disabled items, Home/End), type-ahead
  * (jump, same-letter cycling), initial focus, Enter/Space activation, mouse
  * hover focus, and command-menu accessibility roles. Focus is asserted through
@@ -61,6 +62,20 @@ public class RXMenuListSkinTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+    }
+
+    /**
+     * Switching to a skin of another class leaves only the new skin's node.
+     */
+    @Test
+    public void switchingToAnotherSkinClassRemovesTheOldScrollPane() throws Exception {
+        runOnFx(() -> {
+            RXMenuList list = new RXMenuList();
+            list.getItems().addAll(RXMenuItem.of("A"), RXMenuItem.of("B"));
+            hostFor(list);
+
+            ReplacementSkin.install(list).assertOldSkinCleanedUp();
+        });
     }
 
     /**
@@ -555,7 +570,7 @@ public class RXMenuListSkinTest {
         });
     }
 
-    // ==================== PR5: selectable / checked / danger / dense / disabled-focusable ====================
+    // ==================== Selectable / checked / danger / dense / disabled-focusable ====================
 
     /**
      * A selectable item renders a leading indicator slot; a plain command item

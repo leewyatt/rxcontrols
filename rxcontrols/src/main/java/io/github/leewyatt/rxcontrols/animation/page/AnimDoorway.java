@@ -16,7 +16,7 @@ import javafx.util.Duration;
  * Doorway / zoom-through transition. The current page scales up and
  * fades out as if the camera is flying forward through it, revealing
  * the next page that emerges from underneath with a subtle scale-up —
- * a cinematic "push-in" effect common in film and Keynote presentations.
+ * a cinematic "push-in" effect common in film and slide presentations.
  *
  * <p>The {@link #setMaxScale(double) maxScale} parameter controls how
  * far the exiting page zooms in:</p>
@@ -96,6 +96,7 @@ public class AnimDoorway extends PageAnimationBase {
         this.maxScale = Math.max(1.2, maxScale);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -114,6 +115,10 @@ public class AnimDoorway extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 resetNode(currentPage);
                 currentPage.setVisible(false);
@@ -174,6 +179,7 @@ public class AnimDoorway extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -187,6 +193,7 @@ public class AnimDoorway extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

@@ -40,7 +40,7 @@ abstract class ConfirmPickerSkinBase<T, C extends RXPickerBase<T>, V extends RXT
      * @param view         the popup view
      * @param fieldColumns the preferred column count of the field
      */
-    protected ConfirmPickerSkinBase(C control, V view, int fieldColumns) {
+    ConfirmPickerSkinBase(C control, V view, int fieldColumns) {
         super(control);
         this.view = view;
         editor.setPrefColumnCount(fieldColumns);
@@ -59,9 +59,9 @@ abstract class ConfirmPickerSkinBase<T, C extends RXPickerBase<T>, V extends RXT
      * @param formatProperties     properties that change the text format
      * @param constraintProperties properties that change the constraints or the current moment
      */
-    protected final void initialize(ObservableValue<String> promptText, ObservableValue<Boolean> nowButtonVisible,
-                                    ObservableValue<String> nowButtonText, ObservableValue<String> okButtonText,
-                                    List<Observable> formatProperties, List<Observable> constraintProperties) {
+    final void initialize(ObservableValue<String> promptText, ObservableValue<Boolean> nowButtonVisible,
+                          ObservableValue<String> nowButtonText, ObservableValue<String> okButtonText,
+                          List<Observable> formatProperties, List<Observable> constraintProperties) {
         disposer.registerBinding(editor.promptTextProperty(), promptText);
         nowButton = footerButton("now-button", nowButtonText, this::commitNow);
         nowButton.getStyleClass().add("link-button");
@@ -95,34 +95,34 @@ abstract class ConfirmPickerSkinBase<T, C extends RXPickerBase<T>, V extends RXT
      *
      * @return the picker's converter, or the default one
      */
-    protected abstract StringConverter<T> converter();
+    abstract StringConverter<T> converter();
 
     /**
      * Returns the value the Now button commits, already truncated to the steps.
      *
      * @return the current moment as a value
      */
-    protected abstract T currentValue();
+    abstract T currentValue();
 
     /**
      * Returns the popup view.
      *
      * @return the view
      */
-    protected final V popupView() {
+    final V popupView() {
         return view;
     }
 
     /**
      * Resets the view's displayed page for a new popup session. The default does nothing.
      */
-    protected void resetDisplay() {
+    void resetDisplay() {
     }
 
     // ==================== Picker hooks ====================
 
     @Override
-    protected void seedDraft() {
+    void seedDraft() {
         // Seeding must not preview into the field: it may hold text the user typed
         // while the popup was closed, which then seeds the draft instead.
         seeding = true;
@@ -136,22 +136,22 @@ abstract class ConfirmPickerSkinBase<T, C extends RXPickerBase<T>, V extends RXT
     }
 
     @Override
-    protected void writeFieldsFromValue() {
+    void writeFieldsFromValue() {
         setFieldText(editor, DateTimeTexts.format(converter(), getSkinnable().getValue()));
     }
 
     @Override
-    protected ParseResult<T> parseFields() {
+    ParseResult<T> parseFields() {
         return DateTimeTexts.parse(converter(), editor.getText());
     }
 
     @Override
-    protected void onViewAction() {
+    void onViewAction() {
         commitDraft();
     }
 
     @Override
-    protected void showTypedDraft(T value) {
+    void showTypedDraft(T value) {
         typingDraft = true;
         try {
             view.setValue(value);
@@ -161,7 +161,7 @@ abstract class ConfirmPickerSkinBase<T, C extends RXPickerBase<T>, V extends RXT
     }
 
     @Override
-    protected void confirmDraft() {
+    void confirmDraft() {
         commitDraft();
     }
 

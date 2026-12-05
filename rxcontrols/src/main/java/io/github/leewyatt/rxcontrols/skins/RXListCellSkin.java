@@ -2,7 +2,6 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
@@ -22,7 +21,7 @@ import javafx.scene.layout.StackPane;
  * {@code CheckBoxSkin} extension pattern — a leading <em>selection indicator</em>
  * (checkbox / checkmark, chosen from the owning list view's effective selection
  * visual mode) that shifts the label content area right, and an embedded
- * {@link RippleDecoration} placed below everything. Width and height
+ * ripple layer placed below everything. Width and height
  * computations compensate for the indicator; its reserved width itself is
  * CSS-driven (collapsed to zero in ROW mode via the view's
  * {@code :selection-row} pseudo-class).

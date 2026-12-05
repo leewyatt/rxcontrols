@@ -546,7 +546,7 @@ public final class RXCarouselSamples {
         RXCarousel carousel = new RXCarousel();
         carousel.setPageCount(images.size());
         carousel.setPageFactory(index -> story(images.get(index), PLACES[index][0]));
-        carousel.setSelectedIndex(2);
+        carousel.goToPage(2, false);
         carousel.setAnimation(new AnimFade());
         carousel.setAnimationDuration(Duration.millis(450.0));
         carousel.setAutoPlay(true);

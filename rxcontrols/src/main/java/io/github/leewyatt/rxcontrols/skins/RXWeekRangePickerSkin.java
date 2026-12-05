@@ -41,31 +41,31 @@ public class RXWeekRangePickerSkin
     }
 
     @Override
-    protected StringConverter<LocalDate> converter() {
+    StringConverter<LocalDate> converter() {
         RXWeekRangePicker control = getSkinnable();
         StringConverter<LocalDate> converter = control.getConverter();
         return converter != null ? converter : DateTimeTexts.weekConverter(rules(control));
     }
 
     @Override
-    protected LocalDate minValue() {
+    LocalDate minValue() {
         LocalDate min = getSkinnable().getMinWeek();
         return min == null ? null : TemporalRules.weekStart(min, rules(getSkinnable()));
     }
 
     @Override
-    protected LocalDate maxValue() {
+    LocalDate maxValue() {
         LocalDate max = getSkinnable().getMaxWeek();
         return max == null ? null : TemporalRules.weekStart(max, rules(getSkinnable()));
     }
 
     @Override
-    protected Predicate<LocalDate> filter() {
+    Predicate<LocalDate> filter() {
         return getSkinnable().getWeekFilter();
     }
 
     @Override
-    protected void resetDisplay() {
+    void resetDisplay() {
         rangeView().setDisplayedMonth(null);
     }
 

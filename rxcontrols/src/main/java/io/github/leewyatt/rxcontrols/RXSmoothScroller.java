@@ -232,7 +232,7 @@ public final class RXSmoothScroller implements AutoCloseable {
 
     /**
      * Multiplier applied to pixel-normalized wheel deltas. At {@code 1} a wheel step
-     * scrolls as far as without smooth scrolling, in either {@link RXSmoothScrollMode}
+     * moves the content by the event's pixel delta, in either {@link RXSmoothScrollMode}
      * (with the exceptions described for {@link RXSmoothScrollMode#MOMENTUM});
      * {@code 2} scrolls twice as far.
      *

@@ -3,7 +3,6 @@ package io.github.leewyatt.rxcontrols.samples.test;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
-import javafx.scene.Node;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 
@@ -130,9 +129,9 @@ public final class RXBoxVerification {
         });
 
         check(results, "CSS metadata contains RXBox properties", () -> {
-            assertTrue(hasCssProperty("-rx-orientation"), "orientation metadata");
-            assertTrue(hasCssProperty("-rx-spacing"), "spacing metadata");
-            assertTrue(hasCssProperty("-rx-alignment"), "alignment metadata");
+            assertTrue(hasCssProperty("-fx-orientation"), "orientation metadata");
+            assertTrue(hasCssProperty("-fx-spacing"), "spacing metadata");
+            assertTrue(hasCssProperty("-fx-alignment"), "alignment metadata");
             assertTrue(hasCssProperty("-rx-fill-cross-axis"), "fill metadata");
         });
     }

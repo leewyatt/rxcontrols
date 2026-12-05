@@ -128,13 +128,12 @@ public class RXDoubleField extends RXTextField {
      * @param value the value, or {@code null}
      * @throws IllegalArgumentException if the value is {@code NaN} or infinite;
      *                                  the value is coerced to {@code null}
-     *                                  (empty field) before the throw. Like the
-     *                                  coerce-and-throw properties in JavaFX
-     *                                  itself (e.g. {@code Animation.delay}),
-     *                                  the rejection happens mid-invalidation:
-     *                                  change listeners observe neither the
-     *                                  rejected value nor the coercion, only
-     *                                  the next genuine change
+     *                                  (empty field) before the throw, like
+     *                                  {@code Animation.delay} in JavaFX.
+     *                                  Change listeners never see the rejected
+     *                                  value; they see the coercion to
+     *                                  {@code null} when the previous value
+     *                                  was non-null
      */
     public final void setValue(Double value) {
         if (!this.value.isBound()) {

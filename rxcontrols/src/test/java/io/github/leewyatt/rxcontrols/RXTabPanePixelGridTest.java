@@ -18,10 +18,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests {@link RXTabPane} FULL_WIDTH tab geometry against the device pixel grid of its
- * window.
+ * Tests {@link RXTabPane} FULL_WIDTH and overflowing STANDARD tab geometry against the
+ * device pixel grid of its window.
  */
 public class RXTabPanePixelGridTest {
 
@@ -74,6 +75,48 @@ public class RXTabPanePixelGridTest {
                                 tabPane.layout();
                                 assertStrip(tabPane, vertical, scale, side + ", " + count + " tabs, scale " + scales[0] + "/" + scales[1]
                                         + ", extent " + extent);
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    /**
+     * Verifies an overflowing STANDARD strip shrinks its tabs toward their minimum widths
+     * so they meet edge to edge on the pixel grid and the last tab ends inside the strip,
+     * no tab wider than it prefers or narrower than its minimum.
+     */
+    @Test
+    public void overflowingStandardTabsShrinkToFitTheStrip() throws Exception {
+        runOnFx(() -> {
+            for (Side side : new Side[] {Side.TOP, Side.BOTTOM}) {
+                for (double[] scales : SCALES) {
+                    RXTabPane tabPane = tabPane(side, 6);
+                    tabPane.setVariant(RXTabPane.Variant.STANDARD);
+                    for (RXTab tab : tabPane.getTabs()) {
+                        tab.setText("A longer tab title " + tab.getText());
+                    }
+                    Pane root = new Pane(tabPane);
+                    Stage stage = stageFor(root);
+                    stage.setRenderScaleX(scales[0]);
+                    stage.setRenderScaleY(scales[1]);
+                    root.applyCss();
+                    double min = tabPane.minWidth(-1.0);
+                    double pref = tabPane.prefWidth(-1.0);
+                    for (double extent = Math.ceil(min) + 1.0; extent < pref - 1.0; extent += 7.25) {
+                        tabPane.resize(extent, 300.0);
+                        tabPane.layout();
+                        String at = side + ", scale " + scales[0] + "/" + scales[1] + ", width " + extent;
+                        assertStrip(tabPane, false, scales[0], at);
+                        for (Node node : ((Region) tabPane.lookup(".header")).getChildrenUnmodifiable()) {
+                            if (node.getStyleClass().contains("tab")) {
+                                Region tab = (Region) node;
+                                assertTrue(tab.getWidth() <= tab.prefWidth(-1.0) + EPSILON,
+                                        at + ": the tab is no wider than it prefers");
+                                assertTrue(tab.getWidth() >= tab.minWidth(-1.0) - 1.0 / scales[0] - EPSILON,
+                                        at + ": the tab keeps its minimum width");
                             }
                         }
                     }

@@ -683,7 +683,7 @@ final class ThemeGalleryCards {
         RXCascaderView<String> view = new RXCascaderView<>();
         view.setSelectionMode(SelectionMode.MULTIPLE);
         view.setVisibleRowCount(5);
-        view.setColumnWidth(150.0);
+        view.setPrefColumnWidth(150.0);
         view.getRootItems().setAll(List.of(asia, europe));
         view.activate(asia);
         view.activate(china);
@@ -814,7 +814,7 @@ final class ThemeGalleryCards {
         panel.setPadding(new Insets(12.0));
         drawer.setDrawerContent(panel);
 
-        drawer.open();
+        drawer.show();
         drawer.setPrefSize(300.0, 200.0);
         drawer.setMaxSize(300.0, 200.0);
         return drawer;
@@ -1282,7 +1282,7 @@ final class ThemeGalleryCards {
                 Platform.runLater(() -> {
                     stage.applyCss();
                     if (!dial.isShowing()) {
-                        dial.open();
+                        dial.show();
                     }
                 });
             }

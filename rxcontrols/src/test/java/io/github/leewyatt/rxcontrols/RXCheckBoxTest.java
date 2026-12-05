@@ -50,7 +50,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * / {@code indeterminate} / {@code allowIndeterminate}, {@code fire()} cycle,
  * {@code ActionEvent} contract), mouse and keyboard (SPACE / ENTER) activation,
  * {@code CHECK_BOX} accessibility, mark scale animation, the state-layer halo and
- * press ink, box / label layout, and the Should-have features — boxPosition, animation
+ * press ink, box / label layout, and the optional features — boxPosition, animation
  * interpolator, transparent hit area.
  */
 public class RXCheckBoxTest {
@@ -939,6 +939,80 @@ public class RXCheckBoxTest {
     // fade against the box; the dark and AtlantaFX (light/dark) theme palettes; and
     // the right-to-left mirror (box flips to the trailing edge, the mark stays upright).
 
+        // ==================== Font-relative sizes ====================
+
+    /** Verifies the box, its mark and the halo are sized in em, so they follow the font size. */
+    @Test
+    public void indicatorSizesFollowTheFontSize() throws Exception {
+        runOnFx(() -> {
+            RXCheckBox control = new RXCheckBox("Label");
+            StackPane root = new StackPane(control);
+            root.setStyle("-fx-font-size: 24px;");
+            new Scene(root);
+            root.applyCss();
+            final double font = 24.0;
+            assertEmSize(control.lookup(".box"), 3.333333 * font, 3.333333 * font);
+            assertEmSize(control.lookup(".mark"), 1.0 * font, 1.0 * font);
+            assertEmSize(control.lookup(".state-overlay"), 3.333333 * font, 3.333333 * font);
+        });
+    }
+
+    private static void assertEmSize(Node node, double width, double height) {
+        Region region = (Region) node;
+        assertEquals(width, region.prefWidth(-1), 1.0);
+        assertEquals(height, region.prefHeight(-1), 1.0);
+    }
+
+// ==================== Modifier keys and window focus ====================
+
+    @Test
+    public void modifiedActivationKeyIsLeftToTheApplication() throws Exception {
+        runOnFx(() -> {
+            RXCheckBox control = attach(new RXCheckBox("OK"));
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
+            AtomicInteger reachedParent = new AtomicInteger();
+            control.getParent().addEventHandler(KeyEvent.KEY_PRESSED, event -> reachedParent.incrementAndGet());
+
+            control.fireEvent(chord(KeyEvent.KEY_PRESSED, KeyCode.SPACE));
+            assertFalse(control.isArmed());
+            assertEquals(0.0, halo.getTargetOpacity(), EPSILON, "no pressed feedback for a chord");
+            control.fireEvent(chord(KeyEvent.KEY_RELEASED, KeyCode.SPACE));
+
+            assertFalse(control.isSelected());
+            assertEquals(1, reachedParent.get(), "Ctrl+SPACE is not consumed");
+        });
+    }
+
+    @Test
+    public void windowRoundTripKeepsAClickedHaloHidden() throws Exception {
+        runOnFx(() -> {
+            Focusable control = new Focusable();
+            RXCheckBox other = new RXCheckBox("Other");
+            control.setSkin(new RXCheckBoxSkin(control));
+            StackPane root = new StackPane(control, other);
+            new Scene(root, 240.0, 120.0);
+            root.applyCss();
+            root.layout();
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
+
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 1.0, 1.0, MouseButton.PRIMARY, true, false));
+            control.focus(true);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 1.0, 1.0, MouseButton.PRIMARY, false, false));
+            assertEquals(0.0, halo.getTargetOpacity(), EPSILON, "a click shows no focus halo");
+
+            // A deactivating window keeps the scene's focus owner and only clears focused.
+            control.focus(false);
+            control.focus(true);
+            assertEquals(0.0, halo.getTargetOpacity(), EPSILON, "returning to the window keeps it hidden");
+
+            other.requestFocus();
+            control.focus(false);
+            control.requestFocus();
+            control.focus(true);
+            assertTrue(halo.getTargetOpacity() > 0.0, "focus that did not come from a press shows the halo");
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static RXCheckBox attach(RXCheckBox control) {
@@ -972,6 +1046,21 @@ public class RXCheckBoxTest {
                 primaryDown, false, false,
                 false, false, true,
                 new PickResult(target, x, y));
+    }
+
+    private static KeyEvent chord(EventType<KeyEvent> type, KeyCode code) {
+        return new KeyEvent(type, "", "", code, false, true, false, false);
+    }
+
+    private static final class Focusable extends RXCheckBox {
+
+        Focusable() {
+            super("OK");
+        }
+
+        void focus(boolean value) {
+            setFocused(value);
+        }
     }
 
     private static KeyEvent key(EventType<KeyEvent> type, KeyCode code) {

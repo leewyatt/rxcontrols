@@ -3,7 +3,9 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
 import javafx.application.Platform;
 import javafx.event.EventType;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.geometry.Point2D;
 import javafx.scene.Cursor;
 import javafx.scene.Scene;
 import javafx.scene.control.IndexRange;
@@ -13,12 +15,15 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
+import javafx.scene.shape.Path;
+import javafx.scene.text.HitInfo;
 import javafx.scene.text.TextFlow;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -117,13 +122,28 @@ public class RXTextViewInteractionTest {
     @Test
     public void escapeDeselects() throws Exception {
         AtomicReference<IndexRange> selection = new AtomicReference<>();
+        AtomicInteger reachedParent = new AtomicInteger();
         onFx(() -> {
             RXTextView control = laidOut("hello world");
+            control.getParent().addEventHandler(KeyEvent.KEY_PRESSED, event -> reachedParent.incrementAndGet());
             control.selectAll();
             control.fireEvent(key(KeyCode.ESCAPE, false, false));
             selection.set(control.getSelection());
         });
         assertEquals(0, selection.get().getLength());
+        assertEquals(0, reachedParent.get(), "the Escape that cleared the selection is used up");
+    }
+
+    @Test
+    public void escapeWithoutSelectionGoesOnToTheParents() throws Exception {
+        // A dialog or popover around the text view closes on an Escape that nothing used.
+        AtomicInteger reachedParent = new AtomicInteger();
+        onFx(() -> {
+            RXTextView control = laidOut("hello world");
+            control.getParent().addEventHandler(KeyEvent.KEY_PRESSED, event -> reachedParent.incrementAndGet());
+            control.fireEvent(key(KeyCode.ESCAPE, false, false));
+        });
+        assertEquals(1, reachedParent.get());
     }
 
     @Test
@@ -172,6 +192,26 @@ public class RXTextViewInteractionTest {
         });
         // hitting near the start lands inside "hello"; the whole word is selected
         assertEquals("hello", selectedText.get());
+    }
+
+    @Test
+    public void doubleClickOnTheRightHalfOfAWordsLastCharacterSelectsThatWord() throws Exception {
+        AtomicReference<String> selectedText = new AtomicReference<>();
+        onFx(() -> {
+            RXTextView control = laidOut("the quick brown fox");
+            TextFlow flow = (TextFlow) control.lookup(".text-flow");
+            // The "k" of "quick" is at index 8; press on its right half, where the
+            // insertion index is already past the word.
+            Bounds k = new Path(flow.rangeShape(8, 9)).getLayoutBounds();
+            double x = k.getMinX() + k.getWidth() * 0.75;
+            double y = k.getCenterY();
+            HitInfo hit = flow.hitTest(new Point2D(x, y));
+            assertEquals(8, hit.getCharIndex());
+            assertEquals(9, hit.getInsertionIndex());
+            flow.fireEvent(press(x + flow.snappedLeftInset(), y + flow.snappedTopInset(), 2));
+            selectedText.set(control.getSelectedText());
+        });
+        assertEquals("quick", selectedText.get());
     }
 
     @Test

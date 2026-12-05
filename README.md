@@ -2,7 +2,7 @@
 
 [中文](README_zh.md) | English
 
-RXControls is a JavaFX 17 library with 120 UI components and 6 layout containers for desktop applications that need more than the standard control set: virtualized data views, date and time pickers, animated buttons, content transitions, loading and empty states, image presentation, navigation, overlays, and reusable interaction infrastructure.
+RXControls is a JavaFX 17 library with 126 UI components and 8 layout containers for desktop applications that need more than the standard control set: virtualized data views, date and time pickers, animated buttons, content transitions, loading and empty states, image presentation, navigation, overlays, and reusable interaction infrastructure.
 
 The core module's only JavaFX dependency is `javafx-controls`. It ships a Modena-compatible user-agent stylesheet with the controls, supports author CSS through `-rx-*` properties and style classes, and provides an optional bridge for applications using AtlantaFX.
 
@@ -11,7 +11,7 @@ The core module's only JavaFX dependency is `javafx-controls`. It ships a Modena
 ## Highlights
 
 - Java 17 and JavaFX 17 baseline.
-- 120 concrete public UI components and 6 concrete public layout containers.
+- 126 concrete public UI components and 8 concrete public layout containers.
 - Standard JavaFX properties, CSS metadata, pseudo-classes, events, selection models, cells, and skins.
 - Responsive and animated layout panes for ordinary scene-graph nodes.
 - Custom virtualized list, tile, masonry, and Kanban views.
@@ -115,7 +115,7 @@ public class HelloRxControls extends Application {
 
 ## Themes and CSS
 
-Every component exposes its root and substructure through JavaFX style classes. Custom styleable properties use the `-rx-*` prefix; standard JavaFX properties retain `-fx-*` names.
+Every component exposes its root and substructure through JavaFX style classes. Custom styleable properties use the `-rx-*` prefix; standard JavaFX properties retain `-fx-*` names, and so does a property that matches a JavaFX one in name, type and meaning (for example `-fx-hgap` on `RXFlowPane`, as on `FlowPane`).
 
 ```css
 .rx-button.primary {
@@ -123,7 +123,7 @@ Every component exposes its root and substructure through JavaFX style classes. 
     -fx-text-fill: white;
 }
 
-.rx-badge.danger > .indicator {
+.rx-badge.danger > .label {
     -fx-font-size: 11px;
 }
 ```
@@ -334,22 +334,24 @@ Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>
 | `RXAccordion` | Coordinates single or multiple expansion across `RXTitledPane` children. |
 | `RXMenuList` | Inline list of RXControls menu models. |
 | `RXMenuButton` | Menu invoker button. |
+| `RXNavigationMenu` | Horizontal navigation bar whose items share one panel that slides and resizes from item to item. |
 | `RXDrawerPane` | Temporary in-scene side drawer over a main content slot. |
-| `RXOverlayPane` | Host for dialogs, snackbars, and bursts: one content slot with the overlay layers above it. |
-| `RXDialog<R>` | Modal dialog shown inside an `RXOverlayPane`, with vetoable close and asynchronous result delivery. |
+| `RXOverlayPane` | Host for dialogs, snackbars, bursts, tours, and navigation-menu panels: one content slot with the overlay layers above it. |
+| `RXDialog<R>` | Modal-by-default dialog shown inside an `RXOverlayPane`, with vetoable close and asynchronous result delivery. |
 | `RXDialogContent` | Ready-made title/body content for `RXDialog`. |
 | `RXDialogContentBase` | Dialog-aware base Region for custom dialog content. |
 | `RXSnackbarHost` | Snackbar display, queue, replacement, and dismissal lifecycle host. |
+| `RXTour` | Step-by-step guided tour that dims an `RXOverlayPane`, leaves each step's target uncovered, and shows a step card beside it. |
 
-Non-Node facades in this family are `RXPopupMenu`, `RXDialogs`, and `RXSnackbars`.
+Non-Node types in this family are `RXPopupMenu`, `RXPopover` (a floating card anchored to a node; opening it moves the focus into its content, while opening it on hover leaves the focus where it was), `RXDialogs`, and `RXSnackbars`.
 
-Dialogs, snackbars, and bursts are shown in the nearest `RXOverlayPane` above the node they are requested from, so an application wraps its scene root in one:
+Dialogs, snackbars, bursts, tours, and navigation-menu panels are shown in the nearest `RXOverlayPane` above the node they are requested from, so an application wraps its scene root in one:
 
 ```java
 stage.setScene(new Scene(new RXOverlayPane(root), 960, 620));
 ```
 
-When the owner is in a scene with no pane above it, showing a dialog or a snackbar throws `IllegalStateException`, and a burst is not played. A pane placed around a part of the scene keeps the overlays requested from inside that part within it.
+When the owner is in a scene with no pane above it, showing a dialog or a snackbar or starting a tour throws `IllegalStateException`, a burst is not played, and a navigation menu does not open its panel. A pane placed around a part of the scene keeps the overlays requested from inside that part within it.
 
 ## Complete public API index
 
@@ -364,13 +366,16 @@ The component catalog above together with the sections below lists every public 
 - Virtual-view support: `RXIndexedSelectionModel`, `RXListSection`, `RXTileSection`.
 - Cascader models: `RXCascaderItem`, `RXCascaderPath`.
 - Kanban models: `RXKanbanColumn`.
+- Color models: `RXColorFormat`, `RXColorPresetGroup`.
 - Menu models: `RXMenuItem`, `RXMenuHeader`, `RXMenuSeparator`.
+- Navigation-menu model: `RXNavigationMenuItem`.
 - Segmented-control model: `RXSegmentedItem`.
 - Sidebar models: `RXSidebarItemBase`, `RXSidebarItem`, `RXSidebarCaption`, `RXSidebarSeparator`.
 - Snackbar models and configuration: `RXSnackbarRequest`, `RXSnackbarSeverity`, `RXSnackbarStrategy`.
 - Speed-dial model: `RXSpeedDialAction`.
 - Tab models: `RXTab`, `RXTabEvent`, `RXTabPaneSelectionModel`.
 - Timeline model: `RXTimelineItem`.
+- Tour model: `RXTourStep`.
 - Animation-button bases: `RXAnimatedButton`, `RXAnimatedLabel`.
 - Date/time bases: `RXPickerBase`, `RXTemporalViewBase`.
 
@@ -471,11 +476,13 @@ Package `io.github.leewyatt.rxcontrols.event`:
 - `RXLrcLineEvent`
 - `RXMasonryViewActionEvent`
 - `RXMenuEvent`
+- `RXPopoverEvent`
 - `RXSegmentInteractionEvent`
 - `RXSnackbarEvent`
 - `RXSpeedDialEvent`
 - `RXTileViewActionEvent`
 - `RXTimelineItemEvent`
+- `RXTourEvent`
 - `RXTransitionPaneEvent`
 
 `RXTabEvent` is exported from the root package, and `RXPageLifecycleEvent` from the carousel package.
@@ -485,11 +492,11 @@ Package `io.github.leewyatt.rxcontrols.event`:
 Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so applications can subclass or replace them when necessary:
 
 - Infrastructure and bases: `RXSkinBase`, `RXSkinDisposer`, `RXFieldBaseSkin`, `RXMaterialFieldBaseSkin`.
-- General controls: `RXAccordionSkin`, `RXAudioSpectrumSkin`, `RXAvatarSkin`, `RXBadgeSkin`, `RXBarSpinnerSkin`, `RXBorderBeamSkin`, `RXBreadcrumbBarSkin`, `RXCarouselSkin`, `RXCircularProgressIndicatorSkin`, `RXDialogSkin`, `RXDigitSkin`, `RXDotPulseSkin`, `RXDrawerPaneSkin`, `RXDualPaneSkin`, `RXPlaceholderSkin`, `RXRibbonBadgeSkin`, `RXSkeletonSkin`, `RXSnackbarHostSkin`, `RXStatePaneSkin`, `RXTimelineViewSkin`, `RXTitledPaneSkin`.
-- Buttons and choices: `RXButtonSkin`, `RXCheckBoxSkin`, `RXChipSkin`, `RXChipInputSkin`, `RXChipSetSkin`, `RXCopyButtonSkin`, `RXFillButtonSkin`, `RXFillLabelSkin`, `RXFloatingActionButtonSkin`, `RXHoldButtonSkin`, `RXLineButtonSkin`, `RXLineLabelSkin`, `RXMenuButtonSkin`, `RXMenuListSkin`, `RXRadioButtonSkin`, `RXReactionButtonSkin`, `RXSegmentedControlSkin`, `RXSelectionBoxSkin`, `RXSidebarSkin`, `RXSpeedDialSkin`, `RXSwitchButtonSkin`, `RXTabPaneSkin`, `RXTaskButtonSkin`, `RXToggleButtonSkin`, `RXTransitionButtonSkin`, `RXTransitionLabelSkin`.
+- General controls: `RXAccordionSkin`, `RXAudioSpectrumSkin`, `RXAvatarSkin`, `RXBadgeSkin`, `RXBarSpinnerSkin`, `RXBorderBeamSkin`, `RXBreadcrumbBarSkin`, `RXCarouselSkin`, `RXCircularProgressIndicatorSkin`, `RXDialogSkin`, `RXDigitSkin`, `RXDotPulseSkin`, `RXDrawerPaneSkin`, `RXDualPaneSkin`, `RXPlaceholderSkin`, `RXRibbonBadgeSkin`, `RXSkeletonSkin`, `RXSnackbarHostSkin`, `RXStatePaneSkin`, `RXTimelineViewSkin`, `RXTitledPaneSkin`, `RXTourSkin`.
+- Buttons and choices: `RXButtonSkin`, `RXCheckBoxSkin`, `RXChipSkin`, `RXChipInputSkin`, `RXChipSetSkin`, `RXCopyButtonSkin`, `RXFillButtonSkin`, `RXFillLabelSkin`, `RXFloatingActionButtonSkin`, `RXHoldButtonSkin`, `RXLineButtonSkin`, `RXLineLabelSkin`, `RXMenuButtonSkin`, `RXMenuListSkin`, `RXNavigationMenuSkin`, `RXRadioButtonSkin`, `RXReactionButtonSkin`, `RXSegmentedControlSkin`, `RXSelectionBoxSkin`, `RXSidebarSkin`, `RXSpeedDialSkin`, `RXSwitchButtonSkin`, `RXTabPaneSkin`, `RXTaskButtonSkin`, `RXToggleButtonSkin`, `RXTransitionButtonSkin`, `RXTransitionLabelSkin`.
 - Text and number fields: `RXAutoCompleteFieldSkin`, `RXMaterialPasswordFieldSkin`, `RXMaterialTextFieldSkin`, `RXPasswordFieldSkin`, `RXTextFieldSkin`.
 - Date/time controls: `RXCalendarViewSkin`, `RXDatePickerSkin`, `RXDateRangePickerSkin`, `RXDateRangeViewSkin`, `RXDateTimePickerSkin`, `RXDateTimeRangePickerSkin`, `RXDateTimeViewSkin`, `RXMonthPickerSkin`, `RXMonthRangePickerSkin`, `RXMonthRangeViewSkin`, `RXMonthViewSkin`, `RXQuarterPickerSkin`, `RXQuarterRangePickerSkin`, `RXQuarterRangeViewSkin`, `RXQuarterViewSkin`, `RXTimePickerSkin`, `RXTimeRangePickerSkin`, `RXTimeViewSkin`, `RXWeekPickerSkin`, `RXWeekRangePickerSkin`, `RXWeekRangeViewSkin`, `RXWeekViewSkin`, `RXYearPickerSkin`, `RXYearRangePickerSkin`, `RXYearRangeViewSkin`, `RXYearViewSkin`.
-- Data views and cells: `RXCascaderSkin`, `RXCascaderViewSkin`, `RXKanbanCardCellSkin`, `RXKanbanViewSkin`, `RXListCellSkin`, `RXListSectionHeaderCellSkin`, `RXListViewSkin`, `RXMasonryViewSkin`, `RXTileViewSkin`.
+- Data views and cells: `RXCascaderCellSkin`, `RXCascaderSkin`, `RXCascaderViewSkin`, `RXKanbanCardCellSkin`, `RXKanbanViewSkin`, `RXListCellSkin`, `RXListSectionHeaderCellSkin`, `RXListViewSkin`, `RXMasonryViewSkin`, `RXTileViewSkin`.
 - Media, text, transition, and value controls: `RXHighlightTextViewSkin`, `RXLrcLineViewSkin`, `RXLrcViewSkin`, `RXColorPickerSkin`, `RXColorViewSkin`, `RXRangeSliderSkin`, `RXRatingSkin`, `RXSeekBarSkin`, `RXSegmentedProgressBarSkin`, `RXSegmentedStepIndicatorSkin`, `RXSliderSkin`, `RXTextViewSkin`, `RXTransitionPaneSkin`, `RXWaveProgressIndicatorSkin`.
 
 ### Utilities and theme integration
@@ -498,6 +505,7 @@ Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so appli
 - `RXMath` — finite-value cleaning and clamp helpers.
 - `RXMouse` — mouse/input helper methods.
 - `RXOS` — operating-system identification.
+- `RXSizing` — locks a region's minimum and maximum size to its preferred size.
 - `RXStyles` — style-class and stylesheet list helpers.
 - `RXTreeShowingProperty` — observes whether a node is effectively showing through its ancestor/Scene/Window chain.
 - `RXAtlantaFXThemeBridge` — optional per-Scene AtlantaFX color-token bridge.
@@ -528,7 +536,6 @@ mvn package
 rxcontrols/
 ├── rxcontrols/          Core library
 ├── rxcontrols-samples/  Sampler, Samples, and Showcases
-├── devdoc/              Design, research, and maintenance documents
 ├── pom.xml              Maven reactor
 └── LICENSE              Apache License 2.0
 ```

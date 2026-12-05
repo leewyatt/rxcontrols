@@ -24,6 +24,11 @@ import java.util.List;
  * hover/press state overlay, armed-driven keyboard activation, and the
  * {@link #playRipple()} API. Icon-only buttons should set accessible text for
  * screen readers.</p>
+ *
+ * <p>The theme fills a graphic region carrying the {@code icon} style class (for
+ * example a {@code Region} with an {@code -fx-shape}) with the on-primary color, so
+ * it contrasts with the button; a graphic without that class keeps its own
+ * colors.</p>
  */
 public class RXFloatingActionButton extends RXButton {
 

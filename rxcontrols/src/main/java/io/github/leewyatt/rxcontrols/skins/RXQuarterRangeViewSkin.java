@@ -27,17 +27,17 @@ public class RXQuarterRangeViewSkin
     }
 
     @Override
-    protected RXYearQuarter minValue() {
+    RXYearQuarter minValue() {
         return getSkinnable().getMinQuarter();
     }
 
     @Override
-    protected RXYearQuarter maxValue() {
+    RXYearQuarter maxValue() {
         return getSkinnable().getMaxQuarter();
     }
 
     @Override
-    protected Predicate<RXYearQuarter> filter() {
+    Predicate<RXYearQuarter> filter() {
         return getSkinnable().getQuarterFilter();
     }
 }

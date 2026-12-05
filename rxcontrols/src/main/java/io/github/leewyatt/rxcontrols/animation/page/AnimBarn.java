@@ -89,6 +89,7 @@ public class AnimBarn extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -96,11 +97,7 @@ public class AnimBarn extends PageAnimationBase {
         Duration duration = context.getDuration();
         animContentPane = context.getContentPane();
 
-        double w = animContentPane.getWidth();
-        double h = animContentPane.getHeight();
         boolean horizontal = orientation == Orientation.HORIZONTAL;
-
-        installResizeGuard(animContentPane);
 
         // New page as background
         if (nextPage != null) {
@@ -117,6 +114,12 @@ public class AnimBarn extends PageAnimationBase {
         if (currentPage != null) {
             currentPage.setVisible(false);
         }
+
+        // Read the size and guard it only after the snapshot: taking it lays
+        // the scene out, which resizes a host that sizes to its content.
+        double w = animContentPane.getWidth();
+        double h = animContentPane.getHeight();
+        installResizeGuard(animContentPane);
 
         if (snap != null) {
             ptA = new PerspectiveTransform();
@@ -166,6 +169,10 @@ public class AnimBarn extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeDoors();
             if (currentPage != null) {
@@ -296,6 +303,7 @@ public class AnimBarn extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -306,6 +314,7 @@ public class AnimBarn extends PageAnimationBase {
         removeDoors();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

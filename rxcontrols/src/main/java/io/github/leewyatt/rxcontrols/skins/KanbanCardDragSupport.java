@@ -8,6 +8,7 @@ import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.collections.ObservableList;
 import javafx.geometry.Bounds;
 import javafx.geometry.Point2D;
 import javafx.scene.SnapshotParameters;
@@ -17,8 +18,10 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.paint.Color;
-import javafx.util.Callback;
 import javafx.util.Duration;
+
+import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * Pointer drag-and-drop for kanban cards, owned by {@link RXKanbanViewSkin}. It
@@ -240,6 +243,11 @@ final class KanbanCardDragSupport<T> {
         Point2D localInViewport = viewport.sceneToLocal(sceneX, sceneY);
         double contentY = localInViewport.getY() + viewport.scrollOffset();
         int index = viewport.dropIndexAt(contentY);
+        if (box.getColumn() == sourceColumn) {
+            // A move within the column inserts after taking the card out, so the column
+            // has one card fewer; the lifted gap lags when cards above it left mid-drag.
+            index = Math.min(index, Math.max(0, sourceColumn.getCards().size() - 1));
+        }
         boolean valid = validateDrop(box.getColumn(), index);
 
         if (box != targetBox) {
@@ -259,13 +267,19 @@ final class KanbanCardDragSupport<T> {
     }
 
     private boolean validateDrop(RXKanbanColumn<T> targetColumn, int index) {
-        Callback<RXKanbanView.CardDropContext<T>, Boolean> validator = control.getDropValidator();
+        Predicate<RXKanbanView.CardDropContext<T>> validator = control.getDropValidator();
         if (validator == null) {
             return true;
         }
+        // Validate against where the card is now, as the commit does: the source list may
+        // have changed during the gesture. A card gone from its column has nothing to move.
+        int currentIndex = indexOfCard(sourceColumn.getCards(), card, sourceIndex);
+        if (currentIndex < 0) {
+            return false;
+        }
         RXKanbanView.CardDropContext<T> context =
-                new RXKanbanView.CardDropContext<>(card, sourceColumn, sourceIndex, targetColumn, index);
-        return Boolean.TRUE.equals(validator.call(context));
+                new RXKanbanView.CardDropContext<>(card, sourceColumn, currentIndex, targetColumn, index);
+        return validator.test(context);
     }
 
     private void setGhostValid(boolean valid) {
@@ -276,7 +290,13 @@ final class KanbanCardDragSupport<T> {
 
     private void finishDrag() {
         stopAutoScroll();
-        boolean commit = dropValid && targetBox != null;
+        // Find the drop again under the pointer, as an auto-scroll step does: the board may
+        // have changed since the last pointer move, and a release without moving sends none.
+        // The drop stays in the column it was aimed at; another column now under the
+        // pointer (the aimed one was removed) cancels it.
+        RXKanbanColumn<T> aimed = targetBox != null ? targetBox.getColumn() : null;
+        updateDropTarget(lastPointerSceneX, lastPointerSceneY);
+        boolean commit = dropValid && targetBox != null && targetBox.getColumn() == aimed;
         RXKanbanColumn<T> target = targetBox != null ? targetBox.getColumn() : null;
         int toIndex = dropIndex;
         RXKanbanColumn<T> from = sourceColumn;
@@ -289,23 +309,45 @@ final class KanbanCardDragSupport<T> {
     }
 
     private void commitMove(RXKanbanColumn<T> from, int fromIndex, RXKanbanColumn<T> to, int toIndex, T moved) {
-        RXKanbanCardMovedEvent<T> event = new RXKanbanCardMovedEvent<>(control, from, fromIndex, to, toIndex, moved);
+        // The source list may have changed during the gesture (cards inserted or removed
+        // above the dragged one): find the card again by identity, so the event and the
+        // move name where it is now. A card gone from its column, or a column gone from
+        // the board, leaves nothing to move.
+        int currentIndex = indexOfCard(from.getCards(), moved, fromIndex);
+        ObservableList<RXKanbanColumn<T>> boardColumns = control.getColumns();
+        if (currentIndex < 0 || boardColumns == null || !boardColumns.contains(from) || !boardColumns.contains(to)) {
+            return;
+        }
+        RXKanbanCardMovedEvent<T> event = new RXKanbanCardMovedEvent<>(control, from, currentIndex, to, toIndex, moved);
         control.fireEvent(event);
         if (event.isConsumed()) {
             // Controlled / immutable data: the handler applies the change itself.
             return;
         }
-        // Guard by identity, not just bounds: if a listener mutated the source list during
-        // the gesture, fromIndex may now point at a different card — never remove the wrong one.
-        if (fromIndex < 0 || fromIndex >= from.getCards().size() || from.getCards().get(fromIndex) != moved) {
+        // A handler that changed the source list without consuming the event must not make
+        // the board remove a different card.
+        if (currentIndex >= from.getCards().size() || from.getCards().get(currentIndex) != moved) {
             return;
         }
-        from.getCards().remove(fromIndex);
+        from.getCards().remove(currentIndex);
         int clampedTo = RXMath.clamp(toIndex, 0, to.getCards().size());
         to.getCards().add(clampedTo, moved);
-        control.updateSelection(to, clampedTo);
-        control.updateFocus(to, clampedTo);
-        skin.refreshCellStates();
+        control.select(to, clampedTo);
+        control.focus(to, clampedTo);
+    }
+
+    // The card's index by identity, trying the index it was lifted from first; -1 when the
+    // card is no longer in the list.
+    private static <T> int indexOfCard(List<T> cards, T card, int liftedFrom) {
+        if (liftedFrom >= 0 && liftedFrom < cards.size() && cards.get(liftedFrom) == card) {
+            return liftedFrom;
+        }
+        for (int i = 0; i < cards.size(); i++) {
+            if (cards.get(i) == card) {
+                return i;
+            }
+        }
+        return -1;
     }
 
     private void cleanup() {

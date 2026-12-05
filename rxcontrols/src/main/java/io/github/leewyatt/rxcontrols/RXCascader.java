@@ -36,15 +36,15 @@ import java.util.function.Function;
  * and tri-state check logic.
  *
  * <p>Configuration properties declared here ({@code selectionMode},
- * {@code converter}, {@code visibleRowCount}, {@code cellFactory},
+ * {@code converter}, {@code visibleRowCount}, {@code emptyText}, {@code cellFactory},
  * {@code childrenLoader}, {@code childrenLoadErrorHandler}) drive the embedded view
  * through one-way bindings; the read-only {@code selectedPath} mirrors it back.
  * Each property's bean is this control, per the JavaFX convention. The root item
  * and result lists are the embedded view's own lists, shared directly.
  *
- * <p>{@code columnWidth} / {@code rowHeight} are plain write-only forwards (no
+ * <p>{@code prefColumnWidth} / {@code fixedCellSize} are plain write-only forwards (no
  * {@code xxxProperty()}, not observable): the embedded view holds the
- * CSS-settable {@code -rx-column-width} / {@code -rx-row-height} authority, and
+ * CSS-settable {@code -rx-pref-column-width} / {@code -rx-fixed-cell-size} authority, and
  * binding a wrapper styleable property would stop CSS from reaching it. Style the
  * popup via {@code .rx-cascader-popup .rx-cascader-view} /
  * {@code .rx-cascader-view > .columns > .column}.
@@ -54,7 +54,8 @@ import java.util.function.Function;
  * JavaFX Application Thread.
  *
  * <p><strong>Keyboard.</strong> Space / F4 / Alt+Up / Alt+Down toggle the popup
- * and Escape closes it; plain arrows on a closed cascader deliberately stay
+ * and Escape closes it; Delete / Backspace clear the selection when the
+ * cascader is {@code clearable}; plain arrows on a closed cascader deliberately stay
  * inert (available for form focus traversal). While the popup is showing, the
  * arrow keys navigate the columns — the first arrow seeds the keyboard focus
  * (on the revealed selection when one exists), Up / Down move within the column
@@ -93,6 +94,10 @@ public class RXCascader<T> extends Control {
     public RXCascader() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         setFocusTraversable(true);
+        // The popup scene would otherwise make the view its focus owner, and the
+        // owner window offers every key to that focus owner first. Keys must stay
+        // with this control, whose skin routes column navigation to the view.
+        view.setFocusTraversable(false);
         // Configuration flows down into the embedded popup view; the result
         // (selected path) flows back up into a read-only mirror. The item and
         // result lists are shared directly (see the getters), not bound here.
@@ -106,11 +111,13 @@ public class RXCascader<T> extends Control {
         selectedPath.bind(view.selectedPathProperty());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXCascaderSkin<>(this, view);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -119,12 +126,11 @@ public class RXCascader<T> extends Control {
     // ==================== Items ====================
 
     /**
-     * Root items shown in the first cascader column. The supported reset entry
-     * points for the tree are replacing this list, switching the
-     * {@link #childrenLoaderProperty() childrenLoader}, and {@link #reload()};
-     * mutating already-loaded deep child lists at runtime is not tracked by the
-     * view. Null items are not permitted; inserting {@code null} leads to a
-     * {@link NullPointerException} while derived state is maintained.
+     * Root items shown in the first cascader column. Adding or reordering roots
+     * keeps the selection, and removing a root drops the selection and loads that
+     * start at it; mutating already-loaded deep child lists at runtime is not
+     * supported. Null items are not permitted: inserting {@code null} is rejected
+     * with a {@link NullPointerException}, leaving the list unchanged.
      *
      * @return mutable root item list
      */
@@ -152,6 +158,9 @@ public class RXCascader<T> extends Control {
      * MULTIPLE} checks multiple paths with cascading tri-state check boxes (observe
      * {@link #getCheckedPaths()}). This is the cascader's own meaning of the shared
      * JavaFX {@link SelectionMode} enum, not the row multi-select of a list view.
+     * Switching to {@code MULTIPLE} clears the single selection; switching to
+     * {@code SINGLE} clears the checked state. {@code null} is treated as
+     * {@code SINGLE}.
      *
      * @return selection-mode property
      */
@@ -395,7 +404,8 @@ public class RXCascader<T> extends Control {
             new SimpleBooleanProperty(this, "clearable", false);
 
     /**
-     * Whether a clear affordance is shown when a selection exists.
+     * Whether a clear affordance is shown when a selection exists. When
+     * {@code true}, Delete and Backspace also clear the selection.
      *
      * @return clearable property
      */
@@ -527,46 +537,48 @@ public class RXCascader<T> extends Control {
         emptyText.set(value);
     }
 
-    // ==================== Column Width / Row Height ====================
+    // ==================== Pref Column Width / Fixed Cell Size ====================
 
     /**
      * Returns the preferred popup column width.
      *
-     * @return column width in pixels
+     * @return the preferred column width in pixels
      */
-    public final double getColumnWidth() {
-        return view.getColumnWidth();
+    public final double getPrefColumnWidth() {
+        return view.getPrefColumnWidth();
     }
 
     /**
      * Sets the preferred popup column width. Forwarded to the embedded view, which
-     * is the CSS authority for {@code -rx-column-width}; this is a plain setter (not
-     * a styleable property) so the view's property stays CSS-settable.
+     * is the CSS authority for {@code -rx-pref-column-width}; this is a plain setter
+     * (not a styleable property) so the view's property stays CSS-settable.
      *
-     * @param value column width in pixels
+     * @param value the preferred column width in pixels
      */
-    public final void setColumnWidth(double value) {
-        view.setColumnWidth(value);
+    public final void setPrefColumnWidth(double value) {
+        view.setPrefColumnWidth(value);
     }
 
     /**
-     * Returns the fixed popup row height.
+     * Returns the fixed cell size (row height) of the popup.
      *
-     * @return row height in pixels
+     * @return the fixed cell size in pixels
      */
-    public final double getRowHeight() {
-        return view.getRowHeight();
+    public final double getFixedCellSize() {
+        return view.getFixedCellSize();
     }
 
     /**
-     * Sets the fixed popup row height. Forwarded to the embedded view, which is the
-     * CSS authority for {@code -rx-row-height}; this is a plain setter (not a
-     * styleable property) so the view's property stays CSS-settable.
+     * Sets the fixed cell size (row height) of the popup. Forwarded to the embedded
+     * view, which is the CSS authority for {@code -rx-fixed-cell-size}; this is a plain
+     * setter (not a styleable property) so the view's property stays CSS-settable.
+     * A value of zero or less uses {@link RXCascaderView#DEFAULT_FIXED_CELL_SIZE};
+     * rows are never sized to their content.
      *
-     * @param value row height in pixels
+     * @param value the fixed cell size in pixels
      */
-    public final void setRowHeight(double value) {
-        view.setRowHeight(value);
+    public final void setFixedCellSize(double value) {
+        view.setFixedCellSize(value);
     }
 
     // ==================== Cell Factory ====================
@@ -612,9 +624,11 @@ public class RXCascader<T> extends Control {
      * completes with {@code null} children, is treated as an empty successful result
      * (the branch becomes a loaded leaf).
      *
-     * <p>Setting or swapping a non-{@code null} loader resets the tree: navigation,
-     * loaded children and all check state are cleared (the same effect as
-     * {@link #reload()}). Clearing the loader to {@code null} keeps the current tree.
+     * <p>Setting a loader when none was set keeps the current tree, including
+     * children already placed under the roots. Replacing one non-{@code null}
+     * loader with another resets the tree: navigation, all children below the
+     * roots and all check state are cleared (the same effect as {@link #reload()}).
+     * Clearing the loader to {@code null} keeps the current tree.
      *
      * <p>In multiple-selection mode, checking an unloaded branch resolves it
      * eagerly: the loader runs for that branch and, as results arrive,

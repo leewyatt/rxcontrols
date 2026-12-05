@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXCascaderItem;
 import io.github.leewyatt.rxcontrols.RXCascaderView;
 import io.github.leewyatt.rxcontrols.RXCascaderPath;
 import io.github.leewyatt.rxcontrols.internal.CascaderText;
+import io.github.leewyatt.rxcontrols.internal.popup.AnchorFocusWatch;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -66,6 +67,8 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
 
     /** Positioning + lifecycle for the popup shell hosting {@link #view}. */
     private final PopupSupport popupSupport;
+
+    private final AnchorFocusWatch focusWatch = new AnchorFocusWatch(this::closeForFocusMove);
 
     /** Items of the currently displayed path(s) whose value the field text mirrors. */
     private final List<RXCascaderItem<T>> observedPathItems = new ArrayList<>();
@@ -132,12 +135,12 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
         // anchor-width lower bound.
         popupSupport.setPopupStyleClass("rx-cascader-popup");
         popupSupport.setWidthMode(PopupWidthMode.PREF_CONTENT);
-        // Preserve the cascader's historical close semantics: the event that
-        // auto-hides the popup is consumed (PopupWindow's own default), so it does
-        // not additionally act on whatever sits beneath the popup. PopupSupport
-        // defaults this to false (combo-box style) for other consumers.
+        // The event that auto-hides the popup is consumed (PopupWindow's own
+        // default), so it does not also act on whatever sits beneath the popup.
+        // PopupSupport defaults this to false (combo-box style) for other consumers.
         popupSupport.setConsumeAutoHidingEvents(true);
         popupSupport.setOnHidden(this::onPopupHidden);
+        disposer.registerDisposeTask(focusWatch::stop);
         disposer.registerDisposeTask(popupSupport::dispose);
     }
 
@@ -198,6 +201,11 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
                 control.hide();
                 event.consume();
             }
+        } else if ((code == KeyCode.DELETE || code == KeyCode.BACK_SPACE) && hasNoModifiers(event)
+                && control.isClearable() && hasSelection(control)) {
+            // The keyboard route to the mouse-only clear button.
+            control.clearSelection();
+            event.consume();
         } else if (isPopupToggleKey(code, event)) {
             // Dedicated popup toggle keys, always consuming: F4 and Alt+Up/Down
             // match ComboBox, and Space follows the common dropdown convention.
@@ -207,7 +215,7 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
             // The popup never takes key focus, so column navigation is routed from
             // here into the view skin: arrows / Home / End move the keyboard focus,
             // Enter activates the focused item. An Enter with no keyboard focus
-            // falls back to the historical close-the-popup semantics below.
+            // closes the popup.
             if (navigateColumns(event)) {
                 event.consume();
             } else if (code == KeyCode.ENTER) {
@@ -215,7 +223,7 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
                 event.consume();
             }
             // Note: plain arrows on a CLOSED cascader deliberately do nothing
-            // (pinned behavior) — they stay available for form focus traversal;
+            // — they stay available for form focus traversal;
             // the dedicated openers are Space / F4 / Alt+Up / Alt+Down.
         } else if (code == KeyCode.ENTER) {
             // Enter mirrors ComboBox: it closes an open popup (consuming, so the same
@@ -298,7 +306,13 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
      * programmatic hide, owner detach): pull the control's showing state back.
      */
     private void onPopupHidden() {
+        focusWatch.stop();
         getSkinnable().hide();
+    }
+
+    // Closes the way a press outside does, so the focus stays where it was moved.
+    private void closeForFocusMove() {
+        popupSupport.hide();
     }
 
     private void handleSelectionChanged(RXCascader<T> control) {
@@ -425,6 +439,9 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
             // expanded to (and highlighting) the selected path, at the right size.
             view.revealSelectedPath();
             popupSupport.show(getSkinnable());
+            if (popupSupport.isShowing()) {
+                focusWatch.watch(getSkinnable());
+            }
         } else {
             popupSupport.hide();
         }
@@ -432,6 +449,7 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         display.resizeRelocate(x, y, Math.max(0.0, w), Math.max(0.0, h));
@@ -440,24 +458,28 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
     // A fixed width rather than the text's, so the field keeps its width while the selection
     // changes and a long path is cut short. Only fixed parts that need more room than the
     // default widen it.
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + Math.max(DEFAULT_PREF_WIDTH, display.minWidth(height)) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return topInset + display.prefHeight(width) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return getSkinnable().prefWidth(height);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -466,6 +488,7 @@ public class RXCascaderSkin<T> extends RXSkinBase<RXCascader<T>> {
 
     // The text's baseline: the display row centers it and, not being baseline aligned,
     // reports no baseline of its own.
+    /** {@inheritDoc} */
     @Override
     protected double computeBaselineOffset(double topInset, double rightInset, double bottomInset,
                                            double leftInset) {

@@ -14,9 +14,10 @@ import javafx.css.StyleableProperty;
 import javafx.css.converter.DurationConverter;
 import javafx.css.converter.EnumConverter;
 import javafx.css.converter.SizeConverter;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
-import javafx.scene.layout.Region;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
@@ -27,7 +28,7 @@ import java.util.List;
  * Indeterminate loading indicator that animates a row of vertical bars whose
  * heights rise and fall in a staggered phase, evoking an audio equalizer. Use
  * cases: inline "loading" indicators next to media controls, decorative
- * activity badges, "now playing" markers. The control is purely decorative —
+ * activity badges, "now playing" markers. The bars carry no data —
  * unlike {@link RXAudioSpectrum} it does not consume real spectrum data, and
  * unlike {@link RXCircularProgressIndicator} it has no determinate progress.
  *
@@ -48,7 +49,7 @@ import java.util.List;
  *       uncorrelated jitter — a "fake spectrum analyser" effect</li>
  * </ul>
  *
- * <p>Bars never collapse fully — {@link #minBarHeightRatioProperty()
+ * <p>By default bars do not collapse fully: {@link #minBarHeightRatioProperty()
  * minBarHeightRatio} floors them at a fraction of {@link #barHeightProperty()
  * barHeight} so the row stays visually present at the trough of the cycle.
  * The default skin renders each bar as a {@code .bar} region; the first and
@@ -61,9 +62,10 @@ import java.util.List;
  * predictable. The animation also auto-pauses whenever the host window or
  * any ancestor is hidden, so an off-screen indicator does not burn CPU.
  *
- * <p>This control is purely decorative — it does not extend
+ * <p>This control does not extend
  * {@link javafx.scene.control.ProgressIndicator}, so it has no determinate
- * mode and is not bindable to {@code Task#progressProperty()}.
+ * mode and is not bindable to {@code Task#progressProperty()}. Assistive
+ * technology reports it as a progress indicator in the indeterminate state.
  */
 public class RXBarSpinner extends Control {
 
@@ -159,14 +161,17 @@ public class RXBarSpinner extends Control {
      */
     public RXBarSpinner(AnimationMode animationMode) {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
+        setAccessibleRole(AccessibleRole.PROGRESS_INDICATOR);
         setAnimationMode(animationMode == null ? DEFAULT_ANIMATION_MODE : animationMode);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXBarSpinnerSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -249,6 +254,11 @@ public class RXBarSpinner extends Control {
         return barCount;
     }
 
+    /**
+     * Returns the bar count.
+     *
+     * @return the bar count
+     */
     public final int getBarCount() {
         return barCount.get();
     }
@@ -292,10 +302,20 @@ public class RXBarSpinner extends Control {
         return barWidth;
     }
 
+    /**
+     * Returns the bar width.
+     *
+     * @return the bar width
+     */
     public final double getBarWidth() {
         return barWidth.get();
     }
 
+    /**
+     * Sets the bar width.
+     *
+     * @param value the bar width
+     */
     public final void setBarWidth(double value) {
         barWidth.set(value);
     }
@@ -330,10 +350,20 @@ public class RXBarSpinner extends Control {
         return barHeight;
     }
 
+    /**
+     * Returns the bar height.
+     *
+     * @return the bar height
+     */
     public final double getBarHeight() {
         return barHeight.get();
     }
 
+    /**
+     * Sets the bar height.
+     *
+     * @param value the bar height
+     */
     public final void setBarHeight(double value) {
         barHeight.set(value);
     }
@@ -367,10 +397,20 @@ public class RXBarSpinner extends Control {
         return barGap;
     }
 
+    /**
+     * Returns the bar gap.
+     *
+     * @return the bar gap
+     */
     public final double getBarGap() {
         return barGap.get();
     }
 
+    /**
+     * Sets the bar gap.
+     *
+     * @param value the bar gap
+     */
     public final void setBarGap(double value) {
         barGap.set(value);
     }
@@ -407,10 +447,20 @@ public class RXBarSpinner extends Control {
         return cycleDuration;
     }
 
+    /**
+     * Returns the cycle duration.
+     *
+     * @return the cycle duration
+     */
     public final Duration getCycleDuration() {
         return cycleDuration.get();
     }
 
+    /**
+     * Sets the cycle duration.
+     *
+     * @param value the cycle duration
+     */
     public final void setCycleDuration(Duration value) {
         cycleDuration.set(value);
     }
@@ -448,12 +498,38 @@ public class RXBarSpinner extends Control {
         return minBarHeightRatio;
     }
 
+    /**
+     * Returns the min bar height ratio.
+     *
+     * @return the min bar height ratio
+     */
     public final double getMinBarHeightRatio() {
         return minBarHeightRatio.get();
     }
 
+    /**
+     * Sets the min bar height ratio.
+     *
+     * @param value the min bar height ratio
+     */
     public final void setMinBarHeightRatio(double value) {
         minBarHeightRatio.set(value);
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>{@code INDETERMINATE} is always {@code true}: the control shows that work
+     * is in progress, never how much of it is done.</p>
+     */
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.INDETERMINATE) {
+            return Boolean.TRUE;
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
 
     // ==================== CSS Metadata ====================
@@ -525,7 +601,7 @@ public class RXBarSpinner extends Control {
                 };
 
         private static final CssMetaData<RXBarSpinner, Number> BAR_GAP =
-                new CssMetaData<>("-rx-bar-gap",
+                new CssMetaData<>("-fx-bar-gap",
                         SizeConverter.getInstance(),
                         DEFAULT_BAR_GAP) {
                     @Override
@@ -576,7 +652,7 @@ public class RXBarSpinner extends Control {
 
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables =
-                    new ArrayList<>(Region.getClassCssMetaData());
+                    new ArrayList<>(Control.getClassCssMetaData());
             Collections.addAll(styleables,
                     ANIMATION_MODE,
                     BAR_COUNT,
@@ -598,6 +674,7 @@ public class RXBarSpinner extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

@@ -12,7 +12,7 @@ import javafx.util.Duration;
  * Smooth wheel scrolling engine that works in pixel-offset space and delegates
  * concrete reads / writes to an {@link SmoothScrollable}.
  */
-public final class SmoothScrollEngine implements AutoCloseable {
+public final class SmoothScrollEngine {
 
     // ==================== Constants ====================
 
@@ -249,12 +249,6 @@ public final class SmoothScrollEngine implements AutoCloseable {
         yValue.dispose();
         xMomentum.dispose();
         yMomentum.dispose();
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public void close() {
-        dispose();
     }
 
     // ==================== Internals ====================

@@ -188,8 +188,7 @@ final class MasonryViewport<T> extends VirtualViewportBase<T, RXMasonryCell<T>> 
         stopSmoothScrolling();
         setVerticalScrollOffset(
                 RXMath.clamp(targetScrollFor(geometry.y(), geometry.height(), viewportHeight, alignment),
-                        0.0, maxScroll),
-                ScrollOffsetWriteReason.PROGRAMMATIC_JUMP);
+                        0.0, maxScroll));
         requestLayout();
         return true;
     }
@@ -538,7 +537,7 @@ final class MasonryViewport<T> extends VirtualViewportBase<T, RXMasonryCell<T>> 
 
     private Interpolator interpolatorOrDefault() {
         Interpolator value = control.getAnimationInterpolator();
-        return value == null ? Interpolator.EASE_BOTH : value;
+        return value == null ? RXMasonryView.DEFAULT_ANIMATION_INTERPOLATOR : value;
     }
 
     private void requestLayoutIfGlidesDone() {

@@ -81,8 +81,8 @@ import java.util.function.Supplier;
  * {@code copiedText} to {@code null}.</p>
  *
  * <pre>{@code
- * .rx-copy-button .copy-face > .indicator,
- * .rx-copy-button .copied-face > .indicator {
+ * .rx-copy-button > .pages > .page > .copy-face > .indicator,
+ * .rx-copy-button > .pages > .page > .copied-face > .indicator {
  *     -fx-pref-width: 0;
  *     -fx-pref-height: 0;
  * }

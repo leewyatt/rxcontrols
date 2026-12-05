@@ -2,7 +2,12 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.skins.RXSegmentedControlSkin;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
@@ -12,12 +17,16 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
+import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.scene.paint.Paint;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -386,6 +395,195 @@ public class RXSegmentedControlTest {
         assertNull(control.getValue());
     }
 
+    // ==================== Value follows items, bindings and listeners ====================
+
+    @Test
+    public void replacingItemsWithNewInstancesKeepsTheValue() {
+        RXSegmentedControl<String> control = daily();
+        control.setAllowEmptySelection(true);
+        control.select("weekly");
+
+        control.getItems().setAll(dailyItems());
+
+        assertEquals("weekly", control.getValue(), "found again by value, not cleared");
+        assertEquals(1, control.getSelectedIndex());
+        assertSame(control.getItems().get(1), control.getSelectedItem());
+    }
+
+    @Test
+    public void reorderedReplacementKeepsTheValue() {
+        RXSegmentedControl<String> control = new RXSegmentedControl<>(
+                RXSegmentedItem.of("a", "A"), RXSegmentedItem.of("b", "B"), RXSegmentedItem.of("c", "C"));
+        control.select("b");
+
+        control.getItems().setAll(
+                RXSegmentedItem.of("c", "C"), RXSegmentedItem.of("a", "A"), RXSegmentedItem.of("b", "B"));
+
+        assertEquals("b", control.getValue());
+        assertEquals(2, control.getSelectedIndex());
+    }
+
+    @Test
+    public void replacementWithoutTheValueRecoversToNearest() {
+        RXSegmentedControl<String> control = new RXSegmentedControl<>(
+                RXSegmentedItem.of("a", "A"), RXSegmentedItem.of("b", "B"), RXSegmentedItem.of("c", "C"));
+        control.select("b");
+
+        control.getItems().setAll(
+                RXSegmentedItem.of("x", "X"), RXSegmentedItem.of("y", "Y"), RXSegmentedItem.of("z", "Z"));
+
+        assertEquals(1, control.getSelectedIndex(), "no item has the value: nearest-enabled recovery");
+        assertEquals("y", control.getValue());
+    }
+
+    @Test
+    public void editingTheSelectedItemValueUpdatesTheControlValue() {
+        RXSegmentedControl<String> control = daily();
+        control.selectIndex(1);
+        RXSegmentedItem<String> selected = control.getSelectedItem();
+
+        selected.setValue("biweekly");
+
+        assertEquals(1, control.getSelectedIndex(), "the selection stays on the edited item");
+        assertSame(selected, control.getSelectedItem());
+        assertEquals("biweekly", control.getValue());
+    }
+
+    @Test
+    public void editingAnUnselectedItemValueLeavesTheSelection() {
+        RXSegmentedControl<String> control = daily();
+        control.selectIndex(1);
+        RXSegmentedItem<String> previous = control.getSelectedItem();
+        control.selectIndex(2);
+
+        previous.setValue("biweekly");
+
+        assertEquals(2, control.getSelectedIndex());
+        assertEquals("monthly", control.getValue(), "a previously selected item no longer drives the value");
+    }
+
+    @Test
+    public void aLongLivedSelectedItemDoesNotKeepTheControl() throws InterruptedException {
+        RXSegmentedItem<String> item = RXSegmentedItem.of("a", "A");
+        WeakReference<RXSegmentedControl<String>> dropped = selectAndDrop(item);
+        for (int i = 0; i < 50 && dropped.get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(dropped.get(), "the selected item does not keep the control");
+        assertEquals("a", item.getValue());
+    }
+
+    @Test
+    public void editingAnItemValueRefreshesItsFallbackText() throws Exception {
+        runOnFx(() -> {
+            RXSegmentedItem<String> item = new RXSegmentedItem<>("a", null);
+            RXSegmentedControl<String> control = withSkin(new RXSegmentedControl<>(item));
+
+            assertEquals("a", cellLabel(control, 0).getText());
+            item.setValue("b");
+            assertEquals("b", cellLabel(control, 0).getText());
+        });
+    }
+
+    @Test
+    public void boundValueIsNotWrittenByAClick() throws Exception {
+        runOnFx(() -> {
+            StringProperty model = new SimpleStringProperty("weekly");
+            RXSegmentedControl<String> control = withSkin(daily());
+            control.valueProperty().bind(model);
+            layout(control, 400.0, 32.0);
+
+            pressCell(control, 3);
+            fireKey(control, KeyCode.RIGHT);
+
+            assertEquals("weekly", control.getValue());
+            assertEquals(1, control.getSelectedIndex(), "the selection follows the bound value");
+
+            model.set("monthly");
+            assertEquals(2, control.getSelectedIndex());
+        });
+    }
+
+    @Test
+    public void boundValueSurvivesProgrammaticWrites() {
+        StringProperty model = new SimpleStringProperty("weekly");
+        RXSegmentedControl<String> control = daily();
+        control.valueProperty().bind(model);
+
+        control.setValue("daily");
+        control.select("monthly");
+        control.selectIndex(3);
+        control.clearSelection();
+
+        assertEquals("weekly", control.getValue());
+        assertEquals(1, control.getSelectedIndex());
+    }
+
+    @Test
+    public void boundValueResolvesAgainAfterAnItemsChange() {
+        StringProperty model = new SimpleStringProperty("weekly");
+        RXSegmentedControl<String> control = daily();
+        control.valueProperty().bind(model);
+
+        control.getItems().setAll(
+                RXSegmentedItem.of("yearly", "Yearly"), RXSegmentedItem.of("weekly", "Weekly"),
+                RXSegmentedItem.of("daily", "Daily"));
+        assertEquals(1, control.getSelectedIndex());
+        assertEquals("weekly", control.getSelectedItem().getValue());
+
+        control.getItems().remove(1);
+        assertEquals(-1, control.getSelectedIndex(), "the bound value is no longer offered");
+        assertEquals("weekly", control.getValue());
+    }
+
+    @Test
+    public void boundValueResolvesAgainWhenTheSelectedItemValueChanges() {
+        StringProperty model = new SimpleStringProperty("weekly");
+        RXSegmentedControl<String> control = daily();
+        control.valueProperty().bind(model);
+
+        control.getItems().get(1).setValue("biweekly");
+
+        assertEquals("weekly", control.getValue(), "the control does not write back to the model");
+        assertEquals(-1, control.getSelectedIndex());
+    }
+
+    @Test
+    public void valueListenerCanVetoASelection() throws Exception {
+        runOnFx(() -> {
+            RXSegmentedControl<String> control = withSkin(daily());
+            layout(control, 400.0, 32.0);
+            control.valueProperty().addListener((obs, oldValue, newValue) -> {
+                if ("monthly".equals(newValue)) {
+                    control.setValue(oldValue);
+                }
+            });
+
+            pressCell(control, 2);
+
+            assertEquals("daily", control.getValue());
+            assertEquals(0, control.getSelectedIndex());
+            assertSame(control.getItems().get(0), control.getSelectedItem());
+        });
+    }
+
+    @Test
+    public void valueListenerCanVetoAClear() {
+        RXSegmentedControl<String> control = daily();
+        control.selectIndex(1);
+        control.valueProperty().addListener((obs, oldValue, newValue) -> {
+            if (newValue == null) {
+                control.setValue(oldValue);
+            }
+        });
+
+        control.clearSelection();
+
+        assertEquals("weekly", control.getValue());
+        assertEquals(1, control.getSelectedIndex());
+    }
+
     // ==================== Static indicator geometry ====================
 
     @Test
@@ -431,7 +629,7 @@ public class RXSegmentedControlTest {
         });
     }
 
-    // ==================== Indicator animation (Phase 2) ====================
+    // ==================== Indicator animation ====================
 
     @Test
     public void animatedFalseSnapsImmediately() throws Exception {
@@ -531,7 +729,7 @@ public class RXSegmentedControlTest {
         });
     }
 
-    // ==================== Sizing modes (Phase 3) ====================
+    // ==================== Sizing modes ====================
 
     @Test
     public void blockModeFillsWidthWithEqualSegments() throws Exception {
@@ -647,7 +845,7 @@ public class RXSegmentedControlTest {
         });
     }
 
-    // ==================== Keyboard & state (Phase 3) ====================
+    // ==================== Keyboard & state ====================
 
     @Test
     public void keyboardArrowsHomeEndMoveSelection() throws Exception {
@@ -703,6 +901,97 @@ public class RXSegmentedControlTest {
     }
 
     @Test
+    public void focusShowsTheButtonRingInPlaceOfTheOutline() throws Exception {
+        runOnFx(() -> {
+            RXSegmentedControl<String> control = styledDaily(500.0, 60.0);
+            Paint restingFill = control.getBackground().getFills().get(0).getFill();
+            double restingWidth = control.getWidth();
+            Insets restingInsets = control.getInsets();
+
+            control.pseudoClassStateChanged(PseudoClass.getPseudoClass("focused"), true);
+            control.applyCss();
+            control.getParent().layout();
+
+            List<BackgroundFill> fills = control.getBackground().getFills();
+            assertEquals(4, fills.size());
+            assertEquals(-0.2, fills.get(0).getInsets().getTop(), 1e-9);
+            assertEquals(restingFill, fills.get(1).getFill());
+            assertEquals(-1.4, fills.get(2).getInsets().getTop(), 1e-9);
+            assertEquals(Color.TRANSPARENT, control.getBorder().getStrokes().get(0).getTopStroke());
+            assertEquals(restingInsets, control.getInsets());
+            assertEquals(restingWidth, control.getWidth(), 0.01);
+        });
+    }
+
+    @Test
+    public void secondaryPressDoesNotSelect() throws Exception {
+        runOnFx(() -> {
+            RXSegmentedControl<String> control = withSkin(daily());
+            layout(control, 400.0, 32.0);
+
+            pressCell(control, 3, MouseButton.SECONDARY, false);
+            assertEquals(0, control.getSelectedIndex(), "a secondary press does not select");
+
+            pressCell(control, 3, MouseButton.PRIMARY, true);
+            assertEquals(0, control.getSelectedIndex(), "a modified press does not select");
+
+            pressCell(control, 3);
+            assertEquals(3, control.getSelectedIndex());
+        });
+    }
+
+    @Test
+    public void modifiedArrowKeysAreLeftToTheApplication() throws Exception {
+        runOnFx(() -> {
+            RXSegmentedControl<String> control = withSkin(daily());
+            boolean[] reachedParent = {false};
+            StackPane parent = new StackPane(control);
+            parent.addEventHandler(KeyEvent.KEY_PRESSED, event -> reachedParent[0] = true);
+
+            control.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.RIGHT,
+                    false, true, false, false));
+
+            assertEquals(0, control.getSelectedIndex());
+            assertTrue(reachedParent[0], "a modified arrow is not consumed");
+        });
+    }
+
+    @Test
+    public void arrowKeysFollowTheVisualDirectionRightToLeft() throws Exception {
+        runOnFx(() -> {
+            RXSegmentedControl<String> control = withSkin(daily());
+            control.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            control.selectIndex(2);
+
+            fireKey(control, KeyCode.LEFT);
+            assertEquals(3, control.getSelectedIndex(), "LEFT moves toward the visual left, the next segment");
+            fireKey(control, KeyCode.RIGHT);
+            fireKey(control, KeyCode.RIGHT);
+            assertEquals(1, control.getSelectedIndex());
+        });
+    }
+
+    @Test
+    public void accessibilityAnswersTheSelectedSegment() throws Exception {
+        runOnFx(() -> {
+            RXSegmentedControl<String> control = withSkin(daily());
+            control.selectIndex(1);
+
+            assertEquals("Weekly", control.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            assertEquals(Boolean.TRUE, control.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertEquals("Monthly", cell(control, 2).queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            assertEquals(Boolean.FALSE, cell(control, 2).queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+            assertEquals(Boolean.TRUE, cell(control, 1).queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+
+            control.clearSelection();
+            assertEquals(Boolean.FALSE, control.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+
+            control.setAccessibleText("Report period");
+            assertEquals("Report period", control.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+        });
+    }
+
+    @Test
     public void controlIsFocusTraversable() {
         assertTrue(new RXSegmentedControl<>().isFocusTraversable());
     }
@@ -733,7 +1022,7 @@ public class RXSegmentedControlTest {
         });
     }
 
-    // ==================== Dynamic items & per-item (Phase 4) ====================
+    // ==================== Dynamic items & per-item ====================
 
     @Test
     public void dynamicTextUpdatesCell() throws Exception {
@@ -1001,7 +1290,7 @@ public class RXSegmentedControlTest {
         });
     }
 
-    // ==================== Item-owned node lifecycle (Step 1) ====================
+    // ==================== Item-owned node lifecycle ====================
 
     @Test
     public void customContentReleasedWhenItemRemoved() throws Exception {
@@ -1072,7 +1361,20 @@ public class RXSegmentedControlTest {
     // ==================== Helpers ====================
 
     private static RXSegmentedControl<String> daily() {
-        return new RXSegmentedControl<>(
+        RXSegmentedControl<String> control = new RXSegmentedControl<>();
+        control.getItems().setAll(dailyItems());
+        return control;
+    }
+
+    private static WeakReference<RXSegmentedControl<String>> selectAndDrop(RXSegmentedItem<String> item) {
+        RXSegmentedControl<String> control = new RXSegmentedControl<>();
+        control.getItems().add(item);
+        control.select(item.getValue());
+        return new WeakReference<>(control);
+    }
+
+    private static List<RXSegmentedItem<String>> dailyItems() {
+        return List.of(
                 RXSegmentedItem.of("daily", "Daily"),
                 RXSegmentedItem.of("weekly", "Weekly"),
                 RXSegmentedItem.of("monthly", "Monthly"),
@@ -1142,11 +1444,15 @@ public class RXSegmentedControlTest {
     }
 
     private static void pressCell(RXSegmentedControl<?> control, int index) {
+        pressCell(control, index, MouseButton.PRIMARY, false);
+    }
+
+    private static void pressCell(RXSegmentedControl<?> control, int index, MouseButton button, boolean shift) {
         Node target = cell(control, index);
         target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 1.0, 1.0, 1.0, 1.0,
-                MouseButton.PRIMARY, 1,
-                false, false, false, false,
-                true, false, false,
+                button, 1,
+                shift, false, false, false,
+                button == MouseButton.PRIMARY, false, button == MouseButton.SECONDARY,
                 false, false, true,
                 new PickResult(target, 1.0, 1.0)));
     }

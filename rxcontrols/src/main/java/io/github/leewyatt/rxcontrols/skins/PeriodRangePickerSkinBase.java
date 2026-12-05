@@ -5,7 +5,6 @@ import io.github.leewyatt.rxcontrols.RXTemporalViewBase;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeTexts;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeTexts.ParseResult;
 import io.github.leewyatt.rxcontrols.internal.datetime.PeriodRangeType;
-import io.github.leewyatt.rxcontrols.internal.datetime.RangeAnchorSource;
 import io.github.leewyatt.rxcontrols.internal.datetime.TemporalRules;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.InvalidationListener;
@@ -53,7 +52,7 @@ abstract class PeriodRangePickerSkinBase<P extends Comparable<? super P>, R, C e
      * @param view    the popup view
      * @param type    the kind of range the picker edits
      */
-    protected PeriodRangePickerSkinBase(C control, V view, PeriodRangeType<P, R> type) {
+    PeriodRangePickerSkinBase(C control, V view, PeriodRangeType<P, R> type) {
         super(control);
         this.view = view;
         this.type = type;
@@ -74,8 +73,8 @@ abstract class PeriodRangePickerSkinBase<P extends Comparable<? super P>, R, C e
      * @param formatProperties     properties that change the text format
      * @param constraintProperties properties that change the constraints
      */
-    protected final void initialize(ObservableValue<String> startPromptText, ObservableValue<String> endPromptText,
-                                    List<Observable> formatProperties, List<Observable> constraintProperties) {
+    final void initialize(ObservableValue<String> startPromptText, ObservableValue<String> endPromptText,
+                          List<Observable> formatProperties, List<Observable> constraintProperties) {
         disposer.registerBinding(startEditor.promptTextProperty(), startPromptText);
         disposer.registerBinding(endEditor.promptTextProperty(), endPromptText);
         // Registered before the base filters so it sees Enter first.
@@ -108,66 +107,66 @@ abstract class PeriodRangePickerSkinBase<P extends Comparable<? super P>, R, C e
      *
      * @return the picker's converter, or the default one
      */
-    protected abstract StringConverter<P> converter();
+    abstract StringConverter<P> converter();
 
     /**
      * Returns the picker's lower bound.
      *
      * @return the bound, or {@code null}
      */
-    protected abstract P minValue();
+    abstract P minValue();
 
     /**
      * Returns the picker's upper bound.
      *
      * @return the bound, or {@code null}
      */
-    protected abstract P maxValue();
+    abstract P maxValue();
 
     /**
      * Returns the picker's filter.
      *
      * @return the filter, or {@code null}
      */
-    protected abstract Predicate<P> filter();
+    abstract Predicate<P> filter();
 
     /**
      * Resets the view's displayed pages to the default for its value.
      */
-    protected abstract void resetDisplay();
+    abstract void resetDisplay();
 
     /**
      * Returns the popup view.
      *
      * @return the view
      */
-    protected final V rangeView() {
+    final V rangeView() {
         return view;
     }
 
     // ==================== Picker hooks ====================
 
     @Override
-    protected void seedDraft() {
+    void seedDraft() {
         // A half-picked range from the previous session never survives a reopen, even
         // when the value itself is unchanged.
-        Skin<?> skin = view.getSkin();
-        if (skin instanceof RangeAnchorSource) {
-            ((RangeAnchorSource) skin).clearAnchor();
+        PeriodRangeViewSkinBase<?, ?, ?> viewSkin = viewSkin();
+        if (viewSkin != null) {
+            viewSkin.clearAnchor();
         }
         view.setValue(getSkinnable().getValue());
         resetDisplay();
     }
 
     @Override
-    protected void writeFieldsFromValue() {
+    void writeFieldsFromValue() {
         R value = getSkinnable().getValue();
         setFieldText(startEditor, value == null ? "" : DateTimeTexts.format(converter(), type.start(value)));
         setFieldText(endEditor, value == null ? "" : DateTimeTexts.format(converter(), type.end(value)));
     }
 
     @Override
-    protected ParseResult<R> parseFields() {
+    ParseResult<R> parseFields() {
         ParseResult<P> start = DateTimeTexts.parse(converter(), startEditor.getText());
         ParseResult<P> end = DateTimeTexts.parse(converter(), endEditor.getText());
         if (start.status() == ParseResult.Status.EMPTY && end.status() == ParseResult.Status.EMPTY) {
@@ -180,17 +179,17 @@ abstract class PeriodRangePickerSkinBase<P extends Comparable<? super P>, R, C e
     }
 
     @Override
-    protected boolean isAllowed(R value) {
+    boolean isAllowed(R value) {
         return isSelectable(type.start(value)) && isSelectable(type.end(value));
     }
 
     @Override
-    protected void onViewAction() {
+    void onViewAction() {
         commit(view.getValue());
     }
 
     @Override
-    protected void showTypedDraft(R value) {
+    void showTypedDraft(R value) {
         view.setValue(value);
     }
 
@@ -212,11 +211,16 @@ abstract class PeriodRangePickerSkinBase<P extends Comparable<? super P>, R, C e
 
     private void observeAnchor() {
         unobserveAnchor();
-        Skin<?> skin = view.getSkin();
-        if (skin instanceof RangeAnchorSource) {
-            observedAnchor = ((RangeAnchorSource) skin).anchorProperty();
+        PeriodRangeViewSkinBase<?, ?, ?> viewSkin = viewSkin();
+        if (viewSkin != null) {
+            observedAnchor = viewSkin.anchorProperty();
             observedAnchor.addListener(anchorListener);
         }
+    }
+
+    private PeriodRangeViewSkinBase<?, ?, ?> viewSkin() {
+        Skin<?> skin = view.getSkin();
+        return skin instanceof PeriodRangeViewSkinBase ? (PeriodRangeViewSkinBase<?, ?, ?>) skin : null;
     }
 
     private void unobserveAnchor() {

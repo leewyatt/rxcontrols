@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXRipplePane;
 import io.github.leewyatt.rxcontrols.RXSlider;
 import io.github.leewyatt.rxcontrols.RXSliderIndicatorDisplay;
 import io.github.leewyatt.rxcontrols.RXSliderIndicatorPosition;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
 import io.github.leewyatt.rxcontrols.internal.slider.IndicatorAnimator;
@@ -21,6 +22,7 @@ import javafx.css.PseudoClass;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
+import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -39,11 +41,9 @@ import java.util.List;
 /**
  * Default skin for {@link RXRangeSlider}: two thumbs (lower / upper) over a
  * shared track with the active fill drawn between them, each thumb carrying the
- * same Material feedback as {@link RXSliderSkin} (an unbounded {@link StateOverlay}
- * halo, an optional press ink, and an in-skin value indicator). It reuses the
- * single-value support — {@link SliderGeometry}, {@link SliderValueIndicator},
- * {@link IndicatorAnimator}, {@link SliderThumb} — and the self-rendered tick
- * scale.
+ * same Material feedback as {@link RXSliderSkin} (an unbounded state-layer halo, an
+ * optional press ink, and an in-skin value indicator) and the same self-rendered
+ * tick scale.
  *
  * <p>The two thumbs are real focus stops: Tab moves between them, and the arrow
  * keys / HOME / END move the focused thumb; keys the slider does not handle are
@@ -130,9 +130,11 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
     public RXRangeSliderSkin(RXRangeSlider control) {
         super(control);
         low = new SliderThumb(control::getLowValue, control::getRippleFill,
-                () -> RXRipplePane.DEFAULT_RIPPLE_OPACITY, LOWER_PSEUDO);
+                () -> RXRipplePane.DEFAULT_RIPPLE_OPACITY, LOWER_PSEUDO,
+                (action, parameters) -> executeThumbAction(true, action, parameters));
         high = new SliderThumb(control::getHighValue, control::getRippleFill,
-                () -> RXRipplePane.DEFAULT_RIPPLE_OPACITY, UPPER_PSEUDO);
+                () -> RXRipplePane.DEFAULT_RIPPLE_OPACITY, UPPER_PSEUDO,
+                (action, parameters) -> executeThumbAction(false, action, parameters));
         lowAnimator = new IndicatorAnimator(lowIndicator, control::getIndicatorDisplay, control::isAnimated);
         highAnimator = new IndicatorAnimator(highIndicator, control::getIndicatorDisplay, control::isAnimated);
 
@@ -222,8 +224,15 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
             }
             onThumbFocusChanged();
         });
-        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, event -> setKeyboardFocus(true));
-        disposer.registerEventFilter(control, KeyEvent.KEY_RELEASED, event -> setKeyboardFocus(true));
+        disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::onKeyFiltered);
+        disposer.registerEventFilter(control, KeyEvent.KEY_RELEASED, this::onKeyFiltered);
+        // The control itself is not a focus stop, but code may still focus it: hand the
+        // focus to the active thumb, which the keys move and the focus cue marks.
+        disposer.registerListener(control.focusedProperty(), () -> {
+            if (control.isFocused()) {
+                unit(activeThumbIsLow).getThumb().requestFocus();
+            }
+        });
         disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, event -> setKeyboardFocus(false));
         disposer.registerListener(control.lowValueChangingProperty(), this::updateLowFeedback);
         disposer.registerListener(control.highValueChangingProperty(), this::updateHighFeedback);
@@ -231,8 +240,8 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         disposer.registerListener(control.disabledProperty(), () -> {
             updateBothFeedback();
             if (control.isDisabled()) {
-                // A disabled node may never see the release, so end any in-flight
-                // gesture rather than strand an unreleased ripple or stuck flags.
+                // Disabling ends any in-flight gesture: clear the ripples and settle
+                // the values.
                 endAllGestures();
                 low.clearInk();
                 high.clearInk();
@@ -658,7 +667,18 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
 
     // ==================== Keyboard interaction ====================
 
+    // A modifier or a shortcut chord (Ctrl+S, Cmd+Tab) does not move the user to the keyboard.
+    private void onKeyFiltered(KeyEvent event) {
+        if (FocusShownTracker.movesToKeyboard(event)) {
+            setKeyboardFocus(true);
+        }
+    }
+
     private void onKeyPressed(KeyEvent event) {
+        // Chords belong to accelerators and to the platform.
+        if (ClickBehavior.hasModifier(event)) {
+            return;
+        }
         RXRangeSlider control = getSkinnable();
         // Route to the active thumb, kept in sync with which thumb was last
         // pressed / focused / track-targeted. The handler only fires when the
@@ -687,6 +707,36 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         } else if (!horizontal && (code == KeyCode.DOWN || code == KeyCode.KP_DOWN)) {
             stepThumb(isLow, false);
             event.consume();
+        }
+    }
+
+    // Assistive technology acts on a thumb the same way the arrow and Home / End keys do.
+    // Actions on the control itself go to the low thumb, the value the control reports.
+    private boolean executeThumbAction(boolean isLow, AccessibleAction action, Object[] parameters) {
+        switch (action) {
+            case INCREMENT:
+                stepThumb(isLow, true);
+                return true;
+            case DECREMENT:
+                stepThumb(isLow, false);
+                return true;
+            case SET_VALUE:
+                if (parameters != null && parameters.length > 0 && parameters[0] instanceof Number) {
+                    commitKey(isLow, ((Number) parameters[0]).doubleValue());
+                }
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    protected void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+        if (!executeThumbAction(true, action, parameters)) {
+            super.executeAccessibleAction(action, parameters);
         }
     }
 
@@ -919,6 +969,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double thumbSize = snapSizeX(low.getThumb().prefWidth(-1));
@@ -1055,6 +1106,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         layoutTicks(axis, trackMLo, 0.0, barCrossCenter, 0.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -1062,6 +1114,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         return leftInset + main + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -1069,6 +1122,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         return topInset + main + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -1076,6 +1130,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         return leftInset + main + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -1083,12 +1138,14 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         return topInset + main + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return vertical() ? getSkinnable().prefWidth(height) : Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -1115,6 +1172,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // End a drag in flight so the changing flags do not stay true without a release.

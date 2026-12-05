@@ -5,6 +5,8 @@ import io.github.leewyatt.rxcontrols.RXKanbanView;
 import javafx.event.Event;
 import javafx.event.EventType;
 
+import java.io.Serializable;
+
 /**
  * Event fired when a card is dropped onto a new position in an
  * {@link RXKanbanView}. This is the single move event: a same-column reorder is
@@ -13,8 +15,9 @@ import javafx.event.EventType;
  * <p>The event is fired <em>before</em> the built-in list mutation and is
  * vetoable: calling {@link #consume()} in a handler tells the control to skip its
  * built-in {@code remove}/{@code add} so a controlled / immutable data source can
- * apply the change itself. When not consumed, the control performs
- * {@code fromColumn.getCards().remove(fromIndex)} followed by
+ * apply the change itself. A handler on a parent of the kanban view gets a copy of
+ * the event; consuming any copy consumes them all. When not consumed, the control
+ * performs {@code fromColumn.getCards().remove(fromIndex)} followed by
  * {@code toColumn.getCards().add(toIndex, card)} — always by index, never
  * {@code remove(Object)}. {@code toIndex} is in the target column's coordinate
  * system <em>after</em> the source removal, so no {@code ±1} adjustment is needed.
@@ -32,10 +35,17 @@ public class RXKanbanCardMovedEvent<T> extends Event {
 
     private final transient RXKanbanView<T> kanbanView;
     private final transient RXKanbanColumn<T> fromColumn;
+    /** Index of the card in its source column when it is dropped. */
     private final int fromIndex;
     private final transient RXKanbanColumn<T> toColumn;
+    /** Target index in the target column, counted after the source removal. */
     private final int toIndex;
     private final transient T card;
+    /**
+     * Consumption state shared by the copies JavaFX makes for the handlers of each
+     * parent, so a consume on the way up counts for the kanban view too.
+     */
+    private final Consumption consumption = new Consumption();
 
     /**
      * Creates a card move event whose source and target are the kanban view.
@@ -72,6 +82,28 @@ public class RXKanbanCardMovedEvent<T> extends Event {
     }
 
     /**
+     * {@inheritDoc}
+     *
+     * <p>Consuming a copy of this event consumes the event and all its other
+     * copies.</p>
+     */
+    @Override
+    public void consume() {
+        super.consume();
+        consumption.consumed = true;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * @return {@code true} if this event or a copy of it has been consumed
+     */
+    @Override
+    public boolean isConsumed() {
+        return super.isConsumed() || consumption.consumed;
+    }
+
+    /**
      * Returns the kanban view that fired this event.
      *
      * @return the source kanban view
@@ -90,7 +122,8 @@ public class RXKanbanCardMovedEvent<T> extends Event {
     }
 
     /**
-     * Returns the card's index in the source column.
+     * Returns the card's index in the source column when it is dropped. Cards
+     * inserted or removed above it during the drag are taken into account.
      *
      * @return the source index
      */
@@ -133,5 +166,10 @@ public class RXKanbanCardMovedEvent<T> extends Event {
      */
     public boolean isReorder() {
         return fromColumn == toColumn;
+    }
+
+    private static final class Consumption implements Serializable {
+        private static final long serialVersionUID = 1L;
+        private boolean consumed;
     }
 }

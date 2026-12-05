@@ -60,12 +60,12 @@ public class RXImagePaneTest {
 
         ObservableList<Node> internalChildren = pane.getChildrenUnmodifiable();
         ImageView imageLayer = imageLayer(pane);
-        StackPane overlayLayer = overlayLayer(pane);
+        StackPane overlays = overlays(pane);
         assertEquals(2, internalChildren.size());
         assertSame(imageLayer, internalChildren.get(0));
         assertFalse(imageLayer.getStyleClass().contains("rx-image-view"));
-        assertSame(overlayLayer.getChildren(), pane.getOverlayChildren());
-        assertSame(overlayLayer, overlay.getParent());
+        assertSame(overlays.getChildren(), pane.getOverlayChildren());
+        assertSame(overlays, overlay.getParent());
         assertFalse(internalChildren.contains(overlay));
     }
 
@@ -212,15 +212,15 @@ public class RXImagePaneTest {
         layout(pane, 100.0, 80.0);
 
         ImageView imageLayer = imageLayer(pane);
-        StackPane overlayLayer = overlayLayer(pane);
+        StackPane overlays = overlays(pane);
         assertClose(4.0, imageLayer.getLayoutX(), "image layer x");
         assertClose(1.0, imageLayer.getLayoutY(), "image layer y");
         assertClose(94.0, imageLayer.getFitWidth(), "image layer width");
         assertClose(76.0, imageLayer.getFitHeight(), "image layer height");
-        assertClose(4.0, overlayLayer.getLayoutX(), "overlay layer x");
-        assertClose(1.0, overlayLayer.getLayoutY(), "overlay layer y");
-        assertClose(94.0, overlayLayer.getLayoutBounds().getWidth(), "overlay layer width");
-        assertClose(76.0, overlayLayer.getLayoutBounds().getHeight(), "overlay layer height");
+        assertClose(4.0, overlays.getLayoutX(), "overlay layer x");
+        assertClose(1.0, overlays.getLayoutY(), "overlay layer y");
+        assertClose(94.0, overlays.getLayoutBounds().getWidth(), "overlay layer width");
+        assertClose(76.0, overlays.getLayoutBounds().getHeight(), "overlay layer height");
     }
 
     /**
@@ -234,16 +234,16 @@ public class RXImagePaneTest {
         layout(pane, 100.0, 50.0);
 
         ImageView imageLayer = imageLayer(pane);
-        StackPane overlayLayer = overlayLayer(pane);
+        StackPane overlays = overlays(pane);
         assertFalse(imageLayer.isVisible());
         assertNull(imageLayer.getViewport());
         assertNull(imageLayer.getClip());
         assertClose(0.0, imageLayer.getFitWidth(), "image layer width");
         assertClose(0.0, imageLayer.getFitHeight(), "image layer height");
-        assertClose(0.0, overlayLayer.getLayoutX(), "overlay layer x");
-        assertClose(0.0, overlayLayer.getLayoutY(), "overlay layer y");
-        assertClose(100.0, overlayLayer.getLayoutBounds().getWidth(), "overlay layer width");
-        assertClose(50.0, overlayLayer.getLayoutBounds().getHeight(), "overlay layer height");
+        assertClose(0.0, overlays.getLayoutX(), "overlay layer x");
+        assertClose(0.0, overlays.getLayoutY(), "overlay layer y");
+        assertClose(100.0, overlays.getLayoutBounds().getWidth(), "overlay layer width");
+        assertClose(50.0, overlays.getLayoutBounds().getHeight(), "overlay layer height");
     }
 
     /**
@@ -276,7 +276,7 @@ public class RXImagePaneTest {
         return (ImageView) pane.getChildrenUnmodifiable().get(0);
     }
 
-    private static StackPane overlayLayer(RXImagePane pane) {
+    private static StackPane overlays(RXImagePane pane) {
         return (StackPane) pane.getChildrenUnmodifiable().get(1);
     }
 

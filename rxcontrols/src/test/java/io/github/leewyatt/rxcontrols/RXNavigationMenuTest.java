@@ -72,17 +72,17 @@ public class RXNavigationMenuTest {
             assertTrue(menu.getStyleClass().contains("rx-navigation-menu"));
             assertTrue(menu.getItems().isEmpty());
             assertNull(menu.getActiveItem());
-            assertEquals(RXNavigationMenu.OpenTrigger.HOVER, menu.getOpenTrigger());
+            assertEquals(RXNavigationMenu.ShowTrigger.HOVER, menu.getShowTrigger());
             assertEquals(RXNavigationMenu.DEFAULT_SHOW_DELAY, menu.getShowDelay());
             assertEquals(RXNavigationMenu.DEFAULT_HIDE_DELAY, menu.getHideDelay());
             assertTrue(menu.isHideOnAction());
             assertTrue(menu.isAnimated());
             assertTrue(menu.isArrowVisible());
 
-            menu.setOpenTrigger(null);
+            menu.setShowTrigger(null);
             menu.setShowDelay(null);
             menu.setHideDelay(null);
-            assertNull(menu.getOpenTrigger(), "null is kept; the skin falls back where it reads it");
+            assertNull(menu.getShowTrigger(), "null is kept; the skin falls back where it reads it");
             assertNull(menu.getShowDelay());
             assertNull(menu.getHideDelay());
 
@@ -161,7 +161,7 @@ public class RXNavigationMenuTest {
     public void animatedAndArrowVisibleAreStyleableUnlessBound() throws Exception {
         onFx(() -> {
             List<CssMetaData<? extends Styleable, ?>> metaData = RXNavigationMenu.getClassCssMetaData();
-            CssMetaData<RXNavigationMenu, ?> animated = find(metaData, "-rx-animated");
+            CssMetaData<RXNavigationMenu, ?> animated = find(metaData, "-fx-animated");
             CssMetaData<RXNavigationMenu, ?> arrowVisible = find(metaData, "-rx-arrow-visible");
             RXNavigationMenu menu = new RXNavigationMenu();
             assertTrue(animated.isSettable(menu));
@@ -172,7 +172,7 @@ public class RXNavigationMenuTest {
             assertFalse(arrowVisible.isSettable(menu));
 
             RXNavigationMenu styled = new RXNavigationMenu();
-            styled.setStyle("-rx-animated: false; -rx-arrow-visible: false;");
+            styled.setStyle("-fx-animated: false; -rx-arrow-visible: false;");
             new Scene(new StackPane(styled), 200.0, 100.0);
             styled.applyCss();
             assertFalse(styled.isAnimated());

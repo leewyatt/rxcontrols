@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.skins.RXTabPaneSkin;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.geometry.NodeOrientation;
+import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -14,7 +15,6 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -340,6 +340,45 @@ public class RXTabPaneSkinTest {
             assertEquals(AccessibleRole.TAB_ITEM, cell.getAccessibleRole());
             assertEquals("B", cell.queryAccessibleAttribute(AccessibleAttribute.TEXT));
             assertEquals(Boolean.TRUE, cell.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+        });
+    }
+
+    @Test
+    public void accessibleSelectActionSelectsTheTab() throws Exception {
+        runOnFx(() -> {
+            RXTab disabled = tab("C");
+            disabled.setDisable(true);
+            RXTabPane pane = laidOut(new RXTabPane(tab("A"), tab("B"), disabled));
+            pane.setSelectionFollowsFocus(false);
+            pane.getSelectionModel().select(0);
+
+            cellAt(pane, 1).executeAccessibleAction(AccessibleAction.REQUEST_FOCUS);
+            assertEquals(1, pane.getSelectedIndex(), "the tab is selected");
+            assertSame(cellAt(pane, 1), pane.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM),
+                    "the roving focus moves with it");
+
+            cellAt(pane, 2).executeAccessibleAction(AccessibleAction.REQUEST_FOCUS);
+            assertEquals(1, pane.getSelectedIndex(), "a disabled tab is not selected");
+        });
+    }
+
+    @Test
+    public void accessibleFireActionSelectsTheTab() throws Exception {
+        runOnFx(() -> {
+            RXTab disabled = tab("C");
+            disabled.setDisable(true);
+            RXTabPane pane = laidOut(new RXTabPane(tab("A"), tab("B"), disabled));
+            pane.setSelectionFollowsFocus(false);
+            pane.getSelectionModel().select(0);
+
+            // macOS maps the press action on a tab item to FIRE.
+            cellAt(pane, 1).executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(1, pane.getSelectedIndex(), "the tab is selected");
+            assertSame(cellAt(pane, 1), pane.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM),
+                    "the roving focus moves with it");
+
+            cellAt(pane, 2).executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(1, pane.getSelectedIndex(), "a disabled tab is not selected");
         });
     }
 

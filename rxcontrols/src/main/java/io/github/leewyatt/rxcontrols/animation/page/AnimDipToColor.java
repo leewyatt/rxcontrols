@@ -106,6 +106,7 @@ public class AnimDipToColor extends PageAnimationBase {
         this.color = color;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -135,6 +136,10 @@ public class AnimDipToColor extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeColorLayer();
             if (currentPage != null) {
                 currentPage.setOpacity(1);
@@ -172,6 +177,12 @@ public class AnimDipToColor extends PageAnimationBase {
     private void updateFade(double p, Node currentPage) {
         double midpoint = 0.5;
 
+        // A host that follows its content may grow during the transition.
+        if (colorLayer != null && animContentPane != null) {
+            colorLayer.setWidth(animContentPane.getWidth());
+            colorLayer.setHeight(animContentPane.getHeight());
+        }
+
         if (p <= midpoint) {
             // Phase 1: current page fades out → solid color appears
             double t = interpolator.interpolate(0.0, 1.0, p / midpoint);
@@ -201,6 +212,7 @@ public class AnimDipToColor extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -214,6 +226,7 @@ public class AnimDipToColor extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

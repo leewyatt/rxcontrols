@@ -166,6 +166,7 @@ public class RXAvatar extends Control {
         setImage(image);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXAvatarSkin(this);
@@ -484,7 +485,7 @@ public class RXAvatar extends Control {
                 };
 
         private static final CssMetaData<RXAvatar, Number> ARC_WIDTH =
-                new CssMetaData<>("-rx-arc-width",
+                new CssMetaData<>("-fx-arc-width",
                         SizeConverter.getInstance(), DEFAULT_ARC) {
                     @Override
                     public boolean isSettable(RXAvatar control) {
@@ -499,7 +500,7 @@ public class RXAvatar extends Control {
                 };
 
         private static final CssMetaData<RXAvatar, Number> ARC_HEIGHT =
-                new CssMetaData<>("-rx-arc-height",
+                new CssMetaData<>("-fx-arc-height",
                         SizeConverter.getInstance(), DEFAULT_ARC) {
                     @Override
                     public boolean isSettable(RXAvatar control) {
@@ -534,6 +535,7 @@ public class RXAvatar extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

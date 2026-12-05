@@ -14,9 +14,8 @@ import java.util.function.BooleanSupplier;
  * Shared armed-driven ripple trigger for {@link ButtonBase} ripple hosts whose
  * skins extend different base classes ({@code ButtonSkin}, {@code ToggleButtonSkin},
  * {@code RXSkinBase}) and therefore cannot inherit it. It owns the pointer-press
- * bookkeeping and the {@code armed} reaction that were otherwise copied verbatim
- * across {@code RXButtonSkin}, {@code RXToggleButtonSkin} and
- * {@code RXTransitionButtonSkin}.
+ * bookkeeping and the {@code armed} reaction for {@code RXButtonSkin},
+ * {@code RXToggleButtonSkin} and {@code RXTransitionButtonSkin}.
  *
  * <p>The host's {@code armed} property already covers every start/stop path of the
  * standard button behavior (valid primary press, SPACE/ENTER activation, drag-exit

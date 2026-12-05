@@ -91,6 +91,7 @@ public class AnimShutter extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -125,6 +126,10 @@ public class AnimShutter extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeBlades();
             if (currentPage != null) {
                 currentPage.setVisible(false);
@@ -218,6 +223,7 @@ public class AnimShutter extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -228,6 +234,7 @@ public class AnimShutter extends PageAnimationBase {
         removeBlades();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

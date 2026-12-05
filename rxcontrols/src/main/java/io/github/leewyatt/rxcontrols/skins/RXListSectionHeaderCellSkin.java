@@ -44,6 +44,7 @@ public class RXListSectionHeaderCellSkin extends CellSkinBase<RXListSectionHeade
         updateChildren();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
@@ -57,6 +58,7 @@ public class RXListSectionHeaderCellSkin extends CellSkinBase<RXListSectionHeade
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         double arrowWidth = disclosureWidth();
@@ -76,18 +78,21 @@ public class RXListSectionHeaderCellSkin extends CellSkinBase<RXListSectionHeade
 
     // ==================== Measurement ====================
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return super.computeMinWidth(height, topInset, rightInset, bottomInset, leftInset) + disclosureWidth();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset) + disclosureWidth();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -95,6 +100,7 @@ public class RXListSectionHeaderCellSkin extends CellSkinBase<RXListSectionHeade
         return showsDisclosure() ? Math.max(label, topInset + disclosure.minHeight(-1) + bottomInset) : label;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {

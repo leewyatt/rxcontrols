@@ -36,15 +36,15 @@ import java.util.function.Function;
  *
  * <p>Visual structure (driven by the default skin):
  * <ul>
- *   <li>circular container — drawn by {@link javafx.scene.layout.Region}'s standard
- *       background ({@code -fx-background-color} / {@code -fx-background-radius})</li>
+ *   <li>{@code .wave-container} — the inner container that draws the circle and
+ *       its outer ring with its {@code -fx-background-*} and {@code -fx-border-*}
+ *       properties; style them on
+ *       {@code .rx-wave-progress-indicator > .wave-container}, not on the control
+ *       itself</li>
  *   <li>{@code .back-wave} — rear wave layer (shares the front wave's wavelength
  *       and speed; smaller amplitude and a small phase offset give a parallax
  *       depth effect)</li>
  *   <li>{@code .front-wave} — front wave layer (full amplitude)</li>
- *   <li>optional outer ring — use {@code -fx-border-color} / {@code -fx-border-width}
- *       / {@code -fx-border-radius} / {@code -fx-padding} via CSS or
- *       {@link javafx.scene.layout.Region#setBorder(javafx.scene.layout.Border) setBorder}</li>
  *   <li>{@code .progress-label} — renders the converted progress text;
  *       water-line dual-colour rendering uses a hidden mirror label clipped to
  *       the front-wave surface ({@code .progress-label.below-water})</li>
@@ -144,11 +144,13 @@ public class RXWaveProgressIndicator extends ProgressIndicator {
         updateProgressPseudoClasses();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXWaveProgressIndicatorSkin(this);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -441,8 +443,8 @@ public class RXWaveProgressIndicator extends ProgressIndicator {
     };
 
     /**
-     * Paint used to fill the back wave. Initial value is
-     * {@link #DEFAULT_BACK_WAVE_FILL}; setting {@code null} renders no fill
+     * Paint used to fill the back wave. Initial value is transparent; setting
+     * {@code null} renders no fill
      * (transparent), per the JavaFX {@code Shape.setFill} convention.
      *
      * @return the back-wave-fill property
@@ -593,6 +595,7 @@ public class RXWaveProgressIndicator extends ProgressIndicator {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

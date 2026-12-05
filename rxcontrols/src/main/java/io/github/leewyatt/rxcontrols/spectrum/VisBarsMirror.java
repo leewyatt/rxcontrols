@@ -24,6 +24,13 @@ public class VisBarsMirror extends SpectrumVisualizationBase {
 
     private Paint lowerFill;
 
+    /**
+     * Creates a mirrored bar visualization.
+     */
+    public VisBarsMirror() {
+    }
+
+    /** {@inheritDoc} */
     @Override
     protected void rebuildGeometry(SpectrumContext context) {
         int n = context.bandCount();
@@ -37,6 +44,7 @@ public class VisBarsMirror extends SpectrumVisualizationBase {
         lowerFill = absoluteGradient(context.barFill(), 0.0, midY, 0.0, context.height());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void draw(SpectrumContext context) {
         GraphicsContext gc = context.graphicsContext();
@@ -85,6 +93,7 @@ public class VisBarsMirror extends SpectrumVisualizationBase {
         return Math.max(MIN_BAR_PIXELS / 2.0, level * midY);
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         super.dispose();

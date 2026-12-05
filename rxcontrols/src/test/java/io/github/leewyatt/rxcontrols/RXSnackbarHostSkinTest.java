@@ -9,6 +9,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
@@ -194,15 +195,18 @@ public class RXSnackbarHostSkinTest {
                     .dismissHandler((request, reason) -> dismissals.incrementAndGet()).build());
             host.setAnimated(true);
             host.setAnimationDuration(Duration.minutes(10.0));
-            // Start an exit that will never finish, then kill its skin mid-flight.
+            // Start an exit that will never finish, then remove its skin mid-flight.
+            // A same-class setSkin is skipped by JavaFX, so go through null.
             host.dismiss();
             assertEquals(0, dismissals.get(), "the exit is still animating");
-            RXSnackbarHostSkin old = (RXSnackbarHostSkin) host.getSkin();
-            old.dispose();
-            // A replacement skin settles the orphaned exit on construction.
-            host.setSkin(new RXSnackbarHostSkin(host));
-            assertEquals(1, dismissals.get());
+            host.setSkin(null);
+            RXSnackbarHostSkin replacement = new RXSnackbarHostSkin(host);
+            host.setSkin(replacement);
+            assertSame(replacement, host.getSkin());
+            assertEquals(1, dismissals.get(), "the orphaned exit settles exactly once");
             assertFalse(host.isShowing());
+            assertEquals(1, host.getChildrenUnmodifiable().stream()
+                    .filter(node -> node.getStyleClass().contains("snackbar")).count());
         });
     }
 
@@ -220,6 +224,23 @@ public class RXSnackbarHostSkinTest {
             assertEquals(12.0, barBounds(host, Pos.TOP_CENTER).getMinY(), 0.5);
             assertEquals(host.getHeight() - 12.0, barBounds(host, Pos.BOTTOM_CENTER).getMaxY(), 0.5);
             assertEquals(host.getHeight() / 2.0, barBounds(host, Pos.CENTER).getCenterY(), 0.5);
+        });
+    }
+
+    // ==================== Skin switch ====================
+
+    /** Switching to a skin of another class takes the old bar, and the request's graphic, out of the host. */
+    @Test
+    public void switchingToAnotherSkinClassRemovesTheOldBar() throws Exception {
+        runOnFx(() -> {
+            RXSnackbarHost host = skinnedHost();
+            host.setAnimated(false);
+            Label graphic = new Label("graphic");
+            host.show(RXSnackbarRequest.builder("a").graphic(graphic).build());
+            assertNotNull(graphic.getParent());
+
+            ReplacementSkin.install(host).assertOldSkinCleanedUp();
+            assertNull(graphic.getParent(), "the request's graphic is released");
         });
     }
 

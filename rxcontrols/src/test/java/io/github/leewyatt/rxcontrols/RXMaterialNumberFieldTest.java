@@ -315,7 +315,7 @@ public class RXMaterialNumberFieldTest {
     }
 
     private static StackPane clearButton(TextField field) {
-        Node node = field.lookup(".clear-button");
+        Node node = field.lookup(".builtin-clear-button");
         return node instanceof StackPane stackPane ? stackPane : null;
     }
 

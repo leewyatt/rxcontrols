@@ -68,6 +68,7 @@ public class RXWeekView extends RXTemporalViewBase<LocalDate> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXWeekViewSkin(this);

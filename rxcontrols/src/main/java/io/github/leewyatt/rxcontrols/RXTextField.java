@@ -36,6 +36,11 @@ import java.util.List;
  * precedence) and concurrent occupancy of both slots by the same node is
  * unsupported — callers using bindings must arrange uniqueness themselves.
  * <p>
+ * <b>Slot actions.</b> An {@code ActionEvent} fired by a node in a slot, such as a
+ * button, stops at the slot after the node's own handlers have run: it does not
+ * reach the field's {@code onAction} handler or the field's ancestors, so pressing
+ * a slot button never submits the way Enter in the field does.
+ * <p>
  * <b>Side node geometry.</b> Side nodes are laid out flush against the
  * control's outer edges (top, bottom, and the outer leading or trailing edge),
  * spanning the full control height. The rationale is a larger click target
@@ -91,6 +96,8 @@ import java.util.List;
  * behavior: the wrapper continues to reserve space for the (possibly
  * invisible) node. If you need a "visually present" predicate, combine the
  * pseudo-class with a class toggled by your own visibility logic.
+ * {@code :has-no-slots} is active while both slots are empty; it is the hook for a
+ * rule that applies only to a field without side nodes.
  */
 public class RXTextField extends TextField {
 

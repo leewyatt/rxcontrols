@@ -92,6 +92,7 @@ public class VisRadial extends SpectrumVisualizationBase {
         invalidateGeometry();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void rebuildGeometry(SpectrumContext context) {
         int n = context.bandCount();
@@ -133,6 +134,7 @@ public class VisRadial extends SpectrumVisualizationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void draw(SpectrumContext context) {
         GraphicsContext gc = context.graphicsContext();
@@ -172,6 +174,7 @@ public class VisRadial extends SpectrumVisualizationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         super.dispose();

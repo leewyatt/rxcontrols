@@ -5,6 +5,9 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.geometry.Point3D;
 import javafx.scene.Node;
 import javafx.scene.transform.Rotate;
@@ -13,8 +16,6 @@ import javafx.util.Duration;
 /**
  * Zoom transition (scale + rotate + fade). The current page scales up,
  * optionally rotates, and fades out to reveal the next page behind it.
- *
- * <p>Formerly AnimScaleRotate.</p>
  */
 public class AnimZoom extends PageAnimationBase {
 
@@ -134,13 +135,37 @@ public class AnimZoom extends PageAnimationBase {
         this.rotationAxis = rotationAxis;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
         Node nextPage = context.getNextPage();
         Duration duration = context.getDuration();
 
+        DoubleProperty progress = new SimpleDoubleProperty(0);
+        ChangeListener<Number> progressListener;
+        if (currentPage != null) {
+            double scaleXStart = currentPage.getScaleX();
+            double scaleYStart = currentPage.getScaleY();
+            double rotateStart = currentPage.getRotate();
+            double opacityStart = currentPage.getOpacity();
+            double scaleEnd = scale;
+            double rotateEnd = rotateDegrees;
+            progressListener = (obs, oldVal, newVal) -> {
+                double p = newVal.doubleValue();
+                currentPage.setScaleX(scaleXStart + (scaleEnd - scaleXStart) * p);
+                currentPage.setScaleY(scaleYStart + (scaleEnd - scaleYStart) * p);
+                currentPage.setRotate(rotateStart + (rotateEnd - rotateStart) * p);
+                currentPage.setOpacity(opacityStart * (1.0 - p));
+            };
+        } else {
+            progressListener = null;
+        }
+
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+            }
             if (currentPage != null) {
                 currentPage.setVisible(false);
                 currentPage.setScaleX(1.0);
@@ -166,13 +191,10 @@ public class AnimZoom extends PageAnimationBase {
         currentPage.toFront();
         currentPage.setRotationAxis(rotationAxis);
 
+        progress.addListener(progressListener);
         Timeline timeline = new Timeline(
-                new KeyFrame(Duration.ZERO),
-                new KeyFrame(duration,
-                        new KeyValue(currentPage.scaleXProperty(), scale, interpolator),
-                        new KeyValue(currentPage.scaleYProperty(), scale, interpolator),
-                        new KeyValue(currentPage.rotateProperty(), rotateDegrees, interpolator),
-                        new KeyValue(currentPage.opacityProperty(), 0.0, interpolator))
+                new KeyFrame(Duration.ZERO, new KeyValue(progress, 0)),
+                new KeyFrame(duration, new KeyValue(progress, 1.0, interpolator))
         );
 
         timeline.setOnFinished(e -> finish.run());
@@ -181,6 +203,7 @@ public class AnimZoom extends PageAnimationBase {
         return timeline;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);

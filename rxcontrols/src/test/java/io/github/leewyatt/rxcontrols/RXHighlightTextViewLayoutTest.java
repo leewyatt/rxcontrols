@@ -314,7 +314,7 @@ public class RXHighlightTextViewLayoutTest {
 
     @Test
     public void highlightShapeFillTracksControlProperty() throws Exception {
-        // §3.2: the highlightShape fill must respond to runtime changes (not a one-shot
+        // The highlightShape fill must respond to runtime changes (not a one-shot
         // setFill in the constructor). It is bound to the control's highlightFill.
         AtomicReference<Object> nodeInitial = new AtomicReference<>();
         AtomicReference<Object> controlInitial = new AtomicReference<>();

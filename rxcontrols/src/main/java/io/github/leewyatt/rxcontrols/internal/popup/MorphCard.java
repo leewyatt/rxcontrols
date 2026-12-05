@@ -48,7 +48,7 @@ import java.util.function.Consumer;
  * every container above it.</p>
  *
  * <p>Inside, a viewport with rounded corners clips at most two contents, each in
- * a wrapper of its own ({@code .viewport > .content}). The animations move and
+ * a wrapper of its own ({@code .viewport > .content-wrapper}). The animations move and
  * fade only the card and the wrappers, never the content nodes. A content node
  * is taken out of its wrapper when it is no longer shown, unless the
  * application has moved it elsewhere in the meantime, which the card leaves
@@ -427,9 +427,11 @@ public final class MorphCard extends Region {
     /**
      * Hides the card: it fades out, then the contents are taken out of it and
      * the action runs. A {@link #show} before the end cancels the hide, and
-     * the action does not run; a later hide replaces the action.
+     * the action does not run; a later hide replaces the action. The card itself
+     * stays in its parent, empty, and still takes the mouse where it draws: remove
+     * it from its parent in the action.
      *
-     * @param animated whether to fade out; otherwise the card hides at once
+     * @param animated whether to fade out; otherwise the contents are taken out at once
      * @param onHidden what to run once the card shows nothing, or {@code null}
      */
     public void hide(boolean animated, Runnable onHidden) {

@@ -67,7 +67,7 @@ public final class RXSpeedDialSamples {
         for (RXSpeedDialAction action : dial.getActions()) {
             action.setOnAction(event -> status.setText(action.getText()));
         }
-        Label caption = new Label(dial.getOpenTrigger() == RXSpeedDial.OpenTrigger.HOVER
+        Label caption = new Label(dial.getShowTrigger() == RXSpeedDial.ShowTrigger.HOVER
                 ? "Hover to open" : "Click to open");
         caption.getStyleClass().add("caption");
         // The caption takes the edge side: the actions and their labels open toward the middle.
@@ -96,7 +96,7 @@ public final class RXSpeedDialSamples {
 
     private static RXSpeedDial hoverDial() {
         RXSpeedDial dial = dial(RXSpeedDial.Direction.RIGHT, RXSpeedDial.LabelMode.HOVER, "photo-icon", "violet");
-        dial.setOpenTrigger(RXSpeedDial.OpenTrigger.HOVER);
+        dial.setShowTrigger(RXSpeedDial.ShowTrigger.HOVER);
         dial.setLabelPlacement(RXSpeedDial.LabelPlacement.START);
         return dial;
     }

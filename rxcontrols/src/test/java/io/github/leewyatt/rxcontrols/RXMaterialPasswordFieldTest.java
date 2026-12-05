@@ -272,7 +272,7 @@ public class RXMaterialPasswordFieldTest {
             // not '#': a quoted hash does not survive the JavaFX CSS parser
             // (the whole declaration is silently dropped).
             field.setStyle("-rx-echo-char: 'x'; -rx-floating-label: false;"
-                    + " -rx-animated: false; -rx-animation-duration: 250ms;"
+                    + " -fx-animated: false; -rx-animation-duration: 250ms;"
                     + " -rx-label-float-scale: 0.9; -rx-label-gap: 9;"
                     + " -rx-supporting-gap: 7; -rx-text-padding: 1 2 3 4;");
             inScene(field);
@@ -399,12 +399,12 @@ public class RXMaterialPasswordFieldTest {
     }
 
     private static StackPane revealButton(RXMaterialPasswordField field) {
-        Node node = field.lookup(".reveal-button");
+        Node node = field.lookup(".builtin-reveal-button");
         return node instanceof StackPane stackPane ? stackPane : null;
     }
 
     private static StackPane clearButton(RXMaterialPasswordField field) {
-        Node node = field.lookup(".clear-button");
+        Node node = field.lookup(".builtin-clear-button");
         return node instanceof StackPane stackPane ? stackPane : null;
     }
 
@@ -460,6 +460,8 @@ public class RXMaterialPasswordFieldTest {
             new Scene(new StackPane(field), 300, 80);
             field.applyCss();
             assertNull(icon.getShape(), "the built-in eye is not drawn on the application's icon");
+            assertNull(button.getBackground(), "the built-in button chrome stays off the application's button");
+            assertEquals(Insets.EMPTY, button.getPadding(), "the built-in button padding stays off the application's button");
         });
     }
 

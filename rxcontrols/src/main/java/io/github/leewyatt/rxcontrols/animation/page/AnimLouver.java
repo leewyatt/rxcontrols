@@ -126,6 +126,7 @@ public class AnimLouver extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -134,12 +135,8 @@ public class AnimLouver extends PageAnimationBase {
         TransitionDirection direction = context.getDirection();
         animContentPane = context.getContentPane();
 
-        double w = animContentPane.getWidth();
-        double h = animContentPane.getHeight();
         boolean horizontal = orientation == Orientation.HORIZONTAL;
         boolean forward = direction == TransitionDirection.FORWARD;
-
-        installResizeGuard(animContentPane);
 
         // Next page as background
         if (nextPage != null) {
@@ -155,6 +152,12 @@ public class AnimLouver extends PageAnimationBase {
         if (currentPage != null) {
             currentPage.setVisible(false);
         }
+
+        // Read the size and guard it only after the snapshot: taking it lays
+        // the scene out, which resizes a host that sizes to its content.
+        double w = animContentPane.getWidth();
+        double h = animContentPane.getHeight();
+        installResizeGuard(animContentPane);
 
         if (snap != null) {
             strips = new ImageView[stripCount];
@@ -194,6 +197,10 @@ public class AnimLouver extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeStrips();
             if (currentPage != null) {
@@ -321,6 +328,7 @@ public class AnimLouver extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -331,6 +339,7 @@ public class AnimLouver extends PageAnimationBase {
         removeStrips();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

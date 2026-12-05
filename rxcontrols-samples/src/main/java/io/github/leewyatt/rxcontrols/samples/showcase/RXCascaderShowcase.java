@@ -153,15 +153,15 @@ public class RXCascaderShowcase extends RXShowcaseApplication {
                 cascader.setVisibleRowCount((int) Math.round(newV.doubleValue())));
         Label visibleValue = createValueLabel(visibleRows, "%.0f");
 
-        Slider columnWidth = createSlider(MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, cascader.getColumnWidth());
-        columnWidth.valueProperty().addListener((obs, oldV, newV) ->
-                cascader.setColumnWidth(newV.doubleValue()));
-        Label columnValue = createValueLabel(columnWidth, "%.0f px");
+        Slider prefColumnWidth = createSlider(MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH, cascader.getPrefColumnWidth());
+        prefColumnWidth.valueProperty().addListener((obs, oldV, newV) ->
+                cascader.setPrefColumnWidth(newV.doubleValue()));
+        Label columnValue = createValueLabel(prefColumnWidth, "%.0f px");
 
-        Slider rowHeight = createSlider(MIN_ROW_HEIGHT, MAX_ROW_HEIGHT, cascader.getRowHeight());
-        rowHeight.valueProperty().addListener((obs, oldV, newV) ->
-                cascader.setRowHeight(newV.doubleValue()));
-        Label rowValue = createValueLabel(rowHeight, "%.0f px");
+        Slider fixedCellSize = createSlider(MIN_ROW_HEIGHT, MAX_ROW_HEIGHT, cascader.getFixedCellSize());
+        fixedCellSize.valueProperty().addListener((obs, oldV, newV) ->
+                cascader.setFixedCellSize(newV.doubleValue()));
+        Label rowValue = createValueLabel(fixedCellSize, "%.0f px");
 
         Label hint = new Label("Column width and row height are forwarded to the "
                 + "embedded popup view; authors can also style popup columns with CSS.");
@@ -170,8 +170,8 @@ public class RXCascaderShowcase extends RXShowcaseApplication {
 
         return createGrid(
                 row("Visible rows", visibleRows, visibleValue),
-                row("Column width", columnWidth, columnValue),
-                row("Row height", rowHeight, rowValue),
+                row("Pref column width", prefColumnWidth, columnValue),
+                row("Fixed cell size", fixedCellSize, rowValue),
                 row(hint));
     }
 

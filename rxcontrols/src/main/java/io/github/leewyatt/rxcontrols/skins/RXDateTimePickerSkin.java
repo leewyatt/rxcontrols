@@ -48,12 +48,12 @@ public class RXDateTimePickerSkin extends ConfirmPickerSkinBase<LocalDateTime, R
     }
 
     @Override
-    protected boolean isAllowed(LocalDateTime value) {
+    boolean isAllowed(LocalDateTime value) {
         return constraints().isAcceptable(value);
     }
 
     @Override
-    protected StringConverter<LocalDateTime> converter() {
+    StringConverter<LocalDateTime> converter() {
         RXDateTimePicker control = getSkinnable();
         StringConverter<LocalDateTime> converter = control.getConverter();
         return converter != null ? converter : DateTimeTexts.dateTimeConverter(control.getLocale(),
@@ -61,13 +61,13 @@ public class RXDateTimePickerSkin extends ConfirmPickerSkinBase<LocalDateTime, R
     }
 
     @Override
-    protected LocalDateTime currentValue() {
+    LocalDateTime currentValue() {
         LocalDateTime now = LocalDateTime.now(DateTimeTexts.clock(getSkinnable().getClock()));
         return now.toLocalDate().atTime(constraints().truncate(now.toLocalTime()));
     }
 
     @Override
-    protected void resetDisplay() {
+    void resetDisplay() {
         popupView().setDisplayedMonth(null);
     }
 

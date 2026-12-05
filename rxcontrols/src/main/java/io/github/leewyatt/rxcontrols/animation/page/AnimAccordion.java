@@ -92,6 +92,7 @@ public class AnimAccordion extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -102,10 +103,6 @@ public class AnimAccordion extends PageAnimationBase {
 
         boolean forward = direction == TransitionDirection.FORWARD;
         boolean horizontal = orientation == Orientation.HORIZONTAL;
-        double w = animContentPane.getWidth();
-        double h = animContentPane.getHeight();
-
-        installResizeGuard(animContentPane);
 
         // Next page stays visible as background — no snapshot needed
         if (nextPage != null) {
@@ -121,6 +118,12 @@ public class AnimAccordion extends PageAnimationBase {
         if (currentPage != null) {
             currentPage.setVisible(false);
         }
+
+        // Read the size and guard it only after the snapshot: taking it lays
+        // the scene out, which resizes a host that sizes to its content.
+        double w = animContentPane.getWidth();
+        double h = animContentPane.getHeight();
+        installResizeGuard(animContentPane);
 
         // Create fold strips from current page snapshot
         currentStrips = new ImageView[foldCount];
@@ -152,6 +155,10 @@ public class AnimAccordion extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeStrips();
             if (currentPage != null) {
@@ -289,6 +296,7 @@ public class AnimAccordion extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -299,6 +307,7 @@ public class AnimAccordion extends PageAnimationBase {
         removeStrips();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

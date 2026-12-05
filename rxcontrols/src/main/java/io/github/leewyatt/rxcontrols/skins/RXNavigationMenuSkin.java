@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXNavigationMenu;
-import io.github.leewyatt.rxcontrols.RXNavigationMenu.OpenTrigger;
+import io.github.leewyatt.rxcontrols.RXNavigationMenu.ShowTrigger;
 import io.github.leewyatt.rxcontrols.RXNavigationMenuItem;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXPlacement;
@@ -103,10 +103,8 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
     private long closedAt;
     private boolean everClosed;
 
-    // The item under the real pointer, and the one a click or Escape closed
-    // under it, which hover does not open again until the pointer leaves it.
+    // The item under the real pointer.
     private RXNavigationMenuItem hoveredItem;
-    private RXNavigationMenuItem suppressedItem;
     private double pointerSceneX = Double.NaN;
     private double pointerSceneY = Double.NaN;
 
@@ -178,7 +176,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         disposer.registerListener(menu.getItems(), this::syncItems);
         disposer.registerListener(menu.activeItemProperty(), (obs, oldItem, newItem) -> onActiveItemChanged(oldItem));
         disposer.registerListener(NavigationMenuAccess.showRequestsOf(menu), this::onShowRequested);
-        disposer.registerListener(menu.openTriggerProperty(), this::onOpenTriggerChanged);
+        disposer.registerListener(menu.showTriggerProperty(), this::onShowTriggerChanged);
         // Off the CSS pass that may have changed it: placing the panel applies CSS.
         disposer.registerListener(menu.arrowVisibleProperty(), () -> Platform.runLater(this::refreshArrow));
         disposer.registerListener(menu.disabledProperty(), () -> {
@@ -256,9 +254,6 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
             closeItemNow(item);
             if (item == hoveredItem) {
                 hoveredItem = null;
-            }
-            if (item == suppressedItem) {
-                suppressedItem = null;
             }
             itemNodes.remove(item).release();
         }
@@ -370,7 +365,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         }
         // Set from outside: show() or hide().
         if (now == null) {
-            close(true, false);
+            close(true);
         } else if (!open(now, false, menuAnimated())) {
             writeActiveItem(openItem);
         }
@@ -383,8 +378,8 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         }
     }
 
-    private void onOpenTriggerChanged() {
-        if (trigger() == OpenTrigger.CLICK) {
+    private void onShowTriggerChanged() {
+        if (trigger() == ShowTrigger.CLICK) {
             cancelPending();
             engage();
         }
@@ -402,7 +397,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
     // as a click, or close it when it is open on a click already.
     private void toggle(RXNavigationMenuItem item) {
         if (item == openItem && !hoverOpened) {
-            close(true, true);
+            close(true);
         } else {
             open(item, false, menuAnimated());
         }
@@ -410,9 +405,9 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
 
     // ==================== Closing ====================
 
-    // Closes the open panel; with suppress, hover does not open the item under
-    // the pointer again until the pointer leaves it.
-    private void close(boolean animate, boolean suppress) {
+    // Closes the open panel. Hover does not reopen it under a still pointer: JavaFX
+    // only fires MOUSE_ENTERED again after the pointer has left the item.
+    private void close(boolean animate) {
         if (openItem == null) {
             return;
         }
@@ -420,9 +415,6 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         closeTimer.stop();
         closedAt = System.nanoTime();
         everClosed = true;
-        if (suppress) {
-            suppressedItem = hoveredItem;
-        }
         ItemNode node = itemNodes.get(openItem);
         unfollow();
         openItem = null;
@@ -438,7 +430,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
     private void endNow() {
         cancelPending();
         if (openItem != null) {
-            close(false, false);
+            close(false);
         } else if (closing) {
             card.hide(false, this::onPanelHidden);
         }
@@ -503,7 +495,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
             return;
         }
         Duration delay = getSkinnable().getShowDelay();
-        if (trigger() != OpenTrigger.HOVER || item == suppressedItem || (delay != null && delay.isIndefinite())) {
+        if (trigger() != ShowTrigger.HOVER || (delay != null && delay.isIndefinite())) {
             return;
         }
         if (everClosed && System.nanoTime() - closedAt < REOPEN_WINDOW_NANOS) {
@@ -519,9 +511,6 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         RXNavigationMenuItem item = node.item;
         if (hoveredItem == item) {
             hoveredItem = null;
-        }
-        if (suppressedItem == item) {
-            suppressedItem = null;
         }
         if (pendingItem == item) {
             cancelPending();
@@ -560,7 +549,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
 
     private void onCloseDelayElapsed() {
         if (openItem != null && hoverOpened && !inHoverZone()) {
-            close(true, false);
+            close(true);
         }
     }
 
@@ -594,7 +583,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
         node.requestFocus();
         if (!node.hasPanel()) {
             cancelPending();
-            close(true, false);
+            close(true);
             return;
         }
         toggle(node.item);
@@ -622,7 +611,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
             return;
         }
         cancelPending();
-        close(true, false);
+        close(true);
     }
 
     private void onSceneScrolled(ScrollEvent event) {
@@ -634,13 +623,13 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
             return;
         }
         cancelPending();
-        close(true, false);
+        close(true);
     }
 
     private void onPanelAction(ActionEvent event) {
         if (openItem != null && getSkinnable().isHideOnAction()
                 && (event.getTarget() instanceof Button || event.getTarget() instanceof Hyperlink)) {
-            close(true, true);
+            close(true);
         }
     }
 
@@ -766,7 +755,7 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
     // the focus is.
     private void onSceneKeyPressed(KeyEvent event) {
         if (event.getCode() == KeyCode.ESCAPE && openItem != null && !closing) {
-            close(true, true);
+            close(true);
             event.consume();
         }
     }
@@ -1030,9 +1019,9 @@ public class RXNavigationMenuSkin extends RXSkinBase<RXNavigationMenu> {
 
     // ==================== Helpers ====================
 
-    private OpenTrigger trigger() {
-        OpenTrigger value = getSkinnable().getOpenTrigger();
-        return value == null ? RXNavigationMenu.DEFAULT_OPEN_TRIGGER : value;
+    private ShowTrigger trigger() {
+        ShowTrigger value = getSkinnable().getShowTrigger();
+        return value == null ? RXNavigationMenu.DEFAULT_SHOW_TRIGGER : value;
     }
 
     private boolean menuAnimated() {

@@ -2,8 +2,10 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXSnackbarEvent;
 import io.github.leewyatt.rxcontrols.RXSnackbarHost.DismissReason;
+import io.github.leewyatt.rxcontrols.internal.SnackbarHostAccess;
 import javafx.application.Platform;
 import javafx.css.CssMetaData;
+import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -81,6 +83,17 @@ public class RXSnackbarHostTest {
     }
 
     @Test
+    public void onDismissedHandlerPropertyIsNamedAfterTheEvent() throws Exception {
+        runOnFx(() -> {
+            RXSnackbarHost host = new RXSnackbarHost();
+            assertEquals("onDismissed", host.onDismissedProperty().getName());
+            EventHandler<RXSnackbarEvent> handler = event -> { };
+            host.setOnDismissed(handler);
+            assertSame(handler, host.getOnDismissed());
+        });
+    }
+
+    @Test
     public void requestBuilderSnapshotsAndNormalizes() throws Exception {
         runOnFx(() -> {
             Runnable handler = () -> {
@@ -109,14 +122,14 @@ public class RXSnackbarHostTest {
             for (CssMetaData<?, ?> metaData : RXSnackbarHost.getClassCssMetaData()) {
                 names.add(metaData.getProperty());
             }
-            assertTrue(names.contains("-rx-animated"));
+            assertTrue(names.contains("-fx-animated"));
             assertTrue(names.contains("-rx-animation-duration"));
             assertTrue(names.contains("-rx-margin"));
             assertTrue(names.contains("-rx-max-snackbar-width"));
 
             StackPane root = new StackPane(host);
             new Scene(root, 400.0, 300.0);
-            host.setStyle("-rx-max-snackbar-width: 300; -rx-animated: false; "
+            host.setStyle("-rx-max-snackbar-width: 300; -fx-animated: false; "
                     + "-rx-margin: 8; -rx-animation-duration: 100ms;");
             host.applyCss();
             assertEquals(300.0, host.getMaxSnackbarWidth());
@@ -305,20 +318,20 @@ public class RXSnackbarHostTest {
     }
 
     @Test
-    public void strayHooksAreNoOps() throws Exception {
+    public void hooksWithNothingInFlightAreNoOps() throws Exception {
         runOnFx(() -> {
             RXSnackbarHost host = new RXSnackbarHost();
             List<String> events = new ArrayList<>();
             host.addEventHandler(RXSnackbarEvent.ANY, event -> events.add(event.getEventType().getName()));
-            host.notifyShown();
-            host.notifyDismissed();
+            SnackbarHostAccess.notifyShown(host);
+            SnackbarHostAccess.notifyDismissed(host);
             host.requestDismiss(DismissReason.TIMEOUT);
             assertEquals(List.of(), events, "no in-flight transition, so no event is fabricated");
 
             host.show(RXSnackbarRequest.builder("a").build());
             events.clear();
-            host.notifyShown();      // enter already completed (skinless -> synchronous)
-            host.notifyDismissed();  // no exit in flight
+            SnackbarHostAccess.notifyShown(host);      // enter already completed (skinless -> synchronous)
+            SnackbarHostAccess.notifyDismissed(host);  // no exit in flight
             assertEquals(List.of(), events);
         });
     }

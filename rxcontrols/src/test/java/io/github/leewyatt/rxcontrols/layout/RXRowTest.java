@@ -1,12 +1,24 @@
 package io.github.leewyatt.rxcontrols.layout;
 
+import javafx.css.CssMetaData;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.layout.Region;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+import java.util.stream.Collectors;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -33,20 +45,33 @@ public class RXRowTest {
     }
 
     /**
-     * Verifies a negative gutter is kept on the property but lays out and measures as zero.
+     * Verifies the gaps are styleable as {@code -fx-hgap} / {@code -fx-vgap}, the
+     * names the other two-dimensional layouts use.
      */
     @Test
-    public void negativeGutterLaysOutAsZero() {
+    public void gapsAreStyleableAsHgapAndVgap() {
+        List<String> names = RXRow.getClassCssMetaData().stream()
+                .map(CssMetaData::getProperty)
+                .collect(Collectors.toList());
+        assertTrue(names.contains("-fx-hgap"), "hgap CSS property");
+        assertTrue(names.contains("-fx-vgap"), "vgap CSS property");
+    }
+
+    /**
+     * Verifies a negative hgap is kept on the property but lays out and measures as zero.
+     */
+    @Test
+    public void negativeHgapLaysOutAsZero() {
         RXRow row = twoHalfColumns();
         layout(row, 400.0, 40.0);
         double zeroPref = row.prefWidth(-1.0);
         double zeroMin = row.minWidth(-1.0);
         double zeroSecondX = row.getChildren().get(1).getLayoutX();
 
-        row.setGutter(-20.0);
+        row.setHgap(-20.0);
         layout(row, 400.0, 40.0);
 
-        assertClose(-20.0, row.getGutter(), "gutter value is kept");
+        assertClose(-20.0, row.getHgap(), "hgap value is kept");
         assertClose(zeroPref, row.prefWidth(-1.0), "pref width");
         assertClose(zeroMin, row.minWidth(-1.0), "min width");
         assertClose(zeroSecondX, row.getChildren().get(1).getLayoutX(), "second column x");
@@ -54,12 +79,12 @@ public class RXRowTest {
 
     /**
      * Verifies the outer columns sit flush with the content edges and adjacent columns
-     * are exactly one gutter apart.
+     * are exactly one hgap apart.
      */
     @Test
     public void outerColumnsAreFlushWithTheContentEdges() {
         RXRow row = new RXRow();
-        row.setGutter(16.0);
+        row.setHgap(16.0);
         row.setPadding(new Insets(0.0, 6.0, 0.0, 10.0));
         for (int i = 0; i < 3; i++) {
             RXCol col = new RXCol(fixedRegion(10.0, 10.0, 20.0, 20.0));
@@ -73,21 +98,21 @@ public class RXRowTest {
         Region last = (Region) row.getChildren().get(2);
         assertClose(10.0, first.getLayoutX(), "first column x");
         assertClose(970.0, last.getLayoutX() + last.getWidth(), "last column end");
-        assertClose(16.0, middle.getLayoutX() - (first.getLayoutX() + first.getWidth()), "first gutter");
-        assertClose(16.0, last.getLayoutX() - (middle.getLayoutX() + middle.getWidth()), "second gutter");
+        assertClose(16.0, middle.getLayoutX() - (first.getLayoutX() + first.getWidth()), "first hgap");
+        assertClose(16.0, last.getLayoutX() - (middle.getLayoutX() + middle.getWidth()), "second hgap");
         assertClose(first.getWidth(), last.getWidth(), "equal spans get equal widths");
     }
 
     /**
      * Verifies a row nested in a column lines up with the outer row's columns on both
-     * edges instead of sitting a gutter further in.
+     * edges instead of sitting a hgap further in.
      */
     @Test
     public void nestedRowLinesUpWithTheOuterRow() {
         Region nestedContent = fixedRegion(10.0, 10.0, 20.0, 20.0);
         RXCol nestedCol = new RXCol(nestedContent);
         RXRow nested = new RXRow(nestedCol);
-        nested.setGutter(16.0);
+        nested.setHgap(16.0);
         RXCol host = new RXCol(nested);
         host.setSpan(16);
         RXCol side = new RXCol(fixedRegion(10.0, 10.0, 20.0, 20.0));
@@ -96,7 +121,7 @@ public class RXRowTest {
         RXCol below = new RXCol(belowContent);
         below.setSpan(16);
         RXRow outer = new RXRow(host, side, below);
-        outer.setGutter(16.0);
+        outer.setHgap(16.0);
         layout(outer, 960.0, 200.0);
 
         Bounds inner = nestedContent.localToScene(nestedContent.getLayoutBounds());
@@ -115,7 +140,7 @@ public class RXRowTest {
         Region inColumn = fixedRegion(10.0, 10.0, 20.0, 20.0);
         RXCol col = new RXCol(inColumn);
         RXRow row = new RXRow(plain, col);
-        row.setGutter(16.0);
+        row.setHgap(16.0);
         layout(row, 400.0, 100.0);
 
         assertClose(plain.getLayoutX(), col.getLayoutX(), "node x");
@@ -125,33 +150,33 @@ public class RXRowTest {
     }
 
     /**
-     * Verifies a column's bounds hold no gutter: its content fills it and a point in
-     * the gutter is outside it.
+     * Verifies a column's bounds hold no hgap: its content fills it and a point in
+     * the hgap is outside it.
      */
     @Test
-    public void columnBoundsHoldNoGutter() {
+    public void columnBoundsHoldNoHgap() {
         Region content = fixedRegion(10.0, 10.0, 20.0, 20.0);
         RXCol left = new RXCol(content);
         left.setSpan(12);
         RXCol right = new RXCol(fixedRegion(10.0, 10.0, 20.0, 20.0));
         right.setSpan(12);
         RXRow row = new RXRow(left, right);
-        row.setGutter(40.0);
+        row.setHgap(40.0);
         layout(row, 440.0, 40.0);
 
         assertClose(200.0, left.getWidth(), "column width");
         assertClose(left.getWidth(), content.getWidth(), "content fills the column");
-        assertFalse(left.contains(left.getWidth() + 5.0, 5.0), "gutter point is outside the column");
+        assertFalse(left.contains(left.getWidth() + 5.0, 5.0), "hgap point is outside the column");
         assertClose(240.0, right.getLayoutX(), "second column x");
     }
 
     /**
-     * Verifies half-gutter row padding brings back an outer inset of half a gutter.
+     * Verifies half-hgap row padding brings back an outer inset of half a hgap.
      */
     @Test
-    public void halfGutterPaddingRestoresTheOuterInset() {
+    public void halfHgapPaddingRestoresTheOuterInset() {
         RXRow row = twoHalfColumns();
-        row.setGutter(16.0);
+        row.setHgap(16.0);
         row.setPadding(new Insets(0.0, 8.0, 0.0, 8.0));
         layout(row, 400.0, 40.0);
 
@@ -162,26 +187,26 @@ public class RXRowTest {
     }
 
     /**
-     * Verifies min and preferred widths leave each column its size plus one gutter per
+     * Verifies min and preferred widths leave each column its size plus one hgap per
      * column boundary, and an empty or fully hidden row measures zero.
      */
     @Test
-    public void widthsAccountForTheGutterBetweenColumns() {
+    public void widthsAccountForTheHgapBetweenColumns() {
         RXRow row = twoHalfColumns();
-        row.setGutter(16.0);
-        // (child + gutter) * 24 / 12 - gutter
+        row.setHgap(16.0);
+        // (child + hgap) * 24 / 12 - hgap
         assertClose(2.0 * (50.0 + 16.0) - 16.0, row.minWidth(-1.0), "min width");
         assertClose(2.0 * (80.0 + 16.0) - 16.0, row.prefWidth(-1.0), "pref width");
 
         RXRow empty = new RXRow();
-        empty.setGutter(16.0);
+        empty.setHgap(16.0);
         assertClose(0.0, empty.prefWidth(-1.0), "empty pref width");
         assertClose(0.0, empty.minWidth(-1.0), "empty min width");
 
         RXCol hidden = new RXCol(fixedRegion(50.0, 10.0, 80.0, 20.0));
         hidden.setHidden(true);
         RXRow allHidden = new RXRow(hidden);
-        allHidden.setGutter(16.0);
+        allHidden.setHgap(16.0);
         assertClose(0.0, allHidden.prefWidth(-1.0), "hidden pref width");
     }
 
@@ -331,6 +356,90 @@ public class RXRowTest {
         assertTrue(col.isVisible(), "shown at lg");
     }
 
+    /**
+     * Verifies a spec the row has to clamp is reported once, by the layout, however often
+     * the row is measured at other breakpoints; a negative value gets its own message; and
+     * a removed column is not kept by the row.
+     */
+    @Test
+    public void clampedSpecWarnsOnceAndForgetsRemovedColumns() throws Exception {
+        Logger logger = Logger.getLogger(RXRow.class.getName());
+        List<String> warnings = new ArrayList<>();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                if (record.getLevel() == Level.WARNING) {
+                    warnings.add(record.getMessage());
+                }
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        logger.addHandler(handler);
+        try {
+            RXRow row = new RXRow();
+            row.setBreakpointProfile(RXBreakpointProfile.BOOTSTRAP);
+            RXCol col = new RXCol(fixedRegion(50.0, 10.0, 80.0, 20.0));
+            col.setXs(RXColSpec.of(24));
+            col.setLg(RXColSpec.of(8, 8));
+            row.getChildren().add(col);
+            for (int i = 0; i < 3; i++) {
+                row.requestLayout();
+                row.minWidth(-1.0);
+                row.prefWidth(-1.0);
+                row.prefHeight(1000.0);
+                layout(row, 1000.0, 100.0);
+            }
+            assertEquals(1, warnings.size(), "one warning: " + warnings);
+
+            RXCol negative = new RXCol(fixedRegion(50.0, 10.0, 80.0, 20.0));
+            negative.setSpan(-2);
+            row.getChildren().add(negative);
+            layout(row, 1000.0, 100.0);
+            assertEquals(2, warnings.size(), "the negative span warns: " + warnings);
+            assertTrue(warnings.get(1).contains("negative"), "negative message: " + warnings.get(1));
+
+            WeakReference<RXCol> removed = new WeakReference<>(col);
+            row.getChildren().remove(col);
+            col = null;
+            layout(row, 1000.0, 100.0);
+            for (int i = 0; i < 50 && removed.get() != null; i++) {
+                System.gc();
+                Thread.sleep(20);
+            }
+            assertNull(removed.get(), "the removed column is not kept");
+            assertEquals(1, row.getChildren().size(), "the row itself is still reachable");
+        } finally {
+            logger.removeHandler(handler);
+        }
+    }
+
+    /**
+     * Verifies a column aligned to the baseline lines its children up on a shared baseline
+     * inside its content area, as StackPane does, and measures the height that takes.
+     */
+    @Test
+    public void baselineAlignedColumnKeepsItsChildrenInside() {
+        Region low = baselineRegion(20.0, 13.0);
+        Region high = baselineRegion(30.0, 20.0);
+        RXCol col = new RXCol(low, high);
+        col.setAlignment(Pos.BASELINE_LEFT);
+        col.setPadding(new Insets(5.0));
+        layout(col, 100.0, 60.0);
+
+        assertClose(5.0, high.getLayoutY(), "the deeper baseline sits at the top of the content");
+        assertClose(12.0, low.getLayoutY(), "the other child shares that baseline");
+        // 20 above the baseline, 10 below it (the taller child's 30 - 20), plus padding.
+        assertClose(40.0, col.prefHeight(-1.0), "pref height");
+        assertClose(40.0, col.minHeight(-1.0), "min height");
+    }
+
     private RXRow twoHalfColumns() {
         RXRow row = new RXRow();
         for (int i = 0; i < 2; i++) {
@@ -339,6 +448,20 @@ public class RXRowTest {
             row.getChildren().add(col);
         }
         return row;
+    }
+
+    // A fixed-size region whose text baseline sits the given distance below its top.
+    private Region baselineRegion(double height, double baseline) {
+        Region region = new Region() {
+            @Override
+            public double getBaselineOffset() {
+                return baseline;
+            }
+        };
+        region.setMinSize(80.0, height);
+        region.setPrefSize(80.0, height);
+        region.setMaxSize(80.0, height);
+        return region;
     }
 
     private FixedRegion fixedRegion(double minWidth, double minHeight,

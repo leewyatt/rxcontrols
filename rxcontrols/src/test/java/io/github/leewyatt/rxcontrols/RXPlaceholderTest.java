@@ -2,8 +2,11 @@ package io.github.leewyatt.rxcontrols;
 
 
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -207,6 +210,59 @@ public class RXPlaceholderTest {
                     "the container allocated the wrap-aware height");
             Node graphic = slot(placeholder, ".graphic-slot");
             assertTrue(graphic.getLayoutBounds().getHeight() > 0.0, "graphic not crushed");
+        });
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * Verifies that without an application accessible text the placeholder reports its
+     * title and description, and follows them, while the property stays unset.
+     */
+    @Test
+    public void accessibleTextJoinsTitleAndDescription() throws Exception {
+        runOnFx(() -> {
+            RXPlaceholder placeholder = new RXPlaceholder();
+            assertNull(placeholder.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            placeholder.setTitle("No data");
+            assertEquals("No data", placeholder.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            placeholder.setDescription("Try another filter.");
+            assertEquals("No data. Try another filter.",
+                    placeholder.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            assertNull(placeholder.getAccessibleText(), "the application's property stays unset");
+        });
+    }
+
+    /**
+     * Verifies an application accessible text wins over the title and survives later title
+     * and description changes.
+     */
+    @Test
+    public void applicationAccessibleTextSurvivesTitleChanges() throws Exception {
+        runOnFx(() -> {
+            RXPlaceholder placeholder = new RXPlaceholder("No data");
+            placeholder.setAccessibleText("Empty result");
+            placeholder.setTitle("Nothing here");
+            placeholder.setDescription("Try another filter.");
+            assertEquals("Empty result", placeholder.getAccessibleText());
+            assertEquals("Empty result", placeholder.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+        });
+    }
+
+    /**
+     * Verifies a bound accessible text, as an application binds a translated label, does
+     * not make title changes throw.
+     */
+    @Test
+    public void boundAccessibleTextDoesNotBreakTitleChanges() throws Exception {
+        runOnFx(() -> {
+            RXPlaceholder placeholder = new RXPlaceholder();
+            StringProperty label = new SimpleStringProperty("Empty result");
+            placeholder.accessibleTextProperty().bind(label);
+            placeholder.setTitle("No data");
+            placeholder.setDescription("Try another filter.");
+            assertEquals("No data", placeholder.getTitle());
+            assertEquals("Empty result", placeholder.queryAccessibleAttribute(AccessibleAttribute.TEXT));
         });
     }
 

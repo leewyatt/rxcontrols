@@ -60,7 +60,7 @@ public class RXDatePickerSkin extends PickerSkinBase<LocalDate, RXDatePicker> {
     // ==================== Picker hooks ====================
 
     @Override
-    protected void seedDraft() {
+    void seedDraft() {
         RXDatePicker control = getSkinnable();
         calendar.setValue(control.getValue());
         // A null month re-resolves to the value's (or today's) month and resets any
@@ -70,28 +70,28 @@ public class RXDatePickerSkin extends PickerSkinBase<LocalDate, RXDatePicker> {
     }
 
     @Override
-    protected void writeFieldsFromValue() {
+    void writeFieldsFromValue() {
         setFieldText(editor, DateTimeTexts.format(converter(), getSkinnable().getValue()));
     }
 
     @Override
-    protected ParseResult<LocalDate> parseFields() {
+    ParseResult<LocalDate> parseFields() {
         return DateTimeTexts.parse(converter(), editor.getText());
     }
 
     @Override
-    protected boolean isAllowed(LocalDate value) {
+    boolean isAllowed(LocalDate value) {
         RXDatePicker control = getSkinnable();
         return TemporalRules.isSelectable(value, control.getMinDate(), control.getMaxDate(), control.getDateFilter());
     }
 
     @Override
-    protected void onViewAction() {
+    void onViewAction() {
         commit(calendar.getValue());
     }
 
     @Override
-    protected void showTypedDraft(LocalDate value) {
+    void showTypedDraft(LocalDate value) {
         calendar.setValue(value);
     }
 

@@ -23,6 +23,7 @@ public class RXLrcLineEvent extends Event {
 
     private final transient RXLrcView lrcView;
     private final transient LrcLine line;
+    /** Index of the line in the lyrics. */
     private final int index;
     private final transient Duration time;
 

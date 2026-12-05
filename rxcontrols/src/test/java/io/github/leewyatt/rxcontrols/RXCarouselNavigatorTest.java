@@ -6,9 +6,12 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.event.Event;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -64,6 +67,23 @@ public class RXCarouselNavigatorTest {
             carousel.previous();
 
             assertEquals(List.of("0->2/3[P0, P1, P2]", "2->1/3[P0, P1, P2]"), navigator.calls);
+        });
+    }
+
+    @Test
+    public void defaultNavigatorDotAnswersThePrimaryButtonOnly() throws Exception {
+        onFx(() -> {
+            RXCarousel carousel = new RXCarousel();
+            carousel.setPages(labels("P", 3));
+            layOut(carousel);
+            Node dot = carousel.lookupAll(".dot").toArray(new Node[0])[2];
+
+            Event.fireEvent(dot, click(MouseButton.SECONDARY));
+            Event.fireEvent(dot, click(MouseButton.MIDDLE));
+            assertEquals(0, carousel.getSelectedIndex());
+
+            Event.fireEvent(dot, click(MouseButton.PRIMARY));
+            assertEquals(2, carousel.getSelectedIndex());
         });
     }
 
@@ -452,6 +472,13 @@ public class RXCarouselNavigatorTest {
             pages[i] = new Label(prefix + i);
         }
         return pages;
+    }
+
+    private static MouseEvent click(MouseButton button) {
+        return new MouseEvent(MouseEvent.MOUSE_CLICKED, 1.0, 1.0, 1.0, 1.0, button, 1,
+                false, false, false, false, button == MouseButton.PRIMARY,
+                button == MouseButton.MIDDLE, button == MouseButton.SECONDARY,
+                false, true, true, null);
     }
 
     private static void layOut(Node node) {

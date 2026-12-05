@@ -4,9 +4,11 @@ import io.github.leewyatt.rxcontrols.internal.ripple.RippleBehavior;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.internal.ripple.StateOverlay;
+import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.css.CssMetaData;
 import javafx.event.EventType;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
@@ -33,6 +35,7 @@ import javafx.scene.shape.LineTo;
 import javafx.scene.shape.MoveTo;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.Shape;
+import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -80,6 +83,9 @@ public class RXRipplePaneTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+        // Real applications get Modena as soon as any Control class initializes;
+        // this class uses only Regions, so load it the same way up front.
+        Platform.runLater(() -> Application.setUserAgentStylesheet(null));
     }
 
     /**
@@ -964,10 +970,10 @@ public class RXRipplePaneTest {
     }
 
     /**
-     * Verifies the Ripple-R2 CSS hook: an author override of the
+     * Verifies the tier-opacity CSS hook: an author override of the
      * {@code .state-overlay} hover-tier opacity reaches the embedded overlay on
-     * the first show, so the shown tier level can be retuned from CSS (the
-     * M2 -> M3 switch path).
+     * the first show, so the shown tier level can be retuned from CSS (for
+     * example, to switch between the Material 2 and Material 3 levels).
      *
      * @throws Exception if the FX-thread assertion fails
      */
@@ -1138,6 +1144,39 @@ public class RXRipplePaneTest {
         StateOverlay flat = new StateOverlay();
         flat.setFill(Color.RED);
         assertEquals(CornerRadii.EMPTY, flat.getBackground().getFills().get(0).getRadii());
+    }
+
+    /**
+     * Verifies a zero fade duration from the theme snaps the overlay to each
+     * tier at once, and still reports the hidden state to the owner.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    public void zeroFadeDurationSnapsOpacity() throws Exception {
+        runOnFx(() -> {
+            StateOverlay overlay = new StateOverlay();
+            int[] hiddenCount = new int[1];
+            overlay.setOnHidden(() -> hiddenCount[0]++);
+            StateOverlay.getClassCssMetaData().stream()
+                    .filter(meta -> meta.getProperty().equals("-rx-state-overlay-fade-duration"))
+                    .map(meta -> (CssMetaData<StateOverlay, Duration>) meta)
+                    .findFirst()
+                    .orElseThrow()
+                    .getStyleableProperty(overlay)
+                    .applyStyle(null, Duration.ZERO);
+
+            overlay.setState(true, false, false, false);
+            assertClose(StateOverlay.DEFAULT_HOVER_OPACITY, overlay.getOpacity(), "hover shown at once");
+
+            overlay.setState(true, false, true, false);
+            assertClose(StateOverlay.DEFAULT_PRESSED_OPACITY, overlay.getOpacity(), "pressed shown at once");
+
+            overlay.setState(false, false, false, false);
+            assertClose(0.0, overlay.getOpacity(), "hidden at once");
+            assertEquals(1, hiddenCount[0]);
+        });
     }
 
     private static RippleLayer rippleLayer(RXRipplePane pane) {

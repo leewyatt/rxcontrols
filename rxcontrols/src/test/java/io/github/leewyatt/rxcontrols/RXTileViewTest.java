@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXTileViewActionEvent;
+import io.github.leewyatt.rxcontrols.internal.TileViewAccess;
 import javafx.animation.Interpolator;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleDoubleProperty;
@@ -92,11 +93,11 @@ public class RXTileViewTest {
         assertTrue(view.getSections().isEmpty());
         assertSame(RXTileView.VisibleRange.EMPTY, view.getVisibleRange());
         assertNull(view.getVisibleSection());
-        assertFalse(view.hasPendingScroll());
+        assertFalse(TileViewAccess.hasPendingScroll(view));
 
-        // PARENT role avoids the AT virtualization protocol that LIST_VIEW/LIST_ITEM
-        // would trigger; the control is a single focus-traversable Tab stop.
-        assertSame(AccessibleRole.PARENT, view.getAccessibleRole());
+        // A list to assistive technologies, as ListView; the control is a single
+        // focus-traversable Tab stop.
+        assertSame(AccessibleRole.LIST_VIEW, view.getAccessibleRole());
         assertEquals("tile view", view.getAccessibleRoleDescription());
         assertTrue(view.isFocusTraversable());
     }
@@ -281,41 +282,11 @@ public class RXTileViewTest {
     }
 
     @Test
-    public void visibleRangeSetterCoercesNullToEmpty() {
-        RXTileView<String> view = new RXTileView<>();
-        RXTileView.VisibleRange range = new RXTileView.VisibleRange(0, 5, 0, 1, 3);
-        view.setVisibleRange(range);
-        assertSame(range, view.getVisibleRange(), "non-null range is stored without copy");
-        assertEquals(6, view.getVisibleRange().size());
-        view.setVisibleRange(null);
-        assertSame(RXTileView.VisibleRange.EMPTY, view.getVisibleRange());
-    }
-
-    // ==================== Read-only expert setters ====================
-
-    @Test
-    public void readOnlyMetricsAreWritableByExpertSetters() {
-        RXTileView<String> view = new RXTileView<>();
-        view.setActualColumnCount(4);
-        view.setRowCount(25);
-        RXTileSection section = new RXTileSection("k", 0, 0, 3);
-        view.setVisibleSection(section);
-
-        assertEquals(4, view.getActualColumnCount());
-        assertEquals(25, view.getRowCount());
-        assertEquals(4, view.actualColumnCountProperty().get());
-        assertEquals(25, view.rowCountProperty().get());
-        assertSame(section, view.getVisibleSection());
-        view.setVisibleSection(null);
-        assertNull(view.getVisibleSection());
-    }
-
-    @Test
     public void sectionsGetterAndPropertyExposeUnmodifiableList() {
         RXTileView<String> view = new RXTileView<>();
         RXTileSection probe = new RXTileSection("x", 0, 0, 1);
         // Both the getter and the property value must be unmodifiable so callers
-        // cannot corrupt the control-derived sections (filled internally in PR3).
+        // cannot corrupt the sections the control derives from its items.
         assertThrows(UnsupportedOperationException.class, () -> view.getSections().add(probe));
         assertThrows(UnsupportedOperationException.class, () -> view.sectionsProperty().get().add(probe));
     }
@@ -327,24 +298,24 @@ public class RXTileViewTest {
         RXTileView<String> view = new RXTileView<>(FXCollections.observableArrayList("a", "b", "c"));
 
         view.scrollTo(2);
-        assertTrue(view.hasPendingScroll());
-        assertEquals(2, view.getPendingScrollIndex());
-        assertSame(RXScrollAlignment.NEAREST, view.getPendingScrollAlignment());
+        assertTrue(TileViewAccess.hasPendingScroll(view));
+        assertEquals(2, TileViewAccess.pendingScrollIndexOf(view));
+        assertSame(RXScrollAlignment.NEAREST, TileViewAccess.pendingScrollAlignmentOf(view));
 
-        view.clearPendingScroll();
-        assertFalse(view.hasPendingScroll());
+        TileViewAccess.clearPendingScroll(view);
+        assertFalse(TileViewAccess.hasPendingScroll(view));
 
         view.scrollTo(1, RXScrollAlignment.NEAREST);
-        assertTrue(view.hasPendingScroll());
-        assertEquals(1, view.getPendingScrollIndex());
-        assertSame(RXScrollAlignment.NEAREST, view.getPendingScrollAlignment());
+        assertTrue(TileViewAccess.hasPendingScroll(view));
+        assertEquals(1, TileViewAccess.pendingScrollIndexOf(view));
+        assertSame(RXScrollAlignment.NEAREST, TileViewAccess.pendingScrollAlignmentOf(view));
     }
 
     @Test
     public void scrollToNullAlignmentFallsBackToNearest() {
         RXTileView<String> view = new RXTileView<>(FXCollections.observableArrayList("a"));
         view.scrollTo(0, null);
-        assertSame(RXScrollAlignment.NEAREST, view.getPendingScrollAlignment(),
+        assertSame(RXScrollAlignment.NEAREST, TileViewAccess.pendingScrollAlignmentOf(view),
                 "null alignment matches the single-argument overload");
     }
 
@@ -353,24 +324,24 @@ public class RXTileViewTest {
         RXTileView<String> view = new RXTileView<>(FXCollections.observableArrayList("a", "b", "c"));
 
         view.scrollTo("c");
-        assertTrue(view.hasPendingScroll());
-        assertEquals(2, view.getPendingScrollIndex());
+        assertTrue(TileViewAccess.hasPendingScroll(view));
+        assertEquals(2, TileViewAccess.pendingScrollIndexOf(view));
 
-        view.clearPendingScroll();
+        TileViewAccess.clearPendingScroll(view);
         view.scrollTo("missing");
-        assertFalse(view.hasPendingScroll(), "absent item must not record a request");
+        assertFalse(TileViewAccess.hasPendingScroll(view), "absent item must not record a request");
 
         view.setItems(null);
         view.scrollTo("a");
-        assertFalse(view.hasPendingScroll(), "null list must be a no-op");
+        assertFalse(TileViewAccess.hasPendingScroll(view), "null list must be a no-op");
     }
 
     @Test
     public void scrollToItemUsesFirstIndexForDuplicates() {
         RXTileView<String> view = new RXTileView<>(FXCollections.observableArrayList("a", "b", "a"));
         view.scrollTo("a");
-        assertTrue(view.hasPendingScroll());
-        assertEquals(0, view.getPendingScrollIndex());
+        assertTrue(TileViewAccess.hasPendingScroll(view));
+        assertEquals(0, TileViewAccess.pendingScrollIndexOf(view));
     }
 
     @Test
@@ -378,13 +349,13 @@ public class RXTileViewTest {
         RXTileView<String> view = new RXTileView<>(FXCollections.observableArrayList("a", "b"));
 
         view.scrollTo(999);
-        assertTrue(view.hasPendingScroll());
-        assertEquals(999, view.getPendingScrollIndex(), "upper clamping is deferred to layout");
+        assertTrue(TileViewAccess.hasPendingScroll(view));
+        assertEquals(999, TileViewAccess.pendingScrollIndexOf(view), "upper clamping is deferred to layout");
 
-        view.clearPendingScroll();
+        TileViewAccess.clearPendingScroll(view);
         view.scrollTo(-3);
-        assertTrue(view.hasPendingScroll());
-        assertEquals(0, view.getPendingScrollIndex(),
+        assertTrue(TileViewAccess.hasPendingScroll(view));
+        assertEquals(0, TileViewAccess.pendingScrollIndexOf(view),
                 "negatives clamp at entry (-1 is the relative-delta sentinel)");
     }
 
@@ -393,12 +364,12 @@ public class RXTileViewTest {
         RXTileView<String> view = new RXTileView<>(FXCollections.observableArrayList("a", "b"));
         view.scrollBy(120.0);
         view.scrollBy(-20.0);
-        assertTrue(view.hasPendingScroll());
-        assertEquals(-1, view.getPendingScrollIndex(), "relative scroll uses the -1 sentinel");
-        assertEquals(100.0, view.getPendingScrollDelta(), 1e-9, "deltas accumulate before a layout pass");
-        view.clearPendingScroll();
-        assertEquals(0.0, view.getPendingScrollDelta(), 1e-9);
-        assertEquals(-1, view.getPendingScrollIndex());
+        assertTrue(TileViewAccess.hasPendingScroll(view));
+        assertEquals(-1, TileViewAccess.pendingScrollIndexOf(view), "relative scroll uses the -1 sentinel");
+        assertEquals(100.0, TileViewAccess.pendingScrollDeltaOf(view), 1e-9, "deltas accumulate before a layout pass");
+        TileViewAccess.clearPendingScroll(view);
+        assertEquals(0.0, TileViewAccess.pendingScrollDeltaOf(view), 1e-9);
+        assertEquals(-1, TileViewAccess.pendingScrollIndexOf(view));
     }
 
     @Test
@@ -407,10 +378,10 @@ public class RXTileViewTest {
         view.scrollBy(Double.NaN);
         view.scrollBy(Double.POSITIVE_INFINITY);
         view.scrollBy(Double.NEGATIVE_INFINITY);
-        assertFalse(view.hasPendingScroll(), "non-finite deltas are dropped, not armed");
-        assertEquals(0.0, view.getPendingScrollDelta(), 1e-9);
+        assertFalse(TileViewAccess.hasPendingScroll(view), "non-finite deltas are dropped, not armed");
+        assertEquals(0.0, TileViewAccess.pendingScrollDeltaOf(view), 1e-9);
         view.scrollBy(40.0);
-        assertEquals(40.0, view.getPendingScrollDelta(), 1e-9, "a later finite delta still works");
+        assertEquals(40.0, TileViewAccess.pendingScrollDeltaOf(view), 1e-9, "a later finite delta still works");
     }
 
     @Test
@@ -438,11 +409,11 @@ public class RXTileViewTest {
     @Test
     public void scrollToSectionIsNoOpWhenFlat() {
         RXTileView<String> view = new RXTileView<>(FXCollections.observableArrayList("a", "b"));
-        // No sections derived yet (flat / PR3 derivation): both are no-ops.
+        // A flat view derives no sections: both are no-ops.
         view.scrollToSection("missing");
-        assertFalse(view.hasPendingScroll());
+        assertFalse(TileViewAccess.hasPendingScroll(view));
         view.scrollToSectionIndex(0);
-        assertFalse(view.hasPendingScroll());
+        assertFalse(TileViewAccess.hasPendingScroll(view));
     }
 
     // ==================== Value objects ====================
@@ -647,8 +618,8 @@ public class RXTileViewTest {
         List<CssMetaData<? extends Styleable, ?>> metadata = RXTileView.getClassCssMetaData();
         assertTrue(hasProperty(metadata, "-rx-pref-tile-width"));
         assertTrue(hasProperty(metadata, "-rx-pref-tile-height"));
-        assertTrue(hasProperty(metadata, "-rx-hgap"));
-        assertTrue(hasProperty(metadata, "-rx-vgap"));
+        assertTrue(hasProperty(metadata, "-fx-hgap"));
+        assertTrue(hasProperty(metadata, "-fx-vgap"));
         assertTrue(hasProperty(metadata, "-rx-max-tile-width"));
         assertTrue(hasProperty(metadata, "-rx-max-columns"));
         assertTrue(hasProperty(metadata, "-rx-section-header-height"));
@@ -697,7 +668,7 @@ public class RXTileViewTest {
     @Test
     public void animatedAndDurationAreStyleable() {
         List<CssMetaData<? extends Styleable, ?>> metadata = new RXTileView<>().getCssMetaData();
-        assertTrue(hasProperty(metadata, "-rx-animated"));
+        assertTrue(hasProperty(metadata, "-fx-animated"));
         assertTrue(hasProperty(metadata, "-rx-animation-duration"));
     }
 

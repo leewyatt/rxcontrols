@@ -24,6 +24,13 @@ import java.util.Random;
  *     map.getOrDefault(to, defaultAnim)));
  * }</pre>
  *
+ * <p>The selector answers the host's questions itself: it never keeps a
+ * multi-page layout and needs two pages. Only choose animations that do the
+ * same, whose {@link PageAnimation#isMultiPageDisplay()} returns
+ * {@code false} and whose {@link PageAnimation#getMinimumPageCount()}
+ * returns 2. A multi-page animation such as {@code new AnimAround(true)} is
+ * not supported here; set it on the host directly.</p>
+ *
  * @see TransitionResolver
  */
 public class AnimSelector implements PageAnimation {
@@ -83,12 +90,14 @@ public class AnimSelector implements PageAnimation {
         });
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         current = resolver.resolve(context.getCurrentIndex(), context.getNextIndex());
         return current.getAnimation(context);
     }
 
+    /** {@inheritDoc} */
     @Override
     public void jumpToEnd() {
         if (current != null) {
@@ -96,6 +105,7 @@ public class AnimSelector implements PageAnimation {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         if (current != null) {
@@ -103,6 +113,7 @@ public class AnimSelector implements PageAnimation {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (current != null) {
@@ -111,6 +122,7 @@ public class AnimSelector implements PageAnimation {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public int getMinimumPageCount() {
         // Cannot know in advance; use the most permissive default

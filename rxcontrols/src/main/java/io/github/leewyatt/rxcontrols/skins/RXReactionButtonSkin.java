@@ -99,6 +99,7 @@ public class RXReactionButtonSkin extends RXToggleButtonSkin {
         updateChildren();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void updateChildren() {
         super.updateChildren();
@@ -111,6 +112,7 @@ public class RXReactionButtonSkin extends RXToggleButtonSkin {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         super.layoutChildren(x, y, w, h);

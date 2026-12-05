@@ -17,7 +17,7 @@ import javafx.util.Duration;
 /**
  * Swap transition. The current page and the next page exchange positions
  * along arc-shaped paths that dip downward at the midpoint, like two
- * cards being swapped by hand — inspired by the Keynote "Swap" effect.
+ * cards being swapped by hand.
  *
  * <p>Both pages scale down as they pass through the center crossing
  * point, then scale back up as they settle into their final positions.
@@ -125,6 +125,7 @@ public class AnimSwap extends PageAnimationBase {
         this.midScale = RXMath.clamp(midScale, 0.2, 1.0);
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -143,6 +144,10 @@ public class AnimSwap extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 resetNode(currentPage);
                 currentPage.setVisible(false);
@@ -226,6 +231,7 @@ public class AnimSwap extends PageAnimationBase {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -239,6 +245,7 @@ public class AnimSwap extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

@@ -118,7 +118,7 @@ public final class RXAtlantaFXThemeBridge {
      */
     public static void install(Scene scene) {
         Objects.requireNonNull(scene, "scene");
-        RXStyles.addSheets(scene, getStylesheet());
+        RXStyles.addSheet(scene, getStylesheet());
         markTree(scene, scene.getRoot());
         if (!scene.getProperties().containsKey(ROOT_LISTENER_KEY)) {
             ChangeListener<Parent> listener = (observable, oldRoot, newRoot) -> markTree(scene, newRoot);
@@ -139,7 +139,7 @@ public final class RXAtlantaFXThemeBridge {
     @SuppressWarnings("unchecked")
     public static void uninstall(Scene scene) {
         Objects.requireNonNull(scene, "scene");
-        RXStyles.removeSheets(scene, getStylesheet());
+        RXStyles.removeSheet(scene, getStylesheet());
         Object listener = scene.getProperties().remove(ROOT_LISTENER_KEY);
         if (listener != null) {
             scene.rootProperty().removeListener((ChangeListener<Parent>) listener);

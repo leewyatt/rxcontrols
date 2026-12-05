@@ -72,7 +72,7 @@ public class RXRowAnimationTest {
         assertEquals(Interpolator.EASE_BOTH, row.getAnimationInterpolator());
 
         List<CssMetaData<? extends Styleable, ?>> metadata = RXRow.getClassCssMetaData();
-        assertTrue(hasProperty(metadata, "-rx-animated"));
+        assertTrue(hasProperty(metadata, "-fx-animated"));
         assertTrue(hasProperty(metadata, "-rx-animation-duration"));
     }
 
@@ -90,7 +90,7 @@ public class RXRowAnimationTest {
     public void cssEnablesAnimation() throws Exception {
         onFx(() -> {
             RXRow row = new RXRow();
-            row.setStyle("-rx-animated: true; -rx-animation-duration: 350ms;");
+            row.setStyle("-fx-animated: true; -rx-animation-duration: 350ms;");
             new Scene(row, NARROW, HEIGHT);
             row.applyCss();
             assertTrue(row.isAnimated());
@@ -215,13 +215,13 @@ public class RXRowAnimationTest {
     }
 
     @Test
-    public void gutterAndRowGapChangesDoNotAnimate() throws Exception {
+    public void hgapAndVgapChangesDoNotAnimate() throws Exception {
         onFx(() -> {
             RXRow row = fixture();
             layout(row, WIDE);
 
-            row.setGutter(16.0);
-            row.setRowGap(12.0);
+            row.setHgap(16.0);
+            row.setVgap(12.0);
             layout(row, WIDE);
 
             assertSettled(row);

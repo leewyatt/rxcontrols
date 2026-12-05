@@ -185,7 +185,7 @@ public final class RXSkeletonSamples {
         paragraph.setLineCount(3);
         paragraph.setLastLineFillPercent(55.0);
         RXSkeleton picture = new RXSkeleton();
-        picture.setCornerRadius(10.0);
+        picture.setRectangleRadius(10.0);
         picture.setPrefSize(180.0, 104.0);
         picture.setMaxSize(180.0, 104.0);
         VBox texts = new VBox(12.0, name, paragraph);
@@ -205,7 +205,7 @@ public final class RXSkeletonSamples {
         List<RXSkeletonPane> tiles = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
             RXSkeleton skeleton = new RXSkeleton();
-            skeleton.setCornerRadius(10.0);
+            skeleton.setRectangleRadius(10.0);
             RXImageView photo = new RXImageView();
             photo.setImageFit(RXImageFit.COVER);
             photo.setImageRadius(10.0);
@@ -245,7 +245,7 @@ public final class RXSkeletonSamples {
     private static Node darkCard() {
         RXSkeleton cover = new RXSkeleton();
         cover.getStyleClass().add("on-dark");
-        cover.setCornerRadius(8.0);
+        cover.setRectangleRadius(8.0);
         cover.setPrefSize(72.0, 72.0);
         cover.setMaxSize(72.0, 72.0);
         cover.setShimmerFill(RXSkeleton.createShimmerGradient(Color.web("#ffffff", 0.18)));

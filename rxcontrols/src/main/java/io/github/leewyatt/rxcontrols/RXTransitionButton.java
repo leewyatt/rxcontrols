@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.animation.page.AnimSlide;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
+import io.github.leewyatt.rxcontrols.internal.TransitionButtonAccess;
 import io.github.leewyatt.rxcontrols.internal.transition.ContentBias;
 import io.github.leewyatt.rxcontrols.skins.RXTransitionButtonSkin;
 import javafx.beans.property.ObjectProperty;
@@ -41,6 +42,15 @@ public class RXTransitionButton extends RXAnimatedButton {
      * The default style class of this control.
      */
     private static final String DEFAULT_STYLE_CLASS = "rx-transition-button";
+
+    static {
+        TransitionButtonAccess.install(new TransitionButtonAccess.Bridge() {
+            @Override
+            public void setTransitioning(RXTransitionButton button, boolean transitioning) {
+                button.setTransitioning(transitioning);
+            }
+        });
+    }
 
     // ==================== Constructors ====================
 
@@ -171,14 +181,7 @@ public class RXTransitionButton extends RXAnimatedButton {
         return transitioning.get();
     }
 
-    /**
-     * Updates the transitioning flag. This method is intended to be used by
-     * experts, primarily by those implementing new Skins. It is not common
-     * for developers to access this method directly.
-     *
-     * @param value true if a face transition is in progress
-     */
-    public final void setTransitioning(boolean value) {
+    private void setTransitioning(boolean value) {
         transitioning.set(value);
     }
 

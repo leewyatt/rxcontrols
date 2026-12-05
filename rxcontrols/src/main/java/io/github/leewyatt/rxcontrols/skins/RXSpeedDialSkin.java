@@ -104,11 +104,11 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         control.getActions().addListener(weakActionsListener);
         disposer.registerDisposeTask(() -> control.getActions().removeListener(weakActionsListener));
         disposer.registerListener(control.graphicProperty(), this::updateDisplayedIcon);
-        disposer.registerListener(control.openGraphicProperty(), this::updateDisplayedIcon);
+        disposer.registerListener(control.showingGraphicProperty(), this::updateDisplayedIcon);
         disposer.registerListener(control.labelModeProperty(), this::onLabelModeChanged);
         disposer.registerListener(control.showingProperty(), this::onShowingChanged);
         disposer.registerListener(control.sceneProperty(), this::onSceneChanged);
-        disposer.registerEventHandler(control, RXSpeedDialEvent.CLOSING, this::onClosing);
+        disposer.registerEventHandler(control, RXSpeedDialEvent.HIDING, this::onHiding);
         disposer.registerEventHandler(mainFab, ActionEvent.ACTION, event -> control.toggle());
         disposer.registerEventHandler(control, MouseEvent.MOUSE_ENTERED, this::handleMouseEntered);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_EXITED, this::handleMouseExited);
@@ -145,7 +145,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
             stopOpenCloseAnimation();
         }
         Node closedIcon = control.getGraphic();
-        Node openIcon = control.getOpenGraphic();
+        Node openIcon = control.getShowingGraphic();
         closedIconLayer.getChildren().clear();
         openIconLayer.getChildren().clear();
         setIconLayerGraphic(closedIconLayer, closedIcon);
@@ -200,42 +200,49 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + mainFab.prefWidth(-1) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return topInset + mainFab.prefHeight(-1) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double width, double height) {
         actions.resizeRelocate(x, y, width, height);
@@ -285,9 +292,9 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         return direction == null ? RXSpeedDial.Direction.UP : direction;
     }
 
-    private RXSpeedDial.OpenTrigger openTriggerOrDefault() {
-        RXSpeedDial.OpenTrigger trigger = getSkinnable().getOpenTrigger();
-        return trigger == null ? RXSpeedDial.OpenTrigger.CLICK : trigger;
+    private RXSpeedDial.ShowTrigger showTriggerOrDefault() {
+        RXSpeedDial.ShowTrigger trigger = getSkinnable().getShowTrigger();
+        return trigger == null ? RXSpeedDial.ShowTrigger.CLICK : trigger;
     }
 
     private RXSpeedDial.LabelMode labelModeOrDefault() {
@@ -331,7 +338,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
     private void snapIconMorph(boolean showing) {
         iconMorph.setRotate(showing ? OPEN_ICON_ROTATION : CLOSED_ICON_ROTATION);
         Node closedIcon = getSkinnable().getGraphic();
-        Node configuredOpenIcon = getSkinnable().getOpenGraphic();
+        Node configuredOpenIcon = getSkinnable().getShowingGraphic();
         Node openIcon = configuredOpenIcon == closedIcon ? null : configuredOpenIcon;
         closedIconLayer.setOpacity(openIcon == null || !showing ? VISIBLE_OPACITY : HIDDEN_OPACITY);
         openIconLayer.setOpacity(openIcon != null && showing ? VISIBLE_OPACITY : HIDDEN_OPACITY);
@@ -340,7 +347,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
     private void prepareIconMorphForAnimation(boolean opening) {
         iconMorph.setRotate(opening ? CLOSED_ICON_ROTATION : OPEN_ICON_ROTATION);
         Node closedIcon = getSkinnable().getGraphic();
-        Node configuredOpenIcon = getSkinnable().getOpenGraphic();
+        Node configuredOpenIcon = getSkinnable().getShowingGraphic();
         Node openIcon = configuredOpenIcon == closedIcon ? null : configuredOpenIcon;
         if (openIcon == null) {
             closedIconLayer.setOpacity(VISIBLE_OPACITY);
@@ -408,7 +415,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         timeline.getKeyFrames().add(new KeyFrame(duration,
                 new KeyValue(iconMorph.rotateProperty(), opening ? OPEN_ICON_ROTATION : CLOSED_ICON_ROTATION,
                         Interpolator.EASE_BOTH)));
-        Node configuredOpenIcon = getSkinnable().getOpenGraphic();
+        Node configuredOpenIcon = getSkinnable().getShowingGraphic();
         Node openIcon = configuredOpenIcon == getSkinnable().getGraphic() ? null : configuredOpenIcon;
         if (openIcon == null) {
             timeline.getKeyFrames().add(new KeyFrame(duration,
@@ -456,18 +463,17 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         terminalEventPending = false;
         RXSpeedDial control = getSkinnable();
         if (showing) {
-            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.OPENED, null));
+            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.SHOWN, null));
         } else {
-            RXSpeedDial.CloseReason reason =
-                    pendingHiddenReason == null ? RXSpeedDial.CloseReason.TOGGLE : pendingHiddenReason;
+            RXSpeedDial.CloseReason reason = pendingHiddenReason;
             pendingHiddenReason = null;
-            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.CLOSED, reason));
+            control.fireEvent(new RXSpeedDialEvent(control, control, RXSpeedDialEvent.HIDDEN, reason));
         }
     }
 
-    private void onClosing(RXSpeedDialEvent event) {
+    private void onHiding(RXSpeedDialEvent event) {
         pendingHiddenReason = event.getCloseReason();
-        if (openTriggerOrDefault() == RXSpeedDial.OpenTrigger.HOVER
+        if (showTriggerOrDefault() == RXSpeedDial.ShowTrigger.HOVER
                 && event.getCloseReason() != RXSpeedDial.CloseReason.MOUSE_EXIT) {
             pointerOpenSuppressed = getSkinnable().isHover();
             focusOpenSuppressed = isFocusWithin();
@@ -489,14 +495,14 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
     }
 
     private void handleMouseEntered(MouseEvent event) {
-        if (openTriggerOrDefault() != RXSpeedDial.OpenTrigger.HOVER || pointerOpenSuppressed) {
+        if (showTriggerOrDefault() != RXSpeedDial.ShowTrigger.HOVER || pointerOpenSuppressed) {
             return;
         }
-        getSkinnable().open();
+        getSkinnable().show();
     }
 
     private void handleMouseExited(MouseEvent event) {
-        if (openTriggerOrDefault() == RXSpeedDial.OpenTrigger.HOVER) {
+        if (showTriggerOrDefault() == RXSpeedDial.ShowTrigger.HOVER) {
             pointerOpenSuppressed = false;
             if (getSkinnable().isShowing() && !isFocusWithin()) {
                 getSkinnable().close(RXSpeedDial.CloseReason.MOUSE_EXIT);
@@ -505,6 +511,10 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
     }
 
     private void handleFocusChanged() {
+        // Read the focus once this change settles: when the focused action becomes
+        // ineligible, JavaFX first clears the scene's focus owner and only then moves
+        // it to the next node; acting on the transient null would clear
+        // focusOpenSuppressed too early and let the dial reopen itself.
         Platform.runLater(this::settleFocusChanged);
     }
 
@@ -519,10 +529,10 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         if (!isFocusWithin()) {
             focusOpenSuppressed = false;
         }
-        if (openTriggerOrDefault() == RXSpeedDial.OpenTrigger.HOVER
+        if (showTriggerOrDefault() == RXSpeedDial.ShowTrigger.HOVER
                 && isFocusWithin()
                 && !focusOpenSuppressed) {
-            control.open();
+            control.show();
             return;
         }
         Scene scene = control.getScene();
@@ -729,6 +739,7 @@ public class RXSpeedDialSkin extends RXSkinBase<RXSpeedDial> {
         return false;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         disposed = true;

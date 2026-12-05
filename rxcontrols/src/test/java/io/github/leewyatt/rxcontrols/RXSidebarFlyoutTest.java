@@ -8,6 +8,7 @@ import javafx.event.EventType;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.PopupControl;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -243,8 +244,8 @@ public class RXSidebarFlyoutTest {
             openOuter();
             innerRow.requestFocus();
             press(innerRow, KeyCode.ENTER);
-            Region first = (Region) pageRow.getScene().getRoot().lookup(".rx-sidebar-flyout");
-            Region second = (Region) leafRow.getScene().getRoot().lookup(".rx-sidebar-flyout");
+            Region first = (Region) pageRow.getScene().getRoot().lookup(".flyout");
+            Region second = (Region) leafRow.getScene().getRoot().lookup(".flyout");
             SidebarTestSupport.layout(first.getScene());
             SidebarTestSupport.layout(second.getScene());
             assertEquals(first.prefWidth(-1), first.getWidth(), 0.5);
@@ -253,6 +254,27 @@ public class RXSidebarFlyoutTest {
             sidebar.setDisable(true);
             assertSame(sidebar.getScene(), pageRow.getScene());
             assertSame(sidebar.getScene(), leafRow.getScene());
+        });
+    }
+
+    /**
+     * The flyout window carries {@code rx-sidebar-popup} and the panel the role
+     * class {@code flyout}; the theme's flyout rules reach the panel, its content
+     * and its rows through that chain.
+     */
+    @Test
+    public void flyoutWindowAndPanelCarryTheirStyleClasses() throws Exception {
+        runOnFx(() -> {
+            show();
+            openOuter();
+            Scene scene = pageRow.getScene();
+            SidebarTestSupport.layout(scene);
+            assertTrue(((PopupControl) scene.getWindow()).getStyleClass().contains("rx-sidebar-popup"));
+            Region flyout = (Region) scene.getRoot().lookup(".popup-card > .flyout");
+            assertNotNull(flyout);
+            assertEquals(5.0, flyout.getPadding().getTop(), 0.001);
+            assertEquals(160.0, ((Region) flyout.lookup(".content")).getMinWidth(), 0.001);
+            assertEquals(12.0, pageRow.getPadding().getLeft(), 0.001);
         });
     }
 

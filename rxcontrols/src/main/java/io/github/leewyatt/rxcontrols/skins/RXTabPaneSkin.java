@@ -28,13 +28,13 @@ import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Side;
+import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
-import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
@@ -52,30 +52,16 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * Default skin for {@link RXTabPane}. Builds a header strip of per-tab cells with
- * a sliding underline indicator and a single content region that hosts the
- * selected tab's page.
+ * Default skin for {@link RXTabPane}. Builds a {@code .header} strip that holds one
+ * cell per tab and the sliding {@code .indicator}, and a {@code .content} region
+ * that hosts the selected tab's page.
  *
- * <p>The header is a dedicated {@code .header} region that lays out its cells and
- * the indicator in one pass, so the indicator is positioned from the same cell
- * geometry computed that frame (avoiding the stale-bounds trap of reading a child
- * container's bounds). The indicator slides via a {@code translateX} transform
- * plus an unmanaged {@code resize} (never {@code layoutX}, which would dirty
- * ancestor layout every frame); the field-held {@link Timeline} is rebuilt on
- * each selection (latest-wins) and snaps immediately when animation is disabled
- * or the duration is non-positive.</p>
- *
- * <p>Content is detached by default: only the selected tab's content is attached
- * to the content region, so the pane's preferred size follows the current page.</p>
+ * <p>Only the selected tab's content is attached to the content region, so the
+ * pane's preferred size follows the current page.</p>
  */
 public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     // ==================== Pseudo-classes ====================
-
-    // Side/variant pseudo-classes are owned by the control; the skin only uses
-    // left/right to point the scroll-button chevrons.
-    private static final PseudoClass LEFT_PSEUDO = PseudoClass.getPseudoClass("left");
-    private static final PseudoClass RIGHT_PSEUDO = PseudoClass.getPseudoClass("right");
 
     private static final PseudoClass SELECTED_PSEUDO = PseudoClass.getPseudoClass("selected");
     private static final PseudoClass HAS_TEXT_PSEUDO = PseudoClass.getPseudoClass("has-text");
@@ -106,8 +92,8 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     private final StackPane content = new StackPane();
     private final Region indicator = new Region();
     private final List<TabHeaderCell> cells = new ArrayList<>();
-    private final RXButton leftScrollButton = createScrollButton(true);
-    private final RXButton rightScrollButton = createScrollButton(false);
+    private final RXButton previousButton = createScrollButton("previous-button");
+    private final RXButton nextButton = createScrollButton("next-button");
     private final Rectangle headerClip = new Rectangle();
     private final Rectangle contentClip = new Rectangle();
 
@@ -217,11 +203,11 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
         disposer.registerEventHandler(header, ScrollEvent.SCROLL, this::onScroll);
         disposer.registerEventFilter(header, MouseEvent.MOUSE_PRESSED, event -> scrollEngine.holdStill());
-        disposer.registerEventHandler(leftScrollButton, ActionEvent.ACTION, event -> {
+        disposer.registerEventHandler(previousButton, ActionEvent.ACTION, event -> {
             scrollByPage(-1);
             event.consume();
         });
-        disposer.registerEventHandler(rightScrollButton, ActionEvent.ACTION, event -> {
+        disposer.registerEventHandler(nextButton, ActionEvent.ACTION, event -> {
             scrollByPage(1);
             event.consume();
         });
@@ -243,8 +229,8 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         }
         children.add(indicator);
         // Scroll buttons render above the cells so a cell scrolled under them is masked.
-        children.add(leftScrollButton);
-        children.add(rightScrollButton);
+        children.add(previousButton);
+        children.add(nextButton);
         header.updateChildren(children);
         // A structural change reflows the strip: re-anchor by snapping to the new
         // selected cell rather than sliding across the reflow.
@@ -290,7 +276,8 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         updateAllCloseButtons();
     }
 
-    private void onCellPressed(TabHeaderCell cell) {
+    // A primary press on a cell, or a screen reader's select action on it.
+    private void activateCell(TabHeaderCell cell) {
         RXTabPane control = getSkinnable();
         if (cell.tab.isDisable()) {
             return;
@@ -618,7 +605,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         if (cells.isEmpty()) {
             return;
         }
-        boolean vertical = getSkinnable().effectiveSide().isVertical();
+        boolean vertical = sideOrDefault().isVertical();
         // Mirror the horizontal arrows in a right-to-left layout (Left advances).
         int horizontal = getSkinnable().getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT
                 ? -1 : 1;
@@ -786,7 +773,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     }
 
     private boolean isVertical() {
-        return getSkinnable().effectiveSide().isVertical();
+        return sideOrDefault().isVertical();
     }
 
     private double alignmentOffset(double slack) {
@@ -959,6 +946,11 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return lastViewportPrimary;
     }
 
+    private Side sideOrDefault() {
+        Side side = getSkinnable().getSide();
+        return side == null ? RXTabPane.DEFAULT_SIDE : side;
+    }
+
     private RXTabPane.ScrollButtonPolicy scrollButtonPolicy() {
         RXTabPane.ScrollButtonPolicy policy = getSkinnable().getScrollButtonPolicy();
         return policy == null ? RXTabPane.ScrollButtonPolicy.AUTO : policy;
@@ -973,37 +965,36 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     private void layoutScrollButtons(boolean show, boolean vertical, double primaryStart, double crossStart,
                                      double crossExtent, double backSize, double fwdSize, double primaryExtent) {
-        setScrollButtonVisible(leftScrollButton, show);
-        setScrollButtonVisible(rightScrollButton, show);
+        setScrollButtonVisible(previousButton, show);
+        setScrollButtonVisible(nextButton, show);
         if (!show) {
             return;
         }
         double fwdStart = primaryStart + primaryExtent - fwdSize;
         if (vertical) {
-            leftScrollButton.resizeRelocate(crossStart, primaryStart, crossExtent, backSize);
-            rightScrollButton.resizeRelocate(crossStart, fwdStart, crossExtent, fwdSize);
+            previousButton.resizeRelocate(crossStart, primaryStart, crossExtent, backSize);
+            nextButton.resizeRelocate(crossStart, fwdStart, crossExtent, fwdSize);
         } else {
-            leftScrollButton.resizeRelocate(primaryStart, crossStart, backSize, crossExtent);
-            rightScrollButton.resizeRelocate(fwdStart, crossStart, fwdSize, crossExtent);
+            previousButton.resizeRelocate(primaryStart, crossStart, backSize, crossExtent);
+            nextButton.resizeRelocate(fwdStart, crossStart, fwdSize, crossExtent);
         }
         // Grey out at the travel limits (drives the :disabled chevron).
-        leftScrollButton.setDisable(scrollOffset <= GEOMETRY_EPSILON);
-        rightScrollButton.setDisable(scrollOffset >= lastMaxScrollOffset - GEOMETRY_EPSILON);
+        previousButton.setDisable(scrollOffset <= GEOMETRY_EPSILON);
+        nextButton.setDisable(scrollOffset >= lastMaxScrollOffset - GEOMETRY_EPSILON);
     }
 
     private void hideScrollButtons() {
-        setScrollButtonVisible(leftScrollButton, false);
-        setScrollButtonVisible(rightScrollButton, false);
+        setScrollButtonVisible(previousButton, false);
+        setScrollButtonVisible(nextButton, false);
     }
 
     private static void setScrollButtonVisible(RXButton button, boolean visible) {
         button.setVisible(visible);
     }
 
-    private static RXButton createScrollButton(boolean leftSide) {
+    private static RXButton createScrollButton(String styleClass) {
         RXButton scrollButton = new RXButton();
-        scrollButton.getStyleClass().add("scroll-button");
-        scrollButton.pseudoClassStateChanged(leftSide ? LEFT_PSEUDO : RIGHT_PSEUDO, true);
+        scrollButton.getStyleClass().add(styleClass);
         Region arrow = new Region();
         arrow.getStyleClass().add("arrow");
         arrow.setMouseTransparent(true);
@@ -1063,7 +1054,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
      */
     private void positionSelectedIndicator(TabHeaderCell cell, boolean vertical,
                                            double crossStart, double crossExtent) {
-        Side side = getSkinnable().effectiveSide();
+        Side side = sideOrDefault();
         boolean innerAtFar = side == Side.TOP || side == Side.LEFT;
         double thickness = vertical ? indicator.prefWidth(-1) : indicator.prefHeight(-1);
         double crossPos = crossStart + (innerAtFar ? crossExtent - thickness : 0.0);
@@ -1145,9 +1136,10 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
-        Side side = getSkinnable().effectiveSide();
+        Side side = sideOrDefault();
         boolean vertical = side.isVertical();
         double thickness = Math.min(vertical ? w : h, computeHeaderThickness());
 
@@ -1218,7 +1210,8 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
      * Sizes each tab along the strip (widths for horizontal sides, heights for
      * vertical) for the current variant: FULL_WIDTH divides the strip equally, the
      * others use each cell's content-preferred size (clamped by tabMin/MaxWidth on
-     * horizontal, where the strip axis is the width).
+     * horizontal, where the strip axis is the width); an overflowing STANDARD strip
+     * then shrinks them to fit.
      */
     private double[] cellPrimarySizes(double available, double crossExtent, boolean vertical) {
         int count = cells.size();
@@ -1247,7 +1240,52 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                     : snapSizeX(clampTabWidth(cell.prefWidth(crossExtent), min, max));
             sizes[i] = pref;
         }
+        if (getSkinnable().getVariant() == RXTabPane.Variant.STANDARD) {
+            shrinkToFit(sizes, available, crossExtent, vertical);
+        }
         return sizes;
+    }
+
+    // Shrinks each tab from its preferred toward its minimum size, in proportion to the
+    // room it can give, until the strip fits; the labels then end in an ellipsis. Below
+    // the sum of the minimum sizes the tabs stay at their minimum and the strip is clipped.
+    private void shrinkToFit(double[] sizes, double available, double crossExtent, boolean vertical) {
+        double strip = vertical
+                ? PixelGrid.floorY(getSkinnable(), available)
+                : PixelGrid.floorX(getSkinnable(), available);
+        double total = 0.0;
+        for (double size : sizes) {
+            total += size;
+        }
+        if (total <= strip) {
+            return;
+        }
+        double tabMin = getSkinnable().getTabMinWidth();
+        double tabMax = getSkinnable().getTabMaxWidth();
+        double[] room = new double[sizes.length];
+        double totalRoom = 0.0;
+        for (int i = 0; i < sizes.length; i++) {
+            TabHeaderCell cell = cells.get(i);
+            double min = vertical
+                    ? snapSizeY(cell.minHeight(crossExtent))
+                    : snapSizeX(clampTabWidth(cell.minWidth(crossExtent), tabMin, tabMax));
+            room[i] = Math.max(0.0, sizes[i] - min);
+            totalRoom += room[i];
+        }
+        if (totalRoom <= 0.0) {
+            return;
+        }
+        double ratio = Math.min(1.0, (total - strip) / totalRoom);
+        // Edges are rounded from the running total, as in FULL_WIDTH, so the tabs meet on
+        // the pixel grid and a strip that fits ends exactly at its floored edge.
+        double end = 0.0;
+        double consumed = 0.0;
+        for (int i = 0; i < sizes.length; i++) {
+            end += sizes[i] - room[i] * ratio;
+            double edge = vertical ? snapPositionY(end) : snapPositionX(end);
+            sizes[i] = edge - consumed;
+            consumed = edge;
+        }
     }
 
     private static double clampTabWidth(double value, double min, double max) {
@@ -1310,10 +1348,11 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                 first = false;
             }
         }
-        return smallest + scrollButtonPrimarySize(leftScrollButton, -1, vertical)
-                + scrollButtonPrimarySize(rightScrollButton, -1, vertical);
+        return smallest + scrollButtonPrimarySize(previousButton, -1, vertical)
+                + scrollButtonPrimarySize(nextButton, -1, vertical);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
@@ -1328,6 +1367,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return leftInset + inner + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -1338,6 +1378,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return leftInset + inner + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -1352,6 +1393,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return topInset + inner + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -1364,6 +1406,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     // ==================== Accessibility ====================
 
+    /** {@inheritDoc} */
     @Override
     protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         switch (attribute) {
@@ -1384,6 +1427,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // The slide Timeline is rebuilt many times; stop the current one by reading
@@ -1464,8 +1508,8 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                 showButtons = policy == RXTabPane.ScrollButtonPolicy.ALWAYS
                         || (policy == RXTabPane.ScrollButtonPolicy.AUTO && overflow);
                 if (showButtons) {
-                    backSize = scrollButtonPrimarySize(leftScrollButton, crossExtent, vertical);
-                    fwdSize = scrollButtonPrimarySize(rightScrollButton, crossExtent, vertical);
+                    backSize = scrollButtonPrimarySize(previousButton, crossExtent, vertical);
+                    fwdSize = scrollButtonPrimarySize(nextButton, crossExtent, vertical);
                 }
             }
             double viewport = Math.max(0.0, primaryExtent - backSize - fwdSize);
@@ -1552,7 +1596,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
             this.tab = tab;
             pressHandler = event -> {
                 if (event.getButton() == MouseButton.PRIMARY) {
-                    onCellPressed(this);
+                    activateCell(this);
                     event.consume();
                 } else if (event.getButton() == MouseButton.MIDDLE && isCloseAllowed(tab)) {
                     requestClose(tab);
@@ -1565,7 +1609,9 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
             // it selects the tab; the close button stays pickable.
             label.setMouseTransparent(true);
             // Long labels wrap to a second line when the cell is width-constrained
-            // (vertical sides, or a tabMaxWidth cap) rather than being truncated.
+            // (vertical sides, or a tabMaxWidth cap) rather than being truncated. A
+            // shrunk STANDARD tab keeps the header height, so its label ends in an
+            // ellipsis instead.
             label.setWrapText(true);
             closeIcon.getStyleClass().add("icon");
             closeIcon.setMouseTransparent(true);
@@ -1680,6 +1726,17 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                     return tab.isSelected();
                 default:
                     return super.queryAccessibleAttribute(attribute, parameters);
+            }
+        }
+
+        @Override
+        public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+            // Windows selects a tab item with REQUEST_FOCUS; macOS maps its press action to FIRE.
+            if (action == AccessibleAction.REQUEST_FOCUS || action == AccessibleAction.FIRE) {
+                activateCell(this);
+                getSkinnable().notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+            } else {
+                super.executeAccessibleAction(action, parameters);
             }
         }
 

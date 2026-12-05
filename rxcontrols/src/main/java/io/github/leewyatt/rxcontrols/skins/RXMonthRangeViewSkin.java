@@ -26,17 +26,17 @@ public class RXMonthRangeViewSkin extends PeriodRangeViewSkinBase<YearMonth, RXM
     }
 
     @Override
-    protected YearMonth minValue() {
+    YearMonth minValue() {
         return getSkinnable().getMinMonth();
     }
 
     @Override
-    protected YearMonth maxValue() {
+    YearMonth maxValue() {
         return getSkinnable().getMaxMonth();
     }
 
     @Override
-    protected Predicate<YearMonth> filter() {
+    Predicate<YearMonth> filter() {
         return getSkinnable().getMonthFilter();
     }
 }

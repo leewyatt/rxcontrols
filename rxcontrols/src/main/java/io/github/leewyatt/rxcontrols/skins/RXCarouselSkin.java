@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.animation.page.TransitionContext;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.carousel.CarouselNavigator;
 import io.github.leewyatt.rxcontrols.carousel.RXPageLifecycleEvent;
+import io.github.leewyatt.rxcontrols.internal.CarouselAccess;
 import io.github.leewyatt.rxcontrols.internal.CarouselSignals;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -234,9 +235,13 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         });
         getChildren().addAll(pages, previousButton, nextButton);
 
-        // Sync internal progress property to the public read-only property on RXCarousel
-        disposer.registerListener(autoPlayProgressInternal,
-                () -> carousel.setAutoPlayProgress(autoPlayProgressInternal.get()));
+        // Sync internal progress property to the public read-only property on
+        // RXCarousel. A countdown stopped during a pulse still writes once in
+        // that pulse; with no countdown the published progress stays 0.
+        disposer.registerListener(autoPlayProgressInternal, () -> {
+            double progress = autoPlayProgressInternal.get();
+            CarouselAccess.setAutoPlayProgress(carousel, autoPlayTimeline == null ? 0.0 : progress);
+        });
 
         navigatorPageCount = carousel.getPageCount();
         setupListeners(carousel);
@@ -370,8 +375,8 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
             }
             // The carousel sets these for the call that changes the index
             // only; the change itself may be processed after the call.
-            requestAnimated = carousel.isAnimateTransition();
-            requestDirection = carousel.getDirectionHint();
+            requestAnimated = CarouselAccess.isAnimateTransition(carousel);
+            requestDirection = CarouselAccess.directionHintOf(carousel);
             if (pagesUpdating(carousel) || carousel.getPageCount() != navigatorPageCount) {
                 // Moved by a change of the pages, whose listener tells the
                 // navigator once the pages are consistent.
@@ -789,7 +794,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         if (id != transitionId || disposed) {
             return;
         }
-        getSkinnable().setTransitioning(true);
+        CarouselAccess.setTransitioning(getSkinnable(), true);
         if (!disposed) {
             moveFocusOutOf(leaving);
         }
@@ -840,7 +845,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         }
         layoutAnimation = multiPage ? used : null;
         idlePending = true;
-        getSkinnable().setTransitioning(false);
+        CarouselAccess.setTransitioning(getSkinnable(), false);
         if (disposed) {
             return;
         }
@@ -1326,8 +1331,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     // ==================== Navigation Arrows ====================
 
     private void updateArrowVisibility(RXCarousel carousel) {
-        RXCarousel.DisplayMode mode = carousel.getArrowDisplayMode();
-        switch (mode) {
+        switch (arrowDisplayModeOrDefault(carousel)) {
             case ALWAYS:
                 previousButton.setVisible(true);
                 previousButton.setManaged(true);
@@ -1419,8 +1423,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         if (navigatorNode == null) {
             return;
         }
-        RXCarousel.DisplayMode mode = carousel.getNavigatorDisplayMode();
-        switch (mode) {
+        switch (navigatorDisplayModeOrDefault(carousel)) {
             case ALWAYS:
                 navigatorNode.setVisible(true);
                 navigatorNode.setManaged(true);
@@ -1467,6 +1470,16 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
 
     // ==================== Mouse Hover ====================
 
+    private static RXCarousel.DisplayMode arrowDisplayModeOrDefault(RXCarousel carousel) {
+        RXCarousel.DisplayMode mode = carousel.getArrowDisplayMode();
+        return mode == null ? RXCarousel.DEFAULT_ARROW_DISPLAY_MODE : mode;
+    }
+
+    private static RXCarousel.DisplayMode navigatorDisplayModeOrDefault(RXCarousel carousel) {
+        RXCarousel.DisplayMode mode = carousel.getNavigatorDisplayMode();
+        return mode == null ? RXCarousel.DEFAULT_NAVIGATOR_DISPLAY_MODE : mode;
+    }
+
     private void onMouseEntered(RXCarousel carousel) {
         mouseHovering = true;
 
@@ -1476,13 +1489,13 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         }
 
         // Fade in arrows (AUTO mode)
-        if (carousel.getArrowDisplayMode() == RXCarousel.DisplayMode.AUTO) {
+        if (arrowDisplayModeOrDefault(carousel) == RXCarousel.DisplayMode.AUTO) {
             prevButtonFade = playFade(previousButton, 1, prevButtonFade);
             nextButtonFade = playFade(nextButton, 1, nextButtonFade);
         }
 
         // Fade in navigator (AUTO mode)
-        if (carousel.getNavigatorDisplayMode() == RXCarousel.DisplayMode.AUTO && navigatorNode != null) {
+        if (navigatorDisplayModeOrDefault(carousel) == RXCarousel.DisplayMode.AUTO && navigatorNode != null) {
             navigatorFade = playFade(navigatorNode, 1, navigatorFade);
         }
     }
@@ -1497,13 +1510,13 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         }
 
         // Fade out arrows (AUTO mode)
-        if (carousel.getArrowDisplayMode() == RXCarousel.DisplayMode.AUTO) {
+        if (arrowDisplayModeOrDefault(carousel) == RXCarousel.DisplayMode.AUTO) {
             prevButtonFade = playFade(previousButton, 0, prevButtonFade);
             nextButtonFade = playFade(nextButton, 0, nextButtonFade);
         }
 
         // Fade out navigator (AUTO mode)
-        if (carousel.getNavigatorDisplayMode() == RXCarousel.DisplayMode.AUTO && navigatorNode != null) {
+        if (navigatorDisplayModeOrDefault(carousel) == RXCarousel.DisplayMode.AUTO && navigatorNode != null) {
             navigatorFade = playFade(navigatorNode, 0, navigatorFade);
         }
     }
@@ -1586,15 +1599,21 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
      */
     private void startAutoplay(RXCarousel carousel) {
         Duration interval = carousel.getAutoPlayInterval();
-        // isUnknown()/isIndefinite() pass the lessThan clamp (NaN compares
-        // false, infinity is not less) and would feed NaN / a never-firing
-        // keyframe into the countdown timeline.
-        if (interval == null || interval.isUnknown() || interval.isIndefinite()
-                || interval.lessThan(MIN_AUTOPLAY_INTERVAL)) {
+        if (interval == null || interval.isUnknown()) {
+            interval = RXCarousel.DEFAULT_AUTO_PLAY_INTERVAL;
+        }
+        if (interval.isIndefinite()) {
+            // Never advances: no countdown runs.
+            stopAutoplay(carousel);
+            return;
+        }
+        if (interval.lessThan(MIN_AUTOPLAY_INTERVAL)) {
             interval = MIN_AUTOPLAY_INTERVAL;
         }
 
-        double currentProgress = autoPlayProgressInternal.get();
+        // Only a paused countdown resumes from its progress; a new one starts
+        // from 0, whatever a countdown stopped in this pulse wrote since.
+        double currentProgress = autoPlayTimeline != null ? autoPlayProgressInternal.get() : 0.0;
         Duration remaining = interval.multiply(1.0 - currentProgress);
 
         if (remaining.lessThanOrEqualTo(Duration.ZERO)) {
@@ -1709,7 +1728,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         settlePending = false;
         leaving = null;
         playing = null;
-        carousel.setTransitioning(false);
+        CarouselAccess.setTransitioning(carousel, false);
         for (Page page : pendingCached) {
             if (pageCache.get(page.index) == page) {
                 fire(RXPageLifecycleEvent.CACHED, page, carousel);

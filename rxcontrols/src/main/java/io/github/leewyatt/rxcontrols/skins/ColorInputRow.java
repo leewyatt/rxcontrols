@@ -8,19 +8,19 @@ import io.github.leewyatt.rxcontrols.internal.color.ColorMath;
 import io.github.leewyatt.rxcontrols.internal.color.HsbaCursor;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleRole;
+import javafx.scene.control.Button;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
 
 import java.util.EnumMap;
@@ -112,7 +112,7 @@ final class ColorInputRow extends HBox {
     // ==================== Nodes ====================
 
     private final Host host;
-    private final StackPane formatButton = new StackPane();
+    private final Button formatButton = new Button();
     private final Label formatText = new Label();
     private final HBox fields = new HBox();
     private final Map<Channel, Field> fieldsByChannel = new EnumMap<>(Channel.class);
@@ -139,8 +139,10 @@ final class ColorInputRow extends HBox {
         formatContent.setAlignment(Pos.CENTER_LEFT);
         formatContent.setMouseTransparent(true);
         formatButton.getStyleClass().add("format-button");
-        formatButton.getChildren().add(formatContent);
-        formatButton.setFocusTraversable(true);
+        formatButton.setGraphic(formatContent);
+        formatButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        // Fills the row's height, so the hover background matches the fields.
+        formatButton.setMaxHeight(Double.MAX_VALUE);
         formatButton.setAccessibleRole(AccessibleRole.MENU_BUTTON);
         formatButton.setAccessibleText("Color format");
 
@@ -171,20 +173,9 @@ final class ColorInputRow extends HBox {
 
     /** Wires input; everything is released when the disposer runs. */
     void install(RXSkinDisposer disposer) {
-        disposer.registerEventHandler(formatButton, MouseEvent.MOUSE_PRESSED, event -> {
-            if (event.getButton() == MouseButton.PRIMARY) {
-                formatButton.requestFocus();
-            }
-        });
-        disposer.registerEventHandler(formatButton, MouseEvent.MOUSE_CLICKED, event -> {
-            if (event.getButton() == MouseButton.PRIMARY) {
-                event.consume();
-                toggleMenu();
-            }
-        });
+        disposer.registerEventHandler(formatButton, ActionEvent.ACTION, event -> toggleMenu());
         disposer.registerEventHandler(formatButton, KeyEvent.KEY_PRESSED, event -> {
-            KeyCode code = event.getCode();
-            if (code == KeyCode.SPACE || code == KeyCode.ENTER || code == KeyCode.DOWN) {
+            if (event.getCode() == KeyCode.DOWN) {
                 event.consume();
                 toggleMenu();
             }

@@ -12,7 +12,6 @@
  *
  * <p>Unlike the constant-based {@code animation.fill} and
  * {@code animation.line} families, presets in this family are stateful and
- * must be instantiated per use ({@code new AnimSlide()}); they keep short
- * {@code AnimXxx} names because instantiation is their primary API surface.</p>
+ * must be instantiated per use ({@code new AnimSlide()}).</p>
  */
 package io.github.leewyatt.rxcontrols.animation.page;

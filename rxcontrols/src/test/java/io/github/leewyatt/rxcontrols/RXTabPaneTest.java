@@ -13,6 +13,7 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -62,7 +63,6 @@ public class RXTabPaneTest {
             assertEquals(-1, pane.getSelectedIndex());
             assertNull(pane.getSelectedItem());
             assertEquals(Side.TOP, pane.getSide());
-            assertEquals(Side.TOP, pane.effectiveSide());
             assertEquals(RXTabPane.Variant.STANDARD, pane.getVariant());
             assertEquals(RXTabPane.ScrollButtonPolicy.AUTO, pane.getScrollButtonPolicy());
             assertTrue(pane.isAnimated());
@@ -110,18 +110,43 @@ public class RXTabPaneTest {
     }
 
     @Test
-    public void effectiveSideTracksSideWithNullDefaultingToTop() throws Exception {
+    public void sidePseudoClassTracksSideWithNullDefaultingToTop() throws Exception {
         runOnFx(() -> {
             RXTabPane pane = new RXTabPane();
             for (Side side : Side.values()) {
                 pane.setSide(side);
                 assertEquals(side, pane.getSide());
-                assertEquals(side, pane.effectiveSide());
+                assertEquals(Set.of(sidePseudoClass(side)), sidePseudoClasses(pane));
             }
-            // null falls back to TOP.
+            // null is kept as-is and renders as TOP.
             pane.setSide(null);
-            assertEquals(Side.TOP, pane.effectiveSide());
+            assertNull(pane.getSide());
+            assertEquals(Set.of(sidePseudoClass(Side.TOP)), sidePseudoClasses(pane));
         });
+    }
+
+    private static PseudoClass sidePseudoClass(Side side) {
+        switch (side) {
+            case RIGHT:
+                return PseudoClass.getPseudoClass("right");
+            case BOTTOM:
+                return PseudoClass.getPseudoClass("bottom");
+            case LEFT:
+                return PseudoClass.getPseudoClass("left");
+            default:
+                return PseudoClass.getPseudoClass("top");
+        }
+    }
+
+    private static Set<PseudoClass> sidePseudoClasses(RXTabPane pane) {
+        Set<PseudoClass> sides = new HashSet<>();
+        for (Side side : Side.values()) {
+            PseudoClass pseudoClass = sidePseudoClass(side);
+            if (pane.getPseudoClassStates().contains(pseudoClass)) {
+                sides.add(pseudoClass);
+            }
+        }
+        return sides;
     }
 
     // ==================== RXTab model ====================

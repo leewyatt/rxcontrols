@@ -31,29 +31,29 @@ public class RXMonthPickerSkin extends PeriodPickerSkinBase<YearMonth, RXMonthPi
     }
 
     @Override
-    protected StringConverter<YearMonth> converter() {
+    StringConverter<YearMonth> converter() {
         RXMonthPicker control = getSkinnable();
         StringConverter<YearMonth> converter = control.getConverter();
         return converter != null ? converter : DateTimeTexts.yearMonthConverter(control.getLocale());
     }
 
     @Override
-    protected YearMonth minValue() {
+    YearMonth minValue() {
         return getSkinnable().getMinMonth();
     }
 
     @Override
-    protected YearMonth maxValue() {
+    YearMonth maxValue() {
         return getSkinnable().getMaxMonth();
     }
 
     @Override
-    protected Predicate<YearMonth> filter() {
+    Predicate<YearMonth> filter() {
         return getSkinnable().getMonthFilter();
     }
 
     @Override
-    protected void resetDisplay() {
+    void resetDisplay() {
         periodView().setDisplayedYear(null);
     }
 }

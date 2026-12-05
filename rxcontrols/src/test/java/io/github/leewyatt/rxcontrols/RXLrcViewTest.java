@@ -73,8 +73,9 @@ public class RXLrcViewTest {
         assertNull(view.getCurrentLine());
         assertTrue(view.isAnimated());
         assertTrue(view.isDragBrowseEnabled());
-        assertTrue(view.isMouseWheelBrowseEnabled());
+        assertTrue(view.isWheelBrowseEnabled());
         assertEquals(RXLrcView.DEFAULT_BROWSE_RECOVER_DELAY, view.getBrowseRecoverDelay());
+        assertFalse(view.isFocusTraversable());
 
         Label placeholder = assertInstanceOf(Label.class, view.getPlaceholder());
         assertTrue(placeholder.getStyleClass().contains("placeholder"));
@@ -93,11 +94,11 @@ public class RXLrcViewTest {
         RXLrcView view = new RXLrcView();
 
         view.setDragBrowseEnabled(false);
-        view.setMouseWheelBrowseEnabled(false);
+        view.setWheelBrowseEnabled(false);
         view.setBrowseRecoverDelay(null);
 
         assertFalse(view.isDragBrowseEnabled());
-        assertFalse(view.isMouseWheelBrowseEnabled());
+        assertFalse(view.isWheelBrowseEnabled());
         assertNull(view.getBrowseRecoverDelay());
 
         view.setBrowseRecoverDelay(Duration.seconds(1.25));
@@ -229,6 +230,39 @@ public class RXLrcViewTest {
     }
 
     @Test
+    public void dragContinuesSmoothlyAfterTheCurrentLineChanges() {
+        RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(4.0));
+        Pane content = content(view);
+        Node viewport = viewport(view);
+
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_PRESSED, 80.0));
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_DRAGGED, 120.0));
+        view.setCurrentTime(Duration.seconds(8.0));
+        double browsedTranslate = content.getTranslateY();
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_DRAGGED, 121.0));
+
+        assertEquals(browsedTranslate + 1.0, content.getTranslateY(), EPSILON);
+    }
+
+    @Test
+    public void pressHeldStillAcrossALineChangeStillDrags() {
+        RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(4.0));
+        view.setAnimated(false);
+        Pane content = content(view);
+        Node viewport = viewport(view);
+        AtomicBoolean dragBubbled = new AtomicBoolean(false);
+        view.addEventHandler(MouseEvent.MOUSE_DRAGGED, event -> dragBubbled.set(true));
+
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_PRESSED, 80.0));
+        view.setCurrentTime(Duration.seconds(8.0));
+        double scrolledTranslate = content.getTranslateY();
+        viewport.fireEvent(mouseEvent(MouseEvent.MOUSE_DRAGGED, 120.0));
+
+        assertFalse(dragBubbled.get());
+        assertEquals(scrolledTranslate + 40.0, content.getTranslateY(), EPSILON);
+    }
+
+    @Test
     public void releaseWithZeroRecoverDelayReturnsToCurrentLineImmediately() {
         RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(4.0));
         view.setBrowseRecoverDelay(Duration.ZERO);
@@ -265,7 +299,7 @@ public class RXLrcViewTest {
     @Test
     public void wheelDisabledDoesNotBrowseOrConsume() {
         RXLrcView view = createLaidOutView(longDocument(), Duration.seconds(4.0));
-        view.setMouseWheelBrowseEnabled(false);
+        view.setWheelBrowseEnabled(false);
         Pane content = content(view);
         Node viewport = viewport(view);
         AtomicBoolean scrollBubbled = new AtomicBoolean(false);

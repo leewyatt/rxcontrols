@@ -51,7 +51,7 @@ import java.util.Objects;
 /**
  * Responsive masonry (waterfall) layout pane. Children keep their own height and
  * are arranged into equal-width columns; each child is placed into the currently
- * shortest column, producing the staggered "Pinterest" look.
+ * shortest column, producing a staggered layout.
  *
  * <p>The number of columns is responsive. By default it is derived from
  * {@link #columnWidthProperty() columnWidth} and the available width, gaining a
@@ -182,7 +182,7 @@ public class RXMasonryPane extends Pane {
 
     /**
      * Sets the number of columns a child spans. Setting {@code null} removes the
-     * constraint and restores the default span of {@value #DEFAULT_COLUMN_SPAN}.
+     * constraint and restores the default span of {@code 1}.
      * The effective span is clamped to the current column count during layout.
      *
      * @param child the child node
@@ -812,26 +812,19 @@ public class RXMasonryPane extends Pane {
      * child had before the animation are kept: a glide ends at the earlier translate, an
      * entrance starts offset from it, and a fade returns to the earlier opacity. Writing
      * these from elsewhere while the child animates, by one assignment or a running
-     * animation, is not supported: the pane may overwrite them, and when the animation
-     * settles it puts back the values from before, which a still-running animation may
-     * then change again. Keep independent effects on a node inside the child. A child
-     * whose {@code translateX} or {@code translateY} is bound snaps into place, whether
-     * moving or entering; one whose {@code opacity} is bound moves and enters without
+     * animation, is not supported; keep independent effects on a node inside the child.
+     * A child whose {@code translateX} or {@code translateY} is bound snaps into place,
+     * whether moving or entering; one whose {@code opacity} is bound moves and enters without
      * fading; and either binding, or a bound {@code managed}, makes
      * {@link #removeAnimated(Node)} and {@link #clearAnimated()} remove the child at once.
      * Binding these properties while the child is animating is not supported. Neither is
      * turning animation off from a listener on the children list while children are fading
-     * out: finishing their exits removes children, which JavaFX forbids during that list's
-     * change notification.</p>
+     * out; defer that with {@code Platform.runLater}.</p>
      *
-     * <p>A listener the pane's own layout reaches (one on a child's position or size, say)
-     * may change the children or turn animation off while that layout runs. The pane then
-     * throws nothing, keeps no reference to a child it no longer holds, does not lay out a
-     * child that left it or was unmanaged before its turn, stops driving a child that
-     * moved to another parent, and writes no animation once animation is off. Where the
-     * transitions of that layout start from, and how smoothly they go on, is best effort,
-     * and a child that leaves while its own layout is under way may still be placed by
-     * that layout.</p>
+     * <p>Changing the children, the animation settings or the pane's scene from a
+     * listener on a child's layout position, size, translate, opacity or {@code managed}
+     * is not supported; defer such changes with {@code Platform.runLater}. A listener on
+     * {@link #actualColumnCountProperty() actualColumnCount} may change them.</p>
      *
      * @return the animated property
      */
@@ -921,7 +914,7 @@ public class RXMasonryPane extends Pane {
 
     /**
      * Interpolator used for layout animations. Accepts {@code null}, which the
-     * animator treats as {@link #DEFAULT_ANIMATION_INTERPOLATOR}. Not styleable:
+     * animator treats as {@link Interpolator#EASE_BOTH}. Not styleable:
      * there is no stable public CSS converter for an arbitrary {@link Interpolator}.
      *
      * @return the animation interpolator property
@@ -953,7 +946,7 @@ public class RXMasonryPane extends Pane {
     /**
      * Removes a child with a fade-out animation, letting the surviving children
      * reflow into the freed space at the same time. If animation is disabled (or
-     * the pane is not showing) the child is removed immediately.
+     * the pane is not in a scene) the child is removed immediately.
      *
      * @param child the child to remove
      * @return {@code true} if the child was a member of this pane
@@ -964,7 +957,7 @@ public class RXMasonryPane extends Pane {
 
     /**
      * Removes every child with a fade-out animation. If animation is disabled (or
-     * the pane is not showing) the children are cleared immediately.
+     * the pane is not in a scene) the children are cleared immediately.
      */
     public void clearAnimated() {
         exits.clearAnimated();
@@ -1004,7 +997,7 @@ public class RXMasonryPane extends Pane {
         return PaneRelayoutAnimator.enterOffset(sanitizedVgap());
     }
 
-    // ==================== RXBreakpoint Profile ====================
+    // ==================== Breakpoint Profile ====================
 
     private final BreakpointSupport breakpointSupport = new BreakpointSupport(this);
     private final Map<RXBreakpoint, Integer> breakpointColumns = new EnumMap<>(RXBreakpoint.class);
@@ -1019,7 +1012,7 @@ public class RXMasonryPane extends Pane {
             };
 
     /**
-     * RXBreakpoint profile used to resolve the active breakpoint from the pane's
+     * Breakpoint profile used to resolve the active breakpoint from the pane's
      * content width. Only the profile's breakpoint set and {@code resolve} are used;
      * its grid column count is ignored. A {@code null} value is not rejected; it
      * resolves to the default at the use site.
@@ -1053,13 +1046,13 @@ public class RXMasonryPane extends Pane {
         return value == null ? DEFAULT_BREAKPOINT_PROFILE : value;
     }
 
-    // ==================== Active RXBreakpoint ====================
+    // ==================== Active Breakpoint ====================
 
     private final ReadOnlyObjectWrapper<RXBreakpoint> activeBreakpoint =
             new ReadOnlyObjectWrapper<>(this, "activeBreakpoint");
 
     /**
-     * RXBreakpoint resolved from the pane's current content width, or {@code null}
+     * Breakpoint resolved from the pane's current content width, or {@code null}
      * before the pane is given a width. Updated when the width, insets or profile
      * change. Drives the {@code :<name>} pseudo-class and can be observed for
      * breakpoint-dependent behavior.
@@ -1087,7 +1080,7 @@ public class RXMasonryPane extends Pane {
         }
     }
 
-    // ==================== RXBreakpoint Columns ====================
+    // ==================== Breakpoint Columns ====================
 
     /**
      * Sets the column count for a named breakpoint, overriding the
@@ -1331,6 +1324,7 @@ public class RXMasonryPane extends Pane {
         super.requestLayout();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         // Deliberately one column wide even under a forced columnCount: the minimum
@@ -1343,11 +1337,13 @@ public class RXMasonryPane extends Pane {
         return PixelGrid.ceilX(this, snappedLeftInset() + snapSizeX(columnWidthOrDefault()) + snappedRightInset());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         return computePrefHeight(width);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         // A forced column count wins over prefColumns, mirroring the layout-time
@@ -1366,6 +1362,7 @@ public class RXMasonryPane extends Pane {
         return PixelGrid.ceilX(this, snappedLeftInset() + content + snappedRightInset());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         double contentWidth;
@@ -1379,6 +1376,7 @@ public class RXMasonryPane extends Pane {
         return PixelGrid.ceilY(this, snappedTopInset() + metrics.result().contentHeight() + snappedBottomInset());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         // Sampled before anything below can reach a listener: publishing the column count
@@ -1430,8 +1428,8 @@ public class RXMasonryPane extends Pane {
         }
         for (int i = 0, size = managed.size(); i < size; i++) {
             Node child = managed.get(i);
-            // The children were taken when the pass began; a listener reached from laying
-            // an earlier one out may have moved this one away or unmanaged it since.
+            // The children were taken before the column count was published; a listener on
+            // it may have moved this one away or unmanaged it since.
             if (child.getParent() != this || !child.isManaged()) {
                 continue;
             }
@@ -1762,7 +1760,7 @@ public class RXMasonryPane extends Pane {
                 };
 
         private static final CssMetaData<RXMasonryPane, Number> HGAP =
-                new CssMetaData<>("-rx-hgap",
+                new CssMetaData<>("-fx-hgap",
                         SizeConverter.getInstance(), DEFAULT_HGAP) {
                     @Override
                     public boolean isSettable(RXMasonryPane node) {
@@ -1777,7 +1775,7 @@ public class RXMasonryPane extends Pane {
                 };
 
         private static final CssMetaData<RXMasonryPane, Number> VGAP =
-                new CssMetaData<>("-rx-vgap",
+                new CssMetaData<>("-fx-vgap",
                         SizeConverter.getInstance(), DEFAULT_VGAP) {
                     @Override
                     public boolean isSettable(RXMasonryPane node) {
@@ -1807,7 +1805,7 @@ public class RXMasonryPane extends Pane {
                 };
 
         private static final CssMetaData<RXMasonryPane, Number> PREF_COLUMNS =
-                new CssMetaData<>("-rx-pref-columns",
+                new CssMetaData<>("-fx-pref-columns",
                         SizeConverter.getInstance(), DEFAULT_PREF_COLUMNS) {
                     @Override
                     public boolean isSettable(RXMasonryPane node) {
@@ -1852,7 +1850,7 @@ public class RXMasonryPane extends Pane {
                 };
 
         private static final CssMetaData<RXMasonryPane, Pos> ALIGNMENT =
-                new CssMetaData<>("-rx-alignment",
+                new CssMetaData<>("-fx-alignment",
                         new EnumConverter<>(Pos.class), DEFAULT_ALIGNMENT) {
                     @Override
                     public boolean isSettable(RXMasonryPane node) {
@@ -1867,7 +1865,7 @@ public class RXMasonryPane extends Pane {
                 };
 
         private static final CssMetaData<RXMasonryPane, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated",
+                new CssMetaData<>("-fx-animated",
                         BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXMasonryPane node) {

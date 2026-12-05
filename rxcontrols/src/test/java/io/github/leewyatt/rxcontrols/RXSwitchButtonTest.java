@@ -45,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests for {@link RXSwitchButton}: selected state, {@code fire()} /
  * {@code ActionEvent} contract, mouse and keyboard (SPACE / ENTER) activation,
- * accessibility, snap / slide thumb geometry, and the Should-have features —
+ * accessibility, snap / slide thumb geometry, and the optional features —
  * switchPosition, animation interpolator, state-layer halo, on/off icon,
  * transparent hit area, and drag-to-toggle.
  */
@@ -466,7 +466,7 @@ public class RXSwitchButtonTest {
         });
     }
 
-    // ==================== Should-have: switchPosition ====================
+    // ==================== Switch position ====================
 
     /**
      * Verifies the default switch position drives the {@code :right} pseudo-class,
@@ -520,7 +520,7 @@ public class RXSwitchButtonTest {
         });
     }
 
-    // ==================== Should-have: interpolator / halo / icon ====================
+    // ==================== Interpolator / halo / icon ====================
 
     /**
      * Verifies the animation interpolator default and {@code null} tolerance.
@@ -655,7 +655,7 @@ public class RXSwitchButtonTest {
         });
     }
 
-    // ==================== Should-have: ENTER key ====================
+    // ==================== ENTER key ====================
 
     /**
      * Verifies ENTER toggles everywhere except macOS, matching {@code ButtonBehavior}.
@@ -746,7 +746,7 @@ public class RXSwitchButtonTest {
     // That path is verified by inspection (mirrors ButtonBehavior.focusChanged) and
     // is flagged for real-machine confirmation.
 
-    // ==================== Should-have: drag-to-toggle ====================
+    // ==================== Drag-to-toggle ====================
 
     /**
      * Verifies dragging the thumb past the half-way point commits to the far end
@@ -846,6 +846,81 @@ public class RXSwitchButtonTest {
         });
     }
 
+        // ==================== Font-relative sizes ====================
+
+    /** Verifies the track, thumb, icon and halo are sized in em, so they follow the font size. */
+    @Test
+    public void indicatorSizesFollowTheFontSize() throws Exception {
+        runOnFx(() -> {
+            RXSwitchButton control = new RXSwitchButton("Label");
+            StackPane root = new StackPane(control);
+            root.setStyle("-fx-font-size: 24px;");
+            new Scene(root);
+            root.applyCss();
+            final double font = 24.0;
+            assertEmSize(control.lookup(".track"), 3.666667 * font, 1.166667 * font);
+            assertEmSize(control.lookup(".thumb"), 1.833333 * font, 1.833333 * font);
+            assertEmSize(control.lookup(".thumb > .icon"), 0.833333 * font, 0.833333 * font);
+            assertEmSize(control.lookup(".state-overlay"), 3.333333 * font, 3.333333 * font);
+        });
+    }
+
+    private static void assertEmSize(Node node, double width, double height) {
+        Region region = (Region) node;
+        assertEquals(width, region.prefWidth(-1), 1.0);
+        assertEquals(height, region.prefHeight(-1), 1.0);
+    }
+
+// ==================== Modifier keys and window focus ====================
+
+    @Test
+    public void modifiedActivationKeyIsLeftToTheApplication() throws Exception {
+        runOnFx(() -> {
+            RXSwitchButton control = attach(new RXSwitchButton("OK"));
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
+            AtomicInteger reachedParent = new AtomicInteger();
+            control.getParent().addEventHandler(KeyEvent.KEY_PRESSED, event -> reachedParent.incrementAndGet());
+
+            control.fireEvent(chord(KeyEvent.KEY_PRESSED, KeyCode.SPACE));
+            assertFalse(control.isArmed());
+            assertEquals(0.0, halo.getTargetOpacity(), EPSILON, "no pressed feedback for a chord");
+            control.fireEvent(chord(KeyEvent.KEY_RELEASED, KeyCode.SPACE));
+
+            assertFalse(control.isSelected());
+            assertEquals(1, reachedParent.get(), "Ctrl+SPACE is not consumed");
+        });
+    }
+
+    @Test
+    public void windowRoundTripKeepsAClickedHaloHidden() throws Exception {
+        runOnFx(() -> {
+            Focusable control = new Focusable();
+            RXSwitchButton other = new RXSwitchButton("Other");
+            control.setSkin(new RXSwitchButtonSkin(control));
+            StackPane root = new StackPane(control, other);
+            new Scene(root, 240.0, 120.0);
+            root.applyCss();
+            root.layout();
+            StateOverlay halo = (StateOverlay) control.lookup(".state-overlay");
+
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_PRESSED, 1.0, 1.0, MouseButton.PRIMARY, true, false));
+            control.focus(true);
+            control.fireEvent(mouse(control, MouseEvent.MOUSE_RELEASED, 1.0, 1.0, MouseButton.PRIMARY, false, false));
+            assertEquals(0.0, halo.getTargetOpacity(), EPSILON, "a click shows no focus halo");
+
+            // A deactivating window keeps the scene's focus owner and only clears focused.
+            control.focus(false);
+            control.focus(true);
+            assertEquals(0.0, halo.getTargetOpacity(), EPSILON, "returning to the window keeps it hidden");
+
+            other.requestFocus();
+            control.focus(false);
+            control.requestFocus();
+            control.focus(true);
+            assertTrue(halo.getTargetOpacity() > 0.0, "focus that did not come from a press shows the halo");
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static RXSwitchButton attach(RXSwitchButton control) {
@@ -879,6 +954,21 @@ public class RXSwitchButtonTest {
                 primaryDown, false, false,
                 false, false, true,
                 new PickResult(target, x, y));
+    }
+
+    private static KeyEvent chord(EventType<KeyEvent> type, KeyCode code) {
+        return new KeyEvent(type, "", "", code, false, true, false, false);
+    }
+
+    private static final class Focusable extends RXSwitchButton {
+
+        Focusable() {
+            super("OK");
+        }
+
+        void focus(boolean value) {
+            setFocused(value);
+        }
     }
 
     private static KeyEvent key(EventType<KeyEvent> type, KeyCode code) {

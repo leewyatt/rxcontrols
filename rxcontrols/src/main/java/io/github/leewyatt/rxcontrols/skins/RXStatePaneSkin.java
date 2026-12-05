@@ -31,18 +31,16 @@ import javafx.util.Duration;
  * Skin for {@link RXStatePane}. Stacks three layers over the content area: the
  * managed {@code base} holding the current base view (which drives the
  * pane's preferred size), the {@code RXBackdrop} dim scrim, and the
- * {@code overlay} hosting the loading indicator box. The base view is
+ * {@code overlay} hosting the {@code loading} indicator box. The base view is
  * swapped atomically so exactly one of content / emptyContent / errorContent
  * (or its default placeholder) is in the scene graph at any instant.
  *
  * <p>Animation runs on three independent channels: the backdrop manages its own
- * fade, while this skin owns two separate {@link Timeline} fields —
- * {@link #overlayFade} for the overlay axis and {@link #stateFade} for the
- * replacement-axis sequential fade-through (which only tweens the skin-owned
- * {@code base} opacity, never a user node). The two axes never share a
- * timeline, so a transition on one can never cancel the other; each channel is
- * built end-KeyValue-only (resuming from the current value) and every
- * termination path converges on a settle method.</p>
+ * fade, while this skin runs one fade for the overlay and a separate sequential
+ * fade-through when the base view is replaced (it only fades the skin-owned
+ * {@code base}, never an application node). The channels never share a timeline,
+ * so a transition on one never cancels another, and each resumes from the current
+ * value when interrupted.</p>
  */
 public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
 
@@ -52,8 +50,8 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     private final StackPane base = new StackPane();
     private final RXBackdrop backdrop = new RXBackdrop();
     private final StackPane overlay = new StackPane();
-    private final VBox loadingBox = new VBox();
-    private final Label loadingText = new Label();
+    private final VBox loading = new VBox();
+    private final Label message = new Label();
     private final Rectangle clipRect = new Rectangle();
 
     // Overlay-axis fade; rebuilt per transition, stopped explicitly in
@@ -105,10 +103,10 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         overlay.setManaged(false);
         overlay.setFocusTraversable(false);
 
-        loadingBox.getStyleClass().add("loading-box");
-        loadingBox.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        loadingText.getStyleClass().add("loading-text");
-        overlay.getChildren().setAll(loadingBox);
+        loading.getStyleClass().add("loading");
+        loading.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        message.getStyleClass().add("message");
+        overlay.getChildren().setAll(loading);
 
         // z-order: base view (bottom) → dim scrim → loading overlay (top).
         getChildren().setAll(base, backdrop, overlay);
@@ -119,7 +117,12 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         settleOverlay(false);
 
         control.setClip(clipRect);
-        disposer.registerDisposeTask(() -> control.setClip(null));
+        // A replacement skin may already have installed its own clip.
+        disposer.registerDisposeTask(() -> {
+            if (control.getClip() == clipRect) {
+                control.setClip(null);
+            }
+        });
 
         disposer.registerListener(control.stateProperty(), this::onStateChanged);
         disposer.registerListener(control.contentProperty(), this::onSlotChanged);
@@ -395,8 +398,8 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     private void updateLoadingGraphic() {
         Node graphic = getSkinnable().getLoadingGraphic();
         Node effective = graphic != null ? graphic : defaultLoadingIndicator();
-        if (loadingBox.getChildren().size() != 2 || loadingBox.getChildren().get(0) != effective) {
-            loadingBox.getChildren().setAll(effective, loadingText);
+        if (loading.getChildren().size() != 2 || loading.getChildren().get(0) != effective) {
+            loading.getChildren().setAll(effective, message);
         }
         if (presentationActive) {
             getSkinnable().requestLayout();
@@ -408,9 +411,9 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
     private void updateLoadingText() {
         String text = getSkinnable().getLoadingText();
         boolean present = text != null && !text.isEmpty();
-        loadingText.setText(text);
-        loadingText.setVisible(present);
-        loadingText.setManaged(present);
+        message.setText(text);
+        message.setVisible(present);
+        message.setManaged(present);
         overlay.setAccessibleText(present ? text : null);
         if (presentationActive) {
             getSkinnable().requestLayout();
@@ -758,8 +761,13 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
         stopMinDurationHold();
         stopOverlayFade();
         stopStateFade();
-        getSkinnable().pseudoClassStateChanged(LOADING_PSEUDO_CLASS, false);
-        getSkinnable().pseudoClassStateChanged(BLOCKING_PSEUDO_CLASS, false);
+        // A replacement skin is built, and sets these states, before this one is
+        // disposed; clear them only when no other skin has taken over.
+        RXStatePane control = getSkinnable();
+        if (control.getSkin() == null || control.getSkin() == this) {
+            control.pseudoClassStateChanged(LOADING_PSEUDO_CLASS, false);
+            control.pseudoClassStateChanged(BLOCKING_PSEUDO_CLASS, false);
+        }
         base.setDisable(false);
         // An evacuated owner is handed back (under the usual conditions), not
         // abandoned on the sink of a dead skin.
@@ -770,5 +778,10 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
             defaultLoadingIndicator.progressProperty().unbind();
         }
         backdrop.hide(false);
+        base.getChildren().clear();
+        loading.getChildren().clear();
+        // A replacement skin is constructed before this one is disposed and has
+        // already added its nodes: remove only our own.
+        getChildren().removeAll(base, backdrop, overlay);
     }
 }

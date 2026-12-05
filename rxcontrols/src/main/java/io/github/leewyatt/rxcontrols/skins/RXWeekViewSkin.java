@@ -3,7 +3,6 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXWeekView;
 import io.github.leewyatt.rxcontrols.internal.datetime.CalendarPanel;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeTexts;
-import io.github.leewyatt.rxcontrols.internal.datetime.TemporalKeyTarget;
 import io.github.leewyatt.rxcontrols.internal.datetime.TemporalRules;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
@@ -18,7 +17,7 @@ import java.time.temporal.WeekFields;
  * Default skin for {@link RXWeekView}: a calendar panel whose rows are picked as whole
  * weeks. Weeks are handed to the panel as their first day.
  */
-public class RXWeekViewSkin extends RXSkinBase<RXWeekView> implements TemporalKeyTarget {
+public class RXWeekViewSkin extends TemporalViewSkinBase<RXWeekView> {
 
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
 
@@ -85,21 +84,18 @@ public class RXWeekViewSkin extends RXSkinBase<RXWeekView> implements TemporalKe
 
     // ==================== Keyboard ====================
 
-    /** {@inheritDoc} */
     @Override
-    public boolean handleKey(KeyEvent event) {
+    boolean handleKey(KeyEvent event) {
         return panel.handleKey(event);
     }
 
-    /** {@inheritDoc} */
     @Override
-    public boolean isKeyboardCursorVisible() {
+    boolean isKeyboardCursorVisible() {
         return panel.isKeyboardCursorVisible();
     }
 
-    /** {@inheritDoc} */
     @Override
-    public void clearKeyboardCursor() {
+    void clearKeyboardCursor() {
         panel.clearKeyboardCursor();
     }
 
@@ -228,12 +224,14 @@ public class RXWeekViewSkin extends RXSkinBase<RXWeekView> implements TemporalKe
 
     // SkinBase's default preferred size leaves the padding out, while its minimum size
     // and its layout both count it.
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + panel.prefWidth(-1) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {

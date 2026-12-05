@@ -66,7 +66,7 @@ public class RXImagePane extends Region {
     // ==================== Internal State ====================
 
     private final FittedImageView imageView;
-    private final StackPane overlayLayer;
+    private final StackPane overlays;
 
     // ==================== Constructors ====================
 
@@ -78,10 +78,10 @@ public class RXImagePane extends Region {
 
         imageView = new FittedImageView(this::requestLayout);
 
-        overlayLayer = new StackPane();
-        overlayLayer.setPickOnBounds(false);
+        overlays = new StackPane();
+        overlays.setPickOnBounds(false);
 
-        getChildren().addAll(imageView, overlayLayer);
+        getChildren().addAll(imageView, overlays);
     }
 
     /**
@@ -125,7 +125,7 @@ public class RXImagePane extends Region {
      * @return the overlay children list
      */
     public final ObservableList<Node> getOverlayChildren() {
-        return overlayLayer.getChildren();
+        return overlays.getChildren();
     }
 
     /**
@@ -241,7 +241,7 @@ public class RXImagePane extends Region {
 
     /**
      * Image fitting mode. A {@code null} value is not rejected; it resolves to
-     * the default {@link #DEFAULT_IMAGE_FIT} at the use site.
+     * the default {@link RXImageFit#COVER} at the use site.
      *
      * @return the image fit property
      */
@@ -364,7 +364,7 @@ public class RXImagePane extends Region {
     /**
      * Fixed-pixel radius used to round the rendered image area. Negative,
      * {@code NaN}, or infinite values are not rejected; they resolve to the
-     * default {@link #DEFAULT_IMAGE_RADIUS} at the use site.
+     * default {@code 0} at the use site.
      *
      * @return the image radius property
      */
@@ -392,43 +392,49 @@ public class RXImagePane extends Region {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     public Orientation getContentBias() {
-        return overlayLayer.getContentBias();
+        return overlays.getContentBias();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         double top = snappedTopInset();
         double bottom = snappedBottomInset();
         double contentHeight = height == -1.0 ? -1.0 : Math.max(0.0, height - top - bottom);
-        return snappedLeftInset() + overlayLayer.minWidth(contentHeight) + snappedRightInset();
+        return snappedLeftInset() + overlays.minWidth(contentHeight) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         double left = snappedLeftInset();
         double right = snappedRightInset();
         double contentWidth = width == -1.0 ? -1.0 : Math.max(0.0, width - left - right);
-        return snappedTopInset() + overlayLayer.minHeight(contentWidth) + snappedBottomInset();
+        return snappedTopInset() + overlays.minHeight(contentWidth) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         double top = snappedTopInset();
         double bottom = snappedBottomInset();
         double contentHeight = height == -1.0 ? -1.0 : Math.max(0.0, height - top - bottom);
-        return snappedLeftInset() + overlayLayer.prefWidth(contentHeight) + snappedRightInset();
+        return snappedLeftInset() + overlays.prefWidth(contentHeight) + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         double left = snappedLeftInset();
         double right = snappedRightInset();
         double contentWidth = width == -1.0 ? -1.0 : Math.max(0.0, width - left - right);
-        return snappedTopInset() + overlayLayer.prefHeight(contentWidth) + snappedBottomInset();
+        return snappedTopInset() + overlays.prefHeight(contentWidth) + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         double left = snappedLeftInset();
@@ -441,11 +447,11 @@ public class RXImagePane extends Region {
         if (contentW <= 0.0 || contentH <= 0.0
                 || !Double.isFinite(contentW) || !Double.isFinite(contentH)) {
             imageView.reset();
-            overlayLayer.resizeRelocate(0.0, 0.0, 0.0, 0.0);
+            overlays.resizeRelocate(0.0, 0.0, 0.0, 0.0);
             return;
         }
 
-        overlayLayer.resizeRelocate(left, top, contentW, contentH);
+        overlays.resizeRelocate(left, top, contentW, contentH);
 
         Insets imageAreaInsets = imageInsetsOrDefault();
         double imageLeft = snapSpaceX(imageAreaInsets.getLeft());

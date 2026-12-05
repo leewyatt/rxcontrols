@@ -56,9 +56,7 @@ import java.util.Objects;
  * moves, resizes, or its window moves. Content-agnostic: the data model lives in
  * consumers (e.g. a cascader view or a suggestion list).
  *
- * <p>Extracted from {@code RXCascaderSkin} so the cascader and future anchored
- * popups (autocomplete, tag input, pickers) share one positioning + lifecycle
- * implementation. Positioning uses only public {@link Screen} API and the pure
+ * <p>Positioning uses only public {@link Screen} API and the pure
  * {@link PopupGeometry} resolver; it never touches {@code com.sun.*} or popup
  * skin internals.
  *
@@ -113,7 +111,7 @@ import java.util.Objects;
  * card stays where positioning puts it.
  *
  * <h2>Entrance</h2>
- * The popup window shows at once by default. With {@code -rx-animated: true} on
+ * The popup window shows at once by default. With {@code -fx-animated: true} on
  * the card it fades in when it opens, over the card's
  * {@code -rx-animation-duration} (150 ms by default); a duration of zero or less
  * shows it at once. The fade runs on the window's opacity, not on the content,
@@ -572,9 +570,12 @@ public final class PopupSupport {
     }
 
     /**
-     * Sets the callback invoked on every hide path (auto-hide, Escape, programmatic
-     * hide, owner detach), driven by the window's {@code WINDOW_HIDDEN} event. The
-     * host uses it to pull its own showing state back.
+     * Sets the callback run whenever the popup stops showing: every window hide
+     * (auto-hide, Escape, programmatic hide, owner detach), and a show or rebind
+     * that cannot proceed, which reports at once without a window event. It is not
+     * run for the hide inside an anchor rebind, nor after {@code dispose()}. On
+     * owner detach it runs while the anchor is being removed from the scene graph.
+     * The host uses it to pull its own showing state back.
      *
      * @param callback the hidden callback, or {@code null}
      */
@@ -946,11 +947,14 @@ public final class PopupSupport {
     }
 
     private static Screen screenFor(Bounds anchorScreen) {
-        List<Screen> screens = Screen.getScreensForRectangle(
-                anchorScreen.getMinX(), anchorScreen.getMinY(),
-                Math.max(1.0, anchorScreen.getWidth()),
-                Math.max(1.0, anchorScreen.getHeight()));
-        return screens.isEmpty() ? Screen.getPrimary() : screens.get(0);
+        List<Screen> screens = Screen.getScreens();
+        List<Rectangle2D> screenBounds = new ArrayList<>(screens.size());
+        for (Screen screen : screens) {
+            screenBounds.add(screen.getBounds());
+        }
+        int index = PopupGeometry.screenIndexFor(screenBounds, anchorScreen.getMinX(), anchorScreen.getMinY(),
+                anchorScreen.getWidth(), anchorScreen.getHeight());
+        return index < 0 ? Screen.getPrimary() : screens.get(index);
     }
 
     // ==================== Popup card ====================
@@ -974,7 +978,7 @@ public final class PopupSupport {
         private double arrowAnchorExtent;
 
         private static final CssMetaData<PopupCard, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(PopupCard node) {
                         return !node.animated.isBound();

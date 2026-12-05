@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Strategy for the line geometry of {@code RXLineButton}.
+ * Strategy for the line geometry of the line decoration of
+ * {@code RXLineButton} and {@code RXLineLabel}.
  *
  * <p>Implementations are immutable geometry providers: the hosting decoration
  * creates {@link #barCount()} bar nodes (styled {@code .line} regions, one

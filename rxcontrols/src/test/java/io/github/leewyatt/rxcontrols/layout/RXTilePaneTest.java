@@ -824,16 +824,16 @@ public class RXTilePaneTest {
     @Test
     public void cssMetadataContainsTileProperties() {
         List<CssMetaData<? extends Styleable, ?>> metadata = new RXTilePane().getCssMetaData();
-        assertTrue(hasProperty(metadata, "-rx-pref-tile-width"));
-        assertTrue(hasProperty(metadata, "-rx-pref-tile-height"));
+        assertTrue(hasProperty(metadata, "-fx-pref-tile-width"));
+        assertTrue(hasProperty(metadata, "-fx-pref-tile-height"));
         assertTrue(hasProperty(metadata, "-rx-max-tile-width"));
         assertTrue(hasProperty(metadata, "-rx-max-columns"));
-        assertTrue(hasProperty(metadata, "-rx-hgap"));
-        assertTrue(hasProperty(metadata, "-rx-vgap"));
+        assertTrue(hasProperty(metadata, "-fx-hgap"));
+        assertTrue(hasProperty(metadata, "-fx-vgap"));
         assertTrue(hasProperty(metadata, "-rx-items-justify"));
         assertTrue(hasProperty(metadata, "-rx-content-valignment"));
-        assertTrue(hasProperty(metadata, "-rx-tile-alignment"));
-        assertTrue(hasProperty(metadata, "-rx-animated"));
+        assertTrue(hasProperty(metadata, "-fx-tile-alignment"));
+        assertTrue(hasProperty(metadata, "-fx-animated"));
         assertTrue(hasProperty(metadata, "-rx-animation-duration"));
     }
 

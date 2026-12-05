@@ -189,8 +189,6 @@ public class RXTilePane extends Pane {
 
     // ==================== Animation state ====================
 
-    // Reuses the same FLIP relayout animator as RXMasonryPane (same package). All
-    // children are real and persistent, so no recycler pin-set is needed.
     private final PaneRelayoutAnimator animator = new PaneRelayoutAnimator();
     private final ResizeGate resizeGate = new ResizeGate();
     // Who the previous pass laid out: only those children glide.
@@ -885,25 +883,19 @@ public class RXTilePane extends Pane {
      * child had before are kept: a glide ends at the earlier translate, an entrance starts
      * offset from it, and a fade returns to the earlier opacity. Writing these from
      * elsewhere while the child animates, by one assignment or a running animation, is not
-     * supported: the pane may overwrite them, and when the animation settles it puts back
-     * the values from before, which a still-running animation may then change again. Keep
-     * independent effects on a node inside the child. A child with {@code translateX} or
-     * {@code translateY} bound snaps instead, whether moving or entering, and one with
-     * {@code opacity} bound enters without fading; either binding, or a bound
-     * {@code managed}, makes {@link #removeAnimated(Node)} and {@link #clearAnimated()}
-     * remove the child at once. Binding these while the child is animating is not
-     * supported. Neither is turning animation off from a listener on the children list
-     * while children are fading out: finishing their exits removes children, which JavaFX
-     * forbids during that list's change notification.</p>
+     * supported; keep independent effects on a node inside the child. A child with
+     * {@code translateX} or {@code translateY} bound snaps instead, whether moving or
+     * entering, and one with {@code opacity} bound enters without fading; either
+     * binding, or a bound {@code managed}, makes {@link #removeAnimated(Node)} and
+     * {@link #clearAnimated()} remove the child at once. Binding these while the child
+     * is animating is not supported. Neither is turning animation off from a listener on
+     * the children list while children are fading out; defer that with
+     * {@code Platform.runLater}.</p>
      *
-     * <p>A listener the pane's own layout reaches (one on a child's position or size, say)
-     * may change the children or turn animation off while that layout runs. The pane then
-     * throws nothing, keeps no reference to a child it no longer holds, does not lay out a
-     * child that left it or was unmanaged before its turn, stops driving a child that
-     * moved to another parent, and writes no animation once animation is off. Where the
-     * transitions of that layout start from, and how smoothly they go on, is best effort,
-     * and a child that leaves while its own layout is under way may still be placed by
-     * that layout.</p>
+     * <p>Changing the children, the animation settings or the pane's scene from a
+     * listener on a child's layout position, size, translate or opacity is not supported;
+     * defer such changes with {@code Platform.runLater}. A listener on
+     * {@link #actualColumnCountProperty() actualColumnCount} may change them.</p>
      *
      * @return the animated property
      */
@@ -1110,16 +1102,19 @@ public class RXTilePane extends Pane {
         return Orientation.HORIZONTAL;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         return PixelGrid.ceilX(this, snappedLeftInset() + nominalTileWidth() + snappedRightInset());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         return computePrefHeight(width);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         int columns = prefWidthColumns();
@@ -1136,6 +1131,7 @@ public class RXTilePane extends Pane {
         return PixelGrid.ceilX(this, snappedLeftInset() + content + snappedRightInset());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         double contentWidth;
@@ -1160,6 +1156,7 @@ public class RXTilePane extends Pane {
         return heightOfRows(rows, tileHeightAt(tileRow.tileWidth()), vgapValue);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         // Sampled before anything below can reach a listener: publishing the column count
@@ -1764,7 +1761,7 @@ public class RXTilePane extends Pane {
     private static final class StyleableProperties {
 
         private static final CssMetaData<RXTilePane, Number> PREF_TILE_WIDTH =
-                new CssMetaData<>("-rx-pref-tile-width", SizeConverter.getInstance(), DEFAULT_PREF_TILE_WIDTH) {
+                new CssMetaData<>("-fx-pref-tile-width", SizeConverter.getInstance(), DEFAULT_PREF_TILE_WIDTH) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
                         return !node.prefTileWidth.isBound();
@@ -1778,7 +1775,7 @@ public class RXTilePane extends Pane {
                 };
 
         private static final CssMetaData<RXTilePane, Number> PREF_TILE_HEIGHT =
-                new CssMetaData<>("-rx-pref-tile-height", SizeConverter.getInstance(), DEFAULT_PREF_TILE_HEIGHT) {
+                new CssMetaData<>("-fx-pref-tile-height", SizeConverter.getInstance(), DEFAULT_PREF_TILE_HEIGHT) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
                         return !node.prefTileHeight.isBound();
@@ -1806,7 +1803,7 @@ public class RXTilePane extends Pane {
                 };
 
         private static final CssMetaData<RXTilePane, Number> PREF_COLUMNS =
-                new CssMetaData<>("-rx-pref-columns", SizeConverter.getInstance(), DEFAULT_PREF_COLUMNS) {
+                new CssMetaData<>("-fx-pref-columns", SizeConverter.getInstance(), DEFAULT_PREF_COLUMNS) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
                         return !node.prefColumns.isBound();
@@ -1834,7 +1831,7 @@ public class RXTilePane extends Pane {
                 };
 
         private static final CssMetaData<RXTilePane, Number> HGAP =
-                new CssMetaData<>("-rx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
+                new CssMetaData<>("-fx-hgap", SizeConverter.getInstance(), DEFAULT_HGAP) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
                         return !node.hgap.isBound();
@@ -1848,7 +1845,7 @@ public class RXTilePane extends Pane {
                 };
 
         private static final CssMetaData<RXTilePane, Number> VGAP =
-                new CssMetaData<>("-rx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
+                new CssMetaData<>("-fx-vgap", SizeConverter.getInstance(), DEFAULT_VGAP) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
                         return !node.vgap.isBound();
@@ -1892,7 +1889,7 @@ public class RXTilePane extends Pane {
                 };
 
         private static final CssMetaData<RXTilePane, Pos> TILE_ALIGNMENT =
-                new CssMetaData<>("-rx-tile-alignment",
+                new CssMetaData<>("-fx-tile-alignment",
                         new EnumConverter<>(Pos.class), DEFAULT_TILE_ALIGNMENT) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
@@ -1907,7 +1904,7 @@ public class RXTilePane extends Pane {
                 };
 
         private static final CssMetaData<RXTilePane, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXTilePane node) {
                         return !node.animated.isBound();

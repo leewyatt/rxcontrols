@@ -5,7 +5,6 @@ import io.github.leewyatt.rxcontrols.RXDateRangePicker;
 import io.github.leewyatt.rxcontrols.RXDateRangeView;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeTexts;
 import io.github.leewyatt.rxcontrols.internal.datetime.DateTimeTexts.ParseResult;
-import io.github.leewyatt.rxcontrols.internal.datetime.RangeAnchorSource;
 import io.github.leewyatt.rxcontrols.internal.datetime.TemporalRules;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.InvalidationListener;
@@ -79,26 +78,26 @@ public class RXDateRangePickerSkin extends PickerSkinBase<RXDateRange, RXDateRan
     // ==================== Picker hooks ====================
 
     @Override
-    protected void seedDraft() {
+    void seedDraft() {
         // A half-picked range from the previous session never survives a reopen, even
         // when the value itself is unchanged.
-        Skin<?> skin = rangeView.getSkin();
-        if (skin instanceof RangeAnchorSource) {
-            ((RangeAnchorSource) skin).clearAnchor();
+        RXDateRangeViewSkin viewSkin = viewSkin();
+        if (viewSkin != null) {
+            viewSkin.clearAnchor();
         }
         rangeView.setValue(getSkinnable().getValue());
         rangeView.setDisplayedMonth(null);
     }
 
     @Override
-    protected void writeFieldsFromValue() {
+    void writeFieldsFromValue() {
         RXDateRange value = getSkinnable().getValue();
         setFieldText(startEditor, value == null ? "" : DateTimeTexts.format(converter(), value.start()));
         setFieldText(endEditor, value == null ? "" : DateTimeTexts.format(converter(), value.end()));
     }
 
     @Override
-    protected ParseResult<RXDateRange> parseFields() {
+    ParseResult<RXDateRange> parseFields() {
         ParseResult<LocalDate> start = DateTimeTexts.parse(converter(), startEditor.getText());
         ParseResult<LocalDate> end = DateTimeTexts.parse(converter(), endEditor.getText());
         if (start.status() == ParseResult.Status.EMPTY && end.status() == ParseResult.Status.EMPTY) {
@@ -111,17 +110,17 @@ public class RXDateRangePickerSkin extends PickerSkinBase<RXDateRange, RXDateRan
     }
 
     @Override
-    protected boolean isAllowed(RXDateRange value) {
+    boolean isAllowed(RXDateRange value) {
         return isSelectable(value.start()) && isSelectable(value.end());
     }
 
     @Override
-    protected void onViewAction() {
+    void onViewAction() {
         commit(rangeView.getValue());
     }
 
     @Override
-    protected void showTypedDraft(RXDateRange value) {
+    void showTypedDraft(RXDateRange value) {
         rangeView.setValue(value);
     }
 
@@ -143,11 +142,16 @@ public class RXDateRangePickerSkin extends PickerSkinBase<RXDateRange, RXDateRan
 
     private void observeAnchor() {
         unobserveAnchor();
-        Skin<?> skin = rangeView.getSkin();
-        if (skin instanceof RangeAnchorSource) {
-            observedAnchor = ((RangeAnchorSource) skin).anchorProperty();
+        RXDateRangeViewSkin viewSkin = viewSkin();
+        if (viewSkin != null) {
+            observedAnchor = viewSkin.anchorProperty();
             observedAnchor.addListener(anchorListener);
         }
+    }
+
+    private RXDateRangeViewSkin viewSkin() {
+        Skin<?> skin = rangeView.getSkin();
+        return skin instanceof RXDateRangeViewSkin ? (RXDateRangeViewSkin) skin : null;
     }
 
     private void unobserveAnchor() {

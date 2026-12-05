@@ -16,6 +16,7 @@ import javafx.css.StyleableProperty;
 import javafx.css.converter.SizeConverter;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
@@ -35,7 +36,7 @@ import java.util.List;
  * box; for that, use {@link RXBox} in vertical orientation. As a
  * {@link StackPane} it lays its own children on top of each other and occupies a
  * {@link #spanProperty() span} of the row's columns. The row's
- * {@link RXRow#gutterProperty() gutter} lies between columns, never inside one, so a
+ * {@link RXRow#hgapProperty() hgap} lies between columns, never inside one, so a
  * column's bounds, background and mouse area cover only its own slot.</p>
  *
  * <p>The base {@link #spanProperty() span} and {@link #offsetProperty() offset}
@@ -110,6 +111,7 @@ public class RXCol extends StackPane {
         getChildren().addAll(children);
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -142,8 +144,10 @@ public class RXCol extends StackPane {
     /**
      * Number of columns occupied by this column before responsive overrides.
      * A value of {@code 0} hides the column like {@link #hiddenProperty() hidden}:
-     * it takes no slot and is not shown. RXBreakpoint specs are mobile-first and
-     * override this base value only for the fields they define.
+     * it takes no slot and is not shown; a negative value is treated as {@code 0}, and
+     * a span wider than the columns left after the offset is clamped to them.
+     * Breakpoint specs are mobile-first and override this base value only for the
+     * fields they define.
      *
      * @return the span property
      */
@@ -195,7 +199,8 @@ public class RXCol extends StackPane {
 
     /**
      * Number of empty columns inserted before this column before responsive
-     * overrides.
+     * overrides. A negative value is treated as {@code 0}, and a value above the
+     * row's column count is clamped to it.
      *
      * @return the offset property
      */
@@ -521,6 +526,7 @@ public class RXCol extends StackPane {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         List<Node> managed = getManagedChildren();
@@ -534,19 +540,81 @@ public class RXCol extends StackPane {
         double bottom = insets.getBottom();
         double contentWidth = Math.max(0.0, getWidth() - left - right);
         double contentHeight = Math.max(0.0, getHeight() - top - bottom);
+        double baselineOffset = alignVpos == VPos.BASELINE
+                ? areaBaselineOffset(managed, contentWidth, contentHeight) : 0.0;
 
         for (Node child : managed) {
             Pos childAlignment = StackPane.getAlignment(child);
             HPos hpos = childAlignment == null ? alignHpos : childAlignment.getHpos();
             VPos vpos = childAlignment == null ? alignVpos : childAlignment.getVpos();
             layoutInArea(child, left, top, contentWidth, contentHeight,
-                    0.0, StackPane.getMargin(child), true, true, hpos, vpos);
+                    baselineOffset, StackPane.getMargin(child), true, true, hpos, vpos);
         }
+    }
+
+    // StackPane finds the shared baseline with package-private Region helpers; this is the
+    // same arithmetic, so a baseline-aligned child is placed below the content top.
+    private double areaBaselineOffset(List<Node> managed, double contentWidth, double contentHeight) {
+        double minComplement = 0.0;
+        for (Node child : managed) {
+            double baseline = child.getBaselineOffset();
+            if (baseline != BASELINE_OFFSET_SAME_AS_HEIGHT) {
+                double height = child.isResizable()
+                        ? child.minHeight(-1.0) : child.getLayoutBounds().getHeight();
+                minComplement = Math.max(minComplement, height - baseline);
+            }
+        }
+        double offset = 0.0;
+        for (Node child : managed) {
+            Insets margin = marginOrEmpty(child);
+            double marginTop = snapSpaceY(margin.getTop());
+            double baseline = child.getBaselineOffset();
+            if (baseline == BASELINE_OFFSET_SAME_AS_HEIGHT) {
+                double width = child.getContentBias() == Orientation.HORIZONTAL
+                        ? Math.max(0.0, contentWidth - margin.getLeft() - margin.getRight()) : -1.0;
+                double fill = contentHeight - minComplement - marginTop - snapSpaceY(margin.getBottom());
+                double min = child.minHeight(width);
+                double height = Math.min(Math.max(fill, min), Math.max(min, child.maxHeight(width)));
+                offset = Math.max(offset, marginTop + height);
+            } else {
+                offset = Math.max(offset, marginTop + baseline);
+            }
+        }
+        return offset;
+    }
+
+    // The height children aligned on a shared baseline take: the most any of them reaches
+    // above the baseline plus the most any reaches below it, as StackPane measures.
+    private double baselineAreaHeight(double contentWidth, boolean minimum) {
+        double above = 0.0;
+        double below = 0.0;
+        for (Node child : getManagedChildren()) {
+            Insets margin = marginOrEmpty(child);
+            double childWidth = contentWidth == -1.0 ? -1.0
+                    : Math.max(0.0, contentWidth - margin.getLeft() - margin.getRight());
+            double childHeight = minimum ? snapSizeY(child.minHeight(childWidth))
+                    : boundedPrefHeight(child, childWidth);
+            double marginTop = snapSpaceY(margin.getTop());
+            double baseline = child.getBaselineOffset();
+            if (baseline == BASELINE_OFFSET_SAME_AS_HEIGHT) {
+                above = Math.max(above, marginTop + childHeight);
+            } else {
+                above = Math.max(above, marginTop + baseline);
+                below = Math.max(below, childHeight - baseline + snapSpaceY(margin.getBottom()));
+            }
+        }
+        return above + below;
+    }
+
+    private boolean isBaselineAligned() {
+        Pos align = getAlignment();
+        return align != null && align.getVpos() == VPos.BASELINE;
     }
 
     // The measurements subtract the insets (and each child's margin) before asking a
     // child for its size, so a column is measured at the width it lays its content out
     // at; StackPane.computeMinHeight passes the full width through.
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         Insets insets = getInsets();
@@ -564,11 +632,15 @@ public class RXCol extends StackPane {
         return insets.getLeft() + snapSizeX(maxWidth) + insets.getRight();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         Insets insets = getInsets();
         double contentWidth = width == -1.0 ? -1.0
                 : Math.max(0.0, width - insets.getLeft() - insets.getRight());
+        if (isBaselineAligned()) {
+            return insets.getTop() + snapSizeY(baselineAreaHeight(contentWidth, true)) + insets.getBottom();
+        }
         double maxHeight = 0.0;
         for (Node child : getManagedChildren()) {
             Insets margin = marginOrEmpty(child);
@@ -581,6 +653,7 @@ public class RXCol extends StackPane {
         return insets.getTop() + snapSizeY(maxHeight) + insets.getBottom();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         Insets insets = getInsets();
@@ -598,11 +671,15 @@ public class RXCol extends StackPane {
         return insets.getLeft() + snapSizeX(maxWidth) + insets.getRight();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         Insets insets = getInsets();
         double contentWidth = width == -1.0 ? -1.0
                 : Math.max(0.0, width - insets.getLeft() - insets.getRight());
+        if (isBaselineAligned()) {
+            return insets.getTop() + snapSizeY(baselineAreaHeight(contentWidth, false)) + insets.getBottom();
+        }
         double maxHeight = 0.0;
         for (Node child : getManagedChildren()) {
             Insets margin = marginOrEmpty(child);
@@ -716,6 +793,7 @@ public class RXCol extends StackPane {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
         return getClassCssMetaData();

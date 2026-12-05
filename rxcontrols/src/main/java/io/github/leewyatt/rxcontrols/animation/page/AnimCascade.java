@@ -141,6 +141,7 @@ public class AnimCascade extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -151,11 +152,6 @@ public class AnimCascade extends PageAnimationBase {
 
         boolean forward = direction == TransitionDirection.FORWARD;
         boolean horizontal = orientation == Orientation.HORIZONTAL;
-        double w = animContentPane.getWidth();
-        double h = animContentPane.getHeight();
-        capturedSize = horizontal ? h : w;
-
-        installResizeGuard(animContentPane);
 
         // Next page as background
         if (nextPage != null) {
@@ -171,6 +167,13 @@ public class AnimCascade extends PageAnimationBase {
         if (currentPage != null) {
             currentPage.setVisible(false);
         }
+
+        // Read the size and guard it only after the snapshot: taking it lays
+        // the scene out, which resizes a host that sizes to its content.
+        double w = animContentPane.getWidth();
+        double h = animContentPane.getHeight();
+        capturedSize = horizontal ? h : w;
+        installResizeGuard(animContentPane);
 
         if (snap != null) {
             strips = new ImageView[stripCount];
@@ -201,6 +204,10 @@ public class AnimCascade extends PageAnimationBase {
         }
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             removeResizeGuard();
             removeStrips();
             if (currentPage != null) {
@@ -281,6 +288,7 @@ public class AnimCascade extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -291,6 +299,7 @@ public class AnimCascade extends PageAnimationBase {
         removeStrips();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

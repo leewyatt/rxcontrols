@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXSnackbarEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.SnackbarHostAccess;
 import io.github.leewyatt.rxcontrols.skins.RXSnackbarHostSkin;
 
 import javafx.animation.Interpolator;
@@ -69,8 +70,8 @@ import java.util.function.BiConsumer;
  * {@code true} from the moment a request becomes current until its bar has fully
  * left and no successor followed. The skin observes
  * {@link #currentRequestProperty() currentRequest} and plays transitions; it
- * reports back through {@link #notifyShown()} / {@link #notifyDismissed()} and
- * routes user-driven dismissals through {@link #requestDismiss(DismissReason)}.
+ * reports back when each transition ends and routes user-driven dismissals
+ * through {@link #requestDismiss(DismissReason)}.
  * Without a skin (a host never attached to a scene), transitions are treated as
  * instantaneous and the model settles synchronously.</p>
  */
@@ -175,6 +176,20 @@ public class RXSnackbarHost extends Control {
 
     private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
 
+    static {
+        SnackbarHostAccess.install(new SnackbarHostAccess.Bridge() {
+            @Override
+            public void notifyShown(RXSnackbarHost host) {
+                host.notifyShown();
+            }
+
+            @Override
+            public void notifyDismissed(RXSnackbarHost host) {
+                host.notifyDismissed();
+            }
+        });
+    }
+
     // ==================== Dismiss gate state ====================
 
     // Pending requests, FIFO; always bounded at the enqueue use site. A LinkedList
@@ -191,9 +206,9 @@ public class RXSnackbarHost extends Control {
     // colliding with the in-progress promotion.
     private boolean closeGateActive;
 
-    // True between a request becoming current and its notifyShown(), so a stray
-    // notifyShown() never fires SHOWN out of band and a re-entrant show() from a
-    // SHOWING handler queues up instead of stealing the current slot.
+    // True between a request becoming current and its notifyShown(), so SHOWN fires
+    // at most once per enter and a re-entrant show() from a SHOWING handler queues
+    // up instead of stealing the current slot.
     private boolean openInProgress;
 
     // ==================== Constructors ====================
@@ -357,9 +372,11 @@ public class RXSnackbarHost extends Control {
     };
 
     /**
-     * Where the bar sits within the host. All nine {@link Pos} values are
-     * accepted and interpreted as physical positions (no RTL flipping); a single
-     * bar is shown regardless of position — corner positions do not stack.
+     * Where the bar sits within the host. Every {@link Pos} value is accepted; the
+     * baseline positions sit at the bottom. The horizontal part follows the node
+     * orientation, as in JavaFX layouts: in a right-to-left host the {@code LEFT}
+     * positions sit on the right. A single bar is shown regardless of position — corner
+     * positions do not stack.
      * {@code null} falls back to {@link #DEFAULT_POSITION} at the use site.
      * Styleable via {@code -rx-position}.
      *
@@ -803,32 +820,32 @@ public class RXSnackbarHost extends Control {
         onShownProperty().set(value);
     }
 
-    private ObjectProperty<EventHandler<RXSnackbarEvent>> dismissHandler;
+    private ObjectProperty<EventHandler<RXSnackbarEvent>> onDismissed;
 
     /**
      * Handler called exactly once per removed request, after the request's own
      * {@code dismissHandler} callback.
      *
-     * @return the dismissHandler property
+     * @return the onDismissed property
      */
     public final ObjectProperty<EventHandler<RXSnackbarEvent>> onDismissedProperty() {
-        if (dismissHandler == null) {
-            dismissHandler = newHandlerProperty("dismissHandler", RXSnackbarEvent.DISMISSED);
+        if (onDismissed == null) {
+            onDismissed = newHandlerProperty("onDismissed", RXSnackbarEvent.DISMISSED);
         }
-        return dismissHandler;
+        return onDismissed;
     }
 
     /**
-     * Returns the dismissHandler handler.
+     * Returns the onDismissed handler.
      *
-     * @return the dismissHandler handler, or {@code null}
+     * @return the onDismissed handler, or {@code null}
      */
-    public final EventHandler<RXSnackbarEvent> getDismissHandler() {
-        return dismissHandler == null ? null : dismissHandler.get();
+    public final EventHandler<RXSnackbarEvent> getOnDismissed() {
+        return onDismissed == null ? null : onDismissed.get();
     }
 
     /**
-     * Sets the dismissHandler handler.
+     * Sets the onDismissed handler.
      *
      * @param value the handler, or {@code null} to clear
      */
@@ -867,9 +884,12 @@ public class RXSnackbarHost extends Control {
      * {@link #preventDuplicateProperty() preventDuplicate} on, a matching request
      * is rejected with {@link DismissReason#DUPLICATE}; otherwise the effective
      * strategy applies — {@code REPLACE} preempts a displayed bar (unless it has
-     * an action and is not persistent), {@code QUEUE} appends to the bounded FIFO
-     * queue (see {@link #maxQueueSizeProperty() maxQueueSize}; on overflow the
-     * oldest pending request settles with {@link DismissReason#DISCARDED}).</p>
+     * an action and is not persistent); while the displayed bar's exit is still
+     * playing, it replaces the next pending request instead (under the same
+     * protection), as it would without animation; {@code QUEUE} appends to the
+     * bounded FIFO queue (see {@link #maxQueueSizeProperty() maxQueueSize}; on
+     * overflow the oldest pending request settles with
+     * {@link DismissReason#DISCARDED}).</p>
      *
      * @param request the request to show
      * @throws NullPointerException if {@code request} is {@code null}
@@ -905,6 +925,14 @@ public class RXSnackbarHost extends Control {
                 initiateClose(current, DismissReason.REPLACED);
                 return;
             }
+            // An exit is playing: the next pending request would already be displayed
+            // without animation, so it is the one this request replaces.
+            RXSnackbarRequest next = queue.peekFirst();
+            if (current == null && closingRequest != null && next != null && !isProtectedFromReplace(next)) {
+                queue.set(0, request);
+                settle(next, DismissReason.REPLACED);
+                return;
+            }
         }
         enqueue(request);
     }
@@ -934,8 +962,8 @@ public class RXSnackbarHost extends Control {
      * settles with {@link DismissReason#DISCARDED}.
      *
      * @param key the request key to match
-     * @return {@code true} if a displayed or pending request matched; matching a
-     *         displayed request that is already leaving does not dismiss it twice
+     * @return {@code true} if the displayed or a pending request matched; a request
+     *         whose exit is already playing no longer matches
      */
     public boolean dismiss(String key) {
         if (key == null) {
@@ -992,12 +1020,9 @@ public class RXSnackbarHost extends Control {
         initiateClose(current, reason == null ? DismissReason.PROGRAMMATIC : reason);
     }
 
-    /**
-     * Invoked by the skin when the enter transition has fully completed: fires
-     * {@code SHOWN}. Not intended to be called by applications — a stray call
-     * while no enter is in flight is a no-op.
-     */
-    public final void notifyShown() {
+    // Called when the enter transition has fully completed: fires SHOWN. A no-op
+    // while no enter is in flight.
+    private void notifyShown() {
         if (!openInProgress) {
             return;
         }
@@ -1009,14 +1034,11 @@ public class RXSnackbarHost extends Control {
         fireEvent(new RXSnackbarEvent(RXSnackbarEvent.SHOWN, this, request, null));
     }
 
-    /**
-     * Invoked by the skin when the exit transition has fully completed: settles
-     * the leaving request (its {@code dismissHandler} callback, then the
-     * {@code DISMISSED} event), drops its reference, and promotes the next pending
-     * request. Not intended to be called by applications — a stray call while no
-     * exit is in flight is a no-op and never fabricates a notification.
-     */
-    public final void notifyDismissed() {
+    // Called when the exit transition has fully completed: settles the leaving
+    // request (its dismissHandler callback, then the DISMISSED event), drops its
+    // reference, and promotes the next pending request. A no-op while no exit is in
+    // flight.
+    private void notifyDismissed() {
         if (closingRequest == null) {
             return;
         }
@@ -1249,7 +1271,7 @@ public class RXSnackbarHost extends Control {
     private static class StyleableProperties {
 
         private static final CssMetaData<RXSnackbarHost, Boolean> ANIMATED =
-                new CssMetaData<>("-rx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
+                new CssMetaData<>("-fx-animated", BooleanConverter.getInstance(), DEFAULT_ANIMATED) {
                     @Override
                     public boolean isSettable(RXSnackbarHost node) {
                         return !node.animated.isBound();

@@ -94,24 +94,28 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
     // scrollbar space) so inline lists size exactly to content and the popup
     // geometry sees the true natural height before it decides to cap + scroll.
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + container.prefWidth(-1) + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return topInset + container.prefHeight(width - leftInset - rightInset) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -402,11 +406,15 @@ public class RXMenuListSkin extends RXSkinBase<RXMenuList> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         teardownCells();
         cellByItem.clear();
         container.getChildren().clear();
+        // A replacement skin is constructed before this one is disposed and has
+        // already added its nodes: remove only our own.
+        getChildren().remove(scrollPane);
     }
 
     // ==================== Columns ====================

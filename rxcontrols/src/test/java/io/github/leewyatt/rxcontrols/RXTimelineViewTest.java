@@ -29,6 +29,7 @@ import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -87,6 +88,7 @@ public class RXTimelineViewTest {
         assertEquals(Orientation.VERTICAL, view.getOrientation());
         assertEquals(Orientation.HORIZONTAL, view.getContentBias());
         assertEquals(AccessibleRole.PARENT, view.getAccessibleRole());
+        assertFalse(view.isFocusTraversable());
     }
 
     @Test
@@ -242,7 +244,7 @@ public class RXTimelineViewTest {
 
         // The discarded node leaves the items container, and its per-item bindings
         // were unbound: mutating the surviving model item must not reach the stale
-        // node's label. A leaked binding would still track the item (R6 / P0-1).
+        // node's label. A leaked binding would still track the item.
         assertFalse(itemNodes(view).contains(oldItem));
         survivor.setTitle("changed");
         assertEquals("original", oldTitle.getText());
@@ -736,6 +738,38 @@ public class RXTimelineViewTest {
     }
 
     @Test
+    public void nullItemsAreSkippedAndLaterItemsKeepTheirModelIndex() {
+        RXTimelineView view = new RXTimelineView(new RXTimelineItem("a"));
+        showInScene(view);
+        RXTimelineItem c = new RXTimelineItem("c");
+        view.getItems().addAll(null, c);
+        view.getParent().applyCss();
+        view.getParent().layout();
+
+        List<Node> nodes = itemNodes(view);
+        assertEquals(2, nodes.size());
+        assertTrue(nodes.get(1).getPseudoClassStates().contains(LAST));
+
+        AtomicReference<RXTimelineItemEvent> received = new AtomicReference<>();
+        view.setOnItemClicked(received::set);
+        Event.fireEvent(nodes.get(1), syntheticClick(nodes.get(1)));
+        assertSame(c, received.get().getItem());
+        assertEquals(2, received.get().getIndex());
+    }
+
+    @Test
+    public void clickAfterTheMouseMovedSincePressIsNotAnItemClick() {
+        RXTimelineView view = new RXTimelineView(new RXTimelineItem("a"), new RXTimelineItem("b"));
+        showInScene(view);
+        AtomicReference<RXTimelineItemEvent> received = new AtomicReference<>();
+        view.setOnItemClicked(received::set);
+
+        Node first = itemNodes(view).get(0);
+        Event.fireEvent(first, click(first, false));
+        assertNull(received.get());
+    }
+
+    @Test
     public void onItemClickedFiresWithModelIndex() {
         RXTimelineView view = new RXTimelineView(
                 new RXTimelineItem("a"), new RXTimelineItem("b"), new RXTimelineItem("c"));
@@ -798,6 +832,17 @@ public class RXTimelineViewTest {
         view.getParent().layout();
         assertFalse(placeholderRegion.isVisible());
         assertTrue(items.isManaged());
+    }
+
+    @Test
+    public void placeholderLabelUsesTheSecondaryTextColor() {
+        RXTimelineView view = new RXTimelineView();
+        view.setStyle("-rx-on-surface-secondary: #ff0000;");
+        Label placeholder = new Label("empty");
+        view.setPlaceholder(placeholder);
+        showInScene(view);
+
+        assertEquals(Color.web("#ff0000"), placeholder.getTextFill());
     }
 
     @Test
@@ -1019,6 +1064,51 @@ public class RXTimelineViewTest {
         assertEquals("orig", oldNode.getAccessibleText());
     }
 
+    /**
+     * Verifies a rebuild moves the listeners on a surviving item from the discarded node
+     * to the new one: the item's type, hollow state and content reach only the new node.
+     */
+    @Test
+    public void rebuildMovesItemListenersToTheNewNode() {
+        RXTimelineItem survivor = new RXTimelineItem("orig");
+        RXTimelineView view = new RXTimelineView(survivor);
+        showInScene(view);
+        Node oldNode = itemNodes(view).get(0);
+
+        view.getItems().setAll(survivor);
+        view.getParent().applyCss();
+        view.getParent().layout();
+        Node newNode = itemNodes(view).get(0);
+        assertFalse(newNode == oldNode, "setup: the rebuild made a new node");
+
+        survivor.setType(Type.SUCCESS);
+        survivor.setHollow(true);
+        Label custom = new Label("custom");
+        survivor.setContent(custom);
+        assertFalse(oldNode.getPseudoClassStates().contains(SUCCESS), "the discarded node ignores the type");
+        assertFalse(oldNode.getPseudoClassStates().contains(HOLLOW), "the discarded node ignores hollow");
+        assertTrue(newNode.getPseudoClassStates().contains(SUCCESS), "the new node follows the type");
+        assertTrue(newNode.getPseudoClassStates().contains(HOLLOW), "the new node follows hollow");
+        assertSame(newNode.lookup(".content"), custom.getParent(), "the new node hosts the content");
+    }
+
+    /**
+     * Verifies long-lived items, still reachable, do not keep a view that was laid out in
+     * a scene and then dropped.
+     */
+    @Test
+    public void longLivedItemsDoNotKeepTheView() throws InterruptedException {
+        List<RXTimelineItem> items = List.of(
+                new RXTimelineItem("Placed", "09:24"), new RXTimelineItem("Shipped", "11:02"));
+        WeakReference<RXTimelineView> dropped = showAndDrop(items);
+        for (int i = 0; i < 50 && dropped.get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(dropped.get(), "the items do not keep the view");
+        assertEquals(2, items.size(), "the items themselves are still reachable");
+    }
+
     @Test
     public void alternateParityFollowsDisplayOrderUnderReverse() {
         RXTimelineView view = new RXTimelineView(
@@ -1144,6 +1234,14 @@ public class RXTimelineViewTest {
         root.layout();
     }
 
+    // Shows a view of the given items in a scene and returns only a weak reference to it.
+    private static WeakReference<RXTimelineView> showAndDrop(List<RXTimelineItem> items) {
+        RXTimelineView view = new RXTimelineView();
+        view.getItems().setAll(items);
+        showInScene(view);
+        return new WeakReference<>(view);
+    }
+
     private static void showSqueezed(Region root, double width, double height) {
         new Scene(root, width, height);
         root.applyCss();
@@ -1223,11 +1321,15 @@ public class RXTimelineViewTest {
     }
 
     private static MouseEvent syntheticClick(Node target) {
+        return click(target, true);
+    }
+
+    private static MouseEvent click(Node target, boolean stillSincePress) {
         return new MouseEvent(MouseEvent.MOUSE_CLICKED, 0.0, 0.0, 0.0, 0.0,
                 MouseButton.PRIMARY, 1,
                 false, false, false, false,
                 true, false, false,
-                true, false, false,
+                true, false, stillSincePress,
                 new PickResult(target, 0.0, 0.0));
     }
 }

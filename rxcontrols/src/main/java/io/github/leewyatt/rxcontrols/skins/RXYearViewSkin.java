@@ -24,37 +24,37 @@ public class RXYearViewSkin extends PeriodViewSkinBase<Year, RXYearView> {
     }
 
     @Override
-    protected LocalDate firstDay(Year value) {
+    LocalDate firstDay(Year value) {
         return value.atDay(1);
     }
 
     @Override
-    protected LocalDate lastDay(Year value) {
+    LocalDate lastDay(Year value) {
         return value.atMonth(12).atEndOfMonth();
     }
 
     @Override
-    protected Year fromFirstDay(LocalDate firstDay) {
+    Year fromFirstDay(LocalDate firstDay) {
         return Year.from(firstDay);
     }
 
     @Override
-    protected Year minValue() {
+    Year minValue() {
         return getSkinnable().getMinYear();
     }
 
     @Override
-    protected Year maxValue() {
+    Year maxValue() {
         return getSkinnable().getMaxYear();
     }
 
     @Override
-    protected Predicate<Year> filter() {
+    Predicate<Year> filter() {
         return getSkinnable().getYearFilter();
     }
 
     @Override
-    protected ObjectProperty<Year> displayedYearProperty() {
+    ObjectProperty<Year> displayedYearProperty() {
         return getSkinnable().displayedYearProperty();
     }
 }

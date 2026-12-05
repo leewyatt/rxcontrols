@@ -1,14 +1,17 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.ChipInputAccess;
 import io.github.leewyatt.rxcontrols.skins.RXChipInputSkin;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
 import javafx.event.Event;
+import javafx.geometry.Bounds;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -16,6 +19,8 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -92,7 +97,7 @@ public class RXChipInputTest {
 
     /**
      * The chip gaps are real styleable properties: they round-trip through the Java
-     * setters and expose {@code -rx-hgap} / {@code -rx-vgap} CSS metadata.
+     * setters and expose {@code -fx-hgap} / {@code -fx-vgap} CSS metadata.
      *
      * @throws Exception if the FX-thread assertion fails
      */
@@ -109,8 +114,8 @@ public class RXChipInputTest {
             List<String> cssNames = RXChipInput.getClassCssMetaData().stream()
                     .map(m -> m.getProperty())
                     .collect(Collectors.toList());
-            assertTrue(cssNames.contains("-rx-hgap"), "hgap is settable from CSS");
-            assertTrue(cssNames.contains("-rx-vgap"), "vgap is settable from CSS");
+            assertTrue(cssNames.contains("-fx-hgap"), "hgap is settable from CSS");
+            assertTrue(cssNames.contains("-fx-vgap"), "vgap is settable from CSS");
         });
     }
 
@@ -287,6 +292,105 @@ public class RXChipInputTest {
         });
     }
 
+    /**
+     * Verifies Backspace on an empty editor leaves a chip that is not removable,
+     * matching Delete on that chip.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void backspaceOnEmptyEditorKeepsANonRemovableChip() throws Exception {
+        runOnFx(() -> {
+            RXChipInput<String> input = attach(new RXChipInput<>());
+            input.setChipFactory(RXChip::new);
+            input.getChips().addAll("a", "locked");
+            TextField editor = (TextField) input.lookup(".editor");
+            editor.fireEvent(key(KeyCode.BACK_SPACE));
+            assertEquals(List.of("a", "locked"), input.getChips());
+        });
+    }
+
+    /**
+     * Verifies changing the converter or the chip factory rebuilds the existing chips,
+     * and a focused chip hands its focus to the chip rebuilt at its index.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void changingConverterOrFactoryRebuildsExistingChips() throws Exception {
+        runOnFx(() -> {
+            RXChipInput<String> input = attach(new RXChipInput<>());
+            input.getChips().addAll("a", "b");
+            input.setConverter(new StringConverter<>() {
+                @Override
+                public String toString(String value) {
+                    return value == null ? "" : value.toUpperCase();
+                }
+
+                @Override
+                public String fromString(String text) {
+                    return text;
+                }
+            });
+            assertEquals(List.of("A", "B"), texts(input));
+
+            chipNodesOf(input).get(1).requestFocus();
+            input.setChipFactory(item -> new RXChip("[" + item + "]"));
+            assertEquals(List.of("[a]", "[b]"), texts(input));
+            assertSame(chipNodesOf(input).get(1), input.getScene().getFocusOwner(),
+                    "the focus follows the rebuilt chip");
+
+            input.getChips().add("c");
+            assertEquals(List.of("[a]", "[b]", "[c]"), texts(input));
+        });
+    }
+
+    /**
+     * Verifies STRICT commits a suggestion whose shown text equals the typed text
+     * exactly, and still rejects text that differs in case.
+     */
+    @Test
+    public void strictPolicyCommitsExactlyMatchingSuggestion() {
+        RXChipInput<String> input = new RXChipInput<>();
+        input.setCustomInputPolicy(RXChipInput.CustomInputPolicy.STRICT);
+        input.getSuggestions().addAll("Java", "Kotlin");
+
+        input.setEditorText("java");
+        input.commitInput();
+        assertTrue(input.getChips().isEmpty(), "the match is case-sensitive");
+        assertTrue(hasError(input));
+
+        input.setEditorText("Java");
+        input.commitInput();
+        assertEquals(List.of("Java"), input.getChips());
+        assertEquals("", input.getEditorText());
+        assertFalse(hasError(input));
+    }
+
+    /**
+     * Verifies STRICT never calls the item factory: typed text only ever commits an
+     * existing suggestion, so a factory with side effects must not run.
+     */
+    @Test
+    public void strictPolicyDoesNotCallItemFactory() {
+        RXChipInput<String> input = new RXChipInput<>();
+        input.setCustomInputPolicy(RXChipInput.CustomInputPolicy.STRICT);
+        input.getSuggestions().add("Java");
+        List<String> factoryCalls = new ArrayList<>();
+        input.setItemFactory(text -> {
+            factoryCalls.add(text);
+            return text;
+        });
+
+        input.setEditorText("Kotlin");
+        input.commitInput();
+        input.setEditorText("Java");
+        input.commitInput();
+
+        assertEquals(List.of("Java"), input.getChips());
+        assertTrue(factoryCalls.isEmpty(), "STRICT commits must not create items");
+    }
+
     // ==================== Delete event flow ====================
 
     /**
@@ -437,7 +541,66 @@ public class RXChipInputTest {
         });
     }
 
-    // ==================== Suggestion popup (P4) ====================
+    /**
+     * Verifies that with {@code maxRows} the rows scroll to keep the focused editor in
+     * view as committed chips push it below the visible rows, and that a manual scroll
+     * away from it is left alone. Needs a shown window and real pulses.
+     *
+     * @throws Exception if the FX-thread assertion fails or the pulse wait is interrupted
+     */
+    @Test
+    public void maxRowsKeepsTheFocusedEditorInView() throws Exception {
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        AtomicReference<RXChipInput<String>> inputRef = new AtomicReference<>();
+        try {
+            runOnFx(() -> {
+                // Hiding the last window must not shut the toolkit down for later tests.
+                Platform.setImplicitExit(false);
+                RXChipInput<String> input = new RXChipInput<>();
+                input.setMaxRows(2);
+                Stage stage = new Stage();
+                stage.setScene(new Scene(new VBox(input), 220, 200));
+                stage.show();
+                input.lookup(".editor").requestFocus();
+                stageRef.set(stage);
+                inputRef.set(input);
+            });
+            runOnFx(() -> assertSame(inputRef.get().lookup(".editor"), inputRef.get().getScene().getFocusOwner(),
+                    "precondition: the editor owns focus"));
+            for (int i = 0; i < 12; i++) {
+                String text = "chip-" + i;
+                runOnFx(() -> {
+                    TextField editor = (TextField) inputRef.get().lookup(".editor");
+                    editor.setText(text);
+                    editor.fireEvent(key(KeyCode.ENTER));
+                });
+            }
+            Thread.sleep(300);
+            runOnFx(() -> {
+                RXChipInput<String> input = inputRef.get();
+                assertEquals(12, input.getChips().size());
+                Node editor = input.lookup(".editor");
+                Node viewport = input.lookup(".scroll-pane > .viewport");
+                Bounds editorBounds = editor.localToScene(editor.getLayoutBounds());
+                Bounds viewportBounds = viewport.localToScene(viewport.getLayoutBounds());
+                assertTrue(editorBounds.getMinY() >= viewportBounds.getMinY() - 1
+                                && editorBounds.getMaxY() <= viewportBounds.getMaxY() + 1,
+                        "the editor row is scrolled into view: " + editorBounds + " in " + viewportBounds);
+                ((ScrollPane) input.lookup(".scroll-pane")).setVvalue(0);
+            });
+            Thread.sleep(300);
+            runOnFx(() -> assertEquals(0.0, ((ScrollPane) inputRef.get().lookup(".scroll-pane")).getVvalue(),
+                    "a manual scroll away from the editor is kept"));
+        } finally {
+            runOnFx(() -> {
+                if (stageRef.get() != null) {
+                    stageRef.get().hide();
+                }
+            });
+        }
+    }
+
+    // ==================== Suggestion popup ====================
 
     /**
      * Verifies the suggestion-popup property defaults and that getSuggestions is a
@@ -468,9 +631,9 @@ public class RXChipInputTest {
         RXChipInput<String> input = new RXChipInput<>();
         PseudoClass popupShowing = PseudoClass.getPseudoClass("popup-showing");
         assertFalse(input.getPseudoClassStates().contains(popupShowing));
-        input.setPopupShowing(true);
+        ChipInputAccess.setPopupShowing(input, true);
         assertTrue(input.getPseudoClassStates().contains(popupShowing));
-        input.setPopupShowing(false);
+        ChipInputAccess.setPopupShowing(input, false);
         assertFalse(input.getPseudoClassStates().contains(popupShowing));
     }
 
@@ -488,7 +651,7 @@ public class RXChipInputTest {
 
     /**
      * Verifies disposing the skin tears down the popup / listeners cleanly and clears
-     * the mirrored popupShowing state (regression for the P4 review stuck-true finding).
+     * the mirrored popupShowing state, so it cannot stay stuck at true.
      *
      * @throws Exception if the FX-thread assertion fails
      */
@@ -500,7 +663,7 @@ public class RXChipInputTest {
             input.getChips().add("a");
             // Simulate the dropdown being open, then dispose the skin directly: a
             // same-class setSkin is a no-op in JavaFX 17, so it would not dispose.
-            input.setPopupShowing(true);
+            ChipInputAccess.setPopupShowing(input, true);
             input.getSkin().dispose();
             assertFalse(input.isPopupShowing(), "disposing the skin clears the popup-showing mirror");
         });
@@ -680,7 +843,7 @@ public class RXChipInputTest {
 
     /**
      * Verifies a modified separator chord (Shift+Comma) neither commits nor is treated
-     * as a separator (regression for the P5 review modifier finding).
+     * as a separator: only the unmodified separator key splits chips.
      *
      * @throws Exception if the FX-thread assertion fails
      */

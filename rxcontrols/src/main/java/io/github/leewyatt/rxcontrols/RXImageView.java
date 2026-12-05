@@ -177,7 +177,7 @@ public class RXImageView extends Region {
 
     /**
      * Image fitting mode. A {@code null} value is not rejected; it resolves to
-     * the default {@link #DEFAULT_IMAGE_FIT} at the use site.
+     * the default {@link RXImageFit#COVER} at the use site.
      *
      * @return the image fit property
      */
@@ -298,9 +298,9 @@ public class RXImageView extends Region {
             };
 
     /**
-     * Fixed-pixel radius used to round the rendered image area. A negative,
-     * {@code NaN}, or infinite value is not rejected; it is clamped to a valid
-     * radius at the use site.
+     * Fixed-pixel radius used to round the rendered image area. Negative,
+     * {@code NaN}, or infinite values are not rejected; they resolve to the
+     * default {@code 0} at the use site.
      *
      * @return the image radius property
      */
@@ -328,6 +328,7 @@ public class RXImageView extends Region {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren() {
         double left = snappedLeftInset();
@@ -363,21 +364,25 @@ public class RXImageView extends Region {
                 imageFitOrDefault(), imageRadiusOrDefault());
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height) {
         return snappedLeftInset() + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width) {
         return snappedTopInset() + snappedBottomInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height) {
         return snappedLeftInset() + DEFAULT_PREF_SIZE + snappedRightInset();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width) {
         return snappedTopInset() + DEFAULT_PREF_SIZE + snappedBottomInset();

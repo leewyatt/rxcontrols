@@ -4,31 +4,19 @@ import io.github.leewyatt.rxcontrols.RXCopyButton;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.internal.FeedbackSignals;
+import io.github.leewyatt.rxcontrols.internal.feedback.AccessibleNames;
+import io.github.leewyatt.rxcontrols.internal.feedback.CaptionBinding;
+import io.github.leewyatt.rxcontrols.internal.feedback.ClickBehavior;
+import io.github.leewyatt.rxcontrols.internal.feedback.FeedbackDurations;
+import io.github.leewyatt.rxcontrols.internal.feedback.IndicatorFace;
 import io.github.leewyatt.rxcontrols.internal.ripple.ArmedRippleTrigger;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
 import io.github.leewyatt.rxcontrols.internal.transition.TransitionPages;
-import io.github.leewyatt.rxcontrols.utils.RXMouse;
-import io.github.leewyatt.rxcontrols.utils.RXOS;
-import io.github.leewyatt.rxcontrols.utils.RXSizing;
-import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
 import javafx.animation.PauseTransition;
 import javafx.css.PseudoClass;
-import javafx.geometry.HPos;
-import javafx.geometry.NodeOrientation;
-import javafx.geometry.Orientation;
-import javafx.geometry.Pos;
-import javafx.geometry.VPos;
 import javafx.scene.AccessibleAttribute;
-import javafx.scene.Node;
-import javafx.scene.Scene;
 import javafx.scene.control.Label;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyCodeCombination;
-import javafx.scene.input.KeyCombination;
-import javafx.scene.input.KeyEvent;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 
@@ -52,29 +40,19 @@ import javafx.util.Duration;
  */
 public class RXCopyButtonSkin extends RXSkinBase<RXCopyButton> {
 
-    private static final boolean MAC = RXOS.isMacOS();
-    private static final KeyCombination DEFAULT_BUTTON_COMBO = new KeyCodeCombination(KeyCode.ENTER);
-    private static final KeyCombination CANCEL_BUTTON_COMBO = new KeyCodeCombination(KeyCode.ESCAPE);
     private static final PseudoClass COPIED = PseudoClass.getPseudoClass("copied");
 
     // ==================== Nodes ====================
 
     private final TransitionPages pages = new TransitionPages("page", true);
-    private final Face copyFace;
-    private final Face copiedFace;
+    private final IndicatorFace copyFace;
+    private final IndicatorFace copiedFace;
     private final RippleDecoration ripple;
     private final ArmedRippleTrigger rippleTrigger;
 
     // ==================== Feedback state ====================
 
     private final PauseTransition feedbackTimer = new PauseTransition();
-
-    // ==================== Behavior state ====================
-
-    private boolean keyDown;
-
-    private final Runnable defaultButtonRunnable = () -> fireFromAccelerator();
-    private final Runnable cancelButtonRunnable = () -> fireFromAccelerator();
 
     // ==================== Constructors ====================
 
@@ -91,8 +69,8 @@ public class RXCopyButtonSkin extends RXSkinBase<RXCopyButton> {
                 button::getRippleOpacity, null, button.rippleCornerRadiusProperty());
         rippleTrigger = new ArmedRippleTrigger(button, ripple,
                 button::isRippleEnabled, button::isRippleCentered);
-        copyFace = new Face(button, "copy-face");
-        copiedFace = new Face(button, "copied-face");
+        copyFace = new IndicatorFace(button, "copy-face");
+        copiedFace = new IndicatorFace(button, "copied-face");
         pages.getPageA().getChildren().add(copyFace);
         pages.getPageB().getChildren().add(copiedFace);
         getChildren().addAll(ripple.getLayer(), pages);
@@ -112,22 +90,21 @@ public class RXCopyButtonSkin extends RXSkinBase<RXCopyButton> {
 
         bindCaptions(button);
         wireBehavior(button);
-        wireAccelerators(button);
         wireFeedback(button);
     }
 
     private void bindCaptions(RXCopyButton button) {
-        Label normal = copyFace.caption;
+        Label normal = copyFace.getCaption();
         disposer.registerBinding(normal.textProperty(), button.textProperty());
         disposer.registerBinding(normal.graphicProperty(), button.graphicProperty());
-        bindAppearance(normal, button);
+        CaptionBinding.bindAppearance(disposer, normal, button);
 
         // The feedback face has its own graphic: the button graphic cannot be
         // parented by both faces.
-        Label copied = copiedFace.caption;
+        Label copied = copiedFace.getCaption();
         disposer.registerBinding(copied.textProperty(), button.copiedTextProperty());
         disposer.registerBinding(copied.graphicProperty(), button.copiedGraphicProperty());
-        bindAppearance(copied, button);
+        CaptionBinding.bindAppearance(disposer, copied, button);
 
         // labelPadding pads the whole indicator-and-caption block, as it pads
         // the text and graphic of a standard button.
@@ -141,64 +118,13 @@ public class RXCopyButtonSkin extends RXSkinBase<RXCopyButton> {
         });
     }
 
-    private void bindAppearance(Label caption, RXCopyButton button) {
-        disposer.registerBinding(caption.fontProperty(), button.fontProperty());
-        disposer.registerBinding(caption.textFillProperty(), button.textFillProperty());
-        disposer.registerBinding(caption.ellipsisStringProperty(), button.ellipsisStringProperty());
-        disposer.registerBinding(caption.contentDisplayProperty(), button.contentDisplayProperty());
-        disposer.registerBinding(caption.graphicTextGapProperty(), button.graphicTextGapProperty());
-        disposer.registerBinding(caption.alignmentProperty(), button.alignmentProperty());
-        disposer.registerBinding(caption.textAlignmentProperty(), button.textAlignmentProperty());
-        disposer.registerBinding(caption.textOverrunProperty(), button.textOverrunProperty());
-        disposer.registerBinding(caption.wrapTextProperty(), button.wrapTextProperty());
-        disposer.registerBinding(caption.underlineProperty(), button.underlineProperty());
-        disposer.registerBinding(caption.lineSpacingProperty(), button.lineSpacingProperty());
-    }
-
     private void wireBehavior(RXCopyButton button) {
         // Shared ripple pointer tracking (records the press location for the next arm).
         rippleTrigger.installPointerTracking(disposer);
         rippleTrigger.installPlayRipple(disposer);
         disposer.registerListener(button.armedProperty(), rippleTrigger::handleArmedChanged);
-        disposer.registerEventHandler(button, MouseEvent.MOUSE_PRESSED, this::mousePressed);
-        disposer.registerEventHandler(button, MouseEvent.MOUSE_RELEASED, this::mouseReleased);
-        disposer.registerEventHandler(button, MouseEvent.MOUSE_ENTERED, this::mouseEntered);
-        disposer.registerEventHandler(button, MouseEvent.MOUSE_EXITED, this::mouseExited);
-        disposer.registerEventHandler(button, KeyEvent.KEY_PRESSED, this::keyPressed);
-        disposer.registerEventHandler(button, KeyEvent.KEY_RELEASED, this::keyReleased);
-        // If the key went down but focus left, the button must disarm or it
-        // would stay armed forever.
-        disposer.registerListener(button.focusedProperty(), () -> {
-            if (keyDown && !button.isFocused()) {
-                keyDown = false;
-                button.disarm();
-            }
-        });
-    }
-
-    private void wireAccelerators(RXCopyButton button) {
-        disposer.registerListener(button.defaultButtonProperty(),
-                () -> setAccelerator(button.getScene(), DEFAULT_BUTTON_COMBO,
-                        defaultButtonRunnable, button.isDefaultButton()));
-        disposer.registerListener(button.cancelButtonProperty(),
-                () -> setAccelerator(button.getScene(), CANCEL_BUTTON_COMBO,
-                        cancelButtonRunnable, button.isCancelButton()));
-        disposer.registerListener(button.sceneProperty(), (observable, oldScene, newScene) -> {
-            if (oldScene != null) {
-                setAccelerator(oldScene, DEFAULT_BUTTON_COMBO, defaultButtonRunnable, false);
-                setAccelerator(oldScene, CANCEL_BUTTON_COMBO, cancelButtonRunnable, false);
-            }
-            if (newScene != null) {
-                setAccelerator(newScene, DEFAULT_BUTTON_COMBO, defaultButtonRunnable,
-                        button.isDefaultButton());
-                setAccelerator(newScene, CANCEL_BUTTON_COMBO, cancelButtonRunnable,
-                        button.isCancelButton());
-            }
-        });
-        setAccelerator(button.getScene(), DEFAULT_BUTTON_COMBO, defaultButtonRunnable,
-                button.isDefaultButton());
-        setAccelerator(button.getScene(), CANCEL_BUTTON_COMBO, cancelButtonRunnable,
-                button.isCancelButton());
+        // Every activation copies, so the behavior is never refused.
+        new ClickBehavior(button, () -> Boolean.TRUE).install(disposer);
     }
 
     private void wireFeedback(RXCopyButton button) {
@@ -344,22 +270,15 @@ public class RXCopyButtonSkin extends RXSkinBase<RXCopyButton> {
     }
 
     private Duration feedbackDurationOrDefault() {
-        Duration duration = getSkinnable().getFeedbackDuration();
-        if (duration == null || duration.isUnknown() || duration.lessThan(Duration.ZERO)) {
-            return RXCopyButton.DEFAULT_FEEDBACK_DURATION;
-        }
-        return duration;
+        return FeedbackDurations.orDefault(getSkinnable().getFeedbackDuration(),
+                RXCopyButton.DEFAULT_FEEDBACK_DURATION);
     }
 
     // Only Duration.ZERO turns the animation off (it fails the engine gate and
     // falls back to a direct cut); unusable values still animate.
     private Duration animationDurationOrDefault() {
-        Duration duration = getSkinnable().getAnimationDuration();
-        if (duration == null || duration.isUnknown() || duration.isIndefinite()
-                || duration.lessThan(Duration.ZERO)) {
-            return RXCopyButton.DEFAULT_ANIMATION_DURATION;
-        }
-        return duration;
+        return FeedbackDurations.finiteOrDefault(getSkinnable().getAnimationDuration(),
+                RXCopyButton.DEFAULT_ANIMATION_DURATION);
     }
 
     // ==================== Accessibility ====================
@@ -370,138 +289,12 @@ public class RXCopyButtonSkin extends RXSkinBase<RXCopyButton> {
     @Override
     protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.TEXT) {
-            RXCopyButton button = getSkinnable();
-            String accessibleText = button.getAccessibleText();
-            if (accessibleText != null && !accessibleText.isEmpty()) {
-                return accessibleText;
-            }
             // A null or empty copied text is a visual choice (indicator-only
             // feedback); the button still needs a name.
-            String copiedText = button.getCopiedText();
-            boolean copied = pages.getCurrentPage() == pages.getPageB()
-                    && copiedText != null && !copiedText.isEmpty();
-            if (copied) {
-                return copiedText;
-            }
-            String text = button.getText();
-            if (text != null && !text.isEmpty()) {
-                return text;
-            }
-            // Like a standard button, an icon-only button falls back to the
-            // accessible text of its graphic.
-            Node graphic = button.getGraphic();
-            return graphic == null ? text : graphic.queryAccessibleAttribute(AccessibleAttribute.TEXT);
+            IndicatorFace face = pages.getCurrentPage() == pages.getPageB() ? copiedFace : copyFace;
+            return AccessibleNames.resolve(getSkinnable(), face.getCaption().getText());
         }
         return super.queryAccessibleAttribute(attribute, parameters);
-    }
-
-    // ==================== Button Behavior ====================
-
-    // All handlers consume their event, matching the auto-consume default of
-    // the standard ButtonBehavior input mappings. For activation keys this is
-    // load-bearing: scene accelerators only run for unconsumed events, so the
-    // focused button must consume ENTER or a default button would also fire.
-    // Other keys are left alone, so the scene still handles focus traversal.
-
-    private void mousePressed(MouseEvent event) {
-        RXCopyButton button = getSkinnable();
-        if (button.isFocusTraversable()) {
-            button.requestFocus();
-        }
-        if (!button.isArmed() && RXMouse.isPlainPrimaryPress(event)) {
-            button.arm();
-        }
-        event.consume();
-    }
-
-    private void mouseReleased(MouseEvent event) {
-        RXCopyButton button = getSkinnable();
-        if (!keyDown && button.isArmed()) {
-            // A throwing content factory propagates out of fire(); the button
-            // must not stay armed behind it.
-            try {
-                button.fire();
-            } finally {
-                button.disarm();
-            }
-        }
-        event.consume();
-    }
-
-    private void mouseEntered(MouseEvent event) {
-        RXCopyButton button = getSkinnable();
-        if (!keyDown && button.isPressed()) {
-            button.arm();
-        }
-        event.consume();
-    }
-
-    private void mouseExited(MouseEvent event) {
-        RXCopyButton button = getSkinnable();
-        if (!keyDown && button.isArmed()) {
-            button.disarm();
-        }
-        event.consume();
-    }
-
-    private void keyPressed(KeyEvent event) {
-        // A modified press (e.g. Ctrl+ENTER) is not an activation: it stays
-        // unconsumed for application shortcuts.
-        if (!isActivationKey(event) || hasModifier(event)) {
-            return;
-        }
-        RXCopyButton button = getSkinnable();
-        if (!button.isPressed() && !button.isArmed()) {
-            keyDown = true;
-            button.arm();
-        }
-        event.consume();
-    }
-
-    private void keyReleased(KeyEvent event) {
-        if (!isActivationKey(event)) {
-            return;
-        }
-        if (keyDown) {
-            keyDown = false;
-            RXCopyButton button = getSkinnable();
-            if (button.isArmed()) {
-                button.disarm();
-                button.fire();
-            }
-        }
-        event.consume();
-    }
-
-    // SPACE always activates; ENTER activates on non-Mac platforms only,
-    // matching the standard ButtonBehavior platform split.
-    private static boolean isActivationKey(KeyEvent event) {
-        return event.getCode() == KeyCode.SPACE
-                || (event.getCode() == KeyCode.ENTER && !MAC);
-    }
-
-    private static boolean hasModifier(KeyEvent event) {
-        return event.isShiftDown() || event.isControlDown() || event.isAltDown() || event.isMetaDown();
-    }
-
-    private void fireFromAccelerator() {
-        RXCopyButton button = getSkinnable();
-        // A button inside a hidden ancestor (an unselected tab, a collapsed
-        // pane) is still in the scene but must not answer ENTER or ESCAPE.
-        if (button != null && RXTreeShowingProperty.isTreeShowing(button) && !button.isDisabled()) {
-            button.fire();
-        }
-    }
-
-    private void setAccelerator(Scene scene, KeyCombination combo, Runnable runnable, boolean set) {
-        if (scene == null) {
-            return;
-        }
-        if (set) {
-            scene.getAccelerators().put(combo, runnable);
-        } else if (scene.getAccelerators().get(combo) == runnable) {
-            scene.getAccelerators().remove(combo);
-        }
     }
 
     // ==================== Dispose ====================
@@ -511,145 +304,6 @@ public class RXCopyButtonSkin extends RXSkinBase<RXCopyButton> {
      */
     @Override
     protected void disposeSkin() {
-        RXCopyButton button = getSkinnable();
-        if (button != null) {
-            // The scene may have changed since construction: read the current one.
-            Scene scene = button.getScene();
-            setAccelerator(scene, DEFAULT_BUTTON_COMBO, defaultButtonRunnable, false);
-            setAccelerator(scene, CANCEL_BUTTON_COMBO, cancelButtonRunnable, false);
-        }
         ripple.dispose();
-    }
-
-    // ==================== Face ====================
-
-    /**
-     * One face of the button: an indicator followed by a caption, placed as
-     * one block by the button's alignment. The gap between the two only exists
-     * while both have a width, so a zero-sized indicator or an empty caption
-     * leaves no hole.
-     */
-    private static final class Face extends Region {
-
-        private final RXCopyButton button;
-        private final Region indicator = new Region();
-        private final Label caption = new Label();
-
-        Face(RXCopyButton button, String styleClass) {
-            this.button = button;
-            getStyleClass().add(styleClass);
-
-            indicator.getStyleClass().add("indicator");
-            RXSizing.lockToPrefSize(indicator);
-            indicator.setMouseTransparent(true);
-            // Neither shape has a direction: in a right-to-left button the
-            // indicator moves to the other side but is not drawn mirrored.
-            indicator.setNodeOrientation(NodeOrientation.LEFT_TO_RIGHT);
-
-            caption.setMnemonicParsing(false);
-            // setAll drops the built-in .label class. The caption's text fill
-            // and font are bound to the button, so .label rules cannot style
-            // it anyway, and .label:disabled would dim it a second time inside
-            // the disabled button.
-            caption.getStyleClass().setAll("caption");
-
-            getChildren().addAll(indicator, caption);
-        }
-
-        @Override
-        public Orientation getContentBias() {
-            return caption.getContentBias();
-        }
-
-        private double indicatorWidth() {
-            return snapSizeX(indicator.prefWidth(-1));
-        }
-
-        private double indicatorHeight() {
-            return snapSizeY(indicator.prefHeight(-1));
-        }
-
-        private double gap(double indicatorWidth) {
-            return indicatorWidth > 0.0 && caption.prefWidth(-1) > 0.0
-                    ? snapSpaceX(button.getGraphicTextGap())
-                    : 0.0;
-        }
-
-        private double captionWidthFor(double width, double indicatorWidth, double gap) {
-            if (width < 0) {
-                return -1;
-            }
-            return Math.max(0.0, width - snappedLeftInset() - snappedRightInset() - indicatorWidth - gap);
-        }
-
-        @Override
-        protected double computePrefWidth(double height) {
-            double indicatorWidth = indicatorWidth();
-            return snappedLeftInset() + indicatorWidth + gap(indicatorWidth)
-                    + snapSizeX(caption.prefWidth(-1)) + snappedRightInset();
-        }
-
-        @Override
-        protected double computeMinWidth(double height) {
-            double indicatorWidth = indicatorWidth();
-            return snappedLeftInset() + indicatorWidth + gap(indicatorWidth)
-                    + snapSizeX(caption.minWidth(-1)) + snappedRightInset();
-        }
-
-        @Override
-        protected double computePrefHeight(double width) {
-            double indicatorWidth = indicatorWidth();
-            double captionWidth = captionWidthFor(width, indicatorWidth, gap(indicatorWidth));
-            return snappedTopInset()
-                    + Math.max(indicatorHeight(), snapSizeY(caption.prefHeight(captionWidth)))
-                    + snappedBottomInset();
-        }
-
-        @Override
-        protected double computeMinHeight(double width) {
-            double indicatorWidth = indicatorWidth();
-            double captionWidth = captionWidthFor(width, indicatorWidth, gap(indicatorWidth));
-            return snappedTopInset()
-                    + Math.max(indicatorHeight(), snapSizeY(caption.minHeight(captionWidth)))
-                    + snappedBottomInset();
-        }
-
-        @Override
-        protected void layoutChildren() {
-            double x = snappedLeftInset();
-            double y = snappedTopInset();
-            double width = Math.max(0.0, getWidth() - x - snappedRightInset());
-            double height = Math.max(0.0, getHeight() - y - snappedBottomInset());
-
-            double indicatorWidth = indicatorWidth();
-            double indicatorHeight = indicatorHeight();
-            double gap = gap(indicatorWidth);
-            double captionWidth = Math.min(snapSizeX(caption.prefWidth(-1)),
-                    Math.max(0.0, width - indicatorWidth - gap));
-            double captionHeight = Math.min(snapSizeY(caption.prefHeight(captionWidth)), height);
-
-            double blockWidth = indicatorWidth + gap + captionWidth;
-            double blockHeight = Math.max(indicatorHeight, captionHeight);
-            Pos alignment = button.getAlignment() == null ? Pos.CENTER : button.getAlignment();
-            double blockX = x;
-            if (alignment.getHpos() == HPos.CENTER) {
-                blockX += (width - blockWidth) / 2.0;
-            } else if (alignment.getHpos() == HPos.RIGHT) {
-                blockX += width - blockWidth;
-            }
-            double blockY = y;
-            if (alignment.getVpos() == VPos.BOTTOM) {
-                blockY += height - blockHeight;
-            } else if (alignment.getVpos() != VPos.TOP) {
-                blockY += (height - blockHeight) / 2.0;
-            }
-
-            indicator.resizeRelocate(snapPositionX(blockX),
-                    snapPositionY(blockY + (blockHeight - indicatorHeight) / 2.0),
-                    indicatorWidth, indicatorHeight);
-            caption.resizeRelocate(snapPositionX(blockX + indicatorWidth + gap),
-                    snapPositionY(blockY + (blockHeight - captionHeight) / 2.0),
-                    captionWidth, captionHeight);
-        }
     }
 }

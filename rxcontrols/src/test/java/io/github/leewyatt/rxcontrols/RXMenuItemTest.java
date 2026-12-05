@@ -27,7 +27,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * PR1 gate tests for the command-menu model layer: {@link RXMenuItem} and its
+ * Tests for the command-menu model layer: {@link RXMenuItem} and its
  * special subtypes {@link RXMenuSeparator} / {@link RXMenuHeader}. Verifies
  * property defaults, getter/setter pass-through, static factories,
  * {@code keepOpen}, the focusable contract, {@code fire()} close-then-fire
@@ -247,7 +247,7 @@ public class RXMenuItemTest {
         assertSame(item.getStyleClass(), item.getStyleClass());
     }
 
-    // ==================== PR5: selectable / selected / toggleGroup / danger ====================
+    // ==================== Selectable / selected / toggleGroup / danger ====================
 
     /**
      * Verifies the selectable / selected / danger capabilities default off, their

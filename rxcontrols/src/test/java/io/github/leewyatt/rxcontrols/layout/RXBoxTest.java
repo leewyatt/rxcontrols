@@ -805,9 +805,9 @@ public class RXBoxTest {
      */
     @Test
     public void cssMetadataContainsRxProperties() {
-        assertTrue(hasCssProperty("-rx-orientation"));
-        assertTrue(hasCssProperty("-rx-spacing"));
-        assertTrue(hasCssProperty("-rx-alignment"));
+        assertTrue(hasCssProperty("-fx-orientation"));
+        assertTrue(hasCssProperty("-fx-spacing"));
+        assertTrue(hasCssProperty("-fx-alignment"));
         assertTrue(hasCssProperty("-rx-fill-cross-axis"));
     }
 

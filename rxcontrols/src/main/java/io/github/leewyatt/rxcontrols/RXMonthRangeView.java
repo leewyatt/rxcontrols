@@ -54,6 +54,7 @@ public class RXMonthRangeView extends RXTemporalViewBase<RXMonthRange> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXMonthRangeViewSkin(this);

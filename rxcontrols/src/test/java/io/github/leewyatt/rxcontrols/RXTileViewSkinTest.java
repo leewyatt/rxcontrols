@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXTileViewActionEvent;
+import io.github.leewyatt.rxcontrols.internal.TileViewAccess;
 import io.github.leewyatt.rxcontrols.skins.RXTileViewSkin;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
@@ -11,6 +12,7 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.event.EventType;
 import javafx.geometry.Insets;
+import javafx.geometry.NodeOrientation;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -39,9 +41,11 @@ import org.junit.jupiter.api.Test;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -524,7 +528,7 @@ public class RXTileViewSkinTest {
             pump(root);
             view.scrollTo(150);
             pump(root);
-            assertFalse(view.hasPendingScroll(), "the pending request is consumed on the next pass");
+            assertFalse(TileViewAccess.hasPendingScroll(view), "the pending request is consumed on the next pass");
             assertTrue(view.getVisibleRange().firstIndex() > 0, "scrolled away from the top");
         });
     }
@@ -538,7 +542,7 @@ public class RXTileViewSkinTest {
             pump(root);
             view.scrollTo("Item 300");
             pump(root);
-            assertFalse(view.hasPendingScroll());
+            assertFalse(TileViewAccess.hasPendingScroll(view));
             RXTileView.VisibleRange range = view.getVisibleRange();
             assertTrue(range.firstIndex() <= 300 && 300 <= range.lastIndex(),
                     "the requested item is in the visible range");
@@ -1347,7 +1351,7 @@ public class RXTileViewSkinTest {
         });
     }
 
-    // ==================== Animation-hook inertness (PR2) ====================
+    // ==================== Animation-hook inertness ====================
 
     @Test
     public void noTranslationLeftOnCellsWithoutAnimation() throws Exception {
@@ -1401,10 +1405,38 @@ public class RXTileViewSkinTest {
             assertEquals(10, view.getRowCount(), "the view reflects the new list");
 
             // Mutating the OLD list must no longer affect the view (listener detached).
+            assertFalse(root.isNeedsLayout(), "setup: the layout has settled");
             listA.clear();
+            assertFalse(root.isNeedsLayout(), "the old list no longer drives the view");
             pump(root);
             assertEquals(10, view.getRowCount(), "the old list's ChangeListener was detached on swap");
+
+            listB.addAll("x", "y");
+            assertTrue(root.isNeedsLayout(), "the new list drives the view");
+            pump(root);
+            assertEquals(11, view.getRowCount(), "the view reflects the new list's additions");
         });
+    }
+
+    /**
+     * Verifies a long-lived items list, still reachable, does not keep a view that was
+     * laid out in a scene and then dropped.
+     */
+    @Test
+    public void longLivedItemsListDoesNotKeepTheView() throws Exception {
+        ObservableList<String> shared = items(50);
+        List<WeakReference<Object>> dropped = new ArrayList<>();
+        onFx(() -> {
+            RXTileView<String> view = new RXTileView<>(shared);
+            pump(host(view, 400, 300));
+            dropped.add(new WeakReference<>(view));
+        });
+        for (int i = 0; i < 50 && dropped.get(0).get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
+        assertNull(dropped.get(0).get(), "the items list does not keep the view");
+        assertEquals(50, shared.size(), "the items list itself is still reachable");
     }
 
     @Test
@@ -1488,7 +1520,7 @@ public class RXTileViewSkinTest {
             // survive (not be consumed-and-lost) so a later sized pass can honor it.
             StackPane root = host(view, 400, 0);
             pump(root);
-            assertTrue(view.hasPendingScroll(),
+            assertTrue(TileViewAccess.hasPendingScroll(view),
                     "a scroll request is kept armed across a zero-height consume pass");
         });
     }
@@ -1518,7 +1550,7 @@ public class RXTileViewSkinTest {
         });
     }
 
-    // ==================== Sections (PR3) ====================
+    // ==================== Sections ====================
 
     @Test
     public void headerRowsRealizedWhenGrouped() throws Exception {
@@ -1860,7 +1892,7 @@ public class RXTileViewSkinTest {
         });
     }
 
-    // ==================== Selection / keyboard / mouse (PR4) ====================
+    // ==================== Selection / keyboard / mouse ====================
 
     @Test
     public void arrowKeysMoveFocusAndSelection() throws Exception {
@@ -2487,7 +2519,7 @@ public class RXTileViewSkinTest {
     }
 
     @Test
-    public void programmaticSelectionChangeUpdatesFocusLeadStateBeforeFocusedRemoval() throws Exception {
+    public void programmaticSelectionMovesKeyboardFocus() throws Exception {
         onFx(() -> {
             ObservableList<String> items = items(20);
             RXTileView<String> view = new RXTileView<>(items);
@@ -2498,26 +2530,21 @@ public class RXTileViewSkinTest {
 
             fireMousePressed(cellByIndex(view, 3), false, false);
             pump(root);
-            assertEquals(3, sm.getSelectedIndex());
             assertTrue(hasFocusRing(cellByIndex(view, 3)));
 
             sm.clearAndSelect(0);
             pump(root);
-            assertEquals(0, sm.getSelectedIndex());
-            assertTrue(hasFocusRing(cellByIndex(view, 3)),
-                    "programmatic selection changes do not move keyboard focus");
+            assertTrue(hasFocusRing(cellByIndex(view, 0)), "programmatic selection moves the keyboard focus");
+            assertFalse(hasFocusRing(cellByIndex(view, 3)));
 
-            items.remove(3);
+            fireKey(view, KeyCode.RIGHT, false, false);
             pump(root);
-            assertEquals(0, sm.getSelectedIndex());
-            assertTrue(hasFocusRing(cellByIndex(view, 2)),
-                    "deleting focus-only item uses the local fallback after programmatic selection");
-            assertFalse(hasFocusRing(cellByIndex(view, 0)));
+            assertEquals(1, sm.getSelectedIndex(), "the next arrow continues from the selected item");
         });
     }
 
     @Test
-    public void programmaticLeadChangeWithoutSelectedIndicesChangeUpdatesFocusLeadState() throws Exception {
+    public void programmaticLeadChangeMovesKeyboardFocus() throws Exception {
         onFx(() -> {
             ObservableList<String> items = items(20);
             RXTileView<String> view = new RXTileView<>(items);
@@ -2532,21 +2559,101 @@ public class RXTileViewSkinTest {
             sm.select(1);
             sm.select(5);
             assertEquals(List.of(1, 5), sm.getSelectedIndices());
-            assertEquals(5, sm.getSelectedIndex());
             assertTrue(hasFocusRing(cellByIndex(view, 5)));
 
             sm.select(1);
             assertEquals(List.of(1, 5), sm.getSelectedIndices(),
                     "selecting an already-selected item only changes the lead");
-            assertEquals(1, sm.getSelectedIndex());
+            pump(root);
+            assertTrue(hasFocusRing(cellByIndex(view, 1)), "the focus follows the new lead");
+            assertFalse(hasFocusRing(cellByIndex(view, 5)));
 
             items.remove(5);
             pump(root);
             assertEquals(List.of(1), sm.getSelectedIndices());
-            assertEquals(1, sm.getSelectedIndex());
-            assertTrue(hasFocusRing(cellByIndex(view, 4)),
-                    "focus does not follow a programmatically changed lead when its item is deleted");
-            assertFalse(hasFocusRing(cellByIndex(view, 1)));
+            assertTrue(hasFocusRing(cellByIndex(view, 1)), "removing another item leaves the focus on the lead");
+        });
+    }
+
+    @Test
+    public void shortcutDeselectAndSelectAllKeepTheFocus() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(20);
+            view.setMaxColumns(3);
+            view.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 400, 400);
+            pump(root);
+            MultipleSelectionModel<String> sm = view.getSelectionModel();
+
+            fireMousePressed(cellByIndex(view, 2), false, false);
+            fireMousePressed(cellByIndex(view, 5), false, true);
+            fireMousePressed(cellByIndex(view, 5), false, true);   // Shortcut-click deselects
+            pump(root);
+            assertEquals(List.of(2), sm.getSelectedIndices());
+            assertTrue(hasFocusRing(cellByIndex(view, 5)), "the focus stays on the deselected item");
+
+            fireKey(view, KeyCode.A, false, true);
+            pump(root);
+            assertEquals(20, sm.getSelectedIndices().size());
+            assertTrue(hasFocusRing(cellByIndex(view, 5)), "select-all leaves the focus where it is");
+        });
+    }
+
+    @Test
+    public void horizontalArrowsFollowTheMirroredTilesInRightToLeft() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(20);
+            view.setMaxColumns(3);
+            view.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            view.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 400, 400);
+            pump(root);
+            MultipleSelectionModel<String> sm = view.getSelectionModel();
+            fireMousePressed(cellByIndex(view, 1), false, false);
+            fireKey(view, KeyCode.LEFT, false, false);
+            assertEquals(2, sm.getSelectedIndex(), "LEFT moves to the tile drawn on the left");
+            fireKey(view, KeyCode.RIGHT, false, false);
+            fireKey(view, KeyCode.RIGHT, false, false);
+            assertEquals(0, sm.getSelectedIndex(), "RIGHT moves back");
+            fireKey(view, KeyCode.LEFT, true, false);
+            assertEquals(List.of(0, 1), sm.getSelectedIndices(), "Shift+LEFT extends the same way");
+        });
+    }
+
+    // ==================== Changes made from published properties ====================
+
+    @Test
+    public void pageAppendedFromVisibleRangeListenerIsLaidOut() throws Exception {
+        ObservableList<String> items = items(40);
+        AtomicReference<RXTileView<String>> viewRef = new AtomicReference<>();
+        onFx(() -> {
+            RXTileView<String> view = new RXTileView<>(items);
+            view.setMaxColumns(4);
+            view.setPrefTileWidth(80);
+            view.setPrefTileHeight(40);
+            // Infinite scrolling: the next page loads once the last item is in view.
+            view.visibleRangeProperty().addListener((obs, oldRange, range) -> {
+                if (range.lastIndex() == items.size() - 1 && items.size() < 80) {
+                    List<String> page = new ArrayList<>();
+                    for (int i = items.size(); i < 80; i++) {
+                        page.add("Item " + i);
+                    }
+                    items.addAll(page);
+                }
+            });
+            // Left showing: hiding the last window would end the toolkit for the tests after it.
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new StackPane(view), 420, 300));
+            stage.show();
+            viewRef.set(view);
+        });
+        waitForFx(100);
+        onFx(() -> viewRef.get().scrollTo(39));
+        waitForFx(400);
+        onFx(() -> {
+            RXTileView<String> view = viewRef.get();
+            assertEquals(80, items.size(), "setup: the listener loaded the next page");
+            assertEquals(20, view.getRowCount(), "the rows of the new page are laid out");
         });
     }
 
@@ -3182,7 +3289,7 @@ public class RXTileViewSkinTest {
         });
     }
 
-    // ==================== Reorder animation (PR5) ====================
+    // ==================== Reorder animation ====================
 
     @Test
     public void actualColumnCountChangeWithAnimationEngagesGlide() throws Exception {
@@ -3673,11 +3780,11 @@ public class RXTileViewSkinTest {
             assertEquals(0, view.getVisibleRange().firstIndex());
             view.scrollBy(400.0);
             pump(root);
-            assertFalse(view.hasPendingScroll(), "the delta is consumed on the layout pass");
+            assertFalse(TileViewAccess.hasPendingScroll(view), "the delta is consumed on the layout pass");
             assertTrue(view.getVisibleRange().firstIndex() > 0, "the viewport scrolled down");
             view.scrollBy(-10_000.0); // clamps at the top
             pump(root);
-            assertFalse(view.hasPendingScroll(), "an edge-clamped delta is still consumed");
+            assertFalse(TileViewAccess.hasPendingScroll(view), "an edge-clamped delta is still consumed");
             assertEquals(0, view.getVisibleRange().firstIndex());
         });
     }
@@ -3697,6 +3804,90 @@ public class RXTileViewSkinTest {
             assertEquals(Boolean.TRUE, cell.queryAccessibleAttribute(AccessibleAttribute.SELECTED));
             assertEquals(Boolean.FALSE,
                     cellByIndex(view, 0).queryAccessibleAttribute(AccessibleAttribute.SELECTED));
+        });
+    }
+
+    /**
+     * Verifies a secondary-button press on an unselected tile selects and focuses it, as
+     * a primary press does (ListView's behavior, so a context menu acts on that tile).
+     */
+    @Test
+    public void secondaryPressOnAnUnselectedTileSelectsIt() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(20);
+            view.setMaxColumns(3);
+            pump(host(view, 400, 400));
+            view.getSelectionModel().select(1);
+            fireSecondaryPress(cellByIndex(view, 4));
+            assertEquals(List.of(4), view.getSelectionModel().getSelectedIndices());
+            assertEquals(4, view.getFocusedIndex());
+        });
+    }
+
+    /**
+     * Verifies a secondary-button press on a selected tile keeps the selection and the
+     * focus, as ListView does.
+     */
+    @Test
+    public void secondaryPressOnASelectedTileKeepsTheSelection() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(20);
+            view.setMaxColumns(3);
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            pump(host(view, 400, 400));
+            fireMousePressed(cellByIndex(view, 2), false, false);
+            fireMousePressed(cellByIndex(view, 5), false, true);
+            fireSecondaryPress(cellByIndex(view, 2));
+            assertEquals(List.of(2, 5), view.getSelectionModel().getSelectedIndices());
+            assertEquals(5, view.getFocusedIndex());
+        });
+    }
+
+    /**
+     * Verifies the view reports its focused item, item count and realized items to
+     * assistive technologies, as ListView does. An item without a realized cell reports
+     * none.
+     */
+    @Test
+    public void reportsFocusItemItemCountAndRealizedItems() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(200);
+            view.setMaxColumns(3);
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            assertSame(cellByIndex(view, 0), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM),
+                    "without a focused item the first item stands in, as in ListView");
+            fireMousePressed(cellByIndex(view, 3), false, false);
+            assertSame(cellByIndex(view, 3), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            fireKey(view, KeyCode.RIGHT, false, false);
+            pump(root);
+            assertSame(cellByIndex(view, 4), view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+
+            assertEquals(200, view.queryAccessibleAttribute(AccessibleAttribute.ITEM_COUNT));
+            assertSame(cellByIndex(view, 2), view.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 2));
+            assertNull(view.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, 190),
+                    "an item outside the window has no cell");
+
+            view.getSelectionModel().selectIndices(2, 190);
+            List<?> selected = (List<?>) view.queryAccessibleAttribute(AccessibleAttribute.SELECTED_ITEMS);
+            assertEquals(Set.of(cellByIndex(view, 2), cellByIndex(view, 4)), new HashSet<>(selected),
+                    "the selected items with a realized cell");
+        });
+    }
+
+    /**
+     * Verifies an empty view reports its placeholder as the focus item, as ListView does.
+     */
+    @Test
+    public void emptyViewReportsThePlaceholderAsTheFocusItem() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = new RXTileView<>();
+            Region placeholder = new Region();
+            view.setPlaceholder(placeholder);
+            pump(host(view, 400, 300));
+            assertSame(placeholder, view.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+            assertEquals(0, view.queryAccessibleAttribute(AccessibleAttribute.ITEM_COUNT));
         });
     }
 
@@ -4033,6 +4224,52 @@ public class RXTileViewSkinTest {
         return y;
     }
 
+    @Test
+    public void cellFactoryChangeEmptiesDiscardedCells() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = tiles(40);
+            StackPane root = host(view, 300, 200);
+            pump(root);
+            List<RXTileCell<?>> discarded = new ArrayList<>();
+            for (Node node : view.lookupAll(".rx-tile-cell")) {
+                if (node instanceof RXTileCell<?> cell && !cell.isEmpty()) {
+                    discarded.add(cell);
+                }
+            }
+            assertFalse(discarded.isEmpty());
+
+            view.setCellFactory(v -> new RXTileCell<>());
+            pump(root);
+
+            for (RXTileCell<?> cell : discarded) {
+                assertEquals(-1, cell.getIndex(), "discarded cell is parked");
+                assertTrue(cell.isEmpty(), "discarded cell received the empty update");
+            }
+        });
+    }
+
+    @Test
+    public void sectionHeaderFactoryChangeEmptiesDiscardedHeaders() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = manySections(6, 8);
+            StackPane root = host(view, 300, 200);
+            pump(root);
+            view.scrollTo(10);
+            pump(root);
+            List<RXTileSectionHeaderCell> discarded = new ArrayList<>(headers(view));
+            RXTileSectionHeaderCell sticky = stickyHeader(view);
+            assertNotNull(sticky);
+            assertNotNull(sticky.getItem(), "sticky header shows a section");
+
+            view.setSectionHeaderFactory(v -> new RXTileSectionHeaderCell());
+            pump(root);
+
+            for (RXTileSectionHeaderCell header : discarded) {
+                assertNull(header.getItem(), "discarded header received the empty update");
+            }
+        });
+    }
+
     // ==================== Helpers ====================
 
     private static RXTileView<String> stickyGeometry() {
@@ -4224,6 +4461,12 @@ public class RXTileViewSkinTest {
     private static void fireMousePressed(Node target, boolean shift, boolean shortcut) {
         target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
                 shift, shortcut, false, shortcut, true, false, false, false, false, true,
+                new PickResult(target, 0, 0)));
+    }
+
+    private static void fireSecondaryPress(Node target) {
+        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 0, 0, 0, 0, MouseButton.SECONDARY, 1,
+                false, false, false, false, false, false, true, false, true, true,
                 new PickResult(target, 0, 0)));
     }
 

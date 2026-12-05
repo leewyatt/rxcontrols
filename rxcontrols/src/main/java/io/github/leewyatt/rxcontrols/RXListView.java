@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXListViewActionEvent;
+import io.github.leewyatt.rxcontrols.internal.ListViewAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXListViewSkin;
 import javafx.beans.property.BooleanProperty;
@@ -121,6 +122,60 @@ public class RXListView<T> extends Control {
     private static final boolean DEFAULT_SMOOTH_SCROLLING = true;
     private static final RXSmoothScrollMode DEFAULT_SMOOTH_SCROLL_MODE = RXSmoothScrollOptions.DEFAULT_MODE;
 
+    static {
+        ListViewAccess.install(new ListViewAccess.Bridge() {
+            @Override
+            public void setFocusedIndex(RXListView<?> view, int index) {
+                view.setFocusedIndex(index);
+            }
+
+            @Override
+            public void setRowCount(RXListView<?> view, int count) {
+                view.setRowCount(count);
+            }
+
+            @Override
+            public void setVisibleRange(RXListView<?> view, VisibleRange range) {
+                view.setVisibleRange(range);
+            }
+
+            @Override
+            public void setVisibleSection(RXListView<?> view, RXListSection section) {
+                view.setVisibleSection(section);
+            }
+
+            @Override
+            public boolean hasPendingScroll(RXListView<?> view) {
+                return view.pendingScroll;
+            }
+
+            @Override
+            public int pendingScrollIndexOf(RXListView<?> view) {
+                return view.pendingScrollIndex;
+            }
+
+            @Override
+            public int pendingScrollSectionIndexOf(RXListView<?> view) {
+                return view.pendingScrollSectionIndex;
+            }
+
+            @Override
+            public double pendingScrollDeltaOf(RXListView<?> view) {
+                return view.pendingScrollDelta;
+            }
+
+            @Override
+            public RXScrollAlignment pendingScrollAlignmentOf(RXListView<?> view) {
+                return view.pendingScrollAlignment;
+            }
+
+            @Override
+            public void clearPendingScroll(RXListView<?> view) {
+                view.clearPendingScroll();
+            }
+        });
+    }
+
     // ==================== Constructors ====================
 
     /**
@@ -149,6 +204,7 @@ public class RXListView<T> extends Control {
         setItems(items);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXListViewSkin<>(this);
@@ -171,6 +227,7 @@ public class RXListView<T> extends Control {
         };
     }
 
+    /** {@inheritDoc} */
     @Override
     public String getUserAgentStylesheet() {
         return Resources.USER_AGENT_STYLESHEET;
@@ -189,10 +246,15 @@ public class RXListView<T> extends Control {
      * <ul>
      *   <li>{@link #ROW} — full-row highlight (plain list look).</li>
      *   <li>{@link #CHECKMARK} — a lightweight leading tick on each selected row.</li>
-     *   <li>{@link #CHECKBOX} — a leading checkbox reflecting the selected state;
-     *       clicking a row toggles it (the checkbox is a display-only indicator).</li>
+     *   <li>{@link #CHECKBOX} — a leading checkbox reflecting the selected state
+     *       (the checkbox is a display-only indicator).</li>
      *   <li>{@link #AUTO} — derives from the cardinality.</li>
      * </ul>
+     *
+     * <p>Under multiple selection, a plain click in {@code CHECKMARK} or
+     * {@code CHECKBOX} mode toggles that one row; in {@code ROW} mode, and in every
+     * mode under single selection, a plain click replaces the selection with the
+     * clicked row.</p>
      */
     public enum SelectionVisualMode {
 
@@ -202,10 +264,18 @@ public class RXListView<T> extends Control {
         /** Full-row highlight of the selected rows. */
         ROW,
 
-        /** A lightweight leading checkmark on each selected row. */
+        /**
+         * A lightweight leading checkmark on each selected row; under multiple
+         * selection a row click toggles selection, under single selection it
+         * replaces it.
+         */
         CHECKMARK,
 
-        /** A leading checkbox per row, checked when the row is selected; row click toggles selection. */
+        /**
+         * A leading checkbox per row, checked when the row is selected; under multiple
+         * selection a row click toggles selection, under single selection it replaces
+         * it.
+         */
         CHECKBOX;
 
         /**
@@ -378,7 +448,9 @@ public class RXListView<T> extends Control {
      * {@code null}, the default cell falls back to {@code item.toString()} (and
      * the empty string for a {@code null} item). A custom
      * {@link #cellFactoryProperty() cellFactory} renders its own content and may
-     * ignore this property.
+     * ignore this property. The converter also supplies the text that first-letter
+     * type-ahead matches, whatever the cells render; set it when {@code toString()}
+     * is not the displayed text.
      *
      * @return the converter property
      */
@@ -533,8 +605,13 @@ public class RXListView<T> extends Control {
      * enables variable-height mode, where each row is sized to its content's preferred
      * height — matching the {@code <= 0} sentinel of {@link javafx.scene.control.ListView}.
      * In that mode unmeasured rows are sized from {@link #estimatedCellSizeProperty()
-     * estimatedCellSize} until they scroll into view and are measured. Styleable via
-     * {@code -rx-fixed-cell-size}, mirroring the native {@code -fx-fixed-cell-size}.
+     * estimatedCellSize} until they scroll into view and are measured. A row whose
+     * content grows after it is shown (an image that finishes loading) is measured
+     * again only when the list next fills that area, for example after a scroll; until
+     * then it keeps the height it was measured at. For such content, use a fixed row
+     * height, or give the cell a placeholder of the final height while it loads.
+     * Styleable via {@code -fx-fixed-cell-size}, the same CSS property as on
+     * {@link javafx.scene.control.ListView}.
      *
      * @return the fixed-cell-size property
      */
@@ -1130,12 +1207,7 @@ public class RXListView<T> extends Control {
         return visibleSection.get();
     }
 
-    /**
-     * Updates the visible section. Intended for skins / behaviors.
-     *
-     * @param value the visible section, or {@code null} for none
-     */
-    public final void setVisibleSection(RXListSection value) {
+    private void setVisibleSection(RXListSection value) {
         visibleSection.set(value);
     }
 
@@ -1283,12 +1355,7 @@ public class RXListView<T> extends Control {
         return focusedIndex.get();
     }
 
-    /**
-     * Updates the keyboard focus cursor. Intended for skins / behaviors.
-     *
-     * @param value the focused index, or {@code -1} for none
-     */
-    public final void setFocusedIndex(int value) {
+    private void setFocusedIndex(int value) {
         focusedIndex.set(value);
     }
 
@@ -1318,12 +1385,7 @@ public class RXListView<T> extends Control {
         return rowCount.get();
     }
 
-    /**
-     * Updates the resolved row count. Intended for skins / behaviors.
-     *
-     * @param value the resolved row count
-     */
-    public final void setRowCount(int value) {
+    private void setRowCount(int value) {
         rowCount.set(value);
     }
 
@@ -1353,14 +1415,8 @@ public class RXListView<T> extends Control {
         return visibleRange.get();
     }
 
-    /**
-     * Updates the visible range. Intended for skins / behaviors.
-     *
-     * @param value the visible range; {@code null} is coerced to
-     *              {@link VisibleRange#EMPTY}
-     */
-    public final void setVisibleRange(VisibleRange value) {
-        visibleRange.set(value == null ? VisibleRange.EMPTY : value);
+    private void setVisibleRange(VisibleRange value) {
+        visibleRange.set(value);
     }
 
     // ==================== Scrolling ====================
@@ -1561,63 +1617,7 @@ public class RXListView<T> extends Control {
         requestLayout();
     }
 
-    /**
-     * Whether a scroll request is waiting to be applied. Intended for skins /
-     * behaviors.
-     *
-     * @return {@code true} if a scroll request is pending
-     */
-    public final boolean hasPendingScroll() {
-        return pendingScroll;
-    }
-
-    /**
-     * The item index of the pending scroll request, or {@code -1} when the request
-     * is a relative-delta scroll. Intended for skins / behaviors.
-     *
-     * @return the pending scroll item index, or {@code -1}
-     */
-    public final int getPendingScrollIndex() {
-        return pendingScrollIndex;
-    }
-
-    /**
-     * The section index of the pending scroll request, or {@code -1} when the
-     * request does not target a section. Takes priority over
-     * {@link #getPendingScrollIndex()} when {@code >= 0}. Intended for skins /
-     * behaviors.
-     *
-     * @return the pending scroll section index, or {@code -1}
-     */
-    public final int getPendingScrollSectionIndex() {
-        return pendingScrollSectionIndex;
-    }
-
-    /**
-     * The accumulated relative-scroll delta of the pending request, in pixels.
-     * Only meaningful when {@link #getPendingScrollIndex()} is {@code -1}.
-     * Intended for skins / behaviors.
-     *
-     * @return the pending relative-scroll delta
-     */
-    public final double getPendingScrollDelta() {
-        return pendingScrollDelta;
-    }
-
-    /**
-     * The alignment of the pending scroll request. Intended for skins / behaviors.
-     *
-     * @return the pending scroll alignment, never {@code null}
-     */
-    public final RXScrollAlignment getPendingScrollAlignment() {
-        return pendingScrollAlignment;
-    }
-
-    /**
-     * Clears the pending scroll request after it has been applied. Intended for
-     * skins / behaviors.
-     */
-    public final void clearPendingScroll() {
+    private void clearPendingScroll() {
         pendingScroll = false;
         pendingScrollIndex = -1;
         pendingScrollSectionIndex = -1;
@@ -1629,7 +1629,7 @@ public class RXListView<T> extends Control {
     private static class StyleableProperties {
 
         private static final CssMetaData<RXListView<?>, Number> FIXED_CELL_SIZE =
-                new CssMetaData<>("-rx-fixed-cell-size", SizeConverter.getInstance(),
+                new CssMetaData<>("-fx-fixed-cell-size", SizeConverter.getInstance(),
                         DEFAULT_FIXED_CELL_SIZE) {
                     @Override
                     public boolean isSettable(RXListView<?> node) {
@@ -1708,6 +1708,7 @@ public class RXListView<T> extends Control {
         return StyleableProperties.STYLEABLES;
     }
 
+    /** {@inheritDoc} */
     @Override
     public List<CssMetaData<? extends Styleable, ?>> getControlCssMetaData() {
         return getClassCssMetaData();

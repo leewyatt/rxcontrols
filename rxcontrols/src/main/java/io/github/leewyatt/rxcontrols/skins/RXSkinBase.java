@@ -52,17 +52,21 @@ public abstract class RXSkinBase<C extends Control> extends SkinBase<C> {
 
     /**
      * Runs all registered cleanup tasks via {@link RXSkinDisposer#dispose()},
-     * then delegates to {@link SkinBase#dispose()}.
+     * then delegates to {@link SkinBase#dispose()}. Calling it again after the
+     * skin is disposed has no effect.
      */
     @Override
     public final void dispose() {
+        if (getSkinnable() == null) {
+            return;
+        }
         RXSkinDisposer.disposeInOrder(this::disposeSkin, disposer::dispose, super::dispose);
     }
 
     /**
      * Releases resources owned directly by the subclass before registered
-     * disposer tasks and {@link SkinBase} cleanup run. The default
-     * implementation does nothing.
+     * disposer tasks and {@link SkinBase} cleanup run. Called at most once, while
+     * {@link #getSkinnable()} is still set. The default implementation does nothing.
      */
     protected void disposeSkin() {
     }

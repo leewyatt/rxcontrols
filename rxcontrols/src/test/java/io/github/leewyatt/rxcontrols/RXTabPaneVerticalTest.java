@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Four-way {@link Side} geometry for {@link RXTabPane} (P6): header placement per
+ * Four-way {@link Side} geometry for {@link RXTabPane}: header placement per
  * side, vertical cell stacking, the indicator orientation flip (thin vertical bar
  * on LEFT/RIGHT), vertical keyboard remapping (Up/Down), and vertical scrolling.
  */

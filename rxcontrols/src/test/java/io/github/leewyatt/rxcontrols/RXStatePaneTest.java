@@ -15,6 +15,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.text.Font;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -238,6 +239,40 @@ public class RXStatePaneTest {
         });
     }
 
+    @Test
+    public void switchingToAnotherSkinClassRemovesOnlyTheOldSkinsNodesAndState() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            Label content = new Label("content");
+            Label loadingGraphic = new Label("loading");
+            pane.setContent(content);
+            pane.setLoadingGraphic(loadingGraphic);
+            pane.setLoading(true);
+            attach(pane);
+            assertTrue(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("loading")));
+
+            ReplacementSkin.install(pane, PseudoClass.getPseudoClass("loading"),
+                    PseudoClass.getPseudoClass("blocking")).assertOldSkinCleanedUp();
+            assertNull(content.getParent(), "the content is released");
+            assertNull(loadingGraphic.getParent(), "the loading graphic is released");
+        });
+    }
+
+    @Test
+    public void removingTheSkinClearsTheLoadingPseudoClasses() throws Exception {
+        runOnFx(() -> {
+            RXStatePane pane = new RXStatePane();
+            pane.setLoading(true);
+            attach(pane);
+            assertTrue(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("blocking")));
+
+            pane.setSkin(null);
+            assertNull(pane.getClip());
+            assertFalse(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("loading")));
+            assertFalse(pane.getPseudoClassStates().contains(PseudoClass.getPseudoClass("blocking")));
+        });
+    }
+
     // ==================== Attach with preset values ====================
 
     @Test
@@ -273,8 +308,10 @@ public class RXStatePaneTest {
     private static void assertStyledIcon(Region icon) {
         assertNotNull(icon);
         assertNotNull(icon.getShape(), "shape");
-        assertEquals(48.0, icon.prefWidth(-1), 1.0e-9);
-        assertEquals(48.0, icon.prefHeight(-1), 1.0e-9);
+        // 4em: 48px at the 12px base; em follows the default font, up to pixel snapping.
+        double size = 4.0 * Font.getDefault().getSize();
+        assertEquals(size, icon.prefWidth(-1), 1.0);
+        assertEquals(size, icon.prefHeight(-1), 1.0);
         assertNotNull(icon.getBackground(), "fill");
         assertFalse(icon.getBackground().getFills().isEmpty(), "fill");
     }
@@ -352,18 +389,18 @@ public class RXStatePaneTest {
             RXStatePane pane = new RXStatePane();
             pane.setAnimated(false);
             attach(pane);
-            Pane loadingBox = (Pane) pane.lookup(".loading-box");
+            Pane loading = (Pane) pane.lookup(".overlay > .loading");
 
             assertNull(pane.getLoadingGraphic(), "getter stays pass-through");
-            assertEquals(2, loadingBox.getChildren().size(), "indicator slot + text label");
-            assertTrue(loadingBox.getChildren().get(0) instanceof RXCircularProgressIndicator);
+            assertEquals(2, loading.getChildren().size(), "indicator slot + text label");
+            assertTrue(loading.getChildren().get(0) instanceof RXCircularProgressIndicator);
 
             Region custom = new Region();
             pane.setLoadingGraphic(custom);
-            assertSame(custom, loadingBox.getChildren().get(0));
+            assertSame(custom, loading.getChildren().get(0));
 
             pane.setLoadingGraphic(null);
-            assertTrue(loadingBox.getChildren().get(0) instanceof RXCircularProgressIndicator);
+            assertTrue(loading.getChildren().get(0) instanceof RXCircularProgressIndicator);
         });
     }
 
@@ -688,8 +725,8 @@ public class RXStatePaneTest {
             RXStatePane pane = new RXStatePane();
             pane.setAnimated(false);
             attach(pane);
-            Pane loadingBox = (Pane) pane.lookup(".loading-box");
-            RXCircularProgressIndicator built = (RXCircularProgressIndicator) loadingBox.getChildren().get(0);
+            Pane loading = (Pane) pane.lookup(".overlay > .loading");
+            RXCircularProgressIndicator built = (RXCircularProgressIndicator) loading.getChildren().get(0);
 
             assertEquals(-1.0, built.getProgress(), EPSILON);
             pane.setProgress(0.5);
@@ -703,7 +740,7 @@ public class RXStatePaneTest {
 
             // Clearing the slot restores the automatic drive.
             pane.setLoadingGraphic(null);
-            RXCircularProgressIndicator restored = (RXCircularProgressIndicator) loadingBox.getChildren().get(0);
+            RXCircularProgressIndicator restored = (RXCircularProgressIndicator) loading.getChildren().get(0);
             assertEquals(0.7, restored.getProgress(), EPSILON, "drive resumes on the default");
         });
     }
@@ -714,7 +751,7 @@ public class RXStatePaneTest {
             RXStatePane pane = new RXStatePane();
             pane.setAnimated(false);
             attach(pane);
-            Label text = (Label) pane.lookup(".loading-text");
+            Label text = (Label) pane.lookup(".loading > .message");
 
             assertFalse(text.isVisible(), "empty text collapses");
             pane.setLoadingText("Loading data...");

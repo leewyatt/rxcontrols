@@ -212,6 +212,7 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
         applySelectedTextFill();
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         layoutInArea(textFlow, x, y, w, h, 0, HPos.CENTER, VPos.CENTER);
@@ -253,18 +254,20 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
         if (!control.isFocused()) {
             control.requestFocus();
         }
-        int index = hitIndex(event);
+        HitInfo hit = hitTest(event);
         String valueSafe = control.textProperty().getValueSafe();
+        // Word and paragraph selection use the character under the pointer: on the right
+        // half of a word's last character the insertion index is already past the word.
         if (event.getClickCount() >= 3) {
-            IndexRange paragraph = TextNavigation.paragraphRangeAt(valueSafe, index);
+            IndexRange paragraph = TextNavigation.paragraphRangeAt(valueSafe, hit.getCharIndex());
             control.selectRange(paragraph.getStart(), paragraph.getEnd());
         } else if (event.getClickCount() == 2) {
-            IndexRange word = TextNavigation.wordRangeAt(valueSafe, index);
+            IndexRange word = TextNavigation.wordRangeAt(valueSafe, hit.getCharIndex());
             control.selectRange(word.getStart(), word.getEnd());
         } else if (event.isShiftDown()) {
-            control.extendSelection(index);
+            control.extendSelection(hit.getInsertionIndex());
         } else {
-            control.positionCaret(index);
+            control.positionCaret(hit.getInsertionIndex());
         }
         event.consume();
     }
@@ -277,18 +280,17 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
         // Drag keeps the anchor fixed at the press position and moves only the caret;
         // extendSelection would recompute from the live caret and drift the anchor when
         // the drag reverses direction.
-        control.selectRange(control.getAnchor(), hitIndex(event));
+        control.selectRange(control.getAnchor(), hitTest(event).getInsertionIndex());
         event.consume();
     }
 
-    private int hitIndex(MouseEvent event) {
+    private HitInfo hitTest(MouseEvent event) {
         // The handler is on the TextFlow, so event coordinates are TextFlow-local. hitTest
         // is inset-free, so subtract the flow's snapped insets to map a click into content
         // coordinates (zero insets ⇒ the coordinates are used unchanged).
-        HitInfo hit = textFlow.hitTest(new Point2D(
+        return textFlow.hitTest(new Point2D(
                 event.getX() - textFlow.snappedLeftInset(),
                 event.getY() - textFlow.snappedTopInset()));
-        return hit.getInsertionIndex();
     }
 
     // ==================== Keyboard ====================
@@ -307,7 +309,9 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
         } else if (event.isShortcutDown() && code == KeyCode.A) {
             control.selectAll();
             event.consume();
-        } else if (code == KeyCode.ESCAPE) {
+        } else if (code == KeyCode.ESCAPE && control.getSelection().getLength() > 0) {
+            // Only an Escape that clears a selection is used up: the next one goes on
+            // to a dialog or popover around the text view, which closes on it.
             control.deselect();
             event.consume();
         }
@@ -349,6 +353,7 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
     // (unbounded width), ignoring that TextFlow is HORIZONTAL content-biased — so
     // wrapped text would overflow. Delegate to the TextFlow at the actual wrap width.
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -356,6 +361,7 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
         return topInset + textFlow.prefHeight(contentWidth) + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
@@ -364,6 +370,7 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
 
     // ==================== Dispose ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         if (contextMenu != null) {

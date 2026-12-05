@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXTransitionLabel;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
+import io.github.leewyatt.rxcontrols.internal.TransitionLabelAccess;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
 import io.github.leewyatt.rxcontrols.internal.transition.TransitionPages;
 import javafx.application.Platform;
@@ -19,8 +20,7 @@ import javafx.util.Duration;
  *
  * <p>Two label pages are reused for all text transitions: the current page
  * shows (or is animating in) the current text, the spare page is the
- * off-stage node reused for the next transition. The double-page surface and
- * transition glue live in the shared {@link TransitionPages}.</p>
+ * off-stage node reused for the next transition.</p>
  *
  * <p>Every text change is processed to completion before the next one
  * starts: a change made by a {@code transitioning} listener is picked up once
@@ -232,7 +232,7 @@ public class RXTransitionLabelSkin extends RXSkinBase<RXTransitionLabel> {
         spareLabel().setText(text);
         int id = ++transitionId;
         pages.transitionTo(pages.getSparePage(), animation, direction, duration,
-                () -> control.setTransitioning(true),
+                () -> TransitionLabelAccess.setTransitioning(control, true),
                 () -> onTransitionFinished(id),
                 () -> onTransitionStopped(id));
     }
@@ -266,7 +266,7 @@ public class RXTransitionLabelSkin extends RXSkinBase<RXTransitionLabel> {
         settlePending = false;
         transitionId++;
         pages.directCutTo(pages.getCurrentPage());
-        getSkinnable().setTransitioning(false);
+        TransitionLabelAccess.setTransitioning(getSkinnable(), false);
     }
 
     private Label currentLabel() {
@@ -308,7 +308,7 @@ public class RXTransitionLabelSkin extends RXSkinBase<RXTransitionLabel> {
             return;
         }
         pages.dispose(control.getAnimation());
-        control.setTransitioning(false);
+        TransitionLabelAccess.setTransitioning(control, false);
         getChildren().remove(pages);
     }
 }

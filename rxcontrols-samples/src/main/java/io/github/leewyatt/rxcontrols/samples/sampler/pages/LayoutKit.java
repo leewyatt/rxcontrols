@@ -240,10 +240,10 @@ final class LayoutKit {
     }
 
     /** Faint stripes, one per grid column, that show where the columns of a grid fall. */
-    static HBox columnGuide(ObservableValue<Number> gutter, int columns) {
+    static HBox columnGuide(ObservableValue<Number> hgap, int columns) {
         HBox guide = new HBox();
         guide.getStyleClass().add("column-guide");
-        guide.spacingProperty().bind(gutter);
+        guide.spacingProperty().bind(hgap);
         for (int i = 0; i < columns; i++) {
             Region stripe = new Region();
             stripe.getStyleClass().add("stripe");

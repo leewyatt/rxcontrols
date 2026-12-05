@@ -56,6 +56,8 @@ public class AnimPeel extends PageAnimationBase {
     private StackPane animContentPane;
     private Polygon foldBack;
     private Polygon foldShadow;
+    // Clips the current page to its unpeeled part; one per transition.
+    private Polygon peelClip;
     private boolean forward;
 
     /**
@@ -118,6 +120,7 @@ public class AnimPeel extends PageAnimationBase {
         this.interpolator = interpolator;
     }
 
+    /** {@inheritDoc} */
     @Override
     public Animation getAnimation(TransitionContext context) {
         Node currentPage = context.getCurrentPage();
@@ -145,11 +148,17 @@ public class AnimPeel extends PageAnimationBase {
         foldShadow.setFill(foldShadowColor);
         foldShadow.setManaged(false);
 
+        peelClip = new Polygon();
+
         animContentPane.getChildren().addAll(foldBack, foldShadow);
         foldBack.toFront();
         foldShadow.toFront();
 
         Runnable finish = () -> {
+            if (progressListener != null) {
+                progress.removeListener(progressListener);
+                progressListener = null;
+            }
             if (currentPage != null) {
                 currentPage.setClip(null);
                 currentPage.setVisible(false);
@@ -282,7 +291,10 @@ public class AnimPeel extends PageAnimationBase {
                 copyPoly(pageRect), midX, midY, -pnx, -pny);
 
         if (visiblePoly.size() >= 3) {
-            setPolygonAsClip(currentPage, visiblePoly);
+            setPolygonPoints(peelClip, visiblePoly);
+            if (currentPage.getClip() != peelClip) {
+                currentPage.setClip(peelClip);
+            }
         } else {
             currentPage.setClip(null);
         }
@@ -325,19 +337,14 @@ public class AnimPeel extends PageAnimationBase {
 
     // ---- Polygon geometry helpers ----
 
-    private static void setPolygonAsClip(Node target, List<double[]> poly) {
-        Polygon clip = new Polygon();
-        for (double[] v : poly) {
-            clip.getPoints().addAll(v[0], v[1]);
-        }
-        target.setClip(clip);
-    }
-
     private static void setPolygonPoints(Polygon polygon, List<double[]> poly) {
-        polygon.getPoints().clear();
-        for (double[] v : poly) {
-            polygon.getPoints().addAll(v[0], v[1]);
+        Double[] points = new Double[poly.size() * 2];
+        for (int i = 0; i < poly.size(); i++) {
+            double[] v = poly.get(i);
+            points[2 * i] = v[0];
+            points[2 * i + 1] = v[1];
         }
+        polygon.getPoints().setAll(points);
     }
 
     private static List<double[]> makePageRect(double w, double h) {
@@ -429,6 +436,7 @@ public class AnimPeel extends PageAnimationBase {
         animContentPane = null;
     }
 
+    /** {@inheritDoc} */
     @Override
     public void clearEffects(TransitionContext context) {
         super.clearEffects(context);
@@ -442,6 +450,7 @@ public class AnimPeel extends PageAnimationBase {
         removeFoldShapes();
     }
 
+    /** {@inheritDoc} */
     @Override
     public void dispose() {
         if (progressListener != null) {

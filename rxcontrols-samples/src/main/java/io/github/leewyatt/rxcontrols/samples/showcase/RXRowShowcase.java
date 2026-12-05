@@ -34,8 +34,8 @@ import java.util.List;
 /**
  * Showcase application for {@link RXRow} and {@link RXCol}.
  *
- * <p>Exercises the Row/Col layout surface: profile, columns, width, gutter,
- * row gap, justify, align, base span, offset, order, responsive order,
+ * <p>Exercises the Row/Col layout surface: profile, columns, width, hgap,
+ * vgap, justify, align, base span, offset, order, responsive order,
  * responsive hidden, and the structural layout animation. The preview keeps the row in a horizontally scrollable
  * viewport so breakpoint boundaries can be tested without resizing the window.</p>
  *
@@ -102,8 +102,8 @@ public class RXRowShowcase extends RXShowcaseApplication {
         row = new RXRow();
         row.getStyleClass().add("showcase-row");
         row.setPadding(new Insets(16.0));
-        row.setGutter(16.0);
-        row.setRowGap(16.0);
+        row.setHgap(16.0);
+        row.setVgap(16.0);
         row.setPrefWidth(768.0);
         row.setMinWidth(Region.USE_PREF_SIZE);
         row.setMaxWidth(Region.USE_PREF_SIZE);
@@ -230,13 +230,13 @@ public class RXRowShowcase extends RXShowcaseApplication {
     }
 
     private Node buildRowGrid() {
-        Slider gutterSlider = createSlider(0.0, 48.0, row.getGutter());
-        row.gutterProperty().bind(gutterSlider.valueProperty());
-        Label gutterValue = createValueLabel(gutterSlider, "%.0f px");
+        Slider hgapSlider = createSlider(0.0, 48.0, row.getHgap());
+        row.hgapProperty().bind(hgapSlider.valueProperty());
+        Label hgapValue = createValueLabel(hgapSlider, "%.0f px");
 
-        Slider rowGapSlider = createSlider(0.0, 48.0, row.getRowGap());
-        row.rowGapProperty().bind(rowGapSlider.valueProperty());
-        Label rowGapValue = createValueLabel(rowGapSlider, "%.0f px");
+        Slider vgapSlider = createSlider(0.0, 48.0, row.getVgap());
+        row.vgapProperty().bind(vgapSlider.valueProperty());
+        Label vgapValue = createValueLabel(vgapSlider, "%.0f px");
 
         ComboBox<RXRow.Justify> justifyBox = new ComboBox<>();
         justifyBox.getItems().setAll(RXRow.Justify.values());
@@ -251,8 +251,8 @@ public class RXRowShowcase extends RXShowcaseApplication {
         row.alignProperty().bind(alignBox.valueProperty());
 
         return createGrid(
-                row("Gutter", gutterSlider, gutterValue),
-                row("Row gap", rowGapSlider, rowGapValue),
+                row("Hgap", hgapSlider, hgapValue),
+                row("Vgap", vgapSlider, vgapValue),
                 row("Justify", justifyBox),
                 row("Align", alignBox));
     }
@@ -268,7 +268,7 @@ public class RXRowShowcase extends RXShowcaseApplication {
         Label durationValue = createValueLabel(durationSlider, "%.0f ms");
 
         Label hint = createHint("Breakpoint, span, offset, order and justify changes glide, and "
-                + "hidden cards fade out in place; resizing within a breakpoint, gutter and row gap "
+                + "hidden cards fade out in place; resizing within a breakpoint, hgap and vgap "
                 + "apply immediately.");
         return new VBox(10.0,
                 createGrid(row(animatedBox), row("Duration", durationSlider, durationValue)),

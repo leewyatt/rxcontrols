@@ -20,6 +20,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.input.KeyCode;
@@ -926,6 +928,64 @@ public class RXPopoverTest {
     }
 
     @Test
+    public void escapeClosesOpenSuggestionsOfAFormattedFieldBeforeThePopover() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            FocusableAutoCompleteField field = new FocusableAutoCompleteField();
+            field.getSuggestions().setAll("1001", "1002", "2001");
+            field.setTextFormatter(new TextFormatter<String>(change ->
+                    change.getControlNewText().matches("\\d*") ? change : null));
+            RXPopover popover = recorded(new RXPopover(new VBox(field)));
+            popover.show(anchor);
+            assertSame(field, popupFocusOwner(field));
+            field.focusInPlace();
+            key(KeyCode.DOWN);
+            assertTrue(field.isPopupShowing(), "precondition: the suggestions are open");
+
+            key(KeyCode.ESCAPE);
+            assertFalse(field.isPopupShowing(), "the first Escape closes the suggestions");
+            assertTrue(popover.isShowing(), "and leaves the popover open");
+
+            key(KeyCode.ESCAPE);
+            assertFalse(popover.isShowing());
+            assertEquals("HIDDEN open ESCAPE", log.get(log.size() - 1));
+        });
+    }
+
+    @Test
+    public void aReadOnlyTableLeavesTheFirstEscapeToTheApplication() throws InterruptedException {
+        runOnFx(() -> {
+            showOwner();
+            TableView<String> table = new TableView<>(FXCollections.observableArrayList("a", "b"));
+            table.getColumns().add(new TableColumn<>("Name"));
+            AtomicInteger calls = new AtomicInteger();
+            table.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+                if (e.getCode() == KeyCode.ESCAPE) {
+                    calls.incrementAndGet();
+                    if (!table.getSelectionModel().isEmpty()) {
+                        table.getSelectionModel().clearSelection();
+                        e.consume();
+                    }
+                }
+            });
+            RXPopover popover = recorded(new RXPopover(table));
+            popover.show(anchor);
+            table.requestFocus();
+            table.getSelectionModel().select(0);
+            assertSame(table, popupFocusOwner(table));
+
+            key(KeyCode.ESCAPE);
+            assertEquals(1, calls.get(), "the application's filter sees the first Escape");
+            assertEquals(-1, table.getSelectionModel().getSelectedIndex());
+            assertTrue(popover.isShowing(), "the first Escape only clears the selection");
+
+            key(KeyCode.ESCAPE);
+            assertFalse(popover.isShowing());
+            assertEquals("HIDDEN open ESCAPE", log.get(log.size() - 1));
+        });
+    }
+
+    @Test
     public void escapeClosesAnEmptyFormattedFieldWhoseConverterShowsNullAsNull() throws InterruptedException {
         runOnFx(() -> {
             showOwner();
@@ -1258,7 +1318,7 @@ public class RXPopoverTest {
 
     @Test
     public void movingToAnotherAnchorShowsTheCardThereWithoutFadingIn() throws Exception {
-        String sheet = stylesheet(".popup-card { -rx-animated: true; }");
+        String sheet = stylesheet(".popup-card { -fx-animated: true; }");
         runOnFx(() -> {
             showOwner();
             ownerScene.getStylesheets().add(sheet);
@@ -1275,7 +1335,7 @@ public class RXPopoverTest {
 
     @Test
     public void movingToAnotherAnchorFromAnAnimationLeavesTheCardOpaque() throws Exception {
-        String sheet = stylesheet(".popup-card { -rx-animated: true; -rx-animation-duration: 800ms; }");
+        String sheet = stylesheet(".popup-card { -fx-animated: true; -rx-animation-duration: 800ms; }");
         AtomicReference<Window> windowRef = new AtomicReference<>();
         CountDownLatch moved = new CountDownLatch(1);
         runOnFx(() -> {
@@ -1913,6 +1973,16 @@ public class RXPopoverTest {
             root.removeHandler(handler);
         }
         return messages;
+    }
+
+    // Suggestions open only in a focused field, and a test JVM may not get the
+    // window focus that node focus needs; the field is marked focused directly.
+    private static final class FocusableAutoCompleteField extends RXAutoCompleteField {
+
+        private void focusInPlace() {
+            requestFocus();
+            setFocused(true);
+        }
     }
 
     private static void runOnFx(Runnable action) throws InterruptedException {

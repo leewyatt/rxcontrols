@@ -74,6 +74,40 @@ public class RXCarouselDisplayModeTest {
         }
     }
 
+    @Test
+    public void nullModesFallBackToTheDefaults() throws Exception {
+        RXCarousel[] carousel = new RXCarousel[1];
+        Label[] pages = new Label[1];
+        List<Throwable> errors = new ArrayList<>();
+        onFx(() -> {
+            Thread thread = Thread.currentThread();
+            Thread.UncaughtExceptionHandler previous = thread.getUncaughtExceptionHandler();
+            thread.setUncaughtExceptionHandler((t, e) -> errors.add(e));
+            try {
+                pages[0] = new Label("P0");
+                carousel[0] = new RXCarousel();
+                carousel[0].setPages(pages[0], new Label("P1"));
+                carousel[0].setArrowDisplayMode(null);
+                carousel[0].setNavigatorDisplayMode(null);
+                Stage stage = new Stage();
+                stage.setScene(new Scene(new StackPane(carousel[0]), 320.0, 200.0));
+                stage.show();
+            } finally {
+                thread.setUncaughtExceptionHandler(previous);
+            }
+        });
+        try {
+            onFx(() -> {
+                assertEquals(List.of(), errors);
+                assertTrue(pages[0].getScene() != null && pages[0].isVisible());
+                // Arrows fall back to AUTO (hidden until hovered), the navigator to ALWAYS.
+                assertEquals(List.of(0.0, 0.0, 1.0), shownOpacities(carousel[0]));
+            });
+        } finally {
+            onFx(() -> carousel[0].getScene().getRoot().setVisible(false));
+        }
+    }
+
     // ==================== Helpers ====================
 
     private static List<Node> arrowsAndNavigator(RXCarousel carousel) {

@@ -334,7 +334,7 @@
 }
 
 .example-card .smooth-toolbar {
-    -fx-alignment: center-left;
+    -rx-alignment: center-left;
 }
 
 .example-card .list-row {

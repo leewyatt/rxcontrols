@@ -8,13 +8,17 @@ import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.event.RXListViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
+import io.github.leewyatt.rxcontrols.internal.ListViewAccess;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.collections.WeakListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.geometry.NodeOrientation;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.SelectionMode;
@@ -32,9 +36,9 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Skin for {@link RXListView}. It assembles the self-built virtualizing
- * {@link ListViewport}, builds the single-column fixed-height
- * {@link ListRowPlan} and shares it with the viewport, drives the placeholder
+ * Skin for {@link RXListView}. It hosts a virtualizing viewport, builds the
+ * single-column row plan (fixed or variable row heights, with any section header
+ * rows) and shares it with the viewport, drives the placeholder
  * and the {@code :empty} state, consumes pending scroll requests, publishes the
  * read-only {@code rowCount} / {@code visibleRange} metrics after every pass, and
  * carries the keyboard (including type-ahead) and mouse selection behavior. With
@@ -66,6 +70,9 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // never spin layout forever; a pass that measures a new item resets the counter, so a
     // genuine multi-step convergence still completes.
     private static final int MAX_STALLED_REPACK_PASSES = 8;
+    // Bounds how often one layout pass lays the content out again for listeners of the
+    // published properties that keep changing the items.
+    private static final int MAX_CONTENT_LAYOUTS = 8;
 
     // Key for the shift-range selection anchor, stashed in the control's property
     // map (mirrors ListView's CellBehaviorBase anchor) so it needs no new API.
@@ -97,13 +104,20 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // now-stale height cache (the cache is dormant — its splice skipped — in fixed mode).
     private boolean lastVariable;
 
+    // The items list may outlive the view (an application-held list); a strong listener
+    // would keep this skin, the control and its scene reachable from it.
     private final ListChangeListener<T> itemsContentListener = this::onItemsContentChanged;
+    private final WeakListChangeListener<T> weakItemsContentListener =
+            new WeakListChangeListener<>(itemsContentListener);
     private ObservableList<T> observedItems;
 
     private final IndexedFocusModel<T> focusModel;
     private MultipleSelectionModel<T> observedSelectionModel;
     private final ListChangeListener<Integer> selectionListener = change -> onSelectionChanged();
-    private final ChangeListener<Number> selectedIndexListener = (obs, oldIndex, newIndex) -> syncFocusSelectionLead();
+    private final ChangeListener<Number> selectedIndexListener =
+            (obs, oldIndex, newIndex) -> onSelectedIndexChanged(newIndex.intValue());
+    // True while a gesture changes the selection without moving the focus (see keepingFocus).
+    private boolean keepFocus;
     private final ChangeListener<SelectionMode> selectionModeListener =
             (obs, oldMode, newMode) -> onSelectionModeChanged();
 
@@ -111,10 +125,11 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     private long lastTypeAheadTime;
 
     // Row-plan cache: the plan is width-independent (single column), so it only
-    // changes when the revision (sections content or collapsed state), header flag,
-    // header / row height, item count or section spacing change. The revision is
-    // bumped on a sections change so a same-size regrouping still rebuilds, and on a
-    // collapsed-state change (the key set or the collapsibleSections switch).
+    // changes when the revision (items, sections content or collapsed state), header
+    // flag, header / row height, item count or section spacing change. The revision is
+    // bumped on an items change, on a sections change so a same-size regrouping still
+    // rebuilds, and on a collapsed-state change (the key set or the collapsibleSections
+    // switch). The layout pass also reads it to tell that the items changed under it.
     private int rowPlanRevision;
     private RowPlanKey cachedRowPlanKey;
     private ListRowPlan cachedRowPlan;
@@ -139,6 +154,10 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     private int cursorSectionFirstItem = -1;
     // The keyboard's own scroll-into-view request (see scrollCursorIntoView).
     private boolean cursorScrollPending;
+    // A screen reader asked for the focus item while the cursor's row had no cell (a
+    // keyboard move scrolls it into view only on the next layout pass); that pass tells
+    // it again.
+    private boolean focusItemUnrealized;
 
     /**
      * Creates the skin for the given list view.
@@ -169,8 +188,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         // here would clobber live state on the same-class setSkin short-circuit
         // (which constructs but never installs the new skin).
         disposer.registerListener(focusModel.focusedIndexProperty(),
-                () -> control.setFocusedIndex(focusModel.getFocusedIndex()));
-        disposer.registerDisposeTask(() -> control.setFocusedIndex(-1));
+                () -> ListViewAccess.setFocusedIndex(control, focusModel.getFocusedIndex()));
+        disposer.registerDisposeTask(() -> ListViewAccess.setFocusedIndex(control, -1));
         lastVariable = isVariableHeight(control);
 
         attachItems(control.getItems());
@@ -273,6 +292,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         // Every index meaning is gone with the old list (selection anchor + height pin).
         viewport.resetAnchor();
         heightCache.clear();
+        rowPlanRevision++;
         updatePlaceholder();
         viewport.requestLayout();
     }
@@ -282,6 +302,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         viewport.resetAnchor();
         // Keep the variable-height cache index-aligned with the spliced list.
         applyHeightCacheChange(change);
+        rowPlanRevision++;
         updatePlaceholder();
         viewport.requestLayout();
     }
@@ -290,13 +311,13 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         detachItems();
         observedItems = items;
         if (items != null) {
-            items.addListener(itemsContentListener);
+            items.addListener(weakItemsContentListener);
         }
     }
 
     private void detachItems() {
         if (observedItems != null) {
-            observedItems.removeListener(itemsContentListener);
+            observedItems.removeListener(weakItemsContentListener);
             observedItems = null;
         }
     }
@@ -349,21 +370,32 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     private void onFocusedIndexChanged() {
         if (focusModel.getFocusedIndex() >= 0 && cursorSection >= 0) {
             setHeaderCursor(-1);
+            return;
+        }
+        if (cursorSection < 0) {
+            getSkinnable().notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
         }
     }
 
+    // The header takes the cursor before the item gives it up: a screen reader told of
+    // the item letting go first would read the first item, the stand-in when no row
+    // holds the cursor.
     private void focusHeader(int sectionIndex) {
-        focusModel.focus(-1);
         setHeaderCursor(sectionIndex);
+        focusModel.focus(-1);
     }
 
     private void setHeaderCursor(int sectionIndex) {
         List<RXListSection> sections = getSkinnable().getSections();
         boolean valid = sectionIndex >= 0 && sectionIndex < sections.size();
+        int previous = cursorSection;
         cursorSection = valid ? sectionIndex : -1;
         cursorSectionKey = valid ? sections.get(sectionIndex).key() : null;
         cursorSectionFirstItem = valid ? sections.get(sectionIndex).firstItemIndex() : -1;
         viewport.setFocusedHeaderSection(cursorSection);
+        if (cursorSection != previous) {
+            getSkinnable().notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+        }
     }
 
     // After a regrouping the header cursor follows its key. When the view turned flat
@@ -535,7 +567,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         // Visual rows (data rows plus shown section-header rows), matching the
         // tile view's rowCount so the family metric reads the same everywhere.
         if (control.getRowCount() != plan.totalVisualRows()) {
-            control.setRowCount(plan.totalVisualRows());
+            ListViewAccess.setRowCount(control, plan.totalVisualRows());
         }
         currentPlan = plan;
         viewport.setRowPlan(plan);
@@ -639,7 +671,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     private void setVisibleRangeIfChanged(RXListView<T> control, RXListView.VisibleRange range) {
         if (!range.equals(control.getVisibleRange())) {
-            control.setVisibleRange(range);
+            ListViewAccess.setVisibleRange(control, range);
         }
     }
 
@@ -647,7 +679,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     private void updateVisibleSection() {
         // The viewport reports the section at the top of the window (null when flat).
-        getSkinnable().setVisibleSection(viewport.getTopSection());
+        ListViewAccess.setVisibleSection(getSkinnable(), viewport.getTopSection());
     }
 
     // ==================== Placeholder / :empty ====================
@@ -676,46 +708,46 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // control request still pending at layout time was issued later and wins —
     // the same latest-wins rule as the control's single request slot.
     private void scrollCursorIntoView() {
-        getSkinnable().clearPendingScroll();
+        ListViewAccess.clearPendingScroll(getSkinnable());
         cursorScrollPending = true;
         getSkinnable().requestLayout();
     }
 
     private void consumePendingScroll() {
         RXListView<T> control = getSkinnable();
-        if (!control.hasPendingScroll()) {
+        if (!ListViewAccess.hasPendingScroll(control)) {
             consumeCursorScroll();
             return;
         }
         cursorScrollPending = false;
         int itemCount = itemCount();
         if (itemCount == 0) {
-            control.clearPendingScroll();
+            ListViewAccess.clearPendingScroll(control);
             return;
         }
-        int sectionIndex = control.getPendingScrollSectionIndex();
+        int sectionIndex = ListViewAccess.pendingScrollSectionIndexOf(control);
         if (sectionIndex >= 0) {
             // Section scroll takes priority; a stale section index (cleared sections)
             // is dropped rather than left armed.
             if (sectionIndex >= control.getSections().size()
-                    || viewport.scrollToSectionIndex(sectionIndex, control.getPendingScrollAlignment())) {
-                control.clearPendingScroll();
+                    || viewport.scrollToSectionIndex(sectionIndex, ListViewAccess.pendingScrollAlignmentOf(control))) {
+                ListViewAccess.clearPendingScroll(control);
             }
             return;
         }
-        int index = control.getPendingScrollIndex();
+        int index = ListViewAccess.pendingScrollIndexOf(control);
         if (index >= 0) {
             int clamped = RXMath.clamp(index, 0, itemCount - 1);
             // Clear only when the request was actually applied. On a zero-height pass
             // scrollToIndex cannot compute geometry and returns false; keeping the
             // request armed lets the first sized pass honor it.
-            if (viewport.scrollToIndex(clamped, control.getPendingScrollAlignment())) {
-                control.clearPendingScroll();
+            if (viewport.scrollToIndex(clamped, ListViewAccess.pendingScrollAlignmentOf(control))) {
+                ListViewAccess.clearPendingScroll(control);
             }
             return;
         }
-        if (viewport.scrollByPixels(control.getPendingScrollDelta())) {
-            control.clearPendingScroll();
+        if (viewport.scrollByPixels(ListViewAccess.pendingScrollDeltaOf(control))) {
+            ListViewAccess.clearPendingScroll(control);
         }
     }
 
@@ -741,12 +773,33 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     // ==================== Layout ====================
 
+    /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY, double contentWidth, double contentHeight) {
         RXListView<T> control = getSkinnable();
         double rightInset = Math.max(0.0, control.getWidth() - contentX - contentWidth);
         double bottomInset = Math.max(0.0, control.getHeight() - contentY - contentHeight);
         viewport.setChromeInsets(contentX, contentY, rightInset, bottomInset);
+        // A listener of a published property may change the items, for example to load the
+        // next page once the last item shows. The layout that change asks for is not taken
+        // while this pass runs, so lay the content out again with the new items.
+        for (int pass = 0; pass < MAX_CONTENT_LAYOUTS; pass++) {
+            int revision = rowPlanRevision;
+            layoutContent(contentX, contentY, contentWidth, contentHeight);
+            if (rowPlanRevision == revision) {
+                break;
+            }
+        }
+        if (focusItemUnrealized) {
+            focusItemUnrealized = false;
+            if (cursorRow() != null) {
+                control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+            }
+        }
+    }
+
+    private void layoutContent(double contentX, double contentY, double contentWidth, double contentHeight) {
+        RXListView<T> control = getSkinnable();
         // An item mutation can leave the focus model on an item hidden in a collapsed
         // section (it re-targets focus at the end of the items listener chain, after
         // this skin's listener ran); move the cursor to that section's header.
@@ -823,9 +876,12 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         }
         double estimated = estimatedCellSizeOrDefault(getSkinnable());
         while (change.next()) {
-            if (change.wasPermutated() || change.wasUpdated()) {
-                // Reordered or changed in place: the stored heights no longer describe the
-                // range, so drop them and re-measure.
+            if (change.wasPermutated()) {
+                // Reordered (a sort): each height still describes its item, so it moves along.
+                heightCache.permute(change.getFrom(), change.getTo(), change::getPermutation);
+            } else if (change.wasUpdated()) {
+                // Changed in place: the stored heights no longer describe the range, so drop
+                // them and re-measure.
                 heightCache.invalidateRange(change.getFrom(), change.getTo(), estimated);
             } else {
                 heightCache.shift(change.getFrom(), change.getRemovedSize(), change.getAddedSize(), estimated);
@@ -833,12 +889,14 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         }
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return leftInset + DEFAULT_CONTENT_WIDTH + viewport.scrollBarBreadth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
@@ -848,30 +906,35 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         return topInset + DEFAULT_VISIBLE_ROW_COUNT * rowEstimate + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return leftInset + MIN_VIEWPORT_CONTENT_WIDTH + viewport.scrollBarBreadth() + rightInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return topInset + bottomInset;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,
                                      double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected double computeMaxHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
         return Double.MAX_VALUE;
     }
 
+    /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
         // detachItems / detachSelectionModel run via the disposer (registerDisposeTask).
@@ -881,6 +944,68 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         // has already added its own: remove exactly ours, or the old viewport stays in
         // the control and keeps laying out (and re-creating cells) under the new one.
         getChildren().removeAll(viewport, placeholderRegion);
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Answers the list attributes as JavaFX's ListView does, except that only items with
+     * a realized cell are reported: the viewport keeps no cells outside its window, so
+     * the focus item, an item at an index or a selected item without a cell is
+     * {@code null} or left out.
+     */
+    @Override
+    protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        switch (attribute) {
+            case FOCUS_ITEM:
+                return accessibleFocusItem();
+            case ITEM_COUNT:
+                return itemCount();
+            case ITEM_AT_INDEX:
+                return parameters.length > 0 && parameters[0] instanceof Integer index
+                        ? viewport.realizedCell(index) : null;
+            case SELECTED_ITEMS: {
+                MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
+                ObservableList<Node> selected = FXCollections.observableArrayList();
+                if (sm != null) {
+                    for (int index : sm.getSelectedIndices()) {
+                        RXListCell<T> cell = viewport.realizedCell(index);
+                        if (cell != null) {
+                            selected.add(cell);
+                        }
+                    }
+                }
+                return selected;
+            }
+            default:
+                return super.queryAccessibleAttribute(attribute, parameters);
+        }
+    }
+
+    // The row holding the keyboard cursor (an item or a section header). Without a
+    // cursor, the placeholder while it shows, else the first item.
+    private Node accessibleFocusItem() {
+        if (cursorSection >= 0 || focusModel.getFocusedIndex() >= 0) {
+            Node row = cursorRow();
+            if (row == null) {
+                focusItemUnrealized = true;
+            }
+            return row;
+        }
+        if (placeholderRegion.isVisible() && !placeholderRegion.getChildren().isEmpty()) {
+            return placeholderRegion.getChildren().get(0);
+        }
+        return viewport.realizedCell(0);
+    }
+
+    // The realized row holding the keyboard cursor, or null.
+    private Node cursorRow() {
+        if (cursorSection >= 0) {
+            return viewport.realizedHeader(cursorSection);
+        }
+        return viewport.realizedCell(focusModel.getFocusedIndex());
     }
 
     // ==================== Selection model wiring ====================
@@ -899,6 +1024,27 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     private void syncFocusSelectionLead() {
         if (!IndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
             focusModel.syncSelectionLeadState();
+        }
+    }
+
+    // As in JavaFX's ListView, selecting an item from code moves the keyboard focus to it,
+    // so the next arrow key continues from there. The skin's own gestures place the focus
+    // themselves, and an items change leaves it to the focus model's own repair.
+    private void onSelectedIndexChanged(int lead) {
+        if (lead >= 0 && !keepFocus && !IndexedSelectionMutationGuard.isActive(observedSelectionModel)) {
+            focusModel.focus(lead);
+        }
+        syncFocusSelectionLead();
+    }
+
+    // Runs a selection change from a gesture that leaves the focus where it is: toggling
+    // an item off or selecting everything moves the selection lead, not the focus.
+    private void keepingFocus(Runnable selectionChange) {
+        keepFocus = true;
+        try {
+            selectionChange.run();
+        } finally {
+            keepFocus = false;
         }
     }
 
@@ -986,7 +1132,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         // Select-all shortcut first, so Ctrl/Cmd+A is not consumed by type-ahead.
         if (shortcut && code == KeyCode.A) {
             if (sm != null) {
-                sm.selectAll();
+                keepingFocus(sm::selectAll);
                 focusModel.syncSelectionLeadState();
             }
             event.consume();
@@ -1383,7 +1529,9 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // ==================== Mouse ====================
 
     private void onMousePressed(MouseEvent event) {
-        if (event.getButton() != MouseButton.PRIMARY) {
+        // A secondary press made while the primary button is held belongs to that gesture.
+        boolean secondary = event.getButton() == MouseButton.SECONDARY && !event.isPrimaryButtonDown();
+        if (event.getButton() != MouseButton.PRIMARY && !secondary) {
             return;
         }
         RXListView<T> control = getSkinnable();
@@ -1393,7 +1541,9 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         repairCursor();
         RXListSectionHeaderCell header = viewport.headerAt(event.getTarget());
         if (header != null) {
-            onHeaderPressed(header);
+            if (!secondary) {
+                onHeaderPressed(header);
+            }
             return;
         }
         RXListCell<T> cell = viewport.cellAt(event.getTarget());
@@ -1403,7 +1553,22 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
             return;
         }
         int index = cell.getIndex();
-        handlePointerSelect(event, index, isAccumulateMode());
+        MultipleSelectionModel<T> sm = control.getSelectionModel();
+        boolean accumulate = isAccumulateMode();
+        // Where a plain press toggles a check, a secondary press leaves the checks alone,
+        // as a CheckBox does, and only moves the focus to the row.
+        if (secondary && accumulate) {
+            focusModel.focus(index);
+            setAnchor(index);
+            focusModel.syncSelectionLeadState();
+            return;
+        }
+        // As in ListView, a secondary press on a selected row keeps the selection, so a
+        // context menu acts on all of it; on any other row it is a plain press.
+        if (secondary && sm != null && sm.isSelected(index)) {
+            return;
+        }
+        handlePointerSelect(event, index, accumulate);
     }
 
     // Every press on a header (in-flow or sticky) toggles its section and puts the
@@ -1472,7 +1637,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     private void toggleAt(MultipleSelectionModel<T> sm, int index) {
         if (sm.isSelected(index)) {
-            sm.clearSelection(index);
+            keepingFocus(() -> sm.clearSelection(index));
         } else {
             // In single-selection mode select() replaces, matching clearAndSelect.
             sm.select(index);

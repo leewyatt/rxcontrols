@@ -23,8 +23,8 @@ import java.util.function.Predicate;
  * own or as the content of {@link RXDateTimePicker}'s popup.
  *
  * <p>Picking a day keeps the current time (or the first selectable time when there is
- * no value yet); picking a time keeps the current day (or today). Either pick updates
- * the value at once. The bounds apply to whole date-times: on the bounds' own days the
+ * no value yet); picking a time keeps the current day (or the selectable day nearest
+ * to today). Either pick updates the value at once. The bounds apply to whole date-times: on the bounds' own days the
  * time columns only offer times inside them, and such a day whose columns offer no
  * time is picked with the acceptable time nearest to the bound. The
  * {@link #onActionProperty() action} fires when the user confirms the value in the
@@ -32,8 +32,8 @@ import java.util.function.Predicate;
  *
  * <p><b>Keyboard</b> (while focused): the calendar keys of {@link RXCalendarView};
  * Enter on a day picks it and moves the keyboard cursor to the time columns, which
- * then use the keys of {@link RXTimeView}; Left on the hour column returns to the
- * calendar.
+ * then use the keys of {@link RXTimeView}; Left on the hour column (Right under
+ * right-to-left orientation) returns to the calendar.
  *
  * <p>CSS: style class {@code rx-date-time-view}; a {@code .calendar-panel} beside a
  * {@code .time-pane} holding a {@code .label} and the
@@ -62,6 +62,7 @@ public class RXDateTimeView extends RXTemporalViewBase<LocalDateTime> {
         setValue(value);
     }
 
+    /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
         return new RXDateTimeViewSkin(this);

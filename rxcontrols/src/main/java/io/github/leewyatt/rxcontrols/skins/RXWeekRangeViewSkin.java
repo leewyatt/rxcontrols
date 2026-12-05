@@ -34,19 +34,19 @@ public class RXWeekRangeViewSkin extends PeriodRangeViewSkinBase<LocalDate, RXDa
     }
 
     @Override
-    protected LocalDate minValue() {
+    LocalDate minValue() {
         LocalDate min = getSkinnable().getMinWeek();
         return min == null ? null : TemporalRules.weekStart(min, rules(getSkinnable()));
     }
 
     @Override
-    protected LocalDate maxValue() {
+    LocalDate maxValue() {
         LocalDate max = getSkinnable().getMaxWeek();
         return max == null ? null : TemporalRules.weekStart(max, rules(getSkinnable()));
     }
 
     @Override
-    protected Predicate<LocalDate> filter() {
+    Predicate<LocalDate> filter() {
         return getSkinnable().getWeekFilter();
     }
 
