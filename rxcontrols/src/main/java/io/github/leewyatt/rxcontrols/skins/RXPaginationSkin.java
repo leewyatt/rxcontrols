@@ -422,7 +422,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
             RXPagination control = getSkinnable();
             Snapshot snapshot = control.getModel().getSnapshot();
             int current = snapshot.currentPageIndex();
-            boolean focusWasHere = isFocusOnPageButton();
+            int focusedPage = focusedPageIndex();
             List<PageItems.Item> items = PageItems.compute(snapshot.pageCount(), current,
                     control.getSiblingCount(), control.getBoundaryCount());
             Function<Integer, String> pageText = pageTextFactoryOrDefault();
@@ -443,8 +443,8 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
             if (!getChildren().equals(children)) {
                 getChildren().setAll(children);
             }
-            if (focusWasHere) {
-                focusCurrent();
+            if (focusedPage != NO_PAGE) {
+                focusPage(focusedPage);
             }
         }
 
@@ -455,13 +455,26 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
             return pageButtons.get(slot);
         }
 
-        private boolean isFocusOnPageButton() {
+        private int focusedPageIndex() {
             Scene scene = getScene();
             Node owner = scene == null ? null : scene.getFocusOwner();
-            return owner != null && owner.getParent() == this;
+            return owner instanceof PageButton button && button.getParent() == this ? button.pageIndex : NO_PAGE;
         }
 
-        /** Keeps the focus on the current page: the buttons are relabelled, so a slot would drift. */
+        /**
+         * Keeps the focus on the page it was on: the buttons are relabelled, so a slot would drift.
+         * A page that is no longer shown passes the focus to the current page.
+         */
+        private void focusPage(int pageIndex) {
+            for (PageButton button : pageButtons) {
+                if (button.getParent() == this && button.pageIndex == pageIndex) {
+                    button.requestFocus();
+                    return;
+                }
+            }
+            focusCurrent();
+        }
+
         private void focusCurrent() {
             int current = getSkinnable().getModel().getSnapshot().currentPageIndex();
             for (PageButton button : pageButtons) {
@@ -683,14 +696,6 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
             String digits = digitsOrNull(text);
             if (digits != null && getLength() - (end - start) + digits.length() <= MAX_DIGITS) {
                 super.replaceText(start, end, digits);
-            }
-        }
-
-        @Override
-        public void replaceSelection(String replacement) {
-            String digits = digitsOrNull(replacement);
-            if (digits != null && getLength() - getSelection().getLength() + digits.length() <= MAX_DIGITS) {
-                super.replaceSelection(digits);
             }
         }
 

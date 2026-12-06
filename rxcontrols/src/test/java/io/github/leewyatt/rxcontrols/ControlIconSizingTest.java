@@ -178,6 +178,25 @@ public class ControlIconSizingTest {
     }
 
     @Test
+    public void paginationPageButtonsAreAsTallAsTheArrows() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            RXPagination pagination = new RXPagination();
+            pagination.setTotalItems(1000);
+            pagination.setCurrentPageIndex(97);
+            StackPane root = new StackPane(pagination);
+            root.setStyle("-fx-font-size: 12px;");
+            layOut(root);
+            double arrowHeight = ((Region) pagination.lookup(".previous-button")).prefHeight(-1);
+            for (Node node : pagination.lookupAll(".page-button")) {
+                Region button = (Region) node;
+                assertEquals(arrowHeight, button.prefHeight(-1), 1.0, "page button height");
+                assertTrue(button.prefWidth(-1) >= button.prefHeight(-1), "page button at least square");
+            }
+        });
+    }
+
+    @Test
     public void selectionBoxPopupChecksAreLocked() throws Exception {
         runOnFx(() -> {
             RXSelectionBox<String> box = new RXSelectionBox<>(

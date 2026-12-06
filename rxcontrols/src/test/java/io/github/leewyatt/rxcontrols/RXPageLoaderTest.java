@@ -336,13 +336,13 @@ public class RXPageLoaderTest {
     public void nothingIsLoadedBeforeTheFirstReloadOrAfterDispose() {
         Source source = new Source(200);
         RXPaginationModel model = onFx(RXPaginationModel::new);
-        RXPageLoader<String> loader = onFx(() -> {
-            model.setTotalItems(200);
-            return new RXPageLoader<>(model, source);
-        });
-        assertEquals(0, source.calls().size(), "creating a loader sends nothing");
+        RXPageLoader<String> loader = onFx(() -> new RXPageLoader<>(model, source));
+        onFx(() -> model.setTotalItems(200));
+        assertEquals(0, source.calls().size(), "creating a loader or writing a total sends nothing");
 
         onFx(() -> model.setCurrentPageIndex(4));
+        onFx(() -> model.setCurrentPageIndex(0));
+        assertEquals(2, source.calls().size(), "going back to the first page is a page change");
         Call inFlight = source.lastCall();
         onFx(loader::dispose);
         assertTrue(inFlight.cancelRequested);
@@ -353,7 +353,7 @@ public class RXPageLoaderTest {
             model.setCurrentPageIndex(7);
             loader.reload();
         });
-        assertEquals(1, source.calls().size());
+        assertEquals(2, source.calls().size());
 
         // A loader disposed while it waits out its delay never sends the request.
         Source delayedSource = new Source(200);

@@ -255,6 +255,25 @@ public class RXPaginationSkinTest {
         });
     }
 
+    @Test
+    public void theFocusStaysOnItsPageWhenTheButtonsAreRenumbered() throws Exception {
+        runOnFx(() -> {
+            RXPagination bar = bar(200);
+            bar.setCurrentPageIndex(2);
+            pageButton(bar, "5").requestFocus();
+            assertEquals("5", focusedText(bar));
+
+            bar.setTotalItems(300);
+            assertEquals("5", focusedText(bar), "a new count keeps the focus on its page");
+
+            pageButton(bar, "5").fire();
+            assertEquals("5", focusedText(bar), "the focus follows the page it chose");
+
+            bar.setTotalItems(30);
+            assertEquals("3", focusedText(bar), "a page that is gone passes the focus to the current page");
+        });
+    }
+
     // ==================== Skin replacement ====================
 
     @Test
@@ -522,6 +541,11 @@ public class RXPaginationSkinTest {
             }
         }
         throw new AssertionError("no page button " + text);
+    }
+
+    private static String focusedText(RXPagination bar) {
+        Node owner = bar.getScene().getFocusOwner();
+        return owner instanceof Button button ? button.getText() : String.valueOf(owner);
     }
 
     private static TextField field(RXPagination bar, String part) {

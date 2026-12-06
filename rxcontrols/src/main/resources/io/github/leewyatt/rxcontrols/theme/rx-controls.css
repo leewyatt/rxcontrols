@@ -6600,6 +6600,7 @@
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
+/* The 1px border counts toward the insets, so 3px of padding gives a page button the height of a Modena button. */
 .rx-pagination > .container > .previous-button,
 .rx-pagination > .container > .next-button,
 .rx-pagination > .container > .pages > .page-button {
@@ -6609,6 +6610,7 @@
     -fx-border-color: -rx-outline;
     -fx-border-width: 1px;
     -fx-border-radius: 4px;
+    -fx-padding: 0.25em; /* 3 */
     -fx-effect: null;
     -fx-text-fill: -rx-on-surface;
 }
@@ -6617,12 +6619,6 @@
 .rx-pagination > .container > .next-button {
     -fx-pref-width: 1.916667em; /* 23 */
     -fx-pref-height: 1.916667em; /* 23 */
-    -fx-padding: 0.25em; /* 3 */
-}
-
-/* The vertical padding gives a page button the height of a Modena button. */
-.rx-pagination > .container > .pages > .page-button {
-    -fx-padding: 0.333333em 0.5em; /* 4 6 */
 }
 
 /* A tint rather than a surface color, so the hover shows on whatever the bar sits on. */

@@ -150,12 +150,17 @@ public class RXPageLoader<T> {
         Objects.requireNonNull(pageFactory, "pageFactory");
         Objects.requireNonNull(requestDelay, "requestDelay");
         // The snapshot changes once per operation, after all values are final: a new page size
-        // that also moves the page gives one query, not two.
+        // that also moves the page gives one query, not two. The query at construction is only the
+        // baseline that the first change is compared with, so a total written before the first
+        // reload loads nothing; the identity check drops that one object, not later equal queries.
+        Query initial = new Query(currentRequest(), reloadCount);
         RXObservableStream<Query> queries = RXStreams.<Object>merge(
                         RXStreams.values(model.snapshotProperty()),
                         reloads)
                 .map(trigger -> new Query(currentRequest(), reloadCount))
-                .distinctUntilChanged();
+                .startWith(initial)
+                .distinctUntilChanged()
+                .filter(query -> query != initial);
         subscription = queries
                 .switchMapAsync(requestDelay, query -> start(pageFactory, query.request()), this::setBusy)
                 .subscribe(this::show, error::set);
