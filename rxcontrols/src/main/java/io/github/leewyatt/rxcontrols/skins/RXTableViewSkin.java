@@ -385,7 +385,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     // A frozen segment casts its shadow only while columns are hidden under it; one the
     // plan scrolls with the others casts none.
     private void layoutFrozenShadows(ColumnPlan columnPlan, double x, double y, double width, double height) {
-        double scrollX = viewport.scrollX();
+        double scrollX = viewport.placedScrollX();
         boolean start = columnPlan.startCount > 0 && scrollX > 0.0;
         boolean end = columnPlan.endCount > 0 && scrollX < viewport.maxHorizontalScrollOffset();
         startFrozenShadow.setVisible(start);

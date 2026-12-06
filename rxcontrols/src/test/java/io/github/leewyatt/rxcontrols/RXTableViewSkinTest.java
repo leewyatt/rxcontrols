@@ -24,6 +24,7 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -287,6 +288,69 @@ public class RXTableViewSkinTest {
             pump(root);
             assertFalse(start.isVisible());
             assertFalse(end.isVisible());
+        });
+    }
+
+    @Test
+    public void framesFitOnAFractionalScaleWithoutAnythingToScroll() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = new RXTableView<>(numbers(5));
+            table.getColumns().add(column("Id", 0, 90));
+            table.getColumns().add(column("Name", 1, 120));
+            table.getColumns().add(column("Amount", 2, 100));
+            table.getColumns().add(column("Action", 3, 50));
+            table.getColumns().get(0).setFrozenSide(RXTableColumn.FrozenSide.START);
+            table.getColumns().get(1).setFlexGrow(1);
+            table.getColumns().get(3).setFrozenSide(RXTableColumn.FrozenSide.END);
+            StackPane root = new StackPane(table);
+            Stage stage = new Stage();
+            stage.setScene(new Scene(root, 600, 300));
+            for (double scale : new double[] {1.25, 1.5, 1.75}) {
+                stage.setRenderScaleX(scale);
+                stage.setRenderScaleY(scale);
+                for (int pixels = 0; pixels < 60; pixels++) {
+                    double width = (Math.round(600 * scale) + pixels) / scale;
+                    String at = width + " at " + scale;
+                    root.resize(width, 300);
+                    pump(root);
+                    assertFalse(isShown(hbar(table)), "every column fits, " + at);
+                    assertFalse(shadow(table, "end").isVisible(), "no end shadow, " + at);
+                    key(table, KeyCode.RIGHT, false, false);
+                    pump(root);
+                    assertFalse(shadow(table, "start").isVisible(), "nothing scrolled, " + at);
+                    double centerRight = sceneX(header(table, "Amount")) + header(table, "Amount").getWidth();
+                    assertEquals(sceneX(header(table, "Action")), centerRight, 1e-3, "no gap or overlap, " + at);
+                }
+            }
+        });
+    }
+
+    @Test
+    public void aGroupThatBecomesALeafTakesItsWholeHeaderBack() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = new RXTableView<>(numbers(5));
+            RXTableColumn<Integer, String> group = new RXTableColumn<>("Wide");
+            for (int c = 1; c <= 4; c++) {
+                group.getColumns().add(column("G" + c, c, 150));
+            }
+            group.setCellValueFactory(features -> new SimpleStringProperty("w"));
+            table.getColumns().add(column("C0", 0, 80));
+            table.getColumns().add(group);
+            table.getColumns().add(column("C5", 5, 80));
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            hbar(table).setValue(300);
+            pump(root);
+            group.getColumns().clear();
+            group.setPrefWidth(120);
+            hbar(table).setValue(0);
+            pump(root);
+            Region cell = header(table, "Wide");
+            Region plain = header(table, "C0");
+            Label title = (Label) cell.getChildrenUnmodifiable().get(0);
+            Label plainTitle = (Label) plain.getChildrenUnmodifiable().get(0);
+            assertEquals(plainTitle.getLayoutX(), title.getLayoutX(), 1e-6);
+            assertEquals(cell.getWidth() - plain.getWidth(), title.getWidth() - plainTitle.getWidth(), 1e-6);
         });
     }
 

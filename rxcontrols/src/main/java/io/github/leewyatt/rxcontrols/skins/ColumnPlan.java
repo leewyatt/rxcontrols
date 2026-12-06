@@ -98,23 +98,32 @@ final class ColumnPlan {
         }
         int frozenStart = structure.frozenStartCount;
         int frozenEnd = structure.frozenEndCount;
-        // Measured on the frozen segments as declared, so the base width and the overflow
-        // rule do not depend on the available width.
-        double frozenStartWidth = segmentTotal(raw, 0, frozenStart, snap);
-        double frozenEndWidth = segmentTotal(raw, count - frozenEnd, count, snap);
-        double baseWidth = frozenStartWidth + segmentTotal(raw, frozenStart, count - frozenEnd, snap)
-                + frozenEndWidth;
+        // Measured on the frozen segments as declared, before growth, so the base width and
+        // the overflow rule do not depend on the available width.
+        double[] declared = snappedEdges(raw, snap);
+        double frozenStartWidth = declared[frozenStart];
+        double frozenEndWidth = declared[count] - declared[count - frozenEnd];
+        double baseWidth = declared[count];
         if (flexible && Double.isFinite(available) && available > total) {
             grow(raw, max, grow, available - total);
         }
         int startCount = keepsStart(structure, frozenStartWidth, available) ? frozenStart : 0;
         int endCount = keepsEnd(structure, frozenStartWidth, frozenEndWidth, available) ? frozenEnd : 0;
         int centerEnd = count - endCount;
+        // The segments are cut from one run of snapped edges, so together they are exactly
+        // as wide as the snapped total: rounding each segment on its own could leave one
+        // device pixel to scroll, or a gap, when every column fits.
+        double[] edges = snappedEdges(raw, snap);
         double[] widths = new double[count];
         double[] offsets = new double[count];
-        double startWidth = placeSegment(raw, widths, offsets, 0, startCount, snap);
-        double centerWidth = placeSegment(raw, widths, offsets, startCount, centerEnd, snap);
-        double endWidth = placeSegment(raw, widths, offsets, centerEnd, count, snap);
+        for (int i = 0; i < count; i++) {
+            int segmentStart = i < startCount ? 0 : i < centerEnd ? startCount : centerEnd;
+            widths[i] = edges[i + 1] - edges[i];
+            offsets[i] = edges[i] - edges[segmentStart];
+        }
+        double startWidth = edges[startCount];
+        double centerWidth = edges[centerEnd] - edges[startCount];
+        double endWidth = edges[count] - edges[centerEnd];
         return new ColumnPlan(structure, startCount, endCount, widths, offsets, startWidth, centerWidth, endWidth,
                 baseWidth, frozenStartWidth, frozenEndWidth, flexible, available);
     }
@@ -177,28 +186,17 @@ final class ColumnPlan {
         }
     }
 
-    // Snaps the running position rather than each width, so the snapped widths add up to
-    // the snapped total and the header and the rows land on the same pixels.
-    private static double placeSegment(double[] raw, double[] widths, double[] offsets, int from, int to,
-                                       DoubleUnaryOperator snap) {
+    // The snapped edge before each leaf and after the last one. Snapping the running
+    // position rather than each width makes the snapped widths add up to the snapped
+    // total, so the header and the rows land on the same pixels.
+    private static double[] snappedEdges(double[] raw, DoubleUnaryOperator snap) {
+        double[] edges = new double[raw.length + 1];
         double position = 0.0;
-        double snapped = 0.0;
-        for (int i = from; i < to; i++) {
-            offsets[i] = snapped;
+        for (int i = 0; i < raw.length; i++) {
             position += raw[i];
-            double next = snap.applyAsDouble(position);
-            widths[i] = next - snapped;
-            snapped = next;
+            edges[i + 1] = snap.applyAsDouble(position);
         }
-        return snapped;
-    }
-
-    private static double segmentTotal(double[] raw, int from, int to, DoubleUnaryOperator snap) {
-        double position = 0.0;
-        for (int i = from; i < to; i++) {
-            position += raw[i];
-        }
-        return snap.applyAsDouble(position);
+        return edges;
     }
 
     /**

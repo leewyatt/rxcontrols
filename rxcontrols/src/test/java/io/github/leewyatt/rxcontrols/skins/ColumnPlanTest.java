@@ -80,6 +80,23 @@ public class ColumnPlanTest {
     }
 
     @Test
+    public void frozenSegmentsAddUpToTheSnappedTotal() {
+        DoubleUnaryOperator snap = x -> Math.round(x * 1.25) / 1.25;
+        RXTableColumn<Object, Object> id = column(90);
+        id.setFrozenSide(RXTableColumn.FrozenSide.START);
+        RXTableColumn<Object, Object> name = column(120);
+        name.setFlexGrow(1);
+        RXTableColumn<Object, Object> action = column(50);
+        action.setFrozenSide(RXTableColumn.FrozenSide.END);
+        ColumnPlan plan = ColumnPlan.build(structure(id, name, column(100), action), 598.4, snap);
+        assertEquals(598.4, plan.startWidth + plan.centerWidth + plan.endWidth, 1e-9);
+        assertEquals(0.0, plan.offsets[3], 1e-9, "a segment's offsets start at 0");
+        assertEquals(plan.endWidth, plan.widths[3], 1e-9);
+        assertEquals(plan.centerWidth, plan.offsets[2] + plan.widths[2], 1e-9);
+        assertEquals(snap.applyAsDouble(360), plan.baseWidth, 1e-9);
+    }
+
+    @Test
     public void planFitsAnotherWidthOnlyWhenNothingWouldGrowDifferently() {
         RXTableColumn<Object, Object> grow = column(100);
         grow.setFlexGrow(1);

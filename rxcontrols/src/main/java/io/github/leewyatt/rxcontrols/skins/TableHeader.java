@@ -135,13 +135,13 @@ final class TableHeader extends Region {
             double y = snapPositionY(span.level() * rowHeight);
             double bottom = snapPositionY((span.level() + span.rowSpan()) * rowHeight);
             header.resizeRelocate(x, y, plan.spanWidth(span), bottom - y);
-            if (span.group()) {
-                // A wide group keeps its title within the part of it in view.
-                if (center) {
-                    header.setLabelWindow(-x, centerWidth - x);
-                } else {
-                    header.setLabelWindow(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
-                }
+            // A wide group keeps its title within the part of it in view. Every other cell
+            // gets the whole width back: a header cell is kept when its group loses its
+            // children and becomes a leaf.
+            if (span.group() && center) {
+                header.setLabelWindow(-x, centerWidth - x);
+            } else {
+                header.setLabelWindow(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
             }
         }
     }

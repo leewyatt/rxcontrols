@@ -24,6 +24,9 @@ import java.util.List;
  */
 final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
 
+    // Floating-point residue of adding up the snapped column widths, in pixels.
+    private static final double OVERFLOW_EPSILON = 1.0e-6;
+
     private final RXTableView<S> control;
     private final TableCellPool spareCells = new TableCellPool();
     private ColumnPlan plan;
@@ -212,7 +215,10 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
         double contentWidth = Math.max(0.0, w - barBreadth);
         // The horizontal state is kept for an empty table too: its header still scrolls.
         double centerWidth = centerViewportWidth(current, contentWidth);
-        cachedMaxScrollX = Math.max(0.0, current.centerWidth - centerWidth);
+        // Less than half a device pixel is the rounding of the widths, not columns to
+        // scroll to: snapping makes it 0, and without snapping the epsilon does.
+        double overflow = snapPositionX(current.centerWidth - centerWidth);
+        cachedMaxScrollX = overflow > OVERFLOW_EPSILON ? overflow : 0.0;
         scrollX = RXMath.clamp(scrollX, 0.0, cachedMaxScrollX);
         placedScrollX = snapPositionX(scrollX);
         if (current.centerCount > 0 && centerWidth > 0.0) {
