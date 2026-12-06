@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXPagination.DisplayMode;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.event.ActionEvent;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -158,6 +159,52 @@ public class RXPaginationUITest {
             assertSame(outside, focusOwner(bar));
             assertEquals("old=2 new=2", "old=" + old.getCurrentPageIndex() + " new=" + other.getCurrentPageIndex());
             assertEquals("3", input.getText());
+            return null;
+        });
+    }
+
+    // An application that hands the focus back to its table after each action of the bar. A new
+    // page size makes the selector fire one while the bar is brought up to date.
+    @Test
+    public void aDraftIsNotCommittedWhenTheSelectorUpdateMovesTheFocus() throws Exception {
+        RXPagination bar = showFocused(200, DisplayMode.COMPACT_EDITABLE);
+        onFx(() -> {
+            bar.setPageSizeSelectorVisible(true);
+            bar.setPageJumperVisible(true);
+            bar.getScene().getRoot().applyCss();
+            bar.getScene().getRoot().layout();
+            Node outside = bar.getScene().lookup("#outside");
+            bar.addEventHandler(ActionEvent.ACTION, event -> outside.requestFocus());
+            RXPaginationModel first = bar.getModel();
+            first.setCurrentPageIndex(2);
+            RXPaginationModel second = new RXPaginationModel();
+            second.setTotalItems(200);
+            second.setPageSize(20);
+            second.setCurrentPageIndex(2);
+
+            TextField editor = field(bar, ".page-editor");
+            editor.requestFocus();
+            editor.selectAll();
+            editor.replaceSelection("7");
+            bar.setModel(second);
+            assertSame(outside, focusOwner(bar));
+            assertEquals(2, second.getCurrentPageIndex(), "the editor's draft is not committed to the new model");
+            assertEquals("3", editor.getText());
+
+            TextField jumper = field(bar, ".page-jumper");
+            jumper.requestFocus();
+            jumper.replaceSelection("7");
+            bar.setModel(first);
+            assertSame(outside, focusOwner(bar));
+            assertEquals(2, first.getCurrentPageIndex(), "the jumper's draft is not committed to the new model");
+            assertEquals("", jumper.getText());
+
+            // On the same model: a page size from code moves the page, which replaces the draft.
+            jumper.requestFocus();
+            jumper.replaceSelection("7");
+            first.setPageSize(20);
+            assertEquals(1, first.getCurrentPageIndex(), "the jumper's draft is replaced, not committed");
+            assertEquals("", jumper.getText());
             return null;
         });
     }

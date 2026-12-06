@@ -166,13 +166,15 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
             return;
         }
         watchModel(model);
-        updateState();
+        // Drafts go before the update: a new page size makes the selector fire an action event,
+        // and an application that moves the focus on it would make an input commit its draft.
         if (pageEditor != null) {
             pageEditor.pageField.showCommitted();
         }
         if (pageJumper != null) {
             pageJumper.pageField.showCommitted();
         }
+        updateState();
     }
 
     private Snapshot snapshotOrDefault() {
@@ -333,11 +335,12 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         if (pageEditor != null) {
             pageEditor.update();
         }
-        if (pageSizeSelector != null) {
-            pageSizeSelector.showPageSize();
-        }
         if (pageJumper != null) {
             pageJumper.pageField.followPage();
+        }
+        // Last: a new value makes the selector fire an action event into application code.
+        if (pageSizeSelector != null) {
+            pageSizeSelector.showPageSize();
         }
     }
 
