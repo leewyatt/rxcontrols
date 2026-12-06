@@ -64,6 +64,7 @@ import io.github.leewyatt.rxcontrols.RXMonthPicker;
 import io.github.leewyatt.rxcontrols.RXMonthRangePicker;
 import io.github.leewyatt.rxcontrols.RXMonthRangeView;
 import io.github.leewyatt.rxcontrols.RXMonthView;
+import io.github.leewyatt.rxcontrols.RXPagedPane;
 import io.github.leewyatt.rxcontrols.RXPagination;
 import io.github.leewyatt.rxcontrols.RXPasswordField;
 import io.github.leewyatt.rxcontrols.RXPlaceholder;
@@ -311,6 +312,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMaterialTextFieldSa
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMenuButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMonthRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMonthSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPagedPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPaginationSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPasswordFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPlaceholderSamples;
@@ -428,6 +430,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthPickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthRangePickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthRangeViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthViewShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXPagedPaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXPaginationShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXPlaceholderShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXPopoverShowcase;
@@ -737,10 +740,10 @@ final class SamplerCatalog {
                 .withSamples(RXTabPaneSamples::create));
         list.add(single(c, RXBreadcrumbBar.class, RXBreadcrumbBarShowcase::new, RXBreadcrumbBarDemo.class)
                 .withSamples(RXBreadcrumbBarSamples::create));
-        list.add(single(c, RXPagination.class, RXPaginationShowcase::new,
-                demo("Two bars and a loader", RXPaginationDemo.class),
-                demo("Paged table", RXPagedPaneDemo.class))
+        list.add(single(c, RXPagination.class, RXPaginationShowcase::new, RXPaginationDemo.class)
                 .withSamples(RXPaginationSamples::create));
+        list.add(single(c, RXPagedPane.class, RXPagedPaneShowcase::new, RXPagedPaneDemo.class)
+                .withSamples(RXPagedPaneSamples::create));
         list.add(single(c, RXAccordion.class, RXAccordionShowcase::new, RXAccordionDemo.class)
                 .withSamples(RXAccordionSamples::create));
         list.add(single(c, RXTitledPane.class, RXTitledPaneShowcase::new, RXTitledPaneDemo.class)

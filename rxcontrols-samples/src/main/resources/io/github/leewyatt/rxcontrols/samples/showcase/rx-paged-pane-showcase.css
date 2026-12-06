@@ -1,0 +1,25 @@
+.preview-content {
+    -fx-padding: 24;
+}
+
+.preview-readout {
+    -fx-font-family: monospace;
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.preview-content .tile {
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-padding: 12;
+}
+
+.preview-content .tile > .number {
+    -fx-font-size: 1.5em;
+    -fx-font-weight: bold;
+}
+
+.preview-content .tile > .caption {
+    -fx-text-fill: -showcase-caption-color;
+}
