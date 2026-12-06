@@ -178,15 +178,16 @@ public class RXPageLoader<T> {
         CompletionStage<Result<T>> stage = Objects.requireNonNull(
                 pageFactory.apply(request), "the page factory returned null");
         CompletableFuture<Result<T>> source = stage.toCompletableFuture();
-        // The total is written on the FX thread before the task completes. If it moves the page,
-        // the query for the new page replaces this task while it still counts as running: loading
-        // stays true, and these rows, now obsolete, are never delivered.
-        CompletableFuture<Result<T>> task = source.thenApplyAsync(result -> {
-            if (!model.totalItemsProperty().isBound()) {
-                model.setTotalItems(result.totalItems());
+        // The task is a future of the loader's own, not one chained to the application's stage:
+        // some stages run a chained function even after the future it returned was cancelled.
+        CompletableFuture<Result<T>> task = new CompletableFuture<>();
+        source.whenComplete((result, error) -> {
+            if (error != null) {
+                task.completeExceptionally(error);
+            } else {
+                Platform.runLater(() -> accept(task, result));
             }
-            return result;
-        }, Platform::runLater);
+        });
         // The task is what gets cancelled; pass that on to the application's own future.
         task.whenComplete((result, error) -> {
             if (task.isCancelled()) {
@@ -194,6 +195,26 @@ public class RXPageLoader<T> {
             }
         });
         return task;
+    }
+
+    /**
+     * Writes the total of an answer before its task completes. If the total moves the page, the
+     * query for the new page replaces the task while it still counts as running: loading stays
+     * true, and these rows, now obsolete, are never delivered.
+     */
+    private void accept(CompletableFuture<Result<T>> task, Result<T> result) {
+        if (task.isDone()) {
+            // Cancelled: a newer request replaced it, or the loader was disposed.
+            return;
+        }
+        if (result == null) {
+            task.completeExceptionally(new NullPointerException("the page stage completed with null"));
+            return;
+        }
+        if (!model.totalItemsProperty().isBound()) {
+            model.setTotalItems(result.totalItems());
+        }
+        task.complete(result);
     }
 
     private void setBusy(boolean busy) {
@@ -204,8 +225,10 @@ public class RXPageLoader<T> {
     }
 
     private void show(Result<T> result) {
+        // A listener on the items may move the page and start the next request.
+        Request request = requested;
         items.setAll(result.items());
-        loadedRequest.set(requested);
+        loadedRequest.set(request);
     }
 
     // ==================== Items ====================

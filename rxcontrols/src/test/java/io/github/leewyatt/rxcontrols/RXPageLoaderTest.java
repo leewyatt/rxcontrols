@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXPageLoader.Request;
 import io.github.leewyatt.rxcontrols.RXPageLoader.Result;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleIntegerProperty;
+import javafx.collections.ListChangeListener;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.layout.VBox;
@@ -17,6 +18,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
@@ -119,6 +121,24 @@ public class RXPageLoaderTest {
         f.answer(second);
         f.answer(first);
         assertEquals("v4|p3|#21", f.firstRow());
+    }
+
+    @Test
+    public void aListenerThatMovesOnWhenRowsArriveKeepsTheLoadedRequestOnThoseRows() {
+        // The application looks for a row page by page: page 2 does not hold it, so the listener
+        // on the rows asks for page 3 while page 2 is being shown.
+        Fixture f = new Fixture(200, 10, Duration.ZERO);
+        onFx(() -> f.loader.getItems().addListener((ListChangeListener<String>) change -> {
+            if (f.model.getCurrentPageIndex() == 1) {
+                f.model.next();
+            }
+        }));
+        onFx(() -> f.model.setCurrentPageIndex(1));
+        f.answer(f.source.lastCall());
+        assertEquals(3, f.page());
+        assertTrue(f.loading());
+        assertEquals("v1|p2|#11", f.firstRow());
+        assertEquals("p2", f.shownPage(), "the rows shown are page 2's");
     }
 
     // ==================== Query changes ====================
@@ -285,6 +305,14 @@ public class RXPageLoaderTest {
         onFx(empty::reload);
         assertInstanceOf(NullPointerException.class, onFx(empty::getError));
         onFx(empty::dispose);
+
+        RXPageLoader<String> nothing = onFx(() -> new RXPageLoader<String>(model,
+                request -> CompletableFuture.completedFuture(null)));
+        onFx(nothing::reload);
+        waitUntil(() -> nothing.getError() != null);
+        assertInstanceOf(NullPointerException.class, onFx(nothing::getError));
+        assertFalse(onFx(nothing::isLoading));
+        onFx(nothing::dispose);
 
         RXPageLoader<String> negative = onFx(() -> new RXPageLoader<String>(model,
                 request -> CompletableFuture.supplyAsync(() -> new Result<>(List.of(), -1))));
@@ -478,8 +506,9 @@ public class RXPageLoaderTest {
 
     /**
      * A source that answers only when the test tells it to. Its requests cannot be cancelled
-     * unless the test says so: the worst case for a client. Each row names the filter, the data
-     * version and the page it was read for.
+     * unless the test says so, and a function chained to a request runs even after the stage it
+     * returned was cancelled, as the futures of some caches do: the worst case for a client. Each
+     * row names the filter, the data version and the page it was read for.
      */
     private static final class Source implements Function<Request, CompletableFuture<Result<String>>> {
 
@@ -567,6 +596,20 @@ public class RXPageLoaderTest {
                 public boolean cancel(boolean mayInterruptIfRunning) {
                     cancelRequested = true;
                     return source.cancellable && super.cancel(mayInterruptIfRunning);
+                }
+
+                @Override
+                public <U> CompletableFuture<U> thenApplyAsync(
+                        Function<? super Result<String>, ? extends U> fn, Executor executor) {
+                    CompletableFuture<U> dependent = new CompletableFuture<>();
+                    whenComplete((value, error) -> {
+                        if (error != null) {
+                            dependent.completeExceptionally(error);
+                        } else {
+                            executor.execute(() -> dependent.complete(fn.apply(value)));
+                        }
+                    });
+                    return dependent;
                 }
             };
         }
