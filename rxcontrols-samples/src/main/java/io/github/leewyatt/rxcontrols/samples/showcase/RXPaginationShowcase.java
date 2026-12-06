@@ -27,14 +27,13 @@ import java.util.Locale;
  * <p>Exposes the paging state (total, page size, current page), the display mode, the
  * number of page buttons around the current page and at the ends, the total, page size
  * selector and page jumper, and the font size, right-to-left orientation and disabled
- * state. Under the bar it shows the model's snapshot. A page size outside the selector's
- * options shows that the selector keeps the current value without writing it back. For
- * a minimal example see {@link RXPaginationDemo}.</p>
+ * state. Under the bar it shows the snapshot of the bar's own model. A page size outside
+ * the selector's options shows that the selector keeps the current value without writing
+ * it back. For a minimal example see {@link RXPaginationDemo}.</p>
  */
 public class RXPaginationShowcase extends RXShowcaseApplication {
 
-    private final RXPaginationModel model = new RXPaginationModel();
-    private final RXPagination pagination = new RXPagination(model);
+    private final RXPagination pagination = new RXPagination();
     private final VBox preview = new VBox(16.0);
 
     // ==================== Showcase wiring ====================
@@ -61,6 +60,7 @@ public class RXPaginationShowcase extends RXShowcaseApplication {
 
     @Override
     protected Node createPreview() {
+        RXPaginationModel model = pagination.getModel();
         model.setTotalItems(1234);
         model.setCurrentPageIndex(5);
         pagination.setTotalVisible(true);
@@ -96,6 +96,7 @@ public class RXPaginationShowcase extends RXShowcaseApplication {
     // ==================== Sections ====================
 
     private Node buildPagingGrid() {
+        RXPaginationModel model = pagination.getModel();
         Slider total = createSlider(0.0, 5000.0, model.getTotalItems());
         total.valueProperty().addListener((observable, was, is) -> model.setTotalItems(is.intValue()));
         Label totalLabel = createValueLabel(total, "%.0f");

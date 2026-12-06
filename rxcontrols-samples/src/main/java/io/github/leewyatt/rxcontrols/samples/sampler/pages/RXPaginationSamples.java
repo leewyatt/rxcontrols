@@ -97,10 +97,10 @@ public final class RXPaginationSamples {
         for (int i = 1; i <= 47; i++) {
             all.add("Task " + i);
         }
-        RXPaginationModel model = new RXPaginationModel();
+        RXPagination bar = new RXPagination();
+        RXPaginationModel model = bar.getModel();
         model.setPageSize(5);
         model.totalItemsProperty().bind(Bindings.size(all));
-        RXPagination bar = new RXPagination(model);
         bar.setTotalVisible(true);
         bar.setPageSizeSelectorVisible(true);
         bar.getPageSizeOptions().setAll(5, 10, 20);
@@ -142,8 +142,8 @@ public final class RXPaginationSamples {
 
     private static Node remoteTable(SampleLifecycle life) {
         OrderServer server = new OrderServer(203, 600);
-        RXPaginationModel model = new RXPaginationModel();
-        RXPagination bar = new RXPagination(model);
+        RXPagination bar = new RXPagination();
+        RXPaginationModel model = bar.getModel();
         bar.setTotalVisible(true);
         bar.setPageSizeSelectorVisible(true);
         bar.setPageJumperVisible(true);
@@ -200,8 +200,8 @@ public final class RXPaginationSamples {
 
     private static Node quickPaging(SampleLifecycle life) {
         OrderServer server = new OrderServer(500, 800);
-        RXPaginationModel model = new RXPaginationModel();
-        RXPagination bar = new RXPagination(model);
+        RXPagination bar = new RXPagination();
+        RXPaginationModel model = bar.getModel();
         ListView<Order> list = new ListView<>();
         list.setCellFactory(view -> new ListCell<>() {
             @Override
