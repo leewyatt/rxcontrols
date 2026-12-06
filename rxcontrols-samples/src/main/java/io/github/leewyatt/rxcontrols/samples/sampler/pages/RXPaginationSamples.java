@@ -97,21 +97,22 @@ public final class RXPaginationSamples {
         for (int i = 1; i <= 47; i++) {
             all.add("Task " + i);
         }
-        RXPagination bar = new RXPagination();
+        RXPaginationModel model = new RXPaginationModel();
+        model.setPageSize(5);
+        model.totalItemsProperty().bind(Bindings.size(all));
+        RXPagination bar = new RXPagination(model);
         bar.setTotalVisible(true);
         bar.setPageSizeSelectorVisible(true);
         bar.getPageSizeOptions().setAll(5, 10, 20);
-        bar.setPageSize(5);
-        bar.totalItemsProperty().bind(Bindings.size(all));
 
         ObservableList<String> page = FXCollections.observableArrayList();
         Runnable slice = () -> {
-            RXPaginationModel.Snapshot state = bar.getModel().getSnapshot();
+            RXPaginationModel.Snapshot state = model.getSnapshot();
             int from = Math.min(all.size(), state.currentPageIndex() * state.pageSize());
             int to = Math.min(all.size(), from + state.pageSize());
             page.setAll(all.subList(from, to));
         };
-        bar.getModel().snapshotProperty().addListener(observable -> slice.run());
+        model.snapshotProperty().addListener(observable -> slice.run());
         // An edit that keeps the size, such as replacing a task, leaves the snapshot as it is.
         all.addListener((ListChangeListener<String>) change -> slice.run());
         slice.run();

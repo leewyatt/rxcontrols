@@ -5,7 +5,6 @@ import io.github.leewyatt.rxcontrols.skins.RXPaginationSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
@@ -27,7 +26,6 @@ import javafx.scene.control.Skin;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Function;
 
 /**
@@ -35,20 +33,38 @@ import java.util.function.Function;
  * size selector and page jumper. The bar shows no content; a list or table shows the items of
  * the current page.
  *
- * <p>The paging state lives in a {@link RXPaginationModel}. The bar's {@code totalItems},
- * {@code pageSize}, {@code pageCount} and {@code currentPageIndex} properties are the model's
- * properties, so a single bar can be used without touching the model. Bars that show the same
- * pages, for example one above and one below a table, share one model:</p>
+ * <p>The paging state lives in a {@link RXPaginationModel}, the bar's
+ * {@link #modelProperty() model}: the total, the page size, the page count and the current page
+ * are read and written there. A bar created without a model has one of its own. Bars that show
+ * the same pages, for example one above and one below a table, share one model:</p>
  * <pre>{@code
  * RXPaginationModel model = new RXPaginationModel();
  * RXPagination top = new RXPagination(model);
  * RXPagination bottom = new RXPagination(model);
  * bottom.setDisplayMode(RXPagination.DisplayMode.COMPACT_EDITABLE);
+ * model.setPageSize(20);
  * }</pre>
  *
- * <p>For a local list, bind {@code totalItems} to the list size and show the sublist of the
- * current page. For pages loaded from a server, an {@link RXPageLoader} watches the model and
- * loads the current page.</p>
+ * <p>In FXML the shared model is defined once and given to each bar; a single bar can set up
+ * its own model in a {@code <model>} element:</p>
+ * <pre>{@code
+ * <fx:define>
+ *     <RXPaginationModel fx:id="pages" pageSize="20"/>
+ * </fx:define>
+ * <RXPagination model="$pages"/>
+ * <TableView fx:id="table"/>
+ * <RXPagination model="$pages" displayMode="COMPACT"/>
+ *
+ * <RXPagination>
+ *     <model>
+ *         <RXPaginationModel pageSize="20"/>
+ *     </model>
+ * </RXPagination>
+ * }</pre>
+ *
+ * <p>For a local list, bind the model's {@code totalItems} to the list size and show the sublist
+ * of the current page. For pages loaded from a server, an {@link RXPageLoader} watches the model
+ * and loads the current page.</p>
  *
  * <p>{@link #displayModeProperty() displayMode} chooses between numbered page buttons and a
  * compact {@code 2 / 5} form, which can also be edited. Each part of the bar that is not shown
@@ -58,8 +74,6 @@ import java.util.function.Function;
  *
  * <p>Texts are English by default and are not localized. Every text property and text factory
  * treats {@code null} as "use the default"; an empty text shows no text.</p>
- *
- * <p>In FXML the bar is built with its own model; bars that share a model are built in code.</p>
  */
 public class RXPagination extends Control {
 
@@ -125,8 +139,6 @@ public class RXPagination extends Control {
 
     // ==================== Constructors ====================
 
-    private final RXPaginationModel model;
-
     /**
      * Creates a pagination bar with a model of its own.
      */
@@ -135,25 +147,14 @@ public class RXPagination extends Control {
     }
 
     /**
-     * Creates a pagination bar that shows the given model. Bars given the same model show the
-     * same page, page size and total; each keeps its own display mode, parts and texts.
+     * Creates a pagination bar that shows the given model.
      *
-     * @param model the paging state to show
-     * @throws NullPointerException if {@code model} is {@code null}
+     * @param model the paging state to show, or {@code null} for a bar that shows one empty page
      */
     public RXPagination(RXPaginationModel model) {
-        this.model = Objects.requireNonNull(model, "model");
+        setModel(model);
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         updateDisplayModePseudoClasses();
-    }
-
-    /**
-     * Returns the paging state this bar shows.
-     *
-     * @return the model, never {@code null}
-     */
-    public final RXPaginationModel getModel() {
-        return model;
     }
 
     /** {@inheritDoc} */
@@ -168,109 +169,42 @@ public class RXPagination extends Control {
         return Resources.USER_AGENT_STYLESHEET;
     }
 
-    // ==================== Paging state ====================
+    // ==================== Model ====================
+
+    private final ObjectProperty<RXPaginationModel> model = new SimpleObjectProperty<>(this, "model");
 
     /**
-     * The number of items in the whole result; the model's
-     * {@link RXPaginationModel#totalItemsProperty() totalItems}.
+     * The paging state this bar shows; the total, the page size, the page count and the
+     * current page are read and written there. A bar created without a model has one of its
+     * own. Bars given the same model show the same page, page size and total; each keeps its
+     * own display mode, parts and texts.
      *
-     * @return the total items property
+     * <p>Another model is shown as it is, and a page typed into the bar but not yet committed
+     * is discarded. With {@code null} the bar shows one empty page, and its buttons and inputs
+     * change nothing.</p>
+     *
+     * @return the model property
      */
-    public final IntegerProperty totalItemsProperty() {
-        return model.totalItemsProperty();
+    public final ObjectProperty<RXPaginationModel> modelProperty() {
+        return model;
     }
 
     /**
-     * Returns the number of items in the whole result.
+     * Returns the paging state this bar shows.
      *
-     * @return the total number of items
+     * @return the model, or {@code null}
      */
-    public final int getTotalItems() {
-        return model.getTotalItems();
+    public final RXPaginationModel getModel() {
+        return model.get();
     }
 
     /**
-     * Sets the number of items in the whole result.
+     * Sets the paging state this bar shows.
      *
-     * @param value the total number of items, not negative
+     * @param value the model, or {@code null} for a bar that shows one empty page
      */
-    public final void setTotalItems(int value) {
-        model.setTotalItems(value);
-    }
-
-    /**
-     * The number of items on a page; the model's
-     * {@link RXPaginationModel#pageSizeProperty() pageSize}.
-     *
-     * @return the page size property
-     */
-    public final IntegerProperty pageSizeProperty() {
-        return model.pageSizeProperty();
-    }
-
-    /**
-     * Returns the number of items on a page.
-     *
-     * @return the page size
-     */
-    public final int getPageSize() {
-        return model.getPageSize();
-    }
-
-    /**
-     * Sets the number of items on a page.
-     *
-     * @param value the page size, at least 1
-     */
-    public final void setPageSize(int value) {
-        model.setPageSize(value);
-    }
-
-    /**
-     * The number of pages; the model's {@link RXPaginationModel#pageCountProperty() pageCount}.
-     *
-     * @return the read-only page count property
-     */
-    public final ReadOnlyIntegerProperty pageCountProperty() {
-        return model.pageCountProperty();
-    }
-
-    /**
-     * Returns the number of pages.
-     *
-     * @return the page count, at least 1
-     */
-    public final int getPageCount() {
-        return model.getPageCount();
-    }
-
-    /**
-     * The zero-based current page; the model's
-     * {@link RXPaginationModel#currentPageIndexProperty() currentPageIndex}. It supports only
-     * bidirectional binding.
-     *
-     * @return the current page index property
-     */
-    public final IntegerProperty currentPageIndexProperty() {
-        return model.currentPageIndexProperty();
-    }
-
-    /**
-     * Returns the zero-based current page.
-     *
-     * @return the current page index
-     */
-    public final int getCurrentPageIndex() {
-        return model.getCurrentPageIndex();
-    }
-
-    /**
-     * Sets the zero-based current page.
-     *
-     * @param value the page index; clamped into {@code [0, pageCount - 1]}
-     */
-    public final void setCurrentPageIndex(int value) {
-        model.setCurrentPageIndex(value);
+    public final void setModel(RXPaginationModel value) {
+        model.set(value);
     }
 
     // ==================== Display mode ====================

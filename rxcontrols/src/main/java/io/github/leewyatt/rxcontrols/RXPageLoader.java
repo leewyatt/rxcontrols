@@ -28,7 +28,9 @@ import java.util.function.Function;
  * factory for that page, and when the answer arrives it writes the total into the model and
  * shows the rows in {@link #getItems()}. A request that a newer one has replaced is cancelled
  * and its answer is never shown, whatever order the answers arrive in. Every bar that shows
- * the model pages the same table, and one loader serves them all.</p>
+ * the model pages the same table, and one loader serves them all. The loader follows the model
+ * it was created with, not a bar: a bar given another model no longer pages this loader's
+ * rows.</p>
  *
  * <pre>{@code
  * RXPaginationModel model = new RXPaginationModel();

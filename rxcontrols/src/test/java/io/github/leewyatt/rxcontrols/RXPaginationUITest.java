@@ -67,15 +67,15 @@ public class RXPaginationUITest {
     public void theFocusMovesToTheOtherArrowBeforeOneIsDisabled() throws Exception {
         RXPagination bar = showFocused(200, DisplayMode.FULL);
         onFx(() -> {
-            bar.setCurrentPageIndex(18);
+            bar.getModel().setCurrentPageIndex(18);
             Button next = button(bar, ".next-button");
             next.requestFocus();
             next.fire();
-            assertEquals(19, bar.getCurrentPageIndex());
+            assertEquals(19, bar.getModel().getCurrentPageIndex());
             assertSame(button(bar, ".previous-button"), focusOwner(bar), "at the last page");
 
             bar.setDisplayMode(DisplayMode.COMPACT);
-            bar.setCurrentPageIndex(1);
+            bar.getModel().setCurrentPageIndex(1);
             Button previous = button(bar, ".previous-button");
             previous.requestFocus();
             previous.fire();
@@ -90,13 +90,13 @@ public class RXPaginationUITest {
     public void theFocusFollowsThePageNumberWhenTheButtonsAreRenumbered() throws Exception {
         RXPagination bar = showFocused(200, DisplayMode.FULL);
         onFx(() -> {
-            bar.setCurrentPageIndex(9);
+            bar.getModel().setCurrentPageIndex(9);
             Button eleven = pageButton(bar, "11");
             eleven.requestFocus();
             eleven.fire();
             Node owner = focusOwner(bar);
             assertEquals("11", ((Button) owner).getText());
-            assertEquals(10, bar.getCurrentPageIndex());
+            assertEquals(10, bar.getModel().getCurrentPageIndex());
             return null;
         });
     }
@@ -107,7 +107,7 @@ public class RXPaginationUITest {
         onFx(() -> {
             TextField outside = (TextField) bar.getScene().lookup("#outside");
             outside.requestFocus();
-            bar.setCurrentPageIndex(19);
+            bar.getModel().setCurrentPageIndex(19);
             bar.setDisplayMode(DisplayMode.COMPACT_EDITABLE);
             assertSame(outside, focusOwner(bar));
             return null;
@@ -120,13 +120,13 @@ public class RXPaginationUITest {
     public void switchingTheModeWhileEditingDropsTheDraft() throws Exception {
         RXPagination bar = showFocused(200, DisplayMode.COMPACT_EDITABLE);
         onFx(() -> {
-            bar.setCurrentPageIndex(1);
+            bar.getModel().setCurrentPageIndex(1);
             TextField input = field(bar, ".page-editor");
             input.requestFocus();
             input.selectAll();
             input.replaceSelection("4");
             bar.setDisplayMode(DisplayMode.FULL);
-            assertEquals(1, bar.getCurrentPageIndex(), "the released input does not commit");
+            assertEquals(1, bar.getModel().getCurrentPageIndex(), "the released input does not commit");
             assertEquals("2", ((Button) focusOwner(bar)).getText(), "the focus goes to the current page");
             return null;
         });
@@ -137,9 +137,9 @@ public class RXPaginationUITest {
     public void pressingNextWithADraftCommitsItFirst() throws Exception {
         RXPagination bar = showFocused(200, DisplayMode.COMPACT_EDITABLE);
         onFx(() -> {
-            bar.setCurrentPageIndex(1);
+            bar.getModel().setCurrentPageIndex(1);
             List<Number> changes = new ArrayList<>();
-            bar.currentPageIndexProperty().addListener((observable, was, is) -> changes.add(is));
+            bar.getModel().currentPageIndexProperty().addListener((observable, was, is) -> changes.add(is));
             TextField input = field(bar, ".page-editor");
             input.requestFocus();
             input.selectAll();
@@ -160,7 +160,7 @@ public class RXPaginationUITest {
             bar.getScene().getRoot().applyCss();
             bar.getScene().getRoot().layout();
             List<Number> changes = new ArrayList<>();
-            bar.currentPageIndexProperty().addListener((observable, was, is) -> changes.add(is));
+            bar.getModel().currentPageIndexProperty().addListener((observable, was, is) -> changes.add(is));
             TextField input = field(bar, ".page-jumper");
             input.requestFocus();
             input.replaceSelection("7");
@@ -178,7 +178,7 @@ public class RXPaginationUITest {
     private RXPagination showFocused(int totalItems, DisplayMode mode) throws Exception {
         RXPagination bar = onFx(() -> {
             RXPagination created = new RXPagination();
-            created.setTotalItems(totalItems);
+            created.getModel().setTotalItems(totalItems);
             created.setDisplayMode(mode);
             TextField outside = new TextField();
             outside.setId("outside");

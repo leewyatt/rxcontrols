@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.skins.RXPaginationSkin;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -69,16 +70,16 @@ public class RXPaginationSkinTest {
             assertTrue(button(bar, ".previous-button").isDisabled());
             assertFalse(button(bar, ".next-button").isDisabled());
 
-            bar.setCurrentPageIndex(4);
+            bar.getModel().setCurrentPageIndex(4);
             assertEquals("1 … 4 [5] 6 … 10", pages(bar));
             assertFalse(button(bar, ".previous-button").isDisabled());
-            bar.setCurrentPageIndex(9);
+            bar.getModel().setCurrentPageIndex(9);
             assertEquals("1 … 6 7 8 9 [10]", pages(bar));
             assertTrue(button(bar, ".next-button").isDisabled());
 
             bar.setSiblingCount(2);
             bar.setBoundaryCount(2);
-            bar.setTotalItems(200);
+            bar.getModel().setTotalItems(200);
             assertEquals("1 2 … 8 9 [10] 11 12 … 19 20", pages(bar));
         });
     }
@@ -96,9 +97,9 @@ public class RXPaginationSkinTest {
             Label total = (Label) bar.lookup(".total");
             assertEquals("Total 100 items", total.getText());
             bar.setTotalTextFactory(range -> range.from() + "-" + range.to() + " of " + range.total());
-            bar.setCurrentPageIndex(9);
+            bar.getModel().setCurrentPageIndex(9);
             assertEquals("91-100 of 100", total.getText());
-            bar.setTotalItems(0);
+            bar.getModel().setTotalItems(0);
             assertEquals("0-0 of 0", total.getText());
             bar.setTotalTextFactory(null);
             assertEquals("Total 0 items", total.getText());
@@ -109,7 +110,7 @@ public class RXPaginationSkinTest {
     public void compactModesShowThePageAndTheCount() throws Exception {
         runOnFx(() -> {
             RXPagination bar = bar(100);
-            bar.setCurrentPageIndex(1);
+            bar.getModel().setCurrentPageIndex(1);
             bar.setDisplayMode(DisplayMode.COMPACT);
             relayout(bar);
             assertEquals(List.of("previous-button", "page-info", "next-button"), parts(bar));
@@ -124,7 +125,7 @@ public class RXPaginationSkinTest {
             assertEquals(List.of("previous-button", "page-editor", "next-button"), parts(bar));
             assertEquals("2", field(bar, ".page-editor").getText());
             assertEquals("/ 10", ((Label) bar.lookup(".page-editor > .page-count")).getText());
-            bar.setTotalItems(35);
+            bar.getModel().setTotalItems(35);
             assertEquals("/ 4", ((Label) bar.lookup(".page-editor > .page-count")).getText());
         });
     }
@@ -153,7 +154,7 @@ public class RXPaginationSkinTest {
             bar.setDisplayMode(DisplayMode.FULL);
             relayout(bar);
             assertNull(editorField.getScene());
-            bar.setCurrentPageIndex(5);
+            bar.getModel().setCurrentPageIndex(5);
             assertEquals("1", editorField.getText(), "a released input no longer follows the page");
             assertNotSame(pagesView, bar.lookup(".pages"), "a part shown again is built anew");
             assertEquals("1 2 3 4 5 [6] 7 8 9 10", pages(bar), "with the sibling count set meanwhile");
@@ -167,12 +168,12 @@ public class RXPaginationSkinTest {
         runOnFx(() -> {
             RXPagination bar = bar(100);
             pageButton(bar, "4").fire();
-            assertEquals(3, bar.getCurrentPageIndex());
+            assertEquals(3, bar.getModel().getCurrentPageIndex());
             button(bar, ".next-button").fire();
-            assertEquals(4, bar.getCurrentPageIndex());
+            assertEquals(4, bar.getModel().getCurrentPageIndex());
             button(bar, ".previous-button").fire();
             button(bar, ".previous-button").fire();
-            assertEquals(2, bar.getCurrentPageIndex());
+            assertEquals(2, bar.getModel().getCurrentPageIndex());
             assertEquals("1 2 [3] 4 5 … 10", pages(bar));
         });
     }
@@ -239,19 +240,19 @@ public class RXPaginationSkinTest {
             RXPagination bar = bar(200);
             Button three = pageButton(bar, "3");
             press(three);
-            bar.setCurrentPageIndex(9);
+            bar.getModel().setCurrentPageIndex(9);
             assertNotEquals("3", three.getText());
             release(three);
-            assertEquals(2, bar.getCurrentPageIndex());
+            assertEquals(2, bar.getModel().getCurrentPageIndex());
 
             Button four = pageButton(bar, "4");
             press(four);
             releaseOutside(four);
-            bar.setCurrentPageIndex(9);
+            bar.getModel().setCurrentPageIndex(9);
             String shown = four.getText();
             assertNotEquals("4", shown);
             four.fire();
-            assertEquals(Integer.parseInt(shown) - 1, bar.getCurrentPageIndex(), "an abandoned press is forgotten");
+            assertEquals(Integer.parseInt(shown) - 1, bar.getModel().getCurrentPageIndex(), "an abandoned press is forgotten");
         });
     }
 
@@ -259,17 +260,17 @@ public class RXPaginationSkinTest {
     public void theFocusStaysOnItsPageWhenTheButtonsAreRenumbered() throws Exception {
         runOnFx(() -> {
             RXPagination bar = bar(200);
-            bar.setCurrentPageIndex(2);
+            bar.getModel().setCurrentPageIndex(2);
             pageButton(bar, "5").requestFocus();
             assertEquals("5", focusedText(bar));
 
-            bar.setTotalItems(300);
+            bar.getModel().setTotalItems(300);
             assertEquals("5", focusedText(bar), "a new count keeps the focus on its page");
 
             pageButton(bar, "5").fire();
             assertEquals("5", focusedText(bar), "the focus follows the page it chose");
 
-            bar.setTotalItems(30);
+            bar.getModel().setTotalItems(30);
             assertEquals("3", focusedText(bar), "a page that is gone passes the focus to the current page");
         });
     }
@@ -289,7 +290,7 @@ public class RXPaginationSkinTest {
             assertEquals(1, bar.getChildrenUnmodifiable().size());
 
             List<Number> changes = new ArrayList<>();
-            bar.currentPageIndexProperty().addListener((observable, was, is) -> changes.add(is));
+            bar.getModel().currentPageIndexProperty().addListener((observable, was, is) -> changes.add(is));
             button(bar, ".next-button").fire();
             assertEquals(List.of(1), changes, "one press navigates once");
             oldNext.fire();
@@ -297,7 +298,7 @@ public class RXPaginationSkinTest {
             assertEquals("1 [2] 3 4 5 … 10", pages(bar));
 
             new RXPaginationSkin(bar);
-            bar.setCurrentPageIndex(3);
+            bar.getModel().setCurrentPageIndex(3);
             relayout(bar);
             assertEquals(1, bar.getChildrenUnmodifiable().size(), "a skin that is not installed adds nothing");
         });
@@ -326,6 +327,124 @@ public class RXPaginationSkinTest {
         assertNull(dropped.get(0).get(), "the model does not keep the bar");
         runOnFx(() -> model.setCurrentPageIndex(3));
         assertEquals(3, model.getCurrentPageIndex());
+    }
+
+    // ==================== Model ====================
+
+    @Test
+    public void anotherModelIsShownAndTheOldOneIsLeft() throws Exception {
+        runOnFx(() -> {
+            RXPagination bar = bar(100);
+            bar.setTotalVisible(true);
+            relayout(bar);
+            RXPaginationModel old = bar.getModel();
+            old.setCurrentPageIndex(4);
+
+            RXPaginationModel other = new RXPaginationModel();
+            other.setTotalItems(300);
+            other.setCurrentPageIndex(9);
+            bar.setModel(other);
+            relayout(bar);
+            assertEquals("1 … 9 [10] 11 … 30", pages(bar));
+            assertEquals("Total 300 items", ((Label) bar.lookup(".total")).getText());
+
+            old.setCurrentPageIndex(1);
+            old.setTotalItems(20);
+            relayout(bar);
+            assertEquals("1 … 9 [10] 11 … 30", pages(bar), "the old model no longer moves the bar");
+            assertEquals("Total 300 items", ((Label) bar.lookup(".total")).getText());
+
+            button(bar, ".next-button").fire();
+            assertEquals(10, other.getCurrentPageIndex());
+            assertEquals(1, old.getCurrentPageIndex());
+        });
+    }
+
+    @Test
+    public void anotherModelDiscardsADraftEvenOnTheSamePage() throws Exception {
+        runOnFx(() -> {
+            RXPagination bar = bar(200);
+            bar.setDisplayMode(DisplayMode.COMPACT_EDITABLE);
+            bar.setPageJumperVisible(true);
+            relayout(bar);
+            RXPaginationModel old = bar.getModel();
+            old.setCurrentPageIndex(2);
+            TextField editor = field(bar, ".page-editor");
+            TextField jumper = field(bar, ".page-jumper");
+            type(editor, "7");
+            type(jumper, "5");
+
+            RXPaginationModel other = new RXPaginationModel();
+            other.setTotalItems(200);
+            other.setCurrentPageIndex(2);
+            bar.setModel(other);
+            assertEquals("3", editor.getText());
+            assertEquals("", jumper.getText());
+
+            other.setCurrentPageIndex(5);
+            assertEquals("6", editor.getText(), "the input follows the new model");
+            old.setCurrentPageIndex(8);
+            assertEquals("6", editor.getText(), "and not the old one");
+            type(editor, "12");
+            key(editor, KeyCode.ENTER);
+            assertEquals(11, other.getCurrentPageIndex());
+            assertEquals(8, old.getCurrentPageIndex());
+        });
+    }
+
+    @Test
+    public void aBarWithoutAModelShowsOneEmptyPageAndChangesNothing() throws Exception {
+        runOnFx(() -> {
+            RXPagination bar = bar(100);
+            bar.setTotalVisible(true);
+            bar.setPageSizeSelectorVisible(true);
+            bar.setPageJumperVisible(true);
+            bar.getModel().setCurrentPageIndex(3);
+            bar.setModel(null);
+            relayout(bar);
+            assertEquals("[1]", pages(bar));
+            assertEquals("Total 0 items", ((Label) bar.lookup(".total")).getText());
+            assertTrue(button(bar, ".previous-button").isDisabled());
+            assertTrue(button(bar, ".next-button").isDisabled());
+
+            pageButton(bar, "1").fire();
+            button(bar, ".next-button").fireEvent(new ActionEvent());
+            TextField jumper = field(bar, ".page-jumper");
+            type(jumper, "5");
+            key(jumper, KeyCode.ENTER);
+            assertEquals("", jumper.getText());
+            @SuppressWarnings("unchecked")
+            ComboBox<Integer> selector = (ComboBox<Integer>) bar.lookup(".page-size-selector");
+            selector.setValue(50);
+            assertEquals(10, selector.getValue(), "the selector goes back to an empty model's size");
+
+            bar.setDisplayMode(DisplayMode.COMPACT_EDITABLE);
+            relayout(bar);
+            TextField editor = field(bar, ".page-editor");
+            assertEquals("1", editor.getText());
+            assertEquals("/ 1", ((Label) bar.lookup(".page-count")).getText());
+            type(editor, "4");
+            key(editor, KeyCode.ENTER);
+            assertEquals("1", editor.getText());
+
+            RXPaginationModel model = new RXPaginationModel();
+            model.setTotalItems(100);
+            bar.setModel(model);
+            assertEquals("/ 10", ((Label) bar.lookup(".page-count")).getText());
+            button(bar, ".next-button").fire();
+            assertEquals(1, model.getCurrentPageIndex(), "a model set later works as usual");
+        });
+    }
+
+    @Test
+    public void aBarBuiltWithoutAModelGetsItsSkin() throws Exception {
+        runOnFx(() -> {
+            RXPagination bar = new RXPagination(null);
+            bar.setDisplayMode(DisplayMode.COMPACT);
+            new Scene(new StackPane(bar));
+            relayout(bar);
+            assertEquals("1 / 1", ((Label) bar.lookup(".page-info")).getText());
+        });
     }
 
     // ==================== Page inputs ====================
@@ -364,7 +483,7 @@ public class RXPaginationSkinTest {
             List<KeyCode> bubbled = new ArrayList<>();
             bar.getParent().addEventHandler(KeyEvent.KEY_PRESSED, event -> bubbled.add(event.getCode()));
             List<Number> changes = new ArrayList<>();
-            bar.currentPageIndexProperty().addListener((observable, was, is) -> changes.add(is));
+            bar.getModel().currentPageIndexProperty().addListener((observable, was, is) -> changes.add(is));
             TextField input = field(bar, ".page-editor");
 
             type(input, "4");
@@ -376,10 +495,10 @@ public class RXPaginationSkinTest {
 
             type(input, "999");
             key(input, KeyCode.ENTER);
-            assertEquals(19, bar.getCurrentPageIndex(), "a number past the end goes to the last page");
+            assertEquals(19, bar.getModel().getCurrentPageIndex(), "a number past the end goes to the last page");
             type(input, "0");
             key(input, KeyCode.ENTER);
-            assertEquals(0, bar.getCurrentPageIndex(), "0 goes to the first page");
+            assertEquals(0, bar.getModel().getCurrentPageIndex(), "0 goes to the first page");
 
             changes.clear();
             type(input, "");
@@ -407,7 +526,7 @@ public class RXPaginationSkinTest {
             assertEquals(List.of(), bubbled, "Escape that drops a draft is consumed");
             key(input, KeyCode.ESCAPE);
             assertEquals(List.of(KeyCode.ESCAPE), bubbled, "otherwise it reaches an enclosing dialog");
-            assertEquals(0, bar.getCurrentPageIndex());
+            assertEquals(0, bar.getModel().getCurrentPageIndex());
         });
     }
 
@@ -423,19 +542,19 @@ public class RXPaginationSkinTest {
 
             type(editor, "4");
             type(jumper, "8");
-            bar.setCurrentPageIndex(2);
+            bar.getModel().setCurrentPageIndex(2);
             assertEquals("3", editor.getText(), "a page change from elsewhere replaces the draft");
             assertEquals("", jumper.getText());
 
             type(editor, "15");
-            bar.setTotalItems(100);
+            bar.getModel().setTotalItems(100);
             assertEquals("15", editor.getText(), "a smaller page count keeps the draft");
             key(editor, KeyCode.ENTER);
-            assertEquals(9, bar.getCurrentPageIndex());
+            assertEquals(9, bar.getModel().getCurrentPageIndex());
 
             type(jumper, "2");
             key(jumper, KeyCode.ENTER);
-            assertEquals(1, bar.getCurrentPageIndex());
+            assertEquals(1, bar.getModel().getCurrentPageIndex());
             assertEquals("", jumper.getText(), "the jumper is emptied after it commits");
             assertEquals("2", editor.getText());
         });
@@ -455,18 +574,18 @@ public class RXPaginationSkinTest {
             assertEquals(List.of(10, 20, 50, 100), selector.getItems());
 
             selector.setValue(50);
-            assertEquals(50, bar.getPageSize());
-            bar.setPageSize(30);
+            assertEquals(50, bar.getModel().getPageSize());
+            bar.getModel().setPageSize(30);
             assertEquals(30, selector.getValue(), "a size that is not an option is still shown");
             assertEquals(List.of(10, 20, 50, 100), bar.getPageSizeOptions(), "and not added to the options");
 
             SimpleIntegerProperty size = new SimpleIntegerProperty(20);
-            bar.pageSizeProperty().bind(size);
+            bar.getModel().pageSizeProperty().bind(size);
             assertEquals(20, selector.getValue());
             selector.setValue(100);
-            assertEquals(20, bar.getPageSize(), "a bound page size is not written");
+            assertEquals(20, bar.getModel().getPageSize(), "a bound page size is not written");
             assertEquals(20, selector.getValue(), "and the selector goes back to it");
-            bar.pageSizeProperty().unbind();
+            bar.getModel().pageSizeProperty().unbind();
 
             bar.setPageSizeTextFactory(value -> value + " 条/页");
             relayout(bar);
@@ -479,7 +598,7 @@ public class RXPaginationSkinTest {
 
     private static RXPagination bar(int totalItems) {
         RXPagination bar = new RXPagination();
-        bar.setTotalItems(totalItems);
+        bar.getModel().setTotalItems(totalItems);
         StackPane root = new StackPane(bar);
         root.setStyle("-fx-font-size: 12px;");
         new Scene(root, 900, 120);

@@ -6,12 +6,18 @@ import javafx.application.Platform;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.css.Styleable;
+import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -21,13 +27,14 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests the {@link RXPagination} control on its own: defaults, the properties it forwards from
- * its model, the display mode pseudo-classes, the CSS metadata and the default texts.
+ * Tests the {@link RXPagination} control on its own: defaults, the model property, loading from
+ * FXML, the display mode pseudo-classes, the CSS metadata and the default texts.
  */
 public class RXPaginationTest {
 
@@ -69,37 +76,81 @@ public class RXPaginationTest {
     }
 
     @Test
-    public void pagingPropertiesAreTheModelsProperties() throws Exception {
+    public void theModelIsAPropertyThatAcceptsNull() throws Exception {
         runOnFx(() -> {
             RXPagination bar = new RXPagination();
-            RXPaginationModel model = bar.getModel();
-            assertSame(model.totalItemsProperty(), bar.totalItemsProperty());
-            assertSame(model.pageSizeProperty(), bar.pageSizeProperty());
-            assertSame(model.pageCountProperty(), bar.pageCountProperty());
-            assertSame(model.currentPageIndexProperty(), bar.currentPageIndexProperty());
-            bar.setTotalItems(95);
-            bar.setPageSize(20);
-            bar.setCurrentPageIndex(4);
-            assertEquals(5, bar.getPageCount());
-            assertEquals(new RXPaginationModel.Snapshot(95, 20, 5, 4), model.getSnapshot());
-            assertThrows(NullPointerException.class, () -> new RXPagination(null));
+            RXPaginationModel own = bar.getModel();
+            assertNotNull(own, "a bar created without a model has one of its own");
+            assertSame(bar, bar.modelProperty().getBean());
+            assertEquals("model", bar.modelProperty().getName());
+
+            RXPaginationModel other = new RXPaginationModel();
+            bar.setModel(other);
+            assertSame(other, bar.getModel());
+            bar.setModel(null);
+            assertNull(bar.getModel());
+            assertNull(new RXPagination(null).getModel());
         });
     }
 
     @Test
-    public void barsGivenOneModelShowTheSamePages() throws Exception {
+    public void barsGivenOneModelShareItButNotTheirDisplayMode() throws Exception {
         runOnFx(() -> {
             RXPaginationModel model = new RXPaginationModel();
             RXPagination top = new RXPagination(model);
             RXPagination bottom = new RXPagination(model);
             bottom.setDisplayMode(DisplayMode.COMPACT_EDITABLE);
-            top.setTotalItems(300);
-            bottom.setCurrentPageIndex(7);
-            assertEquals(7, top.getCurrentPageIndex());
-            top.setPageSize(50);
-            assertEquals(50, bottom.getPageSize());
-            assertEquals(1, bottom.getCurrentPageIndex(), "the first visible item stays visible");
+            assertSame(model, top.getModel());
+            assertSame(model, bottom.getModel());
             assertEquals(DisplayMode.FULL, top.getDisplayMode(), "each bar keeps its own display mode");
+        });
+    }
+
+    @Test
+    public void fxmlSharesADefinedModelOrSetsUpANestedOne() throws Exception {
+        String fxml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <?import io.github.leewyatt.rxcontrols.RXPagination?>
+                <?import io.github.leewyatt.rxcontrols.RXPaginationModel?>
+                <?import javafx.scene.layout.VBox?>
+                <VBox xmlns:fx="http://javafx.com/fxml">
+                    <fx:define>
+                        <RXPaginationModel fx:id="pages" pageSize="20" totalItems="200"/>
+                    </fx:define>
+                    <RXPagination fx:id="top" model="$pages" styleClass="a, b"/>
+                    <RXPagination fx:id="bottom" model="$pages" displayMode="COMPACT"/>
+                    <RXPagination fx:id="nested">
+                        <model>
+                            <RXPaginationModel pageSize="50" totalItems="120"/>
+                        </model>
+                    </RXPagination>
+                    <RXPagination fx:id="own"/>
+                </VBox>
+                """;
+        runOnFx(() -> {
+            FXMLLoader loader = new FXMLLoader();
+            try {
+                loader.load(new ByteArrayInputStream(fxml.getBytes(StandardCharsets.UTF_8)));
+            } catch (IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+            Map<String, Object> namespace = loader.getNamespace();
+            RXPaginationModel pages = (RXPaginationModel) namespace.get("pages");
+            RXPagination top = (RXPagination) namespace.get("top");
+            RXPagination bottom = (RXPagination) namespace.get("bottom");
+            assertSame(pages, top.getModel());
+            assertSame(pages, bottom.getModel());
+            assertEquals(new RXPaginationModel.Snapshot(200, 20, 10, 0), pages.getSnapshot());
+            assertEquals(DisplayMode.COMPACT, bottom.getDisplayMode());
+            assertEquals(List.of("rx-pagination", "a", "b"), top.getStyleClass(),
+                    "built by the no-argument constructor and setters");
+
+            RXPagination nested = (RXPagination) namespace.get("nested");
+            assertEquals(new RXPaginationModel.Snapshot(120, 50, 3, 0), nested.getModel().getSnapshot());
+
+            RXPagination own = (RXPagination) namespace.get("own");
+            assertNotNull(own.getModel());
+            assertNotSame(pages, own.getModel());
         });
     }
 

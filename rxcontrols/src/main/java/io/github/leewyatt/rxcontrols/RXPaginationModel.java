@@ -29,8 +29,9 @@ import javafx.beans.value.ObservableValue;
  * value. Code that reads several values together listens to {@link #snapshotProperty()
  * snapshot} instead, which changes once, after all values are final.</p>
  *
- * <p>Bars that show the same page share one model. Binding the properties of two separate
- * models to each other does not keep them on the same page: each model clamps on its own.</p>
+ * <p>Bars that show the same page share one model, set as each bar's
+ * {@link RXPagination#modelProperty() model}. Binding the properties of two separate models to
+ * each other does not keep them on the same page: each model clamps on its own.</p>
  */
 public class RXPaginationModel {
 

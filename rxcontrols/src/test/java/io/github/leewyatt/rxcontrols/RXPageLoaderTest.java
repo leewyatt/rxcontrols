@@ -378,13 +378,13 @@ public class RXPageLoaderTest {
         int calls = f.source.calls().size();
         onFx(() -> ((Button) bars[1].lookup(".next-button")).fire());
         assertEquals(calls + 1, f.source.calls().size());
-        assertEquals(1, onFx(bars[0]::getCurrentPageIndex));
+        assertEquals(1, onFx(f.model::getCurrentPageIndex));
 
-        onFx(() -> bars[0].setCurrentPageIndex(3));
+        onFx(() -> f.model.setCurrentPageIndex(3));
         calls = f.source.calls().size();
-        onFx(() -> bars[1].setPageSize(5));
+        onFx(() -> f.model.setPageSize(5));
         assertEquals(calls + 1, f.source.calls().size());
-        assertEquals(12, onFx(bars[0]::getCurrentPageIndex));
+        assertEquals(12, onFx(f.model::getCurrentPageIndex));
     }
 
     @Test

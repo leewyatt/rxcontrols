@@ -8,7 +8,6 @@ import io.github.leewyatt.rxcontrols.RXPaginationModel.Snapshot;
 import io.github.leewyatt.rxcontrols.internal.pagination.PageItems;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.InvalidationListener;
-import javafx.beans.Observable;
 import javafx.beans.WeakInvalidationListener;
 import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
@@ -29,6 +28,7 @@ import javafx.util.StringConverter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -44,6 +44,8 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
     private static final String FIELD_PLACEHOLDER = "{0}";
     private static final int MAX_DIGITS = 9;
     private static final int NO_PAGE = -1;
+    /** What a bar without a model shows: the state of an empty model. */
+    private static final Snapshot EMPTY_SNAPSHOT = new RXPaginationModel().getSnapshot();
 
     // ==================== Nodes ====================
 
@@ -68,6 +70,11 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
             updateState();
         }
     };
+    // Weak: a model can be shared and kept longer than this bar, and a bar dropped without
+    // disposing its skin must not stay reachable from it.
+    private final WeakInvalidationListener weakSnapshotListener = new WeakInvalidationListener(snapshotListener);
+    /** The model the snapshot listener is on; moved when the bar gets another model. */
+    private RXPaginationModel watchedModel;
 
     // ==================== Constructor ====================
 
@@ -111,13 +118,13 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
             return;
         }
         activated = true;
-        RXPaginationModel model = control.getModel();
 
-        disposer.registerEventHandler(previousButton, ActionEvent.ACTION, event -> model.previous());
-        disposer.registerEventHandler(nextButton, ActionEvent.ACTION, event -> model.next());
+        disposer.registerEventHandler(previousButton, ActionEvent.ACTION, event -> move(RXPaginationModel::previous));
+        disposer.registerEventHandler(nextButton, ActionEvent.ACTION, event -> move(RXPaginationModel::next));
         disposer.registerListener(control.previousButtonTextProperty(), live(this::updateNavigationTexts));
         disposer.registerListener(control.nextButtonTextProperty(), live(this::updateNavigationTexts));
-        listenWeakly(model.snapshotProperty(), snapshotListener, disposer);
+        watchModel(control.getModel());
+        disposer.registerListener(control.modelProperty(), live(this::onModelChanged));
         disposer.registerListener(control.displayModeProperty(), live(this::updateSections));
         disposer.registerListener(control.totalVisibleProperty(), live(this::updateSections));
         disposer.registerListener(control.pageSizeSelectorVisibleProperty(), live(this::updateSections));
@@ -129,15 +136,6 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         control.requestLayout();
     }
 
-    // Weak: a model can be shared and kept longer than this bar, and a bar dropped
-    // without disposing its skin must not stay reachable from it. The caller keeps the
-    // listener in a field.
-    private static void listenWeakly(Observable observable, InvalidationListener listener, RXSkinDisposer scope) {
-        WeakInvalidationListener weakListener = new WeakInvalidationListener(listener);
-        observable.addListener(weakListener);
-        scope.registerDisposeTask(() -> observable.removeListener(weakListener));
-    }
-
     // A listener removed while its property is notifying still gets that notification,
     // so an earlier listener that replaced the skin would reach this one after dispose.
     private Runnable live(Runnable action) {
@@ -146,6 +144,43 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
                 action.run();
             }
         };
+    }
+
+    // ==================== Model ====================
+
+    private void watchModel(RXPaginationModel model) {
+        if (watchedModel != null) {
+            watchedModel.snapshotProperty().removeListener(weakSnapshotListener);
+        }
+        watchedModel = model;
+        if (model != null) {
+            model.snapshotProperty().addListener(weakSnapshotListener);
+        }
+    }
+
+    /** Shows the new model as it is: a page typed for the old one is discarded, even the same page. */
+    private void onModelChanged() {
+        watchModel(getSkinnable().getModel());
+        updateState();
+        if (pageEditor != null) {
+            pageEditor.pageField.showCommitted();
+        }
+        if (pageJumper != null) {
+            pageJumper.pageField.showCommitted();
+        }
+    }
+
+    private Snapshot snapshotOrDefault() {
+        RXPaginationModel model = getSkinnable().getModel();
+        return model == null ? EMPTY_SNAPSHOT : model.getSnapshot();
+    }
+
+    /** Applies a navigation to the model; a bar without a model has nowhere to go. */
+    private void move(Consumer<RXPaginationModel> navigation) {
+        RXPaginationModel model = getSkinnable().getModel();
+        if (model != null) {
+            navigation.accept(model);
+        }
     }
 
     // ==================== Sections ====================
@@ -260,7 +295,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
      * Brings the navigation buttons and every shown part up to the model's snapshot.
      */
     private void updateState() {
-        Snapshot snapshot = getSkinnable().getModel().getSnapshot();
+        Snapshot snapshot = snapshotOrDefault();
         int index = snapshot.currentPageIndex();
         boolean atFirst = index <= 0;
         boolean atLast = index >= snapshot.pageCount() - 1;
@@ -295,6 +330,9 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         }
         if (pageSizeSelector != null) {
             pageSizeSelector.showPageSize();
+        }
+        if (pageJumper != null) {
+            pageJumper.pageField.followPage();
         }
     }
 
@@ -335,6 +373,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         if (!activated) {
             return;
         }
+        watchModel(null);
         // The parts come and go with the bar's state, so the disposer would hold stale
         // references; release the current ones.
         total = release(total);
@@ -373,7 +412,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
             if (factory == null) {
                 factory = RXPagination.DEFAULT_TOTAL_TEXT_FACTORY;
             }
-            setText(factory.apply(itemRange(getSkinnable().getModel().getSnapshot())));
+            setText(factory.apply(itemRange(snapshotOrDefault())));
         }
 
         private ItemRange itemRange(Snapshot snapshot) {
@@ -420,7 +459,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         /** Buttons are pooled: paging relabels them, and only a longer bar adds any. */
         private void update() {
             RXPagination control = getSkinnable();
-            Snapshot snapshot = control.getModel().getSnapshot();
+            Snapshot snapshot = snapshotOrDefault();
             int current = snapshot.currentPageIndex();
             int focusedPage = focusedPageIndex();
             List<PageItems.Item> items = PageItems.compute(snapshot.pageCount(), current,
@@ -476,7 +515,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         }
 
         private void focusCurrent() {
-            int current = getSkinnable().getModel().getSnapshot().currentPageIndex();
+            int current = snapshotOrDefault().currentPageIndex();
             for (PageButton button : pageButtons) {
                 if (button.getParent() == this && button.pageIndex == current) {
                     button.requestFocus();
@@ -527,7 +566,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         private void onAction() {
             int target = pressedPageIndex == NO_PAGE ? pageIndex : pressedPageIndex;
             pressedPageIndex = NO_PAGE;
-            getSkinnable().getModel().setCurrentPageIndex(target);
+            move(model -> model.setCurrentPageIndex(target));
         }
 
         /** At least as wide as tall, so one- and two-digit pages are square. */
@@ -551,7 +590,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         }
 
         private void update() {
-            Snapshot snapshot = getSkinnable().getModel().getSnapshot();
+            Snapshot snapshot = snapshotOrDefault();
             int page = snapshot.currentPageIndex() + 1;
             setText(page + " / " + snapshot.pageCount());
             setAccessibleText(pageTextFactoryOrDefault().apply(page) + " / " + snapshot.pageCount());
@@ -579,7 +618,8 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         }
 
         private void update() {
-            pageCount.setText("/ " + getSkinnable().getModel().getSnapshot().pageCount());
+            pageCount.setText("/ " + snapshotOrDefault().pageCount());
+            pageField.followPage();
         }
 
         @Override
@@ -653,11 +693,8 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
 
         private final RXSkinDisposer scope = new RXSkinDisposer();
         private final boolean showsCurrentPage;
-        private final InvalidationListener pageListener = observable -> {
-            if (!disposed) {
-                showCommitted();
-            }
-        };
+        /** The current page when the committed text was last shown. */
+        private int shownPageIndex = NO_PAGE;
 
         private PageField(boolean showsCurrentPage) {
             this.showsCurrentPage = showsCurrentPage;
@@ -683,9 +720,6 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
                     commit();
                 }
             }));
-            // A page change from elsewhere replaces the draft: the input never shows a page
-            // that is neither the current one nor what the user is typing.
-            listenWeakly(control.currentPageIndexProperty(), pageListener, scope);
             scope.registerListener(control.pageFieldAccessibleTextProperty(), live(this::updateAccessibleText));
             showCommitted();
             updateAccessibleText();
@@ -705,7 +739,17 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         }
 
         private String committedText() {
-            return showsCurrentPage ? Integer.toString(getSkinnable().getCurrentPageIndex() + 1) : "";
+            return showsCurrentPage ? Integer.toString(snapshotOrDefault().currentPageIndex() + 1) : "";
+        }
+
+        /**
+         * A page change from elsewhere replaces the draft: the input never shows a page that is
+         * neither the current one nor what the user is typing.
+         */
+        private void followPage() {
+            if (snapshotOrDefault().currentPageIndex() != shownPageIndex) {
+                showCommitted();
+            }
         }
 
         private boolean hasDraft() {
@@ -713,6 +757,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         }
 
         private void showCommitted() {
+            shownPageIndex = snapshotOrDefault().currentPageIndex();
             String text = committedText();
             if (!text.equals(getText())) {
                 setText(text);
@@ -726,7 +771,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         private void commit() {
             RXPaginationModel model = getSkinnable().getModel();
             String draft = getText() == null ? "" : getText();
-            if (!draft.isEmpty()) {
+            if (model != null && !draft.isEmpty()) {
                 long page = Math.max(1, Math.min(Long.parseLong(draft), model.getPageCount()));
                 if (page - 1 != model.getCurrentPageIndex()) {
                     model.setCurrentPageIndex((int) page - 1);
@@ -785,7 +830,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
 
         /** Shows the page size in effect; one that is not an option is shown all the same. */
         private void showPageSize() {
-            int size = getSkinnable().getModel().getSnapshot().pageSize();
+            int size = snapshotOrDefault().pageSize();
             if (getValue() == null || getValue() != size) {
                 setValue(size);
             }
@@ -794,7 +839,8 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         private void onValueChanged() {
             Integer value = getValue();
             RXPaginationModel model = getSkinnable().getModel();
-            if (value != null && value != model.getSnapshot().pageSize() && !model.pageSizeProperty().isBound()) {
+            if (model != null && value != null && value != model.getSnapshot().pageSize()
+                    && !model.pageSizeProperty().isBound()) {
                 model.setPageSize(value);
                 // A listener on the page size may have replaced this skin.
                 if (disposed) {

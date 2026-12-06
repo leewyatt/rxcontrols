@@ -186,8 +186,8 @@ public class ControlIconSizingTest {
         runOnFx(() -> {
             Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
             RXPagination pagination = new RXPagination();
-            pagination.setTotalItems(1000);
-            pagination.setCurrentPageIndex(97);
+            pagination.getModel().setTotalItems(1000);
+            pagination.getModel().setCurrentPageIndex(97);
             StackPane root = new StackPane(pagination);
             root.setStyle("-fx-font-size: 12px;");
             layOut(root);
@@ -212,11 +212,11 @@ public class ControlIconSizingTest {
                     Application.setUserAgentStylesheet(theme.getValue());
                     for (String fontSize : List.of("12px", "14px", "16px")) {
                         RXPagination full = new RXPagination();
-                        full.setTotalItems(1000);
+                        full.getModel().setTotalItems(1000);
                         full.setPageSizeSelectorVisible(true);
                         full.setPageJumperVisible(true);
                         RXPagination editable = new RXPagination();
-                        editable.setTotalItems(1000);
+                        editable.getModel().setTotalItems(1000);
                         editable.setDisplayMode(RXPagination.DisplayMode.COMPACT_EDITABLE);
                         VBox root = new VBox(full, editable);
                         root.setStyle("-fx-font-size: " + fontSize + ";");
