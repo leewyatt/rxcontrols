@@ -517,8 +517,8 @@ public class RXPagination extends Control {
 
     /**
      * Returns the page sizes the page size selector offers, initially 10, 20, 50 and 100. The
-     * selector writes the chosen size to {@code pageSize}. A page size that is not in this list
-     * is still shown as the selected one; the list is not changed.
+     * selector writes the chosen size to the model's {@code pageSize}. A page size that is not in
+     * this list is still shown as the selected one; the list is not changed.
      *
      * @return the page size options, modifiable
      */

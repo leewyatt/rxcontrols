@@ -779,9 +779,12 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         private void commit() {
             RXPaginationModel model = getSkinnable().getModel();
             String draft = getText() == null ? "" : getText();
-            // The draft belongs to the watched model. A listener that runs before this skin hears
-            // of a new model can move the focus away, and the draft must not go to the new one.
-            if (model != null && model == watchedModel && !draft.isEmpty()) {
+            // The text is out of date when the model or its page changed and the input has not
+            // caught up yet: application code that runs first, such as a listener or an action
+            // event of another bar on the same model, can move the focus away in between. Such
+            // text is replaced, not committed.
+            if (model != null && model == watchedModel && shownPageIndex == model.getCurrentPageIndex()
+                    && !draft.isEmpty()) {
                 long page = Math.max(1, Math.min(Long.parseLong(draft), model.getPageCount()));
                 if (page - 1 != model.getCurrentPageIndex()) {
                     model.setCurrentPageIndex((int) page - 1);

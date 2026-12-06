@@ -209,6 +209,76 @@ public class RXPaginationUITest {
         });
     }
 
+    // Two bars on one model; the application hands the focus back to its table after each action
+    // of the top bar. A new page size makes the top bar's selector fire one before the bottom bar
+    // has caught up with the page the model moved to.
+    @Test
+    public void anInputDoesNotCommitAPageTheOtherBarHasMovedOn() throws Exception {
+        RXPagination top = showFocused(200, DisplayMode.FULL);
+        onFx(() -> {
+            RXPagination bottom = new RXPagination(top.getModel());
+            bottom.setDisplayMode(DisplayMode.COMPACT_EDITABLE);
+            bottom.setPageJumperVisible(true);
+            top.setPageSizeSelectorVisible(true);
+            ((VBox) top.getParent()).getChildren().add(bottom);
+            top.getScene().getRoot().applyCss();
+            top.getScene().getRoot().layout();
+            RXPaginationModel model = top.getModel();
+            Node outside = top.getScene().lookup("#outside");
+            top.addEventHandler(ActionEvent.ACTION, event -> outside.requestFocus());
+            TextField editor = field(bottom, ".page-editor");
+            TextField jumper = field(bottom, ".page-jumper");
+
+            // Page 3 of 10 a page starts at item 21, which is on page 2 of 20 a page.
+            model.setCurrentPageIndex(2);
+            editor.requestFocus();
+            model.setPageSize(20);
+            assertSame(outside, focusOwner(top));
+            assertEquals(1, model.getCurrentPageIndex(), "an untouched input does not write its old page back");
+
+            model.setPageSize(10);
+            model.setCurrentPageIndex(2);
+            editor.requestFocus();
+            editor.selectAll();
+            editor.replaceSelection("7");
+            model.setPageSize(20);
+            assertEquals(1, model.getCurrentPageIndex(), "the editor's draft is replaced, not committed");
+            assertEquals("2", editor.getText());
+
+            model.setPageSize(10);
+            model.setCurrentPageIndex(2);
+            jumper.requestFocus();
+            jumper.replaceSelection("7");
+            model.setPageSize(20);
+            assertEquals(1, model.getCurrentPageIndex(), "the jumper's draft is replaced, not committed");
+            assertEquals("", jumper.getText());
+            return null;
+        });
+    }
+
+    // An application that hands the focus back to its table whenever the page changes, listening
+    // to the model before the bar does; a shortcut pages while the focus is in the page input.
+    @Test
+    public void anInputDoesNotUndoAPageChangeThatMovesTheFocus() throws Exception {
+        RXPagination bar = showFocused(200, DisplayMode.COMPACT_EDITABLE);
+        onFx(() -> {
+            RXPaginationModel model = new RXPaginationModel();
+            model.setTotalItems(200);
+            model.setCurrentPageIndex(2);
+            Node outside = bar.getScene().lookup("#outside");
+            model.snapshotProperty().addListener(observable -> outside.requestFocus());
+            bar.setModel(model);
+            TextField editor = field(bar, ".page-editor");
+            editor.requestFocus();
+
+            model.previous();
+            assertSame(outside, focusOwner(bar));
+            assertEquals(1, model.getCurrentPageIndex(), "the input does not write its old page back");
+            assertEquals("2", editor.getText());
+            return null;
+        });
+    }
+
     // The press moves the focus, which commits 4; the release then goes on from there.
     @Test
     public void pressingNextWithADraftCommitsItFirst() throws Exception {
