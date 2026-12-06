@@ -43,9 +43,11 @@ import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
- * Default skin of {@link RXTableView}: the header, the scrolling body, the horizontal
- * scroll bar at the bottom and the placeholder. The header and every row share one
- * column plan and one horizontal offset, so the columns line up by construction.
+ * Default skin of {@link RXTableView}: the header, the rows pinned above the scrolling
+ * body, the body, the rows pinned below it, the summary row, the horizontal scroll bar at
+ * the bottom, the placeholder, and the shadows at the edges of frozen columns. The header
+ * and every row share one column plan and one horizontal offset, so the columns line up
+ * by construction.
  *
  * <p>Both scroll bars are decided in the same layout pass, in two rounds as
  * {@code ScrollPaneSkin} does: the horizontal bar takes height from the body, which may

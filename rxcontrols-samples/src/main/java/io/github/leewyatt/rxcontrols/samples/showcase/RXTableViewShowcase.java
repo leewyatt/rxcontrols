@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
+import io.github.leewyatt.rxcontrols.RXPopover;
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
@@ -12,19 +13,18 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.collections.transformation.SortedList;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
-import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ChoiceBox;
-import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
 import java.time.LocalDate;
@@ -42,14 +42,16 @@ import java.util.function.Function;
  * Showcase for {@link RXTableView}. Renders {@value #ORDER_COUNT} generated orders in
  * sixteen columns under a two-level header, with the order number frozen at the start and
  * the amount frozen at the end, and exposes the column settings (frozen sides, a column
- * group, filter buttons backed by a filtered list, auto fit), the built-in row number and
- * check-box columns, selection and copy, pinned rows and the summary row, the row height,
- * smooth scrolling and scrolling to a row or a column, with a live readout of the cursor,
- * the selection, the sort order and the last activated or filtered column.
+ * group, a bound width, filter buttons that open a popover over a filtered list, auto fit,
+ * right-to-left), a larger data set, the built-in row number and check-box columns,
+ * selection and copy, pinned rows and the summary row, the row height, smooth scrolling
+ * and scrolling to a row or a column, with a live readout of the cursor, the selection,
+ * the sort order and the last activated or filtered column.
  */
 public class RXTableViewShowcase extends RXShowcaseApplication {
 
     private static final int ORDER_COUNT = 10_000;
+    private static final int LARGE_ORDER_COUNT = 100_000;
 
     private static final String[] CUSTOMERS = {"Northwind", "Contoso", "Fabrikam", "Tailspin", "Wingtip",
         "Adventure Works", "Litware", "Proseware", "Woodgrove", "Alpine Ski House", "Coho Winery", "Lucerne"};
@@ -76,7 +78,8 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
     // The values each filtered column hides; a row shows when no column hides its value.
     private final Map<RXTableColumn<Order, ?>, Set<String>> hidden = new HashMap<>();
     private final Map<RXTableColumn<Order, ?>, Function<Order, String>> filterKeys = new HashMap<>();
-    private final ContextMenu filterMenu = new ContextMenu();
+    private final VBox filterChoices = new VBox(6.0);
+    private final RXPopover filterPopover = new RXPopover(filterChoices);
     private final Label actionStatus = new Label("Double-click or Enter activates a row");
 
     private RXTableColumn<Order, Integer> numberColumn;
@@ -238,9 +241,9 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
             values.add(key.apply(order));
         }
         Set<String> hiddenValues = hidden.computeIfAbsent(column, c -> new HashSet<>());
-        filterMenu.getItems().clear();
+        filterChoices.getChildren().clear();
         for (String value : values) {
-            CheckMenuItem item = new CheckMenuItem(value);
+            CheckBox item = new CheckBox(value);
             item.setSelected(!hiddenValues.contains(value));
             item.selectedProperty().addListener((obs, was, shown) -> {
                 if (shown) {
@@ -251,9 +254,9 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
                 column.setFiltered(!hiddenValues.isEmpty());
                 applyFilter();
             });
-            filterMenu.getItems().add(item);
+            filterChoices.getChildren().add(item);
         }
-        filterMenu.show(event.getAnchor(), Side.BOTTOM, 0.0, 0.0);
+        filterPopover.show(event.getAnchor());
         actionStatus.setText("Filter: " + column.getText());
     }
 
@@ -275,7 +278,9 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
         clear.setOnAction(e -> orders.clear());
         Button restore = new Button("Restore items");
         restore.setOnAction(e -> orders.setAll(generate(ORDER_COUNT)));
-        HBox box = new HBox(8.0, clear, restore);
+        Button large = new Button("100,000 items");
+        large.setOnAction(e -> orders.setAll(generate(LARGE_ORDER_COUNT)));
+        HBox box = new HBox(8.0, clear, restore, large);
         box.setAlignment(Pos.CENTER_LEFT);
         Label count = new Label();
         count.textProperty().bind(Bindings.size(table.getItems()).asString("%,d rows shown"));
@@ -298,6 +303,20 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
                 amountColumn.setFrozenSide(on ? RXTableColumn.FrozenSide.END : RXTableColumn.FrozenSide.NONE));
         CheckBox shipping = new CheckBox("Shipping group");
         shipping.selectedProperty().bindBidirectional(shippingGroup.visibleProperty());
+        CheckBox freezeShipping = new CheckBox("Freeze the Shipping group at the start");
+        freezeShipping.selectedProperty().addListener((obs, was, on) ->
+                shippingGroup.setFrozenSide(on ? RXTableColumn.FrozenSide.START : RXTableColumn.FrozenSide.NONE));
+        CheckBox boundWidth = new CheckBox("Bind the Customer width to 30% of the table");
+        boundWidth.selectedProperty().addListener((obs, was, on) -> {
+            if (on) {
+                customerColumn.prefWidthProperty().bind(table.widthProperty().multiply(0.3));
+            } else {
+                customerColumn.prefWidthProperty().unbind();
+            }
+        });
+        CheckBox rtl = new CheckBox("Right-to-left");
+        rtl.selectedProperty().addListener((obs, was, on) -> table.setNodeOrientation(
+                on ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.INHERIT));
         CheckBox filters = new CheckBox("Filter buttons on Region and Status");
         filters.selectedProperty().addListener((obs, was, on) -> {
             regionColumn.setFilterButtonVisible(on);
@@ -319,13 +338,16 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
                 row(freezeStart),
                 row(freezeEnd),
                 row(shipping),
+                row(freezeShipping),
+                row(boundWidth),
                 row(filters),
+                row(rtl),
                 row(buttons),
                 row(clearSort),
                 row("Sort order", sortOrder),
                 row(hint("Click a header to sort, Shift-click to add a column to the sort order. Drag a header "
                         + "edge to resize, double-click it to fit the column to the rows in view. Notes takes "
-                        + "the spare width (flexGrow).")));
+                        + "the spare width (flexGrow); a bound width has no resize handle.")));
     }
 
     private String describeSortOrder() {

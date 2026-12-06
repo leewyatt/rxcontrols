@@ -29,6 +29,7 @@ final class SummaryCell extends Label {
             dirty = true;
             factoryChanged.run();
         };
+        styleProperty().bind(column.styleProperty());
         column.getStyleClass().addListener(styleClassListener);
         column.summaryFactoryProperty().addListener(factoryListener);
         mirrorStyleClasses();
@@ -50,7 +51,21 @@ final class SummaryCell extends Label {
         }
         dirty = false;
         Function factory = column.getSummaryFactory();
-        setText(factory == null ? null : (String) factory.apply(items));
+        setText(factory == null ? null : computeText(factory, items));
+    }
+
+    // The factory is application code, and an aggregate over an empty list is easy to get
+    // wrong. A factory that throws is reported and leaves the cell empty; the exception
+    // must not leave the table's layout pass, which JavaFX would then never run again.
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static String computeText(Function factory, List<?> items) {
+        try {
+            return (String) factory.apply(items);
+        } catch (RuntimeException e) {
+            Thread thread = Thread.currentThread();
+            thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+            return null;
+        }
     }
 
     private void mirrorStyleClasses() {
@@ -67,6 +82,7 @@ final class SummaryCell extends Label {
 
     // Lets go of the column, which outlives this cell.
     void release() {
+        styleProperty().unbind();
         column.getStyleClass().removeListener(styleClassListener);
         column.summaryFactoryProperty().removeListener(factoryListener);
     }

@@ -41,7 +41,8 @@ import java.util.List;
  * in the items.
  *
  * <p>The style classes of the column are added to the cell, so a column's style class
- * styles its cells.
+ * styles its cells. The column's inline style becomes the cell's style unless the cell
+ * has a style of its own, as in JavaFX's {@code TableCell}.
  *
  * @param <S> the row item type
  * @param <T> the cell value type
@@ -56,6 +57,12 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
     private final ListChangeListener<String> columnStyleClassListener = change -> mirrorColumnStyleClasses();
     private final WeakListChangeListener<String> weakColumnStyleClassListener =
             new WeakListChangeListener<>(columnStyleClassListener);
+    // The style last taken from a column, so a default cell that moves to another column
+    // gives it up, while a style set by other code stays.
+    private String mirroredStyle = "";
+    private final InvalidationListener columnStyleListener = observable -> mirrorColumnStyle();
+    private final WeakInvalidationListener weakColumnStyleListener =
+            new WeakInvalidationListener(columnStyleListener);
 
     /**
      * Creates an empty cell.
@@ -137,12 +144,26 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
         }
         if (old != null) {
             old.getStyleClass().removeListener(weakColumnStyleClassListener);
+            old.styleProperty().removeListener(weakColumnStyleListener);
         }
         tableColumn.set(value);
         if (value != null) {
             value.getStyleClass().addListener(weakColumnStyleClassListener);
+            value.styleProperty().addListener(weakColumnStyleListener);
         }
         mirrorColumnStyleClasses();
+        mirrorColumnStyle();
+    }
+
+    private void mirrorColumnStyle() {
+        String current = getStyle();
+        if (current != null && !current.isEmpty() && !current.equals(mirroredStyle)) {
+            return;
+        }
+        RXTableColumn<S, T> column = tableColumn.get();
+        String next = column == null || column.getStyle() == null ? "" : column.getStyle();
+        mirroredStyle = next;
+        setStyle(next);
     }
 
     // Replaces exactly the names added for the previous column, so the cell's own style

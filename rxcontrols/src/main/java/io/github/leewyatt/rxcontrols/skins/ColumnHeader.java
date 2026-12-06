@@ -67,6 +67,8 @@ final class ColumnHeader extends Region {
         title.graphicProperty().bind(column.graphicProperty());
         getChildren().add(title);
         setClip(clip);
+        idProperty().bind(column.idProperty());
+        styleProperty().bind(column.styleProperty());
         column.getStyleClass().addListener(styleClassListener);
         column.filterButtonVisibleProperty().addListener(filterListener);
         column.filteredProperty().addListener(filterListener);
@@ -199,8 +201,10 @@ final class ColumnHeader extends Region {
         getStyleClass().addAll(mirroredStyleClasses);
     }
 
-    // Lets go of the column, whose text, graphic and style classes outlive this header.
+    // Lets go of the column, whose text, graphic and styles outlive this header.
     void release() {
+        idProperty().unbind();
+        styleProperty().unbind();
         title.textProperty().unbind();
         title.graphicProperty().unbind();
         title.setGraphic(null);

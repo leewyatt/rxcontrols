@@ -266,13 +266,14 @@ Inline views can be embedded directly; the matching pickers add text fields, par
 | Component | Purpose |
 |---|---|
 | `RXListView<T>` | Single-column virtualized list with variable-height rows, sections, sticky/collapsible headers, and multiple selection. |
+| `RXTableView<S>` | Table virtualized in both directions, with nested headers, frozen columns, sorting, row number and check-box columns, pinned rows, and a summary row. |
 | `RXTileView<T>` | Row-virtualized tile grid with sections, marquee selection, and animated column-count changes. |
 | `RXMasonryView<T>` | Virtualized masonry view for unequal-height cells. |
 | `RXKanbanView<T>` | Column-and-card Kanban view with card actions and movement events. |
 | `RXCascaderView<T>` | Inline multi-column hierarchy browser with selection, checks, disabled inheritance, and lazy loading. |
 | `RXCascader<T>` | Field and popup shell around `RXCascaderView<T>`. |
 
-Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>`, `RXTileSectionHeaderCell`, `RXMasonryCell<T>`, `RXKanbanCardCell<T>`, and `RXCascaderCell<T>`.
+Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>`, `RXTileSectionHeaderCell`, `RXMasonryCell<T>`, `RXKanbanCardCell<T>`, `RXTableRow<S>`, `RXTableCell<S, T>`, and `RXCascaderCell<T>`. The columns of `RXTableView<S>` are `RXTableColumn<S, T>` models.
 
 ### Content, images, and text presentation
 
@@ -480,6 +481,8 @@ Package `io.github.leewyatt.rxcontrols.event`:
 - `RXSegmentInteractionEvent`
 - `RXSnackbarEvent`
 - `RXSpeedDialEvent`
+- `RXTableFilterActionEvent`
+- `RXTableViewActionEvent`
 - `RXTileViewActionEvent`
 - `RXTimelineItemEvent`
 - `RXTourEvent`
@@ -496,7 +499,7 @@ Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so appli
 - Buttons and choices: `RXButtonSkin`, `RXCheckBoxSkin`, `RXChipSkin`, `RXChipInputSkin`, `RXChipSetSkin`, `RXCopyButtonSkin`, `RXFillButtonSkin`, `RXFillLabelSkin`, `RXFloatingActionButtonSkin`, `RXHoldButtonSkin`, `RXLineButtonSkin`, `RXLineLabelSkin`, `RXMenuButtonSkin`, `RXMenuListSkin`, `RXNavigationMenuSkin`, `RXRadioButtonSkin`, `RXReactionButtonSkin`, `RXSegmentedControlSkin`, `RXSelectionBoxSkin`, `RXSidebarSkin`, `RXSpeedDialSkin`, `RXSwitchButtonSkin`, `RXTabPaneSkin`, `RXTaskButtonSkin`, `RXToggleButtonSkin`, `RXTransitionButtonSkin`, `RXTransitionLabelSkin`.
 - Text and number fields: `RXAutoCompleteFieldSkin`, `RXMaterialPasswordFieldSkin`, `RXMaterialTextFieldSkin`, `RXPasswordFieldSkin`, `RXTextFieldSkin`.
 - Date/time controls: `RXCalendarViewSkin`, `RXDatePickerSkin`, `RXDateRangePickerSkin`, `RXDateRangeViewSkin`, `RXDateTimePickerSkin`, `RXDateTimeRangePickerSkin`, `RXDateTimeViewSkin`, `RXMonthPickerSkin`, `RXMonthRangePickerSkin`, `RXMonthRangeViewSkin`, `RXMonthViewSkin`, `RXQuarterPickerSkin`, `RXQuarterRangePickerSkin`, `RXQuarterRangeViewSkin`, `RXQuarterViewSkin`, `RXTimePickerSkin`, `RXTimeRangePickerSkin`, `RXTimeViewSkin`, `RXWeekPickerSkin`, `RXWeekRangePickerSkin`, `RXWeekRangeViewSkin`, `RXWeekViewSkin`, `RXYearPickerSkin`, `RXYearRangePickerSkin`, `RXYearRangeViewSkin`, `RXYearViewSkin`.
-- Data views and cells: `RXCascaderCellSkin`, `RXCascaderSkin`, `RXCascaderViewSkin`, `RXKanbanCardCellSkin`, `RXKanbanViewSkin`, `RXListCellSkin`, `RXListSectionHeaderCellSkin`, `RXListViewSkin`, `RXMasonryViewSkin`, `RXTileViewSkin`.
+- Data views and cells: `RXCascaderCellSkin`, `RXCascaderSkin`, `RXCascaderViewSkin`, `RXKanbanCardCellSkin`, `RXKanbanViewSkin`, `RXListCellSkin`, `RXListSectionHeaderCellSkin`, `RXListViewSkin`, `RXMasonryViewSkin`, `RXTableCellSkin`, `RXTableRowSkin`, `RXTableViewSkin`, `RXTileViewSkin`.
 - Media, text, transition, and value controls: `RXHighlightTextViewSkin`, `RXLrcLineViewSkin`, `RXLrcViewSkin`, `RXColorPickerSkin`, `RXColorViewSkin`, `RXRangeSliderSkin`, `RXRatingSkin`, `RXSeekBarSkin`, `RXSegmentedProgressBarSkin`, `RXSegmentedStepIndicatorSkin`, `RXSliderSkin`, `RXTextViewSkin`, `RXTransitionPaneSkin`, `RXWaveProgressIndicatorSkin`.
 
 ### Utilities and theme integration

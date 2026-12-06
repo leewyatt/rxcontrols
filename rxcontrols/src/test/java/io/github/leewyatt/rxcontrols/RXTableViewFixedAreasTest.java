@@ -10,6 +10,7 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -32,7 +33,11 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.NoSuchElementException;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -43,6 +48,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -422,6 +428,93 @@ public class RXTableViewFixedAreasTest {
             }
             assertTrue(below.getLayoutY() >= table.getLayoutY() + table.getHeight() - 1e-6, "nothing drawn over the label");
             assertFalse(cellsIn(pinnedRows(table, "top").get(0)).isEmpty(), "the columns are laid out");
+        });
+    }
+
+    @Test
+    public void aSummaryFactoryThatThrowsIsReportedAndTheTableKeepsLayingOut() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(10, 2, 80);
+            RXTableColumn<Integer, String> c0 = cast(table.getColumns().get(0));
+            c0.setSummaryFactory(list -> "max " + list.stream().mapToInt(Integer::intValue).max().getAsInt());
+            table.setSummaryRowVisible(true);
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            assertEquals("max 9", summaryCell(table, "C0").getText());
+
+            Thread thread = Thread.currentThread();
+            Thread.UncaughtExceptionHandler previous = thread.getUncaughtExceptionHandler();
+            List<Throwable> reported = new ArrayList<>();
+            thread.setUncaughtExceptionHandler((t, e) -> reported.add(e));
+            try {
+                table.getItems().clear();
+                pump(root);
+            } finally {
+                thread.setUncaughtExceptionHandler(previous);
+            }
+            assertEquals(1, reported.size());
+            assertTrue(reported.get(0) instanceof NoSuchElementException);
+            assertNull(summaryCell(table, "C0").getText(), "the cell is left empty");
+
+            table.getItems().setAll(numbers(5));
+            pump(root);
+            assertEquals("max 4", summaryCell(table, "C0").getText());
+            assertNotNull(bodyRow(table, 4), "the table lays out again");
+        });
+    }
+
+    // ==================== Column styles ====================
+
+    @Test
+    public void aColumnStyleReachesItsHeaderAndEveryCellOfTheColumn() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(10, 3, 80);
+            RXTableColumn<Integer, String> price = cast(table.getColumns().get(1));
+            price.setId("price");
+            price.setStyle("-fx-alignment: center-right;");
+            price.setSummaryFactory(list -> "total");
+            table.getPinnedTopItems().add(100);
+            table.setSummaryRowVisible(true);
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            assertSame(header(table, "C1"), table.lookup("#price"), "the header takes the id");
+            assertEquals("-fx-alignment: center-right;", header(table, "C1").getStyle());
+            assertEquals(Pos.CENTER_RIGHT, cellIn(bodyRow(table, 0), price).getAlignment());
+            assertEquals(Pos.CENTER_RIGHT, cellIn(pinnedRows(table, "top").get(0), price).getAlignment());
+            assertEquals(Pos.CENTER_RIGHT, summaryCell(table, "C1").getAlignment());
+            assertEquals(Pos.CENTER_LEFT, cellIn(bodyRow(table, 0), table.getColumns().get(0)).getAlignment());
+
+            // Default cells move between columns: a cell the column gives back gives up its style.
+            Set<RXTableCell<?, ?>> priceCells = Collections.newSetFromMap(new IdentityHashMap<>());
+            for (int row = 0; bodyRow(table, row) != null; row++) {
+                priceCells.add(cellIn(bodyRow(table, row), price));
+            }
+            table.getColumns().remove(price);
+            RXTableColumn<Integer, String> added = new RXTableColumn<>("Added");
+            added.setCellValueFactory(features -> new SimpleStringProperty("a"));
+            table.getColumns().add(added);
+            pump(root);
+            boolean reused = false;
+            for (int row = 0; bodyRow(table, row) != null; row++) {
+                for (RXTableCell<?, ?> cell : cellsIn(bodyRow(table, row))) {
+                    reused |= priceCells.contains(cell);
+                    assertEquals("", cell.getStyle());
+                    assertEquals(Pos.CENTER_LEFT, cell.getAlignment());
+                }
+            }
+            assertTrue(reused, "cells of the removed column show other columns");
+
+            // A style the cell factory gives stays.
+            RXTableColumn<Integer, String> own = cast(table.getColumns().get(0));
+            own.setCellFactory(column -> {
+                RXTableCell<Integer, String> cell = new RXTableCell<>();
+                cell.setStyle("-fx-alignment: center;");
+                return cell;
+            });
+            own.setStyle("-fx-alignment: center-right;");
+            pump(root);
+            assertEquals("-fx-alignment: center;", cellIn(bodyRow(table, 0), own).getStyle());
+            assertEquals(Pos.CENTER, cellIn(bodyRow(table, 0), own).getAlignment());
         });
     }
 

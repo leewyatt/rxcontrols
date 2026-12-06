@@ -266,13 +266,14 @@ View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、�
 | 组件 | 用途 |
 |---|---|
 | `RXListView<T>` | 支持可变行高、section、sticky/collapsible header 和多选的单列虚拟列表。 |
+| `RXTableView<S>` | 行列双向虚拟化的表格，支持多级表头、冻结列、排序、行号列和勾选列、置顶 / 置底行和合计行。 |
 | `RXTileView<T>` | 支持 section、marquee 多选和列数变化动画的按行虚拟化瓦片网格。 |
 | `RXMasonryView<T>` | 面向不等高 Cell 的虚拟化瀑布流。 |
 | `RXKanbanView<T>` | 支持卡片操作与移动事件的列式 Kanban 视图。 |
 | `RXCascaderView<T>` | 支持选择、勾选、禁用继承和懒加载的内嵌多列层级浏览器。 |
 | `RXCascader<T>` | 在 `RXCascaderView<T>` 外提供字段和 popup 外壳。 |
 
-公开 Cell 类型包括 `RXListCell<T>`、`RXListSectionHeaderCell`、`RXTileCell<T>`、`RXTileSectionHeaderCell`、`RXMasonryCell<T>`、`RXKanbanCardCell<T>` 和 `RXCascaderCell<T>`。
+公开 Cell 类型包括 `RXListCell<T>`、`RXListSectionHeaderCell`、`RXTileCell<T>`、`RXTileSectionHeaderCell`、`RXMasonryCell<T>`、`RXKanbanCardCell<T>`、`RXTableRow<S>`、`RXTableCell<S, T>` 和 `RXCascaderCell<T>`。`RXTableView<S>` 的列是 `RXTableColumn<S, T>` 模型。
 
 ### 内容、图片与文本展示
 
@@ -480,6 +481,8 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 - `RXSegmentInteractionEvent`
 - `RXSnackbarEvent`
 - `RXSpeedDialEvent`
+- `RXTableFilterActionEvent`
+- `RXTableViewActionEvent`
 - `RXTileViewActionEvent`
 - `RXTimelineItemEvent`
 - `RXTourEvent`
@@ -496,7 +499,7 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 - 按钮与选择：`RXButtonSkin`、`RXCheckBoxSkin`、`RXChipSkin`、`RXChipInputSkin`、`RXChipSetSkin`、`RXCopyButtonSkin`、`RXFillButtonSkin`、`RXFillLabelSkin`、`RXFloatingActionButtonSkin`、`RXHoldButtonSkin`、`RXLineButtonSkin`、`RXLineLabelSkin`、`RXMenuButtonSkin`、`RXMenuListSkin`、`RXNavigationMenuSkin`、`RXRadioButtonSkin`、`RXReactionButtonSkin`、`RXSegmentedControlSkin`、`RXSelectionBoxSkin`、`RXSidebarSkin`、`RXSpeedDialSkin`、`RXSwitchButtonSkin`、`RXTabPaneSkin`、`RXTaskButtonSkin`、`RXToggleButtonSkin`、`RXTransitionButtonSkin`、`RXTransitionLabelSkin`。
 - 文本和数字字段：`RXAutoCompleteFieldSkin`、`RXMaterialPasswordFieldSkin`、`RXMaterialTextFieldSkin`、`RXPasswordFieldSkin`、`RXTextFieldSkin`。
 - 日期时间控件：`RXCalendarViewSkin`、`RXDatePickerSkin`、`RXDateRangePickerSkin`、`RXDateRangeViewSkin`、`RXDateTimePickerSkin`、`RXDateTimeRangePickerSkin`、`RXDateTimeViewSkin`、`RXMonthPickerSkin`、`RXMonthRangePickerSkin`、`RXMonthRangeViewSkin`、`RXMonthViewSkin`、`RXQuarterPickerSkin`、`RXQuarterRangePickerSkin`、`RXQuarterRangeViewSkin`、`RXQuarterViewSkin`、`RXTimePickerSkin`、`RXTimeRangePickerSkin`、`RXTimeViewSkin`、`RXWeekPickerSkin`、`RXWeekRangePickerSkin`、`RXWeekRangeViewSkin`、`RXWeekViewSkin`、`RXYearPickerSkin`、`RXYearRangePickerSkin`、`RXYearRangeViewSkin`、`RXYearViewSkin`。
-- 数据视图与 Cell：`RXCascaderCellSkin`、`RXCascaderSkin`、`RXCascaderViewSkin`、`RXKanbanCardCellSkin`、`RXKanbanViewSkin`、`RXListCellSkin`、`RXListSectionHeaderCellSkin`、`RXListViewSkin`、`RXMasonryViewSkin`、`RXTileViewSkin`。
+- 数据视图与 Cell：`RXCascaderCellSkin`、`RXCascaderSkin`、`RXCascaderViewSkin`、`RXKanbanCardCellSkin`、`RXKanbanViewSkin`、`RXListCellSkin`、`RXListSectionHeaderCellSkin`、`RXListViewSkin`、`RXMasonryViewSkin`、`RXTableCellSkin`、`RXTableRowSkin`、`RXTableViewSkin`、`RXTileViewSkin`。
 - 媒体、文本、转场与数值控件：`RXHighlightTextViewSkin`、`RXLrcLineViewSkin`、`RXLrcViewSkin`、`RXColorPickerSkin`、`RXColorViewSkin`、`RXRangeSliderSkin`、`RXRatingSkin`、`RXSeekBarSkin`、`RXSegmentedProgressBarSkin`、`RXSegmentedStepIndicatorSkin`、`RXSliderSkin`、`RXTextViewSkin`、`RXTransitionPaneSkin`、`RXWaveProgressIndicatorSkin`。
 
 ### 工具与主题集成

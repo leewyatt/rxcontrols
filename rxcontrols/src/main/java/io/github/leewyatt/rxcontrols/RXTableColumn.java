@@ -825,14 +825,16 @@ public class RXTableColumn<S, T> implements Styleable {
      * Computes the text of this column's cell in the table's
      * {@link RXTableView#summaryRowVisibleProperty() summary row} from the table's items
      * (a read-only view; the current, filtered or sorted list when {@code items} is one).
-     * The pinned items are not included. When {@code null}, the cell is empty. The table
-     * calls it again, at most once per layout pass, after the items change, are
-     * replaced, or report an update, and after the factory changes. A change of an
-     * item's property that the list does not report leaves the text as it is: give the
-     * list an extractor to follow such changes. To format a number as the column does,
-     * call the {@link #converterProperty() converter} inside the factory. The factory
-     * reads the whole list each time; for a large list that changes often, keep the
-     * total in the model and return it from the factory.
+     * The pinned items are not included, and the list may be empty, for example when a
+     * filter leaves no rows. When {@code null}, the cell is empty; a factory that throws
+     * is reported to the current thread's uncaught exception handler and leaves the cell
+     * empty. The table calls it again, at most once per layout pass, after the items
+     * change, are replaced, or report an update, and after the factory changes. A change
+     * of an item's property that the list does not report leaves the text as it is: give
+     * the list an extractor to follow such changes. To format a number as the column
+     * does, call the {@link #converterProperty() converter} inside the factory. The
+     * factory reads the whole list each time; for a large list that changes often, keep
+     * the total in the model and return it from the factory.
      *
      * @return the summary factory property
      */
@@ -923,7 +925,9 @@ public class RXTableColumn<S, T> implements Styleable {
     private final StringProperty id = new SimpleStringProperty(this, "id");
 
     /**
-     * The id of this column, for lookups and CSS.
+     * The id of this column. The column's header takes it, so {@code lookup("#id")} and
+     * an {@code #id} selector find the header; the cells do not take it, since every
+     * cell of the column would share it.
      *
      * @return the id property
      */
@@ -953,7 +957,10 @@ public class RXTableColumn<S, T> implements Styleable {
     private final StringProperty style = new SimpleStringProperty(this, "style", "");
 
     /**
-     * An inline style for this column.
+     * An inline style for this column. The column's header, its cells (including those
+     * of pinned rows) and its summary cell take it, so
+     * {@code setStyle("-fx-alignment: center-right;")} aligns the column's values. A cell
+     * whose own style is set elsewhere, for example by a cell factory, keeps that style.
      *
      * @return the style property
      */
@@ -983,8 +990,9 @@ public class RXTableColumn<S, T> implements Styleable {
     private final ObservableList<String> styleClass = FXCollections.observableArrayList();
 
     /**
-     * The style classes of this column. They are also added to the column's header and
-     * to its cells, so {@code .price} in a stylesheet can style a whole column.
+     * The style classes of this column. They are also added to the column's header, to
+     * its cells and to its summary cell, so {@code .price} in a stylesheet can style a
+     * whole column.
      *
      * @return the style classes
      */

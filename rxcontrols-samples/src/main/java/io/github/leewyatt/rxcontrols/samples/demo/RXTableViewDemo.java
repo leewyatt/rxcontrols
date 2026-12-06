@@ -77,6 +77,8 @@ public class RXTableViewDemo extends Application {
         RXTableColumn<Order, Order> actions = new RXTableColumn<>("");
         actions.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(features.getValue()));
         actions.setCellFactory(column -> new OpenCell());
+        // The value is the order, for the button; a copy of the row gets an empty field.
+        actions.setConverter(converter(order -> ""));
         actions.setPrefWidth(80.0);
         actions.setSortable(false);
         actions.setResizable(false);
