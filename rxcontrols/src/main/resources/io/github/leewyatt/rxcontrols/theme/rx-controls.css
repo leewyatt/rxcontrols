@@ -6692,6 +6692,30 @@
     -fx-opacity: 0.4;
 }
 
+/* AtlantaFX sizes inputs to its full control height; in the bar they take the page buttons'
+   height. As on the buttons, a 1px border and 0.25em of padding, so the two match at any font
+   size. The border is transparent: AtlantaFX draws the frame of an input as a background. */
+.rx-theme-atlantafx .rx-pagination > .container > .page-editor > .page-field,
+.rx-theme-atlantafx.rx-pagination > .container > .page-editor > .page-field,
+.rx-theme-atlantafx .rx-pagination > .container > .page-jumper > .page-field,
+.rx-theme-atlantafx.rx-pagination > .container > .page-jumper > .page-field {
+    -fx-border-color: transparent;
+    -fx-border-width: 1px;
+    -fx-padding: 0.25em 0.583333em; /* 3 7 */
+}
+
+.rx-theme-atlantafx .rx-pagination > .container > .page-size-selector,
+.rx-theme-atlantafx.rx-pagination > .container > .page-size-selector {
+    -fx-border-color: transparent;
+    -fx-border-width: 1px;
+}
+
+/* The cell sets the selector's height; the arrow button, shorter, keeps AtlantaFX's size. */
+.rx-theme-atlantafx .rx-pagination > .container > .page-size-selector > .list-cell,
+.rx-theme-atlantafx.rx-pagination > .container > .page-size-selector > .list-cell {
+    -fx-padding: 0.25em 0.666667em; /* 3 8 */
+}
+
 /*******************************************************************************
  *                                                                             *
  * Focus rings                                                                 *

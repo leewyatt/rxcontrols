@@ -1,6 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
+import atlantafx.base.theme.CupertinoLight;
+import atlantafx.base.theme.PrimerLight;
 import io.github.leewyatt.rxcontrols.carousel.DefaultNavigator;
+import io.github.leewyatt.rxcontrols.theme.RXAtlantaFXThemeBridge;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -15,6 +18,7 @@ import javafx.scene.control.PopupControl;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
@@ -192,6 +196,45 @@ public class ControlIconSizingTest {
                 Region button = (Region) node;
                 assertEquals(arrowHeight, button.prefHeight(-1), 1.0, "page button height");
                 assertTrue(button.prefWidth(-1) >= button.prefHeight(-1), "page button at least square");
+            }
+        });
+    }
+
+    @Test
+    public void paginationInputsAreAsTallAsThePageButtonsInModenaAndAtlantaFX() throws Exception {
+        runOnFx(() -> {
+            Map<String, String> themes = new LinkedHashMap<>();
+            themes.put("Modena", Application.STYLESHEET_MODENA);
+            themes.put("Primer Light", new PrimerLight().getUserAgentStylesheet());
+            themes.put("Cupertino Light", new CupertinoLight().getUserAgentStylesheet());
+            try {
+                for (Map.Entry<String, String> theme : themes.entrySet()) {
+                    Application.setUserAgentStylesheet(theme.getValue());
+                    for (String fontSize : List.of("12px", "14px", "16px")) {
+                        RXPagination full = new RXPagination();
+                        full.setTotalItems(1000);
+                        full.setPageSizeSelectorVisible(true);
+                        full.setPageJumperVisible(true);
+                        RXPagination editable = new RXPagination();
+                        editable.setTotalItems(1000);
+                        editable.setDisplayMode(RXPagination.DisplayMode.COMPACT_EDITABLE);
+                        VBox root = new VBox(full, editable);
+                        root.setStyle("-fx-font-size: " + fontSize + ";");
+                        Scene scene = new Scene(root, 800, 200);
+                        if (!theme.getValue().equals(Application.STYLESHEET_MODENA)) {
+                            RXAtlantaFXThemeBridge.install(scene);
+                        }
+                        root.applyCss();
+                        root.layout();
+                        String where = " in " + theme.getKey() + " at " + fontSize;
+                        double pageButton = prefHeight(full, ".page-button");
+                        assertEquals(pageButton, prefHeight(full, ".page-size-selector"), 1.0, "page size selector" + where);
+                        assertEquals(pageButton, prefHeight(full, ".page-jumper > .page-field"), 1.0, "page jumper field" + where);
+                        assertEquals(pageButton, prefHeight(editable, ".page-editor > .page-field"), 1.0, "page editor field" + where);
+                    }
+                }
+            } finally {
+                Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
             }
         });
     }
@@ -378,6 +421,10 @@ public class ControlIconSizingTest {
         assertEquals(width, icon.maxWidth(-1), EPSILON, where + " computed max width");
         assertEquals(height, icon.minHeight(-1), EPSILON, where + " computed min height");
         assertEquals(height, icon.maxHeight(-1), EPSILON, where + " computed max height");
+    }
+
+    private static double prefHeight(Parent parent, String selector) {
+        return ((Region) parent.lookup(selector)).prefHeight(-1);
     }
 
     private static void layOut(Parent root) {
