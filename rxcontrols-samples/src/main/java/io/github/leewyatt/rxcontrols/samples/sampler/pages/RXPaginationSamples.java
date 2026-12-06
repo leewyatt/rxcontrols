@@ -162,7 +162,13 @@ public final class RXPaginationSamples {
                 statePane.showError();
             }
         });
-        loader.loadedRequestProperty().addListener(observable -> statePane.showContent());
+        // The value is read so that the next page notifies too: a property that was invalidated
+        // and never read does not notify again. A change listener would miss a retry, whose
+        // request equals the one before it.
+        loader.loadedRequestProperty().addListener(observable -> {
+            loader.getLoadedRequest();
+            statePane.showContent();
+        });
 
         RXButton failNext = plain("Fail the next request");
         failNext.setOnAction(event -> server.failNext.set(true));
