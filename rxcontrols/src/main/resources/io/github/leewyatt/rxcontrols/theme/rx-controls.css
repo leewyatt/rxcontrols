@@ -4176,6 +4176,15 @@
     -fx-text-fill: -fx-text-background-color;
 }
 
+.rx-table-cell.row-number-column {
+    -fx-alignment: center-right;
+}
+
+.rx-table-cell.selection-column,
+.rx-table-view > .header > * > .column-header.selection-column > .title {
+    -fx-alignment: center;
+}
+
 /*******************************************************************************
  *                                                                             *
  * RXMenuList                                                                  *

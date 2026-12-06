@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXIndexedSelectionModel;
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXTableCell;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableRow;
 import io.github.leewyatt.rxcontrols.RXTableView;
@@ -18,10 +19,12 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
 import javafx.css.PseudoClass;
+import javafx.event.ActionEvent;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.SelectionMode;
@@ -34,6 +37,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Default skin of {@link RXTableView}: the header, the scrolling body, the horizontal
@@ -44,6 +48,11 @@ import java.util.List;
  * {@code ScrollPaneSkin} does: the horizontal bar takes height from the body, which may
  * call for the vertical bar, and the vertical bar takes width from the columns, which
  * may call for the horizontal bar.
+ *
+ * <p>The row number and selection columns are columns of this skin, placed before the
+ * table's own columns and frozen at the start. Each is as wide as the wider of its header
+ * and a hidden sample cell, which the theme styles like the others: the row number
+ * sample shows the largest row number.
  *
  * @param <S> the row item type
  */
@@ -93,7 +102,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private final ListChangeListener<Integer> selectionListener = change -> onSelectionChanged();
     private final ChangeListener<Number> selectedIndexListener =
             (observable, oldIndex, newIndex) -> onSelectedIndexChanged(newIndex.intValue());
-    private final InvalidationListener selectionModeListener = observable -> resetAnchor();
+    private final InvalidationListener selectionModeListener = observable -> onSelectionModeChanged();
     // True while a gesture changes the selection without moving the focus.
     private boolean keepFocus;
     // The keyboard's own scroll-into-view request (see scrollCursorIntoView).
@@ -101,6 +110,15 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     // A screen reader asked for the focus item while the cursor's row had no node; the
     // next layout pass tells it again.
     private boolean focusItemUnrealized;
+
+    // The table's own columns: shown before the application's, frozen at the start.
+    private final RXTableColumn<S, Object> rowNumberColumn = builtInColumn("row-number-column", RowNumberCell::new);
+    private final RXTableColumn<S, Object> selectionColumn = builtInColumn("selection-column", SelectionCell::new);
+    // Hidden sample cells that size the two columns; never laid out or shown.
+    private final RowNumberCell<S> rowNumberSample = new RowNumberCell<>();
+    private final SelectionCell<S> selectionSample = new SelectionCell<>();
+    // The selection column's header under multiple selection.
+    private final CheckBox selectAll = new CheckBox();
 
     private final InvalidationListener skinListener = observable -> activate();
     private boolean activated;
@@ -127,6 +145,15 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             shadow.setMouseTransparent(true);
             shadow.setVisible(false);
         }
+        rowNumberSample.updateTableColumn(rowNumberColumn);
+        selectionSample.updateTableColumn(selectionColumn);
+        selectionSample.showUnbound();
+        for (RXTableCell<?, ?> sample : List.of(rowNumberSample, selectionSample)) {
+            sample.setManaged(false);
+            sample.setVisible(false);
+        }
+        selectAll.setFocusTraversable(false);
+        selectAll.setAccessibleText("Select all rows");
         // Weak: setSkin drops a second skin of the installed class without disposing it,
         // and nothing may keep such a skin reachable from the table.
         WeakInvalidationListener weakSkinListener = new WeakInvalidationListener(skinListener);
@@ -147,7 +174,8 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         activated = true;
         disposer.registerBinding(viewport.snapToPixelProperty(), control.snapToPixelProperty());
         disposer.registerBinding(header.snapToPixelProperty(), control.snapToPixelProperty());
-        getChildren().addAll(viewport, placeholderRegion, header, startFrozenShadow, endFrozenShadow, hbar);
+        getChildren().addAll(viewport, placeholderRegion, header, startFrozenShadow, endFrozenShadow, hbar,
+                rowNumberSample, selectionSample);
 
         focusModel = new IndexedFocusModel<>(control.itemsProperty(), control::getSelectionModel);
         viewport.setFocusModel(focusModel);
@@ -164,6 +192,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         attachSelectionModel(control.getSelectionModel());
         focusModel.moveItemsObserversToEnd();
         focusModel.syncSelectionLeadState();
+        updateSelectAll();
         disposer.registerDisposeTask(this::detachSelectionModel);
         disposer.registerDisposeTask(this::detachItems);
         disposer.registerDisposeTask(this::unobserveColumns);
@@ -172,6 +201,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private void registerListeners(RXTableView<S> control) {
         disposer.registerListener(control.itemsProperty(), this::onItemsListSwapped);
         disposer.registerListener(control.getVisibleLeafColumns(), this::onColumnStructureChanged);
+        disposer.registerListener(control.rowNumberColumnVisibleProperty(), this::onColumnStructureChanged);
+        disposer.registerListener(control.selectionColumnVisibleProperty(), this::onColumnStructureChanged);
+        disposer.registerEventHandler(selectAll, ActionEvent.ACTION, event -> onSelectAllAction());
         disposer.registerListener(control.rowFactoryProperty(), viewport::recreateCells);
         disposer.registerListener(control.fixedCellSizeProperty(), viewport::requestLayout);
         disposer.registerListener(control.snapToPixelProperty(), this::onPixelGridChanged);
@@ -221,6 +253,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private void onItemsContentChanged() {
         resetAnchor();
         updatePlaceholder();
+        updateSelectAll();
         viewport.rebindAll();
     }
 
@@ -286,10 +319,93 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
 
     private ColumnPlan.Structure currentStructure() {
         if (structure == null) {
-            structure = ColumnPlan.Structure.of(getSkinnable().getColumns());
+            RXTableView<S> control = getSkinnable();
+            List<RXTableColumn<?, ?>> roots = new ArrayList<>(control.getColumns().size() + 2);
+            if (control.isRowNumberColumnVisible()) {
+                roots.add(rowNumberColumn);
+            }
+            if (control.isSelectionColumnVisible()) {
+                roots.add(selectionColumn);
+            }
+            roots.addAll(control.getColumns());
+            structure = ColumnPlan.Structure.of(roots);
             header.setStructure(structure);
         }
         return structure;
+    }
+
+    // ==================== Built-in columns ====================
+
+    private static <S> RXTableColumn<S, Object> builtInColumn(String styleClass,
+                                                             Supplier<RXTableCell<S, Object>> cells) {
+        RXTableColumn<S, Object> column = new RXTableColumn<>();
+        column.getStyleClass().add(styleClass);
+        column.setSortable(false);
+        column.setResizable(false);
+        column.setMinWidth(0.0);
+        column.setFrozenSide(RXTableColumn.FrozenSide.START);
+        column.setCellFactory(c -> cells.get());
+        return column;
+    }
+
+    // Sizes the shown built-in columns to the wider of their header and sample cell.
+    private void sizeBuiltInColumns() {
+        RXTableView<S> control = getSkinnable();
+        if (control.isRowNumberColumnVisible()) {
+            rowNumberSample.setText(Integer.toString(Math.max(1, itemCount())));
+            fitBuiltInColumn(rowNumberColumn, rowNumberSample);
+        }
+        if (control.isSelectionColumnVisible()) {
+            fitBuiltInColumn(selectionColumn, selectionSample);
+        }
+    }
+
+    private void fitBuiltInColumn(RXTableColumn<S, Object> column, RXTableCell<S, Object> sample) {
+        if (sample.getSkin() == null) {
+            sample.applyCss();
+        }
+        double width = snapSizeX(Math.max(sample.prefWidth(-1), header.fitWidthOf(column)));
+        if (width != column.getPrefWidth()) {
+            column.setPrefWidth(width);
+            planDirty = true;
+        }
+    }
+
+    // Under multiple selection the selection column's header is a check box that shows
+    // whether no row, some rows or all rows are selected.
+    private void updateSelectAll() {
+        MultipleSelectionModel<S> sm = getSkinnable().getSelectionModel();
+        boolean multiple = sm != null && sm.getSelectionMode() == SelectionMode.MULTIPLE;
+        selectionColumn.setGraphic(multiple ? selectAll : null);
+        int count = itemCount();
+        int selected = multiple ? sm.getSelectedIndices().size() : 0;
+        boolean all = count > 0 && selected >= count;
+        selectAll.setSelected(all);
+        selectAll.setIndeterminate(selected > 0 && !all);
+    }
+
+    // Selects every row unless all are selected, then none; the cursor stays.
+    private void onSelectAllAction() {
+        MultipleSelectionModel<S> sm = getSkinnable().getSelectionModel();
+        if (sm != null && sm.getSelectionMode() == SelectionMode.MULTIPLE) {
+            int count = itemCount();
+            if (count > 0 && sm.getSelectedIndices().size() >= count) {
+                keepingFocus(sm::clearSelection);
+            } else {
+                keepingFocus(sm::selectAll);
+            }
+            focusModel.syncSelectionLeadState();
+        }
+        updateSelectAll();
+    }
+
+    // Where a selection column shows check boxes, a plain click or arrow key does what it
+    // does in a list of check boxes: the click checks or unchecks one row and the arrow
+    // only moves the cursor.
+    private boolean checksRows() {
+        RXTableView<S> control = getSkinnable();
+        MultipleSelectionModel<S> sm = control.getSelectionModel();
+        return control.isSelectionColumnVisible() && sm != null && sm.getSelectionMode() == SelectionMode.MULTIPLE;
     }
 
     private ColumnPlan planFor(ColumnPlan.Structure current, double width) {
@@ -338,6 +454,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         RXTableView<S> control = getSkinnable();
         double rowHeight = fixedCellSizeOrDefault(control);
         ColumnPlan.Structure current = currentStructure();
+        sizeBuiltInColumns();
         double headerHeight = snapSizeY(header.prefHeight(-1));
         applyPendingAutoFit(control, current, rowHeight, contentHeight - headerHeight);
         double hbarHeight = snapSizeY(hbar.prefHeight(-1));
@@ -536,7 +653,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         placeholderRegion.getChildren().clear();
         // JavaFX does not remove a replaced skin's nodes, and a replacement skin has
         // already added its own: remove exactly ours.
-        getChildren().removeAll(viewport, placeholderRegion, header, startFrozenShadow, endFrozenShadow, hbar);
+        getChildren().removeAll(viewport, placeholderRegion, header, startFrozenShadow, endFrozenShadow, hbar,
+                rowNumberSample, selectionSample);
+        selectionColumn.setGraphic(null);
     }
 
     // ==================== Accessibility ====================
@@ -560,34 +679,70 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
                 ObservableList<Node> selected = FXCollections.observableArrayList();
                 if (sm != null) {
                     for (int index : sm.getSelectedIndices()) {
-                        RXTableRow<S> row = viewport.realizedCell(index);
-                        if (row != null) {
-                            selected.add(row);
+                        Node item = rowItem(viewport.realizedCell(index));
+                        if (item != null) {
+                            selected.add(item);
                         }
                     }
                 }
                 return selected;
             }
+            case ROW_AT_INDEX:
+                return parameters.length > 0 && parameters[0] instanceof Integer index
+                        ? viewport.realizedCell(index) : null;
+            case CELL_AT_ROW_COLUMN: {
+                if (parameters.length < 2 || !(parameters[0] instanceof Integer rowIndex)
+                        || !(parameters[1] instanceof Integer columnIndex)) {
+                    return null;
+                }
+                return cellAt(viewport.realizedCell(rowIndex), columnIndex);
+            }
+            case COLUMN_AT_INDEX: {
+                List<RXTableColumn<S, ?>> leaves = getSkinnable().getVisibleLeafColumns();
+                if (parameters.length > 0 && parameters[0] instanceof Integer index
+                        && index >= 0 && index < leaves.size()) {
+                    return header.cellOf(leaves.get(index));
+                }
+                return null;
+            }
+            case HEADER:
+                return header;
             default:
                 return super.queryAccessibleAttribute(attribute, parameters);
         }
     }
 
-    // The row holding the keyboard cursor; without a cursor, the placeholder while it
-    // shows, else the first row.
+    // As in JavaFX's TableView, a row stands for itself through its cell in the first
+    // column; the row when that cell is out of view. The built-in columns are not counted.
+    private Node rowItem(RXTableRow<S> row) {
+        Node cell = cellAt(row, 0);
+        return cell != null ? cell : row;
+    }
+
+    private Node cellAt(RXTableRow<S> row, int columnIndex) {
+        List<RXTableColumn<S, ?>> leaves = getSkinnable().getVisibleLeafColumns();
+        if (row == null || columnIndex < 0 || columnIndex >= leaves.size()
+                || !(row.getSkin() instanceof RXTableRowSkin<?> rowSkin)) {
+            return null;
+        }
+        return rowSkin.cellFor(leaves.get(columnIndex));
+    }
+
+    // The cell of the row holding the keyboard cursor; without a cursor, the placeholder
+    // while it shows, else the first row's.
     private Node accessibleFocusItem() {
         int focus = focusModel.getFocusedIndex();
         if (focus >= 0) {
-            Node row = viewport.realizedCell(focus);
+            RXTableRow<S> row = viewport.realizedCell(focus);
             if (row == null) {
                 focusItemUnrealized = true;
             }
-            return row;
+            return rowItem(row);
         }
         if (placeholderRegion.isVisible() && !placeholderRegion.getChildren().isEmpty()) {
             return placeholderRegion.getChildren().get(0);
         }
-        return viewport.realizedCell(0);
+        return rowItem(viewport.realizedCell(0));
     }
 
     private void onFocusedIndexChanged() {
@@ -600,6 +755,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private void onSelectionChanged() {
         syncFocusSelectionLead();
         viewport.refreshSelectionAndFocus();
+        updateSelectAll();
     }
 
     private void syncFocusSelectionLead() {
@@ -628,8 +784,14 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         }
     }
 
+    private void onSelectionModeChanged() {
+        resetAnchor();
+        updateSelectAll();
+    }
+
     private void onSelectionModelSwapped() {
         resetAnchor();
+        updateSelectAll();
         attachSelectionModel(getSkinnable().getSelectionModel());
         focusModel.moveItemsObserversToEnd();
         focusModel.syncSelectionLeadState();
@@ -704,6 +866,11 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             event.consume();
             return;
         }
+        if (shortcut && code == KeyCode.C) {
+            control.copy();
+            event.consume();
+            return;
+        }
         switch (code) {
             case UP, KP_UP -> consume(event, () -> verticalArrow(focus, -1, shift, shortcut));
             case DOWN, KP_DOWN -> consume(event, () -> verticalArrow(focus, 1, shift, shortcut));
@@ -772,7 +939,8 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     }
 
     // Shortcut moves only the cursor; Shift extends a range from the anchor in multiple
-    // selection; a plain move selects the target row.
+    // selection; a plain move selects the target row, or only moves the cursor where the
+    // selection column checks rows, so the checks stay.
     private void moveTo(int target, boolean shift, boolean shortcut) {
         MultipleSelectionModel<S> sm = getSkinnable().getSelectionModel();
         if (sm == null) {
@@ -789,6 +957,8 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         } else if (shift && sm.getSelectionMode() == SelectionMode.MULTIPLE) {
             setAnchor(anchor);
             clearAndSelectRange(sm, anchor, target);
+        } else if (checksRows()) {
+            setAnchor(target);
         } else {
             setAnchor(target);
             sm.clearAndSelect(target);
@@ -839,6 +1009,15 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         }
         int index = row.getIndex();
         MultipleSelectionModel<S> sm = control.getSelectionModel();
+        boolean checks = checksRows();
+        // Where a plain press checks a row, a secondary press leaves the checks alone, as a
+        // CheckBox does, and only moves the cursor to the row.
+        if (secondary && checks) {
+            focusModel.focus(index);
+            setAnchor(index);
+            focusModel.syncSelectionLeadState();
+            return;
+        }
         // As in TableView, a secondary press on a selected row keeps the selection, so a
         // context menu acts on all of it; on any other row it is a plain press.
         if (secondary && sm != null && sm.isSelected(index)) {
@@ -856,6 +1035,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         } else if (event.isShiftDown() && sm.getSelectionMode() == SelectionMode.MULTIPLE) {
             setAnchor(anchor);
             clearAndSelectRange(sm, anchor, index);
+        } else if (checks) {
+            toggleAt(sm, index);
+            setAnchor(index);
         } else {
             setAnchor(index);
             sm.clearAndSelect(index);

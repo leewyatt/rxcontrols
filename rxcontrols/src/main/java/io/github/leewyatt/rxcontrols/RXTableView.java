@@ -35,7 +35,10 @@ import javafx.scene.control.Control;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Skin;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
 import javafx.util.Callback;
+import javafx.util.StringConverter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -709,6 +712,78 @@ public class RXTableView<S> extends Control {
         placeholder.set(value);
     }
 
+    // ==================== Row Number Column ====================
+
+    private final BooleanProperty rowNumberColumnVisible = new SimpleBooleanProperty(this, "rowNumberColumnVisible");
+
+    /**
+     * Whether a column of row numbers ({@code index + 1}) is shown before every other
+     * column. It belongs to the table, not to {@link #getColumns()}: it stays frozen at the
+     * start, and it is wide enough for the largest number. It is not sorted, resized,
+     * copied or counted among the {@link #getVisibleLeafColumns() visible leaf columns}.
+     * Defaults to {@code false}.
+     *
+     * @return the row-number-column-visible property
+     */
+    public final BooleanProperty rowNumberColumnVisibleProperty() {
+        return rowNumberColumnVisible;
+    }
+
+    /**
+     * Returns whether the row number column is shown.
+     *
+     * @return {@code true} if the row number column is shown
+     */
+    public final boolean isRowNumberColumnVisible() {
+        return rowNumberColumnVisible.get();
+    }
+
+    /**
+     * Sets whether the row number column is shown.
+     *
+     * @param value {@code true} to show the row number column
+     */
+    public final void setRowNumberColumnVisible(boolean value) {
+        rowNumberColumnVisible.set(value);
+    }
+
+    // ==================== Selection Column ====================
+
+    private final BooleanProperty selectionColumnVisible = new SimpleBooleanProperty(this, "selectionColumnVisible");
+
+    /**
+     * Whether a column of check boxes showing the row selection is shown, after the row
+     * number column and before every other column. Like the row number column it belongs
+     * to the table and stays frozen at the start. Under multiple selection its header has
+     * a check box that selects all rows or none, and a plain click on a row checks or
+     * unchecks that row only, as Space does, while the arrow keys move the cursor without
+     * changing the selection. Under single selection the header is empty and a click
+     * selects the row as usual. Defaults to {@code false}.
+     *
+     * @return the selection-column-visible property
+     */
+    public final BooleanProperty selectionColumnVisibleProperty() {
+        return selectionColumnVisible;
+    }
+
+    /**
+     * Returns whether the selection column is shown.
+     *
+     * @return {@code true} if the selection column is shown
+     */
+    public final boolean isSelectionColumnVisible() {
+        return selectionColumnVisible.get();
+    }
+
+    /**
+     * Sets whether the selection column is shown.
+     *
+     * @param value {@code true} to show the selection column
+     */
+    public final void setSelectionColumnVisible(boolean value) {
+        selectionColumnVisible.set(value);
+    }
+
     // ==================== Smooth Scrolling ====================
 
     private final BooleanProperty smoothScrolling =
@@ -1057,6 +1132,63 @@ public class RXTableView<S> extends Control {
             pendingAutoFit.add(column);
             requestLayout();
         }
+    }
+
+    // ==================== Copy ====================
+
+    /**
+     * Copies the selected rows to the clipboard as tab-separated text, the way the
+     * shortcut ({@code Ctrl+C}, {@code Cmd+C} on macOS) does: one line per row, top to
+     * bottom, and one field per {@link #getVisibleLeafColumns() visible leaf column}, in
+     * the order shown, without the header. A field is the cell value through the
+     * column's {@link RXTableColumn#converterProperty() converter}, or its
+     * {@code toString()}; a {@code null} value or a node is an empty field. A field with
+     * a tab, a line break or a double quote is put in double quotes, with its quotes
+     * doubled, as spreadsheets expect. Does nothing while no row is selected.
+     */
+    public final void copy() {
+        MultipleSelectionModel<S> sm = getSelectionModel();
+        ObservableList<S> list = getItems();
+        if (sm == null || list == null || sm.getSelectedIndices().isEmpty()) {
+            return;
+        }
+        List<Integer> rows = new ArrayList<>(sm.getSelectedIndices());
+        Collections.sort(rows);
+        StringBuilder text = new StringBuilder();
+        for (int index : rows) {
+            if (index < 0 || index >= list.size()) {
+                continue;
+            }
+            if (text.length() > 0) {
+                text.append('\n');
+            }
+            S item = list.get(index);
+            for (int c = 0; c < visibleLeafColumns.size(); c++) {
+                if (c > 0) {
+                    text.append('\t');
+                }
+                text.append(field(visibleLeafColumns.get(c), item));
+            }
+        }
+        ClipboardContent content = new ClipboardContent();
+        content.putString(text.toString());
+        Clipboard.getSystemClipboard().setContent(content);
+    }
+
+    private static <S, T> String field(RXTableColumn<S, T> column, S item) {
+        T value = column.getCellData(item);
+        if (value == null || value instanceof Node) {
+            return "";
+        }
+        StringConverter<T> converter = column.getConverter();
+        String text = converter != null ? converter.toString(value) : value.toString();
+        if (text == null) {
+            return "";
+        }
+        if (text.indexOf('\t') >= 0 || text.indexOf('\n') >= 0 || text.indexOf('\r') >= 0 || text.indexOf('"') >= 0) {
+            return '"' + text.replace("\"", "\"\"") + '"';
+        }
+        return text;
     }
 
     // ==================== CSS Metadata ====================

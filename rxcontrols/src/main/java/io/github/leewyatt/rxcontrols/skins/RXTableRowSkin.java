@@ -186,6 +186,12 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
         pool.release(cell);
     }
 
+    // The cell this row shows for the column, or null while the column is out of view.
+    RXTableCell<?, ?> cellFor(RXTableColumn<?, ?> column) {
+        int leaf = structure.leaves.indexOf(column);
+        return leaf >= 0 && leaf < cells.length ? cells[leaf] : null;
+    }
+
     // Gives every cell back to the pool, for a row the viewport no longer shows.
     void releaseCells() {
         if (pool != null) {

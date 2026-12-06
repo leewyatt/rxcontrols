@@ -71,8 +71,10 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
     }
 
     /**
-     * Reports this cell's row index and the selection state of its row to assistive
-     * technologies; other attributes defer to the superclass.
+     * Reports this cell's row index, the index of its column among the table's
+     * {@link RXTableView#getVisibleLeafColumns() visible leaf columns} and the selection
+     * state of its row to assistive technologies; other attributes defer to the
+     * superclass.
      *
      * @param attribute  the requested accessible attribute
      * @param parameters optional attribute parameters
@@ -82,9 +84,18 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         return switch (attribute) {
             case ROW_INDEX -> getIndex();
+            case COLUMN_INDEX -> columnIndex();
             case SELECTED -> getTableRow() != null && getTableRow().isSelected();
             default -> super.queryAccessibleAttribute(attribute, parameters);
         };
+    }
+
+    // Null for a column the table does not list, such as a built-in one.
+    private Integer columnIndex() {
+        RXTableColumn<S, T> column = getTableColumn();
+        RXTableView<S> table = column == null ? null : column.getTableView();
+        int index = table == null ? -1 : table.getVisibleLeafColumns().indexOf(column);
+        return index >= 0 ? index : null;
     }
 
     // ==================== Table Column ====================

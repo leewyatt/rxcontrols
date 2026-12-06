@@ -139,7 +139,11 @@ final class TableHeader extends Region {
         }
     }
 
-    // The preferred width of a column's header cell, 0 when it has none.
+    // The header cell of a column, or null when it has none.
+    Node cellOf(RXTableColumn<?, ?> column) {
+        return headers.get(column);
+    }
+
     // The width that fits a column's header cell, with room for the sort arrow.
     double fitWidthOf(RXTableColumn<?, ?> column) {
         ColumnHeader header = headers.get(column);

@@ -10,6 +10,8 @@ import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.geometry.HPos;
 import javafx.geometry.VPos;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -59,6 +61,7 @@ final class ColumnHeader extends Region {
         this.column = column;
         this.contentChanged = contentChanged;
         getStyleClass().add("column-header");
+        setAccessibleRole(AccessibleRole.TABLE_COLUMN);
         title.getStyleClass().add("title");
         title.textProperty().bind(column.textProperty());
         title.graphicProperty().bind(column.graphicProperty());
@@ -204,6 +207,25 @@ final class ColumnHeader extends Region {
         column.getStyleClass().removeListener(styleClassListener);
         column.filterButtonVisibleProperty().removeListener(filterListener);
         column.filteredProperty().removeListener(filterListener);
+    }
+
+    // ==================== Accessibility ====================
+
+    // A leaf's index is its place among the table's visible leaf columns, as the table
+    // counts columns for assistive technologies.
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        switch (attribute) {
+            case TEXT:
+                return column.getText();
+            case INDEX: {
+                RXTableView<?> table = column.getTableView();
+                int index = table == null || nested ? -1 : table.getVisibleLeafColumns().indexOf(column);
+                return index >= 0 ? index : null;
+            }
+            default:
+                return super.queryAccessibleAttribute(attribute, parameters);
+        }
     }
 
     // ==================== Layout ====================
