@@ -22,10 +22,10 @@ import java.util.List;
 
 /**
  * The header cell of one column, a leaf or a group. It shows the column's text and
- * graphic, and carries the column's style classes. A group's header has the
- * {@code :nested} pseudo-class. A leaf's header also shows the sort arrow while the
- * table is sorted by the column, the column's place in the sort order while the table is
- * sorted by several columns, and the filter button when the column asks for one.
+ * graphic, and carries the column's style classes, id and inline style. A group's header
+ * has the {@code :nested} pseudo-class. A leaf's header also shows the sort arrow while
+ * the table is sorted by the column, the column's place in the sort order while the table
+ * is sorted by several columns, and the filter button when the column asks for one.
  */
 final class ColumnHeader extends Region {
 

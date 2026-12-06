@@ -960,7 +960,8 @@ public class RXTableColumn<S, T> implements Styleable {
      * An inline style for this column. The column's header, its cells (including those
      * of pinned rows) and its summary cell take it, so
      * {@code setStyle("-fx-alignment: center-right;")} aligns the column's values. A cell
-     * whose own style is set elsewhere, for example by a cell factory, keeps that style.
+     * whose own style is set or bound elsewhere, for example by a cell factory, keeps that
+     * style.
      *
      * @return the style property
      */

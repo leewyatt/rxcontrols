@@ -42,7 +42,7 @@ import java.util.List;
  *
  * <p>The style classes of the column are added to the cell, so a column's style class
  * styles its cells. The column's inline style becomes the cell's style unless the cell
- * has a style of its own, as in JavaFX's {@code TableCell}.
+ * has a style of its own, set or bound elsewhere, as in JavaFX's {@code TableCell}.
  *
  * @param <S> the row item type
  * @param <T> the cell value type
@@ -156,6 +156,10 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
     }
 
     private void mirrorColumnStyle() {
+        // A bound style is the cell's own.
+        if (styleProperty().isBound()) {
+            return;
+        }
         String current = getStyle();
         if (current != null && !current.isEmpty() && !current.equals(mirroredStyle)) {
             return;

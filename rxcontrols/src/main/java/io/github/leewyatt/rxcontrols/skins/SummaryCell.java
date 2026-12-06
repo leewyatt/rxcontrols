@@ -10,7 +10,7 @@ import java.util.function.Function;
 
 /**
  * The cell of one column in the summary row: the text of the column's summary factory.
- * It carries the column's style classes, so a column's style class styles it as it does
+ * It carries the column's style classes and inline style, so they style it as they do
  * the column's cells.
  */
 final class SummaryCell extends Label {

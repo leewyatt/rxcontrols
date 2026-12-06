@@ -1226,9 +1226,9 @@ public class RXTableView<S> extends Control {
      * column's {@link RXTableColumn#converterProperty() converter}, or its
      * {@code toString()}; a {@code null} value or a node is an empty field. A field with
      * a tab, a line break or a double quote is put in double quotes, with its quotes
-     * doubled, as spreadsheets expect. Does nothing while no row is selected. A column
-     * whose value is not meant as text, such as a column of action buttons that takes
-     * the row item as its value, gives a converter that returns an empty string.
+     * doubled, as spreadsheets expect. Does nothing while no row is selected. Give a
+     * column whose value is not meant as text, such as a column of action buttons that
+     * takes the row item as its value, a converter that returns an empty string.
      */
     public final void copy() {
         MultipleSelectionModel<S> sm = getSelectionModel();

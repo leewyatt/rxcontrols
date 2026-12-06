@@ -229,7 +229,7 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
 
     // ==================== Filter ====================
 
-    // The filter button opens a menu of the column's values; unchecking one hides its rows.
+    // The filter button opens a popover of the column's values; unchecking one hides its rows.
     private void showFilter(RXTableFilterActionEvent<Order> event) {
         RXTableColumn<Order, ?> column = event.getColumn();
         Function<Order, String> key = filterKeys.get(column);

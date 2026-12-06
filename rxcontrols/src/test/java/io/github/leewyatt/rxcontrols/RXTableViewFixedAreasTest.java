@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.skins.RXTableViewSkin;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.Observable;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
@@ -54,8 +55,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * The fixed areas of {@link RXTableView}: rows pinned above and below the body and the
  * summary row. Covers their items and indices, alignment with the body and the header,
- * selection staying with the body, summary recomputation, wheel scrolling over the areas
- * and the body's scroll range. Each test drives real (headless) layout passes.
+ * selection staying with the body, summary recomputation, wheel scrolling over the areas,
+ * the body's scroll range, and a column's id and inline style reaching its header and its
+ * cells in every area. Each test drives real (headless) layout passes.
  */
 public class RXTableViewFixedAreasTest {
 
@@ -484,6 +486,13 @@ public class RXTableViewFixedAreasTest {
             assertEquals(Pos.CENTER_RIGHT, summaryCell(table, "C1").getAlignment());
             assertEquals(Pos.CENTER_LEFT, cellIn(bodyRow(table, 0), table.getColumns().get(0)).getAlignment());
 
+            price.setStyle("-fx-alignment: center;");
+            pump(root);
+            assertEquals("-fx-alignment: center;", header(table, "C1").getStyle());
+            assertEquals(Pos.CENTER, cellIn(bodyRow(table, 0), price).getAlignment());
+            assertEquals(Pos.CENTER, cellIn(pinnedRows(table, "top").get(0), price).getAlignment());
+            assertEquals(Pos.CENTER, summaryCell(table, "C1").getAlignment());
+
             // Default cells move between columns: a cell the column gives back gives up its style.
             Set<RXTableCell<?, ?>> priceCells = Collections.newSetFromMap(new IdentityHashMap<>());
             for (int row = 0; bodyRow(table, row) != null; row++) {
@@ -515,6 +524,28 @@ public class RXTableViewFixedAreasTest {
             pump(root);
             assertEquals("-fx-alignment: center;", cellIn(bodyRow(table, 0), own).getStyle());
             assertEquals(Pos.CENTER, cellIn(bodyRow(table, 0), own).getAlignment());
+        });
+    }
+
+    @Test
+    public void aCellFactoryMayBindTheCellStyle() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(10, 3, 80);
+            RXTableColumn<Integer, String> c0 = cast(table.getColumns().get(0));
+            c0.setCellFactory(column -> {
+                RXTableCell<Integer, String> cell = new RXTableCell<>();
+                cell.styleProperty().bind(Bindings.when(cell.indexProperty().isEqualTo(2))
+                        .then("-fx-alignment: center-right;").otherwise(""));
+                return cell;
+            });
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            assertEquals(Pos.CENTER_RIGHT, cellIn(bodyRow(table, 2), c0).getAlignment());
+            assertEquals(Pos.CENTER_LEFT, cellIn(bodyRow(table, 3), c0).getAlignment());
+            c0.setStyle("-fx-alignment: center;");
+            pump(root);
+            assertEquals(Pos.CENTER_LEFT, cellIn(bodyRow(table, 3), c0).getAlignment());
+            assertNotNull(bodyRow(table, 9), "the table lays out every row");
         });
     }
 
