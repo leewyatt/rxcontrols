@@ -4109,8 +4109,11 @@
     -fx-padding: 0.25em 0.333333em 0.25em 0.333333em; /* 3 4 3 4 */
 }
 
+/* An opaque accent at a fixed opacity: some AtlantaFX themes make their muted accent
+   opaque, which would hide the column under the overlay. */
 .rx-table-view > .header > .column-overlay {
-    -fx-background-color: -rx-selection;
+    -fx-background-color: -fx-accent;
+    -fx-opacity: 0.2;
 }
 
 .rx-table-view > .header > .column-reorder-line {

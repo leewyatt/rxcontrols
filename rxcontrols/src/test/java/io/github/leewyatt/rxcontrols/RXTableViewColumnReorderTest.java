@@ -33,10 +33,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Moving {@link RXTableView} columns by dragging their headers: the drop position and its
- * line, the feedback during the drag, groups and their children, frozen sides and the
- * built-in columns, hidden siblings, {@code reorderable}, right to left, the part of the
- * center segment in view, and a column change during the drag. Each test drives real
- * (headless) layout passes and synthetic mouse events.
+ * line, the feedback during the drag and where it is drawn, clicks that still sort,
+ * groups and their children, frozen sides and the built-in columns, hidden siblings,
+ * {@code reorderable}, right to left, the part of the center segment in view, scrolling
+ * and a column change during the drag, and drag detection kept from the table. Each test
+ * drives real (headless) layout passes and synthetic mouse events.
  */
 public class RXTableViewColumnReorderTest {
 
@@ -71,6 +72,14 @@ public class RXTableViewColumnReorderTest {
             assertTrue(ghost.isVisible());
             assertEquals("C1", ((Label) ghost.getChildrenUnmodifiable().get(0)).getText());
             assertTrue(feedback(table, ".column-overlay").isVisible());
+            double grab = middleX(c1) - leftEdge(c1);
+            assertEquals(middleX(c2) + 5 - grab, leftEdge(ghost), 1.0,
+                    "the copy keeps the grab point under the pointer");
+            Region overlay = feedback(table, ".column-overlay");
+            assertEquals(leftEdge(c1), leftEdge(overlay), 0.5);
+            assertEquals(c1.getWidth(), overlay.getWidth(), 0.5);
+            assertEquals(bottomEdge(table.lookup(".header")), topEdge(overlay), 0.5,
+                    "the overlay starts below the header");
             Region line = feedback(table, ".column-reorder-line");
             assertTrue(line.isVisible());
             assertEquals(rightEdge(c2), middleX(line), 1.0, "the line marks the drop after C2");
@@ -102,6 +111,71 @@ public class RXTableViewColumnReorderTest {
             pump(root);
             assertEquals(List.of("C0", "C1", "C2"), texts(table.getColumns()));
             assertTrue(table.getSortOrder().isEmpty());
+        });
+    }
+
+    @Test
+    public void aClickThatMovesWithinTheClickToleranceStillSorts() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table("C0", "C1", "C2");
+            StackPane root = host(table, 500, 300);
+            pump(root);
+            Region c1 = header(table, "C1");
+            double x = middleX(c1);
+            double y = middleY(c1);
+            mouse(c1, MouseEvent.MOUSE_PRESSED, x, y, true);
+            mouse(c1, MouseEvent.MOUSE_DRAGGED, x + 2, y, true);
+            pump(root);
+            assertFalse(feedback(table, ".column-drag-header").isVisible());
+            mouse(c1, MouseEvent.MOUSE_RELEASED, x + 2, y, true);
+            pump(root);
+            assertEquals(List.of("C1"), texts(table.getSortOrder()));
+            assertEquals(List.of("C0", "C1", "C2"), texts(table.getColumns()));
+        });
+    }
+
+    @Test
+    public void theCopyOfTheHeaderStaysWithinTheHeader() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table("C0", "C1", "C2");
+            StackPane root = host(table, 500, 300);
+            pump(root);
+            Region c0 = header(table, "C0");
+            Region header = (Region) table.lookup(".header");
+            mouse(c0, MouseEvent.MOUSE_PRESSED, middleX(c0), middleY(c0), true);
+            // Half of the copy past the left edge, then past the right edge.
+            mouse(c0, MouseEvent.MOUSE_DRAGGED, leftEdge(header), middleY(c0), false);
+            pump(root);
+            Region ghost = feedback(table, ".column-drag-header");
+            assertTrue(ghost.isVisible());
+            Bounds shown = ghost.localToScene(ghost.getBoundsInLocal());
+            assertEquals(leftEdge(header), shown.getMinX(), 0.5, "nothing of the copy shows left of the table");
+            assertTrue(shown.getWidth() > 0.0);
+            mouse(c0, MouseEvent.MOUSE_DRAGGED, rightEdge(header), middleY(c0), false);
+            pump(root);
+            shown = ghost.localToScene(ghost.getBoundsInLocal());
+            assertEquals(rightEdge(header), shown.getMaxX(), 0.5, "nothing of the copy shows right of the table");
+            assertTrue(shown.getWidth() > 0.0);
+            mouse(c0, MouseEvent.MOUSE_RELEASED, rightEdge(header), middleY(c0), false);
+            pump(root);
+            assertEquals(List.of("C1", "C2", "C0"), texts(table.getColumns()));
+        });
+    }
+
+    @Test
+    public void theTableDoesNotSeeADragStartInTheHeader() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table("C0", "C1", "C2");
+            int[] detected = new int[1];
+            table.setOnDragDetected(event -> detected[0]++);
+            StackPane root = host(table, 500, 300);
+            pump(root);
+            Region c1 = header(table, "C1");
+            mouse(c1, MouseEvent.DRAG_DETECTED, middleX(c1), middleY(c1), false);
+            assertEquals(0, detected[0], "a drag in the header is the header's own");
+            Node cell = table.lookup(".rx-table-cell");
+            mouse(cell, MouseEvent.DRAG_DETECTED, middleX(cell), middleY(cell), false);
+            assertEquals(1, detected[0], "a drag in the rows still reaches the table");
         });
     }
 
@@ -158,6 +232,29 @@ public class RXTableViewColumnReorderTest {
             Region rowNumbers = (Region) table.lookup(".column-header.row-number-column");
             drag(rowNumbers, middleX(rowNumbers), middleY(rowNumbers), rightEdge(header(table, "C0")) - 5, root);
             assertEquals(leaves, table.getVisibleLeafColumns(), "the row numbers stay first");
+        });
+    }
+
+    @Test
+    public void columnsFrozenAtTheEndSwapAmongThemselves() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table("C0", "C1", "C2", "E1", "E2");
+            table.getColumns().get(3).setFrozenSide(RXTableColumn.FrozenSide.END);
+            table.getColumns().get(4).setFrozenSide(RXTableColumn.FrozenSide.END);
+            StackPane root = host(table, 500, 300);
+            pump(root);
+            Region e1 = header(table, "E1");
+            Region e2 = header(table, "E2");
+            double y = middleY(e2);
+            mouse(e2, MouseEvent.MOUSE_PRESSED, middleX(e2), y, true);
+            mouse(e2, MouseEvent.MOUSE_DRAGGED, middleX(e1) - 5, y, false);
+            pump(root);
+            Region line = feedback(table, ".column-reorder-line");
+            assertTrue(line.isVisible());
+            assertEquals(leftEdge(e1), middleX(line), 1.0, "the line marks the drop before E1");
+            mouse(e2, MouseEvent.MOUSE_RELEASED, middleX(e1) - 5, y, false);
+            pump(root);
+            assertEquals(List.of("C0", "C1", "C2", "E2", "E1"), texts(table.getColumns()));
         });
     }
 
@@ -227,6 +324,31 @@ public class RXTableViewColumnReorderTest {
             pump(root);
             assertEquals(List.of("S", "C0", "C1", "C2", "C5", "C3", "C4", "C6", "C7"), texts(table.getColumns()),
                     "before the first column more than half in view");
+        });
+    }
+
+    @Test
+    public void scrollingDuringTheDragMovesTheDrop() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table("S", "C0", "C1", "C2", "C3", "C4", "C5", "C6", "C7");
+            table.getColumns().get(0).setFrozenSide(RXTableColumn.FrozenSide.START);
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            Region c0 = header(table, "C0");
+            double y = middleY(c0);
+            double x = rightEdge(header(table, "C2")) - 10;
+            mouse(c0, MouseEvent.MOUSE_PRESSED, middleX(c0), y, true);
+            mouse(c0, MouseEvent.MOUSE_DRAGGED, x, y, false);
+            pump(root);
+            Region line = feedback(table, ".column-reorder-line");
+            assertEquals(rightEdge(header(table, "C2")), middleX(line), 1.0);
+            // One and a half columns: the pointer is now over the first half of C4.
+            hbar(table).setValue(120);
+            pump(root);
+            assertEquals(rightEdge(header(table, "C3")), middleX(line), 1.0, "the line follows the scrolled columns");
+            mouse(c0, MouseEvent.MOUSE_RELEASED, x, y, false);
+            pump(root);
+            assertEquals(List.of("S", "C1", "C2", "C3", "C0", "C4", "C5", "C6", "C7"), texts(table.getColumns()));
         });
     }
 
@@ -335,6 +457,14 @@ public class RXTableViewColumnReorderTest {
 
     private static double middleX(Node node) {
         return node.localToScene(node.getLayoutBounds()).getCenterX();
+    }
+
+    private static double topEdge(Node node) {
+        return node.localToScene(node.getLayoutBounds()).getMinY();
+    }
+
+    private static double bottomEdge(Node node) {
+        return node.localToScene(node.getLayoutBounds()).getMaxY();
     }
 
     private static double middleY(Node node) {

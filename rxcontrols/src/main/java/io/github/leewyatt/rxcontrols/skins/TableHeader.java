@@ -77,6 +77,9 @@ final class TableHeader extends Region {
     // the sibling count, or -1 where dropping would leave it in place.
     private int dropSlot = -1;
     private final StackPane columnDragHeader = new StackPane();
+    // Keeps the copy within the header, as JavaFX's header row does, while the overlay
+    // and the line reach below it.
+    private final Rectangle columnDragClip = new Rectangle();
     private final Label columnDragTitle = new Label();
     private final Region columnOverlay = new Region();
     private final Region columnReorderLine = new Region();
@@ -96,6 +99,7 @@ final class TableHeader extends Region {
         columnDragHeader.getStyleClass().add("column-drag-header");
         columnDragTitle.getStyleClass().add("title");
         columnDragHeader.getChildren().add(columnDragTitle);
+        columnDragHeader.setClip(columnDragClip);
         columnOverlay.getStyleClass().add("column-overlay");
         columnReorderLine.getStyleClass().add("column-reorder-line");
         for (Region feedback : List.of(columnOverlay, columnReorderLine, columnDragHeader)) {
@@ -111,6 +115,9 @@ final class TableHeader extends Region {
         addEventHandler(MouseEvent.MOUSE_DRAGGED, this::onMouseDragged);
         addEventHandler(MouseEvent.MOUSE_RELEASED, this::onMouseReleased);
         addEventHandler(MouseEvent.MOUSE_CLICKED, this::onMouseClicked);
+        // As JavaFX's column headers: a drag in the header belongs to the header, so a
+        // drag and drop the application starts from the table does not start here.
+        addEventHandler(MouseEvent.DRAG_DETECTED, MouseEvent::consume);
     }
 
     // Rebuilds the header cells for a new column structure; a column keeps its header
@@ -217,6 +224,7 @@ final class TableHeader extends Region {
         filler.setVisible(fillerWidth > 0.0);
         filler.resizeRelocate(left + contentWidth, top, fillerWidth, height);
         if (plan.structure != structure || structure.depth == 0) {
+            lastPlan = null;
             return;
         }
         lastPlan = plan;
@@ -522,7 +530,13 @@ final class TableHeader extends Region {
         dropSlot = slot == dragIndex || slot == dragIndex + 1 ? -1 : slot;
 
         Node segment = draggedHeader.getParent();
-        columnDragHeader.relocate(dragX - dragOffset, segment.getLayoutY() + draggedHeader.getLayoutY());
+        double ghostX = snapPositionX(dragX - dragOffset);
+        double ghostY = segment.getLayoutY() + draggedHeader.getLayoutY();
+        columnDragHeader.relocate(ghostX, ghostY);
+        columnDragClip.setX(-ghostX);
+        columnDragClip.setY(-ghostY);
+        columnDragClip.setWidth(getWidth());
+        columnDragClip.setHeight(getHeight());
         double overlayStart = Math.max(windowStart, spanStart(dragged));
         double overlayEnd = Math.min(windowEnd, spanStart(dragged) + lastPlan.spanWidth(dragged));
         double overlayTop = getHeight();

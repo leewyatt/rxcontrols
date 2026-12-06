@@ -43,10 +43,10 @@ import java.util.function.Function;
  * sixteen columns under a two-level header, with the order number frozen at the start and
  * the amount frozen at the end, and exposes the column settings (frozen sides, a column
  * group, a bound width, filter buttons that open a popover over a filtered list, auto fit,
- * reordering by dragging headers, right-to-left), a larger data set, the built-in row number and check-box columns,
- * selection and copy, pinned rows and the summary row, the row height, smooth scrolling
- * and scrolling to a row or a column, with a live readout of the cursor, the selection,
- * the sort order and the last activated or filtered column.
+ * reordering by dragging headers, right-to-left), a larger data set, the built-in row
+ * number and check-box columns, selection and copy, pinned rows and the summary row, the
+ * row height, smooth scrolling and scrolling to a row or a column, with a live readout of
+ * the cursor, the selection, the sort order and the last activated or filtered column.
  */
 public class RXTableViewShowcase extends RXShowcaseApplication {
 
