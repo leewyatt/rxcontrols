@@ -1,0 +1,256 @@
+package io.github.leewyatt.rxcontrols;
+
+import io.github.leewyatt.rxcontrols.RXPagination.DisplayMode;
+import javafx.application.Platform;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+/**
+ * Tests {@link RXPagination} in a shown, focused window: where the keyboard focus goes when a
+ * navigation button becomes disabled, when the page buttons are renumbered and when the display
+ * mode changes, and that a page input commits its draft when it loses the focus.
+ */
+@Tag("ui")
+public class RXPaginationUITest {
+
+    private Stage stage;
+
+    @BeforeAll
+    public static void startToolkit() throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        try {
+            Platform.startup(latch::countDown);
+        } catch (IllegalStateException ex) {
+            latch.countDown();
+        }
+        if (!latch.await(5, TimeUnit.SECONDS)) {
+            throw new AssertionError("JavaFX toolkit did not start");
+        }
+        Platform.setImplicitExit(false);
+    }
+
+    @AfterEach
+    public void closeStage() throws Exception {
+        onFx(() -> {
+            if (stage != null) {
+                stage.close();
+            }
+            return null;
+        });
+    }
+
+    // ==================== Navigation buttons ====================
+
+    @Test
+    public void theFocusMovesToTheOtherArrowBeforeOneIsDisabled() throws Exception {
+        RXPagination bar = showFocused(200, DisplayMode.FULL);
+        onFx(() -> {
+            bar.setCurrentPageIndex(18);
+            Button next = button(bar, ".next-button");
+            next.requestFocus();
+            next.fire();
+            assertEquals(19, bar.getCurrentPageIndex());
+            assertSame(button(bar, ".previous-button"), focusOwner(bar), "at the last page");
+
+            bar.setDisplayMode(DisplayMode.COMPACT);
+            bar.setCurrentPageIndex(1);
+            Button previous = button(bar, ".previous-button");
+            previous.requestFocus();
+            previous.fire();
+            assertSame(button(bar, ".next-button"), focusOwner(bar), "at the first page");
+            return null;
+        });
+    }
+
+    // ==================== Page buttons ====================
+
+    @Test
+    public void theFocusFollowsThePageNumberWhenTheButtonsAreRenumbered() throws Exception {
+        RXPagination bar = showFocused(200, DisplayMode.FULL);
+        onFx(() -> {
+            bar.setCurrentPageIndex(9);
+            Button eleven = pageButton(bar, "11");
+            eleven.requestFocus();
+            eleven.fire();
+            Node owner = focusOwner(bar);
+            assertEquals("11", ((Button) owner).getText());
+            assertEquals(10, bar.getCurrentPageIndex());
+            return null;
+        });
+    }
+
+    @Test
+    public void aPageChangeFromCodeLeavesTheFocusAlone() throws Exception {
+        RXPagination bar = showFocused(200, DisplayMode.FULL);
+        onFx(() -> {
+            TextField outside = (TextField) bar.getScene().lookup("#outside");
+            outside.requestFocus();
+            bar.setCurrentPageIndex(19);
+            bar.setDisplayMode(DisplayMode.COMPACT_EDITABLE);
+            assertSame(outside, focusOwner(bar));
+            return null;
+        });
+    }
+
+    // ==================== Page inputs ====================
+
+    @Test
+    public void switchingTheModeWhileEditingDropsTheDraft() throws Exception {
+        RXPagination bar = showFocused(200, DisplayMode.COMPACT_EDITABLE);
+        onFx(() -> {
+            bar.setCurrentPageIndex(1);
+            TextField input = field(bar, ".page-editor");
+            input.requestFocus();
+            input.selectAll();
+            input.replaceSelection("4");
+            bar.setDisplayMode(DisplayMode.FULL);
+            assertEquals(1, bar.getCurrentPageIndex(), "the released input does not commit");
+            assertEquals("2", ((Button) focusOwner(bar)).getText(), "the focus goes to the current page");
+            return null;
+        });
+    }
+
+    // The press moves the focus, which commits 4; the release then goes on from there.
+    @Test
+    public void pressingNextWithADraftCommitsItFirst() throws Exception {
+        RXPagination bar = showFocused(200, DisplayMode.COMPACT_EDITABLE);
+        onFx(() -> {
+            bar.setCurrentPageIndex(1);
+            List<Number> changes = new ArrayList<>();
+            bar.currentPageIndexProperty().addListener((observable, was, is) -> changes.add(is));
+            TextField input = field(bar, ".page-editor");
+            input.requestFocus();
+            input.selectAll();
+            input.replaceSelection("4");
+            Button next = button(bar, ".next-button");
+            press(next);
+            release(next);
+            assertEquals(List.of(3, 4), changes);
+            return null;
+        });
+    }
+
+    @Test
+    public void pressingAPageButtonWithADraftEndsOnThePressedPage() throws Exception {
+        RXPagination bar = showFocused(200, DisplayMode.FULL);
+        onFx(() -> {
+            bar.setPageJumperVisible(true);
+            bar.getScene().getRoot().applyCss();
+            bar.getScene().getRoot().layout();
+            List<Number> changes = new ArrayList<>();
+            bar.currentPageIndexProperty().addListener((observable, was, is) -> changes.add(is));
+            TextField input = field(bar, ".page-jumper");
+            input.requestFocus();
+            input.replaceSelection("7");
+            Button three = pageButton(bar, "3");
+            press(three);
+            release(three);
+            assertEquals(List.of(6, 2), changes);
+            return null;
+        });
+    }
+
+    // ==================== Helpers ====================
+
+    /** Shows a bar above a text field in a focused window; skips the test if the window gets no focus. */
+    private RXPagination showFocused(int totalItems, DisplayMode mode) throws Exception {
+        RXPagination bar = onFx(() -> {
+            RXPagination created = new RXPagination();
+            created.setTotalItems(totalItems);
+            created.setDisplayMode(mode);
+            TextField outside = new TextField();
+            outside.setId("outside");
+            VBox root = new VBox(8, created, outside);
+            root.setStyle("-fx-font-size: 12px;");
+            stage = new Stage();
+            stage.setScene(new Scene(root, 900, 160));
+            stage.show();
+            stage.requestFocus();
+            return created;
+        });
+        long deadline = System.currentTimeMillis() + 3000;
+        while (!onFx(() -> stage.isFocused()) && System.currentTimeMillis() < deadline) {
+            Thread.sleep(50);
+        }
+        // Node.focused needs a focused window, which a test run cannot always get.
+        assumeTrue(onFx(() -> stage.isFocused()), "the test window did not receive focus");
+        return bar;
+    }
+
+    private static Node focusOwner(RXPagination bar) {
+        return bar.getScene().getFocusOwner();
+    }
+
+    private static Button button(RXPagination bar, String selector) {
+        return (Button) bar.lookup(selector);
+    }
+
+    private static Button pageButton(RXPagination bar, String text) {
+        for (Node item : bar.lookup(".pages").lookupAll(".page-button")) {
+            if (text.equals(((Button) item).getText())) {
+                return (Button) item;
+            }
+        }
+        throw new AssertionError("no page button " + text);
+    }
+
+    private static TextField field(RXPagination bar, String part) {
+        return (TextField) bar.lookup(part + " > .page-field");
+    }
+
+    private static void press(Node target) {
+        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 5, 5, 5, 5, MouseButton.PRIMARY, 1,
+                false, false, false, false, true, false, false, false, false, true,
+                new PickResult(target, 5, 5)));
+    }
+
+    private static void release(Node target) {
+        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_RELEASED, 5, 5, 5, 5, MouseButton.PRIMARY, 1,
+                false, false, false, false, false, false, false, false, false, true,
+                new PickResult(target, 5, 5)));
+    }
+
+    private static <T> T onFx(Callable<T> task) throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<T> result = new AtomicReference<>();
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                result.set(task.call());
+            } catch (Throwable throwable) {
+                error.set(throwable);
+            } finally {
+                latch.countDown();
+            }
+        });
+        if (!latch.await(30, TimeUnit.SECONDS)) {
+            throw new AssertionError("FX task timed out");
+        }
+        if (error.get() != null) {
+            throw new AssertionError(error.get());
+        }
+        return result.get();
+    }
+}

@@ -87,6 +87,8 @@ public class ControlIconSizingTest {
         cases.put(".reaction-icon", RXReactionButton::new);
         cases.put(".default-icon", RXAvatar::new);
         cases.put(".item > .arrow", () -> new RXNavigationMenu(RXNavigationMenuItem.of("Products", new Label("x"))));
+        cases.put(".previous-button > .arrow", RXPagination::new);
+        cases.put(".next-button > .arrow", RXPagination::new);
         runOnFx(() -> cases.forEach((selector, factory) -> {
             Node control = factory.get();
             layOut(new StackPane(control));
@@ -154,6 +156,22 @@ public class ControlIconSizingTest {
                 assertEquals(24.0, node.prefHeight(-1), EPSILON, where + " height");
                 // Modena insets a button's first background by -1 at the bottom, which
                 // would draw the round fill a pixel taller than wide.
+                assertEquals(Insets.EMPTY, node.getBackground().getFills().get(0).getInsets(), where + " fill insets");
+            }
+        });
+    }
+
+    @Test
+    public void paginationNavigationButtonsAreLocked() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            RXPagination pagination = new RXPagination();
+            layOut(new StackPane(pagination));
+            for (String button : List.of(".previous-button", ".next-button")) {
+                String where = "RXPagination " + button;
+                Region node = (Region) pagination.lookup(button);
+                assertLocked(node, where);
+                assertEquals(node.prefWidth(-1), node.prefHeight(-1), EPSILON, where + " is square");
                 assertEquals(Insets.EMPTY, node.getBackground().getFills().get(0).getInsets(), where + " fill insets");
             }
         });
@@ -277,6 +295,8 @@ public class ControlIconSizingTest {
                     return sidebar;
                 }),
                 new EmCase(".separator > .icon", 4, 9, () -> new RXBreadcrumbBar<>("Home", "Docs")),
+                new EmCase(".previous-button", 23, 23, RXPagination::new),
+                new EmCase(".previous-button > .arrow", 6, 9.6, RXPagination::new),
                 new EmCase(".selection-indicator > .check", 14, 14, () -> {
                     RXMenuList list = new RXMenuList();
                     list.getItems().add(RXMenuItem.checkbox("Check", new SimpleBooleanProperty(true)));
