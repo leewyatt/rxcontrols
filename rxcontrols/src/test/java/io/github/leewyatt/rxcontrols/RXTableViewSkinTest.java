@@ -1,6 +1,8 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXTableViewActionEvent;
+import io.github.leewyatt.rxcontrols.skins.RXTableRowSkin;
+import io.github.leewyatt.rxcontrols.skins.RXTableViewSkin;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
@@ -225,6 +227,72 @@ public class RXTableViewSkinTest {
                     assertFalse(made.contains(cell), "a factory cell shows " + cell.getTableColumn().getText());
                 }
             }
+        });
+    }
+
+    @Test
+    public void fractionalOffsetsStillFillTheRightEdge() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(5, 10, 100);
+            StackPane root = host(table, 500, 300);
+            pump(root);
+            Region viewport = (Region) table.lookup(".viewport");
+            double right = sceneX(viewport) + viewport.getWidth();
+            for (double offset : new double[] {102.4, 102.6, 150.5, 233.7}) {
+                hbar(table).setValue(offset);
+                pump(root);
+                double reach = 0.0;
+                for (RXTableCell<?, ?> cell : cells(table)) {
+                    if (cell.getIndex() == 0) {
+                        reach = Math.max(reach, sceneX(cell) + cell.getWidth());
+                    }
+                }
+                assertTrue(reach >= right, "cells reach the right edge at offset " + offset);
+                assertColumnsAligned(table);
+            }
+        });
+    }
+
+    @Test
+    public void headerFollowsItsCellsContent() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(30, 3, 80);
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            Region header = (Region) table.lookup(".header");
+            double plain = header.getHeight();
+            Region tall = new Region();
+            tall.setMinSize(10, 60);
+            tall.setPrefSize(10, 60);
+            table.getColumns().get(1).setGraphic(tall);
+            pump(root);
+            assertTrue(header.getHeight() >= 60.0, "a taller header cell makes the header taller");
+            table.getColumns().get(1).setGraphic(null);
+            pump(root);
+            assertEquals(plain, header.getHeight(), 1e-6, "and a shorter one makes it shorter again");
+        });
+    }
+
+    @Test
+    public void aSkinThatIsNeverInstalledStaysOut() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(30, 3, 80);
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            int children = table.getChildrenUnmodifiable().size();
+            // A second skin of the installed class is ignored by setSkin.
+            table.setSkin(new RXTableViewSkin<>(table));
+            pump(root);
+            assertEquals(children, table.getChildrenUnmodifiable().size());
+            key(table, KeyCode.DOWN, false, false);
+            key(table, KeyCode.DOWN, false, false);
+            assertEquals(1, table.getSelectionModel().getSelectedIndex(), "each key press moves one row");
+
+            RXTableRow<Integer> row = new RXTableRow<>();
+            row.setSkin(new RXTableRowSkin<>(row));
+            int rowChildren = row.getChildrenUnmodifiable().size();
+            row.setSkin(new RXTableRowSkin<>(row));
+            assertEquals(rowChildren, row.getChildrenUnmodifiable().size());
         });
     }
 

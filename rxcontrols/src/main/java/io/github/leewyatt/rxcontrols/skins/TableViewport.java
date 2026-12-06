@@ -31,6 +31,7 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
     // Primitive on purpose: the shell's smooth-scroll engine reads it from the super
     // constructor, before the fields of this class are initialized.
     private double scrollX;
+    private double placedScrollX;
     private double cachedMaxScrollX;
     private int centerFirst = -1;
     private int centerLast = -1;
@@ -65,6 +66,12 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
 
     double scrollX() {
         return scrollX;
+    }
+
+    // The offset the center cells are placed at: the scroll offset on the pixel grid. The
+    // columns in view are found with the same value.
+    double placedScrollX() {
+        return placedScrollX;
     }
 
     int centerFirst() {
@@ -207,9 +214,10 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
         double centerWidth = centerViewportWidth(current, contentWidth);
         cachedMaxScrollX = Math.max(0.0, current.centerWidth - centerWidth);
         scrollX = RXMath.clamp(scrollX, 0.0, cachedMaxScrollX);
+        placedScrollX = snapPositionX(scrollX);
         if (current.structure.centerCount > 0 && centerWidth > 0.0) {
-            centerFirst = current.centerLeafAt(scrollX);
-            centerLast = current.centerLeafAt(scrollX + centerWidth - 1.0);
+            centerFirst = current.centerLeafAt(placedScrollX);
+            centerLast = current.centerLeafAt(placedScrollX + centerWidth - 1.0);
         } else {
             centerFirst = -1;
             centerLast = -1;
@@ -256,7 +264,7 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
             }
             row.resizeRelocate(0.0, snapPositionY(index * rowHeight - scrollY), contentWidth, rowHeight);
             if (row.getSkin() instanceof RXTableRowSkin<?> skin) {
-                ((RXTableRowSkin<S>) skin).layoutCells(current, spareCells, scrollX, centerFirst, centerLast,
+                ((RXTableRowSkin<S>) skin).layoutCells(current, spareCells, placedScrollX, centerFirst, centerLast,
                         contentWidth, rowHeight, rebound);
             }
             if (rebound) {

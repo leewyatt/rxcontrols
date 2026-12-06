@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXTableCell;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableRow;
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
 import javafx.scene.layout.Pane;
 import javafx.scene.shape.Rectangle;
 
@@ -35,6 +37,9 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
     private double lastWidth = -1.0;
     private double lastHeight = -1.0;
     private TableCellPool pool;
+    private final InvalidationListener skinListener = observable -> activate();
+    private boolean activated;
+    private boolean disposed;
 
     /**
      * Creates the skin.
@@ -51,6 +56,19 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
         startSegment.setManaged(false);
         centerSegment.setManaged(false);
         endSegment.setManaged(false);
+        // Weak: setSkin drops a second skin of the installed class without disposing it.
+        WeakInvalidationListener weakSkinListener = new WeakInvalidationListener(skinListener);
+        row.skinProperty().addListener(weakSkinListener);
+        disposer.registerDisposeTask(() -> row.skinProperty().removeListener(weakSkinListener));
+    }
+
+    // A skin is built before setSkin installs it; only an installed skin adds its nodes.
+    private void activate() {
+        RXTableRow<S> row = getSkinnable();
+        if (activated || disposed || row == null || row.getSkin() != this) {
+            return;
+        }
+        activated = true;
         getChildren().addAll(startSegment, centerSegment, endSegment);
     }
 
@@ -69,8 +87,9 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
 
     // ==================== Cell placement ====================
 
-    // Places the cells for one layout pass. A rebound row binds every kept cell to its new
-    // index; otherwise only cells that are new to the row are bound.
+    // Places the cells for one layout pass, the center cells at the viewport's placed
+    // offset. A rebound row binds every kept cell to its new index; otherwise only cells
+    // that are new to the row are bound.
     void layoutCells(ColumnPlan plan, TableCellPool cellPool, double scrollX, int centerFirst, int centerLast,
                      double width, double height, boolean rebound) {
         pool = cellPool;
@@ -123,10 +142,9 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
         for (int leaf = endFrom; leaf < plan.leafCount(); leaf++) {
             place(plan, leaf, endSegment, plan.offsets[leaf], height, row, geometry);
         }
-        double snappedScroll = centerSegment.snapPositionX(scrollX);
         for (int leaf = centerFirst; leaf >= 0 && leaf <= centerLast; leaf++) {
             boolean move = geometry || scrolled || leaf < shownFirst || leaf > shownLast;
-            place(plan, leaf, centerSegment, plan.offsets[leaf] - snappedScroll, height, row, move);
+            place(plan, leaf, centerSegment, plan.offsets[leaf] - scrollX, height, row, move);
         }
         shownFirst = centerFirst;
         shownLast = centerLast;
@@ -180,6 +198,7 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
     /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
+        disposed = true;
         releaseCells();
         getChildren().removeAll(startSegment, centerSegment, endSegment);
     }

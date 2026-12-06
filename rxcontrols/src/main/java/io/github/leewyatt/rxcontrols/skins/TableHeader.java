@@ -54,7 +54,7 @@ final class TableHeader extends Region {
             ColumnPlan.HeaderSpan span = value.spans.get(i);
             ColumnHeader header = headers.get(span.column());
             if (header == null) {
-                header = new ColumnHeader(span.column());
+                header = new ColumnHeader(span.column(), this::requestLayout);
                 header.setManaged(false);
                 headers.put(span.column(), header);
             }
@@ -91,8 +91,8 @@ final class TableHeader extends Region {
         return snapSizeY(height);
     }
 
-    // Places the header cells with the plan and offset of the rows laid out in the same
-    // pass, and the filler over the vertical scroll bar.
+    // Places the header cells with the plan and the placed offset of the rows laid out in
+    // the same pass, and the filler over the vertical scroll bar.
     void layoutColumns(ColumnPlan plan, double scrollX, int centerFirst, int centerLast, double contentWidth,
                        double fillerWidth) {
         double top = snappedTopInset();
@@ -110,7 +110,6 @@ final class TableHeader extends Region {
             return;
         }
         double rowHeight = height / structure.depth;
-        double snappedScroll = centerSegment.snapPositionX(scrollX);
         for (int i = 0; i < spanHeaders.length; i++) {
             ColumnPlan.HeaderSpan span = structure.spans.get(i);
             ColumnHeader header = spanHeaders[i];
@@ -120,7 +119,7 @@ final class TableHeader extends Region {
                 continue;
             }
             header.setVisible(true);
-            double x = plan.offsets[span.firstLeaf()] - (center ? snappedScroll : 0.0);
+            double x = plan.offsets[span.firstLeaf()] - (center ? scrollX : 0.0);
             double y = snapPositionY(span.level() * rowHeight);
             double bottom = snapPositionY((span.level() + span.rowSpan()) * rowHeight);
             header.resizeRelocate(x, y, plan.spanWidth(span), bottom - y);

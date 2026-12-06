@@ -11,6 +11,7 @@ import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.internal.TableViewAccess;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -83,7 +84,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private final InvalidationListener columnFactoryListener = observable -> onColumnStructureChanged();
     private final InvalidationListener columnValueListener = observable -> onColumnValueChanged();
 
-    private final IndexedFocusModel<S> focusModel;
+    private IndexedFocusModel<S> focusModel;
     private MultipleSelectionModel<S> observedSelectionModel;
     private final ListChangeListener<Integer> selectionListener = change -> onSelectionChanged();
     private final ChangeListener<Number> selectedIndexListener =
@@ -97,6 +98,10 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     // next layout pass tells it again.
     private boolean focusItemUnrealized;
 
+    private final InvalidationListener skinListener = observable -> activate();
+    private boolean activated;
+    private boolean disposed;
+
     /**
      * Creates the skin for the given table.
      *
@@ -105,13 +110,31 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     public RXTableViewSkin(RXTableView<S> control) {
         super(control);
         viewport = new TableViewport<>(control);
-        disposer.registerBinding(viewport.snapToPixelProperty(), control.snapToPixelProperty());
-        disposer.registerBinding(header.snapToPixelProperty(), control.snapToPixelProperty());
         hbar.setOrientation(Orientation.HORIZONTAL);
         hbar.setManaged(false);
         hbar.setVisible(false);
         placeholderRegion.getStyleClass().add("placeholder");
         placeholderRegion.setVisible(false);
+        // Weak: setSkin drops a second skin of the installed class without disposing it,
+        // and nothing may keep such a skin reachable from the table.
+        WeakInvalidationListener weakSkinListener = new WeakInvalidationListener(skinListener);
+        control.skinProperty().addListener(weakSkinListener);
+        disposer.registerDisposeTask(() -> control.skinProperty().removeListener(weakSkinListener));
+    }
+
+    // ==================== Activation ====================
+
+    // A skin is built before setSkin installs it, and setSkin ignores a second skin of
+    // the installed class. Taking the table over only once installed keeps a skin that
+    // never gets installed from adding nodes, observing the table or answering its input.
+    private void activate() {
+        RXTableView<S> control = getSkinnable();
+        if (activated || disposed || control == null || control.getSkin() != this) {
+            return;
+        }
+        activated = true;
+        disposer.registerBinding(viewport.snapToPixelProperty(), control.snapToPixelProperty());
+        disposer.registerBinding(header.snapToPixelProperty(), control.snapToPixelProperty());
         getChildren().addAll(viewport, placeholderRegion, header, hbar);
 
         focusModel = new IndexedFocusModel<>(control.itemsProperty(), control::getSelectionModel);
@@ -295,6 +318,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY, double contentWidth, double contentHeight) {
+        if (!activated || disposed) {
+            return;
+        }
         RXTableView<S> control = getSkinnable();
         double rowHeight = fixedCellSizeOrDefault(control);
         ColumnPlan.Structure current = currentStructure();
@@ -302,8 +328,10 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         double hbarHeight = snapSizeY(hbar.prefHeight(-1));
         double vbarWidth = viewport.scrollBarBreadth();
         double rowsHeight = itemCount() * rowHeight;
-        // The base width does not depend on the available width, so any plan answers it.
-        double baseWidth = planFor(current, contentWidth).baseWidth;
+        // The base width does not depend on the available width: a valid plan of this
+        // structure answers it whatever width it was built for.
+        boolean planValid = !planDirty && plan != null && plan.structure == current;
+        double baseWidth = (planValid ? plan : planFor(current, contentWidth)).baseWidth;
         boolean needV = false;
         boolean needH = false;
         for (int round = 0; round < 2; round++) {
@@ -325,7 +353,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         consumePendingScroll(columnPlan);
         // Lay the rows out now, so the header below uses this pass's offset and columns.
         viewport.layout();
-        header.layoutColumns(columnPlan, viewport.scrollX(), viewport.centerFirst(), viewport.centerLast(),
+        header.layoutColumns(columnPlan, viewport.placedScrollX(), viewport.centerFirst(), viewport.centerLast(),
                 columnsWidth, needV ? vbarWidth : 0.0);
         layoutHbar(columnPlan, contentX, bodyY + bodyHeight, columnsWidth, hbarHeight, needH);
         publishColumnWidths(columnPlan);
@@ -366,6 +394,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset,
                                       double leftInset) {
+        if (!activated || disposed) {
+            return super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
+        }
         ColumnPlan.Structure current = currentStructure();
         double columns = ColumnPlan.build(current, 0.0, this::snapPositionX).baseWidth;
         return leftInset + columns + viewport.scrollBarBreadth() + rightInset;
@@ -375,6 +406,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset,
                                        double leftInset) {
+        if (!activated || disposed) {
+            return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+        }
         currentStructure();
         return topInset + snapSizeY(header.prefHeight(-1))
                 + DEFAULT_VISIBLE_ROWS * fixedCellSizeOrDefault(getSkinnable()) + bottomInset;
@@ -429,6 +463,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     /** {@inheritDoc} */
     @Override
     protected void disposeSkin() {
+        disposed = true;
         viewport.dispose();
         header.dispose();
         placeholderRegion.getChildren().clear();
@@ -447,6 +482,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
      */
     @Override
     protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (!activated || disposed) {
+            return super.queryAccessibleAttribute(attribute, parameters);
+        }
         switch (attribute) {
             case FOCUS_ITEM:
                 return accessibleFocusItem();

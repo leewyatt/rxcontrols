@@ -18,12 +18,14 @@ final class ColumnHeader extends Region {
     private static final PseudoClass NESTED_PSEUDO_CLASS = PseudoClass.getPseudoClass("nested");
 
     private final RXTableColumn<?, ?> column;
+    private final Runnable contentChanged;
     private final Label label = new Label();
     private final List<String> mirroredStyleClasses = new ArrayList<>();
     private final ListChangeListener<String> styleClassListener = change -> mirrorStyleClasses();
 
-    ColumnHeader(RXTableColumn<?, ?> column) {
+    ColumnHeader(RXTableColumn<?, ?> column, Runnable contentChanged) {
         this.column = column;
+        this.contentChanged = contentChanged;
         getStyleClass().add("column-header");
         label.textProperty().bind(column.textProperty());
         label.graphicProperty().bind(column.graphicProperty());
@@ -34,6 +36,17 @@ final class ColumnHeader extends Region {
 
     RXTableColumn<?, ?> column() {
         return column;
+    }
+
+    // Header cells are unmanaged, so a change of their content, such as a new graphic,
+    // would not reach the header, whose height follows the tallest cell. Resizing a cell
+    // does not come through here.
+    @Override
+    public void requestLayout() {
+        super.requestLayout();
+        if (contentChanged != null) {
+            contentChanged.run();
+        }
     }
 
     void setNested(boolean nested) {
