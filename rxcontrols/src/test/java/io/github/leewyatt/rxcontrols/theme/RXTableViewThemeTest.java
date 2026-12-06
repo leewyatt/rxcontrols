@@ -17,7 +17,10 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.Scene;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.layout.BackgroundFill;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Paint;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -40,7 +43,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * number and selection columns, sort arrows and order numbers, filter buttons, banded,
  * selected and focused rows, pinned rows, the summary row, both scroll bars) resolves its
  * theme rules without CSS warnings under Modena and under every AtlantaFX theme with the
- * bridge installed.
+ * bridge installed, and that under AtlantaFX the rows and the fixed areas are ruled in the
+ * header's line color.
  */
 public class RXTableViewThemeTest {
 
@@ -92,6 +96,37 @@ public class RXTableViewThemeTest {
             }
         }
         assertTrue(warnings.isEmpty(), "CSS warnings under AtlantaFX: " + warnings);
+    }
+
+    @Test
+    public void rowsAndFixedAreasTakeTheHeaderLineUnderEveryAtlantaFxTheme() throws Exception {
+        List<Theme> themes = List.of(new PrimerLight(), new PrimerDark(), new NordLight(), new NordDark(),
+                new CupertinoLight(), new CupertinoDark(), new Dracula());
+        List<String> mismatches = new ArrayList<>();
+        runOnFx(() -> {
+            for (Theme theme : themes) {
+                Application.setUserAgentStylesheet(theme.getUserAgentStylesheet());
+                RXTableView<Integer> table = populatedTable();
+                StackPane host = new StackPane(table);
+                RXAtlantaFXThemeBridge.install(new Scene(host, 300, 200));
+                pump(host);
+                Paint headerLine = firstFill((Region) table.lookup(".rx-table-view > .header"));
+                for (String selector : List.of(".viewport > .content > .rx-table-row",
+                        ".pinned-rows > .content > .rx-table-row", ".pinned-rows.top", ".pinned-rows.bottom",
+                        ".summary-row")) {
+                    Paint line = firstFill((Region) table.lookup(selector));
+                    if (!headerLine.equals(line)) {
+                        mismatches.add(theme.getName() + " " + selector + ": " + line + " vs " + headerLine);
+                    }
+                }
+            }
+        });
+        assertTrue(mismatches.isEmpty(), "Lines that differ from the header line: " + mismatches);
+    }
+
+    private static Paint firstFill(Region region) {
+        List<BackgroundFill> fills = region.getBackground().getFills();
+        return fills.get(0).getFill();
     }
 
     private static RXTableView<Integer> populatedTable() {

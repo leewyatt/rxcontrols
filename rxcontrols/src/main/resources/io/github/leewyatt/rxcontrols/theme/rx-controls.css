@@ -4215,6 +4215,59 @@
     -fx-font-weight: bold;
 }
 
+/* AtlantaFX's own TableView body: rows ruled in the border color without column lines,
+   cell text inset by half an em as in its header, and the gray selection of its lists,
+   which stays gray while focused and has no focus ring around the row or the table.
+   Its -fx-color is the page background, so the Modena line color would vanish. */
+.rx-theme-atlantafx .rx-table-view,
+.rx-theme-atlantafx.rx-table-view {
+    -fx-table-cell-border-color: -rx-outline;
+}
+
+.rx-theme-atlantafx .rx-table-view:focused,
+.rx-theme-atlantafx.rx-table-view:focused {
+    -fx-background-color: -fx-box-border, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 0;
+}
+
+.rx-theme-atlantafx .rx-table-view > .viewport > .content > .rx-table-row:selected,
+.rx-theme-atlantafx.rx-table-view > .viewport > .content > .rx-table-row:selected,
+.rx-theme-atlantafx .rx-table-view:focused > .viewport > .content > .rx-table-row:selected,
+.rx-theme-atlantafx.rx-table-view:focused > .viewport > .content > .rx-table-row:selected {
+    -fx-background: -fx-selection-bar-non-focused;
+    -fx-table-cell-border-color: -rx-outline;
+}
+
+.rx-theme-atlantafx .rx-table-view:focused > .viewport > .content > .rx-table-row:focused,
+.rx-theme-atlantafx.rx-table-view:focused > .viewport > .content > .rx-table-row:focused {
+    -fx-background-color: -fx-table-cell-border-color, -fx-background;
+    -fx-background-insets: 0, 0 0 1 0;
+}
+
+.rx-theme-atlantafx .rx-table-view .rx-table-cell,
+.rx-theme-atlantafx.rx-table-view .rx-table-cell,
+.rx-theme-atlantafx .rx-table-view > .summary-row > * > .summary-cell,
+.rx-theme-atlantafx.rx-table-view > .summary-row > * > .summary-cell {
+    -fx-padding: 0.166667em 0.5em 0.166667em 0.5em; /* 2 6 2 6 */
+    -fx-border-color: transparent;
+}
+
+.rx-theme-atlantafx .rx-table-view > .header > * > .column-header,
+.rx-theme-atlantafx.rx-table-view > .header > * > .column-header {
+    -fx-padding: 0.25em 0.5em 0.25em 0.5em; /* 3 6 3 6 */
+}
+
+.rx-theme-atlantafx .rx-table-view > .header > * > .column-header > .title,
+.rx-theme-atlantafx.rx-table-view > .header > * > .column-header > .title {
+    -fx-alignment: center-left;
+}
+
+.rx-theme-atlantafx .rx-table-view > .header > * > .column-header.selection-column > .title,
+.rx-theme-atlantafx.rx-table-view > .header > * > .column-header.selection-column > .title {
+    -fx-alignment: center;
+}
+
 /*******************************************************************************
  *                                                                             *
  * RXMenuList                                                                  *

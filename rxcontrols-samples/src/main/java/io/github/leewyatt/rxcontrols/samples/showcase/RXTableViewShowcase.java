@@ -1,0 +1,461 @@
+package io.github.leewyatt.rxcontrols.samples.showcase;
+
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXTableColumn;
+import io.github.leewyatt.rxcontrols.RXTableView;
+import io.github.leewyatt.rxcontrols.event.RXTableFilterActionEvent;
+import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
+import javafx.geometry.Pos;
+import javafx.geometry.Side;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.CheckMenuItem;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ContextMenu;
+import javafx.scene.control.Label;
+import javafx.scene.control.SelectionMode;
+import javafx.scene.control.Slider;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.util.StringConverter;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.Function;
+
+/**
+ * Showcase for {@link RXTableView}. Renders {@value #ORDER_COUNT} generated orders in
+ * sixteen columns under a two-level header, with the order number frozen at the start and
+ * the amount frozen at the end, and exposes the column settings (frozen sides, a column
+ * group, filter buttons backed by a filtered list, auto fit), the built-in row number and
+ * check-box columns, selection and copy, pinned rows and the summary row, the row height,
+ * smooth scrolling and scrolling to a row or a column, with a live readout of the cursor,
+ * the selection, the sort order and the last activated or filtered column.
+ */
+public class RXTableViewShowcase extends RXShowcaseApplication {
+
+    private static final int ORDER_COUNT = 10_000;
+
+    private static final String[] CUSTOMERS = {"Northwind", "Contoso", "Fabrikam", "Tailspin", "Wingtip",
+        "Adventure Works", "Litware", "Proseware", "Woodgrove", "Alpine Ski House", "Coho Winery", "Lucerne"};
+    private static final String[] REGIONS = {"North", "South", "East", "West", "Central"};
+    private static final String[] PRODUCTS = {"Laptop", "Monitor", "Keyboard", "Mouse", "Dock", "Headset",
+        "Webcam", "Chair", "Desk", "Lamp"};
+    private static final String[] STATUSES = {"New", "Paid", "Packed", "Shipped", "Delivered", "Returned"};
+    private static final String[] CARRIERS = {"UPS", "FedEx", "DHL", "USPS"};
+    private static final String[] CITIES = {"Berlin", "Lisbon", "Osaka", "Denver", "Toronto", "Sydney", "Lyon"};
+    private static final String[] PAYMENTS = {"Card", "Invoice", "Transfer", "Wallet"};
+
+    private record Order(int number, String customer, String region, String product, int quantity,
+                         double price, LocalDate date, String status, String carrier, String city, int days,
+                         String payment, boolean paid) {
+
+        double amount() {
+            return quantity * price;
+        }
+    }
+
+    private RXTableView<Order> table;
+    private final ObservableList<Order> orders = FXCollections.observableArrayList();
+    private final FilteredList<Order> filtered = new FilteredList<>(orders);
+    // The values each filtered column hides; a row shows when no column hides its value.
+    private final Map<RXTableColumn<Order, ?>, Set<String>> hidden = new HashMap<>();
+    private final Map<RXTableColumn<Order, ?>, Function<Order, String>> filterKeys = new HashMap<>();
+    private final ContextMenu filterMenu = new ContextMenu();
+    private final Label actionStatus = new Label("Double-click or Enter activates a row");
+
+    private RXTableColumn<Order, Integer> numberColumn;
+    private RXTableColumn<Order, Double> amountColumn;
+    private RXTableColumn<Order, String> customerColumn;
+    private RXTableColumn<Order, String> statusColumn;
+    private RXTableColumn<Order, String> regionColumn;
+    private RXTableColumn<Order, Object> shippingGroup;
+
+    @Override
+    protected String title() {
+        return "RXTableView";
+    }
+
+    @Override
+    protected String subtitle() {
+        return ORDER_COUNT + " orders × 16 columns — virtualized rows and columns, frozen edges, pinned rows "
+                + "and a summary row";
+    }
+
+    @Override
+    protected Node createPreview() {
+        orders.setAll(generate(ORDER_COUNT));
+        SortedList<Order> sorted = new SortedList<>(filtered);
+        table = new RXTableView<>(sorted);
+        // The table builds the comparator from its sort order; the sorted list applies it.
+        sorted.comparatorProperty().bind(table.comparatorProperty());
+        table.getColumns().addAll(createColumns());
+        table.setPlaceholder(new Label("No orders"));
+        table.setOnAction(event -> actionStatus.setText("Activated: order " + number(event.getItem())));
+        table.setOnFilterAction(this::showFilter);
+        return table;
+    }
+
+    @Override
+    protected List<Section> createSections() {
+        return List.of(
+                section("Items", itemsGrid()),
+                section("Columns", columnsGrid()),
+                section("Built-in columns", builtInGrid()),
+                section("Selection", selectionGrid()),
+                section("Fixed rows", fixedRowsGrid()),
+                section("Row height", rowHeightGrid()),
+                section("Smooth scroll", smoothScrollGrid()),
+                section("Scroll", scrollGrid()),
+                section("Metrics", metricsGrid()));
+    }
+
+    @Override
+    protected String stylesheetPath() {
+        return getClass().getResource("rx-table-view-showcase.css").toExternalForm();
+    }
+
+    // ==================== Columns ====================
+
+    private List<RXTableColumn<Order, ?>> createColumns() {
+        numberColumn = column("Order", 80.0, Order::number);
+        numberColumn.setConverter(converter(value -> String.format("#%05d", value)));
+        numberColumn.setFrozenSide(RXTableColumn.FrozenSide.START);
+        numberColumn.setSummaryFactory(rows -> rows.size() + " orders");
+
+        customerColumn = column("Customer", 130.0, Order::customer);
+        regionColumn = column("Region", 90.0, Order::region);
+        RXTableColumn<Order, String> product = column("Product", 100.0, Order::product);
+        RXTableColumn<Order, Integer> quantity = numeric(column("Qty", 60.0, Order::quantity));
+        quantity.setSummaryFactory(rows -> Integer.toString(rows.stream().mapToInt(Order::quantity).sum()));
+        RXTableColumn<Order, Double> price = numeric(column("Unit price", 90.0, Order::price));
+        price.setConverter(converter(value -> String.format("%,.2f", value)));
+        RXTableColumn<Order, LocalDate> date = column("Date", 100.0, Order::date);
+        statusColumn = column("Status", 90.0, Order::status);
+
+        RXTableColumn<Order, String> carrier = column("Carrier", 80.0, Order::carrier);
+        RXTableColumn<Order, String> city = column("City", 90.0, Order::city);
+        RXTableColumn<Order, Integer> days = numeric(column("Days", 60.0, Order::days));
+        days.setSummaryFactory(rows -> String.format("avg %.1f",
+                rows.stream().mapToInt(Order::days).average().orElse(0.0)));
+        shippingGroup = new RXTableColumn<>("Shipping");
+        shippingGroup.getColumns().addAll(List.of(carrier, city, days));
+
+        RXTableColumn<Order, String> method = column("Method", 90.0, Order::payment);
+        RXTableColumn<Order, Boolean> paid = column("Paid", 60.0, Order::paid);
+        paid.setConverter(converter(value -> value ? "Yes" : "No"));
+        RXTableColumn<Order, Object> payment = new RXTableColumn<>("Payment");
+        payment.getColumns().addAll(List.of(method, paid));
+
+        RXTableColumn<Order, String> notes = column("Notes", 160.0, order -> "Order for " + order.customer());
+        notes.setFlexGrow(1.0);
+
+        amountColumn = numeric(column("Amount", 100.0, Order::amount));
+        amountColumn.setConverter(converter(value -> String.format("%,.2f", value)));
+        amountColumn.setFrozenSide(RXTableColumn.FrozenSide.END);
+        amountColumn.setSummaryFactory(rows -> String.format("%,.2f", rows.stream().mapToDouble(Order::amount).sum()));
+
+        filterKeys.put(regionColumn, Order::region);
+        filterKeys.put(statusColumn, Order::status);
+        return List.of(numberColumn, customerColumn, regionColumn, product, quantity, price, date, statusColumn,
+                shippingGroup, payment, notes, amountColumn);
+    }
+
+    private static <T> RXTableColumn<Order, T> column(String text, double width, Function<Order, T> value) {
+        RXTableColumn<Order, T> column = new RXTableColumn<>(text);
+        column.setPrefWidth(width);
+        column.setCellValueFactory(features -> new ReadOnlyObjectWrapper<>(value.apply(features.getValue())));
+        return column;
+    }
+
+    // The style class aligns the cells and the summary cell to the right (showcase CSS).
+    private static <T> RXTableColumn<Order, T> numeric(RXTableColumn<Order, T> column) {
+        column.getStyleClass().add("numeric");
+        return column;
+    }
+
+    private static <T> StringConverter<T> converter(Function<T, String> toText) {
+        return new StringConverter<>() {
+            @Override
+            public String toString(T value) {
+                return value == null ? "" : toText.apply(value);
+            }
+
+            @Override
+            public T fromString(String string) {
+                throw new UnsupportedOperationException();
+            }
+        };
+    }
+
+    private static String number(Order order) {
+        return order == null ? "" : String.format("#%05d", order.number());
+    }
+
+    private static List<Order> generate(int count) {
+        Random random = new Random(7);
+        LocalDate start = LocalDate.of(2026, 1, 1);
+        List<Order> list = new ArrayList<>(count);
+        for (int i = 1; i <= count; i++) {
+            list.add(new Order(i, pick(random, CUSTOMERS), pick(random, REGIONS), pick(random, PRODUCTS),
+                    1 + random.nextInt(20), 5.0 + random.nextInt(9500) / 10.0, start.plusDays(random.nextInt(330)),
+                    pick(random, STATUSES), pick(random, CARRIERS), pick(random, CITIES), 1 + random.nextInt(9),
+                    pick(random, PAYMENTS), random.nextBoolean()));
+        }
+        return list;
+    }
+
+    private static String pick(Random random, String[] values) {
+        return values[random.nextInt(values.length)];
+    }
+
+    // ==================== Filter ====================
+
+    // The filter button opens a menu of the column's values; unchecking one hides its rows.
+    private void showFilter(RXTableFilterActionEvent<Order> event) {
+        RXTableColumn<Order, ?> column = event.getColumn();
+        Function<Order, String> key = filterKeys.get(column);
+        if (key == null) {
+            return;
+        }
+        Set<String> values = new TreeSet<>();
+        for (Order order : orders) {
+            values.add(key.apply(order));
+        }
+        Set<String> hiddenValues = hidden.computeIfAbsent(column, c -> new HashSet<>());
+        filterMenu.getItems().clear();
+        for (String value : values) {
+            CheckMenuItem item = new CheckMenuItem(value);
+            item.setSelected(!hiddenValues.contains(value));
+            item.selectedProperty().addListener((obs, was, shown) -> {
+                if (shown) {
+                    hiddenValues.remove(value);
+                } else {
+                    hiddenValues.add(value);
+                }
+                column.setFiltered(!hiddenValues.isEmpty());
+                applyFilter();
+            });
+            filterMenu.getItems().add(item);
+        }
+        filterMenu.show(event.getAnchor(), Side.BOTTOM, 0.0, 0.0);
+        actionStatus.setText("Filter: " + column.getText());
+    }
+
+    private void applyFilter() {
+        filtered.setPredicate(order -> {
+            for (Map.Entry<RXTableColumn<Order, ?>, Set<String>> entry : hidden.entrySet()) {
+                if (entry.getValue().contains(filterKeys.get(entry.getKey()).apply(order))) {
+                    return false;
+                }
+            }
+            return true;
+        });
+    }
+
+    // ==================== Sections ====================
+
+    private Node itemsGrid() {
+        Button clear = new Button("Clear items");
+        clear.setOnAction(e -> orders.clear());
+        Button restore = new Button("Restore items");
+        restore.setOnAction(e -> orders.setAll(generate(ORDER_COUNT)));
+        HBox box = new HBox(8.0, clear, restore);
+        box.setAlignment(Pos.CENTER_LEFT);
+        Label count = new Label();
+        count.textProperty().bind(Bindings.size(table.getItems()).asString("%,d rows shown"));
+        return createGrid(
+                row(box),
+                row("Rows", count),
+                row(hint("The items are a SortedList over a FilteredList: the table builds the comparator, the "
+                        + "sorted list applies it, and the filter buttons set the predicate. Clearing shows "
+                        + "the placeholder.")));
+    }
+
+    private Node columnsGrid() {
+        CheckBox freezeStart = new CheckBox("Freeze Order at the start");
+        freezeStart.setSelected(true);
+        freezeStart.selectedProperty().addListener((obs, was, on) ->
+                numberColumn.setFrozenSide(on ? RXTableColumn.FrozenSide.START : RXTableColumn.FrozenSide.NONE));
+        CheckBox freezeEnd = new CheckBox("Freeze Amount at the end");
+        freezeEnd.setSelected(true);
+        freezeEnd.selectedProperty().addListener((obs, was, on) ->
+                amountColumn.setFrozenSide(on ? RXTableColumn.FrozenSide.END : RXTableColumn.FrozenSide.NONE));
+        CheckBox shipping = new CheckBox("Shipping group");
+        shipping.selectedProperty().bindBidirectional(shippingGroup.visibleProperty());
+        CheckBox filters = new CheckBox("Filter buttons on Region and Status");
+        filters.selectedProperty().addListener((obs, was, on) -> {
+            regionColumn.setFilterButtonVisible(on);
+            statusColumn.setFilterButtonVisible(on);
+        });
+        Button fit = new Button("Auto fit Customer");
+        fit.setOnAction(e -> table.autoFitColumn(customerColumn));
+        Button toStatus = new Button("Scroll to Status");
+        toStatus.setOnAction(e -> table.scrollToColumn(statusColumn));
+        HBox buttons = new HBox(8.0, fit, toStatus);
+        buttons.setAlignment(Pos.CENTER_LEFT);
+        Button clearSort = new Button("Clear sort");
+        clearSort.setOnAction(e -> table.getSortOrder().clear());
+        Label sortOrder = new Label();
+        // The comparator is rebuilt on every sort, also when a click only flips a direction.
+        sortOrder.textProperty().bind(Bindings.createStringBinding(this::describeSortOrder,
+                table.comparatorProperty()));
+        return createGrid(
+                row(freezeStart),
+                row(freezeEnd),
+                row(shipping),
+                row(filters),
+                row(buttons),
+                row(clearSort),
+                row("Sort order", sortOrder),
+                row(hint("Click a header to sort, Shift-click to add a column to the sort order. Drag a header "
+                        + "edge to resize, double-click it to fit the column to the rows in view. Notes takes "
+                        + "the spare width (flexGrow).")));
+    }
+
+    private String describeSortOrder() {
+        if (table.getSortOrder().isEmpty()) {
+            return "none";
+        }
+        StringBuilder text = new StringBuilder();
+        for (RXTableColumn<Order, ?> column : table.getSortOrder()) {
+            if (text.length() > 0) {
+                text.append(", ");
+            }
+            text.append(column.getText()).append(column.getSortType() == RXTableColumn.SortType.DESCENDING
+                    ? " ↓" : " ↑");
+        }
+        return text.toString();
+    }
+
+    private Node builtInGrid() {
+        CheckBox rowNumbers = new CheckBox("Row numbers");
+        rowNumbers.selectedProperty().bindBidirectional(table.rowNumberColumnVisibleProperty());
+        CheckBox checkBoxes = new CheckBox("Check-box selection");
+        checkBoxes.selectedProperty().bindBidirectional(table.selectionColumnVisibleProperty());
+        return createGrid(
+                row(rowNumbers),
+                row(checkBoxes),
+                row(hint("Both are frozen at the start, before the application's columns. With the check-box "
+                        + "column a plain click checks or unchecks a row, as Space does; the header box selects "
+                        + "all under multiple selection.")));
+    }
+
+    private Node selectionGrid() {
+        ChoiceBox<SelectionMode> mode = new ChoiceBox<>(
+                FXCollections.observableArrayList(SelectionMode.SINGLE, SelectionMode.MULTIPLE));
+        mode.setValue(table.getSelectionModel().getSelectionMode());
+        mode.valueProperty().addListener((obs, old, value) -> table.getSelectionModel().setSelectionMode(value));
+        Button copy = new Button("Copy selection");
+        copy.setOnAction(e -> table.copy());
+        return createGrid(
+                row("Mode", mode),
+                row(copy),
+                row(actionStatus),
+                row(hint("Copy (also Ctrl/Cmd+C) puts the selected rows on the clipboard as tab-separated "
+                        + "text in the columns' display text, ready to paste into a spreadsheet.")));
+    }
+
+    private Node fixedRowsGrid() {
+        Button pinTop = new Button("Pin selected to top");
+        pinTop.setOnAction(e -> pin(table.getPinnedTopItems()));
+        Button pinBottom = new Button("Pin selected to bottom");
+        pinBottom.setOnAction(e -> pin(table.getPinnedBottomItems()));
+        Button unpin = new Button("Unpin all");
+        unpin.setOnAction(e -> {
+            orders.addAll(table.getPinnedTopItems());
+            orders.addAll(table.getPinnedBottomItems());
+            table.getPinnedTopItems().clear();
+            table.getPinnedBottomItems().clear();
+        });
+        HBox pins = new HBox(8.0, pinTop, pinBottom);
+        pins.setAlignment(Pos.CENTER_LEFT);
+        CheckBox summary = new CheckBox("Summary row");
+        summary.selectedProperty().bindBidirectional(table.summaryRowVisibleProperty());
+        return createGrid(
+                row(pins),
+                row(unpin),
+                row(summary),
+                row(hint("Pinning moves the items out of the list into pinnedTopItems / pinnedBottomItems: "
+                        + "they stay put while the body sorts, filters and scrolls, and are never selected. "
+                        + "The summary counts the rows shown, without the pinned ones.")));
+    }
+
+    private void pin(ObservableList<Order> target) {
+        List<Order> picked = new ArrayList<>(table.getSelectionModel().getSelectedItems());
+        table.getSelectionModel().clearSelection();
+        orders.removeAll(picked);
+        target.addAll(picked);
+    }
+
+    private Node rowHeightGrid() {
+        Slider rowHeight = createSlider(20, 48, table.getFixedCellSize());
+        rowHeight.valueProperty().addListener((obs, old, value) -> table.setFixedCellSize(value.doubleValue()));
+        return createGrid(row("Row height", rowHeight, createValueLabel(rowHeight, "%.0f px")));
+    }
+
+    private Node smoothScrollGrid() {
+        CheckBox enabled = new CheckBox("Smooth wheel scrolling");
+        enabled.selectedProperty().bindBidirectional(table.smoothScrollingProperty());
+        ChoiceBox<RXSmoothScrollMode> mode = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXSmoothScrollMode.values()));
+        mode.setValue(table.getSmoothScrollMode());
+        mode.valueProperty().addListener((obs, old, value) -> table.setSmoothScrollMode(value));
+        Slider multiplier = createSlider(0.25, 4.0, table.getWheelMultiplier());
+        multiplier.valueProperty().addListener((obs, old, value) -> table.setWheelMultiplier(value.doubleValue()));
+        return createGrid(
+                row(enabled),
+                row("Mode", mode),
+                row("Wheel multiplier", multiplier, createValueLabel(multiplier, "%.2fx")));
+    }
+
+    private Node scrollGrid() {
+        TextField index = new TextField("5000");
+        index.setPrefColumnCount(6);
+        ChoiceBox<RXScrollAlignment> alignment = new ChoiceBox<>(
+                FXCollections.observableArrayList(RXScrollAlignment.values()));
+        alignment.setValue(RXScrollAlignment.START);
+        Button go = new Button("Scroll to row");
+        go.setOnAction(e -> {
+            try {
+                table.scrollTo(Integer.parseInt(index.getText().trim()), alignment.getValue());
+            } catch (NumberFormatException ignored) {
+                // Leave an unparseable index alone rather than disrupting the view.
+            }
+        });
+        HBox box = new HBox(8.0, index, alignment, go);
+        box.setAlignment(Pos.CENTER_LEFT);
+        return createGrid(row(box));
+    }
+
+    private Node metricsGrid() {
+        Label cursor = new Label();
+        cursor.textProperty().bind(table.focusedIndexProperty().asString("Cursor row: %d"));
+        Label selected = new Label();
+        selected.textProperty().bind(Bindings.size(table.getSelectionModel().getSelectedIndices())
+                .asString("%d selected"));
+        return createGrid(row(cursor), row(selected));
+    }
+
+    private Label hint(String text) {
+        Label label = new Label(text);
+        label.getStyleClass().add("hint");
+        label.setWrapText(true);
+        return label;
+    }
+}
