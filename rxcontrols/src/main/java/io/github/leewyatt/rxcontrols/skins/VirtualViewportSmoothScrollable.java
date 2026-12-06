@@ -4,7 +4,9 @@ import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollable;
 import javafx.scene.Node;
 
 /**
- * Smooth-scroll adapter for the vertical-only Rx virtual viewport shell.
+ * Smooth-scroll adapter for the Rx virtual viewport shell. The vertical axis is the
+ * shell's own offset; the horizontal axis goes through the shell's horizontal hooks,
+ * which do nothing unless a subclass scrolls sideways.
  */
 final class VirtualViewportSmoothScrollable implements SmoothScrollable {
 
@@ -23,7 +25,7 @@ final class VirtualViewportSmoothScrollable implements SmoothScrollable {
     /** {@inheritDoc} */
     @Override
     public double getOffsetX() {
-        return 0.0;
+        return viewport.horizontalScrollOffset();
     }
 
     /** {@inheritDoc} */
@@ -35,6 +37,7 @@ final class VirtualViewportSmoothScrollable implements SmoothScrollable {
     /** {@inheritDoc} */
     @Override
     public void setOffsetX(double value, boolean smoothFrame) {
+        viewport.setHorizontalScrollOffset(value);
     }
 
     /** {@inheritDoc} */
@@ -46,7 +49,7 @@ final class VirtualViewportSmoothScrollable implements SmoothScrollable {
     /** {@inheritDoc} */
     @Override
     public double getMaxOffsetX() {
-        return 0.0;
+        return Math.max(0.0, viewport.maxHorizontalScrollOffset());
     }
 
     /** {@inheritDoc} */
@@ -70,7 +73,7 @@ final class VirtualViewportSmoothScrollable implements SmoothScrollable {
     /** {@inheritDoc} */
     @Override
     public double getHorizontalUnitIncrement() {
-        return 0.0;
+        return viewport.horizontalUnitIncrement();
     }
 
     /** {@inheritDoc} */
@@ -82,7 +85,7 @@ final class VirtualViewportSmoothScrollable implements SmoothScrollable {
     /** {@inheritDoc} */
     @Override
     public boolean isHorizontalWritable() {
-        return false;
+        return viewport.maxHorizontalScrollOffset() > 0.0;
     }
 
     /** {@inheritDoc} */
