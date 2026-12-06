@@ -4185,6 +4185,35 @@
     -fx-alignment: center;
 }
 
+.rx-table-view > .pinned-rows,
+.rx-table-view > .summary-row {
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: -fx-table-cell-border-color, -fx-background;
+}
+
+.rx-table-view > .pinned-rows.top {
+    -fx-background-insets: 0, 0 0 1 0;
+    -fx-padding: 0 0 1 0;
+}
+
+.rx-table-view > .pinned-rows.bottom,
+.rx-table-view > .summary-row {
+    -fx-background-insets: 0, 1 0 0 0;
+    -fx-padding: 1 0 0 0;
+}
+
+/* A pinned row's index is -1, which IndexedCell marks :odd; pinned rows are not banded. */
+.rx-table-view > .pinned-rows > .content > .rx-table-row {
+    -fx-background: -fx-control-inner-background;
+}
+
+.rx-table-view > .summary-row > * > .summary-cell {
+    -fx-padding: 0.166667em 0.333333em 0.166667em 0.333333em; /* 2 4 2 4 */
+    -fx-border-color: transparent -fx-table-cell-border-color transparent transparent;
+    -fx-text-fill: -fx-text-background-color;
+    -fx-font-weight: bold;
+}
+
 /*******************************************************************************
  *                                                                             *
  * RXMenuList                                                                  *

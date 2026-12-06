@@ -38,8 +38,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Checks that a populated {@code RXTableView} (nested header, frozen columns, the row
  * number and selection columns, sort arrows and order numbers, filter buttons, banded,
- * selected and focused rows, both scroll bars) resolves its theme rules without CSS warnings under Modena and under
- * every AtlantaFX theme with the bridge installed.
+ * selected and focused rows, pinned rows, the summary row, both scroll bars) resolves its
+ * theme rules without CSS warnings under Modena and under every AtlantaFX theme with the
+ * bridge installed.
  */
 public class RXTableViewThemeTest {
 
@@ -122,6 +123,10 @@ public class RXTableViewThemeTest {
         table.getColumns().get(2).setFiltered(true);
         table.setRowNumberColumnVisible(true);
         table.setSelectionColumnVisible(true);
+        table.getPinnedTopItems().add(-1);
+        table.getPinnedBottomItems().add(-2);
+        table.getColumns().get(1).setSummaryFactory(list -> "n=" + list.size());
+        table.setSummaryRowVisible(true);
         return table;
     }
 

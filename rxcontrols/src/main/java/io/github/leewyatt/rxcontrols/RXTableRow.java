@@ -19,6 +19,11 @@ import javafx.scene.control.Skin;
  * that skin the columns in view and the horizontal offset on every layout pass, and it
  * places the cells.
  *
+ * <p>The rows of the table's {@link RXTableView#getPinnedTopItems() pinned top} and
+ * {@link RXTableView#getPinnedBottomItems() pinned bottom} items come from the same
+ * factory. Their {@link #pinnedSideProperty() pinned side} says so, and their index is
+ * {@code -1}: read their item with {@link #getItem()}.
+ *
  * @param <S> the row item type
  */
 public class RXTableRow<S> extends IndexedCell<S> {
@@ -89,6 +94,63 @@ public class RXTableRow<S> extends IndexedCell<S> {
      */
     public final void updateTableView(RXTableView<S> value) {
         tableView.set(value);
+    }
+
+    // ==================== Pinned Side ====================
+
+    /**
+     * Where a row's item comes from.
+     */
+    public enum PinnedSide {
+
+        /**
+         * The table's items, shown in the scrolling body.
+         */
+        NONE,
+
+        /**
+         * The table's pinned top items.
+         */
+        TOP,
+
+        /**
+         * The table's pinned bottom items.
+         */
+        BOTTOM
+    }
+
+    private final ReadOnlyObjectWrapper<PinnedSide> pinnedSide =
+            new ReadOnlyObjectWrapper<>(this, "pinnedSide", PinnedSide.NONE);
+
+    /**
+     * Whether this row shows one of the table's pinned top or pinned bottom items. A
+     * pinned row is never selected or focused, and its index, and that of its cells, is
+     * {@code -1}, so an item looked up by index ({@code getItems().get(getIndex())})
+     * fails there instead of returning a body item; use {@link #getItem()}.
+     *
+     * @return the read-only pinned-side property
+     */
+    public final ReadOnlyObjectProperty<PinnedSide> pinnedSideProperty() {
+        return pinnedSide.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns where this row's item comes from.
+     *
+     * @return the pinned side, {@link PinnedSide#NONE} for a body row
+     */
+    public final PinnedSide getPinnedSide() {
+        return pinnedSide.get();
+    }
+
+    // Binds a pinned row to its item. The index stays -1, so the body's index lookup in
+    // updateIndex is skipped.
+    void updatePinned(PinnedSide side, S item) {
+        pinnedSide.set(side);
+        super.updateIndex(-1);
+        updateItem(item, false);
+        updateSelected(false);
+        updateTableFocus(false);
     }
 
     // ==================== Focus ring ====================

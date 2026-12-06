@@ -27,6 +27,7 @@ import java.text.Collator;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * A column of an {@link RXTableView}. A column is a model object, not a node: it holds
@@ -815,11 +816,52 @@ public class RXTableColumn<S, T> implements Styleable {
         converter.set(value);
     }
 
+    // ==================== Summary Factory ====================
+
+    private final ObjectProperty<Function<List<S>, String>> summaryFactory =
+            new SimpleObjectProperty<>(this, "summaryFactory");
+
+    /**
+     * Computes the text of this column's cell in the table's
+     * {@link RXTableView#summaryRowVisibleProperty() summary row} from the table's items
+     * (a read-only view; the current, filtered or sorted list when {@code items} is one).
+     * The pinned items are not included. When {@code null}, the cell is empty. The table
+     * calls it again, at most once per layout pass, after the items change, are
+     * replaced, or report an update, and after the factory changes. A change of an
+     * item's property that the list does not report leaves the text as it is: give the
+     * list an extractor to follow such changes. To format a number as the column does,
+     * call the {@link #converterProperty() converter} inside the factory.
+     *
+     * @return the summary factory property
+     */
+    public final ObjectProperty<Function<List<S>, String>> summaryFactoryProperty() {
+        return summaryFactory;
+    }
+
+    /**
+     * Returns the summary factory.
+     *
+     * @return the summary factory, or {@code null}
+     */
+    public final Function<List<S>, String> getSummaryFactory() {
+        return summaryFactory.get();
+    }
+
+    /**
+     * Sets the summary factory.
+     *
+     * @param value the summary factory, or {@code null} for an empty summary cell
+     */
+    public final void setSummaryFactory(Function<List<S>, String> value) {
+        summaryFactory.set(value);
+    }
+
     // ==================== Cell data ====================
 
     /**
      * Returns the observable value this column shows for the row at {@code index} of the
-     * table's items.
+     * table's items. A pinned row's index is {@code -1}: use
+     * {@link #getCellObservableValue(Object)} with its item.
      *
      * @param index the row index in the table's items
      * @return the observable value, or {@code null} when the index is out of range, the
@@ -837,7 +879,7 @@ public class RXTableColumn<S, T> implements Styleable {
     /**
      * Returns the observable value this column shows for the given row item. Unlike
      * {@link #getCellObservableValue(int)} it does not need the item to be in the table's
-     * items.
+     * items, so it also serves the pinned rows.
      *
      * @param item the row item
      * @return the observable value, or {@code null} when there is no cell value factory
@@ -852,7 +894,8 @@ public class RXTableColumn<S, T> implements Styleable {
 
     /**
      * Returns the value this column shows for the row at {@code index} of the table's
-     * items.
+     * items. A pinned row's index is {@code -1}: use {@link #getCellData(Object)} with
+     * its item.
      *
      * @param index the row index in the table's items
      * @return the value, or {@code null} when there is none

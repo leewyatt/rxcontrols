@@ -72,6 +72,12 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
 
     private final TableViewport<S> viewport;
     private final TableHeader header;
+    // Fixed areas above and below the body: the pinned rows and the summary row. Laid
+    // out by hand and unmanaged: SkinBase takes its min height from where its managed
+    // children sit, and an empty area at the bottom edge would make the table grow.
+    private final PinnedRows<S> topPinnedRows;
+    private final PinnedRows<S> bottomPinnedRows;
+    private final SummaryRow<S> summaryRow;
     private final ScrollBar hbar = new ScrollBar();
     private final StackPane placeholderRegion = new StackPane();
     // Drawn along the inner edge of each frozen segment while columns scroll under it.
@@ -141,6 +147,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         super(control);
         viewport = new TableViewport<>(control);
         header = new TableHeader(control.getSortOrder());
+        topPinnedRows = new PinnedRows<>(control, RXTableRow.PinnedSide.TOP);
+        bottomPinnedRows = new PinnedRows<>(control, RXTableRow.PinnedSide.BOTTOM);
+        summaryRow = new SummaryRow<>(control);
         hbar.setOrientation(Orientation.HORIZONTAL);
         hbar.setManaged(false);
         hbar.setVisible(false);
@@ -182,8 +191,8 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         activated = true;
         disposer.registerBinding(viewport.snapToPixelProperty(), control.snapToPixelProperty());
         disposer.registerBinding(header.snapToPixelProperty(), control.snapToPixelProperty());
-        getChildren().addAll(viewport, placeholderRegion, header, startFrozenShadow, endFrozenShadow, hbar,
-                rowNumberSample, selectionSample);
+        getChildren().addAll(viewport, placeholderRegion, topPinnedRows, bottomPinnedRows, summaryRow, header,
+                startFrozenShadow, endFrozenShadow, hbar, rowNumberSample, selectionSample);
 
         focusModel = new IndexedFocusModel<>(control.itemsProperty(), control::getSelectionModel);
         viewport.setFocusModel(focusModel);
@@ -212,8 +221,11 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         disposer.registerListener(control.rowNumberColumnVisibleProperty(), this::onColumnStructureChanged);
         disposer.registerListener(control.selectionColumnVisibleProperty(), this::onColumnStructureChanged);
         disposer.registerEventHandler(selectAll, ActionEvent.ACTION, event -> onSelectAllAction());
-        disposer.registerListener(control.rowFactoryProperty(), viewport::recreateCells);
+        disposer.registerListener(control.rowFactoryProperty(), this::onRowFactoryChanged);
         disposer.registerListener(control.fixedCellSizeProperty(), viewport::requestLayout);
+        disposer.registerListener(control.getPinnedTopItems(), topPinnedRows::rebind);
+        disposer.registerListener(control.getPinnedBottomItems(), bottomPinnedRows::rebind);
+        disposer.registerListener(control.summaryRowVisibleProperty(), control::requestLayout);
         disposer.registerListener(control.snapToPixelProperty(), this::onPixelGridChanged);
         RenderScaleWatch scaleWatch = new RenderScaleWatch(control, this::onRenderScaleChanged);
         disposer.registerDisposeTask(scaleWatch::dispose);
@@ -226,11 +238,20 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         // The wheel and the trackpad scroll the body from anywhere in the table.
         disposer.registerEventHandler(header, ScrollEvent.SCROLL, viewport::handleOutsideScroll);
         disposer.registerEventHandler(placeholderRegion, ScrollEvent.SCROLL, viewport::handleOutsideScroll);
+        for (Region area : List.of(topPinnedRows, bottomPinnedRows, summaryRow)) {
+            disposer.registerEventHandler(area, ScrollEvent.SCROLL, viewport::handleOutsideScroll);
+        }
         disposer.registerListener(focusModel.focusedIndexProperty(), this::onFocusedIndexChanged);
         disposer.registerListener(control.selectionModelProperty(), this::onSelectionModelSwapped);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_PRESSED, this::onMousePressed);
         disposer.registerEventHandler(control, MouseEvent.MOUSE_CLICKED, this::onMouseClicked);
+    }
+
+    private void onRowFactoryChanged() {
+        viewport.recreateCells();
+        topPinnedRows.recreateRows();
+        bottomPinnedRows.recreateRows();
     }
 
     private void onHbarValueChanged() {
@@ -262,6 +283,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         resetAnchor();
         updatePlaceholder();
         updateSelectAll();
+        summaryRow.markDirty();
         viewport.rebindAll();
     }
 
@@ -291,6 +313,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
 
     private void onColumnValueChanged() {
         viewport.rebindAll();
+        topPinnedRows.rebind();
+        bottomPinnedRows.rebind();
+        summaryRow.markDirty();
     }
 
     private void onColumnWidthChanged() {
@@ -486,7 +511,12 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         ColumnPlan.Structure current = currentStructure();
         sizeBuiltInColumns();
         double headerHeight = snapSizeY(header.prefHeight(-1));
-        applyPendingAutoFit(control, current, rowHeight, contentHeight - headerHeight);
+        double topHeight = areaHeight(topPinnedRows, rowHeight);
+        double bottomHeight = areaHeight(bottomPinnedRows, rowHeight);
+        boolean summaryShown = control.isSummaryRowVisible();
+        double summaryHeight = summaryShown ? snapSizeY(summaryRow.heightFor(rowHeight)) : 0.0;
+        double fixedHeight = headerHeight + topHeight + bottomHeight + summaryHeight;
+        applyPendingAutoFit(control, current, rowHeight, contentHeight - fixedHeight);
         double hbarHeight = snapSizeY(hbar.prefHeight(-1));
         double vbarWidth = viewport.scrollBarBreadth();
         double rowsHeight = itemCount() * rowHeight;
@@ -497,29 +527,49 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         boolean needV = false;
         boolean needH = false;
         for (int round = 0; round < 2; round++) {
-            needV = rowsHeight > bodyHeight(contentHeight, headerHeight, needH ? hbarHeight : 0.0);
+            needV = rowsHeight > bodyHeight(contentHeight, fixedHeight, needH ? hbarHeight : 0.0);
             needH = baseWidth > contentWidth - (needV ? vbarWidth : 0.0);
         }
-        double bodyHeight = bodyHeight(contentHeight, headerHeight, needH ? hbarHeight : 0.0);
+        double bodyHeight = bodyHeight(contentHeight, fixedHeight, needH ? hbarHeight : 0.0);
         double columnsWidth = Math.max(0.0, contentWidth - (needV ? vbarWidth : 0.0));
         ColumnPlan columnPlan = planFor(current, columnsWidth);
         viewport.setPlan(columnPlan, rowHeight);
 
         double rightInset = Math.max(0.0, control.getWidth() - contentX - contentWidth);
         double bottomInset = Math.max(0.0, control.getHeight() - contentY - contentHeight);
-        viewport.setChromeInsets(contentX, 0.0, rightInset, needH ? 0.0 : bottomInset);
-        double bodyY = contentY + headerHeight;
+        // The body's scroll bar reaches into the bottom padding only when nothing is below it.
+        boolean bodyAtBottom = !needH && bottomHeight + summaryHeight == 0.0;
+        viewport.setChromeInsets(contentX, 0.0, rightInset, bodyAtBottom ? bottomInset : 0.0);
+        double bodyY = contentY + headerHeight + topHeight;
+        double bottomY = bodyY + bodyHeight;
+        double summaryY = bottomY + bottomHeight;
         header.resizeRelocate(contentX, contentY, contentWidth, headerHeight);
+        layoutArea(topPinnedRows, contentX, contentY + headerHeight, contentWidth, topHeight);
         viewport.resizeRelocate(contentX, bodyY, contentWidth, bodyHeight);
         placeholderRegion.resizeRelocate(contentX, bodyY, contentWidth, bodyHeight);
+        layoutArea(bottomPinnedRows, contentX, bottomY, contentWidth, bottomHeight);
+        layoutArea(summaryRow, contentX, summaryY, contentWidth, summaryHeight);
         consumePendingScroll(columnPlan);
-        // Lay the rows out now, so the header below uses this pass's offset and columns.
+        // Lay the rows out now, so the header and the fixed areas below use this pass's
+        // offset and columns.
         viewport.layout();
-        header.layoutColumns(columnPlan, viewport.placedScrollX(), viewport.centerFirst(), viewport.centerLast(),
-                columnsWidth, needV ? vbarWidth : 0.0);
-        layoutHbar(columnPlan, contentX, bodyY + bodyHeight, columnsWidth, hbarHeight, needH);
-        layoutFrozenShadows(columnPlan, contentX, contentY, columnsWidth,
-                headerHeight + Math.min(bodyHeight, rowsHeight));
+        double scrollX = viewport.placedScrollX();
+        int centerFirst = viewport.centerFirst();
+        int centerLast = viewport.centerLast();
+        header.layoutColumns(columnPlan, scrollX, centerFirst, centerLast, columnsWidth, needV ? vbarWidth : 0.0);
+        topPinnedRows.layoutRows(columnPlan, scrollX, centerFirst, centerLast, columnsWidth, rowHeight);
+        bottomPinnedRows.layoutRows(columnPlan, scrollX, centerFirst, centerLast, columnsWidth, rowHeight);
+        summaryRow.setStructure(summaryShown ? current : ColumnPlan.Structure.EMPTY);
+        if (summaryShown) {
+            summaryRow.layoutCells(columnPlan, scrollX, centerFirst, centerLast, columnsWidth, rowHeight);
+        }
+        layoutHbar(columnPlan, contentX, summaryY + summaryHeight, columnsWidth, hbarHeight, needH);
+        // The shadows end with the last row; with an area below the body they run down
+        // through it.
+        double shadowHeight = bottomHeight + summaryHeight > 0.0
+                ? summaryY + summaryHeight - contentY
+                : headerHeight + topHeight + Math.min(bodyHeight, rowsHeight);
+        layoutFrozenShadows(columnPlan, contentX, contentY, columnsWidth, shadowHeight);
         publishColumnWidths(columnPlan);
         if (focusItemUnrealized) {
             focusItemUnrealized = false;
@@ -561,8 +611,17 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         }
     }
 
-    private double bodyHeight(double contentHeight, double headerHeight, double hbarHeight) {
-        return snapSizeY(Math.max(0.0, contentHeight - headerHeight - hbarHeight));
+    private double bodyHeight(double contentHeight, double fixedHeight, double hbarHeight) {
+        return snapSizeY(Math.max(0.0, contentHeight - fixedHeight - hbarHeight));
+    }
+
+    private double areaHeight(PinnedRows<S> area, double rowHeight) {
+        return area.hasRows() ? snapSizeY(area.heightFor(rowHeight)) : 0.0;
+    }
+
+    private static void layoutArea(Region area, double x, double y, double width, double height) {
+        area.setVisible(height > 0.0);
+        area.resizeRelocate(x, y, width, height);
     }
 
     // A frozen segment casts its shadow only while columns are hidden under it; one the
@@ -627,8 +686,11 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
         }
         currentStructure();
-        return topInset + snapSizeY(header.prefHeight(-1))
-                + DEFAULT_VISIBLE_ROWS * fixedCellSizeOrDefault(getSkinnable()) + bottomInset;
+        double rowHeight = fixedCellSizeOrDefault(getSkinnable());
+        double summaryHeight = getSkinnable().isSummaryRowVisible() ? snapSizeY(summaryRow.heightFor(rowHeight)) : 0.0;
+        return topInset + snapSizeY(header.prefHeight(-1)) + areaHeight(topPinnedRows, rowHeight)
+                + DEFAULT_VISIBLE_ROWS * rowHeight + areaHeight(bottomPinnedRows, rowHeight) + summaryHeight
+                + bottomInset;
     }
 
     // ==================== Scrolling ====================
@@ -683,11 +745,14 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         disposed = true;
         viewport.dispose();
         header.dispose();
+        topPinnedRows.dispose();
+        bottomPinnedRows.dispose();
+        summaryRow.dispose();
         placeholderRegion.getChildren().clear();
         // JavaFX does not remove a replaced skin's nodes, and a replacement skin has
         // already added its own: remove exactly ours.
-        getChildren().removeAll(viewport, placeholderRegion, header, startFrozenShadow, endFrozenShadow, hbar,
-                rowNumberSample, selectionSample);
+        getChildren().removeAll(viewport, placeholderRegion, topPinnedRows, bottomPinnedRows, summaryRow, header,
+                startFrozenShadow, endFrozenShadow, hbar, rowNumberSample, selectionSample);
         selectionColumn.setGraphic(null);
     }
 

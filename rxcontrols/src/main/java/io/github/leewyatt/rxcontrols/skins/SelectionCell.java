@@ -69,6 +69,7 @@ final class SelectionCell<S> extends RXTableCell<S, Object> {
     protected void updateItem(Object item, boolean empty) {
         super.updateItem(item, empty);
         setText(null);
-        setGraphic(empty ? null : checkBox);
+        // A pinned row, whose index is -1, cannot be selected.
+        setGraphic(empty || getIndex() < 0 ? null : checkBox);
     }
 }

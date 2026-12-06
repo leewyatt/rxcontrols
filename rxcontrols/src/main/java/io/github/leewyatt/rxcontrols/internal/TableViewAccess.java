@@ -2,13 +2,14 @@ package io.github.leewyatt.rxcontrols.internal;
 
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
+import io.github.leewyatt.rxcontrols.RXTableRow;
 import io.github.leewyatt.rxcontrols.RXTableView;
 import java.util.List;
 
 /**
  * Lets the skin of a table, which lives in another package, write the read-only state
- * of the table and its columns, and take the scroll requests the table records for the
- * next layout pass.
+ * of the table, its columns and its rows, and take the scroll requests the table records
+ * for the next layout pass.
  */
 public final class TableViewAccess {
 
@@ -32,6 +33,16 @@ public final class TableViewAccess {
          * @param width  the laid-out width
          */
         void setColumnWidth(RXTableColumn<?, ?> column, double width);
+
+        /**
+         * Binds a row to an item of the table's pinned top or pinned bottom items.
+         *
+         * @param row  the row
+         * @param side the pinned side, not {@code NONE}
+         * @param item the item
+         * @param <S>  the row item type
+         */
+        <S> void updatePinnedRow(RXTableRow<S> row, RXTableRow.PinnedSide side, S item);
 
         /**
          * Returns whether a vertical scroll request waits for the next layout pass.
@@ -135,6 +146,18 @@ public final class TableViewAccess {
      */
     public static void setColumnWidth(RXTableColumn<?, ?> column, double width) {
         bridge.setColumnWidth(column, width);
+    }
+
+    /**
+     * Binds a row to an item of the table's pinned top or pinned bottom items.
+     *
+     * @param row  the row
+     * @param side the pinned side, not {@code NONE}
+     * @param item the item
+     * @param <S>  the row item type
+     */
+    public static <S> void updatePinnedRow(RXTableRow<S> row, RXTableRow.PinnedSide side, S item) {
+        bridge.updatePinnedRow(row, side, item);
     }
 
     /**

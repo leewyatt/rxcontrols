@@ -67,6 +67,13 @@ import java.util.Set;
  * {@link #onFilterActionProperty() onFilterAction}: the filtering itself belongs to the
  * application.
  *
+ * <p>Columns can be frozen at either edge (see {@link RXTableColumn#frozenSideProperty()
+ * frozenSide}), and the table can show its own row number and check-box selection
+ * columns. Items can be pinned above or below the scrolling body
+ * ({@link #getPinnedTopItems()}, {@link #getPinnedBottomItems()}), and a
+ * {@link #summaryRowVisibleProperty() summary row} at the bottom shows a text per column
+ * computed from the items.
+ *
  * <pre>{@code
  * RXTableView<Order> table = new RXTableView<>(orders);
  * RXTableColumn<Order, String> number = new RXTableColumn<>("Order");
@@ -103,6 +110,11 @@ public class RXTableView<S> extends Control {
             @Override
             public void setColumnWidth(RXTableColumn<?, ?> column, double width) {
                 column.setWidth(width);
+            }
+
+            @Override
+            public <S> void updatePinnedRow(RXTableRow<S> row, RXTableRow.PinnedSide side, S item) {
+                row.updatePinned(side, item);
             }
 
             @Override
@@ -784,6 +796,73 @@ public class RXTableView<S> extends Control {
      */
     public final void setSelectionColumnVisible(boolean value) {
         selectionColumnVisible.set(value);
+    }
+
+    // ==================== Pinned Rows ====================
+
+    private final ObservableList<S> pinnedTopItems = FXCollections.observableArrayList();
+
+    /**
+     * Items shown in rows pinned above the scrolling body, in this order. They are kept
+     * apart from {@link #getItems()}: sorting and changes of the items leave them where
+     * they are, and they are never selected. Their rows come from the same
+     * {@link #rowFactoryProperty() row factory} and column cell factories as the body,
+     * and scroll sideways with it. A pinned row and its cells have the index {@code -1}:
+     * read the item with {@code getItem()} or {@code getTableRow().getItem()}, and a
+     * cell value with {@link RXTableColumn#getCellData(Object)}. To pin the first rows
+     * of a list, move those items here.
+     *
+     * @return the pinned top items
+     */
+    public final ObservableList<S> getPinnedTopItems() {
+        return pinnedTopItems;
+    }
+
+    private final ObservableList<S> pinnedBottomItems = FXCollections.observableArrayList();
+
+    /**
+     * Items shown in rows pinned below the scrolling body, above the
+     * {@link #summaryRowVisibleProperty() summary row}, in this order. They behave as the
+     * {@link #getPinnedTopItems() pinned top items} do.
+     *
+     * @return the pinned bottom items
+     */
+    public final ObservableList<S> getPinnedBottomItems() {
+        return pinnedBottomItems;
+    }
+
+    // ==================== Summary Row ====================
+
+    private final BooleanProperty summaryRowVisible = new SimpleBooleanProperty(this, "summaryRowVisible");
+
+    /**
+     * Whether a summary row is shown at the bottom of the table, below the pinned bottom
+     * rows. Each column's cell in it shows the text its
+     * {@link RXTableColumn#summaryFactoryProperty() summary factory} computes from the
+     * items; it is empty for a column without one. Defaults to {@code false}.
+     *
+     * @return the summary-row-visible property
+     */
+    public final BooleanProperty summaryRowVisibleProperty() {
+        return summaryRowVisible;
+    }
+
+    /**
+     * Returns whether the summary row is shown.
+     *
+     * @return {@code true} if the summary row is shown
+     */
+    public final boolean isSummaryRowVisible() {
+        return summaryRowVisible.get();
+    }
+
+    /**
+     * Sets whether the summary row is shown.
+     *
+     * @param value {@code true} to show the summary row
+     */
+    public final void setSummaryRowVisible(boolean value) {
+        summaryRowVisible.set(value);
     }
 
     // ==================== Smooth Scrolling ====================
