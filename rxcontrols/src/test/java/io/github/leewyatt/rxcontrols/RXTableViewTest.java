@@ -68,6 +68,7 @@ public class RXTableViewTest {
             RXTableColumn<String, String> column = new RXTableColumn<>();
             assertEquals("", column.getText());
             assertTrue(column.isVisible());
+            assertEquals(RXTableColumn.FrozenSide.NONE, column.getFrozenSide());
             assertEquals(0.0, column.getWidth(), "no width before the first layout");
             assertTrue(column.getStyleClass().contains("rx-table-column"));
         });
@@ -155,6 +156,32 @@ public class RXTableViewTest {
             group.getColumns().add(zip);
             assertEquals(List.of(name, street, city, zip), table.getVisibleLeafColumns());
             assertThrows(UnsupportedOperationException.class, () -> table.getVisibleLeafColumns().clear());
+        });
+    }
+
+    @Test
+    public void frozenRootsLeadAndTrailTheVisibleLeaves() throws Exception {
+        onFx(() -> {
+            RXTableView<String> table = new RXTableView<>();
+            RXTableColumn<String, String> a = new RXTableColumn<>("A");
+            RXTableColumn<String, String> actions = new RXTableColumn<>("Actions");
+            RXTableColumn<String, String> group = new RXTableColumn<>("Group");
+            RXTableColumn<String, String> first = new RXTableColumn<>("First");
+            RXTableColumn<String, String> second = new RXTableColumn<>("Second");
+            group.getColumns().addAll(first, second);
+            table.getColumns().addAll(a, actions, group);
+            assertEquals(List.of(a, actions, first, second), table.getVisibleLeafColumns());
+            actions.setFrozenSide(RXTableColumn.FrozenSide.END);
+            group.setFrozenSide(RXTableColumn.FrozenSide.START);
+            assertEquals(List.of(first, second, a, actions), table.getVisibleLeafColumns());
+            second.setFrozenSide(RXTableColumn.FrozenSide.END);
+            assertEquals(List.of(first, second, a, actions), table.getVisibleLeafColumns(),
+                    "a nested column's side is ignored");
+            group.setFrozenSide(null);
+            assertEquals(List.of(a, first, second, actions), table.getVisibleLeafColumns(), "null means NONE");
+            group.setFrozenSide(RXTableColumn.FrozenSide.START);
+            assertEquals(List.of(first, second, a, actions), table.getVisibleLeafColumns(),
+                    "every later change is heard");
         });
     }
 

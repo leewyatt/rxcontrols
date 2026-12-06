@@ -97,6 +97,9 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
             releaseCells();
             structure = plan.structure;
             cells = new RXTableCell<?, ?>[plan.leafCount()];
+        } else if (lastPlan != null && (plan.startCount != lastPlan.startCount || plan.endCount != lastPlan.endCount)) {
+            // Frozen leaves started or stopped scrolling: their cells change segment.
+            releaseCells();
         }
         boolean geometry = plan != lastPlan || width != lastWidth || height != lastHeight;
         boolean scrolled = scrollX != lastScrollX;
@@ -119,8 +122,8 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
                 }
             }
         }
-        int startCount = structure.startCount;
-        int endFrom = startCount + structure.centerCount;
+        int startCount = plan.startCount;
+        int endFrom = startCount + plan.centerCount;
         if (geometry) {
             double centerWidth = Math.max(0.0, width - plan.startWidth - plan.endWidth);
             startSegment.resizeRelocate(0.0, 0.0, plan.startWidth, height);
@@ -128,7 +131,7 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
             endSegment.resizeRelocate(width - plan.endWidth, 0.0, plan.endWidth, height);
             // Only a frozen segment can overlap the center cells; without one, the
             // viewport's own clip is enough.
-            if (startCount > 0 || structure.endCount > 0) {
+            if (startCount > 0 || plan.endCount > 0) {
                 centerClip.setWidth(centerWidth);
                 centerClip.setHeight(height);
                 centerSegment.setClip(centerClip);

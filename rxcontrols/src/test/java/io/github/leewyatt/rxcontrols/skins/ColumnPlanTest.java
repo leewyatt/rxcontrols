@@ -14,8 +14,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests the column plan of the table: width clamping, flex growth with max capping,
- * pixel snapping of the offsets, the header structure of nested and hidden columns, and
- * the binary search for the center column at a position.
+ * pixel snapping of the offsets, the header structure of nested and hidden columns,
+ * frozen segments and the rule that scrolls them when they are too wide, and the binary
+ * search for the center column at a position.
  */
 public class ColumnPlanTest {
 
@@ -137,6 +138,84 @@ public class ColumnPlanTest {
         assertEquals(2, plan.centerLeafAt(500), "past the end is the last column");
         ColumnPlan empty = ColumnPlan.build(ColumnPlan.Structure.EMPTY, 0, NO_SNAP);
         assertEquals(-1, empty.centerLeafAt(0));
+    }
+
+    @Test
+    public void frozenRootsMoveToTheirEdgeAsWholeGroups() {
+        RXTableColumn<Object, Object> a = column(10);
+        RXTableColumn<Object, Object> end = column(20);
+        end.setFrozenSide(RXTableColumn.FrozenSide.END);
+        RXTableColumn<Object, Object> group = new RXTableColumn<>();
+        RXTableColumn<Object, Object> first = column(30);
+        RXTableColumn<Object, Object> second = column(40);
+        // A nested column's own side is ignored: the group decides.
+        second.setFrozenSide(RXTableColumn.FrozenSide.END);
+        group.getColumns().addAll(first, second);
+        group.setFrozenSide(RXTableColumn.FrozenSide.START);
+        RXTableColumn<Object, Object> unset = column(50);
+        unset.setFrozenSide(null);
+        ColumnPlan.Structure structure = structure(a, end, group, unset);
+        assertEquals(List.of(first, second, a, unset, end), structure.leaves);
+        assertEquals(2, structure.frozenStartCount);
+        assertEquals(1, structure.frozenEndCount);
+        ColumnPlan plan = ColumnPlan.build(structure, 1000, NO_SNAP);
+        assertEquals(2, plan.startCount);
+        assertEquals(2, plan.centerCount);
+        assertEquals(1, plan.endCount);
+        assertArrayEquals(new double[] {0, 30, 0, 10, 0}, plan.offsets, 1e-9, "offsets count per segment");
+        assertEquals(70, plan.startWidth, 1e-9);
+        assertEquals(60, plan.centerWidth, 1e-9);
+        assertEquals(20, plan.endWidth, 1e-9);
+        assertEquals(70, plan.spanWidth(structure.spanOf(group)), 1e-9);
+    }
+
+    @Test
+    public void tooWideFrozenSegmentsScrollEndFirstThenStart() {
+        RXTableColumn<Object, Object> start = column(100);
+        start.setFrozenSide(RXTableColumn.FrozenSide.START);
+        RXTableColumn<Object, Object> center = column(100);
+        RXTableColumn<Object, Object> end = column(60);
+        end.setFrozenSide(RXTableColumn.FrozenSide.END);
+        ColumnPlan.Structure structure = structure(start, center, end);
+
+        ColumnPlan roomy = ColumnPlan.build(structure, 161, NO_SNAP);
+        assertEquals(1, roomy.startCount);
+        assertEquals(1, roomy.endCount);
+
+        ColumnPlan noEnd = ColumnPlan.build(structure, 160, NO_SNAP);
+        assertEquals(1, noEnd.startCount);
+        assertEquals(0, noEnd.endCount, "the end segment goes first");
+        assertEquals(2, noEnd.centerCount);
+        assertArrayEquals(new double[] {0, 0, 100}, noEnd.offsets, 1e-9,
+                "the end leaf follows the center leaves");
+        assertEquals(160, noEnd.centerWidth, 1e-9);
+
+        ColumnPlan noFrozen = ColumnPlan.build(structure, 100, NO_SNAP);
+        assertEquals(0, noFrozen.startCount, "then the start segment");
+        assertEquals(3, noFrozen.centerCount);
+        assertArrayEquals(new double[] {0, 100, 200}, noFrozen.offsets, 1e-9);
+        assertEquals(260, noFrozen.baseWidth, 1e-9, "the base width does not depend on the rule");
+
+        assertFalse(roomy.fits(160), "a plan does not serve a width where the rule differs");
+        assertFalse(noEnd.fits(100));
+        assertTrue(noEnd.fits(120));
+        assertTrue(noFrozen.fits(50));
+    }
+
+    @Test
+    public void growthDoesNotChangeWhereTheRuleApplies() {
+        RXTableColumn<Object, Object> start = column(100);
+        start.setFrozenSide(RXTableColumn.FrozenSide.START);
+        start.setFlexGrow(1);
+        RXTableColumn<Object, Object> center = column(50);
+        ColumnPlan.Structure structure = structure(start, center);
+        ColumnPlan grown = ColumnPlan.build(structure, 400, NO_SNAP);
+        assertEquals(350, grown.startWidth, 1e-9);
+        assertEquals(1, grown.startCount);
+        // The rule compares the frozen width before growth with the available width.
+        assertEquals(1, ColumnPlan.build(structure, 101, NO_SNAP).startCount);
+        assertFalse(grown.fits(101), "the widths grow differently");
+        assertEquals(0, ColumnPlan.build(structure, 100, NO_SNAP).startCount);
     }
 
     private static ColumnPlan.Structure structure(RXTableColumn<?, ?>... columns) {

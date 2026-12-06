@@ -218,11 +218,13 @@ public class RXTableColumn<S, T> implements Styleable {
         if (old != null) {
             columns.removeListener(old.columnStructureListener);
             visible.removeListener(old.columnStructureListener);
+            frozenSide.removeListener(old.columnStructureListener);
         }
         tableView.set(value);
         if (value != null) {
             columns.addListener(value.columnStructureListener);
             visible.addListener(value.columnStructureListener);
+            frozenSide.addListener(value.columnStructureListener);
         }
         for (RXTableColumn<S, ?> child : columns) {
             child.setTableView(value);
@@ -258,6 +260,47 @@ public class RXTableColumn<S, T> implements Styleable {
      */
     public final void setVisible(boolean value) {
         visible.set(value);
+    }
+
+    // ==================== Frozen Side ====================
+
+    private final ObjectProperty<FrozenSide> frozenSide =
+            new SimpleObjectProperty<>(this, "frozenSide", FrozenSide.NONE);
+
+    /**
+     * Which edge of the table this column stays at while the other columns scroll
+     * sideways. Only root columns can be frozen; a frozen group keeps all of its children
+     * together, and the value of a nested column is ignored. Frozen columns are shown at
+     * their edge in the order of the root columns, before ({@code START}) or after
+     * ({@code END}) the scrolling ones. {@code null} means {@code NONE}.
+     *
+     * <p>When the frozen columns would leave no room for the scrolling ones, the table
+     * scrolls the {@code END} columns with the others, and if that is not enough, the
+     * {@code START} columns too; it freezes them again once there is room. The property
+     * keeps its value either way.
+     *
+     * @return the frozen side property
+     */
+    public final ObjectProperty<FrozenSide> frozenSideProperty() {
+        return frozenSide;
+    }
+
+    /**
+     * Returns the edge this column is frozen at.
+     *
+     * @return the frozen side, possibly {@code null}
+     */
+    public final FrozenSide getFrozenSide() {
+        return frozenSide.get();
+    }
+
+    /**
+     * Sets the edge this column is frozen at.
+     *
+     * @param value the frozen side; {@code null} means {@code NONE}
+     */
+    public final void setFrozenSide(FrozenSide value) {
+        frozenSide.set(value);
     }
 
     // ==================== Min Width ====================
@@ -706,6 +749,23 @@ public class RXTableColumn<S, T> implements Styleable {
     }
 
     // ==================== Nested types ====================
+
+    /**
+     * The edge of the table a root column is frozen at. {@code START} and {@code END}
+     * follow the reading direction: in a right-to-left table, {@code START} is the right
+     * edge.
+     */
+    public enum FrozenSide {
+
+        /** The column scrolls with the others. */
+        NONE,
+
+        /** The column stays at the start edge. */
+        START,
+
+        /** The column stays at the end edge. */
+        END
+    }
 
     /**
      * What a cell value factory receives: the table, the column and the row item.

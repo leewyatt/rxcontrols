@@ -233,8 +233,10 @@ public class RXTableView<S> extends Control {
     /**
      * The leaf columns that are shown, in display order: the columns without children
      * whose own and whose groups' {@code visible} is {@code true}. A group whose
-     * children are all hidden is not shown. The list is updated whenever the column
-     * tree changes.
+     * children are all hidden is not shown. The leaves of root columns frozen at the
+     * start come first and those frozen at the end come last (see
+     * {@link RXTableColumn#frozenSideProperty()}). The list is updated whenever the
+     * column tree changes.
      *
      * @return an unmodifiable view of the shown leaf columns
      */
@@ -259,24 +261,35 @@ public class RXTableView<S> extends Control {
         updateVisibleLeafColumns();
     }
 
+    // Frozen root columns come first (START) and last (END), whatever their place in
+    // the list, the way they are shown.
     private void updateVisibleLeafColumns() {
-        List<RXTableColumn<S, ?>> leaves = new ArrayList<>();
-        collectVisibleLeaves(columns, true, leaves);
-        visibleLeafColumns.setAll(leaves);
+        List<RXTableColumn<S, ?>> start = new ArrayList<>();
+        List<RXTableColumn<S, ?>> center = new ArrayList<>();
+        List<RXTableColumn<S, ?>> end = new ArrayList<>();
+        for (RXTableColumn<S, ?> root : columns) {
+            RXTableColumn.FrozenSide side = root.getFrozenSide();
+            List<RXTableColumn<S, ?>> target = side == RXTableColumn.FrozenSide.START ? start
+                    : side == RXTableColumn.FrozenSide.END ? end : center;
+            collectVisibleLeaves(root, true, target);
+        }
+        start.addAll(center);
+        start.addAll(end);
+        visibleLeafColumns.setAll(start);
     }
 
     // Reads every column's visible flag, shown or not, so each one keeps notifying the
     // structure listener on its next change.
-    private static <S> void collectVisibleLeaves(List<RXTableColumn<S, ?>> list, boolean shown,
+    private static <S> void collectVisibleLeaves(RXTableColumn<S, ?> column, boolean shown,
                                                  List<RXTableColumn<S, ?>> leaves) {
-        for (RXTableColumn<S, ?> column : list) {
-            boolean columnShown = column.isVisible() && shown;
-            if (column.getColumns().isEmpty()) {
-                if (columnShown) {
-                    leaves.add(column);
-                }
-            } else {
-                collectVisibleLeaves(column.getColumns(), columnShown, leaves);
+        boolean columnShown = column.isVisible() && shown;
+        if (column.getColumns().isEmpty()) {
+            if (columnShown) {
+                leaves.add(column);
+            }
+        } else {
+            for (RXTableColumn<S, ?> child : column.getColumns()) {
+                collectVisibleLeaves(child, columnShown, leaves);
             }
         }
     }

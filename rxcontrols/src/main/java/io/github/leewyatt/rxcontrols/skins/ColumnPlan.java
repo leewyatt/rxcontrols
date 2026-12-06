@@ -10,11 +10,15 @@ import java.util.function.DoubleUnaryOperator;
  * Immutable column geometry of a table: the shown leaf columns in display order, their
  * widths and offsets, and the layout of the header cells. The {@link Structure} part
  * depends only on the column tree and is shared by every plan built from it; the widths
- * also depend on the column width properties and the available width. Scrolling never
- * rebuilds a plan.
+ * and the segments also depend on the column width properties and the available width.
+ * Scrolling never rebuilds a plan.
  *
  * <p>Leaves fall into three segments, start, center and end; offsets count from the
- * start of their own segment. Only the center segment scrolls.
+ * start of their own segment. Only the center segment scrolls. The frozen leaves form the
+ * start and end segments, unless they leave no room for the center: then the plan
+ * scrolls the end leaves with the center ones, and if that is not enough, the start
+ * leaves too. The leaf order does not change, so the dropped leaves stay at their end of
+ * the center segment.
  */
 final class ColumnPlan {
 
@@ -22,6 +26,11 @@ final class ColumnPlan {
     private static final double GROW_EPSILON = 1.0e-6;
 
     final Structure structure;
+    // The leaves of each segment after the overflow rule: [0, startCount) is the start
+    // segment, then centerCount center leaves, then endCount end leaves.
+    final int startCount;
+    final int centerCount;
+    final int endCount;
     // Snapped widths and segment-relative offsets, by plan leaf index.
     final double[] widths;
     final double[] offsets;
@@ -31,20 +40,30 @@ final class ColumnPlan {
     // The width of all leaves before flex growth; overflow exists exactly when it is
     // larger than the available width.
     final double baseWidth;
+    // The widths of the frozen segments as declared, before flex growth and the overflow
+    // rule; the rule compares them with the available width.
+    private final double frozenStartWidth;
+    private final double frozenEndWidth;
     // Whether any leaf grows into leftover width, which makes the widths depend on the
     // available width.
     final boolean flexible;
     final double available;
 
-    private ColumnPlan(Structure structure, double[] widths, double[] offsets, double startWidth,
-                       double centerWidth, double endWidth, double baseWidth, boolean flexible, double available) {
+    private ColumnPlan(Structure structure, int startCount, int endCount, double[] widths, double[] offsets,
+                       double startWidth, double centerWidth, double endWidth, double baseWidth,
+                       double frozenStartWidth, double frozenEndWidth, boolean flexible, double available) {
         this.structure = structure;
+        this.startCount = startCount;
+        this.endCount = endCount;
+        this.centerCount = structure.leaves.size() - startCount - endCount;
         this.widths = widths;
         this.offsets = offsets;
         this.startWidth = startWidth;
         this.centerWidth = centerWidth;
         this.endWidth = endWidth;
         this.baseWidth = baseWidth;
+        this.frozenStartWidth = frozenStartWidth;
+        this.frozenEndWidth = frozenEndWidth;
         this.flexible = flexible;
         this.available = available;
     }
@@ -77,20 +96,38 @@ final class ColumnPlan {
             flexible |= grow[i] > 0.0;
             total += raw[i];
         }
-        int startEnd = structure.startCount;
-        int centerEnd = startEnd + structure.centerCount;
-        double baseWidth = segmentTotal(raw, 0, startEnd, snap) + segmentTotal(raw, startEnd, centerEnd, snap)
-                + segmentTotal(raw, centerEnd, count, snap);
+        int frozenStart = structure.frozenStartCount;
+        int frozenEnd = structure.frozenEndCount;
+        // Measured on the frozen segments as declared, so the base width and the overflow
+        // rule do not depend on the available width.
+        double frozenStartWidth = segmentTotal(raw, 0, frozenStart, snap);
+        double frozenEndWidth = segmentTotal(raw, count - frozenEnd, count, snap);
+        double baseWidth = frozenStartWidth + segmentTotal(raw, frozenStart, count - frozenEnd, snap)
+                + frozenEndWidth;
         if (flexible && Double.isFinite(available) && available > total) {
             grow(raw, max, grow, available - total);
         }
+        int startCount = keepsStart(structure, frozenStartWidth, available) ? frozenStart : 0;
+        int endCount = keepsEnd(structure, frozenStartWidth, frozenEndWidth, available) ? frozenEnd : 0;
+        int centerEnd = count - endCount;
         double[] widths = new double[count];
         double[] offsets = new double[count];
-        double startWidth = placeSegment(raw, widths, offsets, 0, startEnd, snap);
-        double centerWidth = placeSegment(raw, widths, offsets, startEnd, centerEnd, snap);
+        double startWidth = placeSegment(raw, widths, offsets, 0, startCount, snap);
+        double centerWidth = placeSegment(raw, widths, offsets, startCount, centerEnd, snap);
         double endWidth = placeSegment(raw, widths, offsets, centerEnd, count, snap);
-        return new ColumnPlan(structure, widths, offsets, startWidth, centerWidth, endWidth, baseWidth,
-                flexible, available);
+        return new ColumnPlan(structure, startCount, endCount, widths, offsets, startWidth, centerWidth, endWidth,
+                baseWidth, frozenStartWidth, frozenEndWidth, flexible, available);
+    }
+
+    // The overflow rule: the end segment stays frozen while both frozen segments leave
+    // room for the center; the start segment while it alone does.
+    private static boolean keepsEnd(Structure structure, double frozenStartWidth, double frozenEndWidth,
+                                    double available) {
+        return structure.frozenEndCount > 0 && frozenStartWidth + frozenEndWidth < available;
+    }
+
+    private static boolean keepsStart(Structure structure, double frozenStartWidth, double available) {
+        return structure.frozenStartCount > 0 && frozenStartWidth < available;
     }
 
     private static double nonNegative(double value, double fallback) {
@@ -171,7 +208,14 @@ final class ColumnPlan {
      * @return {@code true} when building for {@code width} would give the same plan
      */
     boolean fits(double width) {
-        if (!flexible || width == available) {
+        if (width == available) {
+            return true;
+        }
+        if (keepsStart(structure, frozenStartWidth, width) != (startCount > 0)
+                || keepsEnd(structure, frozenStartWidth, frozenEndWidth, width) != (endCount > 0)) {
+            return false;
+        }
+        if (!flexible) {
             return true;
         }
         // Without leftover width nothing grows, whatever the width.
@@ -185,7 +229,7 @@ final class ColumnPlan {
     }
 
     boolean isCenterLeaf(int leaf) {
-        return leaf >= structure.startCount && leaf < structure.startCount + structure.centerCount;
+        return leaf >= startCount && leaf < startCount + centerCount;
     }
 
     /**
@@ -196,8 +240,8 @@ final class ColumnPlan {
      * @return the plan leaf index, or {@code -1} when the center segment is empty
      */
     int centerLeafAt(double x) {
-        int low = structure.startCount;
-        int high = structure.startCount + structure.centerCount - 1;
+        int low = startCount;
+        int high = startCount + centerCount - 1;
         if (high < low) {
             return -1;
         }
@@ -226,28 +270,28 @@ final class ColumnPlan {
     // ==================== Structure ====================
 
     /**
-     * The width-independent part of a plan: which leaves are shown, in which order and
-     * segment, and where each header cell sits in the header grid.
+     * The width-independent part of a plan: which leaves are shown, in which order, which
+     * of them are frozen, and where each header cell sits in the header grid.
      */
     static final class Structure {
 
-        static final Structure EMPTY = new Structure(Collections.emptyList(), 0, 0, 0,
+        static final Structure EMPTY = new Structure(Collections.emptyList(), 0, 0,
                 Collections.emptyList(), 0);
 
         final List<RXTableColumn<?, ?>> leaves;
-        final int startCount;
-        final int centerCount;
-        final int endCount;
+        // The leaves of the root columns frozen at the start come first, those frozen at
+        // the end last.
+        final int frozenStartCount;
+        final int frozenEndCount;
         final List<HeaderSpan> spans;
         // The number of header rows.
         final int depth;
 
-        private Structure(List<RXTableColumn<?, ?>> leaves, int startCount, int centerCount, int endCount,
+        private Structure(List<RXTableColumn<?, ?>> leaves, int frozenStartCount, int frozenEndCount,
                           List<HeaderSpan> spans, int depth) {
             this.leaves = leaves;
-            this.startCount = startCount;
-            this.centerCount = centerCount;
-            this.endCount = endCount;
+            this.frozenStartCount = frozenStartCount;
+            this.frozenEndCount = frozenEndCount;
             this.spans = spans;
             this.depth = depth;
         }
@@ -255,7 +299,8 @@ final class ColumnPlan {
         /**
          * Builds the structure of a column tree. A leaf is a column without children; it
          * is shown when it and all of its groups are visible. A group without shown
-         * leaves is left out.
+         * leaves is left out. Root columns frozen at the start come first and those
+         * frozen at the end last, each in list order.
          *
          * @param roots the root columns
          * @return the structure
@@ -264,9 +309,26 @@ final class ColumnPlan {
             int depth = depthOf(roots);
             List<RXTableColumn<?, ?>> leaves = new ArrayList<>();
             List<HeaderSpan> spans = new ArrayList<>();
-            collect(roots, 0, depth, leaves, spans);
-            return new Structure(Collections.unmodifiableList(leaves), 0, leaves.size(), 0,
+            collect(rootsAt(roots, RXTableColumn.FrozenSide.START), 0, depth, leaves, spans);
+            int frozenStartCount = leaves.size();
+            collect(rootsAt(roots, RXTableColumn.FrozenSide.NONE), 0, depth, leaves, spans);
+            int centerEnd = leaves.size();
+            collect(rootsAt(roots, RXTableColumn.FrozenSide.END), 0, depth, leaves, spans);
+            return new Structure(Collections.unmodifiableList(leaves), frozenStartCount, leaves.size() - centerEnd,
                     Collections.unmodifiableList(spans), depth);
+        }
+
+        // The root columns frozen at the given side; null counts as NONE.
+        private static List<RXTableColumn<?, ?>> rootsAt(List<? extends RXTableColumn<?, ?>> roots,
+                                                         RXTableColumn.FrozenSide side) {
+            List<RXTableColumn<?, ?>> result = new ArrayList<>();
+            for (RXTableColumn<?, ?> root : roots) {
+                RXTableColumn.FrozenSide own = root.getFrozenSide();
+                if ((own == null ? RXTableColumn.FrozenSide.NONE : own) == side) {
+                    result.add(root);
+                }
+            }
+            return result;
         }
 
         private static int depthOf(List<? extends RXTableColumn<?, ?>> columns) {

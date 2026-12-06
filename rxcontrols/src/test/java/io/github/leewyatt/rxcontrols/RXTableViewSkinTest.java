@@ -149,6 +149,192 @@ public class RXTableViewSkinTest {
         });
     }
 
+    // ==================== Frozen columns ====================
+
+    @Test
+    public void frozenColumnsStayPutWhileTheCenterScrolls() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(300, 12, 80);
+            table.getColumns().get(0).setFrozenSide(RXTableColumn.FrozenSide.START);
+            table.getColumns().get(11).setFrozenSide(RXTableColumn.FrozenSide.END);
+            StackPane root = host(table, 500, 300);
+            pump(root);
+            double startX = sceneX(header(table, "C0"));
+            double endX = sceneX(header(table, "C11"));
+            assertEquals(sceneX(verticalBar(table)), endX + 80, 0.5, "the end column sits by the vertical bar");
+            for (double offset : new double[] {0, 137.5, hbar(table).getMax()}) {
+                hbar(table).setValue(offset);
+                pump(root);
+                int row = firstShownRow(table);
+                assertEquals(startX, sceneX(header(table, "C0")), 1e-6);
+                assertEquals(endX, sceneX(header(table, "C11")), 1e-6);
+                assertEquals(startX, sceneX(cellAt(table, row, 0)), 1e-6);
+                assertEquals(endX, sceneX(cellAt(table, row, 11)), 1e-6);
+                assertColumnsAligned(table);
+            }
+            assertNotNull(((Region) cellAt(table, firstShownRow(table), 10).getParent()).getClip(),
+                    "the scrolling cells are clipped where the frozen ones sit");
+        });
+    }
+
+    @Test
+    public void startColumnsFreezeAtTheRightInRightToLeft() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(30, 12, 80);
+            table.getColumns().get(0).setFrozenSide(RXTableColumn.FrozenSide.START);
+            table.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            StackPane root = host(table, 500, 300);
+            pump(root);
+            Region viewport = (Region) table.lookup(".viewport");
+            double right = viewport.localToScene(viewport.getLayoutBounds()).getMaxX();
+            Region start = header(table, "C0");
+            hbar(table).setValue(200);
+            pump(root);
+            assertEquals(right, start.localToScene(start.getLayoutBounds()).getMaxX(), 1e-6);
+            assertColumnsAligned(table);
+        });
+    }
+
+    @Test
+    public void changingTheFrozenSideMovesTheColumnToItsEdge() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(30, 8, 80);
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            RXTableColumn<Integer, ?> moved = table.getColumns().get(5);
+            moved.setFrozenSide(RXTableColumn.FrozenSide.START);
+            pump(root);
+            assertSame(moved, table.getVisibleLeafColumns().get(0));
+            assertEquals(sceneX(table.lookup(".viewport")), sceneX(header(table, "C5")), 1e-6);
+            assertEquals("start-segment", segmentOf(cellAt(table, 0, 0)));
+            assertColumnsAligned(table);
+            moved.setFrozenSide(RXTableColumn.FrozenSide.END);
+            pump(root);
+            assertSame(moved, table.getVisibleLeafColumns().get(7));
+            assertEquals("end-segment", segmentOf(cellAt(table, 0, 7)));
+            assertColumnsAligned(table);
+            moved.setFrozenSide(RXTableColumn.FrozenSide.NONE);
+            pump(root);
+            assertSame(moved, table.getVisibleLeafColumns().get(5));
+            assertEquals("center-segment", segmentOf(header(table, "C5")));
+        });
+    }
+
+    @Test
+    public void tooWideFrozenColumnsScrollUntilThereIsRoom() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(5, 6, 80);
+            RXTableColumn<Integer, ?> start = table.getColumns().get(0);
+            RXTableColumn<Integer, ?> end = table.getColumns().get(5);
+            start.setPrefWidth(150);
+            start.setFrozenSide(RXTableColumn.FrozenSide.START);
+            end.setPrefWidth(120);
+            end.setFrozenSide(RXTableColumn.FrozenSide.END);
+            Pane root = unmanagedHost(table, 2 + 400, 300);
+            assertEquals("start-segment", segmentOf(header(table, "C0")));
+            assertEquals("end-segment", segmentOf(header(table, "C5")));
+
+            table.resize(2 + 260, 300);
+            pump(root);
+            assertEquals("start-segment", segmentOf(header(table, "C0")));
+            assertEquals("center-segment", segmentOf(header(table, "C5")), "the end segment scrolls first");
+            assertFalse(shadow(table, "end").isVisible(), "a scrolling segment casts no shadow");
+            hbar(table).setValue(hbar(table).getMax());
+            pump(root);
+            assertNotNull(cellAt(table, 0, 5), "and can be scrolled to");
+            assertColumnsAligned(table);
+
+            table.resize(2 + 140, 300);
+            pump(root);
+            assertEquals("center-segment", segmentOf(header(table, "C0")), "then the start segment");
+            assertColumnsAligned(table);
+
+            table.resize(2 + 400, 300);
+            pump(root);
+            assertEquals("start-segment", segmentOf(header(table, "C0")));
+            assertEquals("end-segment", segmentOf(header(table, "C5")));
+            assertEquals("end-segment", segmentOf(cellAt(table, 0, 5)));
+            assertColumnsAligned(table);
+            assertEquals(RXTableColumn.FrozenSide.END, end.getFrozenSide(), "the property keeps its value");
+        });
+    }
+
+    @Test
+    public void frozenShadowsShowWhileColumnsScrollUnderThem() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(30, 12, 80);
+            table.getColumns().get(0).setFrozenSide(RXTableColumn.FrozenSide.START);
+            table.getColumns().get(11).setFrozenSide(RXTableColumn.FrozenSide.END);
+            StackPane root = host(table, 500, 300);
+            pump(root);
+            Region start = shadow(table, "start");
+            Region end = shadow(table, "end");
+            assertFalse(start.isVisible(), "nothing is under the start segment yet");
+            assertTrue(end.isVisible());
+            assertEquals(sceneX(header(table, "C11")), sceneX(end) + end.getWidth(), 1e-6);
+            assertTrue(end.getWidth() > 0);
+            assertEquals(table.lookup(".header").localToScene(0, 0).getY(), end.localToScene(0, 0).getY(), 1e-6,
+                    "the shadow starts at the top of the header");
+            hbar(table).setValue(hbar(table).getMax());
+            pump(root);
+            assertTrue(start.isVisible());
+            assertFalse(end.isVisible(), "nothing is left to scroll under the end segment");
+            assertEquals(sceneX(header(table, "C0")) + 80, sceneX(start), 1e-6);
+
+            table.getColumns().get(0).setFrozenSide(RXTableColumn.FrozenSide.NONE);
+            table.getColumns().get(11).setFrozenSide(RXTableColumn.FrozenSide.NONE);
+            hbar(table).setValue(100);
+            pump(root);
+            assertFalse(start.isVisible());
+            assertFalse(end.isVisible());
+        });
+    }
+
+    @Test
+    public void aWideGroupKeepsItsTitleInView() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = new RXTableView<>(numbers(5));
+            RXTableColumn<Integer, String> group = new RXTableColumn<>("Wide");
+            for (int c = 1; c <= 4; c++) {
+                group.getColumns().add(column("G" + c, c, 150));
+            }
+            table.getColumns().add(column("C0", 0, 80));
+            table.getColumns().add(group);
+            for (int c = 5; c < 9; c++) {
+                table.getColumns().add(column("C" + c, c, 80));
+            }
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            Region viewport = (Region) table.lookup(".viewport");
+            double left = sceneX(viewport);
+            double right = left + viewport.getWidth();
+            Label title = (Label) header(table, "Wide").getChildrenUnmodifiable().get(0);
+            for (double offset : new double[] {0, 300, 500}) {
+                hbar(table).setValue(offset);
+                pump(root);
+                double titleLeft = sceneX(title);
+                assertTrue(titleLeft >= left - 0.5, "title left edge in view at offset " + offset);
+                assertTrue(titleLeft + title.getWidth() <= right + 0.5, "title right edge in view at offset " + offset);
+            }
+        });
+    }
+
+    @Test
+    public void scrollingToAFrozenColumnKeepsTheOffset() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(30, 12, 80);
+            table.getColumns().get(0).setFrozenSide(RXTableColumn.FrozenSide.START);
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            key(table, KeyCode.RIGHT, false, false);
+            pump(root);
+            assertEquals(80.0, hbar(table).getValue(), 0.01, "the side arrows step through the scrolling columns");
+            table.scrollToColumn(table.getColumns().get(0));
+            pump(root);
+            assertEquals(80.0, hbar(table).getValue(), 0.01, "a frozen column is always in view");
+        });
+    }
+
     // ==================== Virtualization ====================
 
     @Test
@@ -755,6 +941,25 @@ public class RXTableViewSkinTest {
             assertEquals(sceneX(header), sceneX(cell), 1e-6, "left edge of " + cell.getTableColumn().getText());
             assertEquals(header.getWidth(), cell.getWidth(), 1e-6, "width of " + cell.getTableColumn().getText());
         }
+    }
+
+    // The segment a cell or a header cell sits in.
+    private static String segmentOf(Node node) {
+        for (String name : List.of("start-segment", "center-segment", "end-segment")) {
+            if (node.getParent().getStyleClass().contains(name)) {
+                return name;
+            }
+        }
+        return null;
+    }
+
+    private static Region shadow(RXTableView<?> table, String side) {
+        for (Node node : table.getChildrenUnmodifiable()) {
+            if (node.getStyleClass().contains("frozen-shadow") && node.getStyleClass().contains(side)) {
+                return (Region) node;
+            }
+        }
+        throw new AssertionError("no " + side + " shadow");
     }
 
     private static double sceneX(Node node) {

@@ -36,9 +36,9 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Checks that a populated {@code RXTableView} (nested header, banded, selected and
- * focused rows, both scroll bars) resolves its theme rules without CSS warnings under
- * Modena and under every AtlantaFX theme with the bridge installed.
+ * Checks that a populated {@code RXTableView} (nested header, frozen columns, banded,
+ * selected and focused rows, both scroll bars) resolves its theme rules without CSS
+ * warnings under Modena and under every AtlantaFX theme with the bridge installed.
  */
 public class RXTableViewThemeTest {
 
@@ -109,6 +109,8 @@ public class RXTableViewThemeTest {
             }
         }
         table.getColumns().add(0, group);
+        group.setFrozenSide(RXTableColumn.FrozenSide.START);
+        table.getColumns().get(table.getColumns().size() - 1).setFrozenSide(RXTableColumn.FrozenSide.END);
         table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         table.getSelectionModel().selectRange(1, 4);
         return table;

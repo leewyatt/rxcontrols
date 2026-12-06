@@ -4082,6 +4082,18 @@
     -fx-border-width: 0 0 1 0;
 }
 
+.rx-table-view > .frozen-shadow {
+    -fx-pref-width: 6px;
+}
+
+.rx-table-view > .frozen-shadow.start {
+    -fx-background-color: linear-gradient(to right, -rx-elevation-umbra-color, transparent);
+}
+
+.rx-table-view > .frozen-shadow.end {
+    -fx-background-color: linear-gradient(to left, -rx-elevation-umbra-color, transparent);
+}
+
 .rx-table-row {
     -fx-background: -fx-control-inner-background;
     -fx-background-color: -fx-table-cell-border-color, -fx-background;

@@ -30,6 +30,7 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import java.util.ArrayList;
 import java.util.List;
@@ -61,6 +62,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private final TableHeader header = new TableHeader();
     private final ScrollBar hbar = new ScrollBar();
     private final StackPane placeholderRegion = new StackPane();
+    // Drawn along the inner edge of each frozen segment while columns scroll under it.
+    private final Region startFrozenShadow = new Region();
+    private final Region endFrozenShadow = new Region();
     private boolean adjustingHbar;
 
     // Column geometry: the structure is rebuilt when the column tree or a cell factory
@@ -115,6 +119,13 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         hbar.setVisible(false);
         placeholderRegion.getStyleClass().add("placeholder");
         placeholderRegion.setVisible(false);
+        startFrozenShadow.getStyleClass().addAll("frozen-shadow", "start");
+        endFrozenShadow.getStyleClass().addAll("frozen-shadow", "end");
+        for (Region shadow : List.of(startFrozenShadow, endFrozenShadow)) {
+            shadow.setManaged(false);
+            shadow.setMouseTransparent(true);
+            shadow.setVisible(false);
+        }
         // Weak: setSkin drops a second skin of the installed class without disposing it,
         // and nothing may keep such a skin reachable from the table.
         WeakInvalidationListener weakSkinListener = new WeakInvalidationListener(skinListener);
@@ -135,7 +146,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         activated = true;
         disposer.registerBinding(viewport.snapToPixelProperty(), control.snapToPixelProperty());
         disposer.registerBinding(header.snapToPixelProperty(), control.snapToPixelProperty());
-        getChildren().addAll(viewport, placeholderRegion, header, hbar);
+        getChildren().addAll(viewport, placeholderRegion, header, startFrozenShadow, endFrozenShadow, hbar);
 
         focusModel = new IndexedFocusModel<>(control.itemsProperty(), control::getSelectionModel);
         viewport.setFocusModel(focusModel);
@@ -356,6 +367,8 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         header.layoutColumns(columnPlan, viewport.placedScrollX(), viewport.centerFirst(), viewport.centerLast(),
                 columnsWidth, needV ? vbarWidth : 0.0);
         layoutHbar(columnPlan, contentX, bodyY + bodyHeight, columnsWidth, hbarHeight, needH);
+        layoutFrozenShadows(columnPlan, contentX, contentY, columnsWidth,
+                headerHeight + Math.min(bodyHeight, rowsHeight));
         publishColumnWidths(columnPlan);
         if (focusItemUnrealized) {
             focusItemUnrealized = false;
@@ -367,6 +380,24 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
 
     private double bodyHeight(double contentHeight, double headerHeight, double hbarHeight) {
         return snapSizeY(Math.max(0.0, contentHeight - headerHeight - hbarHeight));
+    }
+
+    // A frozen segment casts its shadow only while columns are hidden under it; one the
+    // plan scrolls with the others casts none.
+    private void layoutFrozenShadows(ColumnPlan columnPlan, double x, double y, double width, double height) {
+        double scrollX = viewport.scrollX();
+        boolean start = columnPlan.startCount > 0 && scrollX > 0.0;
+        boolean end = columnPlan.endCount > 0 && scrollX < viewport.maxHorizontalScrollOffset();
+        startFrozenShadow.setVisible(start);
+        endFrozenShadow.setVisible(end);
+        if (start) {
+            double shadowWidth = snapSizeX(startFrozenShadow.prefWidth(-1));
+            startFrozenShadow.resizeRelocate(x + columnPlan.startWidth, y, shadowWidth, height);
+        }
+        if (end) {
+            double shadowWidth = snapSizeX(endFrozenShadow.prefWidth(-1));
+            endFrozenShadow.resizeRelocate(x + width - columnPlan.endWidth - shadowWidth, y, shadowWidth, height);
+        }
     }
 
     private void layoutHbar(ColumnPlan columnPlan, double x, double y, double width, double height, boolean need) {
@@ -469,7 +500,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         placeholderRegion.getChildren().clear();
         // JavaFX does not remove a replaced skin's nodes, and a replacement skin has
         // already added its own: remove exactly ours.
-        getChildren().removeAll(viewport, placeholderRegion, header, hbar);
+        getChildren().removeAll(viewport, placeholderRegion, header, startFrozenShadow, endFrozenShadow, hbar);
     }
 
     // ==================== Accessibility ====================

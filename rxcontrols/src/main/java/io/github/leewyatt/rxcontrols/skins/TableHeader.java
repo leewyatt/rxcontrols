@@ -23,6 +23,9 @@ final class TableHeader extends Region {
     private final Map<RXTableColumn<?, ?>, ColumnHeader> headers = new IdentityHashMap<>();
     private ColumnPlan.Structure structure = ColumnPlan.Structure.EMPTY;
     private ColumnHeader[] spanHeaders = new ColumnHeader[0];
+    // The segment sizes the header cells are attached by.
+    private int attachedStartCount;
+    private int attachedEndCount;
 
     TableHeader() {
         getStyleClass().add("header");
@@ -46,9 +49,6 @@ final class TableHeader extends Region {
         }
         structure = value;
         Map<RXTableColumn<?, ?>, ColumnHeader> unused = new IdentityHashMap<>(headers);
-        startSegment.getChildren().clear();
-        centerSegment.getChildren().clear();
-        endSegment.getChildren().clear();
         spanHeaders = new ColumnHeader[value.spans.size()];
         for (int i = 0; i < spanHeaders.length; i++) {
             ColumnPlan.HeaderSpan span = value.spans.get(i);
@@ -61,23 +61,32 @@ final class TableHeader extends Region {
             unused.remove(span.column());
             header.setNested(span.group());
             spanHeaders[i] = header;
-            segmentOf(span.firstLeaf()).getChildren().add(header);
         }
         for (ColumnHeader header : unused.values()) {
             headers.remove(header.column());
             header.release();
         }
+        attach(value.frozenStartCount, value.frozenEndCount);
         // The skin measures the header right after this, in the same layout pass: style
         // the new header cells now, and drop the cached height.
         applyCss();
         requestLayout();
     }
 
-    private Pane segmentOf(int leaf) {
-        if (leaf < structure.startCount) {
-            return startSegment;
+    // Puts every header cell into the segment of its leaves. A frozen group lies wholly
+    // in one segment, so its first leaf decides.
+    private void attach(int startCount, int endCount) {
+        attachedStartCount = startCount;
+        attachedEndCount = endCount;
+        startSegment.getChildren().clear();
+        centerSegment.getChildren().clear();
+        endSegment.getChildren().clear();
+        int centerEnd = structure.leaves.size() - endCount;
+        for (int i = 0; i < spanHeaders.length; i++) {
+            int leaf = structure.spans.get(i).firstLeaf();
+            Pane segment = leaf < startCount ? startSegment : leaf < centerEnd ? centerSegment : endSegment;
+            segment.getChildren().add(spanHeaders[i]);
         }
-        return leaf < structure.startCount + structure.centerCount ? centerSegment : endSegment;
     }
 
     // The height of one header row: the tallest header cell, shared out over the rows it
@@ -109,6 +118,9 @@ final class TableHeader extends Region {
         if (plan.structure != structure || structure.depth == 0) {
             return;
         }
+        if (plan.startCount != attachedStartCount || plan.endCount != attachedEndCount) {
+            attach(plan.startCount, plan.endCount);
+        }
         double rowHeight = height / structure.depth;
         for (int i = 0; i < spanHeaders.length; i++) {
             ColumnPlan.HeaderSpan span = structure.spans.get(i);
@@ -123,6 +135,14 @@ final class TableHeader extends Region {
             double y = snapPositionY(span.level() * rowHeight);
             double bottom = snapPositionY((span.level() + span.rowSpan()) * rowHeight);
             header.resizeRelocate(x, y, plan.spanWidth(span), bottom - y);
+            if (span.group()) {
+                // A wide group keeps its title within the part of it in view.
+                if (center) {
+                    header.setLabelWindow(-x, centerWidth - x);
+                } else {
+                    header.setLabelWindow(Double.NEGATIVE_INFINITY, Double.POSITIVE_INFINITY);
+                }
+            }
         }
     }
 
@@ -137,6 +157,8 @@ final class TableHeader extends Region {
         endSegment.getChildren().clear();
         spanHeaders = new ColumnHeader[0];
         structure = ColumnPlan.Structure.EMPTY;
+        attachedStartCount = 0;
+        attachedEndCount = 0;
     }
 
     @Override

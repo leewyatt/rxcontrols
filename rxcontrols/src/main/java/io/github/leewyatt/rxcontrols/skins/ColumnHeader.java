@@ -21,6 +21,10 @@ final class ColumnHeader extends Region {
     private final Runnable contentChanged;
     private final Label label = new Label();
     private final List<String> mirroredStyleClasses = new ArrayList<>();
+    // The part of this cell in view, in its own coordinates; the label is laid out
+    // within it.
+    private double windowStart = Double.NEGATIVE_INFINITY;
+    private double windowEnd = Double.POSITIVE_INFINITY;
     private final ListChangeListener<String> styleClassListener = change -> mirrorStyleClasses();
 
     ColumnHeader(RXTableColumn<?, ?> column, Runnable contentChanged) {
@@ -49,6 +53,16 @@ final class ColumnHeader extends Region {
         }
     }
 
+    // Called while scrolling: lays the label out again without telling the header, whose
+    // height does not change.
+    void setLabelWindow(double start, double end) {
+        if (start != windowStart || end != windowEnd) {
+            windowStart = start;
+            windowEnd = end;
+            setNeedsLayout(true);
+        }
+    }
+
     void setNested(boolean nested) {
         pseudoClassStateChanged(NESTED_PSEUDO_CLASS, nested);
     }
@@ -73,12 +87,22 @@ final class ColumnHeader extends Region {
         column.getStyleClass().removeListener(styleClassListener);
     }
 
+    // The label fills the part of the cell in view, but never less than its preferred
+    // width, so its alignment applies within what the user sees.
     @Override
     protected void layoutChildren() {
-        double x = snappedLeftInset();
+        double left = snappedLeftInset();
+        double right = getWidth() - snappedRightInset();
         double y = snappedTopInset();
-        label.resizeRelocate(x, y, Math.max(0.0, getWidth() - x - snappedRightInset()),
-                Math.max(0.0, getHeight() - y - snappedBottomInset()));
+        double height = Math.max(0.0, getHeight() - y - snappedBottomInset());
+        double start = Math.max(left, windowStart + left);
+        double end = Math.min(right, windowEnd - snappedRightInset());
+        double need = Math.min(Math.max(0.0, right - left), snapSizeX(label.prefWidth(height)));
+        if (end - start < need) {
+            start = Math.max(left, Math.min(start, right - need));
+            end = Math.max(end, start + need);
+        }
+        label.resizeRelocate(snapPositionX(start), y, snapSizeX(end - start), height);
     }
 
     @Override

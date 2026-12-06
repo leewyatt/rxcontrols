@@ -156,7 +156,7 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
         } else if (current.offsets[leaf] < scrollX) {
             target = current.offsets[leaf];
         } else {
-            int previous = Math.max(current.structure.startCount, leaf - 1);
+            int previous = Math.max(current.startCount, leaf - 1);
             target = current.offsets[previous];
         }
         stopSmoothScrolling();
@@ -215,7 +215,7 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
         cachedMaxScrollX = Math.max(0.0, current.centerWidth - centerWidth);
         scrollX = RXMath.clamp(scrollX, 0.0, cachedMaxScrollX);
         placedScrollX = snapPositionX(scrollX);
-        if (current.structure.centerCount > 0 && centerWidth > 0.0) {
+        if (current.centerCount > 0 && centerWidth > 0.0) {
             centerFirst = current.centerLeafAt(placedScrollX);
             centerLast = current.centerLeafAt(placedScrollX + centerWidth - 1.0);
         } else {
