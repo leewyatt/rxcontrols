@@ -350,8 +350,11 @@ public final class RXPagedPaneSamples {
 
         RXPagedPane<Contact> paged = new RXPagedPane<>();
         paged.getPagination().setTotalVisible(true);
+        paged.getModel().setPageSize(5);
         paged.setPadding(new Insets(12.0));
         RXListView<Contact> list = new RXListView<>(paged.getItems());
+        // Rows are one line high unless set: the avatar and the two lines need more.
+        list.setFixedCellSize(56.0);
         list.setCellFactory(view -> new ContactCell());
         paged.setContent(list);
 
