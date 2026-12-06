@@ -805,7 +805,7 @@ public class RXTableView<S> extends Control {
     /**
      * Items shown in rows pinned above the scrolling body, in this order. They are kept
      * apart from {@link #getItems()}: sorting and changes of the items leave them where
-     * they are, and they are never selected. Their rows come from the same
+     * they are, and they are never selected or activated. Their rows come from the same
      * {@link #rowFactoryProperty() row factory} and column cell factories as the body,
      * and scroll sideways with it. A pinned row and its cells have the index {@code -1}:
      * read the item with {@code getItem()} or {@code getTableRow().getItem()}, and a
@@ -1189,15 +1189,16 @@ public class RXTableView<S> extends Control {
 
     /**
      * Fits the width of a shown leaf column to its header, with room for its sort arrow,
-     * and to its cells in the rows in view at the current scroll position, on the next
-     * layout pass. Rows out of view are not measured; a scroll requested before the same
-     * pass is applied after the measuring, so the rows measured are those in view before
-     * it. A table that has rows but no height yet fits the column on the first pass that
-     * shows them. Like a drag of the column's edge, it sets the column's
-     * {@code prefWidth} (within its {@code minWidth} and {@code maxWidth}) and sets its
-     * {@code flexGrow} to {@code 0}. It does not check {@code resizable}, which only limits
-     * the user. Does nothing for a group, a column that is not shown, or a column whose
-     * {@code prefWidth} or {@code flexGrow} is bound.
+     * and to its cells in the rows in view at the current scroll position, the pinned
+     * rows and the summary row, on the next layout pass. Body rows out of view are not
+     * measured; a scroll requested before the same pass is applied after the measuring,
+     * so the rows measured are those in view before it. A table that has rows but no
+     * height yet fits the column on the first pass that shows them. Like a drag of the
+     * column's edge, it sets the column's {@code prefWidth} (within its {@code minWidth}
+     * and {@code maxWidth}) and sets its {@code flexGrow} to {@code 0}. It does not
+     * check {@code resizable}, which only limits the user. Does nothing for a group, a
+     * column that is not shown, or a column whose {@code prefWidth} or {@code flexGrow}
+     * is bound.
      *
      * <p>The cells are measured with the styles of their column; styles that come from
      * the row, such as those of a row factory or of a row style class, are not taken into

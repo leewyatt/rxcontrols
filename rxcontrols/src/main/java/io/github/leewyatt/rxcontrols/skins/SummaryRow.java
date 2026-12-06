@@ -122,6 +122,22 @@ final class SummaryRow<S> extends Region {
         }
     }
 
+    // The preferred width of the column's cell, for an auto fit. A cell out of view takes
+    // its text and styles here; the layout that follows takes it out of the segment again.
+    double fitWidthOf(RXTableColumn<?, ?> column) {
+        SummaryCell cell = cells.get(column);
+        if (cell == null) {
+            return 0.0;
+        }
+        if (cell.getParent() == null) {
+            centerSegment.getChildren().add(cell);
+            cell.applyCss();
+        }
+        ObservableList<S> items = control.getItems();
+        cell.updateText(items == null ? Collections.emptyList() : Collections.unmodifiableList(items));
+        return cell.prefWidth(-1);
+    }
+
     private static void removeFromSegment(SummaryCell cell) {
         if (cell.getParent() instanceof Pane segment) {
             segment.getChildren().remove(cell);

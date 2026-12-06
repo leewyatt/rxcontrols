@@ -23,8 +23,11 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -38,6 +41,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -159,25 +163,20 @@ public class RXTableViewFixedAreasTest {
             StackPane root = host(table, 500, 400);
             pump(root);
             assertTrue(verticalBar(table).isVisible());
+            // One pass after each change: the areas follow the body in the same pass.
             for (double offset : new double[] {0, 133.5, 1e6}) {
                 hbar(table).setValue(Math.min(offset, hbar(table).getMax()));
-                pump(root);
-                RXTableRow<?> body = bodyRow(table, 0);
-                for (RXTableRow<?> pinned : List.of(pinnedRows(table, "top").get(0), pinnedRows(table, "bottom").get(0))) {
-                    for (RXTableCell<?, ?> cell : cellsIn(pinned)) {
-                        RXTableCell<?, ?> twin = cellIn(body, cell.getTableColumn());
-                        assertNotNull(twin, "the body shows the same columns: " + cell.getTableColumn().getText());
-                        assertEquals(sceneX(twin), sceneX(cell), 1e-6);
-                        assertEquals(twin.getWidth(), cell.getWidth(), 1e-6);
-                    }
-                    assertEquals(cellsIn(body).size(), cellsIn(pinned).size());
-                }
-                for (Label cell : summaryCells(table)) {
-                    Region header = header(table, columnTextOf(table, cell));
-                    assertEquals(sceneX(header), sceneX(cell), 1e-6);
-                    assertEquals(header.getWidth(), cell.getWidth(), 1e-6);
-                }
+                onePass(root);
+                assertAreasAlignWithTheBody(table);
             }
+            table.getItems().setAll(numbers(3));
+            onePass(root);
+            assertFalse(verticalBar(table).isVisible());
+            assertAreasAlignWithTheBody(table);
+            table.getItems().setAll(numbers(100));
+            onePass(root);
+            assertTrue(verticalBar(table).isVisible());
+            assertAreasAlignWithTheBody(table);
             Region content = (Region) table.lookup(".pinned-rows.top > .content");
             Region viewport = (Region) table.lookup(".viewport");
             assertEquals(viewport.getWidth() - verticalBar(table).getWidth(), content.getWidth(), 1e-6,
@@ -231,8 +230,11 @@ public class RXTableViewFixedAreasTest {
             items.get(0).set(102);
             pump(root);
             assertEquals("Σ 120", summaryCell(table, "Amount").getText(), "an extractor update counts");
+            table.getSelectionModel().select(2);
+            plain.setPrefWidth(120.0);
+            table.scrollBy(ROW);
             pump(root);
-            assertEquals(3, calls.get(), "no change, no computation");
+            assertEquals(3, calls.get(), "passes without a change of the items compute nothing");
 
             amount.setSummaryFactory(list -> "n=" + list.size());
             pump(root);
@@ -351,6 +353,78 @@ public class RXTableViewFixedAreasTest {
         });
     }
 
+    @Test
+    public void aRowTakenOffThePinnedListIsEmptied() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(10, 3, 80);
+            table.getPinnedTopItems().addAll(100, 101);
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            List<RXTableRow<?>> before = pinnedRows(table, "top");
+            table.getPinnedTopItems().remove(Integer.valueOf(100));
+            pump(root);
+            List<RXTableRow<?>> after = pinnedRows(table, "top");
+            assertEquals(List.of(101), items(after));
+            for (RXTableRow<?> row : before) {
+                if (!after.contains(row)) {
+                    assertTrue(row.isEmpty(), "a row that follows its item gets the empty update");
+                    assertNull(row.getItem());
+                }
+            }
+        });
+    }
+
+    @Test
+    public void autoFitMeasuresThePinnedRowsAndTheSummary() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(5, 0, 80);
+            RXTableColumn<Integer, String> pinnedWide = new RXTableColumn<>("P");
+            pinnedWide.setCellValueFactory(features -> new SimpleStringProperty(
+                    features.getValue() >= 100 ? "a pinned row with a long value" : "v"));
+            RXTableColumn<Integer, String> summaryWide = new RXTableColumn<>("S");
+            summaryWide.setCellValueFactory(features -> new SimpleStringProperty("v"));
+            summaryWide.setSummaryFactory(list -> "the total of every row in the table");
+            for (RXTableColumn<Integer, String> column : List.of(pinnedWide, summaryWide)) {
+                column.setPrefWidth(300.0);
+                table.getColumns().add(column);
+            }
+            table.getPinnedTopItems().add(100);
+            table.setSummaryRowVisible(true);
+            StackPane root = host(table, 900, 400);
+            pump(root);
+            table.autoFitColumn(pinnedWide);
+            table.autoFitColumn(summaryWide);
+            pump(root);
+            assertTrue(pinnedWide.getWidth() < 300.0 && summaryWide.getWidth() < 300.0, "both fitted");
+            RXTableCell<?, ?> pinned = cellIn(pinnedRows(table, "top").get(0), pinnedWide);
+            assertEquals(pinned.getText(), ((Text) pinned.lookup(".text")).getText(), "the pinned row shows in full");
+            Label summary = summaryCell(table, "S");
+            assertEquals(summary.getText(), ((Text) summary.lookup(".text")).getText(), "the summary shows in full");
+        });
+    }
+
+    @Test
+    public void aShortTableKeepsRoomForOneBodyRow() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(50, 8, 80);
+            table.getPinnedTopItems().add(100);
+            table.getPinnedBottomItems().addAll(200, 201);
+            table.setSummaryRowVisible(true);
+            Label below = new Label("below");
+            VBox root = new VBox(table, below);
+            VBox.setVgrow(table, Priority.ALWAYS);
+            new Scene(root, 400, 150);
+            pump(root);
+            Region viewport = (Region) table.lookup(".viewport");
+            assertTrue(viewport.getHeight() >= ROW - hbar(table).getHeight() - 1e-6, "the body keeps a row");
+            for (Node area : List.of(table.lookup(".pinned-rows.bottom"), table.lookup(".summary-row"), hbar(table))) {
+                assertTrue(area.getBoundsInParent().getMaxY() <= table.getHeight() + 1e-6, "inside the table");
+            }
+            assertTrue(below.getLayoutY() >= table.getLayoutY() + table.getHeight() - 1e-6, "nothing drawn over the label");
+            assertFalse(cellsIn(pinnedRows(table, "top").get(0)).isEmpty(), "the columns are laid out");
+        });
+    }
+
     // ==================== Lifecycle ====================
 
     @Test
@@ -360,6 +434,7 @@ public class RXTableViewFixedAreasTest {
             table.getPinnedTopItems().add(100);
             StackPane root = host(table, 400, 300);
             pump(root);
+            RXTableRow<?> first = pinnedRows(table, "top").get(0);
             table.setRowFactory(view -> {
                 RXTableRow<Integer> row = new RXTableRow<>();
                 row.getStyleClass().add("custom");
@@ -369,13 +444,24 @@ public class RXTableViewFixedAreasTest {
             RXTableRow<?> row = pinnedRows(table, "top").get(0);
             assertTrue(row.getStyleClass().contains("custom"));
             assertEquals(100, row.getItem());
+            assertTrue(first.isEmpty(), "the replaced row is emptied");
+            assertNull(first.getItem());
 
-            table.setSkin(new RXTableViewSkin<>(table));
+            RXTableColumn<Integer, String> c0 = cast(table.getColumns().get(0));
+            c0.setCellValueFactory(features -> new SimpleStringProperty("new " + features.getValue()));
+            pump(root);
+            assertEquals("new 100", cellsIn(pinnedRows(table, "top").get(0)).get(0).getText());
+
+            Node oldArea = table.lookup(".pinned-rows.top");
+            // A subclass: setSkin ignores a second skin of the installed class.
+            table.setSkin(new RXTableViewSkin<>(table) { });
             pump(root);
             assertEquals(1, table.lookupAll(".pinned-rows.top").size(), "the old skin's area is gone");
+            assertNotSame(oldArea, table.lookup(".pinned-rows.top"));
+            assertTrue(row.isEmpty(), "the old skin's row is emptied");
             RXTableRow<?> rebuilt = pinnedRows(table, "top").get(0);
             assertEquals(100, rebuilt.getItem());
-            assertEquals("r100c0", cellsIn(rebuilt).get(0).getText());
+            assertEquals("new 100", cellsIn(rebuilt).get(0).getText());
         });
     }
 
@@ -412,6 +498,34 @@ public class RXTableViewFixedAreasTest {
             root.applyCss();
             root.layout();
         }
+    }
+
+    private static void onePass(Region root) {
+        root.applyCss();
+        root.layout();
+    }
+
+    private static void assertAreasAlignWithTheBody(RXTableView<?> table) {
+        RXTableRow<?> body = bodyRow(table, 0);
+        for (RXTableRow<?> pinned : List.of(pinnedRows(table, "top").get(0), pinnedRows(table, "bottom").get(0))) {
+            for (RXTableCell<?, ?> cell : cellsIn(pinned)) {
+                RXTableCell<?, ?> twin = cellIn(body, cell.getTableColumn());
+                assertNotNull(twin, "the body shows the same columns: " + cell.getTableColumn().getText());
+                assertEquals(sceneX(twin), sceneX(cell), 1e-6);
+                assertEquals(twin.getWidth(), cell.getWidth(), 1e-6);
+            }
+            assertEquals(cellsIn(body).size(), cellsIn(pinned).size());
+        }
+        for (Label cell : summaryCells(table)) {
+            Region header = header(table, columnTextOf(table, cell));
+            assertEquals(sceneX(header), sceneX(cell), 1e-6);
+            assertEquals(header.getWidth(), cell.getWidth(), 1e-6);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> RXTableColumn<Integer, T> cast(RXTableColumn<Integer, ?> column) {
+        return (RXTableColumn<Integer, T>) column;
     }
 
     private static List<RXTableRow<?>> pinnedRows(RXTableView<?> table, String side) {

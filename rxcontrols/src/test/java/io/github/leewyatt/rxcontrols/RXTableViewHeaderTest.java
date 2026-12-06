@@ -435,6 +435,8 @@ public class RXTableViewHeaderTest {
             RXTableColumn<Integer, String> c0 = cast(table.getColumns().get(0));
             c0.setCellValueFactory(features -> new SimpleStringProperty("a much longer cell value " + features.getValue()));
             c0.setFlexGrow(1.0);
+            // Below the table's own minimum height, which keeps room for one row.
+            table.setMinHeight(0.0);
             table.setMaxHeight(0.0);
             StackPane root = host(table, 700, 300);
             pump(root);

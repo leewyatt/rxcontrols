@@ -830,7 +830,9 @@ public class RXTableColumn<S, T> implements Styleable {
      * replaced, or report an update, and after the factory changes. A change of an
      * item's property that the list does not report leaves the text as it is: give the
      * list an extractor to follow such changes. To format a number as the column does,
-     * call the {@link #converterProperty() converter} inside the factory.
+     * call the {@link #converterProperty() converter} inside the factory. The factory
+     * reads the whole list each time; for a large list that changes often, keep the
+     * total in the model and return it from the factory.
      *
      * @return the summary factory property
      */

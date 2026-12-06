@@ -516,6 +516,8 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         boolean summaryShown = control.isSummaryRowVisible();
         double summaryHeight = summaryShown ? snapSizeY(summaryRow.heightFor(rowHeight)) : 0.0;
         double fixedHeight = headerHeight + topHeight + bottomHeight + summaryHeight;
+        // Before the auto fit, which measures the summary cells.
+        summaryRow.setStructure(summaryShown ? current : ColumnPlan.Structure.EMPTY);
         applyPendingAutoFit(control, current, rowHeight, contentHeight - fixedHeight);
         double hbarHeight = snapSizeY(hbar.prefHeight(-1));
         double vbarWidth = viewport.scrollBarBreadth();
@@ -559,7 +561,6 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         header.layoutColumns(columnPlan, scrollX, centerFirst, centerLast, columnsWidth, needV ? vbarWidth : 0.0);
         topPinnedRows.layoutRows(columnPlan, scrollX, centerFirst, centerLast, columnsWidth, rowHeight);
         bottomPinnedRows.layoutRows(columnPlan, scrollX, centerFirst, centerLast, columnsWidth, rowHeight);
-        summaryRow.setStructure(summaryShown ? current : ColumnPlan.Structure.EMPTY);
         if (summaryShown) {
             summaryRow.layoutCells(columnPlan, scrollX, centerFirst, centerLast, columnsWidth, rowHeight);
         }
@@ -603,7 +604,8 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         for (RXTableColumn<?, ?> column : pending) {
             if (current.leaves.contains(column) && ColumnPlan.widthSettable(column)) {
                 double cells = viewport.measureCells((RXTableColumn<S, ?>) column, first, last);
-                double width = snapSizeX(Math.max(header.fitWidthOf(column), cells));
+                double summary = summaryRow.fitWidthOf(column);
+                double width = snapSizeX(Math.max(header.fitWidthOf(column), Math.max(cells, summary)));
                 // As a drag does: preferred width first, so the column does not jump.
                 column.setPrefWidth(ColumnPlan.clampWidth(column, width));
                 column.setFlexGrow(0.0);
@@ -685,12 +687,29 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         if (!activated || disposed) {
             return super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
         }
-        currentStructure();
         double rowHeight = fixedCellSizeOrDefault(getSkinnable());
+        return topInset + heightOutsideBody(rowHeight) + DEFAULT_VISIBLE_ROWS * rowHeight + bottomInset;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset,
+                                      double leftInset) {
+        if (!activated || disposed) {
+            return super.computeMinHeight(width, topInset, rightInset, bottomInset, leftInset);
+        }
+        // Room for one body row: a body squeezed to nothing would leave the fixed areas
+        // drawn below the table and the columns without a horizontal state.
+        double rowHeight = fixedCellSizeOrDefault(getSkinnable());
+        return topInset + heightOutsideBody(rowHeight) + rowHeight + bottomInset;
+    }
+
+    // The header, the pinned rows and the summary row.
+    private double heightOutsideBody(double rowHeight) {
+        currentStructure();
         double summaryHeight = getSkinnable().isSummaryRowVisible() ? snapSizeY(summaryRow.heightFor(rowHeight)) : 0.0;
-        return topInset + snapSizeY(header.prefHeight(-1)) + areaHeight(topPinnedRows, rowHeight)
-                + DEFAULT_VISIBLE_ROWS * rowHeight + areaHeight(bottomPinnedRows, rowHeight) + summaryHeight
-                + bottomInset;
+        return snapSizeY(header.prefHeight(-1)) + areaHeight(topPinnedRows, rowHeight)
+                + areaHeight(bottomPinnedRows, rowHeight) + summaryHeight;
     }
 
     // ==================== Scrolling ====================

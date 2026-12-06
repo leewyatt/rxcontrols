@@ -130,6 +130,8 @@ final class PinnedRows<S> extends Region {
         if (row.getSkin() instanceof RXTableRowSkin<?> skin) {
             skin.releaseCells();
         }
+        // The empty update lets a row that follows its item stop following it.
+        row.updateIndex(-1);
         content.getChildren().remove(row);
     }
 

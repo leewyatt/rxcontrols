@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.RXTableCell;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableRow;
 import io.github.leewyatt.rxcontrols.RXTableView;
+import io.github.leewyatt.rxcontrols.internal.TableViewAccess;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.collections.ObservableList;
 import javafx.scene.Node;
@@ -170,12 +171,16 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
         setHorizontalScrollOffset(target);
     }
 
-    // The widest cell of a column over the rows first..last, measured with a spare cell
-    // of the column: the column may be out of view and have no cells of its own. The
-    // cell sits in this viewport while it is measured, so it is styled like the others.
+    // The widest cell of a column over the rows first..last and the pinned rows, measured
+    // with a spare cell of the column: the column may be out of view and have no cells of
+    // its own. The cell sits in this viewport while it is measured, so it is styled like
+    // the others.
     @SuppressWarnings({"unchecked", "rawtypes"})
     double measureCells(RXTableColumn<S, ?> column, int first, int last) {
-        if (first > last) {
+        List<S> pinnedTop = control.getPinnedTopItems();
+        List<S> pinnedBottom = control.getPinnedBottomItems();
+        boolean pinned = !pinnedTop.isEmpty() || !pinnedBottom.isEmpty();
+        if (first > last && !pinned) {
             return 0.0;
         }
         if (measureRow == null) {
@@ -202,7 +207,23 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
             cell.applyCss();
             width = Math.max(width, cell.prefWidth(-1));
         }
+        // Pinned items are bound as their own rows bind them, with the index -1.
+        for (RXTableRow.PinnedSide side : List.of(RXTableRow.PinnedSide.TOP, RXTableRow.PinnedSide.BOTTOM)) {
+            for (S item : side == RXTableRow.PinnedSide.TOP ? pinnedTop : pinnedBottom) {
+                if (defaultCell && column.getCellData(item) instanceof Node node) {
+                    width = Math.max(width, insets + node.prefWidth(-1));
+                    continue;
+                }
+                TableViewAccess.updatePinnedRow(measureRow, side, item);
+                cell.updateIndex(-1);
+                cell.applyCss();
+                width = Math.max(width, cell.prefWidth(-1));
+            }
+        }
         getChildren().remove(cell);
+        if (pinned) {
+            TableViewAccess.updatePinnedRow(measureRow, RXTableRow.PinnedSide.NONE, null);
+        }
         measureRow.updateIndex(-1);
         spareCells.release(cell);
         return width;

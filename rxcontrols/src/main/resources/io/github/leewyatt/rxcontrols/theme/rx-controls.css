@@ -4202,7 +4202,8 @@
     -fx-padding: 1 0 0 0;
 }
 
-/* A pinned row's index is -1, which IndexedCell marks :odd; pinned rows are not banded. */
+/* Pinned rows are not banded. Their index stays -1, which carries no :odd state, but a row
+   the row factory hands back after use keeps the state of its last index. */
 .rx-table-view > .pinned-rows > .content > .rx-table-row {
     -fx-background: -fx-control-inner-background;
 }
