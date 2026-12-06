@@ -160,7 +160,12 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
 
     /** Shows the new model as it is: a page typed for the old one is discarded, even the same page. */
     private void onModelChanged() {
-        watchModel(getSkinnable().getModel());
+        RXPaginationModel model = getSkinnable().getModel();
+        // A bound model property reports every recomputation, also one that gives the same model.
+        if (model == watchedModel) {
+            return;
+        }
+        watchModel(model);
         updateState();
         if (pageEditor != null) {
             pageEditor.pageField.showCommitted();
@@ -771,7 +776,9 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         private void commit() {
             RXPaginationModel model = getSkinnable().getModel();
             String draft = getText() == null ? "" : getText();
-            if (model != null && !draft.isEmpty()) {
+            // The draft belongs to the watched model. A listener that runs before this skin hears
+            // of a new model can move the focus away, and the draft must not go to the new one.
+            if (model != null && model == watchedModel && !draft.isEmpty()) {
                 long page = Math.max(1, Math.min(Long.parseLong(draft), model.getPageCount()));
                 if (page - 1 != model.getCurrentPageIndex()) {
                     model.setCurrentPageIndex((int) page - 1);

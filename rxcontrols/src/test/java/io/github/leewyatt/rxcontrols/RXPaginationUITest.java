@@ -2,6 +2,8 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXPagination.DisplayMode;
 import javafx.application.Platform;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -128,6 +130,34 @@ public class RXPaginationUITest {
             bar.setDisplayMode(DisplayMode.FULL);
             assertEquals(1, bar.getModel().getCurrentPageIndex(), "the released input does not commit");
             assertEquals("2", ((Button) focusOwner(bar)).getText(), "the focus goes to the current page");
+            return null;
+        });
+    }
+
+    // A view model that moves the focus when it switches data sets, listening before the bar is
+    // bound to it: its listener runs before the skin hears of the new model.
+    @Test
+    public void aDraftIsNotCommittedToTheModelThatReplacesItsOwn() throws Exception {
+        RXPagination bar = showFocused(200, DisplayMode.COMPACT_EDITABLE);
+        onFx(() -> {
+            RXPaginationModel old = bar.getModel();
+            old.setCurrentPageIndex(2);
+            RXPaginationModel other = new RXPaginationModel();
+            other.setTotalItems(200);
+            other.setCurrentPageIndex(2);
+            ObjectProperty<RXPaginationModel> pages = new SimpleObjectProperty<>(old);
+            Node outside = bar.getScene().lookup("#outside");
+            pages.addListener(observable -> outside.requestFocus());
+            bar.modelProperty().bind(pages);
+            TextField input = field(bar, ".page-editor");
+            input.requestFocus();
+            input.selectAll();
+            input.replaceSelection("7");
+
+            pages.set(other);
+            assertSame(outside, focusOwner(bar));
+            assertEquals("old=2 new=2", "old=" + old.getCurrentPageIndex() + " new=" + other.getCurrentPageIndex());
+            assertEquals("3", input.getText());
             return null;
         });
     }

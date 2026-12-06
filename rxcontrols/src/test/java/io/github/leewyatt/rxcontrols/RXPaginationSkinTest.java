@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.RXPagination.DisplayMode;
 import io.github.leewyatt.rxcontrols.skins.RXPaginationSkin;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
@@ -35,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -348,11 +351,18 @@ public class RXPaginationSkinTest {
             assertEquals("1 … 9 [10] 11 … 30", pages(bar));
             assertEquals("Total 300 items", ((Label) bar.lookup(".total")).getText());
 
+            int[] refreshes = {0};
+            bar.setTotalTextFactory(range -> {
+                refreshes[0]++;
+                return "Total " + range.total();
+            });
+            refreshes[0] = 0;
             old.setCurrentPageIndex(1);
             old.setTotalItems(20);
             relayout(bar);
-            assertEquals("1 … 9 [10] 11 … 30", pages(bar), "the old model no longer moves the bar");
-            assertEquals("Total 300 items", ((Label) bar.lookup(".total")).getText());
+            assertEquals(0, refreshes[0], "the bar no longer listens to the old model");
+            assertEquals("1 … 9 [10] 11 … 30", pages(bar));
+            assertEquals("Total 300", ((Label) bar.lookup(".total")).getText());
 
             button(bar, ".next-button").fire();
             assertEquals(10, other.getCurrentPageIndex());
@@ -389,6 +399,28 @@ public class RXPaginationSkinTest {
             key(editor, KeyCode.ENTER);
             assertEquals(11, other.getCurrentPageIndex());
             assertEquals(8, old.getCurrentPageIndex());
+        });
+    }
+
+    // A model bound to page state that recomputes when any of the state changes.
+    @Test
+    public void aBindingThatGivesTheSameModelAgainKeepsTheDraft() throws Exception {
+        runOnFx(() -> {
+            RXPagination bar = bar(200);
+            bar.setDisplayMode(DisplayMode.COMPACT_EDITABLE);
+            relayout(bar);
+            RXPaginationModel model = bar.getModel();
+            model.setCurrentPageIndex(2);
+            SimpleBooleanProperty loading = new SimpleBooleanProperty();
+            bar.modelProperty().bind(Bindings.createObjectBinding(() -> model, loading));
+            TextField editor = field(bar, ".page-editor");
+            type(editor, "7");
+
+            loading.set(true);
+            assertSame(model, bar.getModel());
+            assertEquals("7", editor.getText());
+            key(editor, KeyCode.ENTER);
+            assertEquals(6, model.getCurrentPageIndex());
         });
     }
 
