@@ -62,8 +62,10 @@ import java.util.Set;
  * <p>Clicking a column header sorts the table by that column, in place or through a
  * {@link SortedList} (see {@link #sortPolicyProperty() sortPolicy}); Shift-click adds
  * more columns to the {@link #getSortOrder() sort order}. Dragging the edge of a header
- * resizes the column, and double-clicking it fits the column to the rows in view. A
- * column can show a filter button, which fires
+ * resizes the column, and double-clicking it fits the column to the rows in view.
+ * Dragging a header elsewhere moves the column among its siblings (see
+ * {@link RXTableColumn#reorderableProperty() reorderable}). A column can show a filter
+ * button, which fires
  * {@link #onFilterActionProperty() onFilterAction}: the filtering itself belongs to the
  * application.
  *

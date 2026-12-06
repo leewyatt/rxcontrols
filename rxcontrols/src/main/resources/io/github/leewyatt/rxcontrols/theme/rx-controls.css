@@ -4100,6 +4100,24 @@
     -fx-background-color: -fx-accent;
 }
 
+/* Dragging a header to move its column: Modena's translucent accent copy of the header. */
+.rx-table-view > .header > .column-drag-header {
+    -fx-background: -fx-accent;
+    -fx-background-color: -fx-selection-bar;
+    -fx-opacity: 0.6;
+    -fx-font-weight: bold;
+    -fx-padding: 0.25em 0.333333em 0.25em 0.333333em; /* 3 4 3 4 */
+}
+
+.rx-table-view > .header > .column-overlay {
+    -fx-background-color: -rx-selection;
+}
+
+.rx-table-view > .header > .column-reorder-line {
+    -fx-pref-width: 2px;
+    -fx-background-color: -fx-accent;
+}
+
 /* AtlantaFX's own TableView: a flat subtle header ruled by the cell borders. */
 .rx-theme-atlantafx .rx-table-view > .header,
 .rx-theme-atlantafx.rx-table-view > .header {
@@ -4126,6 +4144,13 @@
 .rx-theme-atlantafx .rx-table-view > .header > * > .column-header > .arrow,
 .rx-theme-atlantafx.rx-table-view > .header > * > .column-header > .arrow {
     -fx-background-color: -color-fg-default;
+}
+
+/* As AtlantaFX's own TableView: a muted accent copy of the header, not a faded one. */
+.rx-theme-atlantafx .rx-table-view > .header > .column-drag-header,
+.rx-theme-atlantafx.rx-table-view > .header > .column-drag-header {
+    -fx-background-color: -color-accent-muted;
+    -fx-opacity: 1;
 }
 
 .rx-table-view > .frozen-shadow {

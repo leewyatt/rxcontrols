@@ -377,6 +377,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         column.getStyleClass().add(styleClass);
         column.setSortable(false);
         column.setResizable(false);
+        column.setReorderable(false);
         column.setMinWidth(0.0);
         column.setFrozenSide(RXTableColumn.FrozenSide.START);
         column.setCellFactory(c -> cells.get());
@@ -560,19 +561,20 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         double scrollX = viewport.placedScrollX();
         int centerFirst = viewport.centerFirst();
         int centerLast = viewport.centerLast();
-        header.layoutColumns(columnPlan, scrollX, centerFirst, centerLast, columnsWidth, needV ? vbarWidth : 0.0);
+        // The shadows and the feedback of a column drag end with the last row; with an
+        // area below the body they run down through it.
+        double columnsHeight = bottomHeight + summaryHeight > 0.0
+                ? summaryY + summaryHeight - contentY
+                : headerHeight + topHeight + Math.min(bodyHeight, rowsHeight);
+        header.layoutColumns(columnPlan, scrollX, centerFirst, centerLast, columnsWidth, needV ? vbarWidth : 0.0,
+                columnsHeight);
         topPinnedRows.layoutRows(columnPlan, scrollX, centerFirst, centerLast, columnsWidth, rowHeight);
         bottomPinnedRows.layoutRows(columnPlan, scrollX, centerFirst, centerLast, columnsWidth, rowHeight);
         if (summaryShown) {
             summaryRow.layoutCells(columnPlan, scrollX, centerFirst, centerLast, columnsWidth, rowHeight);
         }
         layoutHbar(columnPlan, contentX, summaryY + summaryHeight, columnsWidth, hbarHeight, needH);
-        // The shadows end with the last row; with an area below the body they run down
-        // through it.
-        double shadowHeight = bottomHeight + summaryHeight > 0.0
-                ? summaryY + summaryHeight - contentY
-                : headerHeight + topHeight + Math.min(bodyHeight, rowsHeight);
-        layoutFrozenShadows(columnPlan, contentX, contentY, columnsWidth, shadowHeight);
+        layoutFrozenShadows(columnPlan, contentX, contentY, columnsWidth, columnsHeight);
         publishColumnWidths(columnPlan);
         if (focusItemUnrealized) {
             focusItemUnrealized = false;

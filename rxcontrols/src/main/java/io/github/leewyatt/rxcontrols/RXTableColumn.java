@@ -534,6 +534,43 @@ public class RXTableColumn<S, T> implements Styleable {
         resizable.set(value);
     }
 
+    // ==================== Reorderable ====================
+
+    private final BooleanProperty reorderable = new SimpleBooleanProperty(this, "reorderable", true);
+
+    /**
+     * Whether the user can move this column by dragging its header. A column moves only
+     * among its siblings: a root column among the root columns frozen at the same
+     * {@link #frozenSideProperty() side}, a nested column within its group, and a group
+     * with all of its children. Dropping a column reorders the list that holds it, the
+     * table's {@link RXTableView#getColumns() columns} or the group's
+     * {@link #getColumns() columns}; changing those lists in code works either way. Other
+     * columns can still be dropped on either side of a column that is not reorderable.
+     *
+     * @return the reorderable property
+     */
+    public final BooleanProperty reorderableProperty() {
+        return reorderable;
+    }
+
+    /**
+     * Returns whether the user can move this column by dragging its header.
+     *
+     * @return {@code true} if the column can be reordered
+     */
+    public final boolean isReorderable() {
+        return reorderable.get();
+    }
+
+    /**
+     * Sets whether the user can move this column by dragging its header.
+     *
+     * @param value {@code true} to let the user reorder the column
+     */
+    public final void setReorderable(boolean value) {
+        reorderable.set(value);
+    }
+
     // ==================== Sortable ====================
 
     private final BooleanProperty sortable = new SimpleBooleanProperty(this, "sortable", true);

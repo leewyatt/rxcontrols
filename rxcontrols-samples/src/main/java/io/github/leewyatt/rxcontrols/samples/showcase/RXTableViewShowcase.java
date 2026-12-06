@@ -43,7 +43,7 @@ import java.util.function.Function;
  * sixteen columns under a two-level header, with the order number frozen at the start and
  * the amount frozen at the end, and exposes the column settings (frozen sides, a column
  * group, a bound width, filter buttons that open a popover over a filtered list, auto fit,
- * right-to-left), a larger data set, the built-in row number and check-box columns,
+ * reordering by dragging headers, right-to-left), a larger data set, the built-in row number and check-box columns,
  * selection and copy, pinned rows and the summary row, the row height, smooth scrolling
  * and scrolling to a row or a column, with a live readout of the cursor, the selection,
  * the sort order and the last activated or filtered column.
@@ -314,6 +314,9 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
                 customerColumn.prefWidthProperty().unbind();
             }
         });
+        CheckBox reorder = new CheckBox("Reorder columns by dragging their headers");
+        reorder.setSelected(true);
+        reorder.selectedProperty().addListener((obs, was, on) -> setReorderable(table.getColumns(), on));
         CheckBox rtl = new CheckBox("Right-to-left");
         rtl.selectedProperty().addListener((obs, was, on) -> table.setNodeOrientation(
                 on ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.INHERIT));
@@ -341,13 +344,23 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
                 row(freezeShipping),
                 row(boundWidth),
                 row(filters),
+                row(reorder),
                 row(rtl),
                 row(buttons),
                 row(clearSort),
                 row("Sort order", sortOrder),
                 row(hint("Click a header to sort, Shift-click to add a column to the sort order. Drag a header "
                         + "edge to resize, double-click it to fit the column to the rows in view. Notes takes "
-                        + "the spare width (flexGrow); a bound width has no resize handle.")));
+                        + "the spare width (flexGrow); a bound width has no resize handle. Drag a header "
+                        + "anywhere else to move its column: within its group, or among the columns frozen "
+                        + "at the same side.")));
+    }
+
+    private static void setReorderable(List<RXTableColumn<Order, ?>> columns, boolean value) {
+        for (RXTableColumn<Order, ?> column : columns) {
+            column.setReorderable(value);
+            setReorderable(column.getColumns(), value);
+        }
     }
 
     private String describeSortOrder() {

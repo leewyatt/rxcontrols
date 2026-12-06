@@ -41,10 +41,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Checks that a populated {@code RXTableView} (nested header, frozen columns, the row
  * number and selection columns, sort arrows and order numbers, filter buttons, banded,
- * selected and focused rows, pinned rows, the summary row, both scroll bars) resolves its
- * theme rules without CSS warnings under Modena and under every AtlantaFX theme with the
- * bridge installed, and that under AtlantaFX the rows and the fixed areas are ruled in the
- * header's line color.
+ * selected and focused rows, pinned rows, the summary row, both scroll bars, the hidden
+ * feedback of a column drag) resolves its theme rules without CSS warnings under Modena
+ * and under every AtlantaFX theme with the bridge installed, and that under AtlantaFX the
+ * rows and the fixed areas are ruled in the header's line color.
  */
 public class RXTableViewThemeTest {
 
