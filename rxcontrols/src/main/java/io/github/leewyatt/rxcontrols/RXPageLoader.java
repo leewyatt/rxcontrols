@@ -56,6 +56,11 @@ import java.util.function.Function;
  * known: when that moves the current page the loader loads the new page by itself, and
  * otherwise call {@link #reload()}.</p>
  *
+ * <p>Cancelling the stage that the page factory returned ends the load without an error: the
+ * rows stay as they are, even if the model has moved to another page, and
+ * {@link #loadedRequestProperty() loadedRequest} still names the page they belong to. To report
+ * a failure, complete the stage exceptionally.</p>
+ *
  * <p>A loader stays registered with its model until {@link #dispose()} is called. Use it on
  * the JavaFX Application Thread; the page factory is called there too, and the work it starts
  * belongs in the returned stage.</p>
