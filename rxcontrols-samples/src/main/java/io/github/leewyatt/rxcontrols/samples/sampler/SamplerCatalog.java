@@ -64,6 +64,7 @@ import io.github.leewyatt.rxcontrols.RXMonthPicker;
 import io.github.leewyatt.rxcontrols.RXMonthRangePicker;
 import io.github.leewyatt.rxcontrols.RXMonthRangeView;
 import io.github.leewyatt.rxcontrols.RXMonthView;
+import io.github.leewyatt.rxcontrols.RXPagination;
 import io.github.leewyatt.rxcontrols.RXPasswordField;
 import io.github.leewyatt.rxcontrols.RXPlaceholder;
 import io.github.leewyatt.rxcontrols.RXPopover;
@@ -184,6 +185,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXMonthPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMonthRangePickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMonthRangeViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMonthViewDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXPaginationDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXPasswordFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXQuarterPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXQuarterRangePickerDemo;
@@ -308,6 +310,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMaterialTextFieldSa
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMenuButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMonthRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXMonthSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPaginationSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPasswordFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPlaceholderSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXPopoverSamples;
@@ -424,6 +427,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthPickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthRangePickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthRangeViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXMonthViewShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXPaginationShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXPlaceholderShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXPopoverShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXQuarterPickerShowcase;
@@ -732,6 +736,8 @@ final class SamplerCatalog {
                 .withSamples(RXTabPaneSamples::create));
         list.add(single(c, RXBreadcrumbBar.class, RXBreadcrumbBarShowcase::new, RXBreadcrumbBarDemo.class)
                 .withSamples(RXBreadcrumbBarSamples::create));
+        list.add(single(c, RXPagination.class, RXPaginationShowcase::new, RXPaginationDemo.class)
+                .withSamples(RXPaginationSamples::create));
         list.add(single(c, RXAccordion.class, RXAccordionShowcase::new, RXAccordionDemo.class)
                 .withSamples(RXAccordionSamples::create));
         list.add(single(c, RXTitledPane.class, RXTitledPaneShowcase::new, RXTitledPaneDemo.class)
