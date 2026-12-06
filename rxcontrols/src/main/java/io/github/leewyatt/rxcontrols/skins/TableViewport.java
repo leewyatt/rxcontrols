@@ -182,12 +182,21 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
             measureRow = new RXTableRow<>();
             measureRow.updateTableView(control);
         }
+        boolean defaultCell = column.getCellFactory() == null;
         RXTableCell cell = spareCells.acquire(column);
         cell.updateTableRow(measureRow);
         cell.updateTableColumn(column);
         getChildren().add(cell);
+        cell.applyCss();
+        double insets = cell.snappedLeftInset() + cell.snappedRightInset();
         double width = 0.0;
         for (int i = first; i <= last; i++) {
+            // The default cell shows a node value as its graphic, and a node has one
+            // parent: binding the spare cell would take the node from the cell in view.
+            if (defaultCell && column.getCellData(i) instanceof Node node) {
+                width = Math.max(width, insets + node.prefWidth(-1));
+                continue;
+            }
             measureRow.updateIndex(i);
             cell.updateIndex(i);
             cell.applyCss();

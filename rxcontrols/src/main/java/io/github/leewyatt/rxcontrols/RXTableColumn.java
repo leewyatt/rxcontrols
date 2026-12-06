@@ -49,22 +49,21 @@ public class RXTableColumn<S, T> implements Styleable {
     private static final double DEFAULT_PREF_WIDTH = 80.0;
     private static final double DEFAULT_MAX_WIDTH = 5000.0;
 
-    private static final Collator COLLATOR = Collator.getInstance();
-
-    // Nulls first; values of one class in their natural order, strings with the
-    // locale's collator; anything else by its string form.
+    // Nulls first; values of one class in their natural order, strings with the collator
+    // of the default locale at the time of the comparison; anything else by its string
+    // form.
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static final Comparator<Object> DEFAULT_COMPARATOR = (a, b) -> {
         if (a == null || b == null) {
             return a == null ? (b == null ? 0 : -1) : 1;
         }
         if (a instanceof String x && b instanceof String y) {
-            return COLLATOR.compare(x, y);
+            return Collator.getInstance().compare(x, y);
         }
         if (a instanceof Comparable && a.getClass().isAssignableFrom(b.getClass())) {
             return ((Comparable) a).compareTo(b);
         }
-        return COLLATOR.compare(a.toString(), b.toString());
+        return Collator.getInstance().compare(a.toString(), b.toString());
     };
 
     // ==================== Constructors ====================
@@ -369,7 +368,9 @@ public class RXTableColumn<S, T> implements Styleable {
      * The width the table lays this column out at before any extra space is shared out
      * by {@link #flexGrowProperty() flexGrow}, in pixels, kept within
      * {@link #minWidthProperty() minWidth} and {@link #maxWidthProperty() maxWidth}.
-     * Initial value is {@code 80}. Only leaf columns use it.
+     * Initial value is {@code 80}. Only leaf columns use it. Resizing the column by its
+     * header edge, or fitting it to its content, writes this property; while it is bound,
+     * the column cannot be resized or fitted.
      *
      * @return the pref-width property
      */
@@ -438,7 +439,10 @@ public class RXTableColumn<S, T> implements Styleable {
      * column that reaches its {@link #maxWidthProperty() maxWidth} hands the rest on to
      * the others. Initial value is {@code 0}: the column keeps its preferred width.
      * When the columns are wider than the table nothing shrinks; a horizontal scroll
-     * bar appears instead. Only leaf columns use it.
+     * bar appears instead. Only leaf columns use it. Once the user resizes the column or
+     * fits it to its content, it takes the width it was given and this property is set to
+     * {@code 0}, so the column stops growing with the table; set it again to make the
+     * column grow. While it is bound, the column cannot be resized or fitted.
      *
      * @return the flex-grow property
      */
@@ -499,7 +503,11 @@ public class RXTableColumn<S, T> implements Styleable {
     /**
      * Whether the user can change this column's width by dragging the edge of its
      * header, or fit it to its content by double-clicking that edge. Dragging the edge of
-     * a group resizes the group's outermost leaf on that side. Only leaf columns use it.
+     * a group resizes the group's outermost leaf on that side. Either gesture sets the
+     * {@link #prefWidthProperty() prefWidth} and clears the
+     * {@link #flexGrowProperty() flexGrow} of the column; set it to {@code false} for a
+     * column whose width the user must not change. A column whose {@code prefWidth} or
+     * {@code flexGrow} is bound cannot be resized either. Only leaf columns use it.
      *
      * @return the resizable property
      */

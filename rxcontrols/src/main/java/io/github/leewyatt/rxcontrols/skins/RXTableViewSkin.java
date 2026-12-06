@@ -383,7 +383,10 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     }
 
     // Fits the requested columns before the plan is built, so this pass lays them out at
-    // their new width. The rows measured are the ones in view at the current offset.
+    // their new width. The rows measured are the ones in view at the current offset, kept
+    // within the current rows, as if the body had no scroll bar: the rows in view on the
+    // last pass may be gone, or the items may have been replaced since. A table that has
+    // rows but no height keeps the request for a pass that shows them.
     @SuppressWarnings("unchecked")
     private void applyPendingAutoFit(RXTableView<S> control, ColumnPlan.Structure current, double rowHeight,
                                      double bodyHeight) {
@@ -391,19 +394,19 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         if (pending.isEmpty()) {
             return;
         }
-        TableViewAccess.clearPendingAutoFit(control);
-        int first = viewport.getVisibleFirstIndex();
-        int last = viewport.getVisibleLastIndex();
-        if (first < 0) {
-            // Not laid out yet: the rows the body will show, as if it had no scroll bar.
-            double offset = viewport.scrollOffset();
-            first = (int) Math.floor(offset / rowHeight);
-            last = Math.min(itemCount(), (int) Math.ceil((offset + Math.max(0.0, bodyHeight)) / rowHeight)) - 1;
+        int count = itemCount();
+        if (count > 0 && bodyHeight <= 0.0) {
+            return;
         }
+        TableViewAccess.clearPendingAutoFit(control);
+        double height = Math.max(0.0, bodyHeight);
+        double offset = RXMath.clamp(viewport.scrollOffset(), 0.0, Math.max(0.0, count * rowHeight - height));
+        int first = (int) Math.floor(offset / rowHeight);
+        int last = Math.min(count, (int) Math.ceil((offset + height) / rowHeight)) - 1;
         for (RXTableColumn<?, ?> column : pending) {
-            if (current.leaves.contains(column)) {
+            if (current.leaves.contains(column) && ColumnPlan.widthSettable(column)) {
                 double cells = viewport.measureCells((RXTableColumn<S, ?>) column, first, last);
-                double width = snapSizeX(Math.max(header.headerWidthOf(column), cells));
+                double width = snapSizeX(Math.max(header.fitWidthOf(column), cells));
                 // As a drag does: preferred width first, so the column does not jump.
                 column.setPrefWidth(ColumnPlan.clampWidth(column, width));
                 column.setFlexGrow(0.0);

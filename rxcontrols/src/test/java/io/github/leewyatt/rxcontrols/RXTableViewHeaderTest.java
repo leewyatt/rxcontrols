@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXTableFilterActionEvent;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -23,7 +25,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -309,7 +313,9 @@ public class RXTableViewHeaderTest {
             table.autoFitColumn(c1);
             pump(root);
             double narrow = c1.getWidth();
-            assertEquals(header(table, "C1").prefWidth(-1), narrow, 1.0, "the header is the widest in view");
+            double title = header(table, "C1").prefWidth(-1);
+            assertTrue(narrow > title && narrow < title + 20.0,
+                    "the header, with room for its sort arrow, is the widest in view: " + narrow);
             table.scrollTo(500);
             pump(root);
             table.autoFitColumn(c1);
@@ -358,6 +364,129 @@ public class RXTableViewHeaderTest {
         });
     }
 
+    @Test
+    public void aColumnWithABoundWidthIsNeitherResizedNorFitted() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(numbers(20), 4, 80);
+            RXTableColumn<Integer, ?> c1 = table.getColumns().get(1);
+            RXTableColumn<Integer, ?> c2 = table.getColumns().get(2);
+            c1.prefWidthProperty().bind(new SimpleDoubleProperty(120.0));
+            c2.flexGrowProperty().bind(new SimpleDoubleProperty(0.0));
+            StackPane root = host(table, 700, 300);
+            pump(root);
+            Region tableHeader = tableHeader(table);
+            for (String text : List.of("C1", "C2")) {
+                Region cell = header(table, text);
+                double edge = rightEdge(cell);
+                double y = middleY(cell);
+                mouse(tableHeader, MouseEvent.MOUSE_MOVED, edge, y, 0, false, false);
+                assertNull(tableHeader.getCursor(), text + ": its edge is not a handle");
+                drag(tableHeader, edge, y, 40, root);
+            }
+            assertEquals(120.0, c1.getWidth(), 0.5);
+            assertEquals(80.0, c2.getWidth(), 0.5);
+            table.autoFitColumn(c1);
+            table.autoFitColumn(c2);
+            pump(root);
+            assertEquals(120.0, c1.getWidth(), 0.5);
+            table.getColumns().get(0).setPrefWidth(150.0);
+            pump(root);
+            assertEquals(150.0, table.getColumns().get(0).getWidth(), 0.5, "the table still lays out");
+        });
+    }
+
+    @Test
+    public void autoFitMeasuresTheRowsThisPassShows() throws Exception {
+        onFx(() -> {
+            ObservableList<Integer> items = numbers(2);
+            RXTableView<Integer> table = table(items, 3, 80);
+            RXTableColumn<Integer, String> c0 = cast(table.getColumns().get(0));
+            // Each of the new rows is longer than the one before, up to the twelfth.
+            c0.setCellValueFactory(features -> new SimpleStringProperty(features.getValue() >= 1000
+                    ? "a much longer cell value " + "w".repeat(Math.min(12, features.getValue() - 1000)) : "v"));
+            StackPane root = host(table, 700, 300);
+            pump(root);
+
+            List<Integer> replaced = new ArrayList<>();
+            for (int i = 1000; i < 1100; i++) {
+                replaced.add(i);
+            }
+            items.setAll(replaced);
+            table.autoFitColumn(c0);
+            pump(root);
+            double fitted = widestCell(table, c0);
+            assertTrue(fitted > 120.0);
+            assertEquals(fitted, c0.getWidth(), 1.0, "the new rows, not the two of the last pass");
+
+            c0.setPrefWidth(80.0);
+            table.scrollTo(90, RXScrollAlignment.START);
+            pump(root);
+            items.setAll(replaced.subList(0, 3));
+            table.autoFitColumn(c0);
+            pump(root);
+            assertEquals(widestCell(table, c0), c0.getWidth(), 1.0, "the rows left after a scrolled reload");
+        });
+    }
+
+    @Test
+    public void autoFitWaitsForATableWithRowsButNoHeight() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(numbers(20), 3, 80);
+            RXTableColumn<Integer, String> c0 = cast(table.getColumns().get(0));
+            c0.setCellValueFactory(features -> new SimpleStringProperty("a much longer cell value " + features.getValue()));
+            c0.setFlexGrow(1.0);
+            table.setMaxHeight(0.0);
+            StackPane root = host(table, 700, 300);
+            pump(root);
+            table.autoFitColumn(c0);
+            pump(root);
+            assertEquals(80.0, c0.getPrefWidth());
+            assertEquals(1.0, c0.getFlexGrow(), "the request waits");
+            table.setMaxHeight(Double.MAX_VALUE);
+            pump(root);
+            assertEquals(0.0, c0.getFlexGrow());
+            assertEquals(widestCell(table, c0), c0.getWidth(), 1.0);
+        });
+    }
+
+    @Test
+    public void autoFitLeavesNodeValuesInTheirCells() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(numbers(6), 2, 80);
+            Map<Integer, Label> nodes = new HashMap<>();
+            RXTableColumn<Integer, Label> column = new RXTableColumn<>("Node");
+            column.setCellValueFactory(features -> new SimpleObjectProperty<>(
+                    nodes.computeIfAbsent(features.getValue(), item -> new Label("node value " + item))));
+            table.getColumns().add(column);
+            StackPane root = host(table, 700, 300);
+            pump(root);
+            assertEquals(6, shownNodes(table, column));
+            table.autoFitColumn(column);
+            pump(root);
+            assertEquals(6, shownNodes(table, column), "the nodes stay in the cells in view");
+            assertEquals(widestCell(table, column), column.getWidth(), 1.0);
+        });
+    }
+
+    @Test
+    public void aFittedColumnKeepsItsTitleWhenItSorts() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(numbers(5), 2, 80);
+            RXTableColumn<Integer, String> column = column("A rather long header title", 9, 80);
+            column.setCellValueFactory(features -> new SimpleStringProperty("v"));
+            table.getColumns().add(column);
+            StackPane root = host(table, 700, 300);
+            pump(root);
+            table.autoFitColumn(column);
+            pump(root);
+            click(header(table, "A rather long header title"), false);
+            pump(root);
+            Label title = (Label) header(table, "A rather long header title").lookup(".title");
+            assertTrue(title.getWidth() >= title.prefWidth(-1) - 0.5,
+                    "title " + title.getWidth() + " of " + title.prefWidth(-1));
+        });
+    }
+
     // ==================== Filter button ====================
 
     @Test
@@ -393,6 +522,28 @@ public class RXTableViewHeaderTest {
             c1.setFilterButtonVisible(false);
             pump(root);
             assertFalse(button.isVisible());
+        });
+    }
+
+    @Test
+    public void aNarrowColumnKeepsItsButtonWithinItsHeaderCell() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(numbers(5), 3, 80);
+            RXTableColumn<Integer, ?> c1 = table.getColumns().get(1);
+            c1.setFilterButtonVisible(true);
+            c1.setPrefWidth(10.0);
+            StackPane root = host(table, 500, 300);
+            pump(root);
+            click(header(table, "C1"), false);
+            pump(root);
+            Region cell = header(table, "C1");
+            Button button = (Button) cell.lookup(".filter-button");
+            assertTrue(leftEdge(button) < leftEdge(cell), "the button reaches past the cell");
+            Node clip = cell.getClip();
+            assertNotNull(clip);
+            Bounds shown = cell.localToScene(clip.getBoundsInParent());
+            assertEquals(leftEdge(cell), shown.getMinX(), 0.5);
+            assertEquals(rightEdge(cell), shown.getMaxX(), 0.5);
         });
     }
 
@@ -490,6 +641,20 @@ public class RXTableViewHeaderTest {
             }
         }
         return widest;
+    }
+
+    // The cells of the column whose graphic is their value's node and still holds it.
+    private static int shownNodes(RXTableView<?> table, RXTableColumn<?, ?> column) {
+        int shown = 0;
+        for (Node node : table.lookupAll(".rx-table-cell")) {
+            if (node instanceof RXTableCell<?, ?> cell && cell.getTableColumn() == column
+                    && cell.getTableRow() != null && cell.getTableRow().isVisible() && !cell.isEmpty()
+                    && cell.getGraphic() != null && cell.getGraphic().getParent() != null
+                    && cell.getGraphic().getScene() != null) {
+                shown++;
+            }
+        }
+        return shown;
     }
 
     private static double leftEdge(Node node) {

@@ -14,6 +14,7 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
+import javafx.scene.shape.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,6 +39,9 @@ final class ColumnHeader extends Region {
     private Label sortOrder;
     private Region arrow;
     private Button filterButton;
+    // A narrow column's sort arrow and filter button would otherwise reach into the
+    // header cell to the left, and the button could be clicked there.
+    private final Rectangle clip = new Rectangle();
     private final List<String> mirroredStyleClasses = new ArrayList<>();
     private boolean nested;
     // The column's place among the shown sort columns, -1 when it does not sort, and how
@@ -59,6 +63,7 @@ final class ColumnHeader extends Region {
         title.textProperty().bind(column.textProperty());
         title.graphicProperty().bind(column.graphicProperty());
         getChildren().add(title);
+        setClip(clip);
         column.getStyleClass().addListener(styleClassListener);
         column.filterButtonVisibleProperty().addListener(filterListener);
         column.filteredProperty().addListener(filterListener);
@@ -117,10 +122,8 @@ final class ColumnHeader extends Region {
         }
         sortPosition = position;
         sortCount = count;
-        if (sorted && arrow == null) {
-            arrow = RXSizing.lockToPrefSize(new Region());
-            arrow.getStyleClass().add("arrow");
-            getChildren().add(arrow);
+        if (sorted) {
+            ensureArrow();
         }
         if (arrow != null) {
             arrow.setVisible(sorted);
@@ -135,6 +138,15 @@ final class ColumnHeader extends Region {
             sortOrder.setText(numbered ? Integer.toString(position + 1) : null);
         }
         requestLayout();
+    }
+
+    private void ensureArrow() {
+        if (arrow == null) {
+            arrow = RXSizing.lockToPrefSize(new Region());
+            arrow.getStyleClass().add("arrow");
+            arrow.setVisible(false);
+            getChildren().add(arrow);
+        }
     }
 
     // ==================== Filter button ====================
@@ -168,10 +180,6 @@ final class ColumnHeader extends Region {
         if (table != null) {
             table.fireEvent(new RXTableFilterActionEvent<>(table, column, button));
         }
-    }
-
-    Button filterButton() {
-        return filterButton;
     }
 
     // ==================== Style classes ====================
@@ -234,6 +242,8 @@ final class ColumnHeader extends Region {
     // sees.
     @Override
     protected void layoutChildren() {
+        clip.setWidth(getWidth());
+        clip.setHeight(getHeight());
         double left = snappedLeftInset();
         double y = snappedTopInset();
         double height = Math.max(0.0, getHeight() - y - snappedBottomInset());
@@ -260,6 +270,19 @@ final class ColumnHeader extends Region {
     @Override
     protected double computePrefWidth(double height) {
         return snappedLeftInset() + title.prefWidth(-1) + trailingWidth(trailing()) + snappedRightInset();
+    }
+
+    // The preferred width with room for the sort arrow when it is not shown, so a fitted
+    // column does not cut its title once it sorts. The number of a multi-column sort gets
+    // no room, as in JavaFX.
+    double fitWidth() {
+        double width = prefWidth(-1);
+        if (!nested && column.isSortable() && (arrow == null || !arrow.isVisible())) {
+            ensureArrow();
+            arrow.applyCss();
+            width += gap() + snapSizeX(arrow.prefWidth(-1));
+        }
+        return width;
     }
 
     @Override

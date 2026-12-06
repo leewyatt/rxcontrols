@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -65,6 +66,20 @@ public class RXTableViewSortTest {
             assertFalse(column.isFiltered());
             assertEquals("RX_TABLE_FILTER_ACTION", RXTableFilterActionEvent.FILTER_ACTION.getName());
         });
+    }
+
+    @Test
+    public void theDefaultComparatorFollowsTheDefaultLocale() {
+        Locale previous = Locale.getDefault();
+        try {
+            Comparator<String> comparator = new RXTableColumn<String[], String>().getComparator();
+            Locale.setDefault(Locale.forLanguageTag("sv-SE"));
+            assertTrue(comparator.compare("z", "ä") < 0, "Swedish sorts ä after z");
+            Locale.setDefault(Locale.GERMAN);
+            assertTrue(comparator.compare("z", "ä") > 0, "German sorts ä with a");
+        } finally {
+            Locale.setDefault(previous);
+        }
     }
 
     @Test

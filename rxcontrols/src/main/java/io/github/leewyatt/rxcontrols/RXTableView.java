@@ -1032,12 +1032,23 @@ public class RXTableView<S> extends Control {
     private final List<RXTableColumn<S, ?>> pendingAutoFit = new ArrayList<>();
 
     /**
-     * Fits the width of a shown leaf column to its header and to its cells in the rows
-     * in view, on the next layout pass. Rows scrolled out of view are not measured. Like
-     * a drag of the column's edge, it sets the column's {@code prefWidth} (within its
-     * {@code minWidth} and {@code maxWidth}) and sets its {@code flexGrow} to {@code 0}.
-     * It does not check {@code resizable}, which only limits the user. Does nothing for a
-     * group or a column that is not shown.
+     * Fits the width of a shown leaf column to its header, with room for its sort arrow,
+     * and to its cells in the rows in view at the current scroll position, on the next
+     * layout pass. Rows out of view are not measured; a scroll requested before the same
+     * pass is applied after the measuring, so the rows measured are those in view before
+     * it. A table that has rows but no height yet fits the column on the first pass that
+     * shows them. Like a drag of the column's edge, it sets the column's
+     * {@code prefWidth} (within its {@code minWidth} and {@code maxWidth}) and sets its
+     * {@code flexGrow} to {@code 0}. It does not check {@code resizable}, which only limits
+     * the user. Does nothing for a group, a column that is not shown, or a column whose
+     * {@code prefWidth} or {@code flexGrow} is bound.
+     *
+     * <p>The cells are measured with the styles of their column; styles that come from
+     * the row, such as those of a row factory or of a row style class, are not taken into
+     * account. A cell of a {@link RXTableColumn#cellFactoryProperty() cell factory} is
+     * measured by binding a spare cell of the factory to each row: a cell that shows a
+     * node taken from the row item, rather than a node of its own, loses that node from
+     * the cell in view.
      *
      * @param column the column to fit
      */

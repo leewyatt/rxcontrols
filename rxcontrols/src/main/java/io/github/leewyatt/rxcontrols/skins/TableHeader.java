@@ -140,9 +140,10 @@ final class TableHeader extends Region {
     }
 
     // The preferred width of a column's header cell, 0 when it has none.
-    double headerWidthOf(RXTableColumn<?, ?> column) {
+    // The width that fits a column's header cell, with room for the sort arrow.
+    double fitWidthOf(RXTableColumn<?, ?> column) {
         ColumnHeader header = headers.get(column);
-        return header == null ? 0.0 : header.prefWidth(-1);
+        return header == null ? 0.0 : header.fitWidth();
     }
 
     // The height of one header row: the tallest header cell, shared out over the rows it
@@ -235,7 +236,8 @@ final class TableHeader extends Region {
             boolean inside = leading ? x >= edge : x <= edge;
             double distance = Math.abs(x - edge) + (inside ? 0.0 : 0.5);
             RXTableColumn<?, ?> leaf = structure.leaves.get(leading ? span.firstLeaf() : span.lastLeaf());
-            if (Math.abs(x - edge) <= RESIZE_REACH && distance < best && leaf.isResizable()) {
+            if (Math.abs(x - edge) <= RESIZE_REACH && distance < best && leaf.isResizable()
+                    && ColumnPlan.widthSettable(leaf)) {
                 target = leaf;
                 best = distance;
             }

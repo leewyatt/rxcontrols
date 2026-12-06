@@ -139,6 +139,12 @@ final class ColumnPlan {
         return structure.frozenStartCount > 0 && frozenStartWidth < available;
     }
 
+    // Whether a resize or a fit may write the column's width: both set prefWidth and
+    // clear flexGrow, and a bound property cannot be set.
+    static boolean widthSettable(RXTableColumn<?, ?> column) {
+        return !column.prefWidthProperty().isBound() && !column.flexGrowProperty().isBound();
+    }
+
     // A width within the column's limits, as a plan lays the column out; the minimum wins
     // over a smaller maximum.
     static double clampWidth(RXTableColumn<?, ?> column, double width) {
