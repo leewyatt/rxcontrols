@@ -5,15 +5,16 @@ import io.github.leewyatt.rxcontrols.RXCheckBox;
 import io.github.leewyatt.rxcontrols.RXPageLoader;
 import io.github.leewyatt.rxcontrols.RXPageLoader.Request;
 import io.github.leewyatt.rxcontrols.RXPageLoader.Result;
+import io.github.leewyatt.rxcontrols.RXPagedPane;
 import io.github.leewyatt.rxcontrols.RXPagination;
 import io.github.leewyatt.rxcontrols.RXPagination.DisplayMode;
 import io.github.leewyatt.rxcontrols.RXPaginationModel;
-import io.github.leewyatt.rxcontrols.RXStatePane;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
@@ -44,10 +45,10 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wideFrame;
 
 /**
- * The RXPagination page: a local list paged by the model alone, a remote table loaded by an
- * RXPageLoader with loading, errors, retry and deleting rows, quick paging that shows how many
- * requests are sent and which page the rows belong to, and two bars in two languages that
- * share one model.
+ * The RXPagination page: a local list paged by the model alone, a remote table in an
+ * RXPagedPane with loading, errors, retry and deleting rows, quick paging with an RXPageLoader
+ * that shows how many requests are sent and which page the rows belong to, and two bars in two
+ * languages that share one model.
  */
 public final class RXPaginationSamples {
 
@@ -74,10 +75,11 @@ public final class RXPaginationSamples {
                                         + "and the page is cut from it whenever the model's snapshot changes.",
                                 localList()),
                         SampleCard.canvas("Remote table",
-                                "RXPageLoader asks the pretend server for each page; RXStatePane shows loading "
-                                        + "and errors, and its retry button reloads. Deleting the last row of the "
-                                        + "last page moves the bar back a page with one request.",
-                                remoteTable(life)),
+                                "RXPagedPane is given the table and the call to the pretend server: it loads "
+                                        + "each page, covers the table while it loads, and shows an error view "
+                                        + "whose retry button reloads. Deleting the last row of the last page "
+                                        + "moves the bar back a page with one request.",
+                                remoteTable()),
                         SampleCard.canvas("Quick paging",
                                 "Click next many times: the page moves at once, every replaced request is "
                                         + "cancelled, and only the answer for the last page is shown. With the "
@@ -140,51 +142,37 @@ public final class RXPaginationSamples {
 
     // ==================== Remote table ====================
 
-    private static Node remoteTable(SampleLifecycle life) {
+    private static Node remoteTable() {
         OrderServer server = new OrderServer(203, 600);
-        RXPagination bar = new RXPagination();
-        RXPaginationModel model = bar.getModel();
+        RXPagedPane<Order> paged = new RXPagedPane<>();
+        RXPaginationModel model = paged.getModel();
+        RXPagination bar = paged.getPagination();
         bar.setTotalVisible(true);
         bar.setPageSizeSelectorVisible(true);
         bar.setPageJumperVisible(true);
 
-        RXPageLoader<Order> loader = new RXPageLoader<>(model, server);
-        life.whenDisposed(loader::dispose);
-
         TableView<Order> table = orderTable();
-        table.setItems(loader.getItems());
-        RXStatePane statePane = new RXStatePane();
-        statePane.setContent(table);
-        statePane.loadingProperty().bind(loader.loadingProperty());
-        statePane.setOnRetry(event -> loader.reload());
-        loader.errorProperty().addListener((observable, was, is) -> {
-            if (is != null) {
-                statePane.showError();
-            }
-        });
-        // The value is read so that the next page notifies too: a property that was invalidated
-        // and never read does not notify again. A change listener would miss a retry, whose
-        // request equals the one before it.
-        loader.loadedRequestProperty().addListener(observable -> {
-            loader.getLoadedRequest();
-            statePane.showContent();
-        });
+        table.setItems(paged.getItems());
+        paged.setContent(table);
+        paged.setPadding(new Insets(12.0));
+        paged.setPageFactory(server);
 
         RXButton failNext = plain("Fail the next request");
         failNext.setOnAction(event -> server.failNext.set(true));
         RXButton delete = plain("Delete the first row");
         delete.setOnAction(event -> {
-            // Rows that belong to a page still loading are not acted on.
-            if (table.getItems().isEmpty() || loader.isLoading()) {
+            // The rows are the current page's only when no page is loading and the last load
+            // did not fail.
+            if (paged.getItems().isEmpty() || paged.isLoading() || paged.getError() != null) {
                 return;
             }
-            server.delete(table.getItems().get(0).id());
+            server.delete(paged.getItems().get(0).id());
             // Writing the new total first moves the bar off a page that is gone, and that move
             // loads by itself; only when the page stays is a reload needed.
             int pageIndex = model.getCurrentPageIndex();
             model.setTotalItems(model.getTotalItems() - 1);
             if (model.getCurrentPageIndex() == pageIndex) {
-                loader.reload();
+                paged.reload();
             }
         });
         RXButton last = plain("Go to the last page");
@@ -192,13 +180,8 @@ public final class RXPaginationSamples {
 
         HBox tools = new HBox(8.0, failNext, delete, last);
         tools.getStyleClass().add("frame-bar");
-        HBox footer = new HBox(bar);
-        footer.getStyleClass().addAll("frame-bar", "bottom");
-        BorderPane window = new BorderPane(statePane);
+        BorderPane window = new BorderPane(paged);
         window.setTop(tools);
-        window.setBottom(footer);
-
-        loader.reload();
         return wideFrame(400.0, window);
     }
 

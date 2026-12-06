@@ -185,6 +185,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXMonthPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMonthRangePickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMonthRangeViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXMonthViewDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXPagedPaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXPaginationDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXPasswordFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXQuarterPickerDemo;
@@ -736,7 +737,9 @@ final class SamplerCatalog {
                 .withSamples(RXTabPaneSamples::create));
         list.add(single(c, RXBreadcrumbBar.class, RXBreadcrumbBarShowcase::new, RXBreadcrumbBarDemo.class)
                 .withSamples(RXBreadcrumbBarSamples::create));
-        list.add(single(c, RXPagination.class, RXPaginationShowcase::new, RXPaginationDemo.class)
+        list.add(single(c, RXPagination.class, RXPaginationShowcase::new,
+                demo("Two bars and a loader", RXPaginationDemo.class),
+                demo("Paged table", RXPagedPaneDemo.class))
                 .withSamples(RXPaginationSamples::create));
         list.add(single(c, RXAccordion.class, RXAccordionShowcase::new, RXAccordionDemo.class)
                 .withSamples(RXAccordionSamples::create));

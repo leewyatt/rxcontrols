@@ -24,7 +24,7 @@
 .rx-masonry-pane, .rx-masonry-view, .rx-month-picker, .rx-month-range-picker, .rx-month-range-view, .rx-month-view,
 .rx-material-decimal-field, .rx-material-double-field, .rx-material-integer-field,
 .rx-material-long-field, .rx-material-text-field, .rx-material-password-field,
-.rx-navigation-menu, .rx-overlay-pane, .rx-pagination, .rx-password-field, .rx-placeholder, .popup-card, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
+.rx-navigation-menu, .rx-overlay-pane, .rx-paged-pane, .rx-pagination, .rx-password-field, .rx-placeholder, .popup-card, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
 .rx-radio-button, .rx-radio-toggle-button, .rx-rating,
 .rx-reaction-button, .rx-ribbon-badge, .rx-ripple-pane, .rx-row, .rx-seek-bar, .rx-segmented-control,
 .rx-segmented-progress-bar, .rx-segmented-step-indicator, .rx-selection-box, .rx-sidebar, .rx-snackbar-host, .rx-speed-dial,
@@ -229,6 +229,8 @@
 .rx-theme-atlantafx.rx-navigation-menu,
 .rx-theme-atlantafx .rx-overlay-pane,
 .rx-theme-atlantafx.rx-overlay-pane,
+.rx-theme-atlantafx .rx-paged-pane,
+.rx-theme-atlantafx.rx-paged-pane,
 .rx-theme-atlantafx .rx-pagination,
 .rx-theme-atlantafx.rx-pagination,
 .rx-theme-atlantafx .rx-password-field,
@@ -6714,6 +6716,15 @@
 .rx-theme-atlantafx .rx-pagination > .container > .page-size-selector > .list-cell,
 .rx-theme-atlantafx.rx-pagination > .container > .page-size-selector > .list-cell {
     -fx-padding: 0.25em 0.666667em; /* 3 8 */
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXPagedPane                                                                 *
+ *                                                                             *
+ ******************************************************************************/
+.rx-paged-pane > .rx-pagination {
+    -fx-padding: 0.666667em 0 0 0; /* 8 */
 }
 
 /*******************************************************************************
