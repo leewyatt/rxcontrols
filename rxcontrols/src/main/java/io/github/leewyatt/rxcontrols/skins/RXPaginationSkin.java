@@ -372,6 +372,32 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         }
     }
 
+    // ==================== Size ====================
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Includes the bar's padding, which the default leaves out.</p>
+     */
+    @Override
+    protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset,
+            double leftInset) {
+        return leftInset + super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset)
+                + rightInset;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Includes the bar's padding, which the default leaves out.</p>
+     */
+    @Override
+    protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset,
+            double leftInset) {
+        return topInset + super.computePrefHeight(width, topInset, rightInset, bottomInset, leftInset)
+                + bottomInset;
+    }
+
     // ==================== Dispose ====================
 
     /** {@inheritDoc} */

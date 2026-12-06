@@ -139,8 +139,7 @@ public class RXPagedPaneSkin extends RXSkinBase<RXPagedPane<?>> {
     }
 
     // The size a JavaFX container gives a child that keeps its preferred size: the minimum
-    // wins over the preferred size and over the maximum. The minimum can be the larger one:
-    // the default preferred size of a skin leaves out the padding, its minimum does not.
+    // wins over the preferred size and over the maximum.
     private static double bounded(double min, double pref, double max) {
         return Math.min(Math.max(pref, min), Math.max(min, max));
     }
