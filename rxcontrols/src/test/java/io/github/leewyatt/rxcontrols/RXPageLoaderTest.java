@@ -194,6 +194,20 @@ public class RXPageLoaderTest {
     }
 
     @Test
+    public void loadingStaysOnWhileTheServerTotalMovesThePage() {
+        Fixture f = new Fixture(200, 10, Duration.ZERO);
+        List<Boolean> loading = new ArrayList<>();
+        onFx(() -> f.loader.loadingProperty().addListener((observable, was, is) -> loading.add(is)));
+        onFx(() -> f.model.setCurrentPageIndex(14));
+        f.answerWithTotal(f.source.lastCall(), 95);
+        f.answerWithTotal(f.source.lastCall(), 45);
+        assertEquals(List.of(true), onFx(() -> List.copyOf(loading)), "page 15 and page 10 are gone: one load");
+        f.answerWithTotal(f.source.lastCall(), 45);
+        assertEquals("p5", f.shownPage());
+        assertEquals(List.of(true, false), onFx(() -> List.copyOf(loading)));
+    }
+
+    @Test
     public void aBoundTotalIsNotWritten() {
         Fixture f = new Fixture(200, 10, Duration.ZERO);
         SimpleIntegerProperty total = new SimpleIntegerProperty(200);
@@ -241,6 +255,19 @@ public class RXPageLoaderTest {
         f.fail(replaced);
         assertNull(f.error());
         assertTrue(f.loading());
+    }
+
+    @Test
+    public void aRequestTheApplicationCancelsEndsTheLoadWithoutAnError() {
+        Fixture f = new Fixture(200, 10, Duration.ZERO);
+        f.source.cancellable = true;
+        onFx(() -> f.model.setCurrentPageIndex(3));
+        Call call = f.source.lastCall();
+        runInBackground(() -> call.future.cancel(true));
+        flushFx();
+        assertFalse(f.loading());
+        assertNull(f.error());
+        assertEquals("p1", f.shownPage());
     }
 
     @Test
@@ -347,8 +374,9 @@ public class RXPageLoaderTest {
         onFx(loader::dispose);
         assertTrue(inFlight.cancelRequested);
         assertFalse(onFx(loader::isLoading));
-        complete(inFlight, inFlight.result(200));
+        complete(inFlight, inFlight.result(50));
         assertTrue(onFx(() -> loader.getItems().isEmpty()), "a late answer is not shown");
+        assertEquals(200, onFx(model::getTotalItems), "a late answer does not write its total");
         onFx(() -> {
             model.setCurrentPageIndex(7);
             loader.reload();
@@ -564,6 +592,8 @@ public class RXPageLoaderTest {
     /** Completes a request from another thread; the loader has handled it when this returns. */
     private static void complete(Call call, Result<String> result) {
         runInBackground(() -> call.future.complete(result));
+        // An answer reaches the FX thread twice: once to write the total, once to show the rows.
+        flushFx();
         flushFx();
     }
 

@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.utils.stream.RXObservableStream;
 import io.github.leewyatt.rxcontrols.utils.stream.RXStreams;
 import io.github.leewyatt.rxcontrols.utils.stream.RXSubject;
 import io.github.leewyatt.rxcontrols.utils.stream.RXSubscription;
+import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
@@ -176,8 +177,23 @@ public class RXPageLoader<T> {
         requested = request;
         CompletionStage<Result<T>> stage = Objects.requireNonNull(
                 pageFactory.apply(request), "the page factory returned null");
-        // Cancelling this future cancels the application's own CompletableFuture.
-        return stage.toCompletableFuture();
+        CompletableFuture<Result<T>> source = stage.toCompletableFuture();
+        // The total is written on the FX thread before the task completes. If it moves the page,
+        // the query for the new page replaces this task while it still counts as running: loading
+        // stays true, and these rows, now obsolete, are never delivered.
+        CompletableFuture<Result<T>> task = source.thenApplyAsync(result -> {
+            if (!model.totalItemsProperty().isBound()) {
+                model.setTotalItems(result.totalItems());
+            }
+            return result;
+        }, Platform::runLater);
+        // The task is what gets cancelled; pass that on to the application's own future.
+        task.whenComplete((result, error) -> {
+            if (task.isCancelled()) {
+                source.cancel(true);
+            }
+        });
+        return task;
     }
 
     private void setBusy(boolean busy) {
@@ -188,17 +204,8 @@ public class RXPageLoader<T> {
     }
 
     private void show(Result<T> result) {
-        Request request = requested;
-        if (!model.totalItemsProperty().isBound()) {
-            model.setTotalItems(result.totalItems());
-        }
-        if (!request.equals(currentRequest())) {
-            // The new total moved the page, and that change has already asked for the page now
-            // current; these rows belong to a page that is no longer shown.
-            return;
-        }
         items.setAll(result.items());
-        loadedRequest.set(request);
+        loadedRequest.set(requested);
     }
 
     // ==================== Items ====================
@@ -221,6 +228,10 @@ public class RXPageLoader<T> {
      * Whether a request is waiting out the request delay or in flight. It becomes {@code true}
      * as soon as the page changes and {@code false} once no request is left, just before the
      * last result is shown or its error is set.
+     *
+     * <p>An answer whose total leaves the current page beyond the last page, for example after
+     * rows were deleted on the server, is part of the same load: {@code loading} stays
+     * {@code true} until the page it moves to has arrived.</p>
      *
      * @return the loading property
      */
