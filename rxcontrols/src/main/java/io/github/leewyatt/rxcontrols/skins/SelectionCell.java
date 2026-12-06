@@ -7,13 +7,11 @@ import javafx.beans.InvalidationListener;
 import javafx.event.ActionEvent;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContentDisplay;
-import javafx.scene.control.MultipleSelectionModel;
-import javafx.scene.control.SelectionMode;
 
 /**
  * A cell of the table's selection column: a check box that shows whether the row is
  * selected. Clicks and keys reach the table, whose own handling changes the selection;
- * the check box only acts when a screen reader presses it.
+ * when a screen reader presses the check box, the press is handed to the table's skin.
  *
  * @param <S> the row item type
  */
@@ -28,7 +26,7 @@ final class SelectionCell<S> extends RXTableCell<S, Object> {
         checkBox.setFocusTraversable(false);
         checkBox.setMouseTransparent(true);
         // Not bound to the row: pressing a check box sets its own state first.
-        checkBox.addEventHandler(ActionEvent.ACTION, event -> toggleRow());
+        checkBox.addEventHandler(ActionEvent.ACTION, event -> pressed());
         setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         tableRowProperty().addListener(rowListener);
     }
@@ -57,19 +55,12 @@ final class SelectionCell<S> extends RXTableCell<S, Object> {
         checkBox.setSelected(watchedRow != null && watchedRow.isSelected());
     }
 
-    // What Space does on the row: toggles it in multiple selection, selects it in single.
-    private void toggleRow() {
+    // The skin is looked up at the press, not kept: a removed cell stays reachable from
+    // its former parent until the next pulse, and must not keep a disposed skin with it.
+    private void pressed() {
         RXTableView<S> table = getTableView();
-        MultipleSelectionModel<S> sm = table == null ? null : table.getSelectionModel();
-        int index = getIndex();
-        if (sm != null && !isEmpty() && index >= 0) {
-            if (sm.getSelectionMode() == SelectionMode.SINGLE) {
-                sm.clearAndSelect(index);
-            } else if (sm.isSelected(index)) {
-                sm.clearSelection(index);
-            } else {
-                sm.select(index);
-            }
+        if (table != null && table.getSkin() instanceof RXTableViewSkin<?> skin && !isEmpty() && getIndex() >= 0) {
+            skin.pressRowCheckBox(getIndex());
         }
         showRowState();
     }

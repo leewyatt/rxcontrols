@@ -35,8 +35,11 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Supplier;
 
 /**
@@ -117,6 +120,11 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     // Hidden sample cells that size the two columns; never laid out or shown.
     private final RowNumberCell<S> rowNumberSample = new RowNumberCell<>();
     private final SelectionCell<S> selectionSample = new SelectionCell<>();
+    // Digits need not be equally wide: "106" can be wider than "111". The row numbers are
+    // sized for the widest digit of their font, measured again when the font changes.
+    private final Text digitProbe = new Text();
+    private Font digitFont;
+    private char widestDigit = '0';
     // The selection column's header under multiple selection.
     private final CheckBox selectAll = new CheckBox();
 
@@ -352,12 +360,34 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private void sizeBuiltInColumns() {
         RXTableView<S> control = getSkinnable();
         if (control.isRowNumberColumnVisible()) {
-            rowNumberSample.setText(Integer.toString(Math.max(1, itemCount())));
+            if (rowNumberSample.getSkin() == null) {
+                rowNumberSample.applyCss();
+            }
+            int digits = Integer.toString(Math.max(1, itemCount())).length();
+            rowNumberSample.setText(String.valueOf(widestDigit()).repeat(digits));
             fitBuiltInColumn(rowNumberColumn, rowNumberSample);
         }
         if (control.isSelectionColumnVisible()) {
             fitBuiltInColumn(selectionColumn, selectionSample);
         }
+    }
+
+    private char widestDigit() {
+        Font font = rowNumberSample.getFont();
+        if (!Objects.equals(font, digitFont)) {
+            digitFont = font;
+            digitProbe.setFont(font);
+            double widest = -1.0;
+            for (char digit = '0'; digit <= '9'; digit++) {
+                digitProbe.setText(String.valueOf(digit));
+                double width = digitProbe.getLayoutBounds().getWidth();
+                if (width > widest) {
+                    widest = width;
+                    widestDigit = digit;
+                }
+            }
+        }
+        return widestDigit;
     }
 
     private void fitBuiltInColumn(RXTableColumn<S, Object> column, RXTableCell<S, Object> sample) {
@@ -582,6 +612,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             return super.computePrefWidth(height, topInset, rightInset, bottomInset, leftInset);
         }
         ColumnPlan.Structure current = currentStructure();
+        // The built-in columns are otherwise sized only by the table's own layout pass,
+        // after a parent has already asked for this width.
+        sizeBuiltInColumns();
         double columns = ColumnPlan.build(current, 0.0, this::snapPositionX).baseWidth;
         return leftInset + columns + viewport.scrollBarBreadth() + rightInset;
     }
@@ -965,6 +998,17 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         }
         focusModel.syncSelectionLeadState();
         scrollCursorIntoView();
+    }
+
+    // A screen reader's press on a row's check box does what a press on the row does
+    // where a plain press checks rows: the cursor moves to the row, which then toggles.
+    void pressRowCheckBox(int index) {
+        if (!activated || disposed || index < 0 || index >= itemCount()
+                || getSkinnable().getSelectionModel() == null) {
+            return;
+        }
+        focusModel.focus(index);
+        toggleFocused(index);
     }
 
     // Space toggles the cursor row in multiple selection; in single selection it selects

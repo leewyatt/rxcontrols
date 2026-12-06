@@ -24,7 +24,9 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.text.Text;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -94,6 +96,51 @@ public class RXTableViewRowFeaturesTest {
             pump(root);
             assertTrue(builtInCells(table, "row-number-column").isEmpty());
             assertEquals(sceneX(table.lookup(".viewport")), sceneX(cellAt(table, 0, 0)), 1e-6);
+        });
+    }
+
+    @Test
+    public void everyRowNumberShowsInFull() throws Exception {
+        onFx(() -> {
+            // Counts whose own digits are narrower than those of smaller numbers in fonts
+            // with proportional digits ("111" against "106").
+            for (int count : new int[] {11, 111, 211}) {
+                RXTableView<Integer> table = table(count, 2, 80);
+                table.setRowNumberColumnVisible(true);
+                StackPane root = host(table, 400, 300);
+                pump(root);
+                for (int at = 0; at < count; at += 5) {
+                    table.scrollTo(at);
+                    pump(root);
+                    for (RXTableCell<?, ?> cell : builtInCells(table, "row-number-column")) {
+                        Text shown = (Text) cell.lookup(".text");
+                        assertEquals(cell.getText(), shown.getText(), count + " rows");
+                    }
+                }
+            }
+        });
+    }
+
+    @Test
+    public void aTableSizedByItsParentCountsTheBuiltInColumnsFromTheFirstPass() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(99, 3, 80);
+            table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            table.setRowNumberColumnVisible(true);
+            table.setSelectionColumnVisible(true);
+            HBox root = new HBox(table);
+            new Scene(root, 900, 400);
+            root.applyCss();
+            root.layout();
+            double first = table.getWidth();
+            pump(root);
+            assertEquals(table.getWidth(), first, 1e-6, "the first pass already had the built-in columns");
+
+            table.getItems().add(99);
+            root.applyCss();
+            root.layout();
+            assertTrue(table.getWidth() > first, "a third digit widens the table");
+            assertFalse(hbar(table).isVisible(), "the wider row numbers fit without scrolling");
         });
     }
 
@@ -296,6 +343,25 @@ public class RXTableViewRowFeaturesTest {
         assertEquals("sentinel", untouched.get(), "nothing selected, nothing copied");
     }
 
+    @Test
+    public void copyKeepsALineForEveryRowWithEmptyFields() throws Exception {
+        AtomicReference<String> copied = new AtomicReference<>();
+        onFx(() -> {
+            RXTableView<Integer> table = new RXTableView<>(numbers(4));
+            table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            RXTableColumn<Integer, String> note = new RXTableColumn<>("Note");
+            note.setCellValueFactory(features -> new SimpleStringProperty(
+                    features.getValue() < 2 ? null : "v" + features.getValue()));
+            table.getColumns().add(note);
+            StackPane root = host(table, 300, 300);
+            pump(root);
+            table.getSelectionModel().selectAll();
+            table.copy();
+            copied.set(Clipboard.getSystemClipboard().getString());
+        });
+        assertEquals("\n\nv2\nv3", copied.get());
+    }
+
     // ==================== Accessibility ====================
 
     @Test
@@ -361,9 +427,11 @@ public class RXTableViewRowFeaturesTest {
             box.executeAccessibleAction(AccessibleAction.FIRE);
             assertEquals(List.of(1, 3), sortedSelection(table));
             assertTrue(box.isSelected());
+            assertEquals(3, table.getFocusedIndex(), "the cursor moves to the pressed row");
             box.executeAccessibleAction(AccessibleAction.FIRE);
             assertEquals(List.of(1), sortedSelection(table));
             assertFalse(box.isSelected());
+            assertEquals(3, table.getFocusedIndex(), "unchecking leaves the cursor on the row, as a click does");
 
             table.getSelectionModel().setSelectionMode(SelectionMode.SINGLE);
             box.executeAccessibleAction(AccessibleAction.FIRE);

@@ -721,6 +721,8 @@ public class RXTableView<S> extends Control {
      * column. It belongs to the table, not to {@link #getColumns()}: it stays frozen at the
      * start, and it is wide enough for the largest number. It is not sorted, resized,
      * copied or counted among the {@link #getVisibleLeafColumns() visible leaf columns}.
+     * Its width is measured with the styles of the column; styles that come from the row,
+     * such as those of a row factory or of a row style class, are not taken into account.
      * Defaults to {@code false}.
      *
      * @return the row-number-column-visible property
@@ -1155,13 +1157,16 @@ public class RXTableView<S> extends Control {
         List<Integer> rows = new ArrayList<>(sm.getSelectedIndices());
         Collections.sort(rows);
         StringBuilder text = new StringBuilder();
+        boolean firstRow = true;
         for (int index : rows) {
             if (index < 0 || index >= list.size()) {
                 continue;
             }
-            if (text.length() > 0) {
+            // Not the text length: a row whose fields are all empty adds nothing to it.
+            if (!firstRow) {
                 text.append('\n');
             }
+            firstRow = false;
             S item = list.get(index);
             for (int c = 0; c < visibleLeafColumns.size(); c++) {
                 if (c > 0) {
