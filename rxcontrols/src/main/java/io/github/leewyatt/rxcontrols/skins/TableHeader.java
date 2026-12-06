@@ -1,10 +1,18 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXTableColumn;
+import io.github.leewyatt.rxcontrols.RXTableView;
+import javafx.collections.ObservableList;
+import javafx.scene.Cursor;
+import javafx.scene.Node;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -12,8 +20,16 @@ import java.util.Map;
  * header rows as the column tree is deep. It uses the same column plan and horizontal
  * offset as the rows, so every header cell lines up with its column. Over the vertical
  * scroll bar it shows a filler.
+ *
+ * <p>Clicking a leaf's header sorts by it; dragging the edge of a header cell resizes a
+ * leaf, and double-clicking the edge fits the leaf to its content. The dragged edge is
+ * the trailing one in the start and center segments and the leading one in the end
+ * segment, which is aligned to the end: there the leading edge is the one that moves.
  */
 final class TableHeader extends Region {
+
+    // Half the width of the strip around a header edge that drags it.
+    private static final double RESIZE_REACH = 3.0;
 
     private final Pane startSegment = new Pane();
     private final Pane centerSegment = new Pane();
@@ -26,8 +42,19 @@ final class TableHeader extends Region {
     // The segment sizes the header cells are attached by.
     private int attachedStartCount;
     private int attachedEndCount;
+    private final ObservableList<? extends RXTableColumn<?, ?>> sortOrder;
+    // The height of one header row in the last layout.
+    private double rowHeight;
+    // The edge being dragged: the leaf it resizes, whether it is the leaf's leading edge,
+    // and where the drag started.
+    private RXTableColumn<?, ?> resizeColumn;
+    private boolean resizeLeading;
+    private double resizeStartX;
+    private double resizeStartWidth;
+    private boolean resizeMoved;
 
-    TableHeader() {
+    TableHeader(ObservableList<? extends RXTableColumn<?, ?>> sortOrder) {
+        this.sortOrder = sortOrder;
         getStyleClass().add("header");
         filler.getStyleClass().add("filler");
         startSegment.getStyleClass().add("start-segment");
@@ -39,6 +66,12 @@ final class TableHeader extends Region {
         filler.setManaged(false);
         centerSegment.setClip(centerClip);
         getChildren().addAll(centerSegment, startSegment, endSegment, filler);
+        addEventHandler(MouseEvent.MOUSE_MOVED, this::onMouseMoved);
+        addEventHandler(MouseEvent.MOUSE_EXITED, this::onMouseExited);
+        addEventHandler(MouseEvent.MOUSE_PRESSED, this::onMousePressed);
+        addEventHandler(MouseEvent.MOUSE_DRAGGED, this::onMouseDragged);
+        addEventHandler(MouseEvent.MOUSE_RELEASED, this::onMouseReleased);
+        addEventHandler(MouseEvent.MOUSE_CLICKED, this::onMouseClicked);
     }
 
     // Rebuilds the header cells for a new column structure; a column keeps its header
@@ -67,6 +100,7 @@ final class TableHeader extends Region {
             header.release();
         }
         attach(value.frozenStartCount, value.frozenEndCount);
+        updateSortIndicators();
         // The skin measures the header right after this, in the same layout pass: style
         // the new header cells now, and drop the cached height.
         applyCss();
@@ -87,6 +121,28 @@ final class TableHeader extends Region {
             Pane segment = leaf < startCount ? startSegment : leaf < centerEnd ? centerSegment : endSegment;
             segment.getChildren().add(spanHeaders[i]);
         }
+    }
+
+    // Shows on every leaf header whether the table sorts by its column, and where in the
+    // sort order. Only shown, sortable columns with a comparator count.
+    void updateSortIndicators() {
+        List<ColumnHeader> sorted = new ArrayList<>();
+        for (RXTableColumn<?, ?> column : sortOrder) {
+            ColumnHeader header = headers.get(column);
+            if (header != null && !header.isNested() && column.isSortable() && column.getComparator() != null
+                    && !sorted.contains(header)) {
+                sorted.add(header);
+            }
+        }
+        for (ColumnHeader header : headers.values()) {
+            header.setSortPosition(sorted.indexOf(header), sorted.size());
+        }
+    }
+
+    // The preferred width of a column's header cell, 0 when it has none.
+    double headerWidthOf(RXTableColumn<?, ?> column) {
+        ColumnHeader header = headers.get(column);
+        return header == null ? 0.0 : header.prefWidth(-1);
     }
 
     // The height of one header row: the tallest header cell, shared out over the rows it
@@ -121,7 +177,7 @@ final class TableHeader extends Region {
         if (plan.startCount != attachedStartCount || plan.endCount != attachedEndCount) {
             attach(plan.startCount, plan.endCount);
         }
-        double rowHeight = height / structure.depth;
+        rowHeight = height / structure.depth;
         for (int i = 0; i < spanHeaders.length; i++) {
             ColumnPlan.HeaderSpan span = structure.spans.get(i);
             ColumnHeader header = spanHeaders[i];
@@ -146,6 +202,177 @@ final class TableHeader extends Region {
         }
     }
 
+    // ==================== Mouse ====================
+
+    // The leaf whose header edge is within reach of (x, y), or null: the trailing edge of
+    // a header cell in the start and center segments, the leading edge in the end
+    // segment. An edge of a group resizes the group's outermost leaf on that side. Where
+    // two edges meet, the one on the pointer's side of the line wins.
+    private RXTableColumn<?, ?> resizeTargetAt(double x, double y) {
+        if (structure.depth == 0 || rowHeight <= 0.0) {
+            return null;
+        }
+        int level = (int) Math.floor((y - snappedTopInset()) / rowHeight);
+        level = Math.max(0, Math.min(structure.depth - 1, level));
+        double centerStart = centerSegment.getLayoutX();
+        double centerEnd = centerStart + centerSegment.getWidth();
+        RXTableColumn<?, ?> target = null;
+        double best = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < spanHeaders.length; i++) {
+            ColumnPlan.HeaderSpan span = structure.spans.get(i);
+            ColumnHeader header = spanHeaders[i];
+            if (level < span.level() || level >= span.level() + span.rowSpan() || !header.isVisible()) {
+                continue;
+            }
+            Node segment = header.getParent();
+            double left = segment.getLayoutX() + header.getLayoutX();
+            boolean leading = segment == endSegment;
+            double edge = leading ? left : left + header.getWidth();
+            if (segment == centerSegment && (edge < centerStart - 0.5 || edge > centerEnd + 0.5)) {
+                continue;
+            }
+            // Past the line on the leaf's own side counts as nearer.
+            boolean inside = leading ? x >= edge : x <= edge;
+            double distance = Math.abs(x - edge) + (inside ? 0.0 : 0.5);
+            RXTableColumn<?, ?> leaf = structure.leaves.get(leading ? span.firstLeaf() : span.lastLeaf());
+            if (Math.abs(x - edge) <= RESIZE_REACH && distance < best && leaf.isResizable()) {
+                target = leaf;
+                best = distance;
+            }
+        }
+        return target;
+    }
+
+    private boolean isLeading(RXTableColumn<?, ?> leaf) {
+        ColumnHeader header = headers.get(leaf);
+        return header != null && header.getParent() == endSegment;
+    }
+
+    private void onMouseMoved(MouseEvent event) {
+        setCursor(resizeTargetAt(event.getX(), event.getY()) != null ? Cursor.H_RESIZE : null);
+    }
+
+    private void onMouseExited(MouseEvent event) {
+        if (resizeColumn == null) {
+            setCursor(null);
+        }
+    }
+
+    private void onMousePressed(MouseEvent event) {
+        if (event.getButton() != MouseButton.PRIMARY) {
+            return;
+        }
+        RXTableColumn<?, ?> target = resizeTargetAt(event.getX(), event.getY());
+        if (target != null) {
+            resizeColumn = target;
+            resizeLeading = isLeading(target);
+            resizeStartX = event.getX();
+            resizeStartWidth = target.getWidth();
+            resizeMoved = false;
+            event.consume();
+        }
+    }
+
+    // The width follows the pointer within the column's limits. On the first move a
+    // flex column takes its current width as its preferred width and stops growing, so
+    // the edge does not jump and stays under the pointer.
+    private void onMouseDragged(MouseEvent event) {
+        RXTableColumn<?, ?> column = resizeColumn;
+        if (column == null) {
+            return;
+        }
+        event.consume();
+        double delta = event.getX() - resizeStartX;
+        if (resizeLeading) {
+            delta = -delta;
+        }
+        if (!resizeMoved) {
+            if (delta == 0.0) {
+                return;
+            }
+            resizeMoved = true;
+            if (column.getFlexGrow() > 0.0) {
+                column.setPrefWidth(resizeStartWidth);
+                column.setFlexGrow(0.0);
+            }
+        }
+        column.setPrefWidth(snapSizeX(ColumnPlan.clampWidth(column, resizeStartWidth + delta)));
+    }
+
+    private void onMouseReleased(MouseEvent event) {
+        if (resizeColumn != null) {
+            resizeColumn = null;
+            setCursor(resizeTargetAt(event.getX(), event.getY()) != null ? Cursor.H_RESIZE : null);
+            event.consume();
+            return;
+        }
+        if (event.getButton() == MouseButton.PRIMARY && event.isStillSincePress()) {
+            ColumnHeader header = headerOf(event.getTarget());
+            if (header != null && !header.isNested()) {
+                sortByClick(header.column(), event.isShiftDown());
+            }
+        }
+    }
+
+    private void onMouseClicked(MouseEvent event) {
+        if (event.getButton() == MouseButton.PRIMARY && event.getClickCount() == 2) {
+            RXTableColumn<?, ?> target = resizeTargetAt(event.getX(), event.getY());
+            if (target != null) {
+                autoFit(target);
+                event.consume();
+            }
+        }
+    }
+
+    private ColumnHeader headerOf(Object target) {
+        Node node = target instanceof Node n ? n : null;
+        while (node != null && node != this) {
+            if (node instanceof ColumnHeader header) {
+                return header;
+            }
+            node = node.getParent();
+        }
+        return null;
+    }
+
+    // As in JavaFX's TableView: a click sorts by the column alone, ascending, then
+    // descending, then not at all; a click on one of several sort columns makes it the
+    // only one and turns its direction. Shift adds the column to the sort order, turns it
+    // to descending, then takes it out.
+    private static <S> void sortByClick(RXTableColumn<S, ?> column, boolean add) {
+        RXTableView<S> table = column.getTableView();
+        if (table == null || !column.isSortable() || column.getComparator() == null) {
+            return;
+        }
+        ObservableList<RXTableColumn<S, ?>> order = table.getSortOrder();
+        boolean sorted = order.contains(column);
+        boolean descending = column.getSortType() == RXTableColumn.SortType.DESCENDING;
+        if (!sorted) {
+            column.setSortType(RXTableColumn.SortType.ASCENDING);
+            if (add) {
+                order.add(column);
+            } else {
+                order.setAll(column);
+            }
+        } else if (add || order.size() == 1) {
+            if (descending) {
+                order.remove(column);
+            } else {
+                column.setSortType(RXTableColumn.SortType.DESCENDING);
+            }
+        } else {
+            column.setSortType(descending ? RXTableColumn.SortType.ASCENDING : RXTableColumn.SortType.DESCENDING);
+            order.setAll(column);
+        }
+    }
+
+    private static <S> void autoFit(RXTableColumn<S, ?> column) {
+        RXTableView<S> table = column.getTableView();
+        if (table != null) {
+            table.autoFitColumn(column);
+        }
+    }
+
     // Lets go of every column.
     void dispose() {
         for (ColumnHeader header : headers.values()) {
@@ -159,6 +386,8 @@ final class TableHeader extends Region {
         structure = ColumnPlan.Structure.EMPTY;
         attachedStartCount = 0;
         attachedEndCount = 0;
+        resizeColumn = null;
+        setCursor(null);
     }
 
     @Override

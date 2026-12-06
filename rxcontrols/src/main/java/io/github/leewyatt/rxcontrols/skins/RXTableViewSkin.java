@@ -59,7 +59,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private static final String ANCHOR_KEY = "rx-table-view-selection-anchor";
 
     private final TableViewport<S> viewport;
-    private final TableHeader header = new TableHeader();
+    private final TableHeader header;
     private final ScrollBar hbar = new ScrollBar();
     private final StackPane placeholderRegion = new StackPane();
     // Drawn along the inner edge of each frozen segment while columns scroll under it.
@@ -114,6 +114,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     public RXTableViewSkin(RXTableView<S> control) {
         super(control);
         viewport = new TableViewport<>(control);
+        header = new TableHeader(control.getSortOrder());
         hbar.setOrientation(Orientation.HORIZONTAL);
         hbar.setManaged(false);
         hbar.setVisible(false);
@@ -180,6 +181,8 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         disposer.registerListener(control.smoothScrollModeProperty(), viewport::resetSmoothScrolling);
         disposer.registerListener(control.placeholderProperty(), this::updatePlaceholder);
         disposer.registerListener(hbar.valueProperty(), this::onHbarValueChanged);
+        disposer.registerListener(control.getSortOrder(), header::updateSortIndicators);
+        disposer.registerListener(control.comparatorProperty(), header::updateSortIndicators);
         // The wheel and the trackpad scroll the body from anywhere in the table.
         disposer.registerEventHandler(header, ScrollEvent.SCROLL, viewport::handleOutsideScroll);
         disposer.registerEventHandler(placeholderRegion, ScrollEvent.SCROLL, viewport::handleOutsideScroll);
@@ -336,6 +339,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         double rowHeight = fixedCellSizeOrDefault(control);
         ColumnPlan.Structure current = currentStructure();
         double headerHeight = snapSizeY(header.prefHeight(-1));
+        applyPendingAutoFit(control, current, rowHeight, contentHeight - headerHeight);
         double hbarHeight = snapSizeY(hbar.prefHeight(-1));
         double vbarWidth = viewport.scrollBarBreadth();
         double rowsHeight = itemCount() * rowHeight;
@@ -374,6 +378,35 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             focusItemUnrealized = false;
             if (viewport.realizedCell(focusModel.getFocusedIndex()) != null) {
                 control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+            }
+        }
+    }
+
+    // Fits the requested columns before the plan is built, so this pass lays them out at
+    // their new width. The rows measured are the ones in view at the current offset.
+    @SuppressWarnings("unchecked")
+    private void applyPendingAutoFit(RXTableView<S> control, ColumnPlan.Structure current, double rowHeight,
+                                     double bodyHeight) {
+        List<RXTableColumn<?, ?>> pending = TableViewAccess.pendingAutoFitColumnsOf(control);
+        if (pending.isEmpty()) {
+            return;
+        }
+        TableViewAccess.clearPendingAutoFit(control);
+        int first = viewport.getVisibleFirstIndex();
+        int last = viewport.getVisibleLastIndex();
+        if (first < 0) {
+            // Not laid out yet: the rows the body will show, as if it had no scroll bar.
+            double offset = viewport.scrollOffset();
+            first = (int) Math.floor(offset / rowHeight);
+            last = Math.min(itemCount(), (int) Math.ceil((offset + Math.max(0.0, bodyHeight)) / rowHeight)) - 1;
+        }
+        for (RXTableColumn<?, ?> column : pending) {
+            if (current.leaves.contains(column)) {
+                double cells = viewport.measureCells((RXTableColumn<S, ?>) column, first, last);
+                double width = snapSizeX(Math.max(header.headerWidthOf(column), cells));
+                // As a drag does: preferred width first, so the column does not jump.
+                column.setPrefWidth(ColumnPlan.clampWidth(column, width));
+                column.setFlexGrow(0.0);
             }
         }
     }

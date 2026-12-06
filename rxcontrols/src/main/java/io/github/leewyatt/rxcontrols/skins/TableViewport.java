@@ -3,6 +3,8 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXScrollAxis;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXTableCell;
+import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableRow;
 import io.github.leewyatt.rxcontrols.RXTableView;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
@@ -43,6 +45,8 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
     // rows free to take another index.
     private RXTableRow<S>[] rowsInView;
     private final List<RXTableRow<S>> freeRows = new ArrayList<>();
+    // Holds the item of the row being measured for an auto fit; never shown.
+    private RXTableRow<S> measureRow;
 
     TableViewport(RXTableView<S> control) {
         this.control = control;
@@ -164,6 +168,35 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
         }
         stopSmoothScrolling();
         setHorizontalScrollOffset(target);
+    }
+
+    // The widest cell of a column over the rows first..last, measured with a spare cell
+    // of the column: the column may be out of view and have no cells of its own. The
+    // cell sits in this viewport while it is measured, so it is styled like the others.
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    double measureCells(RXTableColumn<S, ?> column, int first, int last) {
+        if (first > last) {
+            return 0.0;
+        }
+        if (measureRow == null) {
+            measureRow = new RXTableRow<>();
+            measureRow.updateTableView(control);
+        }
+        RXTableCell cell = spareCells.acquire(column);
+        cell.updateTableRow(measureRow);
+        cell.updateTableColumn(column);
+        getChildren().add(cell);
+        double width = 0.0;
+        for (int i = first; i <= last; i++) {
+            measureRow.updateIndex(i);
+            cell.updateIndex(i);
+            cell.applyCss();
+            width = Math.max(width, cell.prefWidth(-1));
+        }
+        getChildren().remove(cell);
+        measureRow.updateIndex(-1);
+        spareCells.release(cell);
+        return width;
     }
 
     @Override

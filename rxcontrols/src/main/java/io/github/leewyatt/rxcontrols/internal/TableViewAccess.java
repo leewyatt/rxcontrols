@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.internal;
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableView;
+import java.util.List;
 
 /**
  * Lets the skin of a table, which lives in another package, write the read-only state
@@ -85,6 +86,21 @@ public final class TableViewAccess {
          * @param view the table
          */
         void clearPendingColumnScroll(RXTableView<?> view);
+
+        /**
+         * Returns the columns waiting for an auto fit, in request order.
+         *
+         * @param view the table
+         * @return a copy of the pending columns
+         */
+        List<RXTableColumn<?, ?>> pendingAutoFitColumnsOf(RXTableView<?> view);
+
+        /**
+         * Clears the pending auto-fit requests.
+         *
+         * @param view the table
+         */
+        void clearPendingAutoFit(RXTableView<?> view);
     }
 
     private static Bridge bridge;
@@ -189,5 +205,24 @@ public final class TableViewAccess {
      */
     public static void clearPendingColumnScroll(RXTableView<?> view) {
         bridge.clearPendingColumnScroll(view);
+    }
+
+    /**
+     * Returns the columns waiting for an auto fit, in request order.
+     *
+     * @param view the table
+     * @return a copy of the pending columns
+     */
+    public static List<RXTableColumn<?, ?>> pendingAutoFitColumnsOf(RXTableView<?> view) {
+        return bridge.pendingAutoFitColumnsOf(view);
+    }
+
+    /**
+     * Clears the pending auto-fit requests once they have been applied.
+     *
+     * @param view the table
+     */
+    public static void clearPendingAutoFit(RXTableView<?> view) {
+        bridge.clearPendingAutoFit(view);
     }
 }

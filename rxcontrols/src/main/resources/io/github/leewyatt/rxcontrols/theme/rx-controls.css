@@ -4056,8 +4056,48 @@
     -fx-background-insets: 0, 0 0 1 0, 1 1 2 1;
 }
 
-.rx-table-view > .header > * > .column-header > .label {
+.rx-table-view > .header > * > .column-header > .title {
     -fx-alignment: center;
+}
+
+.rx-table-view > .header > * > .column-header > .sort-order {
+    -fx-font-size: 0.916667em; /* 11 */
+}
+
+.rx-table-view > .header > * > .column-header > .arrow {
+    -fx-pref-width: 0.583333em; /* 7 */
+    -fx-pref-height: 0.333333em; /* 4 */
+    -fx-background-color: -fx-mark-color;
+    -fx-shape: "M 0 0 h 7 l -3.5 4 z";
+}
+
+.rx-table-view > .header > * > .column-header:ascending > .arrow {
+    -fx-rotate: 180;
+}
+
+.rx-table-view > .header > * > .column-header > .filter-button {
+    -fx-pref-width: 1.333333em; /* 16 */
+    -fx-pref-height: 1.333333em; /* 16 */
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-padding: 0.25em; /* 3 */
+    -fx-effect: null;
+    -fx-cursor: hand;
+}
+
+.rx-table-view > .header > * > .column-header > .filter-button > .icon {
+    -fx-pref-width: 0.833333em; /* 10 */
+    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-shape: "M 0 0 H 10 L 6 4.5 V 10 L 4 8.5 V 4.5 Z";
+}
+
+.rx-table-view > .header > * > .column-header > .filter-button:hover > .icon {
+    -fx-background-color: -fx-text-base-color;
+}
+
+.rx-table-view > .header > * > .column-header > .filter-button:filtered > .icon {
+    -fx-background-color: -fx-accent;
 }
 
 /* AtlantaFX's own TableView: a flat subtle header ruled by the cell borders. */
@@ -4080,6 +4120,12 @@
 .rx-theme-atlantafx .rx-table-view > .header > .filler,
 .rx-theme-atlantafx.rx-table-view > .header > .filler {
     -fx-border-width: 0 0 1 0;
+}
+
+/* AtlantaFX has no -fx-mark-color; its own table draws the arrow in the header text color. */
+.rx-theme-atlantafx .rx-table-view > .header > * > .column-header > .arrow,
+.rx-theme-atlantafx.rx-table-view > .header > * > .column-header > .arrow {
+    -fx-background-color: -color-fg-default;
 }
 
 .rx-table-view > .frozen-shadow {

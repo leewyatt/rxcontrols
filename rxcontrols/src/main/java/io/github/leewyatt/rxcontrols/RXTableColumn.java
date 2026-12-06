@@ -23,7 +23,9 @@ import javafx.css.Styleable;
 import javafx.scene.Node;
 import javafx.util.Callback;
 import javafx.util.StringConverter;
+import java.text.Collator;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -46,6 +48,24 @@ public class RXTableColumn<S, T> implements Styleable {
     private static final double DEFAULT_MIN_WIDTH = 10.0;
     private static final double DEFAULT_PREF_WIDTH = 80.0;
     private static final double DEFAULT_MAX_WIDTH = 5000.0;
+
+    private static final Collator COLLATOR = Collator.getInstance();
+
+    // Nulls first; values of one class in their natural order, strings with the
+    // locale's collator; anything else by its string form.
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static final Comparator<Object> DEFAULT_COMPARATOR = (a, b) -> {
+        if (a == null || b == null) {
+            return a == null ? (b == null ? 0 : -1) : 1;
+        }
+        if (a instanceof String x && b instanceof String y) {
+            return COLLATOR.compare(x, y);
+        }
+        if (a instanceof Comparable && a.getClass().isAssignableFrom(b.getClass())) {
+            return ((Comparable) a).compareTo(b);
+        }
+        return COLLATOR.compare(a.toString(), b.toString());
+    };
 
     // ==================== Constructors ====================
 
@@ -219,12 +239,18 @@ public class RXTableColumn<S, T> implements Styleable {
             columns.removeListener(old.columnStructureListener);
             visible.removeListener(old.columnStructureListener);
             frozenSide.removeListener(old.columnStructureListener);
+            sortable.removeListener(old.columnSortListener);
+            sortType.removeListener(old.columnSortListener);
+            comparator.removeListener(old.columnSortListener);
         }
         tableView.set(value);
         if (value != null) {
             columns.addListener(value.columnStructureListener);
             visible.addListener(value.columnStructureListener);
             frozenSide.addListener(value.columnStructureListener);
+            sortable.addListener(value.columnSortListener);
+            sortType.addListener(value.columnSortListener);
+            comparator.addListener(value.columnSortListener);
         }
         for (RXTableColumn<S, ?> child : columns) {
             child.setTableView(value);
@@ -464,6 +490,213 @@ public class RXTableColumn<S, T> implements Styleable {
 
     void setWidth(double value) {
         width.set(value);
+    }
+
+    // ==================== Resizable ====================
+
+    private final BooleanProperty resizable = new SimpleBooleanProperty(this, "resizable", true);
+
+    /**
+     * Whether the user can change this column's width by dragging the edge of its
+     * header, or fit it to its content by double-clicking that edge. Dragging the edge of
+     * a group resizes the group's outermost leaf on that side. Only leaf columns use it.
+     *
+     * @return the resizable property
+     */
+    public final BooleanProperty resizableProperty() {
+        return resizable;
+    }
+
+    /**
+     * Returns whether the user can resize this column.
+     *
+     * @return {@code true} if the column can be resized
+     */
+    public final boolean isResizable() {
+        return resizable.get();
+    }
+
+    /**
+     * Sets whether the user can resize this column.
+     *
+     * @param value {@code true} to let the user resize the column
+     */
+    public final void setResizable(boolean value) {
+        resizable.set(value);
+    }
+
+    // ==================== Sortable ====================
+
+    private final BooleanProperty sortable = new SimpleBooleanProperty(this, "sortable", true);
+
+    /**
+     * Whether this column takes part in sorting. Clicking the header of a sortable leaf
+     * column sorts the table by it; a column that is not sortable is skipped while it is
+     * in the table's {@link RXTableView#getSortOrder() sort order}.
+     *
+     * @return the sortable property
+     */
+    public final BooleanProperty sortableProperty() {
+        return sortable;
+    }
+
+    /**
+     * Returns whether this column takes part in sorting.
+     *
+     * @return {@code true} if the column is sortable
+     */
+    public final boolean isSortable() {
+        return sortable.get();
+    }
+
+    /**
+     * Sets whether this column takes part in sorting.
+     *
+     * @param value {@code true} to let the column sort the table
+     */
+    public final void setSortable(boolean value) {
+        sortable.set(value);
+    }
+
+    // ==================== Sort Type ====================
+
+    private final ObjectProperty<SortType> sortType =
+            new SimpleObjectProperty<>(this, "sortType", SortType.ASCENDING);
+
+    /**
+     * The direction this column sorts in while it is in the table's
+     * {@link RXTableView#getSortOrder() sort order}. Initial value is
+     * {@code ASCENDING}; {@code null} means {@code ASCENDING}.
+     *
+     * @return the sort type property
+     */
+    public final ObjectProperty<SortType> sortTypeProperty() {
+        return sortType;
+    }
+
+    /**
+     * Returns the sort direction.
+     *
+     * @return the sort direction, possibly {@code null}
+     */
+    public final SortType getSortType() {
+        return sortType.get();
+    }
+
+    /**
+     * Sets the sort direction.
+     *
+     * @param value the sort direction; {@code null} means {@code ASCENDING}
+     */
+    public final void setSortType(SortType value) {
+        sortType.set(value);
+    }
+
+    // ==================== Comparator ====================
+
+    private final ObjectProperty<Comparator<T>> comparator =
+            new SimpleObjectProperty<>(this, "comparator", defaultComparator());
+
+    /**
+     * Compares two cell values of this column when the table sorts by it. The initial
+     * comparator puts {@code null} first, compares values of the same class in their
+     * natural order (strings with the collator of the default locale) and anything else
+     * by its string form. A {@code null} comparator leaves the column out of sorting, as
+     * if it were not sortable.
+     *
+     * @return the comparator property
+     */
+    public final ObjectProperty<Comparator<T>> comparatorProperty() {
+        return comparator;
+    }
+
+    /**
+     * Returns the comparator.
+     *
+     * @return the comparator, or {@code null}
+     */
+    public final Comparator<T> getComparator() {
+        return comparator.get();
+    }
+
+    /**
+     * Sets the comparator.
+     *
+     * @param value the comparator, or {@code null} to leave the column out of sorting
+     */
+    public final void setComparator(Comparator<T> value) {
+        comparator.set(value);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> Comparator<T> defaultComparator() {
+        return (Comparator<T>) DEFAULT_COMPARATOR;
+    }
+
+    // ==================== Filter Button Visible ====================
+
+    private final BooleanProperty filterButtonVisible = new SimpleBooleanProperty(this, "filterButtonVisible");
+
+    /**
+     * Whether the header of this column shows a filter button. Clicking it fires the
+     * table's {@link RXTableView#onFilterActionProperty() onFilterAction}; the table has
+     * no filter of its own. Only leaf columns show it.
+     *
+     * @return the filter-button-visible property
+     */
+    public final BooleanProperty filterButtonVisibleProperty() {
+        return filterButtonVisible;
+    }
+
+    /**
+     * Returns whether the header shows a filter button.
+     *
+     * @return {@code true} if the filter button is shown
+     */
+    public final boolean isFilterButtonVisible() {
+        return filterButtonVisible.get();
+    }
+
+    /**
+     * Sets whether the header shows a filter button.
+     *
+     * @param value {@code true} to show the filter button
+     */
+    public final void setFilterButtonVisible(boolean value) {
+        filterButtonVisible.set(value);
+    }
+
+    // ==================== Filtered ====================
+
+    private final BooleanProperty filtered = new SimpleBooleanProperty(this, "filtered");
+
+    /**
+     * Whether the application currently filters the rows by this column. The table only
+     * shows it: the filter button has the {@code :filtered} pseudo-class while it is
+     * {@code true}.
+     *
+     * @return the filtered property
+     */
+    public final BooleanProperty filteredProperty() {
+        return filtered;
+    }
+
+    /**
+     * Returns whether the rows are filtered by this column.
+     *
+     * @return {@code true} if the column is marked as filtered
+     */
+    public final boolean isFiltered() {
+        return filtered.get();
+    }
+
+    /**
+     * Sets whether the rows are filtered by this column.
+     *
+     * @param value {@code true} to mark the column as filtered
+     */
+    public final void setFiltered(boolean value) {
+        filtered.set(value);
     }
 
     // ==================== Cell Value Factory ====================
@@ -765,6 +998,18 @@ public class RXTableColumn<S, T> implements Styleable {
 
         /** The column stays at the end edge. */
         END
+    }
+
+    /**
+     * The direction a column sorts in.
+     */
+    public enum SortType {
+
+        /** Smallest value first. */
+        ASCENDING,
+
+        /** Largest value first. */
+        DESCENDING
     }
 
     /**

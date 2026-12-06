@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.event.RXTableFilterActionEvent;
 import io.github.leewyatt.rxcontrols.event.RXTableViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.TableViewAccess;
@@ -11,12 +12,16 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ObjectPropertyBase;
 import javafx.beans.property.ReadOnlyIntegerProperty;
 import javafx.beans.property.ReadOnlyIntegerWrapper;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.ReadOnlyProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
+import javafx.collections.transformation.SortedList;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
 import javafx.css.StyleableDoubleProperty;
@@ -33,7 +38,11 @@ import javafx.scene.control.Skin;
 import javafx.util.Callback;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * A virtualized table: rows of items, shown in columns that can be nested into groups
@@ -46,6 +55,14 @@ import java.util.List;
  * works on rows through a {@link MultipleSelectionModel}; the keyboard moves a cursor
  * row ({@link #focusedIndexProperty() focusedIndex}) and {@code Enter} or a double-click
  * fires {@link #onActionProperty() onAction}.
+ *
+ * <p>Clicking a column header sorts the table by that column, in place or through a
+ * {@link SortedList} (see {@link #sortPolicyProperty() sortPolicy}); Shift-click adds
+ * more columns to the {@link #getSortOrder() sort order}. Dragging the edge of a header
+ * resizes the column, and double-clicking it fits the column to the rows in view. A
+ * column can show a filter button, which fires
+ * {@link #onFilterActionProperty() onFilterAction}: the filtering itself belongs to the
+ * application.
  *
  * <pre>{@code
  * RXTableView<Order> table = new RXTableView<>(orders);
@@ -119,6 +136,16 @@ public class RXTableView<S> extends Control {
             public void clearPendingColumnScroll(RXTableView<?> view) {
                 view.pendingScrollColumn = null;
             }
+
+            @Override
+            public List<RXTableColumn<?, ?>> pendingAutoFitColumnsOf(RXTableView<?> view) {
+                return new ArrayList<>(view.pendingAutoFit);
+            }
+
+            @Override
+            public void clearPendingAutoFit(RXTableView<?> view) {
+                view.pendingAutoFit.clear();
+            }
         });
     }
 
@@ -133,6 +160,7 @@ public class RXTableView<S> extends Control {
         // The table is a single Tab stop; rows and cells are not focus-traversable.
         setFocusTraversable(true);
         columns.addListener(this::onRootColumnsChanged);
+        sortOrder.addListener((ListChangeListener<RXTableColumn<S, ?>>) change -> doSort());
     }
 
     /**
@@ -180,10 +208,26 @@ public class RXTableView<S> extends Control {
     // ==================== Items ====================
 
     private final ObjectProperty<ObservableList<S>> items =
-            new SimpleObjectProperty<>(this, "items", FXCollections.observableArrayList());
+            new SimpleObjectProperty<>(this, "items", FXCollections.observableArrayList()) {
+                // A bound property reports an invalidation even when the list stays.
+                private ObservableList<S> current = get();
+
+                @Override
+                protected void invalidated() {
+                    ObservableList<S> value = get();
+                    if (value != current) {
+                        current = value;
+                        if (!(value instanceof SortedList)) {
+                            sortOrder.clear();
+                        }
+                    }
+                }
+            };
 
     /**
-     * The row items. A {@code null} list is treated as empty.
+     * The row items. A {@code null} list is treated as empty. A new list clears the
+     * {@link #getSortOrder() sort order}, which would not describe its order, unless it
+     * is a {@link SortedList}.
      *
      * @return the items property
      */
@@ -261,27 +305,43 @@ public class RXTableView<S> extends Control {
         updateVisibleLeafColumns();
     }
 
+    // Every column in the tree, shown or not. A group's own listener updates the table
+    // links of its children after the table hears of the change, so the tree itself
+    // decides which columns still belong to the table.
+    private final Set<RXTableColumn<S, ?>> columnsInTree = Collections.newSetFromMap(new IdentityHashMap<>());
+
     // Frozen root columns come first (START) and last (END), whatever their place in
     // the list, the way they are shown.
     private void updateVisibleLeafColumns() {
         List<RXTableColumn<S, ?>> start = new ArrayList<>();
         List<RXTableColumn<S, ?>> center = new ArrayList<>();
         List<RXTableColumn<S, ?>> end = new ArrayList<>();
+        columnsInTree.clear();
         for (RXTableColumn<S, ?> root : columns) {
             RXTableColumn.FrozenSide side = root.getFrozenSide();
             List<RXTableColumn<S, ?>> target = side == RXTableColumn.FrozenSide.START ? start
                     : side == RXTableColumn.FrozenSide.END ? end : center;
-            collectVisibleLeaves(root, true, target);
+            collectVisibleLeaves(root, true, target, columnsInTree);
         }
         start.addAll(center);
         start.addAll(end);
         visibleLeafColumns.setAll(start);
+        List<RXTableColumn<S, ?>> gone = new ArrayList<>();
+        for (RXTableColumn<S, ?> column : sortOrder) {
+            if (!columnsInTree.contains(column)) {
+                gone.add(column);
+            }
+        }
+        if (!gone.isEmpty()) {
+            sortOrder.removeAll(gone);
+        }
     }
 
     // Reads every column's visible flag, shown or not, so each one keeps notifying the
     // structure listener on its next change.
     private static <S> void collectVisibleLeaves(RXTableColumn<S, ?> column, boolean shown,
-                                                 List<RXTableColumn<S, ?>> leaves) {
+                                                 List<RXTableColumn<S, ?>> leaves, Set<RXTableColumn<S, ?>> all) {
+        all.add(column);
         boolean columnShown = column.isVisible() && shown;
         if (column.getColumns().isEmpty()) {
             if (columnShown) {
@@ -289,8 +349,213 @@ public class RXTableView<S> extends Control {
             }
         } else {
             for (RXTableColumn<S, ?> child : column.getColumns()) {
-                collectVisibleLeaves(child, columnShown, leaves);
+                collectVisibleLeaves(child, columnShown, leaves, all);
             }
+        }
+    }
+
+    // ==================== Sort Order ====================
+
+    private final ObservableList<RXTableColumn<S, ?>> sortOrder = FXCollections.observableArrayList();
+
+    // Moved along the column tree by RXTableColumn.setTableView: a change to the sort
+    // settings of a column in the sort order sorts again.
+    final InvalidationListener columnSortListener = observable -> {
+        // Reading the value lets the next change notify again.
+        ((ReadOnlyProperty<?>) observable).getValue();
+        if (sortOrder.contains(((ReadOnlyProperty<?>) observable).getBean())) {
+            doSort();
+        }
+    };
+
+    /**
+     * The columns the table is sorted by, most significant first: rows that compare
+     * equal by the first column are ordered by the second, and so on. An empty list
+     * leaves the items in their current order. Every change sorts the table again, and
+     * so does a change to the {@code sortable}, {@code sortType} or {@code comparator} of
+     * a column in the list. Clicking a column header puts only that column in the list;
+     * Shift-clicking adds it. A column removed from the table leaves the list.
+     *
+     * @return the sort order, never {@code null}
+     */
+    public final ObservableList<RXTableColumn<S, ?>> getSortOrder() {
+        return sortOrder;
+    }
+
+    // ==================== Comparator (read-only) ====================
+
+    private final ReadOnlyObjectWrapper<Comparator<S>> comparator = new ReadOnlyObjectWrapper<>(this, "comparator");
+
+    /**
+     * The comparator the table sorts with, built from the {@link #getSortOrder() sort
+     * order} and replaced on every sort; {@code null} while the sort order is empty. To
+     * show a {@link SortedList}, bind its comparator to this one and pass it as the
+     * items: {@code sorted.comparatorProperty().bind(table.comparatorProperty())}.
+     *
+     * @return the read-only comparator property
+     */
+    public final ReadOnlyObjectProperty<Comparator<S>> comparatorProperty() {
+        return comparator.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the comparator the table sorts with.
+     *
+     * @return the comparator, or {@code null} while nothing is sorted
+     */
+    public final Comparator<S> getComparator() {
+        return comparator.get();
+    }
+
+    private void setComparator(Comparator<S> value) {
+        comparator.set(value);
+    }
+
+    // ==================== Sort Policy ====================
+
+    private final ObjectProperty<Callback<RXTableView<S>, Boolean>> sortPolicy =
+            new SimpleObjectProperty<>(this, "sortPolicy", RXTableView::sortItems) {
+                @Override
+                protected void invalidated() {
+                    doSort();
+                }
+            };
+
+    /**
+     * Sorts the items after the {@link #comparatorProperty() comparator} has been built;
+     * returns whether it succeeded. The initial policy sorts the items in place with the
+     * comparator, which keeps the selection on the same items. When the items are a
+     * {@link SortedList}, it leaves the sorting to the list and only succeeds if the
+     * list's comparator is the table's. When a policy returns {@code false} or
+     * {@code null}, the sort order and the sort types of its columns go back to how they
+     * were after the last sort that succeeded. A {@code null} policy only builds the
+     * comparator. Changing the policy sorts again.
+     *
+     * @return the sort policy property
+     */
+    public final ObjectProperty<Callback<RXTableView<S>, Boolean>> sortPolicyProperty() {
+        return sortPolicy;
+    }
+
+    /**
+     * Returns the sort policy.
+     *
+     * @return the sort policy, or {@code null}
+     */
+    public final Callback<RXTableView<S>, Boolean> getSortPolicy() {
+        return sortPolicy.get();
+    }
+
+    /**
+     * Sets the sort policy.
+     *
+     * @param value the sort policy, or {@code null} to only build the comparator
+     */
+    public final void setSortPolicy(Callback<RXTableView<S>, Boolean> value) {
+        sortPolicy.set(value);
+    }
+
+    // ==================== Sorting ====================
+
+    // The sort order and its directions after the last sort that succeeded, to go back
+    // to when a sort fails.
+    private final List<RXTableColumn<S, ?>> sortedColumns = new ArrayList<>();
+    private final List<RXTableColumn.SortType> sortedTypes = new ArrayList<>();
+    private boolean restoringSortOrder;
+
+    /**
+     * Builds the comparator from the sort order and runs the sort policy. The table
+     * does this by itself whenever the sort order or the sort settings of a column in it
+     * change; call it to sort again after the items changed.
+     */
+    public final void sort() {
+        Comparator<S> previous = getComparator();
+        setComparator(sortOrder.isEmpty() ? null : new ColumnComparator<>(sortOrder));
+        Callback<RXTableView<S>, Boolean> policy = getSortPolicy();
+        Boolean sorted = policy == null ? Boolean.TRUE : policy.call(this);
+        if (Boolean.TRUE.equals(sorted)) {
+            sortedColumns.clear();
+            sortedTypes.clear();
+            for (RXTableColumn<S, ?> column : sortOrder) {
+                sortedColumns.add(column);
+                sortedTypes.add(column.getSortType());
+            }
+        } else {
+            restoreSortOrder(previous);
+        }
+    }
+
+    private void doSort() {
+        if (!restoringSortOrder) {
+            sort();
+        }
+    }
+
+    private void restoreSortOrder(Comparator<S> previous) {
+        restoringSortOrder = true;
+        try {
+            List<RXTableColumn<S, ?>> restored = new ArrayList<>();
+            for (int i = 0; i < sortedColumns.size(); i++) {
+                RXTableColumn<S, ?> column = sortedColumns.get(i);
+                if (columnsInTree.contains(column)) {
+                    column.setSortType(sortedTypes.get(i));
+                    restored.add(column);
+                }
+            }
+            sortOrder.setAll(restored);
+            setComparator(previous);
+        } finally {
+            restoringSortOrder = false;
+        }
+    }
+
+    private static <S> Boolean sortItems(RXTableView<S> table) {
+        ObservableList<S> list = table.getItems();
+        if (list instanceof SortedList<S> sortedList) {
+            return Objects.equals(sortedList.getComparator(), table.getComparator());
+        }
+        Comparator<S> order = table.getComparator();
+        if (list == null || list.size() < 2 || order == null) {
+            return true;
+        }
+        try {
+            FXCollections.sort(list, order);
+            return true;
+        } catch (UnsupportedOperationException e) {
+            return false;
+        }
+    }
+
+    // The sort order as it was when the comparator was built: the sortable columns with
+    // a comparator, each with its direction.
+    private static final class ColumnComparator<S> implements Comparator<S> {
+
+        private final List<RXTableColumn<S, ?>> columns = new ArrayList<>();
+        private final List<Comparator<Object>> comparators = new ArrayList<>();
+        private final List<Boolean> descending = new ArrayList<>();
+
+        @SuppressWarnings("unchecked")
+        ColumnComparator(List<RXTableColumn<S, ?>> order) {
+            for (RXTableColumn<S, ?> column : order) {
+                Comparator<?> columnComparator = column.getComparator();
+                if (column.isSortable() && columnComparator != null) {
+                    columns.add(column);
+                    comparators.add((Comparator<Object>) columnComparator);
+                    descending.add(column.getSortType() == RXTableColumn.SortType.DESCENDING);
+                }
+            }
+        }
+
+        @Override
+        public int compare(S a, S b) {
+            for (int i = 0; i < columns.size(); i++) {
+                RXTableColumn<S, ?> column = columns.get(i);
+                int result = comparators.get(i).compare(column.getCellData(a), column.getCellData(b));
+                if (result != 0) {
+                    return descending.get(i) ? -Integer.signum(result) : result;
+                }
+            }
+            return 0;
         }
     }
 
@@ -625,6 +890,57 @@ public class RXTableView<S> extends Control {
         onActionProperty().set(value);
     }
 
+    // ==================== On Filter Action ====================
+
+    private ObjectProperty<EventHandler<RXTableFilterActionEvent<S>>> onFilterAction;
+
+    /**
+     * Handler invoked when the filter button in a column header is clicked (see
+     * {@link RXTableColumn#filterButtonVisibleProperty()}). The event names the column
+     * and the button, to anchor the application's filter to.
+     *
+     * @return the on-filter-action property
+     */
+    public final ObjectProperty<EventHandler<RXTableFilterActionEvent<S>>> onFilterActionProperty() {
+        if (onFilterAction == null) {
+            onFilterAction = new ObjectPropertyBase<>() {
+                @Override
+                protected void invalidated() {
+                    setEventHandler(RXTableFilterActionEvent.filterActionType(), get());
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXTableView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "onFilterAction";
+                }
+            };
+        }
+        return onFilterAction;
+    }
+
+    /**
+     * Returns the filter button handler.
+     *
+     * @return the filter button handler, or {@code null}
+     */
+    public final EventHandler<RXTableFilterActionEvent<S>> getOnFilterAction() {
+        return onFilterAction == null ? null : onFilterAction.get();
+    }
+
+    /**
+     * Sets the filter button handler.
+     *
+     * @param value the filter button handler, or {@code null} for none
+     */
+    public final void setOnFilterAction(EventHandler<RXTableFilterActionEvent<S>> value) {
+        onFilterActionProperty().set(value);
+    }
+
     // ==================== Scrolling ====================
 
     private boolean pendingScroll;
@@ -709,6 +1025,27 @@ public class RXTableView<S> extends Control {
         pendingScroll = false;
         pendingScrollIndex = -1;
         pendingScrollDelta = 0.0;
+    }
+
+    // ==================== Column auto fit ====================
+
+    private final List<RXTableColumn<S, ?>> pendingAutoFit = new ArrayList<>();
+
+    /**
+     * Fits the width of a shown leaf column to its header and to its cells in the rows
+     * in view, on the next layout pass. Rows scrolled out of view are not measured. Like
+     * a drag of the column's edge, it sets the column's {@code prefWidth} (within its
+     * {@code minWidth} and {@code maxWidth}) and sets its {@code flexGrow} to {@code 0}.
+     * It does not check {@code resizable}, which only limits the user. Does nothing for a
+     * group or a column that is not shown.
+     *
+     * @param column the column to fit
+     */
+    public final void autoFitColumn(RXTableColumn<S, ?> column) {
+        if (column != null && !pendingAutoFit.contains(column)) {
+            pendingAutoFit.add(column);
+            requestLayout();
+        }
     }
 
     // ==================== CSS Metadata ====================

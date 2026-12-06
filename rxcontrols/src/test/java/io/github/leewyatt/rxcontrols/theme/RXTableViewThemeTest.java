@@ -36,9 +36,10 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Checks that a populated {@code RXTableView} (nested header, frozen columns, banded,
- * selected and focused rows, both scroll bars) resolves its theme rules without CSS
- * warnings under Modena and under every AtlantaFX theme with the bridge installed.
+ * Checks that a populated {@code RXTableView} (nested header, frozen columns, sort
+ * arrows and order numbers, filter buttons, banded, selected and focused rows, both
+ * scroll bars) resolves its theme rules without CSS warnings under Modena and under
+ * every AtlantaFX theme with the bridge installed.
  */
 public class RXTableViewThemeTest {
 
@@ -113,6 +114,12 @@ public class RXTableViewThemeTest {
         table.getColumns().get(table.getColumns().size() - 1).setFrozenSide(RXTableColumn.FrozenSide.END);
         table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         table.getSelectionModel().selectRange(1, 4);
+        // Two sort columns show the arrows and the order numbers; a filtered and a plain
+        // filter button.
+        table.getSortOrder().setAll(List.of(table.getColumns().get(1), table.getColumns().get(2)));
+        table.getColumns().get(1).setFilterButtonVisible(true);
+        table.getColumns().get(2).setFilterButtonVisible(true);
+        table.getColumns().get(2).setFiltered(true);
         return table;
     }
 

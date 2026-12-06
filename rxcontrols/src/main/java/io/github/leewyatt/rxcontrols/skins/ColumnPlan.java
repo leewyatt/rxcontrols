@@ -90,7 +90,7 @@ final class ColumnPlan {
             RXTableColumn<?, ?> column = leaves.get(i);
             double min = nonNegative(column.getMinWidth(), 0.0);
             max[i] = Math.max(min, nonNegative(column.getMaxWidth(), Double.MAX_VALUE));
-            raw[i] = Math.max(min, Math.min(nonNegative(column.getPrefWidth(), 0.0), max[i]));
+            raw[i] = clampWidth(column, column.getPrefWidth());
             double flexGrow = column.getFlexGrow();
             grow[i] = Double.isFinite(flexGrow) && flexGrow > 0.0 ? flexGrow : 0.0;
             flexible |= grow[i] > 0.0;
@@ -137,6 +137,14 @@ final class ColumnPlan {
 
     private static boolean keepsStart(Structure structure, double frozenStartWidth, double available) {
         return structure.frozenStartCount > 0 && frozenStartWidth < available;
+    }
+
+    // A width within the column's limits, as a plan lays the column out; the minimum wins
+    // over a smaller maximum.
+    static double clampWidth(RXTableColumn<?, ?> column, double width) {
+        double min = nonNegative(column.getMinWidth(), 0.0);
+        double max = Math.max(min, nonNegative(column.getMaxWidth(), Double.MAX_VALUE));
+        return Math.max(min, Math.min(nonNegative(width, 0.0), max));
     }
 
     private static double nonNegative(double value, double fallback) {
