@@ -1,0 +1,368 @@
+package io.github.leewyatt.rxcontrols.skins;
+
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXScrollAxis;
+import io.github.leewyatt.rxcontrols.RXSmoothScrollMode;
+import io.github.leewyatt.rxcontrols.RXTableRow;
+import io.github.leewyatt.rxcontrols.RXTableView;
+import io.github.leewyatt.rxcontrols.utils.RXMath;
+import javafx.collections.ObservableList;
+import javafx.scene.Node;
+import javafx.scene.control.MultipleSelectionModel;
+import javafx.util.Callback;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * The scrolling body of a table: vertical virtualization from the shared viewport shell,
+ * plus the horizontal offset of the center columns and the range of center columns in
+ * view. A row stays bound to its index while that index stays in view, so a vertical
+ * scroll step binds only the rows that come into view.
+ *
+ * @param <S> the row item type
+ */
+final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
+
+    private final RXTableView<S> control;
+    private final TableCellPool spareCells = new TableCellPool();
+    private ColumnPlan plan;
+    private double rowHeight = RXTableView.DEFAULT_FIXED_CELL_SIZE;
+    // Primitive on purpose: the shell's smooth-scroll engine reads it from the super
+    // constructor, before the fields of this class are initialized.
+    private double scrollX;
+    private double cachedMaxScrollX;
+    private int centerFirst = -1;
+    private int centerLast = -1;
+    private boolean rebindAll;
+    // Scratch space of one layout pass: the row kept for each index in view, and the
+    // rows free to take another index.
+    private RXTableRow<S>[] rowsInView;
+    private final List<RXTableRow<S>> freeRows = new ArrayList<>();
+
+    TableViewport(RXTableView<S> control) {
+        this.control = control;
+    }
+
+    // ==================== Skin-facing API ====================
+
+    // Called by the skin during its own layout pass, right before it lays this viewport
+    // out: a new plan or row height lays the rows out again in that same pass.
+    void setPlan(ColumnPlan value, double height) {
+        if (value != plan || height != rowHeight) {
+            plan = value;
+            rowHeight = height;
+            requestLayout();
+        }
+    }
+
+    // Binds every row in view again on the next pass, for a change of the items or of
+    // how their values are read.
+    void rebindAll() {
+        rebindAll = true;
+        requestLayout();
+    }
+
+    double scrollX() {
+        return scrollX;
+    }
+
+    int centerFirst() {
+        return centerFirst;
+    }
+
+    int centerLast() {
+        return centerLast;
+    }
+
+    /**
+     * Scrolls so the row at {@code index} lands per {@code alignment}.
+     *
+     * @param index     a valid row index
+     * @param alignment where the row should land
+     * @return {@code true} if the request was applied; {@code false} when the viewport
+     *         has no height yet, so the caller should keep it pending
+     */
+    boolean scrollToIndex(int index, RXScrollAlignment alignment) {
+        double viewportHeight = getHeight();
+        if (viewportHeight <= 0.0) {
+            return false;
+        }
+        double maxScroll = Math.max(0.0, itemCount() * rowHeight - viewportHeight);
+        double target = targetScrollFor(index * rowHeight, rowHeight, viewportHeight, alignment);
+        stopSmoothScrolling();
+        setVerticalScrollOffset(RXMath.clamp(target, 0.0, maxScroll));
+        return true;
+    }
+
+    /**
+     * Scrolls horizontally the minimum distance that shows the center leaves from
+     * {@code firstLeaf} to {@code lastLeaf}; a range wider than the center area is
+     * aligned to its start. Leaves of a frozen segment are always in view.
+     *
+     * @param firstLeaf the first plan leaf
+     * @param lastLeaf  the last plan leaf
+     * @return {@code true} if the request was applied; {@code false} when the viewport
+     *         has no width yet, so the caller should keep it pending
+     */
+    boolean scrollToLeaves(int firstLeaf, int lastLeaf) {
+        ColumnPlan current = plan;
+        if (getWidth() <= 0.0 || current == null) {
+            return false;
+        }
+        if (!current.isCenterLeaf(firstLeaf)) {
+            return true;
+        }
+        double centerWidth = centerViewportWidth(current, widthBesideScrollBar());
+        double start = current.offsets[firstLeaf];
+        double end = current.offsets[lastLeaf] + current.widths[lastLeaf];
+        double target = scrollX;
+        if (start < scrollX || end - start > centerWidth) {
+            target = start;
+        } else if (end > scrollX + centerWidth) {
+            target = end - centerWidth;
+        }
+        double max = Math.max(0.0, current.centerWidth - centerWidth);
+        stopSmoothScrolling();
+        setHorizontalScrollOffset(RXMath.clamp(target, 0.0, max), max);
+        return true;
+    }
+
+    /**
+     * Scrolls horizontally to the start of the next center column ({@code direction > 0})
+     * or of the current or previous one ({@code direction < 0}).
+     *
+     * @param direction the direction, {@code 1} or {@code -1}
+     */
+    void stepColumn(int direction) {
+        ColumnPlan current = plan;
+        if (current == null || cachedMaxScrollX <= 0.0) {
+            return;
+        }
+        int leaf = current.centerLeafAt(scrollX);
+        if (leaf < 0) {
+            return;
+        }
+        double target;
+        if (direction > 0) {
+            target = current.offsets[leaf] + current.widths[leaf];
+        } else if (current.offsets[leaf] < scrollX) {
+            target = current.offsets[leaf];
+        } else {
+            int previous = Math.max(current.structure.startCount, leaf - 1);
+            target = current.offsets[previous];
+        }
+        stopSmoothScrolling();
+        setHorizontalScrollOffset(target);
+    }
+
+    @Override
+    protected boolean scrollByPixels(double deltaY) {
+        return applyPendingScrollDelta(deltaY, itemCount() * rowHeight);
+    }
+
+    @Override
+    protected void dispose() {
+        spareCells.clear();
+        super.dispose();
+    }
+
+    private int itemCount() {
+        ObservableList<S> items = control.getItems();
+        return items == null ? 0 : items.size();
+    }
+
+    // The width left of the vertical scroll bar, from this pass's row count and height.
+    private double widthBesideScrollBar() {
+        boolean bar = itemCount() * rowHeight > getHeight();
+        return Math.max(0.0, getWidth() - (bar ? scrollBarBreadth() : 0.0));
+    }
+
+    private static double centerViewportWidth(ColumnPlan current, double contentWidth) {
+        return Math.max(0.0, contentWidth - current.startWidth - current.endWidth);
+    }
+
+    // ==================== Layout ====================
+
+    @Override
+    @SuppressWarnings("unchecked")
+    protected void layoutChildren() {
+        double w = getWidth();
+        double h = getHeight();
+        syncViewportClip(w, h);
+        ColumnPlan current = plan;
+        if (w <= 0.0 || h <= 0.0 || current == null) {
+            resetToEmptyState(0.0, 0.0, false);
+            return;
+        }
+        int count = itemCount();
+        double maxScroll = Math.max(0.0, count * rowHeight - h);
+        cachedMaxScroll = maxScroll;
+        explicitScrollPending = false;
+        scrollY = RXMath.clamp(scrollY, 0.0, maxScroll);
+
+        double barBreadth = configureAndPositionScrollBar(maxScroll, w, h);
+        double contentWidth = Math.max(0.0, w - barBreadth);
+        // The horizontal state is kept for an empty table too: its header still scrolls.
+        double centerWidth = centerViewportWidth(current, contentWidth);
+        cachedMaxScrollX = Math.max(0.0, current.centerWidth - centerWidth);
+        scrollX = RXMath.clamp(scrollX, 0.0, cachedMaxScrollX);
+        if (current.structure.centerCount > 0 && centerWidth > 0.0) {
+            centerFirst = current.centerLeafAt(scrollX);
+            centerLast = current.centerLeafAt(scrollX + centerWidth - 1.0);
+        } else {
+            centerFirst = -1;
+            centerLast = -1;
+        }
+        if (count == 0) {
+            resetToEmptyState(w, h, true);
+            return;
+        }
+        layoutContentLayer(contentWidth, h);
+
+        int first = (int) Math.floor(scrollY / rowHeight);
+        int last = Math.min(count - 1, (int) Math.floor((scrollY + h - 1.0) / rowHeight));
+        int span = last - first + 1;
+        if (rowsInView == null || rowsInView.length < span) {
+            rowsInView = new RXTableRow[span];
+        }
+        Arrays.fill(rowsInView, 0, span, null);
+        freeRows.clear();
+        boolean rebindEvery = rebindAll;
+        rebindAll = false;
+        for (RXTableRow<S> row : cellPool) {
+            int index = row.getIndex();
+            if (!rebindEvery && row.isVisible() && index >= first && index <= last
+                    && rowsInView[index - first] == null) {
+                rowsInView[index - first] = row;
+            } else {
+                freeRows.add(row);
+            }
+        }
+        int freeCursor = 0;
+        for (int i = 0; i < span; i++) {
+            int index = first + i;
+            RXTableRow<S> row = rowsInView[i];
+            boolean rebound = row == null;
+            if (rebound) {
+                row = freeCursor < freeRows.size() ? freeRows.get(freeCursor++) : acquireCell(cellPool.size());
+                row.updateIndex(index);
+                row.setVisible(true);
+                applyCellState(row, index);
+                if (row.getSkin() == null) {
+                    // A new row creates its skin here, so the cells can be placed now.
+                    row.applyCss();
+                }
+            }
+            row.resizeRelocate(0.0, snapPositionY(index * rowHeight - scrollY), contentWidth, rowHeight);
+            if (row.getSkin() instanceof RXTableRowSkin<?> skin) {
+                ((RXTableRowSkin<S>) skin).layoutCells(current, spareCells, scrollX, centerFirst, centerLast,
+                        contentWidth, rowHeight, rebound);
+            }
+            if (rebound) {
+                // Index, selection and cell values changed pseudo-classes; apply them
+                // before this frame is painted.
+                row.applyCss();
+            }
+        }
+        for (int k = freeCursor; k < freeRows.size(); k++) {
+            parkCell(freeRows.get(k));
+        }
+        // About one viewport of spare cells covers a full page of horizontal scrolling.
+        spareCells.setCapacity(span * Math.max(1, centerLast - centerFirst + 1));
+        visibleFirstIndex = first;
+        visibleLastIndex = last;
+    }
+
+    // ==================== Hooks ====================
+
+    @Override
+    protected RXTableRow<S> createCell() {
+        Callback<RXTableView<S>, RXTableRow<S>> factory = control.getRowFactory();
+        RXTableRow<S> row = factory != null ? factory.call(control) : new RXTableRow<>();
+        row.updateTableView(control);
+        row.setManaged(false);
+        return row;
+    }
+
+    @Override
+    protected void onCellParked(RXTableRow<S> row) {
+        if (row.getSkin() instanceof RXTableRowSkin<?> skin) {
+            skin.releaseCells();
+        }
+    }
+
+    @Override
+    protected void applyCellState(RXTableRow<S> row, int index) {
+        MultipleSelectionModel<S> selectionModel = control.getSelectionModel();
+        row.updateSelected(selectionModel != null && selectionModel.isSelected(index));
+        row.updateTableFocus(focusModel != null && focusModel.getFocusedIndex() == index);
+    }
+
+    @Override
+    protected double unitScrollIncrement() {
+        return rowHeight;
+    }
+
+    @Override
+    protected boolean isOwnCell(Node node) {
+        return node instanceof RXTableRow;
+    }
+
+    @Override
+    protected double computeMaxVerticalScrollOffset() {
+        double h = getHeight();
+        if (h <= 0.0) {
+            return cachedMaxScroll;
+        }
+        return Math.max(0.0, itemCount() * rowHeight - h);
+    }
+
+    @Override
+    protected boolean smoothScrollingEnabled() {
+        return control.isSmoothScrolling();
+    }
+
+    @Override
+    protected RXSmoothScrollMode smoothScrollMode() {
+        return control.getSmoothScrollMode();
+    }
+
+    @Override
+    protected double wheelMultiplier() {
+        return control.getWheelMultiplier();
+    }
+
+    @Override
+    protected RXScrollAxis scrollAxis() {
+        return RXScrollAxis.BOTH;
+    }
+
+    @Override
+    protected double horizontalScrollOffset() {
+        return scrollX;
+    }
+
+    @Override
+    protected void setHorizontalScrollOffset(double value) {
+        setHorizontalScrollOffset(value, cachedMaxScrollX);
+    }
+
+    private void setHorizontalScrollOffset(double value, double max) {
+        double target = RXMath.clamp(value, 0.0, max);
+        if (target != scrollX) {
+            scrollX = target;
+            requestLayout();
+        }
+    }
+
+    @Override
+    protected double maxHorizontalScrollOffset() {
+        return cachedMaxScrollX;
+    }
+
+    @Override
+    protected double horizontalUnitIncrement() {
+        return rowHeight;
+    }
+}

@@ -416,7 +416,8 @@ public class RXAtlantaFXCompatTest {
                     String relative = src.relativize(file).toString();
                     String className = relative.substring(0, relative.length() - ".java".length())
                             .replace('/', '.').replace('\\', '.');
-                    if (!isAbstract(className)) {
+                    // A styleable model object such as a table column is not a root.
+                    if (!isAbstract(className) && isNode(className)) {
                         roots.put(matcher.group(1), className);
                     }
                 }
@@ -434,6 +435,15 @@ public class RXAtlantaFXCompatTest {
                     RXAtlantaFXCompatTest.class.getClassLoader()).getModifiers());
         } catch (Throwable notLoadable) {
             return false;
+        }
+    }
+
+    private static boolean isNode(String className) {
+        try {
+            return Node.class.isAssignableFrom(Class.forName(className, false,
+                    RXAtlantaFXCompatTest.class.getClassLoader()));
+        } catch (Throwable notLoadable) {
+            return true;
         }
     }
 

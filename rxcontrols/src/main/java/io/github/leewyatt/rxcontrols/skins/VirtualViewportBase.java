@@ -752,6 +752,9 @@ abstract class VirtualViewportBase<T, C extends IndexedCell<T>> extends Region {
 
     /**
      * Returns the horizontal pixel offset. The default viewport does not scroll sideways.
+     * The smooth-scroll engine already reads it while this shell is being constructed,
+     * before the fields of a subclass are initialized, so an override reads a field whose
+     * default value is a valid offset.
      *
      * @return the horizontal scroll offset
      */

@@ -1,0 +1,762 @@
+package io.github.leewyatt.rxcontrols;
+
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyDoubleProperty;
+import javafx.beans.property.ReadOnlyDoubleWrapper;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
+import javafx.beans.value.ObservableValue;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
+import javafx.collections.ObservableSet;
+import javafx.css.CssMetaData;
+import javafx.css.PseudoClass;
+import javafx.css.Styleable;
+import javafx.scene.Node;
+import javafx.util.Callback;
+import javafx.util.StringConverter;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * A column of an {@link RXTableView}. A column is a model object, not a node: it holds
+ * the header text, the width limits and the factories that turn a row item into cell
+ * content. Columns nest: a column with child {@link #getColumns() columns} is a group
+ * whose header spans its children, and only the leaf columns (those without children)
+ * show cells.
+ *
+ * <p>The property names follow JavaFX's {@code TableColumn}, so moving a table over is
+ * mostly a matter of changing the class names.
+ *
+ * @param <S> the row item type of the owning table
+ * @param <T> the type of the values in this column's cells
+ */
+public class RXTableColumn<S, T> implements Styleable {
+
+    private static final String DEFAULT_STYLE_CLASS = "rx-table-column";
+
+    private static final double DEFAULT_MIN_WIDTH = 10.0;
+    private static final double DEFAULT_PREF_WIDTH = 80.0;
+    private static final double DEFAULT_MAX_WIDTH = 5000.0;
+
+    // ==================== Constructors ====================
+
+    /**
+     * Creates a column without header text.
+     */
+    public RXTableColumn() {
+        this("");
+    }
+
+    /**
+     * Creates a column with the given header text.
+     *
+     * @param text the header text
+     */
+    public RXTableColumn(String text) {
+        setText(text);
+        styleClass.add(DEFAULT_STYLE_CLASS);
+        columns.addListener((ListChangeListener<RXTableColumn<S, ?>>) this::onChildrenChanged);
+    }
+
+    // ==================== Text ====================
+
+    private final StringProperty text = new SimpleStringProperty(this, "text", "");
+
+    /**
+     * The text shown in this column's header.
+     *
+     * @return the text property
+     */
+    public final StringProperty textProperty() {
+        return text;
+    }
+
+    /**
+     * Returns the header text.
+     *
+     * @return the header text, possibly {@code null}
+     */
+    public final String getText() {
+        return text.get();
+    }
+
+    /**
+     * Sets the header text.
+     *
+     * @param value the header text
+     */
+    public final void setText(String value) {
+        text.set(value);
+    }
+
+    // ==================== Graphic ====================
+
+    private final ObjectProperty<Node> graphic = new SimpleObjectProperty<>(this, "graphic");
+
+    /**
+     * A node shown in this column's header next to the text.
+     *
+     * @return the graphic property
+     */
+    public final ObjectProperty<Node> graphicProperty() {
+        return graphic;
+    }
+
+    /**
+     * Returns the header graphic.
+     *
+     * @return the header graphic, or {@code null}
+     */
+    public final Node getGraphic() {
+        return graphic.get();
+    }
+
+    /**
+     * Sets the header graphic.
+     *
+     * @param value the header graphic, or {@code null} for none
+     */
+    public final void setGraphic(Node value) {
+        graphic.set(value);
+    }
+
+    // ==================== Child columns ====================
+
+    private final ObservableList<RXTableColumn<S, ?>> columns = FXCollections.observableArrayList();
+
+    /**
+     * The child columns. A column with children is a group: its header spans the headers
+     * of its visible children and it shows no cells of its own.
+     *
+     * @return the child columns, never {@code null}
+     */
+    public final ObservableList<RXTableColumn<S, ?>> getColumns() {
+        return columns;
+    }
+
+    private void onChildrenChanged(ListChangeListener.Change<? extends RXTableColumn<S, ?>> change) {
+        while (change.next()) {
+            for (RXTableColumn<S, ?> removed : change.getRemoved()) {
+                // A column moved within the list is reported as removed and added.
+                if (removed.getParentColumn() == this && !columns.contains(removed)) {
+                    removed.setParentColumn(null);
+                    removed.setTableView(null);
+                }
+            }
+            for (RXTableColumn<S, ?> added : change.getAddedSubList()) {
+                added.setParentColumn(this);
+                added.setTableView(getTableView());
+            }
+        }
+    }
+
+    // ==================== Parent column (read-only) ====================
+
+    private final ReadOnlyObjectWrapper<RXTableColumn<S, ?>> parentColumn =
+            new ReadOnlyObjectWrapper<>(this, "parentColumn");
+
+    /**
+     * The group column this column is a child of, or {@code null} for a root column.
+     *
+     * @return the read-only parent-column property
+     */
+    public final ReadOnlyObjectProperty<RXTableColumn<S, ?>> parentColumnProperty() {
+        return parentColumn.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the group column this column is a child of.
+     *
+     * @return the parent column, or {@code null} for a root column
+     */
+    public final RXTableColumn<S, ?> getParentColumn() {
+        return parentColumn.get();
+    }
+
+    void setParentColumn(RXTableColumn<S, ?> value) {
+        parentColumn.set(value);
+    }
+
+    // ==================== Table view (read-only) ====================
+
+    private final ReadOnlyObjectWrapper<RXTableView<S>> tableView = new ReadOnlyObjectWrapper<>(this, "tableView");
+
+    /**
+     * The table this column belongs to, directly or through its group columns.
+     *
+     * @return the read-only table-view property
+     */
+    public final ReadOnlyObjectProperty<RXTableView<S>> tableViewProperty() {
+        return tableView.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the table this column belongs to.
+     *
+     * @return the owning table, or {@code null} while the column is not in a table
+     */
+    public final RXTableView<S> getTableView() {
+        return tableView.get();
+    }
+
+    // Attaches the whole subtree to the table, moving the table's structure listener
+    // with it so the table notices changes anywhere in its column tree.
+    void setTableView(RXTableView<S> value) {
+        RXTableView<S> old = tableView.get();
+        if (old == value) {
+            return;
+        }
+        if (old != null) {
+            columns.removeListener(old.columnStructureListener);
+            visible.removeListener(old.columnStructureListener);
+        }
+        tableView.set(value);
+        if (value != null) {
+            columns.addListener(value.columnStructureListener);
+            visible.addListener(value.columnStructureListener);
+        }
+        for (RXTableColumn<S, ?> child : columns) {
+            child.setTableView(value);
+        }
+    }
+
+    // ==================== Visible ====================
+
+    private final BooleanProperty visible = new SimpleBooleanProperty(this, "visible", true);
+
+    /**
+     * Whether this column is shown. Hiding a group hides all of its children.
+     *
+     * @return the visible property
+     */
+    public final BooleanProperty visibleProperty() {
+        return visible;
+    }
+
+    /**
+     * Returns whether this column is shown.
+     *
+     * @return {@code true} if the column is shown
+     */
+    public final boolean isVisible() {
+        return visible.get();
+    }
+
+    /**
+     * Sets whether this column is shown.
+     *
+     * @param value {@code true} to show the column
+     */
+    public final void setVisible(boolean value) {
+        visible.set(value);
+    }
+
+    // ==================== Min Width ====================
+
+    private final DoubleProperty minWidth = new SimpleDoubleProperty(this, "minWidth", DEFAULT_MIN_WIDTH);
+
+    /**
+     * The smallest width the table lays this column out at, in pixels. Initial value is
+     * {@code 10}. Only leaf columns use it; a group is as wide as its visible children.
+     *
+     * @return the min-width property
+     */
+    public final DoubleProperty minWidthProperty() {
+        return minWidth;
+    }
+
+    /**
+     * Returns the minimum width.
+     *
+     * @return the minimum width
+     */
+    public final double getMinWidth() {
+        return minWidth.get();
+    }
+
+    /**
+     * Sets the minimum width.
+     *
+     * @param value the minimum width
+     */
+    public final void setMinWidth(double value) {
+        minWidth.set(value);
+    }
+
+    // ==================== Pref Width ====================
+
+    private final DoubleProperty prefWidth = new SimpleDoubleProperty(this, "prefWidth", DEFAULT_PREF_WIDTH);
+
+    /**
+     * The width the table lays this column out at before any extra space is shared out
+     * by {@link #flexGrowProperty() flexGrow}, in pixels, kept within
+     * {@link #minWidthProperty() minWidth} and {@link #maxWidthProperty() maxWidth}.
+     * Initial value is {@code 80}. Only leaf columns use it.
+     *
+     * @return the pref-width property
+     */
+    public final DoubleProperty prefWidthProperty() {
+        return prefWidth;
+    }
+
+    /**
+     * Returns the preferred width.
+     *
+     * @return the preferred width
+     */
+    public final double getPrefWidth() {
+        return prefWidth.get();
+    }
+
+    /**
+     * Sets the preferred width.
+     *
+     * @param value the preferred width
+     */
+    public final void setPrefWidth(double value) {
+        prefWidth.set(value);
+    }
+
+    // ==================== Max Width ====================
+
+    private final DoubleProperty maxWidth = new SimpleDoubleProperty(this, "maxWidth", DEFAULT_MAX_WIDTH);
+
+    /**
+     * The largest width the table lays this column out at, in pixels. Initial value is
+     * {@code 5000}. Only leaf columns use it.
+     *
+     * @return the max-width property
+     */
+    public final DoubleProperty maxWidthProperty() {
+        return maxWidth;
+    }
+
+    /**
+     * Returns the maximum width.
+     *
+     * @return the maximum width
+     */
+    public final double getMaxWidth() {
+        return maxWidth.get();
+    }
+
+    /**
+     * Sets the maximum width.
+     *
+     * @param value the maximum width
+     */
+    public final void setMaxWidth(double value) {
+        maxWidth.set(value);
+    }
+
+    // ==================== Flex Grow ====================
+
+    private final DoubleProperty flexGrow = new SimpleDoubleProperty(this, "flexGrow", 0.0);
+
+    /**
+     * This column's share of the width left over when the leaf columns together are
+     * narrower than the table, with the meaning of CSS {@code flex-grow}: the space is
+     * shared out among the columns with a positive value in proportion to it, and a
+     * column that reaches its {@link #maxWidthProperty() maxWidth} hands the rest on to
+     * the others. Initial value is {@code 0}: the column keeps its preferred width.
+     * When the columns are wider than the table nothing shrinks; a horizontal scroll
+     * bar appears instead. Only leaf columns use it.
+     *
+     * @return the flex-grow property
+     */
+    public final DoubleProperty flexGrowProperty() {
+        return flexGrow;
+    }
+
+    /**
+     * Returns the flex-grow share.
+     *
+     * @return the flex-grow share
+     */
+    public final double getFlexGrow() {
+        return flexGrow.get();
+    }
+
+    /**
+     * Sets the flex-grow share.
+     *
+     * @param value the flex-grow share; {@code 0} or less does not grow
+     */
+    public final void setFlexGrow(double value) {
+        flexGrow.set(value);
+    }
+
+    // ==================== Width (read-only) ====================
+
+    private final ReadOnlyDoubleWrapper width = new ReadOnlyDoubleWrapper(this, "width", 0.0);
+
+    /**
+     * The width the table last laid this column out at, in pixels: a leaf column's own
+     * width, or for a group the sum of its visible children. {@code 0} until the column
+     * has been laid out; a column that is hidden or removed keeps its last width.
+     *
+     * @return the read-only width property
+     */
+    public final ReadOnlyDoubleProperty widthProperty() {
+        return width.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the width the table last laid this column out at.
+     *
+     * @return the laid-out width
+     */
+    public final double getWidth() {
+        return width.get();
+    }
+
+    void setWidth(double value) {
+        width.set(value);
+    }
+
+    // ==================== Cell Value Factory ====================
+
+    private final ObjectProperty<Callback<CellDataFeatures<S, T>, ObservableValue<T>>> cellValueFactory =
+            new SimpleObjectProperty<>(this, "cellValueFactory");
+
+    /**
+     * Turns a row item into the value shown in this column, as an observable value so
+     * the cell follows later changes. Typical forms are
+     * {@code features -> features.getValue().nameProperty()} or, for a plain getter,
+     * {@code features -> new ReadOnlyObjectWrapper<>(features.getValue().getName())}.
+     * When {@code null}, the cells of this column are empty.
+     *
+     * @return the cell-value-factory property
+     */
+    public final ObjectProperty<Callback<CellDataFeatures<S, T>, ObservableValue<T>>> cellValueFactoryProperty() {
+        return cellValueFactory;
+    }
+
+    /**
+     * Returns the cell value factory.
+     *
+     * @return the cell value factory, or {@code null}
+     */
+    public final Callback<CellDataFeatures<S, T>, ObservableValue<T>> getCellValueFactory() {
+        return cellValueFactory.get();
+    }
+
+    /**
+     * Sets the cell value factory.
+     *
+     * @param value the cell value factory, or {@code null} for empty cells
+     */
+    public final void setCellValueFactory(Callback<CellDataFeatures<S, T>, ObservableValue<T>> value) {
+        cellValueFactory.set(value);
+    }
+
+    // ==================== Cell Factory ====================
+
+    private final ObjectProperty<Callback<RXTableColumn<S, T>, RXTableCell<S, T>>> cellFactory =
+            new SimpleObjectProperty<>(this, "cellFactory");
+
+    /**
+     * Creates the cells of this column. When {@code null}, the table uses its default
+     * cell, which shows the value as text through the {@link #converterProperty()
+     * converter}, or shows the value itself when it is a {@link Node}.
+     *
+     * <p>A cell made by this factory stays with this column: the table drops it when
+     * the column scrolls out of view and asks the factory again when it comes back, so
+     * a cell may keep a reference to its column. Default cells are reused across
+     * columns.
+     *
+     * @return the cell-factory property
+     */
+    public final ObjectProperty<Callback<RXTableColumn<S, T>, RXTableCell<S, T>>> cellFactoryProperty() {
+        return cellFactory;
+    }
+
+    /**
+     * Returns the cell factory.
+     *
+     * @return the cell factory, or {@code null} for the default cell
+     */
+    public final Callback<RXTableColumn<S, T>, RXTableCell<S, T>> getCellFactory() {
+        return cellFactory.get();
+    }
+
+    /**
+     * Sets the cell factory.
+     *
+     * @param value the cell factory, or {@code null} for the default cell
+     */
+    public final void setCellFactory(Callback<RXTableColumn<S, T>, RXTableCell<S, T>> value) {
+        cellFactory.set(value);
+    }
+
+    // ==================== Converter ====================
+
+    private final ObjectProperty<StringConverter<T>> converter = new SimpleObjectProperty<>(this, "converter");
+
+    /**
+     * Turns a cell value into the text the default cell shows. When {@code null}, the
+     * value's {@code toString()} is used and a {@code null} value shows no text. Only
+     * {@code toString} is used; {@code fromString} is never called.
+     *
+     * @return the converter property
+     */
+    public final ObjectProperty<StringConverter<T>> converterProperty() {
+        return converter;
+    }
+
+    /**
+     * Returns the converter.
+     *
+     * @return the converter, or {@code null}
+     */
+    public final StringConverter<T> getConverter() {
+        return converter.get();
+    }
+
+    /**
+     * Sets the converter.
+     *
+     * @param value the converter, or {@code null} to use {@code toString()}
+     */
+    public final void setConverter(StringConverter<T> value) {
+        converter.set(value);
+    }
+
+    // ==================== Cell data ====================
+
+    /**
+     * Returns the observable value this column shows for the row at {@code index} of the
+     * table's items.
+     *
+     * @param index the row index in the table's items
+     * @return the observable value, or {@code null} when the index is out of range, the
+     *         column is not in a table or there is no cell value factory
+     */
+    public final ObservableValue<T> getCellObservableValue(int index) {
+        RXTableView<S> table = getTableView();
+        ObservableList<S> items = table == null ? null : table.getItems();
+        if (items == null || index < 0 || index >= items.size()) {
+            return null;
+        }
+        return getCellObservableValue(items.get(index));
+    }
+
+    /**
+     * Returns the observable value this column shows for the given row item. Unlike
+     * {@link #getCellObservableValue(int)} it does not need the item to be in the table's
+     * items.
+     *
+     * @param item the row item
+     * @return the observable value, or {@code null} when there is no cell value factory
+     */
+    public final ObservableValue<T> getCellObservableValue(S item) {
+        Callback<CellDataFeatures<S, T>, ObservableValue<T>> factory = getCellValueFactory();
+        if (factory == null) {
+            return null;
+        }
+        return factory.call(new CellDataFeatures<>(getTableView(), this, item));
+    }
+
+    /**
+     * Returns the value this column shows for the row at {@code index} of the table's
+     * items.
+     *
+     * @param index the row index in the table's items
+     * @return the value, or {@code null} when there is none
+     */
+    public final T getCellData(int index) {
+        ObservableValue<T> value = getCellObservableValue(index);
+        return value == null ? null : value.getValue();
+    }
+
+    /**
+     * Returns the value this column shows for the given row item.
+     *
+     * @param item the row item
+     * @return the value, or {@code null} when there is none
+     */
+    public final T getCellData(S item) {
+        ObservableValue<T> value = getCellObservableValue(item);
+        return value == null ? null : value.getValue();
+    }
+
+    // ==================== Styleable ====================
+
+    private final StringProperty id = new SimpleStringProperty(this, "id");
+
+    /**
+     * The id of this column, for lookups and CSS.
+     *
+     * @return the id property
+     */
+    public final StringProperty idProperty() {
+        return id;
+    }
+
+    /**
+     * Returns the id of this column.
+     *
+     * @return the id, or {@code null}
+     */
+    @Override
+    public final String getId() {
+        return id.get();
+    }
+
+    /**
+     * Sets the id of this column.
+     *
+     * @param value the id
+     */
+    public final void setId(String value) {
+        id.set(value);
+    }
+
+    private final StringProperty style = new SimpleStringProperty(this, "style", "");
+
+    /**
+     * An inline style for this column.
+     *
+     * @return the style property
+     */
+    public final StringProperty styleProperty() {
+        return style;
+    }
+
+    /**
+     * Returns the inline style.
+     *
+     * @return the inline style
+     */
+    @Override
+    public final String getStyle() {
+        return style.get();
+    }
+
+    /**
+     * Sets the inline style.
+     *
+     * @param value the inline style
+     */
+    public final void setStyle(String value) {
+        style.set(value);
+    }
+
+    private final ObservableList<String> styleClass = FXCollections.observableArrayList();
+
+    /**
+     * The style classes of this column. They are also added to the column's header and
+     * to its cells, so {@code .price} in a stylesheet can style a whole column.
+     *
+     * @return the style classes
+     */
+    @Override
+    public final ObservableList<String> getStyleClass() {
+        return styleClass;
+    }
+
+    /**
+     * Returns {@code "RXTableColumn"}.
+     *
+     * @return the CSS type selector
+     */
+    @Override
+    public String getTypeSelector() {
+        return "RXTableColumn";
+    }
+
+    /**
+     * Returns the owning table, which is the styleable parent of a column.
+     *
+     * @return the owning table, or {@code null}
+     */
+    @Override
+    public Styleable getStyleableParent() {
+        return getTableView();
+    }
+
+    /**
+     * Returns the CSS metadata of this column; a column has no styleable properties of
+     * its own.
+     *
+     * @return an empty list
+     */
+    @Override
+    public List<CssMetaData<? extends Styleable, ?>> getCssMetaData() {
+        return Collections.emptyList();
+    }
+
+    /**
+     * Returns the pseudo-class states of this column; a column has none.
+     *
+     * @return an empty set
+     */
+    @Override
+    public ObservableSet<PseudoClass> getPseudoClassStates() {
+        return FXCollections.emptyObservableSet();
+    }
+
+    // ==================== Nested types ====================
+
+    /**
+     * What a cell value factory receives: the table, the column and the row item.
+     *
+     * @param <S> the row item type
+     * @param <T> the cell value type
+     */
+    public static class CellDataFeatures<S, T> {
+
+        private final RXTableView<S> tableView;
+        private final RXTableColumn<S, T> tableColumn;
+        private final S value;
+
+        /**
+         * Creates the features passed to a cell value factory.
+         *
+         * @param tableView   the table, possibly {@code null}
+         * @param tableColumn the column
+         * @param value       the row item
+         */
+        public CellDataFeatures(RXTableView<S> tableView, RXTableColumn<S, T> tableColumn, S value) {
+            this.tableView = tableView;
+            this.tableColumn = tableColumn;
+            this.value = value;
+        }
+
+        /**
+         * Returns the row item.
+         *
+         * @return the row item
+         */
+        public S getValue() {
+            return value;
+        }
+
+        /**
+         * Returns the column whose cell value is requested.
+         *
+         * @return the column
+         */
+        public RXTableColumn<S, T> getTableColumn() {
+            return tableColumn;
+        }
+
+        /**
+         * Returns the table the column belongs to.
+         *
+         * @return the table, or {@code null} when the column is not in a table
+         */
+        public RXTableView<S> getTableView() {
+            return tableView;
+        }
+    }
+}

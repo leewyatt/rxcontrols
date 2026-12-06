@@ -1,0 +1,174 @@
+package io.github.leewyatt.rxcontrols.theme;
+
+import atlantafx.base.theme.CupertinoDark;
+import atlantafx.base.theme.CupertinoLight;
+import atlantafx.base.theme.Dracula;
+import atlantafx.base.theme.NordDark;
+import atlantafx.base.theme.NordLight;
+import atlantafx.base.theme.PrimerDark;
+import atlantafx.base.theme.PrimerLight;
+import atlantafx.base.theme.Theme;
+import io.github.leewyatt.rxcontrols.RXTableColumn;
+import io.github.leewyatt.rxcontrols.RXTableView;
+import javafx.application.Application;
+import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.scene.Scene;
+import javafx.scene.control.SelectionMode;
+import javafx.scene.layout.StackPane;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Checks that a populated {@code RXTableView} (nested header, banded, selected and
+ * focused rows, both scroll bars) resolves its theme rules without CSS warnings under
+ * Modena and under every AtlantaFX theme with the bridge installed.
+ */
+public class RXTableViewThemeTest {
+
+    /** Held strongly: the log manager keeps loggers weakly, and a fresh one would drop the handler. */
+    private static final Logger CSS_LOGGER = Logger.getLogger("javafx.css");
+
+    @BeforeAll
+    public static void startToolkit() throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        try {
+            Platform.startup(latch::countDown);
+        } catch (IllegalStateException alreadyRunning) {
+            latch.countDown();
+        }
+        if (!latch.await(5, TimeUnit.SECONDS)) {
+            throw new AssertionError("JavaFX toolkit did not start");
+        }
+    }
+
+    @AfterAll
+    public static void restoreModena() throws Exception {
+        runOnFx(() -> Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA));
+    }
+
+    @Test
+    public void populatedTableResolvesUnderModena() throws Exception {
+        List<String> warnings = captureCssWarnings(() -> {
+            Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            StackPane host = new StackPane(populatedTable());
+            new Scene(host, 300, 200);
+            pump(host);
+        });
+        assertTrue(warnings.isEmpty(), "CSS warnings under Modena: " + warnings);
+    }
+
+    @Test
+    public void populatedTableResolvesUnderEveryAtlantaFxTheme() throws Exception {
+        List<Theme> themes = List.of(new PrimerLight(), new PrimerDark(), new NordLight(), new NordDark(),
+                new CupertinoLight(), new CupertinoDark(), new Dracula());
+        List<String> warnings = new ArrayList<>();
+        for (Theme theme : themes) {
+            for (String message : captureCssWarnings(() -> {
+                Application.setUserAgentStylesheet(theme.getUserAgentStylesheet());
+                StackPane host = new StackPane(populatedTable());
+                RXAtlantaFXThemeBridge.install(new Scene(host, 300, 200));
+                pump(host);
+            })) {
+                warnings.add(theme.getName() + ": " + message);
+            }
+        }
+        assertTrue(warnings.isEmpty(), "CSS warnings under AtlantaFX: " + warnings);
+    }
+
+    private static RXTableView<Integer> populatedTable() {
+        ObservableList<Integer> items = FXCollections.observableArrayList();
+        for (int i = 0; i < 40; i++) {
+            items.add(i);
+        }
+        RXTableView<Integer> table = new RXTableView<>(items);
+        RXTableColumn<Integer, String> group = new RXTableColumn<>("Group");
+        for (int c = 0; c < 6; c++) {
+            RXTableColumn<Integer, String> column = new RXTableColumn<>("C" + c);
+            column.setCellValueFactory(features -> new SimpleStringProperty("v" + features.getValue()));
+            if (c < 2) {
+                group.getColumns().add(column);
+            } else {
+                table.getColumns().add(column);
+            }
+        }
+        table.getColumns().add(0, group);
+        table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+        table.getSelectionModel().selectRange(1, 4);
+        return table;
+    }
+
+    private static void pump(StackPane host) {
+        for (int i = 0; i < 3; i++) {
+            host.applyCss();
+            host.layout();
+        }
+        // Focus the table so the focused-state rules are resolved too.
+        host.getChildren().get(0).requestFocus();
+        host.applyCss();
+        host.layout();
+    }
+
+    private static List<String> captureCssWarnings(Runnable fxBody) throws Exception {
+        List<String> messages = new CopyOnWriteArrayList<>();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                if (record.getLevel().intValue() >= Level.WARNING.intValue()) {
+                    messages.add(record.getMessage());
+                }
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        CSS_LOGGER.addHandler(handler);
+        try {
+            runOnFx(fxBody);
+        } finally {
+            CSS_LOGGER.removeHandler(handler);
+        }
+        return messages;
+    }
+
+    private static void runOnFx(Runnable body) throws Exception {
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        CountDownLatch latch = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            try {
+                body.run();
+            } catch (Throwable t) {
+                error.set(t);
+            } finally {
+                latch.countDown();
+            }
+        });
+        if (!latch.await(20, TimeUnit.SECONDS)) {
+            throw new AssertionError("FX action timed out");
+        }
+        if (error.get() != null) {
+            throw new AssertionError(error.get());
+        }
+    }
+}

@@ -1,0 +1,193 @@
+package io.github.leewyatt.rxcontrols.internal;
+
+import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.RXTableColumn;
+import io.github.leewyatt.rxcontrols.RXTableView;
+
+/**
+ * Lets the skin of a table, which lives in another package, write the read-only state
+ * of the table and its columns, and take the scroll requests the table records for the
+ * next layout pass.
+ */
+public final class TableViewAccess {
+
+    /**
+     * What the table class installs.
+     */
+    public interface Bridge {
+
+        /**
+         * Sets the index of the row holding the keyboard cursor.
+         *
+         * @param view  the table
+         * @param index the focused index, or {@code -1} for none
+         */
+        void setFocusedIndex(RXTableView<?> view, int index);
+
+        /**
+         * Sets the width a column was laid out at.
+         *
+         * @param column the column
+         * @param width  the laid-out width
+         */
+        void setColumnWidth(RXTableColumn<?, ?> column, double width);
+
+        /**
+         * Returns whether a vertical scroll request waits for the next layout pass.
+         *
+         * @param view the table
+         * @return {@code true} if a request is pending
+         */
+        boolean hasPendingScroll(RXTableView<?> view);
+
+        /**
+         * Returns the row index of the pending vertical scroll request.
+         *
+         * @param view the table
+         * @return the row index, or {@code -1} for a pixel delta
+         */
+        int pendingScrollIndexOf(RXTableView<?> view);
+
+        /**
+         * Returns the pixel delta of the pending vertical scroll request.
+         *
+         * @param view the table
+         * @return the pixel delta
+         */
+        double pendingScrollDeltaOf(RXTableView<?> view);
+
+        /**
+         * Returns the alignment of the pending vertical scroll request.
+         *
+         * @param view the table
+         * @return the alignment, never {@code null}
+         */
+        RXScrollAlignment pendingScrollAlignmentOf(RXTableView<?> view);
+
+        /**
+         * Clears the pending vertical scroll request.
+         *
+         * @param view the table
+         */
+        void clearPendingScroll(RXTableView<?> view);
+
+        /**
+         * Returns the column of the pending horizontal scroll request.
+         *
+         * @param view the table
+         * @return the column, or {@code null} for none
+         */
+        RXTableColumn<?, ?> pendingScrollColumnOf(RXTableView<?> view);
+
+        /**
+         * Clears the pending horizontal scroll request.
+         *
+         * @param view the table
+         */
+        void clearPendingColumnScroll(RXTableView<?> view);
+    }
+
+    private static Bridge bridge;
+
+    private TableViewAccess() {
+    }
+
+    /**
+     * Installs the bridge. Called once, when the table class is loaded.
+     *
+     * @param value the bridge
+     */
+    public static void install(Bridge value) {
+        bridge = value;
+    }
+
+    /**
+     * Sets the index of the row holding the keyboard cursor.
+     *
+     * @param view  the table
+     * @param index the focused index, or {@code -1} for none
+     */
+    public static void setFocusedIndex(RXTableView<?> view, int index) {
+        bridge.setFocusedIndex(view, index);
+    }
+
+    /**
+     * Sets the width a column was laid out at.
+     *
+     * @param column the column
+     * @param width  the laid-out width
+     */
+    public static void setColumnWidth(RXTableColumn<?, ?> column, double width) {
+        bridge.setColumnWidth(column, width);
+    }
+
+    /**
+     * Returns whether a vertical scroll request waits for the next layout pass.
+     *
+     * @param view the table
+     * @return {@code true} if a request is pending
+     */
+    public static boolean hasPendingScroll(RXTableView<?> view) {
+        return bridge.hasPendingScroll(view);
+    }
+
+    /**
+     * Returns the row index of the pending vertical scroll request, or {@code -1} when
+     * the request scrolls by a pixel delta.
+     *
+     * @param view the table
+     * @return the row index, or {@code -1}
+     */
+    public static int pendingScrollIndexOf(RXTableView<?> view) {
+        return bridge.pendingScrollIndexOf(view);
+    }
+
+    /**
+     * Returns the pixel delta the pending vertical scroll request has accumulated; only
+     * meaningful when the row index is {@code -1}.
+     *
+     * @param view the table
+     * @return the pixel delta
+     */
+    public static double pendingScrollDeltaOf(RXTableView<?> view) {
+        return bridge.pendingScrollDeltaOf(view);
+    }
+
+    /**
+     * Returns where the pending vertical scroll request places its row.
+     *
+     * @param view the table
+     * @return the alignment, never {@code null}
+     */
+    public static RXScrollAlignment pendingScrollAlignmentOf(RXTableView<?> view) {
+        return bridge.pendingScrollAlignmentOf(view);
+    }
+
+    /**
+     * Clears the pending vertical scroll request once it has been applied.
+     *
+     * @param view the table
+     */
+    public static void clearPendingScroll(RXTableView<?> view) {
+        bridge.clearPendingScroll(view);
+    }
+
+    /**
+     * Returns the column the pending horizontal scroll request brings into view.
+     *
+     * @param view the table
+     * @return the column, or {@code null} for none
+     */
+    public static RXTableColumn<?, ?> pendingScrollColumnOf(RXTableView<?> view) {
+        return bridge.pendingScrollColumnOf(view);
+    }
+
+    /**
+     * Clears the pending horizontal scroll request once it has been applied.
+     *
+     * @param view the table
+     */
+    public static void clearPendingColumnScroll(RXTableView<?> view) {
+        bridge.clearPendingColumnScroll(view);
+    }
+}
