@@ -15,6 +15,8 @@ final class SignUpForm {
     static final String USERNAME_REQUIRED = "Enter a user name";
     static final String USERNAME_LENGTH = "Use exactly 3 characters";
     static final String USERNAME_FORMAT = "Use letters, digits and underscores only";
+    static final String USERNAME_TAKEN = "This user name is taken";
+    static final String USERNAME_UNCHECKED = "The user name could not be checked. Try again.";
     static final String PASSWORD_REQUIRED = "Enter a password";
     static final String PASSWORD_LENGTH = "Use at least 8 characters";
     static final String PASSWORD_LETTER = "Add a letter";
@@ -68,6 +70,22 @@ final class SignUpForm {
         ageCheck = validator.check(ageText)
                 .rule(text -> !text.isBlank(), AGE_REQUIRED)
                 .rule(text -> parseInteger(text) != null, AGE_NOT_A_NUMBER);
+        return this;
+    }
+
+    /**
+     * Adds the account checks to a group, with a lookup that the user name
+     * is free.
+     *
+     * @param validator the group
+     * @param service   the lookup
+     * @return this form
+     */
+    SignUpForm install(RXValidator validator, FakeUsernameService service) {
+        install(validator);
+        usernameCheck
+                .asyncRule(service::isAvailable, free -> free ? null : RXValidationMessage.error(USERNAME_TAKEN))
+                .describeFailure(error -> RXValidationMessage.error(USERNAME_UNCHECKED));
         return this;
     }
 

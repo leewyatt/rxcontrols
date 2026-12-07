@@ -7,6 +7,7 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectPropertyBase;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.value.ObservableValue;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -14,6 +15,11 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -31,6 +37,18 @@ import java.util.function.Supplier;
  * {@link #failureProperty() failure}. A check starts working the first time
  * any of its state is read; reading it, or validating its group, is what a
  * view does.</p>
+ *
+ * <p><b>Asynchronous rule.</b> A check can have one rule whose answer comes
+ * later, such as a lookup on a server. It runs only after the synchronous
+ * rules pass, once the inputs have stayed the same for
+ * {@link #asyncDelay(Duration) a quiet period}, or at once when the group is
+ * validated; meanwhile the check is {@link RXValidationStatus#PENDING}. Every
+ * change of an input, and every change of {@link #when(ObservableValue)
+ * applicability}, starts a new version of the inputs: the request of the
+ * older version is cancelled, and an answer that arrives for it anyway is
+ * dropped, also when its delivery is already queued. The answer is delivered
+ * on the JavaFX Application Thread, so a check with an asynchronous rule needs
+ * a running toolkit.</p>
  *
  * <p><b>Showing.</b> {@link #messagesProperty() messages} always holds every
  * message for the current inputs. {@link #visibleMessagesProperty()
@@ -50,6 +68,14 @@ import java.util.function.Supplier;
  */
 public class RXCheck {
 
+    // ==================== Constants ====================
+
+    /**
+     * How long the inputs stay the same before the asynchronous rule starts,
+     * unless {@link #asyncDelay(Duration)} sets another time.
+     */
+    public static final Duration DEFAULT_ASYNC_DELAY = Duration.millis(300.0);
+
     // ==================== Internal State ====================
 
     private final RXValidator validator;
@@ -61,6 +87,11 @@ public class RXCheck {
     private ObservableValue<Boolean> condition;
     private boolean reportAll;
     private Function<? super Throwable, RXValidationMessage> failureDescription;
+    private Supplier<? extends CompletionStage<?>> asyncRequest;
+    private Function<Object, RXValidationMessage> asyncVerdict;
+    private Duration asyncDelay = DEFAULT_ASYNC_DELAY;
+    private boolean asyncOnDemand;
+    private Duration asyncTimeout;
 
     private boolean evaluated;
     private boolean disposed;
@@ -69,6 +100,8 @@ public class RXCheck {
     private boolean computing;
     private boolean changedWhileComputing;
     private Result current;
+    // The asynchronous work of the current version; null when there is none.
+    private AsyncRun run;
     // An outside verdict, kept until the inputs change.
     private RXValidationMessage rejection;
     private RXValidationStatus baseStatus = RXValidationStatus.UNVALIDATED;
@@ -148,6 +181,105 @@ public class RXCheck {
     }
 
     /**
+     * Sets the asynchronous rule of this check. Its stage completes with the
+     * problem, or with {@code null} if the inputs pass; a stage that completes
+     * exceptionally makes the check {@link RXValidationStatus#FAILED}. When the
+     * inputs change, the check calls {@code cancel(true)} on
+     * {@code toCompletableFuture()} of the stage; a stage derived from the
+     * request, as {@code thenApply} returns, does not pass that on to the
+     * request: use {@link #asyncRule(Supplier, Function)} for that.
+     *
+     * @param rule starts checking the inputs as they are at the time of the call
+     * @return this check
+     * @throws NullPointerException  if {@code rule} is {@code null}
+     * @throws IllegalStateException if the check has an asynchronous rule already
+     */
+    public RXCheck asyncRule(Supplier<? extends CompletionStage<RXValidationMessage>> rule) {
+        return asyncRule(rule, message -> message);
+    }
+
+    /**
+     * Sets the asynchronous rule of this check as a request and the reading
+     * of its answer. The check keeps the stage the request returns, so it can
+     * cancel the request itself when the inputs change.
+     *
+     * @param request starts the request for the inputs as they are at the time of the call
+     * @param verdict turns the answer into the problem, or returns {@code null}
+     *                if the inputs pass; it runs on the JavaFX Application Thread
+     * @param <R>     the answer type
+     * @return this check
+     * @throws NullPointerException  if an argument is {@code null}
+     * @throws IllegalStateException if the check has an asynchronous rule already
+     */
+    @SuppressWarnings("unchecked")
+    public <R> RXCheck asyncRule(Supplier<? extends CompletionStage<R>> request,
+            Function<? super R, RXValidationMessage> verdict) {
+        Objects.requireNonNull(request, "request");
+        Objects.requireNonNull(verdict, "verdict");
+        if (asyncRequest != null) {
+            throw new IllegalStateException("A check has at most one asynchronous rule");
+        }
+        asyncRequest = request;
+        asyncVerdict = answer -> verdict.apply((R) answer);
+        configurationChanged();
+        return this;
+    }
+
+    /**
+     * Sets how long the inputs must stay the same before the asynchronous
+     * rule starts, so that typing does not send a request per key. Validating
+     * the group starts a waiting rule at once.
+     *
+     * @param delay the quiet period; zero starts the rule at once
+     * @return this check
+     * @throws NullPointerException     if {@code delay} is {@code null}
+     * @throws IllegalArgumentException if {@code delay} is negative or unknown
+     */
+    public RXCheck asyncDelay(Duration delay) {
+        Objects.requireNonNull(delay, "delay");
+        if (delay.lessThan(Duration.ZERO) || delay.isUnknown()) {
+            throw new IllegalArgumentException("The delay must not be negative: " + delay);
+        }
+        asyncDelay = delay;
+        configurationChanged();
+        return this;
+    }
+
+    /**
+     * Runs the asynchronous rule only when the group is validated, not after
+     * every change. Until then the check is
+     * {@link RXValidationStatus#UNVALIDATED}.
+     *
+     * @return this check
+     */
+    public RXCheck asyncOnDemand() {
+        asyncOnDemand = true;
+        configurationChanged();
+        return this;
+    }
+
+    /**
+     * Gives up on the asynchronous rule after the given time: the check is
+     * then {@link RXValidationStatus#FAILED} with a {@link TimeoutException},
+     * and the request is cancelled. Without a timeout the check waits as long
+     * as the request takes.
+     *
+     * @param timeout the longest time to wait for an answer
+     * @return this check
+     * @throws NullPointerException     if {@code timeout} is {@code null}
+     * @throws IllegalArgumentException if {@code timeout} is not positive
+     */
+    public RXCheck asyncTimeout(Duration timeout) {
+        Objects.requireNonNull(timeout, "timeout");
+        if (timeout.lessThanOrEqualTo(Duration.ZERO) || timeout.isUnknown()) {
+            throw new IllegalArgumentException("The timeout must be positive: " + timeout);
+        }
+        asyncTimeout = timeout;
+        configurationChanged();
+        return this;
+    }
+
+    /**
      * Sets the message shown while the inputs could not be checked, so that a
      * form that is held up says why. The status stays
      * {@link RXValidationStatus#FAILED}: the message is no verdict on the
@@ -167,9 +299,10 @@ public class RXCheck {
     /**
      * Records a verdict that came from outside the rules, such as a server
      * that refused the value when the form was submitted. An error makes the
-     * check {@link RXValidationStatus#INVALID} with the message; a warning is
-     * added to the messages. The verdict lasts until an input changes; a later
-     * call replaces it. A check that does not apply ignores it.
+     * check {@link RXValidationStatus#INVALID} with the message, whatever the
+     * asynchronous rule answers; a warning is added to the messages. The
+     * verdict lasts until an input changes; a later call replaces it. A check
+     * that does not apply ignores it.
      *
      * @param message the verdict
      * @throws NullPointerException if {@code message} is {@code null}
@@ -323,7 +456,9 @@ public class RXCheck {
 
     /**
      * Brings this check up to date without waiting: runs the rules again in
-     * case an input they read changed unnoticed.
+     * case an input they read changed unnoticed, starts an asynchronous rule
+     * that waits for its quiet period or for a request, and runs it again if
+     * it failed. A request in flight for the current inputs is kept.
      */
     void validateNow() {
         // A rule that validates its own group gets the result that is being computed.
@@ -332,11 +467,26 @@ public class RXCheck {
         }
         if (!evaluated) {
             evaluate();
+        } else {
+            Result result = compute();
+            if (!result.sameAs(current)) {
+                startVersion(result);
+            }
+        }
+        if (disposed || asyncRequest == null) {
             return;
         }
-        Result result = compute();
-        if (!result.sameAs(current)) {
-            startVersion(result);
+        RXValidationStatus shown = status.value();
+        if (shown == RXValidationStatus.PENDING && run != null) {
+            run.startNowIfWaiting();
+        } else if (shown == RXValidationStatus.UNVALIDATED
+                || shown == RXValidationStatus.FAILED && current.failure() == null) {
+            AsyncRun started = new AsyncRun();
+            run = started;
+            publish(RXValidationStatus.PENDING, current.messages(), null);
+            if (run == started) {
+                started.start();
+            }
         }
     }
 
@@ -349,6 +499,7 @@ public class RXCheck {
             observable.removeListener(inputListener);
         }
         observed.clear();
+        cancelRun();
     }
 
     // ==================== Evaluation ====================
@@ -462,6 +613,7 @@ public class RXCheck {
         evaluated = true;
         current = result;
         rejection = null;
+        cancelRun();
         // The waiting attempts are detached before anything is published, so
         // none of them can end with a verdict on inputs it did not start
         // with; they are told once the new state is complete.
@@ -469,6 +621,7 @@ public class RXCheck {
         RXValidationStatus next;
         List<RXValidationMessage> found = result.messages();
         Throwable cause = null;
+        AsyncRun started = null;
         if (!result.applicable()) {
             next = RXValidationStatus.NOT_APPLICABLE;
         } else if (result.error()) {
@@ -477,10 +630,21 @@ public class RXCheck {
             next = RXValidationStatus.FAILED;
             cause = result.failure();
             found = withDescription(found, cause);
-        } else {
+        } else if (asyncRequest == null) {
             next = RXValidationStatus.VALID;
+        } else if (asyncOnDemand) {
+            next = RXValidationStatus.UNVALIDATED;
+        } else {
+            next = RXValidationStatus.PENDING;
+            started = new AsyncRun();
+            run = started;
         }
         publish(next, found, cause);
+        // Started after it is published, so that a request that fails at once
+        // is not overwritten with PENDING; a listener may have replaced it.
+        if (started != null && run == started) {
+            started.startAfter(asyncDelay);
+        }
         notifySuperseded.run();
     }
 
@@ -525,6 +689,154 @@ public class RXCheck {
         all.addAll(list);
         all.add(message);
         return List.copyOf(all);
+    }
+
+    private void cancelRun() {
+        AsyncRun obsolete = run;
+        run = null;
+        if (obsolete != null) {
+            obsolete.cancel();
+        }
+    }
+
+    private static Throwable unwrap(Throwable error) {
+        Throwable cause = error;
+        while ((cause instanceof CompletionException || cause instanceof ExecutionException)
+                && cause.getCause() != null) {
+            cause = cause.getCause();
+        }
+        return cause;
+    }
+
+    /**
+     * The asynchronous work for one version of the inputs, or for one more try
+     * of the same version. It counts only while it is the check's current run:
+     * whatever it delivers after a newer version, a rejection or a dispose has
+     * replaced it is dropped. The identity of the run is compared, not the
+     * value it was started for.
+     */
+    private final class AsyncRun {
+
+        private Runnable cancelDelay;
+        private Runnable cancelTimeout;
+        private CompletableFuture<?> future;
+        private boolean started;
+
+        private void startAfter(Duration delay) {
+            if (delay.lessThanOrEqualTo(Duration.ZERO)) {
+                start();
+            } else {
+                cancelDelay = validator.clock().schedule(delay, this::start);
+            }
+        }
+
+        private void startNowIfWaiting() {
+            if (!started) {
+                if (cancelDelay != null) {
+                    cancelDelay.run();
+                }
+                start();
+            }
+        }
+
+        private void start() {
+            // A timer that was stopped may still fire once in the frame it was stopped in.
+            if (run != this || started) {
+                return;
+            }
+            started = true;
+            cancelDelay = null;
+            CompletionStage<?> stage;
+            try {
+                stage = Objects.requireNonNull(asyncRequest.get(), "The asynchronous rule returned null");
+            } catch (RuntimeException e) {
+                finish(null, e);
+                return;
+            }
+            try {
+                future = stage.toCompletableFuture();
+            } catch (UnsupportedOperationException e) {
+                // A stage that cannot be cancelled; its late answer is still dropped.
+                future = null;
+            }
+            if (run != this) {
+                // The request changed an input.
+                cancelQuietly(future);
+                return;
+            }
+            ValidationClock clock = validator.clock();
+            if (asyncTimeout != null) {
+                cancelTimeout = clock.schedule(asyncTimeout, this::timedOut);
+            }
+            // Whether the answer is still wanted is decided when it is delivered.
+            stage.whenComplete((answer, error) -> clock.runLater(() -> finish(answer, error)));
+        }
+
+        private void timedOut() {
+            if (run != this) {
+                return;
+            }
+            CompletableFuture<?> unanswered = future;
+            finish(null, new TimeoutException("No answer within " + asyncTimeout));
+            cancelQuietly(unanswered);
+        }
+
+        private void finish(Object answer, Throwable error) {
+            if (run != this) {
+                return;
+            }
+            if (cancelTimeout != null) {
+                cancelTimeout.run();
+                cancelTimeout = null;
+            }
+            RXValidationMessage verdict = null;
+            Throwable problem = error;
+            if (problem == null) {
+                try {
+                    verdict = asyncVerdict.apply(answer);
+                } catch (RuntimeException e) {
+                    problem = e;
+                }
+                if (run != this) {
+                    // The verdict changed an input; the answer belongs to the older inputs.
+                    return;
+                }
+            }
+            run = null;
+            List<RXValidationMessage> found = current.messages();
+            if (problem != null) {
+                // A cancellation the check did not ask for also means "could not be checked".
+                Throwable cause = unwrap(problem);
+                publish(RXValidationStatus.FAILED, withDescription(found, cause), cause);
+            } else if (verdict == null) {
+                publish(RXValidationStatus.VALID, found, null);
+            } else {
+                publish(verdict.isError() ? RXValidationStatus.INVALID : RXValidationStatus.VALID,
+                        append(found, verdict), null);
+            }
+        }
+
+        private void cancel() {
+            if (cancelDelay != null) {
+                cancelDelay.run();
+            }
+            if (cancelTimeout != null) {
+                cancelTimeout.run();
+            }
+            cancelQuietly(future);
+        }
+
+        private void cancelQuietly(CompletableFuture<?> task) {
+            if (task == null) {
+                return;
+            }
+            try {
+                task.cancel(true);
+            } catch (RuntimeException e) {
+                Thread thread = Thread.currentThread();
+                thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+            }
+        }
     }
 
     /**

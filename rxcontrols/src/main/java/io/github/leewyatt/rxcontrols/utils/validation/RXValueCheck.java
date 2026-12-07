@@ -2,8 +2,10 @@ package io.github.leewyatt.rxcontrols.utils.validation;
 
 import javafx.beans.Observable;
 import javafx.beans.value.ObservableValue;
+import javafx.util.Duration;
 
 import java.util.Objects;
+import java.util.concurrent.CompletionStage;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -57,6 +59,46 @@ public final class RXValueCheck<T> extends RXCheck {
         return rule(RXRule.of(accepted, message));
     }
 
+    /**
+     * Sets the asynchronous rule for the value. See
+     * {@link RXCheck#asyncRule(Supplier)}.
+     *
+     * @param rule the rule
+     * @return this check
+     * @throws NullPointerException  if {@code rule} is {@code null}
+     * @throws IllegalStateException if the check has an asynchronous rule already
+     */
+    public RXValueCheck<T> asyncRule(RXAsyncRule<? super T> rule) {
+        Objects.requireNonNull(rule, "rule");
+        super.asyncRule(() -> rule.check(value.getValue()));
+        return this;
+    }
+
+    /**
+     * Sets the asynchronous rule for the value as a request and the reading
+     * of its answer, so that the check can cancel the request it was given
+     * when the value changes.
+     *
+     * <pre>{@code
+     * check.asyncRule(service::isAvailable,
+     *         free -> free ? null : RXValidationMessage.error("This name is taken"));
+     * }</pre>
+     *
+     * @param request starts the request for a value
+     * @param verdict turns the answer into the problem, or returns {@code null}
+     *                if the value passes; it runs on the JavaFX Application Thread
+     * @param <R>     the answer type
+     * @return this check
+     * @throws NullPointerException  if an argument is {@code null}
+     * @throws IllegalStateException if the check has an asynchronous rule already
+     */
+    public <R> RXValueCheck<T> asyncRule(Function<? super T, ? extends CompletionStage<R>> request,
+            Function<? super R, RXValidationMessage> verdict) {
+        Objects.requireNonNull(request, "request");
+        super.asyncRule(() -> request.apply(value.getValue()), verdict);
+        return this;
+    }
+
     // ==================== Configuration ====================
 
     /**
@@ -92,6 +134,52 @@ public final class RXValueCheck<T> extends RXCheck {
     @Override
     public RXValueCheck<T> reportAll() {
         super.reportAll();
+        return this;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public RXValueCheck<T> asyncRule(Supplier<? extends CompletionStage<RXValidationMessage>> rule) {
+        super.asyncRule(rule);
+        return this;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public <R> RXValueCheck<T> asyncRule(Supplier<? extends CompletionStage<R>> request,
+            Function<? super R, RXValidationMessage> verdict) {
+        super.asyncRule(request, verdict);
+        return this;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public RXValueCheck<T> asyncDelay(Duration delay) {
+        super.asyncDelay(delay);
+        return this;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public RXValueCheck<T> asyncOnDemand() {
+        super.asyncOnDemand();
+        return this;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public RXValueCheck<T> asyncTimeout(Duration timeout) {
+        super.asyncTimeout(timeout);
         return this;
     }
 
