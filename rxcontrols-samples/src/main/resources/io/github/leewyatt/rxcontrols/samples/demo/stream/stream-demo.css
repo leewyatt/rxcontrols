@@ -35,6 +35,14 @@
     -rx-progress-stroke-width: 2;
 }
 
+.stream-demo .status {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.stream-demo .status:error {
+    -fx-text-fill: -rx-danger;
+}
+
 .stream-demo .result-card {
     -fx-padding: 12;
     -fx-spacing: 6;

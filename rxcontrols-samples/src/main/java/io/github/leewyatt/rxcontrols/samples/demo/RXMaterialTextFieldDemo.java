@@ -1,7 +1,11 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
 import io.github.leewyatt.rxcontrols.RXMaterialTextField;
+import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
 import javafx.application.Application;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -13,12 +17,16 @@ import javafx.stage.Stage;
 
 /**
  * Sample profile form demonstrating {@link RXMaterialTextField}: floating labels,
- * leading icons, supporting helper text, the built-in clear button, and
- * app-driven display-only validation (set {@code invalid} + {@code errorText} on
- * blur). Icons are shape-backed {@code Region}s, not text glyphs. The password
- * sibling has its own {@code RXMaterialPasswordFieldDemo}.
+ * leading icons, the built-in clear button, and a check on the email field
+ * shown with {@link RXValidationFeedback} once the user leaves it: the field's
+ * label and lines take the error color and the message goes to a label under
+ * the field. Icons are shape-backed {@code Region}s, not text glyphs. The
+ * password sibling has its own {@code RXMaterialPasswordFieldDemo}.
  */
 public class RXMaterialTextFieldDemo extends Application {
+
+    private RXValidator validator;
+    private RXValidationFeedback feedback;
 
     @Override
     public void start(Stage primaryStage) {
@@ -27,23 +35,17 @@ public class RXMaterialTextFieldDemo extends Application {
 
         RXMaterialTextField name = new RXMaterialTextField();
         name.setLabelText("Full name");
-        name.setHelperText("As it appears on your ID");
         name.setLeading(icon(PERSON_SHAPE));
 
         RXMaterialTextField email = new RXMaterialTextField();
         email.setLabelText("Email");
-        email.setHelperText("We'll send a confirmation link");
         email.setLeading(icon(MAIL_SHAPE));
-        // Display-only validation, app-driven (the control bundles no validator):
-        // flag an invalid email on blur, clear the flag once it looks valid.
-        email.focusedProperty().addListener((obs, was, focused) -> {
-            if (!focused) {
-                String value = email.getText();
-                boolean ok = value != null && value.contains("@");
-                email.setInvalid(!ok);
-                email.setErrorText(ok ? "" : "Enter a valid email address");
-            }
-        });
+        Label emailMessage = new Label();
+
+        validator = new RXValidator();
+        RXCheck emailCheck = validator.check(email.textProperty())
+                .rule(text -> text.contains("@"), "Enter a valid email address");
+        feedback = new RXValidationFeedback().show(emailCheck, email, emailMessage);
 
         RXMaterialTextField displayName = new RXMaterialTextField();
         displayName.setLabelText("Display name");
@@ -52,14 +54,21 @@ public class RXMaterialTextFieldDemo extends Application {
         save.setDefaultButton(true);
         save.setMaxWidth(Double.MAX_VALUE);
 
-        VBox form = new VBox(20.0, heading, name, email, displayName, save);
+        VBox form = new VBox(20.0, heading, name, new VBox(4.0, email, emailMessage), displayName, save);
         form.setAlignment(Pos.TOP_LEFT);
         form.setStyle("-fx-padding: 32; -fx-background-color: -fx-background;");
         form.setFillWidth(true);
 
-        primaryStage.setScene(new Scene(form, 380, 420));
+        // The overlay pane carries the library's colors, which the message label takes.
+        primaryStage.setScene(new Scene(new RXOverlayPane(form), 380, 440));
         primaryStage.setTitle("RXMaterialTextField Demo");
         primaryStage.show();
+    }
+
+    @Override
+    public void stop() {
+        feedback.dispose();
+        validator.dispose();
     }
 
     // Material icons (24x24 viewBox), rendered as shape-backed Regions.

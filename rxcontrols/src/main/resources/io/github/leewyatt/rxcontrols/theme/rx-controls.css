@@ -1966,9 +1966,8 @@
     -rx-animation-duration: 180ms;
     -rx-label-float-scale: 0.85;
     -rx-label-gap: 4px;
-    -rx-supporting-gap: 4px;
     -rx-text-padding: 0 0 0.25em 0; /* bottom = text-to-line gap, 3px; the :has-leading / :has-trailing tiers must carry it */
-    /* zero horizontal padding: the lines and supporting text span the content box
+    /* zero horizontal padding: the lines span the content box
        while the slot wrappers sit flush with the outer bounds; any side inset
        would push the slots past the line ends */
     -fx-padding: 0.333333em 0 0.333333em 0;
@@ -2017,11 +2016,6 @@
     -fx-text-fill: -rx-primary;
 }
 
-.rx-material-text-field:invalid > .label,
-.rx-material-password-field:invalid > .label {
-    -fx-text-fill: -rx-danger;
-}
-
 .rx-material-text-field > .activation-line,
 .rx-material-password-field > .activation-line {
     -fx-background-color: -rx-outline;
@@ -2032,24 +2026,6 @@
 .rx-material-password-field > .accent-line {
     -fx-background-color: -rx-primary;
     -fx-pref-height: 2px;
-}
-
-.rx-material-text-field:invalid > .accent-line,
-.rx-material-text-field:invalid > .activation-line,
-.rx-material-password-field:invalid > .accent-line,
-.rx-material-password-field:invalid > .activation-line {
-    -fx-background-color: -rx-danger;
-}
-
-.rx-material-text-field > .supporting,
-.rx-material-password-field > .supporting {
-    -fx-text-fill: -rx-on-surface-secondary;
-    -fx-font-size: 0.75em;
-}
-
-.rx-material-text-field:invalid > .supporting,
-.rx-material-password-field:invalid > .supporting {
-    -fx-text-fill: -rx-danger;
 }
 
 .rx-material-text-field > .trailing-slot > * > .builtin-clear-button,

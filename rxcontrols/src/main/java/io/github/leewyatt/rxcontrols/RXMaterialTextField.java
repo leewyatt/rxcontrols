@@ -11,7 +11,6 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.beans.value.WritableValue;
 import javafx.css.CssMetaData;
-import javafx.css.PseudoClass;
 import javafx.css.SimpleStyleableBooleanProperty;
 import javafx.css.SimpleStyleableDoubleProperty;
 import javafx.css.SimpleStyleableObjectProperty;
@@ -32,8 +31,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Material-style single-line text input with a floating label, a bottom
- * activation line, and a supporting (helper / error) row. Extends the JavaFX
+ * Material-style single-line text input with a floating label and a bottom
+ * activation line. Extends the JavaFX
  * {@link TextField} so editing behavior, selection, caret and accessibility are
  * inherited unchanged; the Material decoration is added by
  * {@link RXMaterialTextFieldSkin}.
@@ -46,10 +45,11 @@ import java.util.List;
  * floating label. The {@code :floated} pseudo-class is active while the label
  * sits in its floated (top) position.
  * <p>
- * Validation is display-only: set {@link #invalidProperty() invalid} (driving
- * the {@code :invalid} pseudo-class) and optionally {@link #errorTextProperty()
- * errorText} from your own validation logic. The control bundles no validator
- * framework.
+ * The field has no text row of its own below the line. To validate it, show a
+ * check on it with {@code RXValidationFeedback}: the theme colors the floating
+ * label and the lines under {@code :rx-invalid} and {@code :rx-warning}, and the
+ * messages go to the hint card or to a label the application places under the
+ * field.
  * <p>
  * <b>Slot actions.</b> An {@code ActionEvent} fired by a node in a slot, such as a
  * button, stops at the slot after the node's own handlers have run: it does not
@@ -75,14 +75,8 @@ public class RXMaterialTextField extends TextField {
     public static final Duration DEFAULT_ANIMATION_DURATION = Duration.millis(180.0);
     /** Default of {@link #labelGapProperty()}. */
     public static final double DEFAULT_LABEL_GAP = 4.0;
-    /** Default of {@link #supportingGapProperty()}. */
-    public static final double DEFAULT_SUPPORTING_GAP = 4.0;
     /** Default of {@link #labelFloatScaleProperty()}. */
     public static final double DEFAULT_LABEL_FLOAT_SCALE = 0.85;
-
-    // ==================== Pseudo-classes ====================
-
-    private static final PseudoClass INVALID = PseudoClass.getPseudoClass("invalid");
 
     // ==================== Constructors ====================
 
@@ -211,107 +205,6 @@ public class RXMaterialTextField extends TextField {
      */
     public final void setLabelGraphic(Node value) {
         labelGraphic.set(value);
-    }
-
-    // ==================== helperText ====================
-
-    private final StringProperty helperText = new SimpleStringProperty(this, "helperText", "");
-
-    /**
-     * Supporting-row helper text shown below the field.
-     *
-     * @return the helper-text property
-     */
-    public final StringProperty helperTextProperty() {
-        return helperText;
-    }
-
-    /**
-     * Returns the supporting-row helper text.
-     *
-     * @return the helper text
-     */
-    public final String getHelperText() {
-        return helperText.get();
-    }
-
-    /**
-     * Sets the supporting-row helper text.
-     *
-     * @param value the helper text; {@code null} is treated as empty
-     */
-    public final void setHelperText(String value) {
-        helperText.set(value);
-    }
-
-    // ==================== errorText ====================
-
-    private final StringProperty errorText = new SimpleStringProperty(this, "errorText", "");
-
-    /**
-     * Supporting-row text shown in place of {@code helperText} while
-     * {@link #isInvalid() invalid}. When blank, the helper text is shown in the
-     * error color instead.
-     *
-     * @return the error-text property
-     */
-    public final StringProperty errorTextProperty() {
-        return errorText;
-    }
-
-    /**
-     * Returns the supporting-row error text shown while invalid.
-     *
-     * @return the error text
-     */
-    public final String getErrorText() {
-        return errorText.get();
-    }
-
-    /**
-     * Sets the supporting-row error text shown while invalid.
-     *
-     * @param value the error text; {@code null} is treated as empty
-     */
-    public final void setErrorText(String value) {
-        errorText.set(value);
-    }
-
-    // ==================== invalid ====================
-
-    private final BooleanProperty invalid = new SimpleBooleanProperty(this, "invalid", false) {
-        @Override
-        protected void invalidated() {
-            pseudoClassStateChanged(INVALID, get());
-        }
-    };
-
-    /**
-     * Display-only error state. Drives the {@code :invalid} pseudo-class; set it
-     * from your own validation logic. The control bundles no validator framework.
-     *
-     * @return the invalid property
-     */
-    public final BooleanProperty invalidProperty() {
-        return invalid;
-    }
-
-    /**
-     * Returns whether the field is in the display-only error state.
-     *
-     * @return whether the field is invalid
-     */
-    public final boolean isInvalid() {
-        return invalid.get();
-    }
-
-    /**
-     * Sets the display-only error state.
-     *
-     * @param value whether the field is invalid
-     */
-    public final void setInvalid(boolean value) {
-        invalid.set(value);
     }
 
     // ==================== floatingLabel ====================
@@ -489,43 +382,6 @@ public class RXMaterialTextField extends TextField {
      */
     public final void setLabelGap(double value) {
         labelGap.set(value);
-    }
-
-    // ==================== supportingGap ====================
-
-    private final DoubleProperty supportingGap =
-            new SimpleStyleableDoubleProperty(StyleableProperties.SUPPORTING_GAP,
-                    this, "supportingGap", DEFAULT_SUPPORTING_GAP);
-
-    /**
-     * Vertical gap between the activation line and the supporting
-     * (helper / error) text (M2: 4dp). Negative values are clamped to 0 by the
-     * skin; non-finite values fall back to the default.
-     *
-     * @return the supporting-gap property
-     * @defaultValue 4
-     */
-    public final DoubleProperty supportingGapProperty() {
-        return supportingGap;
-    }
-
-    /**
-     * Returns the gap between the activation line and the supporting text.
-     *
-     * @return the supporting gap, in pixels
-     */
-    public final double getSupportingGap() {
-        return supportingGap.get();
-    }
-
-    /**
-     * Sets the gap between the activation line and the supporting text.
-     *
-     * @param value the supporting gap; negatives clamp to 0, non-finite values
-     *              fall back to the 4px default
-     */
-    public final void setSupportingGap(double value) {
-        supportingGap.set(value);
     }
 
     // ==================== leading ====================
@@ -751,21 +607,6 @@ public class RXMaterialTextField extends TextField {
                     }
                 };
 
-        private static final CssMetaData<RXMaterialTextField, Number> SUPPORTING_GAP =
-                new CssMetaData<>("-rx-supporting-gap",
-                        SizeConverter.getInstance(), DEFAULT_SUPPORTING_GAP) {
-                    @Override
-                    public boolean isSettable(RXMaterialTextField n) {
-                        return !n.supportingGap.isBound();
-                    }
-
-                    @Override
-                    @SuppressWarnings("unchecked")
-                    public StyleableProperty<Number> getStyleableProperty(RXMaterialTextField n) {
-                        return (StyleableProperty<Number>) n.supportingGapProperty();
-                    }
-                };
-
         private static final CssMetaData<RXMaterialTextField, Insets> TEXT_PADDING =
                 new CssMetaData<>("-rx-text-padding",
                         InsetsConverter.getInstance(), Insets.EMPTY) {
@@ -787,7 +628,7 @@ public class RXMaterialTextField extends TextField {
             List<CssMetaData<? extends Styleable, ?>> styleables =
                     new ArrayList<>(TextField.getClassCssMetaData());
             Collections.addAll(styleables,
-                    FLOATING_LABEL, ANIMATED, ANIMATION_DURATION, LABEL_FLOAT_SCALE, LABEL_GAP, SUPPORTING_GAP, TEXT_PADDING);
+                    FLOATING_LABEL, ANIMATED, ANIMATION_DURATION, LABEL_FLOAT_SCALE, LABEL_GAP, TEXT_PADDING);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }

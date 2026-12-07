@@ -53,6 +53,15 @@
     -rx-progress-stroke-width: 2;
 }
 
+.example-card .panel .status {
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .panel .status:error {
+    -fx-text-fill: -rx-danger;
+}
+
 /* Lane colors: -lane-soft draws running work, -lane-dim cancelled work and -lane-faint the marble of cancelled
    work; -lane-on is the text on a filled marble, and amber is too light for white text. */
 .example-card .input {

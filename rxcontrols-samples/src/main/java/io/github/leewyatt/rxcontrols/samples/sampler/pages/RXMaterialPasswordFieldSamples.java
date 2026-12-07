@@ -1,15 +1,21 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXMaterialPasswordField;
-import javafx.beans.binding.Bindings;
+import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 
 import java.util.List;
 
 /**
  * The RXMaterialPasswordField page: the built-in reveal and clear buttons, a length rule
- * with an error, a leading icon, and a field with both buttons turned off.
+ * shown with the validation feedback, a leading icon, and a field with both buttons
+ * turned off.
  */
 public final class RXMaterialPasswordFieldSamples {
 
@@ -22,11 +28,12 @@ public final class RXMaterialPasswordFieldSamples {
     /**
      * Builds the page content.
      *
+     * @param life the lifecycle of the page
      * @return the content
      */
-    public static SampleContent create() {
+    public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A Material Design password field with a floating label, helper and error text, and a built-in reveal button.",
+                "A Material Design password field with a floating label, an activation line and a built-in reveal button.",
                 List.of("Sign-in and sign-up forms built from Material fields.",
                         "For a plain password field with your own slot nodes, use RXPasswordField."),
                 List.of(
@@ -34,8 +41,9 @@ public final class RXMaterialPasswordFieldSamples {
                                 "On by default: the eye switches between dots and plain text, the cross empties the field.",
                                 revealField()),
                         SampleCard.medium("Length rule",
-                                "The helper text states the rule; the error replaces it while the password is too short.",
-                                ruleField()),
+                                "RXValidationFeedback colors the field and writes what is missing to a label under it,"
+                                        + " as you type.",
+                                ruleField(life)),
                         SampleCard.medium("Leading icon",
                                 "Any node can go in the leading slot, here a lock in front of the label.",
                                 lockField()),
@@ -51,15 +59,24 @@ public final class RXMaterialPasswordFieldSamples {
         return field;
     }
 
-    private static Node ruleField() {
+    private static Node ruleField(SampleLifecycle life) {
         RXMaterialPasswordField field = field("New password");
         field.setText("abc12");
-        field.setHelperText("At least " + MIN_LENGTH + " characters");
-        field.errorTextProperty().bind(Bindings.createStringBinding(
-                () -> (MIN_LENGTH - field.getText().length()) + " more characters needed", field.textProperty()));
-        field.invalidProperty().bind(Bindings.createBooleanBinding(
-                () -> !field.getText().isEmpty() && field.getText().length() < MIN_LENGTH, field.textProperty()));
-        return field;
+        Label message = new Label();
+
+        RXValidator validator = new RXValidator();
+        RXCheck lengthCheck = validator.check(field.textProperty())
+                .rule(text -> (text.isEmpty() || text.length() >= MIN_LENGTH) ? null
+                        : RXValidationMessage.error((MIN_LENGTH - text.length()) + " more characters needed"));
+        // Shown from the start, so the message follows every key instead of
+        // waiting until the user leaves the field.
+        lengthCheck.setRevealed(true);
+        RXValidationFeedback feedback = new RXValidationFeedback().show(lengthCheck, field, message);
+        life.whenDisposed(() -> {
+            feedback.dispose();
+            validator.dispose();
+        });
+        return new VBox(4.0, field, message);
     }
 
     private static Node lockField() {
@@ -71,7 +88,6 @@ public final class RXMaterialPasswordFieldSamples {
     private static Node codeField() {
         RXMaterialPasswordField field = field("One-time code");
         field.setText("482913");
-        field.setHelperText("Sent to your phone");
         field.setClearable(false);
         field.setRevealButtonVisible(false);
         field.setEchoChar('★');

@@ -70,6 +70,7 @@ public final class RXStreamsSamples {
     private static final PseudoClass UNSAVED = PseudoClass.getPseudoClass("unsaved");
     private static final PseudoClass DONE = PseudoClass.getPseudoClass("done");
     private static final PseudoClass CANCELLED = PseudoClass.getPseudoClass("cancelled");
+    private static final PseudoClass ERROR = PseudoClass.getPseudoClass("error");
     private static final Duration TIMING_WINDOW = Duration.millis(400.0);
     private static final int MIN_USERNAME_LENGTH = 3;
     private static final int MIN_PASSWORD_LENGTH = 8;
@@ -276,12 +277,13 @@ public final class RXStreamsSamples {
         RXMaterialTextField username = new RXMaterialTextField();
         username.setLabelText("Username");
         username.setTrailing(spinner);
+        Label usernameStatus = text("", "status");
         RXMaterialTextField email = new RXMaterialTextField();
         email.setLabelText("Email");
-        email.setErrorText("Enter an address such as ann@example.com");
+        Label emailStatus = text("", "status");
         RXMaterialPasswordField password = new RXMaterialPasswordField();
         password.setLabelText("Password");
-        password.setHelperText("At least " + MIN_PASSWORD_LENGTH + " characters");
+        Label passwordStatus = text("At least " + MIN_PASSWORD_LENGTH + " characters", "status");
         RXButton create = solid("Create account");
         create.setMaxWidth(Double.MAX_VALUE);
         create.setOnAction(event -> RXSnackbars.success(create,
@@ -299,17 +301,19 @@ public final class RXStreamsSamples {
                         RXStreams.values(password.textProperty(), true).map(RXStreamsSamples::checkPassword),
                         FormState::new)
                 .subscribe(state -> {
-                    showUsername(username, state);
-                    email.setInvalid(state.email() == Check.INVALID);
-                    // No error text: the helper text turns the error color.
-                    password.setInvalid(state.password() == Check.INVALID);
+                    showUsername(usernameStatus, state);
+                    boolean badEmail = state.email() == Check.INVALID;
+                    showStatus(emailStatus, badEmail ? "Enter an address such as ann@example.com" : "", badEmail);
+                    // The rule stays in place; it turns the error color while it is not met.
+                    passwordStatus.pseudoClassStateChanged(ERROR, state.password() == Check.INVALID);
                     create.setDisable(!state.ready());
                 });
         life.whenDisposed(subscription::unsubscribe);
 
         VBox heading = new VBox(2.0, text("Create an account", "headline"),
                 text("Taken names: " + String.join(", ", TAKEN_USERNAMES.stream().sorted().toList()), "muted"));
-        VBox panel = new VBox(14.0, heading, username, email, password, create);
+        VBox panel = new VBox(14.0, heading, new VBox(4.0, username, usernameStatus),
+                new VBox(4.0, email, emailStatus), new VBox(4.0, password, passwordStatus), create);
         panel.getStyleClass().add("panel");
         panel.setPrefWidth(320.0);
         return panel;
@@ -344,30 +348,22 @@ public final class RXStreamsSamples {
         return text.length() >= MIN_PASSWORD_LENGTH ? Check.VALID : Check.INVALID;
     }
 
-    private static void showUsername(RXMaterialTextField field, FormState state) {
+    private static void showUsername(Label status, FormState state) {
         if (state.checking()) {
-            field.setInvalid(false);
-            field.setHelperText("Checking...");
+            showStatus(status, "Checking...", false);
             return;
         }
         switch (state.username()) {
-            case EMPTY -> {
-                field.setInvalid(false);
-                field.setHelperText("At least " + MIN_USERNAME_LENGTH + " characters");
-            }
-            case TOO_SHORT -> {
-                field.setInvalid(true);
-                field.setErrorText("At least " + MIN_USERNAME_LENGTH + " characters");
-            }
-            case AVAILABLE -> {
-                field.setInvalid(false);
-                field.setHelperText("Available");
-            }
-            case TAKEN -> {
-                field.setInvalid(true);
-                field.setErrorText("This name is taken");
-            }
+            case EMPTY -> showStatus(status, "At least " + MIN_USERNAME_LENGTH + " characters", false);
+            case TOO_SHORT -> showStatus(status, "At least " + MIN_USERNAME_LENGTH + " characters", true);
+            case AVAILABLE -> showStatus(status, "Available", false);
+            case TAKEN -> showStatus(status, "This name is taken", true);
         }
+    }
+
+    private static void showStatus(Label status, String text, boolean error) {
+        status.setText(text);
+        status.pseudoClassStateChanged(ERROR, error);
     }
 
     // ==================== Debounce and throttle ====================
