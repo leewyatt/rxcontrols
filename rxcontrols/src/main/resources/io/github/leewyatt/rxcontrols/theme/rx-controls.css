@@ -1860,9 +1860,13 @@
     -fx-padding: 0 0.25em;
 }
 
+/* A validation warning does not cover the input's own error state. */
 .rx-chip-input:error,
 .rx-chip-input:error:focus-within,
-.rx-chip-input:error:popup-showing {
+.rx-chip-input:error:popup-showing,
+.rx-chip-input:error:rx-warning,
+.rx-chip-input:error:rx-warning:focus-within,
+.rx-chip-input:error:rx-warning:popup-showing {
     -fx-background-color: -rx-danger, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
@@ -5600,9 +5604,13 @@
     -fx-background-radius: 3, 2;
 }
 
+/* A validation warning does not cover the picker's own invalid state. */
 .rx-picker-base:invalid,
 .rx-picker-base:invalid:focused,
-.rx-picker-base:invalid:showing {
+.rx-picker-base:invalid:showing,
+.rx-picker-base:invalid:rx-warning,
+.rx-picker-base:invalid:rx-warning:focused,
+.rx-picker-base:invalid:rx-warning:showing {
     -fx-background-color: -rx-danger, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
@@ -7012,12 +7020,13 @@
  *                                                                             *
  * The marks redefine the looked-up colors a control's frame and focus ring    *
  * are drawn with, so each control keeps its own shape and only the color      *
- * changes. A control with a popup takes the colors as values instead: its     *
- * popup inherits looked-up colors from it. JavaFX controls get the marks only *
- * inside an RX container: a node takes this style sheet from its nearest      *
- * ancestor that has one. Last in the file, so a mark wins over a state rule   *
- * of equal specificity, such as the focus color of a material field's         *
- * floating label.                                                             *
+ * changes. The control's children and popup inherit what it redefines: a      *
+ * mark leaves alone the colors only they draw with, and a control whose       *
+ * popup draws with its frame colors takes the colors as values instead.       *
+ * JavaFX controls get the marks only inside an RX container: a node takes     *
+ * this style sheet from its nearest ancestor that has one. Last in the file,  *
+ * so a mark wins over a state rule of equal specificity, such as the focus    *
+ * color of a material field's floating label.                                 *
  *                                                                             *
  ******************************************************************************/
 .text-input:rx-invalid,
@@ -7025,10 +7034,17 @@
 .check-box:rx-invalid,
 .radio-button:rx-invalid {
     -fx-text-box-border: -rx-danger;
-    -fx-outer-border: -rx-danger;
     -fx-focus-color: -rx-danger;
     /* -rx-danger at Modena's faint focus alpha (0x22) */
     -fx-faint-focus-color: #f56c6c22;
+}
+
+/* A text input's own frame does not read the outer border; its scroll bars, the buttons
+   in its slots and its suggestion list do. */
+.spinner:rx-invalid,
+.check-box:rx-invalid,
+.radio-button:rx-invalid {
+    -fx-outer-border: -rx-danger;
 }
 
 .text-input:rx-warning,
@@ -7036,10 +7052,15 @@
 .check-box:rx-warning,
 .radio-button:rx-warning {
     -fx-text-box-border: -rx-warning;
-    -fx-outer-border: -rx-warning;
     -fx-focus-color: -rx-warning;
     /* -rx-warning at Modena's faint focus alpha (0x22) */
     -fx-faint-focus-color: #e6a23c22;
+}
+
+.spinner:rx-warning,
+.check-box:rx-warning,
+.radio-button:rx-warning {
+    -fx-outer-border: -rx-warning;
 }
 
 /* The combo box family and the choice box: the frame is the control's own background,
@@ -7301,8 +7322,9 @@
 }
 
 /* The AtlantaFX bridge declares the frame colors on every RX control under its scope
-   class, with a selector more specific than the marks above. Under AtlantaFX nothing in
-   the popups of these controls draws with these colors, so they may stay variables. */
+   class, with a selector more specific than the marks above. It declares them again on
+   the popup card and on the RX controls inside a popup, so under AtlantaFX the popups
+   keep the theme's colors and the marks may stay variables. */
 .rx-theme-atlantafx .rx-picker-base:rx-invalid, .rx-theme-atlantafx.rx-picker-base:rx-invalid,
 .rx-theme-atlantafx .rx-cascader:rx-invalid, .rx-theme-atlantafx.rx-cascader:rx-invalid,
 .rx-theme-atlantafx .rx-chip-input:rx-invalid, .rx-theme-atlantafx.rx-chip-input:rx-invalid,

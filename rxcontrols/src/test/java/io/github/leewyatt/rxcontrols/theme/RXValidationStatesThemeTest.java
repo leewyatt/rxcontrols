@@ -1,6 +1,9 @@
 package io.github.leewyatt.rxcontrols.theme;
 
+import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
+import atlantafx.base.theme.Theme;
+import io.github.leewyatt.rxcontrols.RXAutoCompleteField;
 import io.github.leewyatt.rxcontrols.RXCascader;
 import io.github.leewyatt.rxcontrols.RXCascaderItem;
 import io.github.leewyatt.rxcontrols.RXCheckBox;
@@ -11,6 +14,7 @@ import io.github.leewyatt.rxcontrols.RXMaterialTextField;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXSelectionBox;
 import io.github.leewyatt.rxcontrols.RXTextField;
+import io.github.leewyatt.rxcontrols.internal.popup.SuggestionPopup;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -18,12 +22,14 @@ import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Control;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -36,7 +42,10 @@ import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -51,9 +60,11 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
  * resolves to under {@code :rx-invalid} and {@code :rx-warning}, in Modena and
  * under the AtlantaFX bridge, for a JavaFX text field inside an RX container,
  * the combo box family and the choice box, the RX input families, a material
- * field and a message label; the popups of a marked date picker and of the RX
- * controls with a popup keep their own colors. Also pins the documented limit that a JavaFX control outside every
- * RX container gets no frame color.
+ * field and a message label. The popups of marked controls, the scroll bars,
+ * slot buttons and suggestion list of a marked text input keep their own
+ * colors, and a warning does not cover a control's own error frame. Also pins
+ * the documented limit that a JavaFX control outside every RX container gets
+ * no frame color.
  */
 class RXValidationStatesThemeTest {
 
@@ -61,6 +72,7 @@ class RXValidationStatesThemeTest {
     private static final PseudoClass WARNING = PseudoClass.getPseudoClass("rx-warning");
     private static final PseudoClass DANGER = PseudoClass.getPseudoClass("danger");
     private static final PseudoClass FOCUSED = PseudoClass.getPseudoClass("focused");
+    private static final PseudoClass SHOWING = PseudoClass.getPseudoClass("showing");
     private static final Color DANGER_COLOR = Color.web("#f56c6c");
     private static final Color WARNING_COLOR = Color.web("#e6a23c");
 
@@ -214,12 +226,74 @@ class RXValidationStatesThemeTest {
 
     @Test
     void thePopupsOfInvalidRxControlsKeepTheirOwnColors() throws Exception {
-        assertEquals(List.of(), onFx(() -> popupsThatDiffer(false)));
+        assertEquals(List.of(), onFx(() -> popupsThatDiffer(null)));
     }
 
     @Test
     void underAtlantaFxThePopupsOfInvalidRxControlsKeepTheThemesColors() throws Exception {
-        assertEquals(List.of(), onFx(() -> popupsThatDiffer(true)));
+        assertEquals(List.of(), onFx(() -> popupsThatDiffer(new PrimerLight())));
+        assertEquals(List.of(), onFx(() -> popupsThatDiffer(new PrimerDark())));
+    }
+
+    @Test
+    void theScrollBarsSlotButtonsAndSuggestionsOfAnInvalidTextInputKeepTheirOwnColors() throws Exception {
+        List<String> differ = onFx(() -> {
+            Stage stage = new Stage();
+            VBox content = new VBox();
+            stage.setScene(new Scene(new RXOverlayPane(content), 400, 400));
+            stage.show();
+            try {
+                TextArea plainArea = scrollingTextArea();
+                TextArea invalidArea = marked(scrollingTextArea(), INVALID);
+                RXTextField plainField = fieldWithAButton();
+                RXTextField invalidField = marked(fieldWithAButton(), INVALID);
+                RXAutoCompleteField plainSuggest = new RXAutoCompleteField();
+                RXAutoCompleteField invalidSuggest = marked(new RXAutoCompleteField(), INVALID);
+                content.getChildren().setAll(plainArea, invalidArea, plainField, invalidField,
+                        plainSuggest, invalidSuggest);
+                content.applyCss();
+                content.layout();
+                List<String> names = new ArrayList<>();
+                if (!scrollBarFills(plainArea).equals(scrollBarFills(invalidArea))) {
+                    names.add("scroll bars");
+                }
+                List<Paint> plainButton = new ArrayList<>();
+                List<Paint> invalidButton = new ArrayList<>();
+                collectFills(plainField.getTrailing(), plainButton);
+                collectFills(invalidField.getTrailing(), invalidButton);
+                if (!plainButton.equals(invalidButton)) {
+                    names.add("slot button");
+                }
+                if (!suggestionFills(plainSuggest).equals(suggestionFills(invalidSuggest))) {
+                    names.add("suggestions");
+                }
+                return names;
+            } finally {
+                stage.close();
+            }
+        });
+        assertEquals(List.of(), differ);
+    }
+
+    @Test
+    void aWarningDoesNotCoverTheOwnErrorOfAPickerOrAChipInput() throws Exception {
+        List<Color> modena = onFx(() -> {
+            List<Color> edges = new ArrayList<>();
+            for (PseudoClass state : Arrays.asList(null, FOCUSED, SHOWING)) {
+                edges.addAll(ownErrorEdges(state, false).subList(2, 4));
+            }
+            return edges;
+        });
+        assertEquals(Collections.nCopies(6, DANGER_COLOR), modena);
+        List<Color> atlantaFx = onFx(() -> {
+            Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
+            try {
+                return ownErrorEdges(null, true);
+            } finally {
+                Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            }
+        });
+        assertEquals(atlantaFx.subList(0, 2), atlantaFx.subList(2, 4));
     }
 
     @Test
@@ -329,10 +403,14 @@ class RXValidationStatesThemeTest {
         }
     }
 
-    /** The RX controls whose popup differs between the plain and the invalid control. */
-    private static List<String> popupsThatDiffer(boolean atlantaFx) throws Exception {
+    /**
+     * The RX controls whose popup differs between the plain and the invalid control,
+     * under the given AtlantaFX theme with the bridge, or under Modena when it is null.
+     */
+    private static List<String> popupsThatDiffer(Theme theme) throws Exception {
+        boolean atlantaFx = theme != null;
         if (atlantaFx) {
-            Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
+            Application.setUserAgentStylesheet(theme.getUserAgentStylesheet());
         }
         List<String> names = new ArrayList<>();
         Stage stage = new Stage();
@@ -353,7 +431,7 @@ class RXValidationStatesThemeTest {
                 content.getChildren().setAll(plain, invalid);
                 content.applyCss();
                 content.layout();
-                if (!popupFills(plain).equals(popupFills(invalid))) {
+                if (!controlPopupFills(plain).equals(controlPopupFills(invalid))) {
                     names.add(plain.getClass().getSimpleName());
                 }
             }
@@ -384,12 +462,38 @@ class RXValidationStatesThemeTest {
         return cascader;
     }
 
+    private static List<Paint> controlPopupFills(Control control) throws Exception {
+        return popupFills(() -> control.getClass().getMethod("show").invoke(control),
+                () -> control.getClass().getMethod("hide").invoke(control));
+    }
+
+    /** The popup the auto-completion of a field opens, anchored to it as the field's own is. */
+    private static List<Paint> suggestionFills(TextField field) throws Exception {
+        SuggestionPopup<String> popup = new SuggestionPopup<>();
+        List<String> items = new ArrayList<>();
+        for (int i = 0; i < 20; i++) {
+            items.add("Item " + i);
+        }
+        popup.setSuggestions(FXCollections.observableArrayList(items));
+        try {
+            return popupFills(() -> {
+                popup.show(field);
+                return null;
+            }, () -> {
+                popup.hide();
+                return null;
+            });
+        } finally {
+            popup.dispose();
+        }
+    }
+
     /**
-     * Opens the control's popup and lists the fills of every region in it, with every
-     * node that takes the focus marked focused so that the focus rings count too.
+     * Opens a popup and lists the fills of every region in it, with every node that
+     * takes the focus marked focused so that the focus rings count too.
      */
-    private static List<Paint> popupFills(Control control) throws Exception {
-        control.getClass().getMethod("show").invoke(control);
+    private static List<Paint> popupFills(Callable<?> show, Callable<?> hide) throws Exception {
+        show.call();
         try {
             for (Window window : List.copyOf(Window.getWindows())) {
                 if (window instanceof PopupWindow && window.isShowing()) {
@@ -405,8 +509,70 @@ class RXValidationStatesThemeTest {
             }
             throw new AssertionError("The popup did not open");
         } finally {
-            control.getClass().getMethod("hide").invoke(control);
+            hide.call();
         }
+    }
+
+    private static TextArea scrollingTextArea() {
+        TextArea area = new TextArea("line\n".repeat(40) + "x".repeat(400));
+        area.setPrefRowCount(3);
+        area.setPrefColumnCount(10);
+        return area;
+    }
+
+    private static List<Paint> scrollBarFills(TextArea area) {
+        List<Paint> fills = new ArrayList<>();
+        for (Node bar : area.lookupAll(".scroll-bar")) {
+            if (bar.isVisible()) {
+                collectFills(bar, fills);
+            }
+        }
+        if (fills.isEmpty()) {
+            throw new AssertionError("The text area shows no scroll bar");
+        }
+        return fills;
+    }
+
+    private static RXTextField fieldWithAButton() {
+        RXTextField field = new RXTextField();
+        field.setTrailing(new Button("Send"));
+        return field;
+    }
+
+    /**
+     * A date picker whose value falls before its earliest date and a strict chip input
+     * that rejected the typed text, both under a warning mark and the given state: their
+     * frame edges before the mark, then after it. Under AtlantaFX when {@code atlantaFx}.
+     */
+    private static List<Color> ownErrorEdges(PseudoClass state, boolean atlantaFx) {
+        RXDatePicker picker = new RXDatePicker();
+        picker.setValue(LocalDate.of(2026, 12, 12));
+        RXChipInput<String> chips = new RXChipInput<>();
+        chips.setCustomInputPolicy(RXChipInput.CustomInputPolicy.STRICT);
+        RXOverlayPane root = new RXOverlayPane(new VBox(picker, chips));
+        Scene scene = new Scene(root, 300, 300);
+        if (atlantaFx) {
+            RXAtlantaFXThemeBridge.install(scene);
+        }
+        root.applyCss();
+        root.layout();
+        picker.setMinDate(LocalDate.of(2026, 12, 14));
+        chips.setEditorText("unknown");
+        chips.commitInput();
+        if (state != null) {
+            marked(picker, state);
+            marked(chips, state == FOCUSED
+                    ? PseudoClass.getPseudoClass("focus-within")
+                    : PseudoClass.getPseudoClass("popup-showing"));
+        }
+        root.applyCss();
+        List<Color> edges = new ArrayList<>(List.of(edge(picker), edge(chips)));
+        marked(picker, WARNING);
+        marked(chips, WARNING);
+        root.applyCss();
+        edges.add(edge(picker));
+        edges.add(edge(chips));
+        return edges;
     }
 
     private static void markFocusable(Node node) {
