@@ -674,9 +674,11 @@ public class RXTableView<S> extends Control {
 
     /**
      * The height of every row, in pixels. Initial value is
-     * {@link #DEFAULT_FIXED_CELL_SIZE}; a value that is not positive or not finite is
-     * treated as that default. Styleable via {@code -fx-fixed-cell-size}, the same CSS
-     * property as on JavaFX's {@code TableView}.
+     * {@link #DEFAULT_FIXED_CELL_SIZE}. A value that is not positive or not finite is
+     * reserved for rows sized to their content, as on {@link RXListView}; rows of that
+     * height are not supported yet, and such a value is treated as the default for now.
+     * Styleable via {@code -fx-fixed-cell-size}, the same CSS property as on JavaFX's
+     * {@code TableView}.
      *
      * @return the fixed-cell-size property
      */

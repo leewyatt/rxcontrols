@@ -266,7 +266,7 @@ Inline views can be embedded directly; the matching pickers add text fields, par
 | Component | Purpose |
 |---|---|
 | `RXListView<T>` | Single-column virtualized list with variable-height rows, sections, sticky/collapsible headers, and multiple selection. |
-| `RXTableView<S>` | Table virtualized in both directions, with nested headers, frozen columns, sorting, row number and check-box columns, pinned rows, and a summary row. |
+| `RXTableView<S>` | Table virtualized in both directions, with nested headers, frozen columns, sorting, columns reordered by dragging, a cell cursor, row number and check-box columns, pinned rows, and a summary row. |
 | `RXTileView<T>` | Row-virtualized tile grid with sections, marquee selection, and animated column-count changes. |
 | `RXMasonryView<T>` | Virtualized masonry view for unequal-height cells. |
 | `RXKanbanView<T>` | Column-and-card Kanban view with card actions and movement events. |

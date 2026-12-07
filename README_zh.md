@@ -266,7 +266,7 @@ View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、�
 | 组件 | 用途 |
 |---|---|
 | `RXListView<T>` | 支持可变行高、section、sticky/collapsible header 和多选的单列虚拟列表。 |
-| `RXTableView<S>` | 行列双向虚拟化的表格，支持多级表头、冻结列、排序、行号列和勾选列、置顶 / 置底行和合计行。 |
+| `RXTableView<S>` | 行列双向虚拟化的表格，支持多级表头、冻结列、排序、拖动表头调整列序、单元格光标、行号列和勾选列、置顶 / 置底行和合计行。 |
 | `RXTileView<T>` | 支持 section、marquee 多选和列数变化动画的按行虚拟化瓦片网格。 |
 | `RXMasonryView<T>` | 面向不等高 Cell 的虚拟化瀑布流。 |
 | `RXKanbanView<T>` | 支持卡片操作与移动事件的列式 Kanban 视图。 |
