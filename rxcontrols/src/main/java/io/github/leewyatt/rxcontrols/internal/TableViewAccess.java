@@ -27,6 +27,15 @@ public final class TableViewAccess {
         void setFocusedIndex(RXTableView<?> view, int index);
 
         /**
+         * Sets the column of the cell holding the keyboard cursor.
+         *
+         * @param view   the table
+         * @param column the focused column, or {@code null} while the cursor is on the
+         *               whole row
+         */
+        void setFocusedColumn(RXTableView<?> view, RXTableColumn<?, ?> column);
+
+        /**
          * Sets the width a column was laid out at.
          *
          * @param column the column
@@ -136,6 +145,17 @@ public final class TableViewAccess {
      */
     public static void setFocusedIndex(RXTableView<?> view, int index) {
         bridge.setFocusedIndex(view, index);
+    }
+
+    /**
+     * Sets the column of the cell holding the keyboard cursor.
+     *
+     * @param view   the table
+     * @param column the focused column, or {@code null} while the cursor is on the whole
+     *               row
+     */
+    public static void setFocusedColumn(RXTableView<?> view, RXTableColumn<?, ?> column) {
+        bridge.setFocusedColumn(view, column);
     }
 
     /**

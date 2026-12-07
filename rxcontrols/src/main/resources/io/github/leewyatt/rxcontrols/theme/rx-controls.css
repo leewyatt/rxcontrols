@@ -4192,7 +4192,8 @@
     -fx-table-cell-border-color: derive(-fx-selection-bar, 20%);
 }
 
-.rx-table-view:focused > .viewport > .content > .rx-table-row:focused {
+.rx-table-view:focused > .viewport > .content > .rx-table-row:focused,
+.rx-table-view:focused > .viewport > .content > .rx-table-row > * > .rx-table-cell:focused {
     -fx-background-color: -fx-background, -fx-cell-focus-inner-border, -fx-background;
     -fx-background-insets: 0, 1, 2;
 }
@@ -4271,6 +4272,14 @@
 .rx-theme-atlantafx.rx-table-view:focused > .viewport > .content > .rx-table-row:focused {
     -fx-background-color: -fx-table-cell-border-color, -fx-background;
     -fx-background-insets: 0, 0 0 1 0;
+}
+
+/* AtlantaFX's tables draw no focus ring, but a cursor on a cell must show: the accent ring
+   of its focused editable cells. */
+.rx-theme-atlantafx .rx-table-view:focused > .viewport > .content > .rx-table-row > * > .rx-table-cell:focused,
+.rx-theme-atlantafx.rx-table-view:focused > .viewport > .content > .rx-table-row > * > .rx-table-cell:focused {
+    -fx-background-color: -fx-background, -color-accent-emphasis, -fx-background;
+    -fx-background-insets: 0, 1, 2;
 }
 
 .rx-theme-atlantafx .rx-table-view .rx-table-cell,

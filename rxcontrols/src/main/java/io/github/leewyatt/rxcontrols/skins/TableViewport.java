@@ -325,11 +325,12 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
                 row = freeCursor < freeRows.size() ? freeRows.get(freeCursor++) : acquireCell(cellPool.size());
                 row.updateIndex(index);
                 row.setVisible(true);
-                applyCellState(row, index);
                 if (row.getSkin() == null) {
-                    // A new row creates its skin here, so the cells can be placed now.
+                    // A new row creates its skin here, so the cells can be placed now and
+                    // the skin can take the cell state.
                     row.applyCss();
                 }
+                applyCellState(row, index);
             }
             row.resizeRelocate(0.0, snapPositionY(index * rowHeight - scrollY), contentWidth, rowHeight);
             if (row.getSkin() instanceof RXTableRowSkin<?> skin) {
@@ -369,11 +370,17 @@ final class TableViewport<S> extends VirtualViewportBase<S, RXTableRow<S>> {
         }
     }
 
+    // The cursor row draws the focus ring itself, or its cell of the focused column does.
     @Override
     protected void applyCellState(RXTableRow<S> row, int index) {
         MultipleSelectionModel<S> selectionModel = control.getSelectionModel();
         row.updateSelected(selectionModel != null && selectionModel.isSelected(index));
-        row.updateTableFocus(focusModel != null && focusModel.getFocusedIndex() == index);
+        boolean cursor = focusModel != null && focusModel.getFocusedIndex() == index;
+        RXTableColumn<S, ?> column = cursor ? control.getFocusedColumn() : null;
+        row.updateTableFocus(cursor && column == null);
+        if (row.getSkin() instanceof RXTableRowSkin<?> skin) {
+            skin.focusCell(column);
+        }
     }
 
     @Override

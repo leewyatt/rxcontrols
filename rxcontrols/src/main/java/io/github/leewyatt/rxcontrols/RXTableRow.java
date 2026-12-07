@@ -157,9 +157,12 @@ public class RXTableRow<S> extends IndexedCell<S> {
 
     /**
      * Sets the keyboard focus ring on this row. Intended for the table's skin, which
-     * applies it again whenever the row is reused for another index.
+     * applies it again whenever the row is reused for another index. The ring is on the
+     * row while it holds the keyboard cursor and none of its cells does: once the cursor
+     * is on a cell (see {@link RXTableView#focusedColumnProperty()}), that cell has the
+     * ring instead.
      *
-     * @param focused whether this row holds the keyboard cursor
+     * @param focused whether the keyboard focus ring is on this row
      */
     public final void updateTableFocus(boolean focused) {
         pseudoClassStateChanged(FOCUSED_PSEUDO_CLASS, focused);

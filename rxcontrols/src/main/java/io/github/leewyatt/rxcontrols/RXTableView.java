@@ -57,7 +57,9 @@ import java.util.Set;
  * <p>Rows have one height, {@link #fixedCellSizeProperty() fixedCellSize}. Selection
  * works on rows through a {@link MultipleSelectionModel}; the keyboard moves a cursor
  * row ({@link #focusedIndexProperty() focusedIndex}) and {@code Enter} or a double-click
- * fires {@link #onActionProperty() onAction}.
+ * fires {@link #onActionProperty() onAction}. Within the cursor row, the left and right
+ * arrow keys move the cursor from cell to cell ({@link #focusedColumnProperty()
+ * focusedColumn}).
  *
  * <p>Clicking a column header sorts the table by that column, in place or through a
  * {@link SortedList} (see {@link #sortPolicyProperty() sortPolicy}); Shift-click adds
@@ -107,6 +109,12 @@ public class RXTableView<S> extends Control {
             @Override
             public void setFocusedIndex(RXTableView<?> view, int index) {
                 view.setFocusedIndex(index);
+            }
+
+            @Override
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            public void setFocusedColumn(RXTableView<?> view, RXTableColumn<?, ?> column) {
+                ((RXTableView) view).setFocusedColumn(column);
             }
 
             @Override
@@ -975,9 +983,9 @@ public class RXTableView<S> extends Control {
     private final ReadOnlyIntegerWrapper focusedIndex = new ReadOnlyIntegerWrapper(this, "focusedIndex", -1);
 
     /**
-     * The index of the row holding the keyboard cursor (the row the arrow keys move and
-     * {@code Enter} activates), or {@code -1} when none. The cursor belongs to the skin
-     * and resets when the skin is replaced.
+     * The index of the row holding the keyboard cursor (the row the up and down arrow
+     * keys move and {@code Enter} activates), or {@code -1} when none. The cursor belongs
+     * to the skin and resets when the skin is replaced.
      *
      * @return the read-only focused-index property
      */
@@ -996,6 +1004,41 @@ public class RXTableView<S> extends Control {
 
     private void setFocusedIndex(int value) {
         focusedIndex.set(value);
+    }
+
+    // ==================== Focused Column (read-only) ====================
+
+    private final ReadOnlyObjectWrapper<RXTableColumn<S, ?>> focusedColumn =
+            new ReadOnlyObjectWrapper<>(this, "focusedColumn");
+
+    /**
+     * The column of the cell holding the keyboard cursor in the
+     * {@link #focusedIndexProperty() focused} row, or {@code null} while the cursor is on
+     * the whole row. A click on a cell, or the left or right arrow key, puts the cursor on
+     * a cell; the up and down keys keep its column. The arrow keys follow the columns as
+     * they are shown, frozen ones included, and scroll the cell into view. It is one of the
+     * {@link #getVisibleLeafColumns() visible leaf columns}, never the row number or
+     * selection column; when it is hidden or removed, the cursor moves to the column now in
+     * its place. It is kept while no row holds the cursor. The cursor belongs to the skin
+     * and resets when the skin is replaced.
+     *
+     * @return the read-only focused-column property
+     */
+    public final ReadOnlyObjectProperty<RXTableColumn<S, ?>> focusedColumnProperty() {
+        return focusedColumn.getReadOnlyProperty();
+    }
+
+    /**
+     * Returns the column of the cell holding the keyboard cursor.
+     *
+     * @return the focused column, or {@code null} while the cursor is on the whole row
+     */
+    public final RXTableColumn<S, ?> getFocusedColumn() {
+        return focusedColumn.get();
+    }
+
+    private void setFocusedColumn(RXTableColumn<S, ?> value) {
+        focusedColumn.set(value);
     }
 
     // ==================== On Action ====================

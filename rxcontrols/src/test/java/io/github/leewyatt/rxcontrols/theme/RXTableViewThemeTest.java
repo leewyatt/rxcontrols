@@ -8,6 +8,7 @@ import atlantafx.base.theme.NordLight;
 import atlantafx.base.theme.PrimerDark;
 import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Theme;
+import io.github.leewyatt.rxcontrols.RXTableCell;
 import io.github.leewyatt.rxcontrols.RXTableColumn;
 import io.github.leewyatt.rxcontrols.RXTableView;
 import javafx.application.Application;
@@ -15,8 +16,12 @@ import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.css.PseudoClass;
 import javafx.scene.Scene;
+import javafx.scene.Node;
 import javafx.scene.control.SelectionMode;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -40,11 +45,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Checks that a populated {@code RXTableView} (nested header, frozen columns, the row
- * number and selection columns, sort arrows and order numbers, filter buttons, banded,
- * selected and focused rows, pinned rows, the summary row, both scroll bars, the hidden
- * feedback of a column drag) resolves its theme rules without CSS warnings under Modena
- * and under every AtlantaFX theme with the bridge installed, and that under AtlantaFX the
- * rows and the fixed areas are ruled in the header's line color.
+ * number and selection columns, sort arrows and order numbers, filter buttons, banded
+ * and selected rows, the cursor on a row and then on a cell, pinned rows, the summary
+ * row, both scroll bars, the hidden feedback of a column drag) resolves its theme rules
+ * without CSS warnings under Modena and under every AtlantaFX theme with the bridge
+ * installed, that the cursor cell draws a ring in every theme, and that under AtlantaFX
+ * the rows and the fixed areas are ruled in the header's line color.
  */
 public class RXTableViewThemeTest {
 
@@ -124,6 +130,45 @@ public class RXTableViewThemeTest {
         assertTrue(mismatches.isEmpty(), "Lines that differ from the header line: " + mismatches);
     }
 
+    @Test
+    public void theCursorCellDrawsARingUnderModenaAndEveryAtlantaFxTheme() throws Exception {
+        List<Theme> themes = new ArrayList<>(List.of(new PrimerLight(), new PrimerDark(), new NordLight(),
+                new NordDark(), new CupertinoLight(), new CupertinoDark(), new Dracula()));
+        themes.add(0, null);
+        List<String> missing = new ArrayList<>();
+        runOnFx(() -> {
+            for (Theme theme : themes) {
+                String name = theme == null ? "Modena" : theme.getName();
+                Application.setUserAgentStylesheet(theme == null
+                        ? Application.STYLESHEET_MODENA : theme.getUserAgentStylesheet());
+                RXTableView<Integer> table = populatedTable();
+                StackPane host = new StackPane(table);
+                Scene scene = new Scene(host, 300, 200);
+                if (theme != null) {
+                    RXAtlantaFXThemeBridge.install(scene);
+                }
+                pump(host);
+                RXTableCell<?, ?> cursor = null;
+                for (Node node : table.lookupAll(".rx-table-cell")) {
+                    if (node.getPseudoClassStates().stream()
+                            .anyMatch(pc -> pc.getPseudoClassName().equals("focused"))) {
+                        cursor = (RXTableCell<?, ?>) node;
+                    }
+                }
+                if (cursor == null) {
+                    missing.add(name + ": no cursor cell");
+                    continue;
+                }
+                List<BackgroundFill> fills = cursor.getBackground() == null
+                        ? List.of() : cursor.getBackground().getFills();
+                if (fills.size() != 3 || fills.get(1).getFill().equals(fills.get(0).getFill())) {
+                    missing.add(name + ": " + fills);
+                }
+            }
+        });
+        assertTrue(missing.isEmpty(), "Cursor cells without a ring: " + missing);
+    }
+
     private static Paint firstFill(Region region) {
         List<BackgroundFill> fills = region.getBackground().getFills();
         return fills.get(0).getFill();
@@ -134,7 +179,7 @@ public class RXTableViewThemeTest {
         for (int i = 0; i < 40; i++) {
             items.add(i);
         }
-        RXTableView<Integer> table = new RXTableView<>(items);
+        RXTableView<Integer> table = new FocusedTable(items);
         RXTableColumn<Integer, String> group = new RXTableColumn<>("Group");
         for (int c = 0; c < 6; c++) {
             RXTableColumn<Integer, String> column = new RXTableColumn<>("C" + c);
@@ -170,10 +215,27 @@ public class RXTableViewThemeTest {
             host.applyCss();
             host.layout();
         }
-        // Focus the table so the focused-state rules are resolved too.
-        host.getChildren().get(0).requestFocus();
-        host.applyCss();
-        host.layout();
+        // The focused-state rules are resolved too, with the cursor on a row and then on
+        // a cell. The selection column checks rows, so the keys leave the selection alone.
+        FocusedTable table = (FocusedTable) host.getChildren().get(0);
+        table.showFocused();
+        for (KeyCode code : List.of(KeyCode.DOWN, KeyCode.RIGHT)) {
+            table.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+            host.applyCss();
+            host.layout();
+        }
+    }
+
+    // Shows the focused state without a focused window, which a test run cannot always get.
+    private static final class FocusedTable extends RXTableView<Integer> {
+
+        FocusedTable(ObservableList<Integer> items) {
+            super(items);
+        }
+
+        void showFocused() {
+            pseudoClassStateChanged(PseudoClass.getPseudoClass("focused"), true);
+        }
     }
 
     private static List<String> captureCssWarnings(Runnable fxBody) throws Exception {

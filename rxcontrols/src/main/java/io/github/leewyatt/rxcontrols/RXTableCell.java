@@ -8,6 +8,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
 import javafx.collections.WeakListChangeListener;
+import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.control.IndexedCell;
@@ -48,6 +49,10 @@ import java.util.List;
  * @param <T> the cell value type
  */
 public class RXTableCell<S, T> extends IndexedCell<T> {
+
+    // The skin drives the keyboard focus ring through this pseudo-class. Cells are never
+    // focus-traversable, so Cell's own Node-focus listener never writes it.
+    private static final PseudoClass FOCUSED_PSEUDO_CLASS = PseudoClass.getPseudoClass("focused");
 
     private ObservableValue<T> observedValue;
     private final InvalidationListener valueListener = observable -> onValueInvalidated();
@@ -227,6 +232,18 @@ public class RXTableCell<S, T> extends IndexedCell<T> {
     public final RXTableView<S> getTableView() {
         RXTableRow<S> row = getTableRow();
         return row == null ? null : row.getTableView();
+    }
+
+    // ==================== Focus ring ====================
+
+    /**
+     * Sets the keyboard focus ring on this cell. Intended for the table's skin, which
+     * applies it again whenever the cell is reused for another row or column.
+     *
+     * @param focused whether this cell holds the keyboard cursor
+     */
+    public final void updateTableFocus(boolean focused) {
+        pseudoClassStateChanged(FOCUSED_PSEUDO_CLASS, focused);
     }
 
     // ==================== Item ====================

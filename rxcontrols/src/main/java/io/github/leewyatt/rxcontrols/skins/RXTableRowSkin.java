@@ -37,6 +37,8 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
     private double lastWidth = -1.0;
     private double lastHeight = -1.0;
     private TableCellPool pool;
+    // The column whose cell has the keyboard focus ring, or null for none.
+    private RXTableColumn<?, ?> focusedColumn;
     private final InvalidationListener skinListener = observable -> activate();
     private boolean activated;
     private boolean disposed;
@@ -165,6 +167,7 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
             cell.updateTableRow(row);
             cell.updateTableColumn(column);
             cell.updateIndex(row.getIndex());
+            cell.updateTableFocus(column == focusedColumn);
             segment.getChildren().add(cell);
             // A cell attached in the middle of a layout pass would otherwise be painted
             // once without its styles.
@@ -190,6 +193,23 @@ public class RXTableRowSkin<S> extends RXSkinBase<RXTableRow<S>> {
     RXTableCell<?, ?> cellFor(RXTableColumn<?, ?> column) {
         int leaf = structure.leaves.indexOf(column);
         return leaf >= 0 && leaf < cells.length ? cells[leaf] : null;
+    }
+
+    // Puts the keyboard focus ring on the cell of the column, or on none for null. Every
+    // cell takes the ring, or drops it, when it is placed.
+    void focusCell(RXTableColumn<?, ?> column) {
+        if (column == focusedColumn) {
+            return;
+        }
+        RXTableCell<?, ?> previous = cellFor(focusedColumn);
+        if (previous != null) {
+            previous.updateTableFocus(false);
+        }
+        focusedColumn = column;
+        RXTableCell<?, ?> next = cellFor(column);
+        if (next != null) {
+            next.updateTableFocus(true);
+        }
     }
 
     // Gives every cell back to the pool, for a row the viewport no longer shows.

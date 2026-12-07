@@ -46,7 +46,8 @@ import java.util.function.Function;
  * reordering by dragging headers, right-to-left), a larger data set, the built-in row
  * number and check-box columns, selection and copy, pinned rows and the summary row, the
  * row height, smooth scrolling and scrolling to a row or a column, with a live readout of
- * the cursor, the selection, the sort order and the last activated or filtered column.
+ * the cursor row and cell, the selection, the sort order and the last activated or
+ * filtered column.
  */
 public class RXTableViewShowcase extends RXShowcaseApplication {
 
@@ -402,6 +403,9 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
                 row("Mode", mode),
                 row(copy),
                 row(actionStatus),
+                row(hint("Up and down move the cursor row; left and right move the cursor from cell to cell "
+                        + "in that row, scrolling the cell into view, and a click puts it on the clicked cell. "
+                        + "Selection stays by row.")),
                 row(hint("Copy (also Ctrl/Cmd+C) puts the selected rows on the clipboard as tab-separated "
                         + "text in the columns' display text, ready to paste into a spreadsheet.")));
     }
@@ -481,10 +485,14 @@ public class RXTableViewShowcase extends RXShowcaseApplication {
     private Node metricsGrid() {
         Label cursor = new Label();
         cursor.textProperty().bind(table.focusedIndexProperty().asString("Cursor row: %d"));
+        Label cursorColumn = new Label();
+        cursorColumn.textProperty().bind(Bindings.createStringBinding(() -> "Cursor column: "
+                + (table.getFocusedColumn() == null ? "none (the whole row)" : table.getFocusedColumn().getText()),
+                table.focusedColumnProperty()));
         Label selected = new Label();
         selected.textProperty().bind(Bindings.size(table.getSelectionModel().getSelectedIndices())
                 .asString("%d selected"));
-        return createGrid(row(cursor), row(selected));
+        return createGrid(row(cursor), row(cursorColumn), row(selected));
     }
 
     private Label hint(String text) {

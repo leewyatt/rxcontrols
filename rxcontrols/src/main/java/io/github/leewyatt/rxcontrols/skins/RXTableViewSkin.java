@@ -116,10 +116,14 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private final InvalidationListener selectionModeListener = observable -> onSelectionModeChanged();
     // True while a gesture changes the selection without moving the focus.
     private boolean keepFocus;
-    // The keyboard's own scroll-into-view request (see scrollCursorIntoView).
+    // The keyboard's own scroll-into-view requests (see scrollCursorIntoView).
     private boolean cursorScrollPending;
-    // A screen reader asked for the focus item while the cursor's row had no node; the
-    // next layout pass tells it again.
+    private boolean cursorColumnScrollPending;
+    // Where the cursor column was among the visible leaf columns, for handing the cursor
+    // on when that column goes.
+    private int cursorColumnIndex = -1;
+    // A screen reader asked for the focus item while the cursor's row or cell had no node;
+    // the next layout pass tells it again.
     private boolean focusItemUnrealized;
 
     // The table's own columns: shown before the application's, frozen at the start.
@@ -203,6 +207,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         disposer.registerListener(focusModel.focusedIndexProperty(),
                 () -> TableViewAccess.setFocusedIndex(control, focusModel.getFocusedIndex()));
         disposer.registerDisposeTask(() -> TableViewAccess.setFocusedIndex(control, -1));
+        disposer.registerDisposeTask(() -> TableViewAccess.setFocusedColumn(control, null));
 
         attachItems(control.getItems());
         observeColumns();
@@ -310,6 +315,7 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         structure = null;
         planDirty = true;
         observeColumns();
+        repairCursorColumn();
         getSkinnable().requestLayout();
     }
 
@@ -578,7 +584,8 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         publishColumnWidths(columnPlan);
         if (focusItemUnrealized) {
             focusItemUnrealized = false;
-            if (viewport.realizedCell(focusModel.getFocusedIndex()) != null) {
+            RXTableRow<S> cursorRow = viewport.realizedCell(focusModel.getFocusedIndex());
+            if (cursorRow != null && (control.getFocusedColumn() == null || cursorCell(cursorRow) != null)) {
                 control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
             }
         }
@@ -718,13 +725,19 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
 
     // ==================== Scrolling ====================
 
-    // The keyboard scrolls the cursor into view through this skin-internal request.
-    // Setting it drops an earlier control request, so a control request still pending at
-    // layout time was made later and wins.
+    // The keyboard scrolls the cursor into view through these skin-internal requests,
+    // the cursor cell's column too once the cursor is on a cell. Setting them drops
+    // earlier control requests, so a control request still pending at layout time was
+    // made later and wins.
     private void scrollCursorIntoView() {
-        TableViewAccess.clearPendingScroll(getSkinnable());
+        RXTableView<S> control = getSkinnable();
+        TableViewAccess.clearPendingScroll(control);
         cursorScrollPending = true;
-        getSkinnable().requestLayout();
+        if (control.getFocusedColumn() != null) {
+            TableViewAccess.clearPendingColumnScroll(control);
+            cursorColumnScrollPending = true;
+        }
+        control.requestLayout();
     }
 
     private void consumePendingScroll(ColumnPlan columnPlan) {
@@ -753,9 +766,16 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         }
         RXTableColumn<?, ?> column = TableViewAccess.pendingScrollColumnOf(control);
         if (column != null) {
+            cursorColumnScrollPending = false;
             ColumnPlan.HeaderSpan span = columnPlan.structure.spanOf(column);
             if (span == null || viewport.scrollToLeaves(span.firstLeaf(), span.lastLeaf())) {
                 TableViewAccess.clearPendingColumnScroll(control);
+            }
+        } else if (cursorColumnScrollPending) {
+            RXTableColumn<S, ?> cursorColumn = control.getFocusedColumn();
+            ColumnPlan.HeaderSpan span = cursorColumn == null ? null : columnPlan.structure.spanOf(cursorColumn);
+            if (span == null || viewport.scrollToLeaves(span.firstLeaf(), span.lastLeaf())) {
+                cursorColumnScrollPending = false;
             }
         }
     }
@@ -849,21 +869,31 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         return rowSkin.cellFor(leaves.get(columnIndex));
     }
 
-    // The cell of the row holding the keyboard cursor; without a cursor, the placeholder
-    // while it shows, else the first row's.
+    // The cell holding the keyboard cursor, else the cell standing in for the cursor row;
+    // without a cursor, the placeholder while it shows, else the first row's.
     private Node accessibleFocusItem() {
         int focus = focusModel.getFocusedIndex();
         if (focus >= 0) {
             RXTableRow<S> row = viewport.realizedCell(focus);
-            if (row == null) {
+            Node cell = cursorCell(row);
+            if (row == null || (cell == null && getSkinnable().getFocusedColumn() != null)) {
                 focusItemUnrealized = true;
             }
-            return rowItem(row);
+            return cell != null ? cell : rowItem(row);
         }
         if (placeholderRegion.isVisible() && !placeholderRegion.getChildren().isEmpty()) {
             return placeholderRegion.getChildren().get(0);
         }
         return rowItem(viewport.realizedCell(0));
+    }
+
+    // The row's cell of the cursor column, or null without one or while it is out of view.
+    private Node cursorCell(RXTableRow<S> row) {
+        RXTableColumn<S, ?> column = getSkinnable().getFocusedColumn();
+        if (column == null || row == null || !(row.getSkin() instanceof RXTableRowSkin<?> rowSkin)) {
+            return null;
+        }
+        return rowSkin.cellFor(column);
     }
 
     private void onFocusedIndexChanged() {
@@ -955,17 +985,114 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         return RXMath.clamp(index, 0, itemCount() - 1);
     }
 
+    // ==================== Cursor column ====================
+
+    // Puts the keyboard cursor on the cell of the column in the cursor row, or on the
+    // whole row for null.
+    private void setCursorColumn(RXTableColumn<S, ?> column) {
+        RXTableView<S> control = getSkinnable();
+        cursorColumnIndex = column == null ? -1 : control.getVisibleLeafColumns().indexOf(column);
+        if (column == control.getFocusedColumn()) {
+            return;
+        }
+        TableViewAccess.setFocusedColumn(control, column);
+        viewport.refreshSelectionAndFocus();
+        control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+    }
+
+    // A cursor column that is no longer shown hands the cursor to the column now in its
+    // place; one that only moved keeps it.
+    private void repairCursorColumn() {
+        RXTableView<S> control = getSkinnable();
+        RXTableColumn<S, ?> column = control.getFocusedColumn();
+        if (column == null) {
+            return;
+        }
+        List<RXTableColumn<S, ?>> leaves = control.getVisibleLeafColumns();
+        int index = leaves.indexOf(column);
+        if (index >= 0) {
+            cursorColumnIndex = index;
+        } else if (leaves.isEmpty()) {
+            setCursorColumn(null);
+        } else {
+            setCursorColumn(leaves.get(RXMath.clamp(cursorColumnIndex, 0, leaves.size() - 1)));
+        }
+    }
+
+    // Moves the cursor to the next cell of the columns as shown, frozen ones included, and
+    // stops at either end. Without a cursor column, the first press puts the cursor on the
+    // first column in view.
+    private void moveCursorColumn(int direction) {
+        List<RXTableColumn<S, ?>> leaves = getSkinnable().getVisibleLeafColumns();
+        int index = leaves.indexOf(getSkinnable().getFocusedColumn());
+        int target = index < 0 ? firstColumnInView(leaves) : RXMath.clamp(index + direction, 0, leaves.size() - 1);
+        setCursorColumn(leaves.get(target));
+        scrollCursorIntoView();
+    }
+
+    // The first column, as shown, whose cells start in view: a frozen one, else a center
+    // one not scrolled partly out, else the first center one in view.
+    private int firstColumnInView(List<RXTableColumn<S, ?>> leaves) {
+        ColumnPlan current = plan;
+        if (current == null || current.structure != structure) {
+            return 0;
+        }
+        int partlyInView = -1;
+        for (int leaf = 0; leaf < current.leafCount(); leaf++) {
+            int index = leaves.indexOf(current.structure.leaves.get(leaf));
+            // The built-in columns are not among the leaves.
+            if (index < 0) {
+                continue;
+            }
+            if (!current.isCenterLeaf(leaf)) {
+                return index;
+            }
+            if (leaf < viewport.centerFirst() || leaf > viewport.centerLast()) {
+                continue;
+            }
+            if (current.offsets[leaf] >= viewport.placedScrollX()) {
+                return index;
+            }
+            if (partlyInView < 0) {
+                partlyInView = index;
+            }
+        }
+        return Math.max(0, partlyInView);
+    }
+
+    // The application column of the cell a press landed in, or null for a built-in
+    // column's cell or for no cell.
+    @SuppressWarnings("unchecked")
+    private RXTableColumn<S, ?> dataColumnAt(Object target, RXTableRow<S> row) {
+        Node node = target instanceof Node n ? n : null;
+        while (node != null && node != row) {
+            if (node instanceof RXTableCell<?, ?> cell && cell.getTableRow() == row) {
+                RXTableColumn<?, ?> column = cell.getTableColumn();
+                return getSkinnable().getVisibleLeafColumns().contains(column) ? (RXTableColumn<S, ?>) column : null;
+            }
+            node = node.getParent();
+        }
+        return null;
+    }
+
     // ==================== Keyboard ====================
 
     private void onKeyPressed(KeyEvent event) {
         RXTableView<S> control = getSkinnable();
         KeyCode code = event.getCode();
         if (code == KeyCode.LEFT || code == KeyCode.KP_LEFT || code == KeyCode.RIGHT || code == KeyCode.KP_RIGHT) {
-            // Row selection has no cell cursor, so the side arrows scroll the columns. The
-            // layout is mirrored right-to-left, and so are the keys.
+            // The side arrows move the cursor from cell to cell in the cursor row; without
+            // a cursor row they scroll the columns. The layout is mirrored right-to-left,
+            // and so are the keys.
             boolean left = code == KeyCode.LEFT || code == KeyCode.KP_LEFT;
             boolean rtl = control.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT;
-            viewport.stepColumn(left != rtl ? -1 : 1);
+            int direction = left != rtl ? -1 : 1;
+            int cursor = focusModel.getFocusedIndex();
+            if (cursor >= 0 && cursor < itemCount() && !control.getVisibleLeafColumns().isEmpty()) {
+                moveCursorColumn(direction);
+            } else {
+                viewport.stepColumn(direction);
+            }
             event.consume();
             return;
         }
@@ -1142,9 +1269,15 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         int index = row.getIndex();
         MultipleSelectionModel<S> sm = control.getSelectionModel();
         boolean checks = checksRows();
+        // A press in an application column's cell puts the cursor on that cell; a press in
+        // a built-in column's cell keeps the cursor column.
+        RXTableColumn<S, ?> pressedColumn = dataColumnAt(event.getTarget(), row);
         // Where a plain press checks a row, a secondary press leaves the checks alone, as a
         // CheckBox does, and only moves the cursor to the row.
         if (secondary && checks) {
+            if (pressedColumn != null) {
+                setCursorColumn(pressedColumn);
+            }
             focusModel.focus(index);
             setAnchor(index);
             focusModel.syncSelectionLeadState();
@@ -1156,6 +1289,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
             return;
         }
         int anchor = rangeAnchor();
+        if (pressedColumn != null) {
+            setCursorColumn(pressedColumn);
+        }
         focusModel.focus(index);
         if (sm == null) {
             setAnchor(index);
