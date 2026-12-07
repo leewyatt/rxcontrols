@@ -168,6 +168,26 @@ public class RXPaginationModelTest {
     }
 
     @Test
+    public void aPageCountListenerThatFollowsTheLastPageKeepsIt() {
+        RXPaginationModel model = model(10, 10, 1);
+        List<Snapshot> snapshots = new ArrayList<>();
+        model.snapshotProperty().addListener(observable -> snapshots.add(model.getSnapshot()));
+        // A log view that follows the newest entries.
+        model.pageCountProperty().addListener(observable -> model.setCurrentPageIndex(model.getPageCount() - 1));
+
+        model.setTotalItems(11);
+        assertEquals("page 2/2 total 11 size 10", state(model));
+        assertEquals(List.of(new Snapshot(11, 10, 2, 1)), snapshots);
+
+        // A smaller page size would keep the first item of page 1 in view; the listener's
+        // page wins.
+        RXPaginationModel paged = model(100, 10, 1);
+        paged.pageCountProperty().addListener(observable -> paged.setCurrentPageIndex(paged.getPageCount() - 1));
+        paged.setPageSize(5);
+        assertEquals("page 20/20 total 100 size 5", state(paged));
+    }
+
+    @Test
     public void theSnapshotChangesOnceWithFinalValues() {
         RXPaginationModel model = model(200, 20, 4);
         List<Snapshot> snapshots = new ArrayList<>();
