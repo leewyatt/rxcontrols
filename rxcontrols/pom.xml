@@ -60,8 +60,12 @@
                         </configurationParameters>
                     </properties>
                     <!-- Test-scoped javafx-fxml runs from the classpath; its internal
-                         helpers need explicit access to JavaFX internals. -->
+                         helpers need explicit access to JavaFX internals.
+                         Tests run in en_US whatever the machine's locale, so the default
+                         texts they assert are English. macOS also passes its script
+                         (e.g. Hans) to the JVM; user.script is cleared to get plain en_US. -->
                     <argLine>
+                        -Duser.language=en -Duser.country=US -Duser.script=
                         --add-exports javafx.graphics/com.sun.javafx.util=ALL-UNNAMED
                         --add-exports javafx.base/com.sun.javafx.reflect=ALL-UNNAMED
                         --add-exports javafx.base/com.sun.javafx.beans=ALL-UNNAMED
