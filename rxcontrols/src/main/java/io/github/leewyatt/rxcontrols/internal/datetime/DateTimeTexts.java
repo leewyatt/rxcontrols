@@ -23,6 +23,7 @@ import java.time.temporal.TemporalQuery;
 import java.time.temporal.WeekFields;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -39,6 +40,13 @@ public final class DateTimeTexts {
     /** Matches exactly-doubled numeric fields, which parse as fixed width; a single letter accepts 1 or 2 digits. */
     private static final Pattern DOUBLED_NUMERIC = Pattern.compile("(?<![dMHh])([dMHh])\\1(?![dMHh])");
     private static final Pattern WEEK_TEXT = Pattern.compile("(\\d{4})\\s*-?\\s*[Ww]\\s*(\\d{1,2})");
+    /**
+     * Languages whose short quarter names fit a quarter cell: the languages the controls are
+     * translated into. In others the short name can be a whole phrase (Thai, Arabic, Khmer)
+     * that a cell cuts off before the part telling the quarters apart.
+     */
+    private static final Set<String> SHORT_QUARTER_LANGUAGES =
+            Set.of("de", "en", "es", "fr", "it", "ja", "ko", "pt", "sv", "zh");
 
     private DateTimeTexts() {
     }
@@ -123,15 +131,20 @@ public final class DateTimeTexts {
 
     /**
      * Returns the abbreviated quarter label for a locale, such as {@code Q3} in English or
-     * {@code T3} in French.
+     * {@code T3} in French. In languages the controls are not translated into, the label is
+     * {@code Q} and the number.
      *
      * @param quarter the quarter, 1 to 4
      * @param locale the locale, or {@code null}
      * @return the quarter label
      */
     public static String quarterLabel(int quarter, Locale locale) {
+        Locale resolved = locale(locale);
+        if (!SHORT_QUARTER_LANGUAGES.contains(resolved.getLanguage())) {
+            return "Q" + quarter;
+        }
         Month firstMonth = Month.of((quarter - 1) * 3 + 1);
-        return DateTimeFormatter.ofPattern("QQQ", locale(locale)).format(firstMonth);
+        return DateTimeFormatter.ofPattern("QQQ", resolved).format(firstMonth);
     }
 
     /**
