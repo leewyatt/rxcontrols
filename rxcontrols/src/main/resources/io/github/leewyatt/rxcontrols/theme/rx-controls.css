@@ -7023,11 +7023,7 @@
 .text-input:rx-invalid,
 .spinner:rx-invalid,
 .check-box:rx-invalid,
-.radio-button:rx-invalid,
-.rx-picker-base:rx-invalid,
-.rx-cascader:rx-invalid,
-.rx-color-picker:rx-invalid,
-.rx-selection-box:rx-invalid {
+.radio-button:rx-invalid {
     -fx-text-box-border: -rx-danger;
     -fx-outer-border: -rx-danger;
     -fx-focus-color: -rx-danger;
@@ -7038,11 +7034,7 @@
 .text-input:rx-warning,
 .spinner:rx-warning,
 .check-box:rx-warning,
-.radio-button:rx-warning,
-.rx-picker-base:rx-warning,
-.rx-cascader:rx-warning,
-.rx-color-picker:rx-warning,
-.rx-selection-box:rx-warning {
+.radio-button:rx-warning {
     -fx-text-box-border: -rx-warning;
     -fx-outer-border: -rx-warning;
     -fx-focus-color: -rx-warning;
@@ -7104,6 +7096,55 @@
     -fx-outer-border: -rx-warning;
     -fx-focus-color: -rx-warning;
     -fx-faint-focus-color: #e6a23c22;
+}
+
+/* The RX controls with a popup, layer for layer their own frames and focus rings. */
+.rx-picker-base:rx-invalid,
+.rx-cascader:rx-invalid > .display {
+    -fx-background-color: linear-gradient(to bottom, derive(-rx-danger, -10%), -rx-danger),
+        linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
+}
+
+.rx-picker-base:rx-invalid:focused,
+.rx-picker-base:rx-invalid:showing,
+.rx-cascader:rx-invalid:focused > .display,
+.rx-cascader:rx-invalid:showing > .display {
+    -fx-background-color: -rx-danger, -fx-control-inner-background, #f56c6c22,
+        linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
+}
+
+.rx-selection-box:rx-invalid > .display,
+.rx-color-picker:rx-invalid {
+    -fx-background-color: -fx-shadow-highlight-color, -rx-danger, -fx-inner-border, -fx-body-color;
+}
+
+.rx-selection-box:rx-invalid:focused > .display,
+.rx-color-picker:rx-invalid:focused {
+    -fx-background-color: -rx-danger, -fx-inner-border, -fx-body-color, #f56c6c22, -fx-body-color;
+}
+
+.rx-picker-base:rx-warning,
+.rx-cascader:rx-warning > .display {
+    -fx-background-color: linear-gradient(to bottom, derive(-rx-warning, -10%), -rx-warning),
+        linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
+}
+
+.rx-picker-base:rx-warning:focused,
+.rx-picker-base:rx-warning:showing,
+.rx-cascader:rx-warning:focused > .display,
+.rx-cascader:rx-warning:showing > .display {
+    -fx-background-color: -rx-warning, -fx-control-inner-background, #e6a23c22,
+        linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
+}
+
+.rx-selection-box:rx-warning > .display,
+.rx-color-picker:rx-warning {
+    -fx-background-color: -fx-shadow-highlight-color, -rx-warning, -fx-inner-border, -fx-body-color;
+}
+
+.rx-selection-box:rx-warning:focused > .display,
+.rx-color-picker:rx-warning:focused {
+    -fx-background-color: -rx-warning, -fx-inner-border, -fx-body-color, #e6a23c22, -fx-body-color;
 }
 
 /* The chips read -fx-text-box-border for their own outline, so the chip input takes
@@ -7260,7 +7301,8 @@
 }
 
 /* The AtlantaFX bridge declares the frame colors on every RX control under its scope
-   class, with a selector more specific than the marks above. */
+   class, with a selector more specific than the marks above. Under AtlantaFX nothing in
+   the popups of these controls draws with these colors, so they may stay variables. */
 .rx-theme-atlantafx .rx-picker-base:rx-invalid, .rx-theme-atlantafx.rx-picker-base:rx-invalid,
 .rx-theme-atlantafx .rx-cascader:rx-invalid, .rx-theme-atlantafx.rx-cascader:rx-invalid,
 .rx-theme-atlantafx .rx-chip-input:rx-invalid, .rx-theme-atlantafx.rx-chip-input:rx-invalid,
