@@ -321,15 +321,20 @@ public class RXPaginationModel {
      * page index keeps the first item that was on the page at the previous page size.
      *
      * <p>The two writes are ordered so that no listener sees an index outside the page count:
-     * the count goes first when it grows, the index goes first when the count shrinks.</p>
+     * the count goes first when it grows, the index goes first when the count shrinks. A
+     * listener of the growing count that moves the page, to follow the last page for example,
+     * keeps the page it moved to.</p>
      */
     private void updatePages(int previousPageSize) {
+        int index = getCurrentPageIndex();
         int newCount = pageCountFor(getTotalItems(), pageSizeInEffect);
-        long firstItem = (long) getCurrentPageIndex() * previousPageSize;
+        long firstItem = (long) index * previousPageSize;
         int newIndex = clampIndex((int) Math.min(Integer.MAX_VALUE, firstItem / pageSizeInEffect), newCount);
         if (newCount >= pageCount.get()) {
             pageCount.set(newCount);
-            setCurrentPageIndex(newIndex);
+            if (getCurrentPageIndex() == index) {
+                setCurrentPageIndex(newIndex);
+            }
         } else {
             setCurrentPageIndex(newIndex);
             pageCount.set(newCount);

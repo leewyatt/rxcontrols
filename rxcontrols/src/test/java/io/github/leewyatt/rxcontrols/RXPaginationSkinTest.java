@@ -8,6 +8,7 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
+import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -21,6 +22,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -161,6 +163,30 @@ public class RXPaginationSkinTest {
             assertEquals("1", editorField.getText(), "a released input no longer follows the page");
             assertNotSame(pagesView, bar.lookup(".pages"), "a part shown again is built anew");
             assertEquals("1 2 3 4 5 [6] 7 8 9 10", pages(bar), "with the sibling count set meanwhile");
+        });
+    }
+
+    // ==================== Size ====================
+
+    // An HBox gives a bar its preferred width; without the padding in it, the parts got less
+    // than they need.
+    @Test
+    public void thePreferredSizeIncludesThePadding() throws Exception {
+        runOnFx(() -> {
+            RXPagination bar = new RXPagination();
+            bar.getModel().setTotalItems(100);
+            bar.setTotalVisible(true);
+            bar.setPadding(new Insets(5.0, 20.0, 7.0, 10.0));
+            HBox root = new HBox(bar);
+            root.setStyle("-fx-font-size: 12px;");
+            new Scene(root, 900, 200);
+            root.applyCss();
+            root.layout();
+            Region container = (Region) bar.lookup(".container");
+            assertEquals(container.prefWidth(-1) + 30.0, bar.prefWidth(-1), 0.01);
+            assertEquals(container.prefHeight(-1) + 12.0, bar.prefHeight(-1), 0.01);
+            assertEquals(container.prefWidth(-1), container.getWidth(), 0.01, "the parts get their width");
+            assertEquals(10.0, container.getLayoutX(), 0.01);
         });
     }
 
