@@ -2,11 +2,14 @@ package io.github.leewyatt.rxcontrols.utils.validation;
 
 import io.github.leewyatt.rxcontrols.RXMaterialPasswordField;
 import io.github.leewyatt.rxcontrols.RXMaterialTextField;
+import io.github.leewyatt.rxcontrols.internal.ValidationFeedbackAccess;
+import io.github.leewyatt.rxcontrols.internal.ValidationHintSupport;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.StringProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
+import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 
@@ -18,6 +21,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.logging.Logger;
 
 /**
  * Shows checks on the nodes of a form. The checks know nothing about nodes;
@@ -52,6 +56,19 @@ import java.util.function.Consumer;
  * the order the checks were added to it, so one check never wipes out what
  * another reported.</p>
  *
+ * <p><b>Hint card.</b> With {@link Display#HINT_CARD}, one card per form
+ * follows the keyboard focus: it stands below the focused field, or above it
+ * when there is no room below ({@link #hintCardSide(Side)} can prefer the
+ * top), and says what the field's checks report. It
+ * glides to the next field that has something to say, and goes away while the
+ * focused field has nothing to say or is scrolled out of sight. It lies in the
+ * nearest {@code RXOverlayPane} above the field, in the field's own window:
+ * above the page for a field in the page, so that the pane's other overlays
+ * cover it, and above the dialogs for a field in a dialog. It never takes the
+ * mouse. Without such a pane no card is shown, and a warning is logged once
+ * for the form; a form in a popup window needs a pane around the popup's
+ * content.</p>
+ *
  * <p><b>Showing.</b> A check is {@linkplain RXCheck#revealedProperty()
  * revealed} when one of its nodes loses the focus, so an error appears after
  * the user has left a field, not while they type its first character.
@@ -73,8 +90,8 @@ public final class RXValidationFeedback {
          * In the node's own place for an error: the {@code errorText} of a
          * {@code RXMaterialTextField} or {@code RXMaterialPasswordField}. Other
          * nodes have no such place. Such a field shows its first error itself
-         * and no hint card for it; what it cannot show, a warning or the
-         * pending text, still goes to the card.
+         * and no hint card for it; what it cannot show, such as a second
+         * error, a warning or the pending text, still goes to the card.
          */
         FIELD_TEXT,
 
@@ -93,6 +110,7 @@ public final class RXValidationFeedback {
     private static final PseudoClass WARNING = PseudoClass.getPseudoClass("rx-warning");
     private static final PseudoClass VALIDATING = PseudoClass.getPseudoClass("rx-validating");
     private static final PseudoClass VALID = PseudoClass.getPseudoClass("rx-valid");
+    private static final Logger LOGGER = Logger.getLogger(RXValidationFeedback.class.getName());
 
     // ==================== Internal State ====================
 
@@ -101,6 +119,10 @@ public final class RXValidationFeedback {
     private final Map<RXCheck, Node> firstNodes = new IdentityHashMap<>();
     private final Set<Display> displays = EnumSet.allOf(Display.class);
     private String pendingText;
+    private Side hintCardSide = Side.BOTTOM;
+    private ValidationHintSupport hints;
+    // A missing overlay pane is a setup mistake: one warning per form says it.
+    private boolean hostWarned;
     private boolean disposed;
 
     // ==================== Constructors ====================
@@ -135,10 +157,10 @@ public final class RXValidationFeedback {
     }
 
     /**
-     * Sets the text shown while a check waits for its asynchronous rule, such
-     * as "Checking…", in the hint card and in message labels. The library has
-     * no text of its own; without one nothing is written while waiting, and
-     * only the {@code :rx-validating} mark tells.
+     * Sets the text shown while a revealed check waits for its asynchronous
+     * rule, such as "Checking…", in the hint card and in message labels. The
+     * library has no text of its own; without one nothing is written while
+     * waiting, and only the {@code :rx-validating} mark tells.
      *
      * @param text the text, or {@code null} for none
      * @return this feedback
@@ -146,6 +168,30 @@ public final class RXValidationFeedback {
     public RXValidationFeedback pendingText(String text) {
         pendingText = text == null || text.isEmpty() ? null : text;
         renderAll();
+        return this;
+    }
+
+    /**
+     * Chooses the side of a field the hint card goes to when there is room on
+     * both: {@link Side#BOTTOM}, the default, or {@link Side#TOP}. Below, the
+     * card lies over the field that comes next; above, over the one before.
+     * Where there is no room, the card goes to the other side.
+     *
+     * @param side {@code Side.BOTTOM} or {@code Side.TOP}
+     * @return this feedback
+     * @throws NullPointerException     if {@code side} is {@code null}
+     * @throws IllegalArgumentException if {@code side} is {@code LEFT} or
+     *                                  {@code RIGHT}
+     */
+    public RXValidationFeedback hintCardSide(Side side) {
+        Objects.requireNonNull(side, "side");
+        if (side != Side.TOP && side != Side.BOTTOM) {
+            throw new IllegalArgumentException("The hint card goes above or below a field, not " + side);
+        }
+        hintCardSide = side;
+        if (hints != null) {
+            hints.setPreferredSide(side);
+        }
         return this;
     }
 
@@ -210,6 +256,7 @@ public final class RXValidationFeedback {
             target = new Target(node);
             targets.put(node, target);
             order.add(target);
+            hints().watch(node);
         }
         firstNodes.putIfAbsent(check, node);
         target.add(check, label, renderer);
@@ -257,6 +304,9 @@ public final class RXValidationFeedback {
         }
         disposed = true;
         List<Target> all = List.copyOf(order);
+        if (hints != null) {
+            hints.dispose();
+        }
         targets.clear();
         order.clear();
         firstNodes.clear();
@@ -271,6 +321,46 @@ public final class RXValidationFeedback {
         for (Target target : List.copyOf(order)) {
             target.render();
         }
+        if (hints != null) {
+            hints.update();
+        }
+    }
+
+    // ==================== Hint Card ====================
+
+    private ValidationHintSupport hints() {
+        if (hints == null) {
+            hints = new ValidationHintSupport(new ValidationHintSupport.Source() {
+                @Override
+                public Node fieldAt(Node node) {
+                    for (Node candidate = node; candidate != null; candidate = candidate.getParent()) {
+                        if (targets.containsKey(candidate)) {
+                            return candidate;
+                        }
+                    }
+                    return null;
+                }
+
+                @Override
+                public List<ValidationHintSupport.Line> linesOf(Node field) {
+                    Target target = targets.get(field);
+                    return target == null || !displays.contains(Display.HINT_CARD) ? List.of() : target.hintLines();
+                }
+
+                @Override
+                public void hostMissing() {
+                    if (!hostWarned) {
+                        hostWarned = true;
+                        LOGGER.warning(ValidationFeedbackAccess.missingPaneMessage("RXValidationFeedback", "field")
+                                + " No hint card is shown, and JavaFX controls outside every container of"
+                                + " this library get no validation frame either. A form in a popup needs a"
+                                + " pane around the popup's content. This is logged once for this form.");
+                    }
+                }
+            });
+            hints.setPreferredSide(hintCardSide);
+        }
+        return hints;
     }
 
     private static RXValidationMessage first(List<RXValidationMessage> messages, boolean error) {
@@ -319,6 +409,9 @@ public final class RXValidationFeedback {
         private final boolean invalidBefore;
         private Label label;
         private Consumer<List<RXValidationMessage>> renderer;
+        // What the last render found, for the hint card.
+        private List<RXValidationMessage> visible = List.of();
+        private boolean waitingShown;
         private boolean rendering;
         private boolean dirty;
         private boolean gone;
@@ -368,6 +461,9 @@ public final class RXValidationFeedback {
             } finally {
                 rendering = false;
             }
+            if (!gone && hints != null) {
+                hints.fieldChanged(node);
+            }
         }
 
         private void renderOnce() {
@@ -376,6 +472,7 @@ public final class RXValidationFeedback {
             }
             List<RXValidationMessage> visible = new ArrayList<>();
             boolean pending = false;
+            boolean waiting = false;
             boolean invalid = false;
             boolean warning = false;
             boolean allPass = true;
@@ -395,6 +492,7 @@ public final class RXValidationFeedback {
                 if (revealed) {
                     invalid |= mark == Mark.INVALID;
                     warning |= mark == Mark.WARNING;
+                    waiting |= status == RXValidationStatus.PENDING;
                 }
                 if (status == RXValidationStatus.VALID && revealed) {
                     anyValid = true;
@@ -405,6 +503,8 @@ public final class RXValidationFeedback {
             boolean warningShown = warning && !invalid;
             boolean validShown = allPass && anyValid && !invalid && !warning && !pending;
             mark(node, invalid, warningShown, pending, validShown);
+            this.visible = List.copyOf(visible);
+            waitingShown = waiting && pendingText != null;
 
             BooleanProperty invalidProperty = invalidOf(node);
             if (invalidProperty != null && !invalidProperty.isBound()) {
@@ -422,7 +522,7 @@ public final class RXValidationFeedback {
                 for (RXValidationMessage message : visible) {
                     lines.add(message.text());
                 }
-                if (pending && pendingText != null) {
+                if (waitingShown) {
                     lines.add(pendingText);
                 }
                 label.setText(String.join("\n", lines));
@@ -435,6 +535,30 @@ public final class RXValidationFeedback {
                     errorText.set(error == null ? errorTextBefore : error.text());
                 }
             }
+        }
+
+        // The card shows what this node shows nowhere else: nothing for a node with
+        // a label or a renderer, and not the error a material field shows itself.
+        private List<ValidationHintSupport.Line> hintLines() {
+            if (label != null || renderer != null) {
+                return List.of();
+            }
+            StringProperty errorText = errorTextOf(node);
+            boolean errorShownByField = displays.contains(Display.FIELD_TEXT)
+                    && errorText != null && !errorText.isBound();
+            List<ValidationHintSupport.Line> lines = new ArrayList<>();
+            for (RXValidationMessage message : visible) {
+                if (errorShownByField && message.isError()) {
+                    errorShownByField = false;
+                    continue;
+                }
+                lines.add(new ValidationHintSupport.Line(message.text(), message.isError()
+                        ? ValidationHintSupport.Kind.ERROR : ValidationHintSupport.Kind.WARNING));
+            }
+            if (waitingShown) {
+                lines.add(new ValidationHintSupport.Line(pendingText, ValidationHintSupport.Kind.PENDING));
+            }
+            return lines;
         }
 
         private void mark(Node marked, boolean invalid, boolean warning, boolean pending, boolean valid) {

@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * {@link RXValidationFeedback} on a form shown in a real window with real
@@ -119,6 +120,7 @@ class RXValidationFeedbackTest {
             show(new VBox(username, usernameMessage, password, passwordMessage));
             username.requestFocus();
         });
+        assumeTrue(windowFocused(username), "the test window did not receive focus");
         waitFor("the user name field has the focus", username::isFocused);
 
         fx(() -> username.setText("a"));
@@ -156,13 +158,13 @@ class RXValidationFeedbackTest {
             show(new VBox(username, password, age));
             username.requestFocus();
         });
-        waitFor("the user name field has the focus", username::isFocused);
+        waitFor("the user name field has the focus", () -> ownsFocus(username));
 
         fx(() -> {
             assertFalse(validator.get().validate());
             assertTrue(feedback.focusFirstBlocking(validator.get()));
         });
-        waitFor("the password field has the focus", password::isFocused);
+        waitFor("the password field has the focus", () -> ownsFocus(password));
 
         fx(() -> {
             assertMarks(username, false, false, false, true);
@@ -408,6 +410,25 @@ class RXValidationFeedbackTest {
         stages.add(stage);
         stage.show();
         stage.toFront();
+        stage.requestFocus();
+    }
+
+    private static boolean ownsFocus(Node node) {
+        return node.getScene() != null && node.getScene().getFocusOwner() == node;
+    }
+
+    // A check is revealed when a node loses the focus, and a node is focused
+    // only while the OS has given its window the focus: parallel test runs or
+    // a locked screen can keep it from being granted.
+    private static boolean windowFocused(Node node) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2);
+        while (System.nanoTime() < deadline) {
+            if (call(() -> node.getScene().getWindow().isFocused())) {
+                return true;
+            }
+            sleep(10);
+        }
+        return false;
     }
 
     private static void pulses() {

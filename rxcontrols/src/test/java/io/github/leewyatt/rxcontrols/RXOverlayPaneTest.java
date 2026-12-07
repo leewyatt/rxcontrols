@@ -4,6 +4,8 @@ import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
 import io.github.leewyatt.rxcontrols.internal.NavigationPanelLayer;
 import io.github.leewyatt.rxcontrols.internal.DialogLayer;
 import io.github.leewyatt.rxcontrols.internal.TourLayer;
+import io.github.leewyatt.rxcontrols.internal.ValidationFeedbackAccess;
+import io.github.leewyatt.rxcontrols.internal.ValidationHintLayer;
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -21,6 +23,7 @@ import javafx.scene.canvas.Canvas;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.image.WritableImage;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -62,7 +65,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for {@link RXOverlayPane}: the order and size of its overlays (the
- * navigation and tour layers in every creation order), the content slot, how the pane
+ * navigation, tour and validation hint layers in every creation order, and
+ * which hint layer a field gets), the content slot, how the pane
  * measures and lays out its content, the lookup from a node (nested panes,
  * sub-scenes, popup windows), what dialogs, snackbars and bursts do without
  * a pane, a pane that leaves its scene and returns while dialogs are open or
@@ -246,6 +250,103 @@ public class RXOverlayPaneTest {
             RXSnackbars.show(burstOwner, "saved");
             assertEquals(List.of("RXSnackbarHost", "BurstLayer", "StackPane"), kinds(burstPane),
                     "and below the bursts when no dialog was shown");
+        });
+    }
+
+    @Test
+    public void theHintLayersKeepTheirRanksInEveryCreationOrder() throws Exception {
+        onFx(() -> {
+            List<String> expected = List.of("StackPane", "ValidationHintLayer", "NavigationPanelLayer",
+                    "RXSnackbarHost", "DialogLayer", "ValidationHintLayer", "TourLayer", "BurstLayer");
+            List<List<Integer>> orders = new ArrayList<>();
+            permute(new ArrayList<>(List.of(0, 1, 2, 3, 4, 5, 6)), 0, orders);
+            assertEquals(5040, orders.size());
+            for (List<Integer> order : orders) {
+                RXOverlayPane pane = new RXOverlayPane(new StackPane(new Button("owner")));
+                for (int step : order) {
+                    switch (step) {
+                        case 0 -> pane.ensureValidationHintLayer(false);
+                        case 1 -> pane.ensureNavigationLayer();
+                        case 2 -> pane.getOrCreateSnackbarHost();
+                        case 3 -> pane.ensureDialogLayer();
+                        case 4 -> pane.ensureValidationHintLayer(true);
+                        case 5 -> pane.ensureTourLayer();
+                        default -> pane.ensureBurstLayer();
+                    }
+                }
+                assertEquals(expected, kinds(pane), "created in the order " + order);
+                assertSame(pane.ensureValidationHintLayer(false), pane.getChildrenUnmodifiable().get(1),
+                        "one layer over the content per pane");
+                assertSame(pane.ensureValidationHintLayer(true), pane.getChildrenUnmodifiable().get(5),
+                        "one layer over the dialogs per pane");
+            }
+        });
+    }
+
+    @Test
+    public void aHintLayerCreatedAfterTheContentMovedToFrontKeepsItsRank() throws Exception {
+        onFx(() -> {
+            StackPane content = new StackPane(new Button("owner"));
+            RXOverlayPane pane = new RXOverlayPane(content);
+            new Scene(pane, 400.0, 300.0);
+            pane.ensureNavigationLayer();
+            pane.ensureDialogLayer();
+            pane.ensureTourLayer();
+            content.toFront();
+            ValidationHintLayer below = pane.ensureValidationHintLayer(false);
+            ValidationHintLayer above = pane.ensureValidationHintLayer(true);
+            assertEquals(List.of("ValidationHintLayer", "NavigationPanelLayer", "DialogLayer", "ValidationHintLayer",
+                    "TourLayer", "StackPane"), kinds(pane));
+            assertSame(below, pane.getChildrenUnmodifiable().get(0));
+            assertSame(above, pane.getChildrenUnmodifiable().get(3));
+        });
+    }
+
+    @Test
+    public void theHintLayersCoverThePaneAndNeverTakeTheMouse() throws Exception {
+        onFx(() -> {
+            RXOverlayPane pane = new RXOverlayPane(new StackPane(new Button("owner")));
+            pane.setPadding(new Insets(10.0));
+            new Scene(pane, 400.0, 300.0);
+            for (ValidationHintLayer layer : List.of(pane.ensureValidationHintLayer(false),
+                    pane.ensureValidationHintLayer(true))) {
+                assertFalse(layer.isManaged(), "stays out of the pane's layout");
+                assertEquals(Double.NEGATIVE_INFINITY, layer.getViewOrder());
+                assertBounds(layer, 400.0, 300.0, "covers the pane, padding included, as soon as it is created");
+                assertTrue(layer.isMouseTransparent(), "a card never stands between the user and a field");
+                assertTrue(layer.getStyleClass().contains("validation-hint-layer"));
+            }
+            pane.resize(500.0, 350.0);
+            pane.layout();
+            for (ValidationHintLayer layer : List.of(pane.ensureValidationHintLayer(false),
+                    pane.ensureValidationHintLayer(true))) {
+                assertBounds(layer, 500.0, 350.0, "follows the pane's size");
+                Rectangle clip = assertInstanceOf(Rectangle.class, layer.getClip());
+                assertEquals(500.0, clip.getWidth(), "cut off at its edges");
+                assertEquals(350.0, clip.getHeight());
+            }
+        });
+    }
+
+    @Test
+    public void aFieldInTheContentGetsTheHintLayerBelowTheOverlaysAndAFieldInADialogTheOneAbove() throws Exception {
+        onFx(() -> {
+            TextField inContent = new TextField();
+            Button owner = new Button("owner");
+            RXOverlayPane pane = new RXOverlayPane(new VBox(new StackPane(inContent), owner));
+            new Scene(pane, 400.0, 300.0);
+            TextField inDialog = new TextField();
+            RXDialog<ButtonType> dialog = dialog();
+            dialog.setContent(new VBox(inDialog));
+            dialog.show(owner);
+
+            assertSame(pane, ValidationFeedbackAccess.hostOf(inContent));
+            assertSame(pane, ValidationFeedbackAccess.hostOf(inDialog));
+            assertSame(pane.ensureValidationHintLayer(false), ValidationFeedbackAccess.layerFor(pane, inContent));
+            assertSame(pane.ensureValidationHintLayer(true), ValidationFeedbackAccess.layerFor(pane, inDialog));
+            assertEquals(List.of("VBox", "ValidationHintLayer", "DialogLayer", "ValidationHintLayer"), kinds(pane));
+            assertSame(pane.ensureValidationHintLayer(false), ValidationFeedbackAccess.layerFor(pane, pane),
+                    "the pane itself counts as content");
         });
     }
 
@@ -605,6 +706,24 @@ public class RXOverlayPaneTest {
                         "a pane in the popup is nearer");
                 assertSame(shown.rootPane(), RXOverlayPane.findOutermost(shown.inWrappedPopup()).orElseThrow(),
                         "from the window a popup without an owner node was shown for");
+            });
+        } finally {
+            onFx(() -> hide(windows.get()));
+        }
+    }
+
+    @Test
+    @Tag("ui")
+    public void aHintCardIsSoughtInTheFieldsOwnWindowOnly() throws Exception {
+        AtomicReference<Windows> windows = new AtomicReference<>();
+        try {
+            onFx(() -> windows.set(showWindows()));
+            onFx(() -> {
+                Windows shown = windows.get();
+                assertNull(ValidationFeedbackAccess.hostOf(shown.inPopup()),
+                        "not in the window the popup was shown for");
+                assertSame(shown.popupPane(), ValidationFeedbackAccess.hostOf(shown.inWrappedPopup()),
+                        "a pane in the popup itself");
             });
         } finally {
             onFx(() -> hide(windows.get()));

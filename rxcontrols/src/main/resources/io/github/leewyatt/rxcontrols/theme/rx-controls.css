@@ -6347,7 +6347,8 @@
    inside a full outline, as a dialog card. */
 .popup-card,
 .rx-tour > .morph-card,
-.rx-navigation-menu > .morph-card {
+.rx-navigation-menu > .morph-card,
+.validation-hint-layer > .morph-card {
     -rx-popup-outline: ladder(-rx-surface, -rx-outline 45%, -rx-outline-variant 46%);
     -rx-popup-fill: ladder(-rx-surface, -rx-surface-variant 45%, -fx-control-inner-background 46%);
     -fx-background-color: -rx-popup-outline, -rx-popup-fill;
@@ -6386,7 +6387,8 @@
 
 .popup-card > .arrow,
 .rx-tour > .morph-card > .arrow,
-.rx-navigation-menu > .morph-card > .arrow {
+.rx-navigation-menu > .morph-card > .arrow,
+.validation-hint-layer > .morph-card > .arrow {
     -fx-pref-width: 16px;
     -fx-pref-height: 8px;
     -fx-shape: "M0 8 L8 0 L16 8";
@@ -6396,19 +6398,22 @@
 
 .popup-card:arrow-bottom > .arrow,
 .rx-tour > .morph-card:arrow-bottom > .arrow,
-.rx-navigation-menu > .morph-card:arrow-bottom > .arrow {
+.rx-navigation-menu > .morph-card:arrow-bottom > .arrow,
+.validation-hint-layer > .morph-card:arrow-bottom > .arrow {
     -fx-rotate: 180;
 }
 
 .popup-card:arrow-left > .arrow,
 .rx-tour > .morph-card:arrow-left > .arrow,
-.rx-navigation-menu > .morph-card:arrow-left > .arrow {
+.rx-navigation-menu > .morph-card:arrow-left > .arrow,
+.validation-hint-layer > .morph-card:arrow-left > .arrow {
     -fx-rotate: -90;
 }
 
 .popup-card:arrow-right > .arrow,
 .rx-tour > .morph-card:arrow-right > .arrow,
-.rx-navigation-menu > .morph-card:arrow-right > .arrow {
+.rx-navigation-menu > .morph-card:arrow-right > .arrow,
+.validation-hint-layer > .morph-card:arrow-right > .arrow {
     -fx-rotate: 90;
 }
 
@@ -7077,6 +7082,50 @@
 .rx-material-password-field:rx-warning > .accent-line,
 .rx-material-password-field:rx-warning > .activation-line {
     -fx-background-color: -rx-warning;
+}
+
+/* The hint card: its frame and arrow are those of the other in-scene cards (see
+   Popup card); one line per message, an icon for its kind before the text. */
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper {
+    -fx-padding: 0.5em 0.833333em; /* 6 10 */
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages {
+    -fx-spacing: 0.333333em; /* 4 */
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages > .message-line {
+    -fx-spacing: 0.5em; /* 6 */
+    -fx-alignment: top-left;
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages > .message-line > .message {
+    -fx-text-fill: -rx-on-surface;
+    -fx-max-width: 21.666667em; /* 260 */
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages > .message-line > .icon {
+    -fx-pref-width: 1em; /* 12 */
+    -fx-pref-height: 1em; /* 12 */
+    /* centers the icon on the first line of text */
+    -fx-translate-y: 0.166667em; /* 2 */
+    -fx-background-color: -rx-danger;
+    -fx-shape: "M8 1a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M7.2 4h1.6v5.2h-1.6z M7.2 10.4h1.6v1.6h-1.6z";
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages > .message-line:warning > .icon {
+    -fx-background-color: -rx-warning;
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages > .message-line:pending > .icon {
+    -fx-pref-height: 0.25em; /* 3 */
+    -fx-translate-y: 0.583333em; /* 7 */
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-shape: "M1 6.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z M6.5 6.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z M12 6.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z";
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages > .message-line:pending > .message {
+    -fx-text-fill: -rx-on-surface-secondary;
 }
 
 /* The material check box and radio button draw their outline with -rx-outline. */
