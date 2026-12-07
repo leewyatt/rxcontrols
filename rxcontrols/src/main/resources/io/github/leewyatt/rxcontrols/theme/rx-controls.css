@@ -4198,6 +4198,12 @@
     -fx-background-insets: 0, 1, 2;
 }
 
+/* The inner border is a shade of the selection bar, so on a selected row the cursor cell
+   takes a light one. AtlantaFX's cell ring below names one more style class and still wins. */
+.rx-table-view:focused > .viewport > .content > .rx-table-row:selected > * > .rx-table-cell:focused {
+    -fx-background-color: -fx-background, -fx-control-inner-background, -fx-background;
+}
+
 .rx-table-cell {
     -fx-padding: 0.166667em 0.333333em 0.166667em 0.333333em; /* 2 4 2 4 */
     -fx-background-color: null;

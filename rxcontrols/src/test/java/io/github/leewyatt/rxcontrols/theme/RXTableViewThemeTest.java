@@ -50,8 +50,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * row, both scroll bars, the hidden feedback of a column drag) resolves its theme rules
  * without CSS warnings under Modena and under every AtlantaFX theme with the bridge
  * installed, that the cursor cell draws a ring in every theme (the accent ring under
- * AtlantaFX) only while the table is focused, and that under AtlantaFX the rows and the
- * fixed areas are ruled in the header's line color.
+ * AtlantaFX, a light one on a selected Modena row) only while the table is focused, and
+ * that under AtlantaFX the rows and the fixed areas are ruled in the header's line color.
  */
 public class RXTableViewThemeTest {
 
@@ -166,14 +166,28 @@ public class RXTableViewThemeTest {
                     missing.add(name + ": " + fills);
                     continue;
                 }
+                Region swatch = new Region();
+                swatch.setStyle("-fx-background-color: -color-accent-emphasis;");
                 if (theme != null) {
-                    Region accent = new Region();
-                    accent.setStyle("-fx-background-color: -color-accent-emphasis;");
-                    host.getChildren().add(accent);
+                    host.getChildren().add(swatch);
                     host.applyCss();
-                    if (!fills.get(1).getFill().equals(firstFill(accent))) {
+                    if (!fills.get(1).getFill().equals(firstFill(swatch))) {
                         missing.add(name + ": not the accent ring " + fills);
                     }
+                }
+                // On a selected row: Modena's light ring, AtlantaFX's accent ring still.
+                table.getSelectionModel().select(table.getFocusedIndex());
+                host.applyCss();
+                host.layout();
+                fills = cursor.getBackground() == null ? List.of() : cursor.getBackground().getFills();
+                if (theme == null) {
+                    swatch.setStyle("-fx-background-color: -fx-control-inner-background;");
+                    host.getChildren().add(swatch);
+                    host.applyCss();
+                }
+                if (!cursor.getPseudoClassStates().contains(PseudoClass.getPseudoClass("focused"))
+                        || !isRing(fills) || !fills.get(1).getFill().equals(firstFill(swatch))) {
+                    missing.add(name + ": on a selected row " + fills);
                 }
                 ((FocusedTable) table).showFocused(false);
                 host.applyCss();
