@@ -7000,3 +7000,163 @@
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
 }
+
+/*******************************************************************************
+ *                                                                             *
+ * Validation states (RXValidationFeedback)                                    *
+ *                                                                             *
+ * The marks redefine the looked-up colors a control's frame and focus ring    *
+ * are drawn with, so each control keeps its own shape and only the color      *
+ * changes. JavaFX controls get them only inside an RX container: a node takes *
+ * this style sheet from its nearest ancestor that has one. Last in the file,  *
+ * so a mark wins over a state rule of equal specificity, such as the focus    *
+ * color of a material field's floating label.                                 *
+ *                                                                             *
+ ******************************************************************************/
+.text-input:rx-invalid,
+.combo-box-base:rx-invalid,
+.choice-box:rx-invalid,
+.spinner:rx-invalid,
+.check-box:rx-invalid,
+.radio-button:rx-invalid,
+.rx-picker-base:rx-invalid,
+.rx-cascader:rx-invalid,
+.rx-color-picker:rx-invalid,
+.rx-selection-box:rx-invalid {
+    -fx-text-box-border: -rx-danger;
+    -fx-outer-border: -rx-danger;
+    -fx-focus-color: -rx-danger;
+    /* -rx-danger at Modena's faint focus alpha (0x22) */
+    -fx-faint-focus-color: #f56c6c22;
+}
+
+.text-input:rx-warning,
+.combo-box-base:rx-warning,
+.choice-box:rx-warning,
+.spinner:rx-warning,
+.check-box:rx-warning,
+.radio-button:rx-warning,
+.rx-picker-base:rx-warning,
+.rx-cascader:rx-warning,
+.rx-color-picker:rx-warning,
+.rx-selection-box:rx-warning {
+    -fx-text-box-border: -rx-warning;
+    -fx-outer-border: -rx-warning;
+    -fx-focus-color: -rx-warning;
+    /* -rx-warning at Modena's faint focus alpha (0x22) */
+    -fx-faint-focus-color: #e6a23c22;
+}
+
+/* The chips read -fx-text-box-border for their own outline, so the chip input takes
+   the frame of its own error state instead of the shared color. */
+.rx-chip-input:rx-invalid,
+.rx-chip-input:rx-invalid:focus-within,
+.rx-chip-input:rx-invalid:popup-showing {
+    -fx-background-color: -rx-danger, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+}
+
+.rx-chip-input:rx-warning,
+.rx-chip-input:rx-warning:focus-within,
+.rx-chip-input:rx-warning:popup-showing {
+    -fx-background-color: -rx-warning, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+}
+
+/* The material fields draw their lines and floating label themselves; an error shows
+   through their own invalid state. */
+.rx-material-text-field:rx-warning > .label,
+.rx-material-password-field:rx-warning > .label {
+    -fx-text-fill: -rx-warning;
+}
+
+.rx-material-text-field:rx-warning > .accent-line,
+.rx-material-text-field:rx-warning > .activation-line,
+.rx-material-password-field:rx-warning > .accent-line,
+.rx-material-password-field:rx-warning > .activation-line {
+    -fx-background-color: -rx-warning;
+}
+
+/* The material check box and radio button draw their outline with -rx-outline. */
+.rx-check-box:rx-invalid,
+.rx-radio-button:rx-invalid {
+    -rx-outline: -rx-danger;
+}
+
+.rx-check-box:rx-warning,
+.rx-radio-button:rx-warning {
+    -rx-outline: -rx-warning;
+}
+
+/* A message label passed to RXValidationFeedback.show carries the marks of its node. */
+.label:rx-invalid {
+    -fx-text-fill: -rx-danger;
+}
+
+.label:rx-warning {
+    -fx-text-fill: -rx-warning;
+}
+
+/* AtlantaFX draws the frames of JavaFX controls with its own color variables. Text
+   inputs read them through -color-input-*, which AtlantaFX declares on the input itself. */
+.rx-theme-atlantafx .text-input:rx-invalid {
+    -color-input-border: -color-danger-emphasis;
+    -color-input-border-focused: -color-danger-emphasis;
+}
+
+.rx-theme-atlantafx .text-input:rx-warning {
+    -color-input-border: -color-warning-emphasis;
+    -color-input-border-focused: -color-warning-emphasis;
+}
+
+.rx-theme-atlantafx .combo-box-base:rx-invalid,
+.rx-theme-atlantafx .choice-box:rx-invalid,
+.rx-theme-atlantafx .spinner:rx-invalid,
+.rx-theme-atlantafx .check-box:rx-invalid,
+.rx-theme-atlantafx .radio-button:rx-invalid {
+    -color-border-default: -color-danger-emphasis;
+    -color-accent-emphasis: -color-danger-emphasis;
+}
+
+.rx-theme-atlantafx .combo-box-base:rx-warning,
+.rx-theme-atlantafx .choice-box:rx-warning,
+.rx-theme-atlantafx .spinner:rx-warning,
+.rx-theme-atlantafx .check-box:rx-warning,
+.rx-theme-atlantafx .radio-button:rx-warning {
+    -color-border-default: -color-warning-emphasis;
+    -color-accent-emphasis: -color-warning-emphasis;
+}
+
+/* The AtlantaFX bridge declares the frame colors on every RX control under its scope
+   class, with a selector more specific than the marks above. */
+.rx-theme-atlantafx .rx-picker-base:rx-invalid, .rx-theme-atlantafx.rx-picker-base:rx-invalid,
+.rx-theme-atlantafx .rx-cascader:rx-invalid, .rx-theme-atlantafx.rx-cascader:rx-invalid,
+.rx-theme-atlantafx .rx-chip-input:rx-invalid, .rx-theme-atlantafx.rx-chip-input:rx-invalid,
+.rx-theme-atlantafx .rx-color-picker:rx-invalid, .rx-theme-atlantafx.rx-color-picker:rx-invalid,
+.rx-theme-atlantafx .rx-selection-box:rx-invalid, .rx-theme-atlantafx.rx-selection-box:rx-invalid,
+.rx-theme-atlantafx .rx-check-box:rx-invalid, .rx-theme-atlantafx.rx-check-box:rx-invalid,
+.rx-theme-atlantafx .rx-radio-button:rx-invalid, .rx-theme-atlantafx.rx-radio-button:rx-invalid {
+    -fx-text-box-border: -rx-danger;
+    -fx-outer-border: -rx-danger;
+    -fx-focus-color: -rx-danger;
+    -fx-faint-focus-color: -color-danger-muted;
+    -rx-outline: -rx-danger;
+    -rx-focus: -rx-danger;
+}
+
+.rx-theme-atlantafx .rx-picker-base:rx-warning, .rx-theme-atlantafx.rx-picker-base:rx-warning,
+.rx-theme-atlantafx .rx-cascader:rx-warning, .rx-theme-atlantafx.rx-cascader:rx-warning,
+.rx-theme-atlantafx .rx-chip-input:rx-warning, .rx-theme-atlantafx.rx-chip-input:rx-warning,
+.rx-theme-atlantafx .rx-color-picker:rx-warning, .rx-theme-atlantafx.rx-color-picker:rx-warning,
+.rx-theme-atlantafx .rx-selection-box:rx-warning, .rx-theme-atlantafx.rx-selection-box:rx-warning,
+.rx-theme-atlantafx .rx-check-box:rx-warning, .rx-theme-atlantafx.rx-check-box:rx-warning,
+.rx-theme-atlantafx .rx-radio-button:rx-warning, .rx-theme-atlantafx.rx-radio-button:rx-warning {
+    -fx-text-box-border: -rx-warning;
+    -fx-outer-border: -rx-warning;
+    -fx-focus-color: -rx-warning;
+    -fx-faint-focus-color: -color-warning-muted;
+    -rx-outline: -rx-warning;
+    -rx-focus: -rx-warning;
+}
