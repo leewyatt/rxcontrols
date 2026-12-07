@@ -86,10 +86,12 @@ public abstract class RXTemporalViewBase<T> extends Control {
 
     /**
      * The locale for month, weekday and quarter names, AM / PM markers and the default
-     * week rules. Quarter names are the language's own abbreviation whatever the region
-     * ({@code T1} in Spain and Mexico alike) in the languages the controls' default texts
-     * are translated into, and {@code Q1} to {@code Q4} in other languages. {@code null}
-     * (the initial value) uses the default format locale.
+     * week rules. In the languages the controls' default texts are translated into,
+     * quarter names are the language's own abbreviation whatever the region
+     * ({@code T1} in Spain and Mexico alike), except in Chinese, which follows the whole
+     * locale ({@code zh-CN} and {@code zh-TW} write them differently). Other languages
+     * show {@code Q1} to {@code Q4}. {@code null} (the initial value) uses the default
+     * format locale.
      *
      * @return the locale property
      */
