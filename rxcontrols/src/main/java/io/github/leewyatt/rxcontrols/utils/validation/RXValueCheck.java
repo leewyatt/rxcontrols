@@ -11,12 +11,12 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * A check of one value, whose rules receive the value. Created by
- * {@link RXValidator#check(ObservableValue)}.
+ * A check of one value, whose rules receive the value, which may be
+ * {@code null}. Created by {@link RXValidator#check(ObservableValue)}.
  *
  * <pre>{@code
  * RXValueCheck<String> name = validator.check(model.nameProperty())
- *         .rule(text -> !text.isBlank(), "Enter a name")
+ *         .rule(text -> text != null && !text.isBlank(), "Enter a name")
  *         .rule(text -> text.length() <= 20, "Use at most 20 characters");
  * }</pre>
  *

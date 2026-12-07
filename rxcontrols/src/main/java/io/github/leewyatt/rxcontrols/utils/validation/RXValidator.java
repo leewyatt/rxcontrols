@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * <pre>{@code
  * RXValidator validator = new RXValidator();
  * RXValueCheck<String> name = validator.check(model.nameProperty())
- *         .rule(text -> !text.isBlank(), "Enter a name");
+ *         .rule(text -> text != null && !text.isBlank(), "Enter a name");
  * RXCheck confirm = validator.check(model.passwordProperty(), model.confirmProperty())
  *         .rule(() -> model.getConfirm().equals(model.getPassword())
  *                 ? null : RXValidationMessage.error("The passwords do not match"));
@@ -61,6 +61,9 @@ public final class RXValidator {
 
     private Attempt attempt;
     private boolean summarized;
+    // Set when a member of an included group changed and this group has not
+    // summarized again yet; reading the status then summarizes at once.
+    private boolean stale;
     // Set while the summary is written: a member that changes meanwhile is
     // summarized again by the running loop, not by a nested one.
     private boolean refreshing;
@@ -151,11 +154,23 @@ public final class RXValidator {
             return;
         }
         members.add(check);
-        // A group that is watched already takes the new check into account
-        // at once; otherwise it does so when it is first read.
-        if (summarized) {
+        // A group that is watched, or included in one that is, takes the new
+        // check into account at once; otherwise it does so when it is first read.
+        if (watched()) {
             memberChanged();
         }
+    }
+
+    private boolean watched() {
+        if (summarized) {
+            return true;
+        }
+        for (RXValidator parent : parents) {
+            if (parent.watched()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void collectChecks(List<RXCheck> into, Set<RXValidator> visited) {
@@ -279,6 +294,15 @@ public final class RXValidator {
             onDone.accept(known);
             return;
         }
+        // A listener changed the input of a check that asks its asynchronous
+        // rule only when validated, after its request was started: nothing
+        // would ever answer for the new input.
+        for (RXCheck check : getChecks()) {
+            if (check.getStatus() == RXValidationStatus.UNVALIDATED) {
+                onDone.accept(RXValidationOutcome.SUPERSEDED);
+                return;
+            }
+        }
         attempt = new Attempt(onDone);
         validating.set(true);
     }
@@ -392,10 +416,20 @@ public final class RXValidator {
 
     /**
      * Called by a check after it has written a new state, before it notifies
-     * its own listeners.
+     * its own listeners: the summaries take the new state into account first,
+     * so a listener of the check reads them up to date.
      */
     void checkChanged() {
-        memberChanged();
+        summaryChanged();
+    }
+
+    /**
+     * Called by a check after it has notified its own listeners. A waiting
+     * attempt ends only now, so that its callback finds the views of the
+     * check up to date, also when it opens a dialog and waits.
+     */
+    void checkPublished() {
+        settleAttempts();
     }
 
     // A group was included or left: the inputs of this group changed.
@@ -406,12 +440,36 @@ public final class RXValidator {
     }
 
     private void memberChanged() {
-        if (disposed || !refresh()) {
+        summaryChanged();
+        settleAttempts();
+    }
+
+    private void summaryChanged() {
+        if (disposed) {
             return;
         }
+        // A listener of this group may read a group that includes it before
+        // that group is told.
+        markParentsStale();
+        if (!refresh()) {
+            return;
+        }
+        for (RXValidator parent : List.copyOf(parents)) {
+            parent.summaryChanged();
+        }
+    }
+
+    private void markParentsStale() {
+        for (RXValidator parent : parents) {
+            parent.stale = true;
+            parent.markParentsStale();
+        }
+    }
+
+    private void settleAttempts() {
         settleAttempt();
         for (RXValidator parent : List.copyOf(parents)) {
-            parent.memberChanged();
+            parent.settleAttempts();
         }
     }
 
@@ -427,6 +485,7 @@ public final class RXValidator {
             do {
                 changedWhileRefreshing = false;
                 summarized = true;
+                stale = false;
                 status.put(summarize());
                 status.fire();
             } while (changedWhileRefreshing);
@@ -438,10 +497,11 @@ public final class RXValidator {
 
     private void settleAttempt() {
         Attempt waiting = attempt;
-        if (waiting == null) {
+        // A summary that is being written is settled by the one who writes it.
+        if (waiting == null || refreshing) {
             return;
         }
-        RXValidationOutcome outcome = outcomeOf(status.value());
+        RXValidationOutcome outcome = outcomeOf(getStatus());
         if (outcome != null) {
             attempt = null;
             validating.set(false);
@@ -517,7 +577,8 @@ public final class RXValidator {
 
     /**
      * The summary of the group. Reading it the first time summarizes the
-     * members; after that every change of a member updates it.
+     * members, and tells the groups that include this one; after that every
+     * change of a member updates it.
      */
     private final class Summary extends ReadOnlyObjectPropertyBase<RXValidationStatus> {
 
@@ -526,8 +587,14 @@ public final class RXValidator {
 
         @Override
         public RXValidationStatus get() {
-            if (!summarized && !disposed) {
-                refresh();
+            if (!disposed) {
+                if (!summarized) {
+                    summaryChanged();
+                } else if (stale && !refreshing) {
+                    // Written now and notified when this group is told.
+                    stale = false;
+                    put(summarize());
+                }
             }
             return value;
         }
@@ -540,10 +607,6 @@ public final class RXValidator {
         @Override
         public String getName() {
             return "status";
-        }
-
-        private RXValidationStatus value() {
-            return value;
         }
 
         private void put(RXValidationStatus next) {
@@ -570,10 +633,18 @@ public final class RXValidator {
             this.onDone = onDone;
         }
 
+        // The callback runs inside the notification of a check, like a
+        // listener: what it throws goes where a listener's exception goes, and
+        // the notification goes on.
         private void complete(RXValidationOutcome outcome) {
             if (!done) {
                 done = true;
-                onDone.accept(outcome);
+                try {
+                    onDone.accept(outcome);
+                } catch (RuntimeException e) {
+                    Thread thread = Thread.currentThread();
+                    thread.getUncaughtExceptionHandler().uncaughtException(thread, e);
+                }
             }
         }
     }

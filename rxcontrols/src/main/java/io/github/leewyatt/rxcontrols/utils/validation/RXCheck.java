@@ -24,6 +24,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * One check of a form: the inputs it depends on, its rules, and the result for
@@ -36,9 +38,12 @@ import java.util.function.Supplier;
  * They run again whenever an input changes, so the {@link #statusProperty()
  * status} always belongs to the inputs as they are now. A rule that throws
  * makes the check {@link RXValidationStatus#FAILED}, with the exception as its
- * {@link #failureProperty() failure}. A check starts working the first time
- * any of its state is read; reading it, or validating its group, is what a
- * view does.</p>
+ * {@link #failureProperty() failure}, and is logged. A check starts working
+ * the first time any of its state is read; reading it, or validating its
+ * group, is what a view does. When its group, or a group that includes it,
+ * has been read already, a check starts working as soon as it is added, and
+ * every further configuration call runs its rules again and restarts its
+ * asynchronous rule.</p>
  *
  * <p><b>Asynchronous rule.</b> A check can have one rule whose answer comes
  * later, such as a lookup on a server. It runs only after the synchronous
@@ -77,6 +82,8 @@ public class RXCheck {
      * unless {@link #asyncDelay(Duration)} sets another time.
      */
     public static final Duration DEFAULT_ASYNC_DELAY = Duration.millis(300.0);
+
+    private static final Logger LOGGER = Logger.getLogger(RXCheck.class.getName());
 
     // ==================== Internal State ====================
 
@@ -304,7 +311,9 @@ public class RXCheck {
      * check {@link RXValidationStatus#INVALID} with the message, whatever the
      * asynchronous rule answers; a warning is added to the messages. The
      * verdict lasts until an input changes; a later call replaces it. A check
-     * that does not apply ignores it.
+     * that does not apply ignores it. The verdict does not reveal the check:
+     * validate the group first, as a submit does, or reveal the check, for it
+     * to be shown.
      *
      * @param message the verdict
      * @throws NullPointerException if {@code message} is {@code null}
@@ -471,7 +480,9 @@ public class RXCheck {
             evaluate();
         } else {
             Result result = compute();
-            if (!result.sameAs(current)) {
+            // An input may have changed before this check was told, when the
+            // group is validated from a listener of the input that runs first.
+            if (!result.sameAs(current) || result.inputsDifferFrom(current)) {
                 startVersion(result);
             }
         }
@@ -506,13 +517,18 @@ public class RXCheck {
 
     // ==================== Evaluation ====================
 
-    private record Result(boolean applicable, List<RXValidationMessage> messages, boolean error, Throwable failure) {
-
-        private static final Result NOT_APPLICABLE = new Result(false, List.of(), false, null);
+    // The inputs are the values the rules ran on, and the applicability; an
+    // input that has no value, such as a list, stands for itself.
+    private record Result(boolean applicable, List<RXValidationMessage> messages, boolean error, Throwable failure,
+            List<Object> inputs) {
 
         private boolean sameAs(Result other) {
             return other != null && applicable == other.applicable && error == other.error
                     && messages.equals(other.messages) && (failure == null) == (other.failure == null);
+        }
+
+        private boolean inputsDifferFrom(Result other) {
+            return other != null && !inputs.equals(other.inputs);
         }
     }
 
@@ -579,13 +595,15 @@ public class RXCheck {
 
     private Result runRules() {
         // A binding that is not read again reports no further change.
+        List<Object> values = new ArrayList<>(dependencies.size() + 1);
         for (Observable dependency : dependencies) {
-            if (dependency instanceof ObservableValue<?> value) {
-                value.getValue();
-            }
+            values.add(dependency instanceof ObservableValue<?> value ? value.getValue() : dependency);
         }
-        if (condition != null && !Boolean.TRUE.equals(condition.getValue())) {
-            return Result.NOT_APPLICABLE;
+        Boolean applies = condition == null ? Boolean.TRUE : condition.getValue();
+        values.add(applies);
+        List<Object> inputs = Collections.unmodifiableList(values);
+        if (!Boolean.TRUE.equals(applies)) {
+            return new Result(false, List.of(), false, null, inputs);
         }
         List<RXValidationMessage> found = new ArrayList<>();
         boolean error = false;
@@ -594,7 +612,7 @@ public class RXCheck {
             try {
                 message = rule.get();
             } catch (RuntimeException e) {
-                return new Result(true, List.copyOf(found), error, e);
+                return new Result(true, List.copyOf(found), error, e, inputs);
             }
             if (message == null) {
                 continue;
@@ -607,11 +625,15 @@ public class RXCheck {
                 }
             }
         }
-        return new Result(true, List.copyOf(found), error, null);
+        return new Result(true, List.copyOf(found), error, null, inputs);
     }
 
     // Starts a new version of the inputs with the given result of the rules.
     private void startVersion(Result result) {
+        if (result.failure() != null && (current == null || current.failure() == null)) {
+            LOGGER.log(Level.WARNING, "A rule of a validation check threw; the check fails until it stops throwing",
+                    result.failure());
+        }
         evaluated = true;
         current = result;
         rejection = null;
@@ -651,7 +673,17 @@ public class RXCheck {
     }
 
     private List<RXValidationMessage> withDescription(List<RXValidationMessage> found, Throwable cause) {
-        RXValidationMessage description = failureDescription == null ? null : failureDescription.apply(cause);
+        if (failureDescription == null) {
+            return found;
+        }
+        RXValidationMessage description;
+        try {
+            description = failureDescription.apply(cause);
+        } catch (RuntimeException e) {
+            // The check still fails, without a description, instead of being left half updated.
+            LOGGER.log(Level.WARNING, "The failure description of a validation check threw", e);
+            return found;
+        }
         return description == null ? found : append(found, description);
     }
 
@@ -684,6 +716,7 @@ public class RXCheck {
         messages.fire();
         visibleMessages.fire();
         status.fire();
+        validator.checkPublished();
     }
 
     private static List<RXValidationMessage> append(List<RXValidationMessage> list, RXValidationMessage message) {
@@ -767,7 +800,10 @@ public class RXCheck {
                 return;
             }
             if (asyncTimeout != null) {
-                timeoutTimer = play(asyncTimeout, this::timedOut);
+                // The timer ends in an animation pulse, where JavaFX does not allow
+                // showAndWait; the time-out is handled after the pulse, so that a
+                // callback of the outcome may open a dialog and wait.
+                timeoutTimer = play(asyncTimeout, () -> Platform.runLater(this::timedOut));
             }
             // The answer may come on any thread; it is handled on the JavaFX
             // Application Thread, where whether it is still wanted is decided.
@@ -778,9 +814,8 @@ public class RXCheck {
             if (run != this) {
                 return;
             }
-            CompletableFuture<?> unanswered = future;
+            cancelQuietly(future);
             finish(null, new TimeoutException("No answer within " + asyncTimeout));
-            cancelQuietly(unanswered);
         }
 
         private void finish(Object answer, Throwable error) {
@@ -791,31 +826,39 @@ public class RXCheck {
                 timeoutTimer.stop();
                 timeoutTimer = null;
             }
+            List<RXValidationMessage> found = current.messages();
             RXValidationMessage verdict = null;
             Throwable problem = error;
             if (problem == null) {
                 try {
                     verdict = asyncVerdict.apply(answer);
                 } catch (RuntimeException e) {
+                    LOGGER.log(Level.WARNING, "The verdict of a validation check's asynchronous rule threw", e);
                     problem = e;
                 }
-                if (run != this) {
-                    // The verdict changed an input; the answer belongs to the older inputs.
-                    return;
-                }
             }
-            run = null;
-            List<RXValidationMessage> found = current.messages();
+            RXValidationStatus next;
+            List<RXValidationMessage> shown;
+            Throwable cause = null;
             if (problem != null) {
                 // A cancellation the check did not ask for also means "could not be checked".
-                Throwable cause = unwrap(problem);
-                publish(RXValidationStatus.FAILED, withDescription(found, cause), cause);
+                cause = unwrap(problem);
+                next = RXValidationStatus.FAILED;
+                shown = withDescription(found, cause);
             } else if (verdict == null) {
-                publish(RXValidationStatus.VALID, found, null);
+                next = RXValidationStatus.VALID;
+                shown = found;
             } else {
-                publish(verdict.isError() ? RXValidationStatus.INVALID : RXValidationStatus.VALID,
-                        append(found, verdict), null);
+                next = verdict.isError() ? RXValidationStatus.INVALID : RXValidationStatus.VALID;
+                shown = append(found, verdict);
             }
+            if (run != this) {
+                // The verdict or the failure description changed an input; the
+                // answer belongs to the older inputs.
+                return;
+            }
+            run = null;
+            publish(next, shown, cause);
         }
 
         private void cancel() {
