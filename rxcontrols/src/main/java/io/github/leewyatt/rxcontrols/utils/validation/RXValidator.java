@@ -55,7 +55,6 @@ public final class RXValidator {
 
     // ==================== Internal State ====================
 
-    private final ValidationClock clock;
     // Checks and included groups, in the order they were added.
     private final List<Object> members = new ArrayList<>();
     private final List<RXValidator> parents = new ArrayList<>();
@@ -74,11 +73,6 @@ public final class RXValidator {
      * Creates an empty group.
      */
     public RXValidator() {
-        this(ValidationClock.FX);
-    }
-
-    RXValidator(ValidationClock clock) {
-        this.clock = Objects.requireNonNull(clock, "clock");
     }
 
     // ==================== Building ====================
@@ -149,10 +143,6 @@ public final class RXValidator {
         List<RXCheck> checks = new ArrayList<>();
         collectChecks(checks, Collections.newSetFromMap(new IdentityHashMap<>()));
         return checks;
-    }
-
-    ValidationClock clock() {
-        return clock;
     }
 
     private void addCheck(RXCheck check) {

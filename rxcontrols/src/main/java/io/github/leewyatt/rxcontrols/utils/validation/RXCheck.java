@@ -1,5 +1,7 @@
 package io.github.leewyatt.rxcontrols.utils.validation;
 
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.Observable;
 import javafx.beans.property.BooleanProperty;
@@ -717,8 +719,8 @@ public class RXCheck {
      */
     private final class AsyncRun {
 
-        private Runnable cancelDelay;
-        private Runnable cancelTimeout;
+        private PauseTransition delayTimer;
+        private PauseTransition timeoutTimer;
         private CompletableFuture<?> future;
         private boolean started;
 
@@ -726,14 +728,14 @@ public class RXCheck {
             if (delay.lessThanOrEqualTo(Duration.ZERO)) {
                 start();
             } else {
-                cancelDelay = validator.clock().schedule(delay, this::start);
+                delayTimer = play(delay, this::start);
             }
         }
 
         private void startNowIfWaiting() {
             if (!started) {
-                if (cancelDelay != null) {
-                    cancelDelay.run();
+                if (delayTimer != null) {
+                    delayTimer.stop();
                 }
                 start();
             }
@@ -745,7 +747,7 @@ public class RXCheck {
                 return;
             }
             started = true;
-            cancelDelay = null;
+            delayTimer = null;
             CompletionStage<?> stage;
             try {
                 stage = Objects.requireNonNull(asyncRequest.get(), "The asynchronous rule returned null");
@@ -764,12 +766,12 @@ public class RXCheck {
                 cancelQuietly(future);
                 return;
             }
-            ValidationClock clock = validator.clock();
             if (asyncTimeout != null) {
-                cancelTimeout = clock.schedule(asyncTimeout, this::timedOut);
+                timeoutTimer = play(asyncTimeout, this::timedOut);
             }
-            // Whether the answer is still wanted is decided when it is delivered.
-            stage.whenComplete((answer, error) -> clock.runLater(() -> finish(answer, error)));
+            // The answer may come on any thread; it is handled on the JavaFX
+            // Application Thread, where whether it is still wanted is decided.
+            stage.whenComplete((answer, error) -> Platform.runLater(() -> finish(answer, error)));
         }
 
         private void timedOut() {
@@ -785,9 +787,9 @@ public class RXCheck {
             if (run != this) {
                 return;
             }
-            if (cancelTimeout != null) {
-                cancelTimeout.run();
-                cancelTimeout = null;
+            if (timeoutTimer != null) {
+                timeoutTimer.stop();
+                timeoutTimer = null;
             }
             RXValidationMessage verdict = null;
             Throwable problem = error;
@@ -817,13 +819,20 @@ public class RXCheck {
         }
 
         private void cancel() {
-            if (cancelDelay != null) {
-                cancelDelay.run();
+            if (delayTimer != null) {
+                delayTimer.stop();
             }
-            if (cancelTimeout != null) {
-                cancelTimeout.run();
+            if (timeoutTimer != null) {
+                timeoutTimer.stop();
             }
             cancelQuietly(future);
+        }
+
+        private PauseTransition play(Duration delay, Runnable task) {
+            PauseTransition timer = new PauseTransition(delay);
+            timer.setOnFinished(event -> task.run());
+            timer.play();
+            return timer;
         }
 
         private void cancelQuietly(CompletableFuture<?> task) {

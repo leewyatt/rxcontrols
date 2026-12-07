@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.utils.validation;
 
 import javafx.application.Platform;
+import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -22,8 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * lookup is answered from the test thread, the way a background thread
  * answers. Each script reports which names were looked up and with which name
  * the form went on, at the moments that matter; the guarantee is that the
- * form goes on only with a name that was looked up and found free. No window
- * is opened.
+ * form goes on only with a name that was looked up and found free. Two more
+ * tests cover the timers: the quiet period and the timeout. No window is
+ * opened.
  */
 class RXValidatorRealTimeTest {
 
@@ -225,6 +227,42 @@ class RXValidatorRealTimeTest {
 
         assertEquals("lookups=[abc, abc] afterFailure=[] end=[abc]",
                 "lookups=" + service.requestedNames() + " afterFailure=" + afterFailure + " end=" + navigations());
+    }
+
+    // ==================== Timers ====================
+
+    @Test
+    void anEditWithinTheQuietPeriodLooksUpOnlyTheLastName() {
+        setUpForm();
+        fx(() -> {
+            form.username.set("abc");
+            form.username.set("abd");
+        });
+        passQuietPeriod();
+        waitFor("a lookup", () -> !service.requests().isEmpty());
+        passQuietPeriod();
+
+        assertEquals("lookups=[abd]", "lookups=" + service.requestedNames());
+    }
+
+    @Test
+    void aLookupWithoutAnAnswerInTimeFailsIsCancelledAndIgnoresItsLateAnswer() {
+        setUpForm();
+        fx(() -> form.usernameCheck.asyncTimeout(Duration.millis(QUIET_PERIOD)));
+        type("abc");
+        waitFor("the lookup of abc", () -> service.requests().size() == 1);
+        waitFor("the timeout", () -> form.usernameCheck.getStatus() == RXValidationStatus.FAILED);
+        String failure = call(() -> form.usernameCheck.getFailure().getClass().getSimpleName());
+        boolean cancelRequested = service.request(0).cancelRequested();
+        service.request(0).answer(true);
+        deliver();
+
+        assertEquals("failure=TimeoutException cancelRequested=true status=FAILED messages=["
+                        + SignUpForm.USERNAME_UNCHECKED + "]",
+                "failure=" + failure + " cancelRequested=" + cancelRequested
+                        + " status=" + call(form.usernameCheck::getStatus)
+                        + " messages=" + call(() -> form.usernameCheck.getMessages().stream()
+                        .map(RXValidationMessage::text).toList()));
     }
 
     // ==================== FX thread ====================
