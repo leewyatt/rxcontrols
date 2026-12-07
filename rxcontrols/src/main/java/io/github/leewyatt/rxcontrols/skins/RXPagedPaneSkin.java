@@ -93,7 +93,8 @@ public class RXPagedPaneSkin extends RXSkinBase<RXPagedPane<?>> {
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset,
             double leftInset) {
         RXPagedPane<?> control = getSkinnable();
-        return leftInset + Math.max(control.getStatePane().minWidth(-1), barWidth(control, true)) + rightInset;
+        double inner = inner(height, topInset, bottomInset + barHeight(control, false));
+        return leftInset + Math.max(control.getStatePane().minWidth(inner), barWidth(control, true)) + rightInset;
     }
 
     /** {@inheritDoc} */
@@ -101,7 +102,8 @@ public class RXPagedPaneSkin extends RXSkinBase<RXPagedPane<?>> {
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset,
             double leftInset) {
         RXPagedPane<?> control = getSkinnable();
-        return leftInset + Math.max(control.getStatePane().prefWidth(-1), barWidth(control, false)) + rightInset;
+        double inner = inner(height, topInset, bottomInset + barHeight(control, false));
+        return leftInset + Math.max(control.getStatePane().prefWidth(inner), barWidth(control, false)) + rightInset;
     }
 
     /** {@inheritDoc} */
@@ -109,7 +111,8 @@ public class RXPagedPaneSkin extends RXSkinBase<RXPagedPane<?>> {
     protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset,
             double leftInset) {
         RXPagedPane<?> control = getSkinnable();
-        return topInset + control.getStatePane().minHeight(-1) + barHeight(control, true) + bottomInset;
+        double inner = inner(width, leftInset, rightInset);
+        return topInset + control.getStatePane().minHeight(inner) + barHeight(control, true) + bottomInset;
     }
 
     /** {@inheritDoc} */
@@ -117,7 +120,14 @@ public class RXPagedPaneSkin extends RXSkinBase<RXPagedPane<?>> {
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset,
             double leftInset) {
         RXPagedPane<?> control = getSkinnable();
-        return topInset + control.getStatePane().prefHeight(-1) + barHeight(control, false) + bottomInset;
+        double inner = inner(width, leftInset, rightInset);
+        return topInset + control.getStatePane().prefHeight(inner) + barHeight(control, false) + bottomInset;
+    }
+
+    // The state pane's share of a size the parent gives, which content whose height depends on
+    // its width needs; -1 when the parent asks without one.
+    private static double inner(double size, double before, double after) {
+        return size == -1 ? -1 : Math.max(0.0, size - before - after);
     }
 
     private static double barWidth(RXPagedPane<?> control, boolean minimum) {

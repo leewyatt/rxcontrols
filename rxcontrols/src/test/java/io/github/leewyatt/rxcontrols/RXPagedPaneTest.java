@@ -194,6 +194,28 @@ public class RXPagedPaneTest {
         assertEquals(200, onFx(pane.getModel()::getTotalItems));
     }
 
+    @Test
+    public void removingThePageFactoryWhileIdleLeavesLoadingAlone() {
+        Source source = new Source();
+        List<Boolean> loadingLog = new CopyOnWriteArrayList<>();
+        RXPagedPane<String> pane = onFx(() -> {
+            RXPagedPane<String> created = new RXPagedPane<>();
+            // Reads the value during each load, as a skin does.
+            created.loadingProperty().addListener((observable, was, is) -> loadingLog.add(is));
+            created.setPageFactory(source);
+            return created;
+        });
+        flush();
+        source.answer(source.last(), 200, "a");
+        assertEquals(List.of(true, false), loadingLog);
+        loadingLog.clear();
+
+        onFx(() -> pane.setPageFactory(null));
+        flush();
+        assertEquals(List.of(), loadingLog, "the pane does not flash loading on the way out");
+        assertFalse(onFx(pane.getStatePane()::isLoading));
+    }
+
     // ==================== What is shown ====================
 
     @Test

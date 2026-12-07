@@ -5,9 +5,12 @@ import io.github.leewyatt.rxcontrols.RXStatePane.State;
 import io.github.leewyatt.rxcontrols.skins.RXPagedPaneSkin;
 import javafx.application.Platform;
 import javafx.geometry.HPos;
+import javafx.geometry.Orientation;
 import javafx.scene.Scene;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -126,6 +129,33 @@ public class RXPagedPaneSkinTest {
             assertEquals(Math.max(statePane.prefWidth(-1), bar.prefWidth(-1)), pane.prefWidth(-1), 1.0);
             assertEquals(statePane.minHeight(-1) + bar.minHeight(-1), pane.minHeight(-1), 1.0);
             assertEquals(Math.max(statePane.minWidth(-1), bar.minWidth(-1)), pane.minWidth(-1), 1.0);
+        });
+    }
+
+    @Test
+    public void contentWhoseHeightFollowsItsWidthStaysAboveTheBar() throws Exception {
+        runOnFx(() -> {
+            // Cards in a flow: at the width the pane is given they wrap into more rows than at
+            // their preferred width.
+            FlowPane cards = new FlowPane(5.0, 5.0);
+            for (int i = 0; i < 10; i++) {
+                Region card = new Region();
+                card.setPrefSize(80.0, 40.0);
+                cards.getChildren().add(card);
+            }
+            RXPagedPane<String> pane = new RXPagedPane<>();
+            pane.setContent(cards);
+            VBox root = new VBox(pane);
+            new Scene(root, 275.0, 550.0);
+            root.applyCss();
+            root.layout();
+
+            assertEquals(Orientation.HORIZONTAL, pane.getContentBias());
+            Region last = (Region) cards.getChildren().get(cards.getChildren().size() - 1);
+            double cardsBottom = last.localToScene(last.getLayoutBounds()).getMaxY();
+            RXPagination bar = pane.getPagination();
+            double barTop = bar.localToScene(bar.getLayoutBounds()).getMinY();
+            assertTrue(cardsBottom <= barTop + 0.5, "last card ends at " + cardsBottom + ", bar starts at " + barTop);
         });
     }
 

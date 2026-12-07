@@ -19,6 +19,7 @@ import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
 import javafx.css.converter.EnumConverter;
 import javafx.geometry.HPos;
+import javafx.geometry.Orientation;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.Control;
@@ -83,9 +84,13 @@ import java.util.function.Function;
  *       {@link CancellationException} as the {@link #errorProperty() error}. A
  *       {@link RXPageLoader} used on its own ends such a load without an error.</li>
  * </ul>
- * <p>So with a page factory set, {@link #getItems()} holds the rows of the current page
- * exactly when {@link #isLoading()} is {@code false} and {@link #getError()} is
- * {@code null}; a button outside the pane that acts on the rows checks both.</p>
+ * <p>So with a page factory set, once a load has ended, {@link #getItems()} holds the rows of
+ * the current page when {@link #isLoading()} is {@code false} and {@link #getError()} is
+ * {@code null}; a button outside the pane that acts on the rows checks both. This does not
+ * hold yet inside the pane's notifications: {@code loading} becomes {@code false} before the
+ * rows or the error arrive. To act on the rows of each page that arrives, listen to
+ * {@link #loadedRequestProperty() loadedRequest} with an invalidation listener that reads
+ * the value; to act on a failure, listen to {@link #errorProperty() error}.</p>
  *
  * <p><b>Tables.</b> A {@code TableView} sorts the list it shows, which here is one page.
  * To sort the whole result, give the table a sort policy that stores the sort order for
@@ -142,8 +147,11 @@ public class RXPagedPane<T> extends Control {
         pagination.modelProperty().bind(new SimpleObjectProperty<>(model));
 
         // Without a page factory the loader still runs a load that ends with nothing, one
-        // turn of the event loop later; the pane is not loading then.
-        loading.bind(loader.loadingProperty().and(pageFactory.isNotNull()));
+        // turn of the event loop later; the pane is not loading then. The page factory is read
+        // here, not through a binding of its own: removing it starts that load from the
+        // property's invalidated(), before such a binding would hear of the change.
+        loading.bind(Bindings.createBooleanBinding(() -> loader.isLoading() && getPageFactory() != null,
+                loader.loadingProperty(), pageFactory));
         error.bind(Bindings.createObjectBinding(() -> {
             Throwable failure = loader.getError();
             return failure instanceof CancelledRequest ? failure.getCause() : failure;
@@ -181,13 +189,27 @@ public class RXPagedPane<T> extends Control {
         return Resources.USER_AGENT_STYLESHEET;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Forwards the bias of the state pane, which is that of the view it shows, so that a
+     * container measures content whose height depends on its width, such as a flow of cards,
+     * at the width it gives the pane.</p>
+     */
+    @Override
+    public Orientation getContentBias() {
+        return statePane.getContentBias();
+    }
+
     // ==================== Content ====================
 
     private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content");
 
     /**
      * The node that shows the rows of the current page, for example a table whose items are
-     * {@link #getItems()}. It is the content of the {@link #getStatePane() state pane}.
+     * {@link #getItems()}. The pane does not give it the rows; the application does, as in
+     * {@code new TableView<>(paged.getItems())}. It is the content of the
+     * {@link #getStatePane() state pane}.
      *
      * @return the content property
      */
@@ -239,10 +261,12 @@ public class RXPagedPane<T> extends Control {
      * Starts loading a page and returns a stage that completes with it; called on the JavaFX
      * Application Thread.
      *
-     * <p>Setting the first page factory loads the page the model is on. Setting another one
-     * goes to the first page and loads it; a method reference or lambda evaluated again is
-     * another one. With {@code null} the request in flight is cancelled and nothing is loaded:
-     * the rows stay as they are, and changing the page loads nothing.</p>
+     * <p>Setting the first page factory loads the page the model is on. Setting another
+     * function goes to the first page and loads it; setting the same function again does
+     * nothing. A lambda or method reference evaluated again may give the same function (one
+     * that captures nothing usually does), so to load again call {@link #reload()} or
+     * {@link #reloadFirstPage()}. With {@code null} the request in flight is cancelled and
+     * nothing is loaded: the rows stay as they are, and changing the page loads nothing.</p>
      *
      * @return the page factory property
      */
@@ -419,6 +443,10 @@ public class RXPagedPane<T> extends Control {
      * The request whose rows {@link #getItems()} holds, or {@code null} before the first page
      * has arrived. While a page loads and after it fails, it still names the page of the rows,
      * which can differ from the model's current page.
+     *
+     * <p>Each page that arrives sets it, after its rows are in {@link #getItems()}. A reload
+     * of the same page sets an equal request, which a change listener does not hear; an
+     * invalidation listener that reads the value hears every page.</p>
      *
      * @return the loaded request property
      */
