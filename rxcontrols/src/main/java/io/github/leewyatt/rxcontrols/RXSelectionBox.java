@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXSelectionBoxSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
@@ -352,7 +353,8 @@ public class RXSelectionBox<T> extends Control {
 
     /**
      * Converts the list of selected items to the multiple-selection summary text.
-     * When {@code null}, the summary is {@code "N selected"}. Only consulted in
+     * When {@code null}, the summary is {@code "N selected"}, translated for the
+     * default locale. Only consulted in
      * {@link SelectionMode#MULTIPLE} with more than one item selected; the empty
      * and single cases are handled by the control. Only {@code toString} is used;
      * {@code fromString} is never called.
@@ -838,10 +840,12 @@ public class RXSelectionBox<T> extends Control {
 
     // ==================== Clear Button Text ====================
 
-    private final StringProperty clearButtonText = new SimpleStringProperty(this, "clearButtonText", "Clear");
+    private final StringProperty clearButtonText =
+            new SimpleStringProperty(this, "clearButtonText", Translations.text("RXSelectionBox.clearButton"));
 
     /**
-     * The caption of the Clear button.
+     * The caption of the Clear button. The initial value is {@code "Clear"}, translated for the
+     * default locale when the box is created.
      *
      * @return the clear button text property
      */
@@ -869,10 +873,12 @@ public class RXSelectionBox<T> extends Control {
 
     // ==================== Select All Button Text ====================
 
-    private final StringProperty selectAllButtonText = new SimpleStringProperty(this, "selectAllButtonText", "Select All");
+    private final StringProperty selectAllButtonText =
+            new SimpleStringProperty(this, "selectAllButtonText", Translations.text("RXSelectionBox.selectAllButton"));
 
     /**
-     * The caption of the Select All button.
+     * The caption of the Select All button. The initial value is {@code "Select All"}, translated
+     * for the default locale when the box is created.
      *
      * @return the select all button text property
      */

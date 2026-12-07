@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXYearRangePickerSkin;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
@@ -63,10 +64,12 @@ public class RXYearRangePicker extends RXPickerBase<RXYearRange> {
 
     // ==================== Start Prompt Text ====================
 
-    private final StringProperty startPromptText = new SimpleStringProperty(this, "startPromptText", "Start year");
+    private final StringProperty startPromptText =
+            new SimpleStringProperty(this, "startPromptText", Translations.text("RXYearRangePicker.startPrompt"));
 
     /**
-     * Text shown while the start field is empty. Defaults to {@code "Start year"}.
+     * Text shown while the start field is empty. The initial value is {@code "Start year"},
+     * translated for the default locale when the picker is created.
      *
      * @return the start-prompt-text property
      */
@@ -94,10 +97,12 @@ public class RXYearRangePicker extends RXPickerBase<RXYearRange> {
 
     // ==================== End Prompt Text ====================
 
-    private final StringProperty endPromptText = new SimpleStringProperty(this, "endPromptText", "End year");
+    private final StringProperty endPromptText =
+            new SimpleStringProperty(this, "endPromptText", Translations.text("RXYearRangePicker.endPrompt"));
 
     /**
-     * Text shown while the end field is empty. Defaults to {@code "End year"}.
+     * Text shown while the end field is empty. The initial value is {@code "End year"}, translated
+     * for the default locale when the picker is created.
      *
      * @return the end-prompt-text property
      */

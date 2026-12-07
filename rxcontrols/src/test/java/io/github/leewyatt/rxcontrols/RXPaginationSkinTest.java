@@ -121,9 +121,9 @@ public class RXPaginationSkinTest {
             assertEquals(List.of("previous-button", "page-info", "next-button"), parts(bar));
             Label info = (Label) bar.lookup(".page-info");
             assertEquals("2 / 10", info.getText());
-            assertEquals("Page 2 / 10", info.getAccessibleText());
-            bar.setPageTextFactory(page -> "第 " + page + " 页");
-            assertEquals("第 2 页 / 10", info.getAccessibleText());
+            assertEquals("Page 2 of 10", info.getAccessibleText());
+            bar.setPageTextFactory(page -> "Seite " + page);
+            assertEquals("Seite 2 of 10", info.getAccessibleText(), "the sentence wraps the application's page text");
 
             bar.setDisplayMode(DisplayMode.COMPACT_EDITABLE);
             relayout(bar);

@@ -9,6 +9,7 @@ import io.github.leewyatt.rxcontrols.carousel.CarouselNavigator;
 import io.github.leewyatt.rxcontrols.carousel.RXPageLifecycleEvent;
 import io.github.leewyatt.rxcontrols.internal.CarouselAccess;
 import io.github.leewyatt.rxcontrols.internal.CarouselSignals;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.animation.FadeTransition;
@@ -67,7 +68,6 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
 
     private static final Duration MIN_AUTOPLAY_INTERVAL = Duration.millis(100);
     private static final Duration FADE_DURATION = Duration.millis(200);
-    private static final String EMPTY_CAROUSEL_TEXT = "No Pages";
 
     // Used while the carousel has no animation. One per skin: an animation
     // keeps the state of its last transition, which holds the pages.
@@ -1672,7 +1672,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     private void showPlaceholder(RXCarousel carousel) {
         Node placeholderNode = carousel.getPlaceholder();
         if (placeholderNode == null) {
-            placeholderNode = new Label(EMPTY_CAROUSEL_TEXT);
+            placeholderNode = new Label(Translations.text("RXCarousel.placeholder"));
         }
 
         if (placeholderRegion == null) {

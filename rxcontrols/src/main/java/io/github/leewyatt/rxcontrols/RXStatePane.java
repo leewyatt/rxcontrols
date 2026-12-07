@@ -257,8 +257,8 @@ public class RXStatePane extends Control {
     /**
      * The base view shown in the {@link State#EMPTY} state. When {@code null}
      * (the default), the skin shows a default {@link RXPlaceholder} with an
-     * empty-state icon and a "No data" title; the getter still returns
-     * {@code null}.
+     * empty-state icon and a "No data" title, translated for the default
+     * locale; the getter still returns {@code null}.
      *
      * @return the empty content property
      */
@@ -291,8 +291,8 @@ public class RXStatePane extends Control {
     /**
      * The base view shown in the {@link State#ERROR} state. When {@code null}
      * (the default), the skin shows a default {@link RXPlaceholder} with an
-     * error icon and a "Something went wrong" title; the getter still returns
-     * {@code null}.
+     * error icon and a "Something went wrong" title, translated for the default
+     * locale; the getter still returns {@code null}.
      *
      * @return the error content property
      */

@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXQuarterRangePickerSkin;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.ObjectProperty;
@@ -62,10 +63,12 @@ public class RXQuarterRangePicker extends RXPickerBase<RXQuarterRange> {
 
     // ==================== Start Prompt Text ====================
 
-    private final StringProperty startPromptText = new SimpleStringProperty(this, "startPromptText", "Start quarter");
+    private final StringProperty startPromptText =
+            new SimpleStringProperty(this, "startPromptText", Translations.text("RXQuarterRangePicker.startPrompt"));
 
     /**
-     * Text shown while the start field is empty. Defaults to {@code "Start quarter"}.
+     * Text shown while the start field is empty. The initial value is {@code "Start quarter"},
+     * translated for the default locale when the picker is created.
      *
      * @return the start-prompt-text property
      */
@@ -93,10 +96,12 @@ public class RXQuarterRangePicker extends RXPickerBase<RXQuarterRange> {
 
     // ==================== End Prompt Text ====================
 
-    private final StringProperty endPromptText = new SimpleStringProperty(this, "endPromptText", "End quarter");
+    private final StringProperty endPromptText =
+            new SimpleStringProperty(this, "endPromptText", Translations.text("RXQuarterRangePicker.endPrompt"));
 
     /**
-     * Text shown while the end field is empty. Defaults to {@code "End quarter"}.
+     * Text shown while the end field is empty. The initial value is {@code "End quarter"},
+     * translated for the default locale when the picker is created.
      *
      * @return the end-prompt-text property
      */

@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXPaginationSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
@@ -72,8 +73,10 @@ import java.util.function.Function;
  * own when it gets narrow: its minimum width is reported to the parent, and an application that
  * needs a narrow bar sets the compact mode, in code or in CSS ({@code -rx-display-mode}).</p>
  *
- * <p>Texts are English by default and are not localized. Every text property and text factory
- * treats {@code null} as "use the default"; an empty text shows no text.</p>
+ * <p>The default texts are translated for the default locale, into the languages JavaFX
+ * translates its own controls into; a text or factory the application sets is used as is.
+ * Every text property and text factory treats {@code null} as "use the default"; an empty text
+ * shows no text.</p>
  */
 public class RXPagination extends Control {
 
@@ -115,27 +118,26 @@ public class RXPagination extends Control {
     private static final int DEFAULT_SIBLING_COUNT = 1;
     private static final int DEFAULT_BOUNDARY_COUNT = 1;
 
-    /** The default accessible name of the previous button. */
-    public static final String DEFAULT_PREVIOUS_BUTTON_TEXT = "Previous page";
-
-    /** The default accessible name of the next button. */
-    public static final String DEFAULT_NEXT_BUTTON_TEXT = "Next page";
-
-    /** The default text around the jumper's input; {@code {0}} marks where the input goes. */
-    public static final String DEFAULT_PAGE_JUMPER_TEXT = "Go to {0}";
-
-    /** The default accessible name of a page input. */
-    public static final String DEFAULT_PAGE_FIELD_ACCESSIBLE_TEXT = "Page";
-
-    /** The default total text: {@code Total 1 item}, {@code Total 1,234 items}. */
+    /**
+     * The default total text, translated for the default locale each time it is called:
+     * {@code Total 1 item}, {@code Total 1,234 items} in English.
+     */
     public static final Function<ItemRange, String> DEFAULT_TOTAL_TEXT_FACTORY =
-            range -> range.total() == 1 ? "Total 1 item" : String.format("Total %,d items", range.total());
+            range -> Translations.format("RXPagination.total", range.total());
 
-    /** The default text of a page size option: {@code 10 / page}. */
-    public static final Function<Integer, String> DEFAULT_PAGE_SIZE_TEXT_FACTORY = size -> size + " / page";
+    /**
+     * The default text of a page size option, translated for the default locale each time it
+     * is called: {@code 10 / page} in English.
+     */
+    public static final Function<Integer, String> DEFAULT_PAGE_SIZE_TEXT_FACTORY =
+            size -> Translations.format("RXPagination.pageSize", String.valueOf(size));
 
-    /** The default accessible name of a page: {@code Page 5}, for the one-based page number. */
-    public static final Function<Integer, String> DEFAULT_PAGE_TEXT_FACTORY = page -> "Page " + page;
+    /**
+     * The default accessible name of a page, for the one-based page number, translated for the
+     * default locale each time it is called: {@code Page 5} in English.
+     */
+    public static final Function<Integer, String> DEFAULT_PAGE_TEXT_FACTORY =
+            page -> Translations.format("RXPagination.page", String.valueOf(page));
 
     // ==================== Constructors ====================
 
@@ -529,12 +531,13 @@ public class RXPagination extends Control {
     // ==================== Previous button text ====================
 
     private final StringProperty previousButtonText =
-            new SimpleStringProperty(this, "previousButtonText", DEFAULT_PREVIOUS_BUTTON_TEXT);
+            new SimpleStringProperty(this, "previousButtonText", Translations.text("RXPagination.previousButton"));
 
     /**
      * The accessible name of the previous button, which shows only an arrow. The initial value
-     * is {@link #DEFAULT_PREVIOUS_BUTTON_TEXT}; {@code null} and an empty text use that default,
-     * since the button needs a name.
+     * is the default name, {@code "Previous page"} translated for the default locale when the bar
+     * is created; {@code null} and an empty text use the default name, since the button needs
+     * a name.
      *
      * @return the previous button text property
      */
@@ -563,12 +566,13 @@ public class RXPagination extends Control {
     // ==================== Next button text ====================
 
     private final StringProperty nextButtonText =
-            new SimpleStringProperty(this, "nextButtonText", DEFAULT_NEXT_BUTTON_TEXT);
+            new SimpleStringProperty(this, "nextButtonText", Translations.text("RXPagination.nextButton"));
 
     /**
      * The accessible name of the next button, which shows only an arrow. The initial value is
-     * {@link #DEFAULT_NEXT_BUTTON_TEXT}; {@code null} and an empty text use that default, since
-     * the button needs a name.
+     * the default name, {@code "Next page"} translated for the default locale when the bar is
+     * created; {@code null} and an empty text use the default name, since the button needs
+     * a name.
      *
      * @return the next button text property
      */
@@ -597,15 +601,16 @@ public class RXPagination extends Control {
     // ==================== Page jumper text ====================
 
     private final StringProperty pageJumperText =
-            new SimpleStringProperty(this, "pageJumperText", DEFAULT_PAGE_JUMPER_TEXT);
+            new SimpleStringProperty(this, "pageJumperText", Translations.text("RXPagination.pageJumper"));
 
     /**
      * The text around the page jumper's input. {@code {0}} marks where the input goes: the text
      * before it is shown before the input and the text after it after the input, so each
      * language can place the input where it reads naturally ({@code "Go to {0}"},
      * {@code "跳至 {0} 页"}). Without {@code {0}} the whole text comes before the input. The
-     * initial value is {@link #DEFAULT_PAGE_JUMPER_TEXT}; {@code null} uses that default, and an
-     * empty text shows the input alone.
+     * initial value is the default text, {@code "Go to {0}"} translated for the default locale
+     * when the bar is created; {@code null} uses the default text, and an empty text shows the
+     * input alone.
      *
      * @return the page jumper text property
      */
@@ -634,12 +639,13 @@ public class RXPagination extends Control {
     // ==================== Page field accessible text ====================
 
     private final StringProperty pageFieldAccessibleText =
-            new SimpleStringProperty(this, "pageFieldAccessibleText", DEFAULT_PAGE_FIELD_ACCESSIBLE_TEXT);
+            new SimpleStringProperty(this, "pageFieldAccessibleText", Translations.text("RXPagination.pageField"));
 
     /**
      * The accessible name of the inputs that take a page number, in the compact editable mode
-     * and in the page jumper. The initial value is {@link #DEFAULT_PAGE_FIELD_ACCESSIBLE_TEXT};
-     * {@code null} and an empty text use that default, since an input needs a name.
+     * and in the page jumper. The initial value is the default name, {@code "Page"} translated
+     * for the default locale when the bar is created; {@code null} and an empty text use the
+     * default name, since an input needs a name.
      *
      * @return the page field accessible text property
      */

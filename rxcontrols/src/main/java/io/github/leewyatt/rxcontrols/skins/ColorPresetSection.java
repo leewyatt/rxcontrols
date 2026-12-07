@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXColorPresetGroup;
 import io.github.leewyatt.rxcontrols.RXTitledPane;
 import io.github.leewyatt.rxcontrols.internal.color.ColorMath;
 import io.github.leewyatt.rxcontrols.internal.color.ColorSwatch;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
@@ -353,7 +354,7 @@ final class ColorPresetSection extends ScrollPane {
             String label = group.label();
             if (label == null || label.isBlank()) {
                 swatches.getStyleClass().add("group");
-                swatches.setAccessibleText("Preset colors");
+                swatches.setAccessibleText(Translations.text("RXColorView.presets"));
                 root = swatches;
             } else {
                 RXTitledPane pane = new RXTitledPane(label, swatches);

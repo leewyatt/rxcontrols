@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXPagination.DisplayMode;
 import io.github.leewyatt.rxcontrols.RXPagination.ItemRange;
 import io.github.leewyatt.rxcontrols.RXPaginationModel;
 import io.github.leewyatt.rxcontrols.RXPaginationModel.Snapshot;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.pagination.PageItems;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.InvalidationListener;
@@ -283,14 +284,14 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
     private void updateNavigationTexts() {
         RXPagination control = getSkinnable();
         previousButton.setAccessibleText(nameOrDefault(control.getPreviousButtonText(),
-                RXPagination.DEFAULT_PREVIOUS_BUTTON_TEXT));
+                "RXPagination.previousButton"));
         nextButton.setAccessibleText(nameOrDefault(control.getNextButtonText(),
-                RXPagination.DEFAULT_NEXT_BUTTON_TEXT));
+                "RXPagination.nextButton"));
     }
 
     /** An accessible name cannot be empty: {@code null} and empty texts use the default. */
-    private static String nameOrDefault(String text, String defaultText) {
-        return text == null || text.isEmpty() ? defaultText : text;
+    private static String nameOrDefault(String text, String defaultKey) {
+        return text == null || text.isEmpty() ? Translations.text(defaultKey) : text;
     }
 
     private Function<Integer, String> pageTextFactoryOrDefault() {
@@ -581,7 +582,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
             pageIndex = index;
             setText(Integer.toString(index + 1));
             setAccessibleText(pageText.apply(index + 1));
-            setAccessibleRoleDescription(current ? "current page" : null);
+            setAccessibleRoleDescription(current ? Translations.text("RXPagination.currentPage") : null);
             pseudoClassStateChanged(SELECTED_PSEUDO_CLASS, current);
         }
 
@@ -627,7 +628,8 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
             Snapshot snapshot = snapshotOrDefault();
             int page = snapshot.currentPageIndex() + 1;
             setText(page + " / " + snapshot.pageCount());
-            setAccessibleText(pageTextFactoryOrDefault().apply(page) + " / " + snapshot.pageCount());
+            setAccessibleText(Translations.format("RXPagination.pageOfPages",
+                    pageTextFactoryOrDefault().apply(page), String.valueOf(snapshot.pageCount())));
         }
 
         @Override
@@ -688,7 +690,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         private void update() {
             String text = getSkinnable().getPageJumperText();
             if (text == null) {
-                text = RXPagination.DEFAULT_PAGE_JUMPER_TEXT;
+                text = Translations.text("RXPagination.pageJumper");
             }
             int at = text.indexOf(FIELD_PLACEHOLDER);
             String before = at < 0 ? text.strip() : text.substring(0, at).strip();
@@ -769,7 +771,7 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
 
         private void updateAccessibleText() {
             setAccessibleText(nameOrDefault(getSkinnable().getPageFieldAccessibleText(),
-                    RXPagination.DEFAULT_PAGE_FIELD_ACCESSIBLE_TEXT));
+                    "RXPagination.pageField"));
         }
 
         private String committedText() {

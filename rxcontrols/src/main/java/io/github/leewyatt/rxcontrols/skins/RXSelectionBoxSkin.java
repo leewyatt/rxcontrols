@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXSelectionBox;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.popup.AnchorFocusWatch;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
 import io.github.leewyatt.rxcontrols.internal.ripple.RippleDecoration;
@@ -519,7 +520,9 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
             text = textOf(selected.get(0));
         } else {
             StringConverter<List<T>> converter = control.getSelectedItemsConverter();
-            text = converter == null ? count + " selected" : nullToEmpty(converter.toString(selected));
+            text = converter == null
+                    ? Translations.format("RXSelectionBox.selectedCount", String.valueOf(count))
+                    : nullToEmpty(converter.toString(selected));
         }
         // The summary is the box's accessible TEXT unless the application set its own;
         // tell a screen reader when it changes.
