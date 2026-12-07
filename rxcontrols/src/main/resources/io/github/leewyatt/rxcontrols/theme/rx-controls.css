@@ -24,7 +24,7 @@
 .rx-masonry-pane, .rx-masonry-view, .rx-month-picker, .rx-month-range-picker, .rx-month-range-view, .rx-month-view,
 .rx-material-decimal-field, .rx-material-double-field, .rx-material-integer-field,
 .rx-material-long-field, .rx-material-text-field, .rx-material-password-field,
-.rx-navigation-menu, .rx-overlay-pane, .rx-password-field, .rx-placeholder, .popup-card, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
+.rx-navigation-menu, .rx-overlay-pane, .rx-pagination, .rx-password-field, .rx-placeholder, .popup-card, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
 .rx-radio-button, .rx-radio-toggle-button, .rx-rating,
 .rx-reaction-button, .rx-ribbon-badge, .rx-ripple-pane, .rx-row, .rx-seek-bar, .rx-segmented-control,
 .rx-segmented-progress-bar, .rx-segmented-step-indicator, .rx-selection-box, .rx-sidebar, .rx-snackbar-host, .rx-speed-dial,
@@ -229,6 +229,8 @@
 .rx-theme-atlantafx.rx-navigation-menu,
 .rx-theme-atlantafx .rx-overlay-pane,
 .rx-theme-atlantafx.rx-overlay-pane,
+.rx-theme-atlantafx .rx-pagination,
+.rx-theme-atlantafx.rx-pagination,
 .rx-theme-atlantafx .rx-password-field,
 .rx-theme-atlantafx.rx-password-field,
 .rx-theme-atlantafx .rx-placeholder,
@@ -6571,6 +6573,151 @@
 
 /*******************************************************************************
  *                                                                             *
+ * RXPagination                                                                *
+ *                                                                             *
+ ******************************************************************************/
+.rx-pagination > .container,
+.rx-pagination > .container > .pages {
+    -fx-spacing: 0.5em; /* 6 */
+    -fx-alignment: center-left;
+}
+
+.rx-pagination > .container > .page-editor,
+.rx-pagination > .container > .page-jumper {
+    -fx-spacing: 0.333333em; /* 4 */
+    -fx-alignment: center-left;
+}
+
+.rx-pagination > .container > .total,
+.rx-pagination > .container > .page-info,
+.rx-pagination > .container > .page-editor > .page-count,
+.rx-pagination > .container > .page-jumper > .prefix,
+.rx-pagination > .container > .page-jumper > .suffix {
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-pagination > .container > .pages > .gap {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+/* The 1px border counts toward the insets, so 3px of padding gives a page button the height of a Modena button. */
+.rx-pagination > .container > .previous-button,
+.rx-pagination > .container > .next-button,
+.rx-pagination > .container > .pages > .page-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4px;
+    -fx-border-color: -rx-outline;
+    -fx-border-width: 1px;
+    -fx-border-radius: 4px;
+    -fx-padding: 0.25em; /* 3 */
+    -fx-effect: null;
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-pagination > .container > .previous-button,
+.rx-pagination > .container > .next-button {
+    -fx-pref-width: 1.916667em; /* 23 */
+    -fx-pref-height: 1.916667em; /* 23 */
+}
+
+/* A tint rather than a surface color, so the hover shows on whatever the bar sits on. */
+.rx-pagination > .container > .previous-button:hover,
+.rx-pagination > .container > .next-button:hover,
+.rx-pagination > .container > .pages > .page-button:hover {
+    -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0.06) 46%);
+}
+
+.rx-pagination > .container > .previous-button:armed,
+.rx-pagination > .container > .next-button:armed,
+.rx-pagination > .container > .pages > .page-button:armed {
+    -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.16) 45%, rgba(0, 0, 0, 0.1) 46%);
+}
+
+/* The fill reaches under the transparent border, so hover and press recolor the whole
+   button; a focus ring still takes the border's place. */
+.rx-pagination > .container > .pages > .page-button:selected {
+    -fx-background-color: -rx-primary;
+    -fx-border-color: transparent;
+    -fx-text-fill: -rx-on-primary;
+}
+
+.rx-pagination > .container > .pages > .page-button:selected:hover {
+    -fx-background-color: -rx-primary-hover;
+}
+
+.rx-pagination > .container > .pages > .page-button:selected:armed {
+    -fx-background-color: -rx-primary-active;
+}
+
+.rx-pagination > .container > .previous-button:disabled,
+.rx-pagination > .container > .next-button:disabled {
+    -fx-opacity: 0.4;
+}
+
+.rx-pagination > .container > .previous-button > .arrow,
+.rx-pagination > .container > .next-button > .arrow {
+    -fx-pref-width: 0.5em; /* 6 */
+    -fx-pref-height: 0.8em; /* 9.6 */
+    -fx-background-color: -rx-on-surface;
+}
+
+.rx-pagination > .container > .previous-button > .arrow {
+    -fx-shape: "M15.41 7.41 L14 6 l-6 6 6 6 1.41-1.41 L10.83 12 Z";
+}
+
+.rx-pagination > .container > .next-button > .arrow {
+    -fx-shape: "M10 6 L8.59 7.41 L13.17 12 l-4.58 4.59 L10 18 l6-6 Z";
+}
+
+.rx-pagination > .container > .page-editor > .page-field,
+.rx-pagination > .container > .page-jumper > .page-field {
+    -fx-alignment: center;
+}
+
+/* AtlantaFX fades .button on :hover; the bar's buttons show the tint instead. */
+.rx-theme-atlantafx .rx-pagination > .container > .previous-button,
+.rx-theme-atlantafx.rx-pagination > .container > .previous-button,
+.rx-theme-atlantafx .rx-pagination > .container > .next-button,
+.rx-theme-atlantafx.rx-pagination > .container > .next-button,
+.rx-theme-atlantafx .rx-pagination > .container > .pages > .page-button,
+.rx-theme-atlantafx.rx-pagination > .container > .pages > .page-button {
+    -fx-opacity: 1;
+}
+
+.rx-theme-atlantafx .rx-pagination > .container > .previous-button:disabled,
+.rx-theme-atlantafx.rx-pagination > .container > .previous-button:disabled,
+.rx-theme-atlantafx .rx-pagination > .container > .next-button:disabled,
+.rx-theme-atlantafx.rx-pagination > .container > .next-button:disabled {
+    -fx-opacity: 0.4;
+}
+
+/* AtlantaFX sizes inputs to its full control height; in the bar they take the page buttons'
+   height. As on the buttons, a 1px border and 0.25em of padding, so the two match at any font
+   size. The border is transparent: AtlantaFX draws the frame of an input as a background. */
+.rx-theme-atlantafx .rx-pagination > .container > .page-editor > .page-field,
+.rx-theme-atlantafx.rx-pagination > .container > .page-editor > .page-field,
+.rx-theme-atlantafx .rx-pagination > .container > .page-jumper > .page-field,
+.rx-theme-atlantafx.rx-pagination > .container > .page-jumper > .page-field {
+    -fx-border-color: transparent;
+    -fx-border-width: 1px;
+    -fx-padding: 0.25em 0.583333em; /* 3 7 */
+}
+
+.rx-theme-atlantafx .rx-pagination > .container > .page-size-selector,
+.rx-theme-atlantafx.rx-pagination > .container > .page-size-selector {
+    -fx-border-color: transparent;
+    -fx-border-width: 1px;
+}
+
+/* The cell sets the selector's height; the arrow button, shorter, keeps AtlantaFX's size. */
+.rx-theme-atlantafx .rx-pagination > .container > .page-size-selector > .list-cell,
+.rx-theme-atlantafx.rx-pagination > .container > .page-size-selector > .list-cell {
+    -fx-padding: 0.25em 0.666667em; /* 3 8 */
+}
+
+/*******************************************************************************
+ *                                                                             *
  * Focus rings                                                                 *
  *                                                                             *
  * One recipe per kind, layer for layer Modena's own: fields (.text-input),    *
@@ -6647,6 +6794,16 @@
     -fx-border-width: 1.2, 1.2;
     -fx-border-insets: -2.4, -1.2;
     -fx-border-radius: 6, 5;
+}
+
+/* The pagination buttons have the fill button's resting border: the ring takes its place. */
+.rx-pagination > .container > .previous-button:focused,
+.rx-pagination > .container > .next-button:focused,
+.rx-pagination > .container > .pages > .page-button:focused {
+    -fx-border-color: -fx-faint-focus-color, -fx-focus-color;
+    -fx-border-width: 1.4, 1.2;
+    -fx-border-insets: -1.4, -0.2;
+    -fx-border-radius: 5, 4;
 }
 
 /* A navigation item has no resting border either: the ring sits just outside it. */
@@ -6783,6 +6940,19 @@
     -fx-border-width: 1px;
     -fx-border-insets: -1px;
     -fx-border-radius: 5px;
+}
+
+/* As AtlantaFX's own buttons, the border turns to the accent color. */
+.rx-theme-atlantafx .rx-pagination > .container > .previous-button:focused,
+.rx-theme-atlantafx.rx-pagination > .container > .previous-button:focused,
+.rx-theme-atlantafx .rx-pagination > .container > .next-button:focused,
+.rx-theme-atlantafx.rx-pagination > .container > .next-button:focused,
+.rx-theme-atlantafx .rx-pagination > .container > .pages > .page-button:focused,
+.rx-theme-atlantafx.rx-pagination > .container > .pages > .page-button:focused {
+    -fx-border-color: -rx-focus;
+    -fx-border-width: 1px;
+    -fx-border-insets: 0;
+    -fx-border-radius: 4px;
 }
 
 .rx-theme-atlantafx .rx-dialog > .panel > .content-wrapper > .close-button:focused,

@@ -1,6 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
+import atlantafx.base.theme.CupertinoLight;
+import atlantafx.base.theme.PrimerLight;
 import io.github.leewyatt.rxcontrols.carousel.DefaultNavigator;
+import io.github.leewyatt.rxcontrols.theme.RXAtlantaFXThemeBridge;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -15,6 +18,7 @@ import javafx.scene.control.PopupControl;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
@@ -87,6 +91,8 @@ public class ControlIconSizingTest {
         cases.put(".reaction-icon", RXReactionButton::new);
         cases.put(".default-icon", RXAvatar::new);
         cases.put(".item > .arrow", () -> new RXNavigationMenu(RXNavigationMenuItem.of("Products", new Label("x"))));
+        cases.put(".previous-button > .arrow", RXPagination::new);
+        cases.put(".next-button > .arrow", RXPagination::new);
         runOnFx(() -> cases.forEach((selector, factory) -> {
             Node control = factory.get();
             layOut(new StackPane(control));
@@ -155,6 +161,80 @@ public class ControlIconSizingTest {
                 // Modena insets a button's first background by -1 at the bottom, which
                 // would draw the round fill a pixel taller than wide.
                 assertEquals(Insets.EMPTY, node.getBackground().getFills().get(0).getInsets(), where + " fill insets");
+            }
+        });
+    }
+
+    @Test
+    public void paginationNavigationButtonsAreLocked() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            RXPagination pagination = new RXPagination();
+            layOut(new StackPane(pagination));
+            for (String button : List.of(".previous-button", ".next-button")) {
+                String where = "RXPagination " + button;
+                Region node = (Region) pagination.lookup(button);
+                assertLocked(node, where);
+                assertEquals(node.prefWidth(-1), node.prefHeight(-1), EPSILON, where + " is square");
+                assertEquals(Insets.EMPTY, node.getBackground().getFills().get(0).getInsets(), where + " fill insets");
+            }
+        });
+    }
+
+    @Test
+    public void paginationPageButtonsAreAsTallAsTheArrows() throws Exception {
+        runOnFx(() -> {
+            Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            RXPagination pagination = new RXPagination();
+            pagination.getModel().setTotalItems(1000);
+            pagination.getModel().setCurrentPageIndex(97);
+            StackPane root = new StackPane(pagination);
+            root.setStyle("-fx-font-size: 12px;");
+            layOut(root);
+            double arrowHeight = ((Region) pagination.lookup(".previous-button")).prefHeight(-1);
+            for (Node node : pagination.lookupAll(".page-button")) {
+                Region button = (Region) node;
+                assertEquals(arrowHeight, button.prefHeight(-1), 1.0, "page button height");
+                assertTrue(button.prefWidth(-1) >= button.prefHeight(-1), "page button at least square");
+            }
+        });
+    }
+
+    @Test
+    public void paginationInputsAreAsTallAsThePageButtonsInModenaAndAtlantaFX() throws Exception {
+        runOnFx(() -> {
+            Map<String, String> themes = new LinkedHashMap<>();
+            themes.put("Modena", Application.STYLESHEET_MODENA);
+            themes.put("Primer Light", new PrimerLight().getUserAgentStylesheet());
+            themes.put("Cupertino Light", new CupertinoLight().getUserAgentStylesheet());
+            try {
+                for (Map.Entry<String, String> theme : themes.entrySet()) {
+                    Application.setUserAgentStylesheet(theme.getValue());
+                    for (String fontSize : List.of("12px", "14px", "16px")) {
+                        RXPagination full = new RXPagination();
+                        full.getModel().setTotalItems(1000);
+                        full.setPageSizeSelectorVisible(true);
+                        full.setPageJumperVisible(true);
+                        RXPagination editable = new RXPagination();
+                        editable.getModel().setTotalItems(1000);
+                        editable.setDisplayMode(RXPagination.DisplayMode.COMPACT_EDITABLE);
+                        VBox root = new VBox(full, editable);
+                        root.setStyle("-fx-font-size: " + fontSize + ";");
+                        Scene scene = new Scene(root, 800, 200);
+                        if (!theme.getValue().equals(Application.STYLESHEET_MODENA)) {
+                            RXAtlantaFXThemeBridge.install(scene);
+                        }
+                        root.applyCss();
+                        root.layout();
+                        String where = " in " + theme.getKey() + " at " + fontSize;
+                        double pageButton = prefHeight(full, ".page-button");
+                        assertEquals(pageButton, prefHeight(full, ".page-size-selector"), 1.0, "page size selector" + where);
+                        assertEquals(pageButton, prefHeight(full, ".page-jumper > .page-field"), 1.0, "page jumper field" + where);
+                        assertEquals(pageButton, prefHeight(editable, ".page-editor > .page-field"), 1.0, "page editor field" + where);
+                    }
+                }
+            } finally {
+                Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
             }
         });
     }
@@ -277,6 +357,8 @@ public class ControlIconSizingTest {
                     return sidebar;
                 }),
                 new EmCase(".separator > .icon", 4, 9, () -> new RXBreadcrumbBar<>("Home", "Docs")),
+                new EmCase(".previous-button", 23, 23, RXPagination::new),
+                new EmCase(".previous-button > .arrow", 6, 9.6, RXPagination::new),
                 new EmCase(".selection-indicator > .check", 14, 14, () -> {
                     RXMenuList list = new RXMenuList();
                     list.getItems().add(RXMenuItem.checkbox("Check", new SimpleBooleanProperty(true)));
@@ -339,6 +421,10 @@ public class ControlIconSizingTest {
         assertEquals(width, icon.maxWidth(-1), EPSILON, where + " computed max width");
         assertEquals(height, icon.minHeight(-1), EPSILON, where + " computed min height");
         assertEquals(height, icon.maxHeight(-1), EPSILON, where + " computed max height");
+    }
+
+    private static double prefHeight(Parent parent, String selector) {
+        return ((Region) parent.lookup(selector)).prefHeight(-1);
     }
 
     private static void layOut(Parent root) {
