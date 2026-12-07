@@ -746,8 +746,11 @@ public class RXPagination extends Control {
 
     /**
      * Writes the accessible name of a page from its one-based number, for the page buttons and
-     * the compact page text. The buttons themselves show the plain number. The initial value is
-     * {@link #DEFAULT_PAGE_TEXT_FACTORY}; {@code null} uses that default.
+     * the compact page text. The buttons themselves show the plain number. With the default
+     * factory the compact page text reads as a translated sentence ({@code Page 2 of 10}); with
+     * any other it reads as the factory's text, a slash and the page count
+     * ({@code Strona 2 / 10}). The initial value is {@link #DEFAULT_PAGE_TEXT_FACTORY};
+     * {@code null} uses that default.
      *
      * @return the page text factory property
      */

@@ -123,7 +123,10 @@ public class RXPaginationSkinTest {
             assertEquals("2 / 10", info.getText());
             assertEquals("Page 2 of 10", info.getAccessibleText());
             bar.setPageTextFactory(page -> "Seite " + page);
-            assertEquals("Seite 2 of 10", info.getAccessibleText(), "the sentence wraps the application's page text");
+            assertEquals("Seite 2 / 10", info.getAccessibleText(),
+                    "the application's page text is not wrapped in a translated sentence");
+            bar.setPageTextFactory(null);
+            assertEquals("Page 2 of 10", info.getAccessibleText(), "null is the default factory");
 
             bar.setDisplayMode(DisplayMode.COMPACT_EDITABLE);
             relayout(bar);

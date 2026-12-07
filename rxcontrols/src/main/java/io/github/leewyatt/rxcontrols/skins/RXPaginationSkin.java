@@ -627,9 +627,17 @@ public class RXPaginationSkin extends RXSkinBase<RXPagination> {
         private void update() {
             Snapshot snapshot = snapshotOrDefault();
             int page = snapshot.currentPageIndex() + 1;
-            setText(page + " / " + snapshot.pageCount());
-            setAccessibleText(Translations.format("RXPagination.pageOfPages",
-                    pageTextFactoryOrDefault().apply(page), String.valueOf(snapshot.pageCount())));
+            int pageCount = snapshot.pageCount();
+            setText(page + " / " + pageCount);
+            Function<Integer, String> factory = pageTextFactoryOrDefault();
+            if (factory == RXPagination.DEFAULT_PAGE_TEXT_FACTORY) {
+                setAccessibleText(Translations.format("RXPagination.pageOfPages",
+                        factory.apply(page), String.valueOf(pageCount)));
+            } else {
+                // The application's page text can be in a language the controls are not
+                // translated into; wrapping it in a translated sentence would mix languages.
+                setAccessibleText(factory.apply(page) + " / " + pageCount);
+            }
         }
 
         @Override
