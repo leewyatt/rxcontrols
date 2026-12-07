@@ -167,8 +167,9 @@ public final class RXValidationFeedback {
      *
      * @param check the check
      * @param node  the node the check belongs to; it is marked, it reveals the
-     *              check when it loses the focus, and it takes the focus when
-     *              the check holds the form up
+     *              check when the focus leaves it for another node of the same
+     *              window, and it takes the focus when the check holds the
+     *              form up
      * @return this feedback
      * @throws NullPointerException if an argument is {@code null}
      */

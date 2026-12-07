@@ -273,6 +273,10 @@ public final class RXValidator {
      * the attempt as {@link RXValidationOutcome#SUPERSEDED}. On a disposed
      * group it ends so at once.</p>
      *
+     * <p>To start an attempt whenever an input changes, listen with a
+     * {@code ChangeListener}, or add the listener after the checks that read
+     * the input, so that the checks learn of the change first.</p>
+     *
      * @param onDone receives the outcome
      * @throws NullPointerException if {@code onDone} is {@code null}
      */
