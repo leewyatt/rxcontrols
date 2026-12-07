@@ -49,8 +49,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * and selected rows, the cursor on a row and then on a cell, pinned rows, the summary
  * row, both scroll bars, the hidden feedback of a column drag) resolves its theme rules
  * without CSS warnings under Modena and under every AtlantaFX theme with the bridge
- * installed, that the cursor cell draws a ring in every theme, and that under AtlantaFX
- * the rows and the fixed areas are ruled in the header's line color.
+ * installed, that the cursor cell draws a ring in every theme (the accent ring under
+ * AtlantaFX) only while the table is focused, and that under AtlantaFX the rows and the
+ * fixed areas are ruled in the header's line color.
  */
 public class RXTableViewThemeTest {
 
@@ -161,12 +162,31 @@ public class RXTableViewThemeTest {
                 }
                 List<BackgroundFill> fills = cursor.getBackground() == null
                         ? List.of() : cursor.getBackground().getFills();
-                if (fills.size() != 3 || fills.get(1).getFill().equals(fills.get(0).getFill())) {
+                if (!isRing(fills)) {
                     missing.add(name + ": " + fills);
+                    continue;
+                }
+                if (theme != null) {
+                    Region accent = new Region();
+                    accent.setStyle("-fx-background-color: -color-accent-emphasis;");
+                    host.getChildren().add(accent);
+                    host.applyCss();
+                    if (!fills.get(1).getFill().equals(firstFill(accent))) {
+                        missing.add(name + ": not the accent ring " + fills);
+                    }
+                }
+                ((FocusedTable) table).showFocused(false);
+                host.applyCss();
+                if (cursor.getBackground() != null && isRing(cursor.getBackground().getFills())) {
+                    missing.add(name + ": a ring without focus");
                 }
             }
         });
-        assertTrue(missing.isEmpty(), "Cursor cells without a ring: " + missing);
+        assertTrue(missing.isEmpty(), "Cursor cells without a ring, or with one while unfocused: " + missing);
+    }
+
+    private static boolean isRing(List<BackgroundFill> fills) {
+        return fills.size() == 3 && !fills.get(1).getFill().equals(fills.get(0).getFill());
     }
 
     private static Paint firstFill(Region region) {
@@ -218,7 +238,7 @@ public class RXTableViewThemeTest {
         // The focused-state rules are resolved too, with the cursor on a row and then on
         // a cell. The selection column checks rows, so the keys leave the selection alone.
         FocusedTable table = (FocusedTable) host.getChildren().get(0);
-        table.showFocused();
+        table.showFocused(true);
         for (KeyCode code : List.of(KeyCode.DOWN, KeyCode.RIGHT)) {
             table.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
             host.applyCss();
@@ -233,8 +253,8 @@ public class RXTableViewThemeTest {
             super(items);
         }
 
-        void showFocused() {
-            pseudoClassStateChanged(PseudoClass.getPseudoClass("focused"), true);
+        void showFocused(boolean focused) {
+            pseudoClassStateChanged(PseudoClass.getPseudoClass("focused"), focused);
         }
     }
 

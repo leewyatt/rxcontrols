@@ -11,6 +11,7 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.ScrollBar;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -307,34 +308,100 @@ public class RXTableViewCellCursorTest {
     }
 
     @Test
-    public void aCursorColumnThatGoesHandsTheCursorToTheColumnInItsPlace() throws Exception {
+    public void aCursorColumnThatGoesHandsTheCursorToTheNextColumnStillShown() throws Exception {
         onFx(() -> {
-            RXTableView<Integer> table = table(50, 6, 60);
+            RXTableView<Integer> table = table(50, 8, 60);
+            List<RXTableColumn<Integer, ?>> c = new ArrayList<>(table.getColumns());
+            RXTableColumn<Integer, Object> group = new RXTableColumn<>("G");
+            table.getColumns().removeAll(c.get(2), c.get(3), c.get(4));
+            group.getColumns().addAll(c.get(2), c.get(3), c.get(4));
+            table.getColumns().add(2, group);
             StackPane root = host(table, 600, 300);
             pump(root);
-            RXTableColumn<Integer, ?> c2 = table.getColumns().get(2);
-            RXTableColumn<Integer, ?> c3 = table.getColumns().get(3);
-            RXTableColumn<Integer, ?> c4 = table.getColumns().get(4);
-            press(cellIn(table, 0, c2));
+            press(cellIn(table, 0, c.get(3)));
             pump(root);
-            c2.setVisible(false);
+            group.setVisible(false);
             pump(root);
-            assertSame(c3, table.getFocusedColumn(), "the column now at its place");
+            assertSame(c.get(5), table.getFocusedColumn(), "the first column after the hidden group");
             assertRingOn(table, 0, 2);
-            table.getColumns().remove(c3);
+            table.getColumns().remove(c.get(5));
             pump(root);
-            assertSame(c4, table.getFocusedColumn());
+            assertSame(c.get(6), table.getFocusedColumn());
             List<RXTableColumn<Integer, ?>> reordered = new ArrayList<>(table.getColumns());
-            reordered.remove(c4);
-            reordered.add(0, c4);
+            reordered.remove(c.get(6));
+            reordered.add(0, c.get(6));
             table.getColumns().setAll(reordered);
             pump(root);
-            assertSame(c4, table.getFocusedColumn(), "a moved column keeps the cursor");
+            assertSame(c.get(6), table.getFocusedColumn(), "a moved column keeps the cursor");
             assertRingOn(table, 0, 0);
+            press(cellIn(table, 0, c.get(7)));
+            pump(root);
+            table.getColumns().remove(c.get(7));
+            pump(root);
+            assertSame(c.get(1), table.getFocusedColumn(), "the last column, with none after");
             table.getColumns().clear();
             pump(root);
             assertNull(table.getFocusedColumn());
             assertTrue(hasPseudo(rowAt(table, 0), "focused"), "the ring is back on the row");
+        });
+    }
+
+    @Test
+    public void aSecondaryPressMovesTheCursorColumnOnlyWhereItMovesTheCursor() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(50, 6, 60);
+            StackPane root = host(table, 600, 300);
+            pump(root);
+            press(cellAt(table, 0, 1));
+            pump(root);
+            secondaryPress(cellAt(table, 0, 3));
+            pump(root);
+            assertSame(table.getColumns().get(1), table.getFocusedColumn(), "the selected row keeps it all");
+            secondaryPress(cellAt(table, 2, 3));
+            pump(root);
+            assertEquals(2, table.getFocusedIndex());
+            assertSame(table.getColumns().get(3), table.getFocusedColumn());
+
+            table.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            table.setSelectionColumnVisible(true);
+            pump(root);
+            List<Integer> selected = List.copyOf(table.getSelectionModel().getSelectedIndices());
+            secondaryPress(cellAt(table, 4, 2));
+            pump(root);
+            assertEquals(4, table.getFocusedIndex());
+            assertSame(table.getColumns().get(2), table.getFocusedColumn(), "with checks too");
+            assertEquals(selected, table.getSelectionModel().getSelectedIndices(), "the checks stay");
+            assertRingOn(table, 4, 2);
+        });
+    }
+
+    @Test
+    public void theLaterOfAKeyAndScrollToColumnWins() throws Exception {
+        onFx(() -> {
+            RXTableView<Integer> table = table(50, 20, 80);
+            StackPane root = host(table, 400, 300);
+            pump(root);
+            RXTableColumn<Integer, ?> c2 = table.getColumns().get(2);
+            press(cellAt(table, 0, 1));
+            pump(root);
+            key(table, KeyCode.RIGHT);
+            table.scrollToColumn(table.getColumns().get(15));
+            pump(root);
+            // A later layout pass does not bring the earlier request back.
+            table.requestLayout();
+            pump(root);
+            assertSame(c2, table.getFocusedColumn());
+            assertNotNull(cellIn(table, 0, table.getColumns().get(15)), "scrollToColumn came later");
+            assertNull(cellIn(table, 0, c2));
+
+            table.scrollToColumn(table.getColumns().get(19));
+            key(table, KeyCode.DOWN);
+            pump(root);
+            table.requestLayout();
+            pump(root);
+            assertNotNull(cellIn(table, 1, c2), "the key came later");
+            assertNull(cellIn(table, 1, table.getColumns().get(19)));
+            assertRingOn(table, 1, 2);
         });
     }
 
@@ -495,6 +562,13 @@ public class RXTableViewCellCursorTest {
         assertNotNull(target, "a press target");
         target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 5, 5, 5, 5, MouseButton.PRIMARY, 1,
                 false, false, false, false, true, false, false, false, false, true,
+                new PickResult(target, 5, 5)));
+    }
+
+    private static void secondaryPress(Node target) {
+        assertNotNull(target, "a press target");
+        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 5, 5, 5, 5, MouseButton.SECONDARY, 1,
+                false, false, false, false, false, false, true, false, true, true,
                 new PickResult(target, 5, 5)));
     }
 

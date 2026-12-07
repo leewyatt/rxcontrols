@@ -1018,8 +1018,9 @@ public class RXTableView<S> extends Control {
      * a cell; the up and down keys keep its column. The arrow keys follow the columns as
      * they are shown, frozen ones included, and scroll the cell into view. It is one of the
      * {@link #getVisibleLeafColumns() visible leaf columns}, never the row number or
-     * selection column; when it is hidden or removed, the cursor moves to the column now in
-     * its place. It is kept while no row holds the cursor. The cursor belongs to the skin
+     * selection column. When it is hidden or removed, the cursor moves to the next column
+     * after it that is still shown, else to the column now at its position, or the last
+     * column. It is kept while no row holds the cursor. The cursor belongs to the skin
      * and resets when the skin is replaced.
      *
      * @return the read-only focused-column property

@@ -38,8 +38,10 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -119,9 +121,6 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     // The keyboard's own scroll-into-view requests (see scrollCursorIntoView).
     private boolean cursorScrollPending;
     private boolean cursorColumnScrollPending;
-    // Where the cursor column was among the visible leaf columns, for handing the cursor
-    // on when that column goes.
-    private int cursorColumnIndex = -1;
     // A screen reader asked for the focus item while the cursor's row or cell had no node;
     // the next layout pass tells it again.
     private boolean focusItemUnrealized;
@@ -314,8 +313,9 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     private void onColumnStructureChanged() {
         structure = null;
         planDirty = true;
-        observeColumns();
+        // Before the observed columns move on: they are still the columns as shown before.
         repairCursorColumn();
+        observeColumns();
         getSkinnable().requestLayout();
     }
 
@@ -991,7 +991,6 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
     // whole row for null.
     private void setCursorColumn(RXTableColumn<S, ?> column) {
         RXTableView<S> control = getSkinnable();
-        cursorColumnIndex = column == null ? -1 : control.getVisibleLeafColumns().indexOf(column);
         if (column == control.getFocusedColumn()) {
             return;
         }
@@ -1000,23 +999,30 @@ public class RXTableViewSkin<S> extends RXSkinBase<RXTableView<S>> {
         control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
     }
 
-    // A cursor column that is no longer shown hands the cursor to the column now in its
-    // place; one that only moved keeps it.
+    // A cursor column that is no longer shown hands the cursor to the next column after it
+    // that is still shown, else to the column now at its position, or the last column; one
+    // that only moved keeps it. The observed columns are the columns as shown before the
+    // change.
     private void repairCursorColumn() {
         RXTableView<S> control = getSkinnable();
         RXTableColumn<S, ?> column = control.getFocusedColumn();
-        if (column == null) {
+        List<RXTableColumn<S, ?>> leaves = control.getVisibleLeafColumns();
+        if (column == null || leaves.contains(column)) {
             return;
         }
-        List<RXTableColumn<S, ?>> leaves = control.getVisibleLeafColumns();
-        int index = leaves.indexOf(column);
-        if (index >= 0) {
-            cursorColumnIndex = index;
-        } else if (leaves.isEmpty()) {
+        if (leaves.isEmpty()) {
             setCursorColumn(null);
-        } else {
-            setCursorColumn(leaves.get(RXMath.clamp(cursorColumnIndex, 0, leaves.size() - 1)));
+            return;
         }
+        Set<RXTableColumn<S, ?>> shown = new HashSet<>(leaves);
+        int was = Math.max(0, observedColumns.indexOf(column));
+        for (int i = was + 1; i < observedColumns.size(); i++) {
+            if (shown.contains(observedColumns.get(i))) {
+                setCursorColumn(observedColumns.get(i));
+                return;
+            }
+        }
+        setCursorColumn(leaves.get(Math.min(was, leaves.size() - 1)));
     }
 
     // Moves the cursor to the next cell of the columns as shown, frozen ones included, and
