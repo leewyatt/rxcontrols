@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.RXPopupMenu;
 import io.github.leewyatt.rxcontrols.event.RXBreadcrumbEvent;
 import io.github.leewyatt.rxcontrols.internal.BreadcrumbFitter;
 import io.github.leewyatt.rxcontrols.internal.FeedbackSignals;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
@@ -93,7 +94,7 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
      */
     public RXBreadcrumbBarSkin(RXBreadcrumbBar<T> control) {
         super(control);
-        overflowButton.setAccessibleText("Show hidden path items");
+        overflowButton.setAccessibleText(Translations.text("RXBreadcrumbBar.overflowButton"));
         overflowButton.addEventHandler(ActionEvent.ACTION, e -> openOverflowMenu());
         trackFocusShown(overflowButton);
         disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, this::onMousePressedFilter);
@@ -259,13 +260,13 @@ public class RXBreadcrumbBarSkin<T> extends RXSkinBase<RXBreadcrumbBar<T>> {
         itemNode.setMnemonicParsing(false);
         itemNode.pseudoClassStateChanged(CURRENT_PSEUDO_CLASS, current);
         if (current) {
-            itemNode.setAccessibleRoleDescription("current page");
+            itemNode.setAccessibleRoleDescription(Translations.text("RXBreadcrumbBar.currentItem"));
         }
 
         MenuTrigger branchButton = null;
         if (hasBranch(index)) {
             MenuTrigger trigger = new MenuTrigger("branch-button", "arrow");
-            trigger.setAccessibleText(text + " options");
+            trigger.setAccessibleText(Translations.format("RXBreadcrumbBar.branchButton", text));
             trigger.pseudoClassStateChanged(CURRENT_PSEUDO_CLASS, current);
             trigger.addEventHandler(ActionEvent.ACTION, e -> openBranchMenu(trigger, index));
             trackFocusShown(trigger);

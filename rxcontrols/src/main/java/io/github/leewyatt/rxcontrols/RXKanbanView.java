@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.event.RXKanbanCardActionEvent;
 import io.github.leewyatt.rxcontrols.event.RXKanbanCardMovedEvent;
 import io.github.leewyatt.rxcontrols.event.RXKanbanColumnMovedEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXKanbanViewSkin;
 import javafx.animation.Interpolator;
 import javafx.beans.property.BooleanProperty;
@@ -134,7 +135,7 @@ public class RXKanbanView<T> extends Control {
     public RXKanbanView() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         setAccessibleRole(AccessibleRole.PARENT);
-        setAccessibleRoleDescription("kanban board");
+        setAccessibleRoleDescription(Translations.text("RXKanbanView.roleDescription"));
         // The board is the single keyboard focus owner; cards are not Tab stops.
         setFocusTraversable(true);
     }

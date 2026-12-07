@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXLrcLineEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.lrc.LrcDocument;
 import io.github.leewyatt.rxcontrols.lrc.LrcLine;
 import io.github.leewyatt.rxcontrols.lrc.LrcParser;
@@ -543,7 +544,9 @@ public class RXLrcView extends Control {
             new SimpleObjectProperty<>(this, "placeholder", createDefaultPlaceholder());
 
     /**
-     * Node shown when the document is empty or absent.
+     * Node shown when the document is empty or absent. The initial value is a
+     * label reading {@code "No lyrics available"}, translated for the default
+     * locale when the view is created.
      *
      * @return the placeholder property
      */
@@ -657,7 +660,7 @@ public class RXLrcView extends Control {
     }
 
     private static Node createDefaultPlaceholder() {
-        Label placeholder = new Label("No lyrics available");
+        Label placeholder = new Label(Translations.text("RXLrcView.placeholder"));
         placeholder.getStyleClass().add("placeholder");
         return placeholder;
     }

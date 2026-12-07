@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXMasonryViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.MasonryViewAccess;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
 import io.github.leewyatt.rxcontrols.skins.RXMasonryViewSkin;
@@ -222,7 +223,7 @@ public class RXMasonryView<T> extends Control {
     public RXMasonryView() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         setAccessibleRole(AccessibleRole.LIST_VIEW);
-        setAccessibleRoleDescription("masonry view");
+        setAccessibleRoleDescription(Translations.text("RXMasonryView.roleDescription"));
         // The control is a single Tab stop; cells are not focus-traversable.
         setFocusTraversable(true);
     }

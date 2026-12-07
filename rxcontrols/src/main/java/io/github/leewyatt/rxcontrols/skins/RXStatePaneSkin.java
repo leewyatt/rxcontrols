@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXPlaceholder;
 import io.github.leewyatt.rxcontrols.RXStatePane;
 import io.github.leewyatt.rxcontrols.RXStatePane.State;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 
 import javafx.animation.Interpolator;
@@ -231,14 +232,16 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
 
     private RXPlaceholder defaultEmptyPlaceholder() {
         if (defaultEmptyPlaceholder == null) {
-            defaultEmptyPlaceholder = new RXPlaceholder("No data", defaultIcon("empty-icon"));
+            defaultEmptyPlaceholder = new RXPlaceholder(Translations.text("RXStatePane.emptyTitle"),
+                    defaultIcon("empty-icon"));
         }
         return defaultEmptyPlaceholder;
     }
 
     private RXPlaceholder defaultErrorPlaceholder() {
         if (defaultErrorPlaceholder == null) {
-            defaultErrorPlaceholder = new RXPlaceholder("Something went wrong", defaultIcon("error-icon"));
+            defaultErrorPlaceholder = new RXPlaceholder(Translations.text("RXStatePane.errorTitle"),
+                    defaultIcon("error-icon"));
             if (getSkinnable().getOnRetry() != null) {
                 defaultErrorPlaceholder.getActions().add(defaultRetryButton());
             }
@@ -449,7 +452,7 @@ public class RXStatePaneSkin extends RXSkinBase<RXStatePane> {
 
     private Button defaultRetryButton() {
         if (retryButton == null) {
-            retryButton = new Button("Retry");
+            retryButton = new Button(Translations.text("RXStatePane.retryButton"));
             retryButton.addEventHandler(ActionEvent.ACTION,
                     event -> getSkinnable().fireEvent(new Event(RXStatePane.RETRY)));
         }

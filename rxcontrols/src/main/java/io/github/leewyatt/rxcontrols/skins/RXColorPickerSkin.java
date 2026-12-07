@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.RXColorView;
 import io.github.leewyatt.rxcontrols.internal.color.ColorMath;
 import io.github.leewyatt.rxcontrols.internal.color.ColorSwatch;
 import io.github.leewyatt.rxcontrols.internal.color.ColorViewAccess;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.popup.AnchorFocusWatch;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
@@ -144,7 +145,7 @@ public class RXColorPickerSkin extends RXSkinBase<RXColorPicker> {
         copyButton.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         copyButton.setCopiedText(null);
         copyButton.setFocusTraversable(false);
-        copyButton.setAccessibleText("Copy color");
+        copyButton.setAccessibleText(Translations.text("RXColorPicker.copyButton"));
         copyButton.setContentFactory(this::copyContent);
         // Decoration only: a click on it is a click on the picker, which opens the popup.
         arrow.getStyleClass().add("arrow");

@@ -65,7 +65,8 @@ import java.util.List;
  * <p>While the view is selectable, the default skin shows a built-in context menu with
  * <em>Copy</em> and <em>Select All</em>, unless {@link #contextMenuProperty() contextMenu}
  * or {@link #onContextMenuRequestedProperty() onContextMenuRequested} is set. Its labels
- * are always English; set your own {@code contextMenu} to localize it.
+ * are translated for the default locale when the menu is created; set your own
+ * {@code contextMenu} for other labels.
  *
  * <p>{@code RXTextView} is the public base of {@link RXHighlightTextView}, which adds
  * keyword highlighting on top of the same selection machinery.

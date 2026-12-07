@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.RXDialog;
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
 import io.github.leewyatt.rxcontrols.internal.DialogAccess;
 import io.github.leewyatt.rxcontrols.internal.EscapeCloseSupport;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -301,7 +302,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         Button closeButton = RXSizing.lockToPrefSize(new Button());
         closeButton.getStyleClass().add("close-button");
         closeButton.setGraphic(icon);
-        closeButton.setAccessibleText("Close");
+        closeButton.setAccessibleText(Translations.text("RXDialog.closeButton"));
         StackPane.setAlignment(closeButton, Pos.TOP_RIGHT);
         StackPane.setMargin(closeButton, new Insets(8, 8, 0, 0));
         return closeButton;

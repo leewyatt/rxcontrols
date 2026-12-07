@@ -66,6 +66,9 @@
                             junit.jupiter.execution.parallel.enabled = false
                         </configurationParameters>
                     </properties>
+                    <!-- Tests run in en_US whatever the machine's locale; macOS also passes
+                         its script (e.g. Hans) to the JVM, so user.script is cleared. -->
+                    <argLine>-Duser.language=en -Duser.country=US -Duser.script=</argLine>
                 </configuration>
             </plugin>
             <plugin>

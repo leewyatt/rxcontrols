@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -201,6 +202,26 @@ public class RXPaginationTest {
                 RXPagination.DEFAULT_TOTAL_TEXT_FACTORY.apply(new ItemRange(11, 20, 1234)));
         assertEquals("20 / page", RXPagination.DEFAULT_PAGE_SIZE_TEXT_FACTORY.apply(20));
         assertEquals("Page 5", RXPagination.DEFAULT_PAGE_TEXT_FACTORY.apply(5));
+    }
+
+    @Test
+    public void defaultTextsAreTranslatedWhenTheBarIsCreated() throws Exception {
+        Locale original = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.SIMPLIFIED_CHINESE);
+            runOnFx(() -> {
+                RXPagination bar = new RXPagination();
+                assertEquals("上一页", bar.getPreviousButtonText());
+                assertEquals("跳至 {0} 页", bar.getPageJumperText());
+                assertEquals("共 1,234 条", bar.getTotalTextFactory().apply(new ItemRange(11, 20, 1234)));
+
+                Locale.setDefault(Locale.US);
+                assertEquals("上一页", bar.getPreviousButtonText(), "a created bar keeps its texts");
+                assertEquals("Page 5", bar.getPageTextFactory().apply(5), "a default factory looks up each call");
+            });
+        } finally {
+            Locale.setDefault(original);
+        }
     }
 
     // ==================== Helpers ====================

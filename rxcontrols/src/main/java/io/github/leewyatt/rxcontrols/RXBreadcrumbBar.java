@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXBreadcrumbEvent;
 import io.github.leewyatt.rxcontrols.internal.FeedbackSignals;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXBreadcrumbBarSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.IntegerProperty;
@@ -77,8 +78,9 @@ import java.util.function.Supplier;
  * its minimum width, which the bar reports as its own minimum width.</p>
  *
  * <p>Every interactive part is a regular Tab stop; separators are not focusable.
- * The default accessibility texts are English ("breadcrumb", "current page",
- * "&lt;item&gt; options", "Show hidden path items"); an application can replace the
+ * The default accessibility texts ("breadcrumb", "current page",
+ * "&lt;item&gt; options", "Show hidden path items") are translated for the default
+ * locale; an application can replace the
  * bar's own with {@link #setAccessibleRoleDescription(String)} and
  * {@link #setAccessibleText(String)}. Not thread-safe; use on the JavaFX
  * Application Thread.</p>
@@ -118,7 +120,7 @@ public class RXBreadcrumbBar<T> extends Control {
     public RXBreadcrumbBar() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         setAccessibleRole(AccessibleRole.PARENT);
-        setAccessibleRoleDescription("breadcrumb");
+        setAccessibleRoleDescription(Translations.text("RXBreadcrumbBar.roleDescription"));
     }
 
     /**

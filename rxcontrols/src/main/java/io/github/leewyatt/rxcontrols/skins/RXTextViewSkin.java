@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXTextView;
 import io.github.leewyatt.rxcontrols.internal.TextNavigation;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import javafx.geometry.HPos;
 import javafx.geometry.Point2D;
 import javafx.geometry.VPos;
@@ -340,9 +341,9 @@ public class RXTextViewSkin extends RXSkinBase<RXTextView> {
     }
 
     private void createContextMenu() {
-        copyMenuItem = new MenuItem("Copy");
+        copyMenuItem = new MenuItem(Translations.text("RXTextView.copyMenuItem"));
         copyMenuItem.setOnAction(action -> getSkinnable().copy());
-        MenuItem selectAllItem = new MenuItem("Select All");
+        MenuItem selectAllItem = new MenuItem(Translations.text("RXTextView.selectAllMenuItem"));
         selectAllItem.setOnAction(action -> getSkinnable().selectAll());
         contextMenu = new ContextMenu(copyMenuItem, selectAllItem);
     }

@@ -13,6 +13,7 @@ import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionContext;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.internal.PixelGrid;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollEngine;
 import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollable;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
@@ -1620,6 +1621,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
             RXSizing.lockToPrefSize(closeButton);
             closeButton.setGraphic(closeIcon);
             closeButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            closeButton.setAccessibleText(Translations.text("RXTabPane.closeButton"));
             // Not a keyboard focus stop (that would break the single-focus tablist);
             // close via mouse / accessibility action / Delete on the selected tab.
             closeButton.setFocusTraversable(false);

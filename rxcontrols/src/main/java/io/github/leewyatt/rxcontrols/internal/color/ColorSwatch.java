@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.color;
 
 import io.github.leewyatt.rxcontrols.RXColorFormat;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.scene.AccessibleAttribute;
@@ -146,7 +147,9 @@ public class ColorSwatch extends Region {
     @Override
     public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.TEXT && getAccessibleText() == null) {
-            return color == null ? "No color" : ColorMath.toText(color, RXColorFormat.HEX);
+            return color == null
+                    ? Translations.text("RXColorView.noColor")
+                    : ColorMath.toText(color, RXColorFormat.HEX);
         }
         if (attribute == AccessibleAttribute.SELECTED) {
             return selected;

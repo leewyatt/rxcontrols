@@ -85,7 +85,8 @@ public final class RXPaginationSamples {
                                 quickPaging(life)),
                         SampleCard.canvas("Two bars, one model",
                                 "A full bar above and an editable compact bar below show one model. Texts "
-                                        + "are properties with English defaults; the application sets its own.",
+                                        + "are properties translated for the default locale; the application "
+                                        + "sets its own.",
                                 twoBars())),
                 NavKit.STYLESHEET);
     }
@@ -275,8 +276,8 @@ public final class RXPaginationSamples {
         bottom.setDisplayMode(DisplayMode.COMPACT_EDITABLE);
 
         ComboBox<String> language = new ComboBox<>();
-        language.getItems().setAll("English", "中文", "日本語");
-        language.setValue("English");
+        language.getItems().setAll("System default", "中文", "日本語");
+        language.setValue("System default");
         language.valueProperty().addListener((observable, was, is) -> {
             applyTexts(top, is);
             applyTexts(bottom, is);

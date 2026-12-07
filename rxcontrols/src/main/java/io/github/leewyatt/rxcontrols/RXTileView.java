@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.event.RXTileViewActionEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.TileViewAccess;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXTileViewSkin;
 import javafx.animation.Interpolator;
 import javafx.beans.property.BooleanProperty;
@@ -212,7 +213,7 @@ public class RXTileView<T> extends Control {
     public RXTileView() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         setAccessibleRole(AccessibleRole.LIST_VIEW);
-        setAccessibleRoleDescription("tile view");
+        setAccessibleRoleDescription(Translations.text("RXTileView.roleDescription"));
         // The control is a single Tab stop; cells are not focus-traversable.
         setFocusTraversable(true);
         // The field initializer installs the default items list without firing the

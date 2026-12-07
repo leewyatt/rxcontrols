@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.event.RXTourEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.TourAccess;
 import io.github.leewyatt.rxcontrols.internal.TourLayer;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXTourSkin;
 import javafx.beans.DefaultProperty;
 import javafx.beans.InvalidationListener;
@@ -222,10 +223,6 @@ public class RXTour extends Control {
     private static final boolean DEFAULT_ARROW_VISIBLE = true;
     private static final double DEFAULT_SPOTLIGHT_PADDING = 6.0;
     private static final double DEFAULT_SPOTLIGHT_RADIUS = 2.0;
-    private static final String DEFAULT_PREVIOUS_BUTTON_TEXT = "Previous";
-    private static final String DEFAULT_NEXT_BUTTON_TEXT = "Next";
-    private static final String DEFAULT_FINISH_BUTTON_TEXT = "Finish";
-    private static final String DEFAULT_CLOSE_BUTTON_TEXT = "Close";
 
     static {
         TourAccess.install(new TourAccess.Bridge() {
@@ -1262,11 +1259,12 @@ public class RXTour extends Control {
     // ==================== Button Texts ====================
 
     private final StringProperty previousButtonText =
-            new SimpleStringProperty(this, "previousButtonText", DEFAULT_PREVIOUS_BUTTON_TEXT);
+            new SimpleStringProperty(this, "previousButtonText", Translations.text("RXTour.previousButton"));
 
     /**
      * The text of the button that goes to the previous step. Initial value is
-     * {@code "Previous"}; {@code null} shows no text.
+     * {@code "Previous"}, translated for the default locale when the tour is
+     * created; {@code null} shows no text.
      *
      * @return the previous button text property
      */
@@ -1293,11 +1291,12 @@ public class RXTour extends Control {
     }
 
     private final StringProperty nextButtonText =
-            new SimpleStringProperty(this, "nextButtonText", DEFAULT_NEXT_BUTTON_TEXT);
+            new SimpleStringProperty(this, "nextButtonText", Translations.text("RXTour.nextButton"));
 
     /**
      * The text of the button that goes to the next step. Initial value is
-     * {@code "Next"}; {@code null} shows no text. The last step shows
+     * {@code "Next"}, translated for the default locale when the tour is created;
+     * {@code null} shows no text. The last step shows
      * {@link #finishButtonTextProperty() finishButtonText} instead.
      *
      * @return the next button text property
@@ -1325,11 +1324,12 @@ public class RXTour extends Control {
     }
 
     private final StringProperty finishButtonText =
-            new SimpleStringProperty(this, "finishButtonText", DEFAULT_FINISH_BUTTON_TEXT);
+            new SimpleStringProperty(this, "finishButtonText", Translations.text("RXTour.finishButton"));
 
     /**
      * The text of the button that finishes the tour on the last step. Initial
-     * value is {@code "Finish"}; {@code null} shows no text.
+     * value is {@code "Finish"}, translated for the default locale when the tour
+     * is created; {@code null} shows no text.
      *
      * @return the finish button text property
      */
@@ -1356,11 +1356,12 @@ public class RXTour extends Control {
     }
 
     private final StringProperty closeButtonText =
-            new SimpleStringProperty(this, "closeButtonText", DEFAULT_CLOSE_BUTTON_TEXT);
+            new SimpleStringProperty(this, "closeButtonText", Translations.text("RXTour.closeButton"));
 
     /**
      * What a screen reader says for the close button, which shows only an
-     * icon. Initial value is {@code "Close"}.
+     * icon. Initial value is {@code "Close"}, translated for the default locale
+     * when the tour is created.
      *
      * @return the close button text property
      */

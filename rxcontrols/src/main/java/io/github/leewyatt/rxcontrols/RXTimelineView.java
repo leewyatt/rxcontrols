@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.event.RXTimelineItemEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXTimelineViewSkin;
 import javafx.beans.InvalidationListener;
 import javafx.beans.property.BooleanProperty;
@@ -563,7 +564,7 @@ public class RXTimelineView extends Control {
         // INDEX), which this non-virtualized control does not implement; the role
         // description still lets assistive tech announce it as a timeline.
         setAccessibleRole(AccessibleRole.PARENT);
-        setAccessibleRoleDescription("timeline");
+        setAccessibleRoleDescription(Translations.text("RXTimelineView.roleDescription"));
         items.addListener((InvalidationListener) observable -> updateEmptyPseudoClass());
         updateEmptyPseudoClass();
     }

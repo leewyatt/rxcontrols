@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXSnackbarHost;
 import io.github.leewyatt.rxcontrols.RXSnackbarRequest;
 import io.github.leewyatt.rxcontrols.RXSnackbarSeverity;
 import io.github.leewyatt.rxcontrols.internal.SnackbarHostAccess;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 
@@ -239,7 +240,7 @@ public class RXSnackbarHostSkin extends RXSkinBase<RXSnackbarHost> {
         Button closeButton = RXSizing.lockToPrefSize(new Button());
         closeButton.getStyleClass().add("close-button");
         closeButton.setGraphic(icon);
-        closeButton.setAccessibleText("Close");
+        closeButton.setAccessibleText(Translations.text("RXSnackbarHost.closeButton"));
         closeButton.addEventHandler(ActionEvent.ACTION,
                 event -> getSkinnable().requestDismiss(DismissReason.CLOSE_BUTTON));
         return closeButton;
