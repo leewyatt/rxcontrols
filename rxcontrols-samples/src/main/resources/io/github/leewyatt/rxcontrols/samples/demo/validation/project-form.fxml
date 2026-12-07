@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.github.leewyatt.rxcontrols.RXOverlayPane?>
+<?import java.lang.String?>
+<?import java.net.URL?>
+<?import javafx.collections.FXCollections?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Spinner?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.VBox?>
+
+<RXOverlayPane xmlns="http://javafx.com/javafx/17" xmlns:fx="http://javafx.com/fxml/1"
+               fx:controller="io.github.leewyatt.rxcontrols.samples.demo.validation.ProjectFormController">
+    <stylesheets>
+        <URL value="@validation-demo.css"/>
+    </stylesheets>
+    <VBox styleClass="validation-demo">
+        <VBox styleClass="header" spacing="4">
+            <Label styleClass="title" text="New project"/>
+            <Label styleClass="description" wrapText="true" minHeight="-Infinity"
+                   text="JavaFX controls declared in FXML and checked by a controller. Inside an RXOverlayPane they get the same frames and hint card as the controls of this library. More than 20 seats only gets a warning."/>
+        </VBox>
+        <VBox styleClass="field-row" spacing="4">
+            <Label text="Project name" labelFor="$name"/>
+            <TextField fx:id="name"/>
+        </VBox>
+        <VBox styleClass="field-row" spacing="4">
+            <Label text="Region" labelFor="$region"/>
+            <ComboBox fx:id="region" promptText="Choose a region" maxWidth="Infinity">
+                <items>
+                    <FXCollections fx:factory="observableArrayList">
+                        <String fx:value="Asia Pacific"/>
+                        <String fx:value="Europe"/>
+                        <String fx:value="North America"/>
+                    </FXCollections>
+                </items>
+            </ComboBox>
+        </VBox>
+        <VBox styleClass="field-row" spacing="4">
+            <Label text="Start date" labelFor="$start"/>
+            <DatePicker fx:id="start" promptText="Pick a working day" maxWidth="Infinity"/>
+        </VBox>
+        <VBox styleClass="field-row" spacing="4">
+            <Label text="Seats" labelFor="$seats"/>
+            <Spinner fx:id="seats" min="1" max="100" initialValue="5" editable="true" maxWidth="Infinity"/>
+        </VBox>
+        <CheckBox fx:id="terms" text="I accept the service terms"/>
+        <Button text="Create project" defaultButton="true" onAction="#create"/>
+        <Label fx:id="result" styleClass="result"/>
+    </VBox>
+</RXOverlayPane>

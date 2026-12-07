@@ -13,6 +13,8 @@ import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
+import javafx.geometry.Orientation;
+import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -24,6 +26,10 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.SplitPane;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TitledPane;
 import javafx.scene.control.TextField;
 import javafx.scene.effect.DropShadow;
 import javafx.scene.layout.HBox;
@@ -59,7 +65,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * window with real pulses: an untouched form has no card; after a submit the
  * card stands below the first field that holds the form up and follows the
  * typing and the focus; a waiting check says so; the card stays inside a
- * scroll pane and leaves with a field that scrolls out of sight; it works on
+ * scroll pane and leaves with a field that scrolls out of sight, and the same
+ * in a split pane, an unselected tab and a collapsed titled pane; it works on
  * controls that are not text inputs; it goes above a dialog for a field in
  * the dialog; a material field shows its error itself; the card hugs the
  * leading edge from right to left; fields that show their messages elsewhere
@@ -240,6 +247,83 @@ class RXValidationHintCardTest {
 
         fx(page.start::requestFocus);
         settleOn(page.start, List.of(CHOOSE_START));
+    }
+
+    @Test
+    void aFieldAtTheBottomOfASplitPaneItemGetsItsCardAbove() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        TextField password = new TextField();
+        AtomicReference<RXOverlayPane> root = new AtomicReference<>();
+        AtomicReference<RXValidator> validator = new AtomicReference<>();
+        fx(() -> {
+            validator.set(new RXValidator());
+            form.install(validator.get());
+            feedback = new RXValidationFeedback()
+                    .show(form.usernameCheck, username)
+                    .show(form.passwordCheck, password);
+            VBox top = new VBox(username);
+            top.setAlignment(Pos.BOTTOM_LEFT);
+            SplitPane split = new SplitPane(top, new VBox(password));
+            split.setOrientation(Orientation.VERTICAL);
+            root.set(new RXOverlayPane(split));
+            show(root.get(), 360.0, 300.0);
+            validator.get().validate();
+            feedback.focusFirstBlocking(validator.get());
+        });
+        waitFor("the card is shown", () -> List.of(SignUpForm.USERNAME_REQUIRED).equals(lines(root.get())));
+        sleep(SETTLE_MILLIS);
+
+        fx(() -> {
+            ValidationHintLayer layer = (ValidationHintLayer) card(root.get()).getParent();
+            Bounds field = layer.sceneToLocal(username.localToScene(username.getLayoutBounds()));
+            assertTrue(box(card(root.get())).getMaxY() <= field.getMinY(),
+                    "no room below inside the split pane's item: the card is above");
+            validator.get().dispose();
+        });
+    }
+
+    @Test
+    void aFieldInAnUnselectedTabOrACollapsedTitledPaneHasNoCard() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        TextField password = new TextField();
+        TextField age = new TextField();
+        TabPane tabs = new TabPane();
+        TitledPane more = new TitledPane("More", new VBox(age));
+        AtomicReference<RXOverlayPane> root = new AtomicReference<>();
+        AtomicReference<RXValidator> validator = new AtomicReference<>();
+        fx(() -> {
+            validator.set(new RXValidator());
+            form.install(validator.get());
+            feedback = new RXValidationFeedback()
+                    .show(form.usernameCheck, username)
+                    .show(form.passwordCheck, password)
+                    .show(form.ageCheck, age);
+            VBox second = new VBox(48.0, new Label("Second tab"), password);
+            tabs.getTabs().setAll(new Tab("First", new VBox(username)), new Tab("Second", second));
+            more.setAnimated(false);
+            root.set(new RXOverlayPane(new VBox(12.0, tabs, more)));
+            show(root.get(), 360.0, 320.0);
+            validator.get().validate();
+            feedback.focusFirstBlocking(validator.get());
+        });
+        waitFor("the card is at the user name", () -> List.of(SignUpForm.USERNAME_REQUIRED).equals(lines(root.get())));
+
+        // JavaFX moves the focus off a node that becomes invisible on the next
+        // pulse; the card goes with it and is never left at the hidden field.
+        fx(() -> tabs.getSelectionModel().select(1));
+        waitFor("no card at the hidden user name", () -> card(root.get()) == null
+                || !ownsFocus(username) && !List.of(SignUpForm.USERNAME_REQUIRED).equals(lines(root.get())));
+        fx(password::requestFocus);
+        waitFor("the card is at the password", () -> List.of(SignUpForm.PASSWORD_REQUIRED).equals(lines(root.get())));
+
+        fx(age::requestFocus);
+        waitFor("the card is at the age", () -> List.of(SignUpForm.AGE_REQUIRED).equals(lines(root.get())));
+        fx(() -> more.setExpanded(false));
+        waitFor("no card at the collapsed age", () -> card(root.get()) == null
+                || !ownsFocus(age) && !List.of(SignUpForm.AGE_REQUIRED).equals(lines(root.get())));
+        fx(() -> validator.get().dispose());
     }
 
     // ==================== Where the card lies ====================
