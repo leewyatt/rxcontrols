@@ -122,13 +122,16 @@ public final class DateTimeTexts {
     }
 
     /**
-     * Returns the quarter label, such as {@code Q3}.
+     * Returns the abbreviated quarter label for a locale, such as {@code Q3} in English or
+     * {@code T3} in French.
      *
      * @param quarter the quarter, 1 to 4
+     * @param locale the locale, or {@code null}
      * @return the quarter label
      */
-    public static String quarterLabel(int quarter) {
-        return "Q" + quarter;
+    public static String quarterLabel(int quarter, Locale locale) {
+        Month firstMonth = Month.of((quarter - 1) * 3 + 1);
+        return DateTimeFormatter.ofPattern("QQQ", locale(locale)).format(firstMonth);
     }
 
     /**

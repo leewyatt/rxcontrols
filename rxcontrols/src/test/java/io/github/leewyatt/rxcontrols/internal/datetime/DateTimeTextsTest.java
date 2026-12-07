@@ -70,4 +70,18 @@ public class DateTimeTextsTest {
         assertEquals("", quarters.toString(null));
         assertNull(quarters.fromString(""));
     }
+
+    /**
+     * Verifies the quarter cell labels follow the locale's abbreviation, and null uses the
+     * default format locale.
+     */
+    @Test
+    public void quarterLabelFollowsTheLocale() {
+        assertEquals("Q3", DateTimeTexts.quarterLabel(3, Locale.US));
+        assertEquals("T1", DateTimeTexts.quarterLabel(1, Locale.FRANCE));
+        assertEquals("4분기", DateTimeTexts.quarterLabel(4, Locale.KOREA));
+        assertEquals("2季度", DateTimeTexts.quarterLabel(2, Locale.SIMPLIFIED_CHINESE));
+        assertEquals("第2季", DateTimeTexts.quarterLabel(2, Locale.TRADITIONAL_CHINESE));
+        assertEquals("Q4", DateTimeTexts.quarterLabel(4, null));
+    }
 }
