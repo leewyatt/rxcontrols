@@ -7012,15 +7012,15 @@
  *                                                                             *
  * The marks redefine the looked-up colors a control's frame and focus ring    *
  * are drawn with, so each control keeps its own shape and only the color      *
- * changes. JavaFX controls get them only inside an RX container: a node takes *
- * this style sheet from its nearest ancestor that has one. Last in the file,  *
- * so a mark wins over a state rule of equal specificity, such as the focus    *
- * color of a material field's floating label.                                 *
+ * changes. A control with a popup takes the colors as values instead: its     *
+ * popup inherits looked-up colors from it. JavaFX controls get the marks only *
+ * inside an RX container: a node takes this style sheet from its nearest      *
+ * ancestor that has one. Last in the file, so a mark wins over a state rule   *
+ * of equal specificity, such as the focus color of a material field's         *
+ * floating label.                                                             *
  *                                                                             *
  ******************************************************************************/
 .text-input:rx-invalid,
-.combo-box-base:rx-invalid,
-.choice-box:rx-invalid,
 .spinner:rx-invalid,
 .check-box:rx-invalid,
 .radio-button:rx-invalid,
@@ -7036,8 +7036,6 @@
 }
 
 .text-input:rx-warning,
-.combo-box-base:rx-warning,
-.choice-box:rx-warning,
 .spinner:rx-warning,
 .check-box:rx-warning,
 .radio-button:rx-warning,
@@ -7049,6 +7047,62 @@
     -fx-outer-border: -rx-warning;
     -fx-focus-color: -rx-warning;
     /* -rx-warning at Modena's faint focus alpha (0x22) */
+    -fx-faint-focus-color: #e6a23c22;
+}
+
+/* The combo box family and the choice box: the frame is the control's own background,
+   so it gets the color itself; the editor and the arrow button redefine theirs. */
+.combo-box-base:rx-invalid,
+.choice-box:rx-invalid {
+    -fx-background-color: -fx-shadow-highlight-color, -rx-danger, -fx-inner-border, -fx-body-color;
+}
+
+.combo-box-base:rx-invalid:focused,
+.choice-box:rx-invalid:focused {
+    -fx-background-color: -rx-danger, -fx-inner-border, -fx-body-color, #f56c6c22, -fx-body-color;
+}
+
+.combo-box-base:editable:rx-invalid:focused,
+.date-picker:rx-invalid:focused {
+    -fx-background-color: -rx-danger;
+}
+
+.combo-box-base:editable:rx-invalid > .text-field,
+.date-picker:rx-invalid > .text-field,
+.combo-box-base:editable:rx-invalid > .arrow-button,
+.date-picker:rx-invalid > .arrow-button,
+.color-picker.split-button:rx-invalid > .color-picker-label,
+.color-picker.split-button:rx-invalid > .arrow-button {
+    -fx-text-box-border: -rx-danger;
+    -fx-outer-border: -rx-danger;
+    -fx-focus-color: -rx-danger;
+    -fx-faint-focus-color: #f56c6c22;
+}
+
+.combo-box-base:rx-warning,
+.choice-box:rx-warning {
+    -fx-background-color: -fx-shadow-highlight-color, -rx-warning, -fx-inner-border, -fx-body-color;
+}
+
+.combo-box-base:rx-warning:focused,
+.choice-box:rx-warning:focused {
+    -fx-background-color: -rx-warning, -fx-inner-border, -fx-body-color, #e6a23c22, -fx-body-color;
+}
+
+.combo-box-base:editable:rx-warning:focused,
+.date-picker:rx-warning:focused {
+    -fx-background-color: -rx-warning;
+}
+
+.combo-box-base:editable:rx-warning > .text-field,
+.date-picker:rx-warning > .text-field,
+.combo-box-base:editable:rx-warning > .arrow-button,
+.date-picker:rx-warning > .arrow-button,
+.color-picker.split-button:rx-warning > .color-picker-label,
+.color-picker.split-button:rx-warning > .arrow-button {
+    -fx-text-box-border: -rx-warning;
+    -fx-outer-border: -rx-warning;
+    -fx-focus-color: -rx-warning;
     -fx-faint-focus-color: #e6a23c22;
 }
 
@@ -7070,8 +7124,19 @@
     -fx-background-radius: 3, 2;
 }
 
-/* The material fields draw their lines and floating label themselves; an error shows
-   through their own invalid state. */
+/* The material fields draw their lines and floating label themselves. */
+.rx-material-text-field:rx-invalid > .label,
+.rx-material-password-field:rx-invalid > .label {
+    -fx-text-fill: -rx-danger;
+}
+
+.rx-material-text-field:rx-invalid > .accent-line,
+.rx-material-text-field:rx-invalid > .activation-line,
+.rx-material-password-field:rx-invalid > .accent-line,
+.rx-material-password-field:rx-invalid > .activation-line {
+    -fx-background-color: -rx-danger;
+}
+
 .rx-material-text-field:rx-warning > .label,
 .rx-material-password-field:rx-warning > .label {
     -fx-text-fill: -rx-warning;
@@ -7149,19 +7214,21 @@
 }
 
 /* AtlantaFX draws the frames of JavaFX controls with its own color variables. Text
-   inputs read them through -color-input-*, which AtlantaFX declares on the input itself. */
-.rx-theme-atlantafx .text-input:rx-invalid {
+   inputs read them through -color-input-*, which AtlantaFX declares on the input itself.
+   The combo box family and the choice box take the colors as values, as AtlantaFX's own
+   danger state does, so that their popups keep the theme's colors. */
+.rx-theme-atlantafx .text-input:rx-invalid,
+.rx-theme-atlantafx .combo-box-base:rx-invalid > .text-field {
     -color-input-border: -color-danger-emphasis;
     -color-input-border-focused: -color-danger-emphasis;
 }
 
-.rx-theme-atlantafx .text-input:rx-warning {
+.rx-theme-atlantafx .text-input:rx-warning,
+.rx-theme-atlantafx .combo-box-base:rx-warning > .text-field {
     -color-input-border: -color-warning-emphasis;
     -color-input-border-focused: -color-warning-emphasis;
 }
 
-.rx-theme-atlantafx .combo-box-base:rx-invalid,
-.rx-theme-atlantafx .choice-box:rx-invalid,
 .rx-theme-atlantafx .spinner:rx-invalid,
 .rx-theme-atlantafx .check-box:rx-invalid,
 .rx-theme-atlantafx .radio-button:rx-invalid {
@@ -7169,13 +7236,27 @@
     -color-accent-emphasis: -color-danger-emphasis;
 }
 
-.rx-theme-atlantafx .combo-box-base:rx-warning,
-.rx-theme-atlantafx .choice-box:rx-warning,
 .rx-theme-atlantafx .spinner:rx-warning,
 .rx-theme-atlantafx .check-box:rx-warning,
 .rx-theme-atlantafx .radio-button:rx-warning {
     -color-border-default: -color-warning-emphasis;
     -color-accent-emphasis: -color-warning-emphasis;
+}
+
+.rx-theme-atlantafx .combo-box-base:rx-invalid,
+.rx-theme-atlantafx .combo-box-base:rx-invalid:focused,
+.rx-theme-atlantafx .combo-box-base:editable:rx-invalid:focused,
+.rx-theme-atlantafx .choice-box:rx-invalid,
+.rx-theme-atlantafx .choice-box:rx-invalid:focused {
+    -fx-background-color: -color-danger-emphasis, -color-bg-default;
+}
+
+.rx-theme-atlantafx .combo-box-base:rx-warning,
+.rx-theme-atlantafx .combo-box-base:rx-warning:focused,
+.rx-theme-atlantafx .combo-box-base:editable:rx-warning:focused,
+.rx-theme-atlantafx .choice-box:rx-warning,
+.rx-theme-atlantafx .choice-box:rx-warning:focused {
+    -fx-background-color: -color-warning-emphasis, -color-bg-default;
 }
 
 /* The AtlantaFX bridge declares the frame colors on every RX control under its scope

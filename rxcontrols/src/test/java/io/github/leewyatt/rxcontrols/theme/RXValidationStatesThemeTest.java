@@ -11,7 +11,11 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.Region;
@@ -19,9 +23,13 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.LinearGradient;
 import javafx.scene.paint.Paint;
+import javafx.stage.PopupWindow;
+import javafx.stage.Stage;
+import javafx.stage.Window;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -35,8 +43,10 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
  * The "Validation states" section of the theme: the colors a field's frame
  * resolves to under {@code :rx-invalid} and {@code :rx-warning}, in Modena and
  * under the AtlantaFX bridge, for a JavaFX text field inside an RX container,
- * the RX input families and a message label. Also pins the documented limit
- * that a JavaFX control outside every RX container gets no frame color.
+ * the combo box family and the choice box, the RX input families, a material
+ * field and a message label; the popup of a marked date picker keeps its own
+ * colors. Also pins the documented limit that a JavaFX control outside every
+ * RX container gets no frame color.
  */
 class RXValidationStatesThemeTest {
 
@@ -57,6 +67,7 @@ class RXValidationStatesThemeTest {
         if (!latch.await(5, TimeUnit.SECONDS)) {
             throw new AssertionError("JavaFX toolkit did not start");
         }
+        Platform.setImplicitExit(false);
     }
 
     @Test
@@ -124,6 +135,55 @@ class RXValidationStatesThemeTest {
     }
 
     @Test
+    void anInvalidMaterialFieldTakesTheDangerColorWithoutItsOwnInvalidState() throws Exception {
+        List<Object> state = onFx(() -> {
+            RXMaterialTextField field = marked(new RXMaterialTextField(), INVALID);
+            field.setPromptText("City");
+            styled(new VBox(field));
+            Region line = (Region) field.lookup(".activation-line");
+            Label label = (Label) field.lookup(".rx-material-text-field > .label");
+            return List.of(line.getBackground().getFills().get(0).getFill(), label.getTextFill(), field.isInvalid());
+        });
+        assertEquals(List.of(DANGER_COLOR, DANGER_COLOR, false), state);
+    }
+
+    @Test
+    void theComboBoxFamilyAndTheChoiceBoxTakeTheMarkOnTheirFrame() throws Exception {
+        List<Paint> frames = onFx(() -> {
+            ComboBox<String> combo = marked(new ComboBox<>(), INVALID);
+            ChoiceBox<String> choice = marked(new ChoiceBox<>(), WARNING);
+            DatePicker date = marked(new DatePicker(), INVALID);
+            ComboBox<String> editable = marked(new ComboBox<>(), WARNING);
+            editable.setEditable(true);
+            RXOverlayPane root = new RXOverlayPane(new VBox(combo, choice, date, editable));
+            styled(root);
+            // The editors are added in the first layout.
+            root.applyCss();
+            return List.of(frame(combo), frame(choice),
+                    edge((Region) date.lookup(".text-field")), edge((Region) editable.lookup(".text-field")));
+        });
+        assertEquals(List.of(DANGER_COLOR, WARNING_COLOR, DANGER_COLOR, WARNING_COLOR), frames);
+    }
+
+    @Test
+    void thePopupOfAnInvalidDatePickerKeepsItsOwnColors() throws Exception {
+        List<List<Paint>> buttons = onFx(() -> {
+            DatePicker plain = new DatePicker();
+            DatePicker invalid = marked(new DatePicker(), INVALID);
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new RXOverlayPane(new VBox(plain, invalid)), 300, 200));
+            stage.show();
+            try {
+                return List.of(popupButtonFills(plain), popupButtonFills(invalid));
+            } finally {
+                stage.close();
+            }
+        });
+        assertNotEquals(DANGER_COLOR, buttons.get(1).get(0));
+        assertEquals(buttons.get(0), buttons.get(1));
+    }
+
+    @Test
     void aMessageLabelTakesTheTextColorOfItsMark() throws Exception {
         List<Paint> fills = onFx(() -> {
             Label error = marked(new Label("Enter a user name"), INVALID);
@@ -159,6 +219,31 @@ class RXValidationStatesThemeTest {
         assertEquals(List.of(danger, danger, danger), edges.subList(2, 5));
     }
 
+    @Test
+    void underAtlantaFxTheComboBoxFamilyTakesTheDangerColorAsItsOwnDangerStateDoes() throws Exception {
+        List<Color> edges = onFx(() -> {
+            Application.setUserAgentStylesheet(new PrimerLight().getUserAgentStylesheet());
+            try {
+                ComboBox<String> reference = marked(new ComboBox<>(), DANGER);
+                ComboBox<String> invalid = marked(new ComboBox<>(), INVALID);
+                ChoiceBox<String> choice = marked(new ChoiceBox<>(), INVALID);
+                DatePicker date = marked(new DatePicker(), INVALID);
+                RXOverlayPane root = new RXOverlayPane(new VBox(reference, invalid, choice, date));
+                Scene scene = new Scene(root, 300, 300);
+                RXAtlantaFXThemeBridge.install(scene);
+                root.applyCss();
+                root.layout();
+                root.applyCss();
+                return List.of(edge(reference), edge(invalid), edge(choice), edge(date),
+                        edge((Region) date.lookup(".text-field")));
+            } finally {
+                Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
+            }
+        });
+        Color danger = edges.get(0);
+        assertEquals(List.of(danger, danger, danger, danger, danger), edges);
+    }
+
     // ==================== Helpers ====================
 
     private static <T extends Node> T marked(T node, PseudoClass mark) {
@@ -179,6 +264,30 @@ class RXValidationStatesThemeTest {
             return gradient.getStops().get(gradient.getStops().size() - 1).getColor();
         }
         return (Color) fill;
+    }
+
+    /** The layer Modena draws a button-like control's outer border with. */
+    private static Paint frame(Region region) {
+        return region.getBackground().getFills().get(1).getFill();
+    }
+
+    private static List<Paint> popupButtonFills(DatePicker picker) {
+        picker.show();
+        try {
+            for (Window window : List.copyOf(Window.getWindows())) {
+                if (window instanceof PopupWindow && window.isShowing()) {
+                    Parent root = window.getScene().getRoot();
+                    root.applyCss();
+                    Region button = (Region) root.lookup(".date-picker-popup > * > .spinner > .button");
+                    List<Paint> fills = new ArrayList<>();
+                    button.getBackground().getFills().forEach(fill -> fills.add(fill.getFill()));
+                    return fills;
+                }
+            }
+            throw new AssertionError("The date popup did not open");
+        } finally {
+            picker.hide();
+        }
     }
 
     private static Paint chipOutline(RXChipInput<?> input) {
