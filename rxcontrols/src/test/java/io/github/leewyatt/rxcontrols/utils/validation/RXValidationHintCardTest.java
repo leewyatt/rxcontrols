@@ -68,11 +68,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * scroll pane and leaves with a field that scrolls out of sight, and the same
  * in a split pane, an unselected tab and a collapsed titled pane; it works on
  * controls that are not text inputs; it goes above a dialog for a field in
- * the dialog; a material field shows its error itself; the card hugs the
- * leading edge from right to left; fields that show their messages elsewhere
- * get no card; without an overlay pane nothing is shown and one warning is
- * logged; dispose takes the card away; the theme gives the card the frame of
- * the other cards and colors each line by its kind.
+ * the dialog; a material field has its messages in the card like any field,
+ * its own error text untouched; the card hugs the leading edge from right to
+ * left; fields that show their messages elsewhere, or a form with the card
+ * turned off, get no card; without an overlay pane nothing is shown and one
+ * warning is logged, and replacing the page under a card logs none; dispose
+ * takes the card away; the theme gives the card the frame of the other cards
+ * and colors each line by its kind.
  */
 class RXValidationHintCardTest {
 
@@ -369,7 +371,7 @@ class RXValidationHintCardTest {
     }
 
     @Test
-    void aMaterialFieldShowsItsErrorItselfAndTheCardOnlyWhatTheFieldCannot() {
+    void aMaterialFieldHasAllItsMessagesInTheCard() {
         SignUpForm form = new SignUpForm();
         RXMaterialTextField username = new RXMaterialTextField();
         AtomicReference<RXOverlayPane> root = new AtomicReference<>();
@@ -396,13 +398,13 @@ class RXValidationHintCardTest {
         pulses();
         sleep(SETTLE_MILLIS);
         fx(() -> {
-            assertEquals(SignUpForm.USERNAME_REQUIRED, username.getErrorText());
-            assertNull(card(root.get()), "one error, shown by the field: no card");
+            assertEquals(List.of(SignUpForm.USERNAME_REQUIRED), lines(root.get()));
+            assertEquals("", username.getErrorText());
+            assertFalse(username.isInvalid());
         });
 
         fx(() -> username.setText("abc"));
         waitFor("the card shows the warning", () -> List.of(SHORT).equals(lines(root.get())));
-        fx(() -> assertFalse(username.isInvalid()));
         fx(() -> validator.get().dispose());
     }
 
@@ -457,8 +459,10 @@ class RXValidationHintCardTest {
         fx(age::requestFocus);
         waitFor("the card shows the age", () -> List.of(SignUpForm.AGE_REQUIRED).equals(lines(root.get())));
 
-        fx(() -> feedback.displays(RXValidationFeedback.Display.FIELD_TEXT));
-        waitFor("the card is taken out without the hint card display", () -> card(root.get()) == null);
+        fx(() -> feedback.hintCardVisible(false));
+        waitFor("the card is taken out when it is turned off", () -> card(root.get()) == null);
+        fx(() -> feedback.hintCardVisible(true));
+        waitFor("the card comes back", () -> List.of(SignUpForm.AGE_REQUIRED).equals(lines(root.get())));
         fx(() -> validator.get().dispose());
     }
 
@@ -512,6 +516,59 @@ class RXValidationHintCardTest {
             List<LogRecord> warnings = records.stream().filter(r -> r.getLevel() == Level.WARNING).toList();
             assertEquals(1, warnings.size(), "logged once for the form");
             assertTrue(warnings.get(0).getMessage().contains("no RXOverlayPane above the field node"));
+        } finally {
+            logger.removeHandler(handler);
+            if (validator.get() != null) {
+                fx(() -> validator.get().dispose());
+            }
+        }
+    }
+
+    @Test
+    void replacingThePageWhileACardShowsLogsNoWarning() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        TextField password = new TextField();
+        List<LogRecord> records = new ArrayList<>();
+        Handler handler = new Handler() {
+            @Override
+            public void publish(LogRecord record) {
+                records.add(record);
+            }
+
+            @Override
+            public void flush() {
+            }
+
+            @Override
+            public void close() {
+            }
+        };
+        Logger logger = Logger.getLogger(RXValidationFeedback.class.getName());
+        logger.addHandler(handler);
+        AtomicReference<RXOverlayPane> root = new AtomicReference<>();
+        AtomicReference<RXValidator> validator = new AtomicReference<>();
+        try {
+            fx(() -> {
+                validator.set(new RXValidator());
+                form.install(validator.get());
+                feedback = new RXValidationFeedback()
+                        .show(form.usernameCheck, username)
+                        .show(form.passwordCheck, password);
+                root.set(new RXOverlayPane(new VBox(12.0, username, password)));
+                show(root.get(), 360.0, 240.0);
+                validator.get().validate();
+                feedback.focusFirstBlocking(validator.get());
+            });
+            waitFor("the card shows the user name",
+                    () -> List.of(SignUpForm.USERNAME_REQUIRED).equals(lines(root.get())));
+
+            // As after a submit: the page goes, and the scene clears its focus owner only in the next pulse.
+            fx(() -> root.get().setContent(new Label("Saved")));
+            waitFor("the card goes with the page", () -> card(root.get()) == null);
+
+            assertEquals(List.of(), records.stream().filter(r -> r.getLevel() == Level.WARNING)
+                    .map(LogRecord::getMessage).toList());
         } finally {
             logger.removeHandler(handler);
             if (validator.get() != null) {

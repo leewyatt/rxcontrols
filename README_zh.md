@@ -538,7 +538,7 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 - `RXValidationMessage` —— 一条错误或警告，可以带一个代码。
 - `RXValidationStatus` —— 一项检查的状态，或一组检查的汇总。
 - `RXValidationOutcome` —— 一次 `validate(onDone)` 的结果。
-- `RXValidationFeedback` —— 给字段打 `:rx-invalid`、`:rx-warning`、`:rx-validating`、`:rx-valid` 伪类，并把消息写出来：写在跟随焦点的提示卡里、Material 输入框的错误文字里、一个 Label 里，或交给应用自己的渲染函数。
+- `RXValidationFeedback` —— 给字段打 `:rx-invalid`、`:rx-warning`、`:rx-validating`、`:rx-valid` 伪类，并把消息写出来：写在跟随焦点的提示卡里、一个 Label 里，或交给应用自己的渲染函数。
 
 ```java
 RXValidator validator = new RXValidator();

@@ -538,7 +538,7 @@ Package `io.github.leewyatt.rxcontrols.utils.validation`. Checks for the inputs 
 - `RXValidationMessage` — an error or a warning, with an optional code.
 - `RXValidationStatus` — the state of a check, or the summary of a group.
 - `RXValidationOutcome` — how one `validate(onDone)` attempt ended.
-- `RXValidationFeedback` — marks the fields with the `:rx-invalid`, `:rx-warning`, `:rx-validating`, and `:rx-valid` pseudo-classes and writes the messages: in a hint card that follows the focus, in a material field's error text, in a label, or through a renderer of the application.
+- `RXValidationFeedback` — marks the fields with the `:rx-invalid`, `:rx-warning`, `:rx-validating`, and `:rx-valid` pseudo-classes and writes the messages: in a hint card that follows the focus, in a label, or through a renderer of the application.
 
 ```java
 RXValidator validator = new RXValidator();

@@ -20,8 +20,8 @@ import java.util.regex.Pattern;
 
 /**
  * The RXValidator page: a form whose hint card follows the focus, a message
- * written to a label under its field, and a material field that shows its
- * error itself.
+ * written to a label under its field, and a material field marked like any
+ * other, with its messages in a label under it.
  */
 public final class RXValidatorSamples {
 
@@ -55,8 +55,8 @@ public final class RXValidatorSamples {
                                         + " instead of the card; the label takes the color of the mark.",
                                 messageLabel(life)),
                         SampleCard.medium("Material field",
-                                "A material field shows its first error in its own error text, so it has no card"
-                                        + " for it.",
+                                "A material field is marked like any other field: its label and lines take the"
+                                        + " color of the mark. Here its messages go to a label under it.",
                                 materialField(life))),
                 ReactiveKit.STYLESHEET);
     }
@@ -133,13 +133,13 @@ public final class RXValidatorSamples {
     private static Node materialField(SampleLifecycle life) {
         RXMaterialTextField city = new RXMaterialTextField();
         city.setLabelText("City");
-        city.setHelperText("Where the parcel goes");
+        Label message = new Label();
 
         RXValidator validator = new RXValidator();
         RXCheck cityCheck = validator.check(city.textProperty())
                 .rule(text -> !text.isBlank(), "Enter a city")
                 .rule(text -> text.strip().length() >= 2, "Use at least 2 letters");
-        RXValidationFeedback feedback = new RXValidationFeedback().show(cityCheck, city);
+        RXValidationFeedback feedback = new RXValidationFeedback().show(cityCheck, city, message);
 
         Button check = new Button("Check");
         check.setOnAction(event -> validator.validate());
@@ -147,6 +147,6 @@ public final class RXValidatorSamples {
             feedback.dispose();
             validator.dispose();
         });
-        return new VBox(12.0, city, check);
+        return new VBox(12.0, new VBox(4.0, city, message), check);
     }
 }

@@ -1,25 +1,18 @@
 package io.github.leewyatt.rxcontrols.utils.validation;
 
-import io.github.leewyatt.rxcontrols.RXMaterialPasswordField;
-import io.github.leewyatt.rxcontrols.RXMaterialTextField;
 import io.github.leewyatt.rxcontrols.internal.ValidationFeedbackAccess;
 import io.github.leewyatt.rxcontrols.internal.ValidationHintSupport;
 import javafx.beans.InvalidationListener;
-import javafx.beans.property.BooleanProperty;
-import javafx.beans.property.StringProperty;
-import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 
@@ -45,33 +38,34 @@ import java.util.logging.Logger;
  * {@code CheckBox} and others) that are inside a container of this library,
  * such as {@code RXOverlayPane}. A node the theme does not know gets the
  * pseudo-classes but no look of its own; give it a rule in the application's
- * style sheet. A {@code RXMaterialTextField} or {@code RXMaterialPasswordField}
- * also gets its {@code invalid} property set, unless the application bound it.
- * While messages are shown, the first error, or else the first warning, is
- * the node's accessible help.</p>
+ * style sheet. While messages are shown, the first error, or else the first
+ * warning, is the node's accessible help.</p>
  *
- * <p><b>Text.</b> Where the messages are written is chosen per form with
- * {@link #displays(Display...)}, or per node by passing a label or a renderer
- * to {@code show}. A node shows the messages of all its checks together, in
- * the order the checks were added to it, so one check never wipes out what
- * another reported.</p>
+ * <p><b>Text.</b> A node shown with a label or a renderer has its messages
+ * written there; the messages of every other node are shown in the hint card.
+ * A node shows the messages of all its checks together, in the order the
+ * checks were added to it, so one check never wipes out what another
+ * reported.</p>
  *
- * <p><b>Hint card.</b> With {@link Display#HINT_CARD}, one card per form
- * follows the keyboard focus: it stands below the focused field, or above it
- * when there is no room below ({@link #hintCardSide(Side)} can prefer the
- * top), and says what the field's checks report. It
- * glides to the next field that has something to say, and goes away while the
- * focused field has nothing to say or is scrolled out of sight. It lies in the
- * nearest {@code RXOverlayPane} above the field, in the field's own window:
- * above the page for a field in the page, so that the pane's other overlays
- * cover it, and above the dialogs for a field in a dialog. It never takes the
- * mouse. Without such a pane no card is shown, and a warning is logged once
- * for the form; a form in a popup window needs a pane around the popup's
- * content.</p>
+ * <p><b>Hint card.</b> One card per form follows the keyboard focus: it stands
+ * below the focused field, or above it when there is no room below
+ * ({@link #hintCardSide(Side)} can prefer the top), and says what the field's
+ * checks report. It glides to the next field that has something to say, and
+ * goes away while the focused field has nothing to say or is scrolled out of
+ * sight. It lies in the nearest {@code RXOverlayPane} above the field, in the
+ * field's own window: above the page for a field in the page, so that the
+ * pane's other overlays cover it, and above the dialogs for a field in a
+ * dialog. It never takes the mouse. Without such a pane no card is shown, and
+ * a warning is logged once for the form; a form in a popup window needs a
+ * pane around the popup's content, and a form in a {@code SubScene} one inside
+ * the sub-scene. {@link #hintCardVisible(boolean)} turns the card off.</p>
  *
  * <p><b>Showing.</b> A check is {@linkplain RXCheck#revealedProperty()
- * revealed} when one of its nodes loses the focus, so an error appears after
- * the user has left a field, not while they type its first character.
+ * revealed} when the keyboard focus leaves one of its nodes for another node
+ * of the same window, so an error appears after the user has left a field,
+ * not while they type its first character. Focus that moves inside the node,
+ * such as between the buttons of a radio group shown on their box, does not
+ * leave it; switching to another window does not either.
  * {@link RXValidator#validate()} reveals every check; a node that never takes
  * the focus shows its messages from then on.</p>
  *
@@ -79,30 +73,6 @@ import java.util.logging.Logger;
  * {@link #dispose()} when the form goes away.</p>
  */
 public final class RXValidationFeedback {
-
-    /**
-     * Where a form writes the messages of a node that was shown without a
-     * label or a renderer of its own.
-     */
-    public enum Display {
-
-        /**
-         * In the node's own place for an error: the {@code errorText} of a
-         * {@code RXMaterialTextField} or {@code RXMaterialPasswordField}. Other
-         * nodes have no such place. Such a field shows its first error itself
-         * and no hint card for it; what it cannot show, such as a second
-         * error, a warning or the pending text, still goes to the card.
-         */
-        FIELD_TEXT,
-
-        /**
-         * In one card per form that follows the keyboard focus: below the
-         * focused field, or above it when there is no room below. It needs a
-         * {@code RXOverlayPane} above the field; without one no card is shown
-         * and a warning is logged once.
-         */
-        HINT_CARD
-    }
 
     // ==================== Constants ====================
 
@@ -117,7 +87,7 @@ public final class RXValidationFeedback {
     private final Map<Node, Target> targets = new IdentityHashMap<>();
     private final List<Target> order = new ArrayList<>();
     private final Map<RXCheck, Node> firstNodes = new IdentityHashMap<>();
-    private final Set<Display> displays = EnumSet.allOf(Display.class);
+    private boolean hintCardVisible = true;
     private String pendingText;
     private Side hintCardSide = Side.BOTTOM;
     private ValidationHintSupport hints;
@@ -128,8 +98,7 @@ public final class RXValidationFeedback {
     // ==================== Constructors ====================
 
     /**
-     * Creates the feedback of a form. It writes text with
-     * {@link Display#FIELD_TEXT} and {@link Display#HINT_CARD}.
+     * Creates the feedback of a form, with the hint card shown.
      */
     public RXValidationFeedback() {
     }
@@ -137,22 +106,18 @@ public final class RXValidationFeedback {
     // ==================== Configuration ====================
 
     /**
-     * Chooses where the form writes the messages of the nodes that were shown
-     * without a label or a renderer. Also changes the nodes shown already.
+     * Sets whether the hint card shows the messages of the nodes that were
+     * shown without a label or a renderer. Without the card those nodes have
+     * only their marks. The card is shown by default.
      *
-     * @param values the places; none leaves only the marks
+     * @param value whether the card is shown
      * @return this feedback
-     * @throws NullPointerException if an argument is {@code null}
      */
-    public RXValidationFeedback displays(Display... values) {
-        Objects.requireNonNull(values, "values");
-        Set<Display> chosen = EnumSet.noneOf(Display.class);
-        for (Display value : values) {
-            chosen.add(Objects.requireNonNull(value, "value"));
+    public RXValidationFeedback hintCardVisible(boolean value) {
+        hintCardVisible = value;
+        if (hints != null) {
+            hints.update();
         }
-        displays.clear();
-        displays.addAll(chosen);
-        renderAll();
         return this;
     }
 
@@ -198,8 +163,7 @@ public final class RXValidationFeedback {
     // ==================== Showing ====================
 
     /**
-     * Shows a check on a node in the places the form chose with
-     * {@link #displays(Display...)}.
+     * Shows a check on a node, with its messages in the hint card.
      *
      * @param check the check
      * @param node  the node the check belongs to; it is marked, it reveals the
@@ -214,8 +178,8 @@ public final class RXValidationFeedback {
 
     /**
      * Shows a check on a node and writes the messages of the node into a
-     * label, one per line. The label gets the same marks as the node; the
-     * form's {@link #displays(Display...)} no longer apply to the node.
+     * label, one per line, instead of the hint card. The label gets the same
+     * marks as the node.
      *
      * @param check   the check
      * @param node    the node the check belongs to
@@ -228,11 +192,10 @@ public final class RXValidationFeedback {
     }
 
     /**
-     * Shows a check on a node and leaves the text to the application: the
-     * renderer receives the visible messages of every check of the node
-     * whenever they change, and an empty list when the feedback is disposed.
-     * The form's {@link #displays(Display...)} no longer apply to the node;
-     * the marks still do.
+     * Shows a check on a node and leaves the text to the application instead
+     * of the hint card: the renderer receives the visible messages of every
+     * check of the node whenever they change, and an empty list when the
+     * feedback is disposed. The marks still apply.
      *
      * @param check    the check
      * @param node     the node the check belongs to
@@ -294,9 +257,8 @@ public final class RXValidationFeedback {
 
     /**
      * Stops observing the checks and the nodes and takes back what was
-     * shown: the marks, the texts, and the accessible help and the material
-     * fields' {@code invalid} and {@code errorText} as they were. Calls after
-     * this have no effect.
+     * shown: the marks, the texts, and the accessible help as it was. Calls
+     * after this have no effect.
      */
     public void dispose() {
         if (disposed) {
@@ -344,7 +306,15 @@ public final class RXValidationFeedback {
                 @Override
                 public List<ValidationHintSupport.Line> linesOf(Node field) {
                     Target target = targets.get(field);
-                    return target == null || !displays.contains(Display.HINT_CARD) ? List.of() : target.hintLines();
+                    return target == null || !hintCardVisible ? List.of() : target.hintLines();
+                }
+
+                @Override
+                public void focusLeft(Node field) {
+                    Target target = targets.get(field);
+                    if (target != null) {
+                        target.reveal();
+                    }
                 }
 
                 @Override
@@ -399,14 +369,7 @@ public final class RXValidationFeedback {
         // The mark of each check's last result that was not PENDING.
         private final Map<RXCheck, Mark> settled = new IdentityHashMap<>();
         private final InvalidationListener checkListener = observable -> render();
-        private final ChangeListener<Boolean> focusListener = (observable, was, now) -> {
-            if (!now) {
-                reveal();
-            }
-        };
         private final String helpBefore;
-        private final String errorTextBefore;
-        private final boolean invalidBefore;
         private Label label;
         private Consumer<List<RXValidationMessage>> renderer;
         // What the last render found, for the hint card.
@@ -419,11 +382,6 @@ public final class RXValidationFeedback {
         private Target(Node node) {
             this.node = node;
             helpBefore = node.getAccessibleHelp();
-            StringProperty errorText = errorTextOf(node);
-            errorTextBefore = errorText == null ? null : errorText.get();
-            BooleanProperty invalid = invalidOf(node);
-            invalidBefore = invalid != null && invalid.get();
-            node.focusedProperty().addListener(focusListener);
         }
 
         private void add(RXCheck check, Label newLabel, Consumer<List<RXValidationMessage>> newRenderer) {
@@ -506,10 +464,6 @@ public final class RXValidationFeedback {
             this.visible = List.copyOf(visible);
             waitingShown = waiting && pendingText != null;
 
-            BooleanProperty invalidProperty = invalidOf(node);
-            if (invalidProperty != null && !invalidProperty.isBound()) {
-                invalidProperty.set(invalid);
-            }
             if (!node.accessibleHelpProperty().isBound()) {
                 RXValidationMessage error = first(visible, true);
                 RXValidationMessage first = error != null ? error : first(visible, false);
@@ -528,30 +482,16 @@ public final class RXValidationFeedback {
                 label.setText(String.join("\n", lines));
             } else if (renderer != null) {
                 renderer.accept(List.copyOf(visible));
-            } else {
-                StringProperty errorText = errorTextOf(node);
-                if (errorText != null && !errorText.isBound()) {
-                    RXValidationMessage error = displays.contains(Display.FIELD_TEXT) ? first(visible, true) : null;
-                    errorText.set(error == null ? errorTextBefore : error.text());
-                }
             }
         }
 
-        // The card shows what this node shows nowhere else: nothing for a node with
-        // a label or a renderer, and not the error a material field shows itself.
+        // A node with a label or a renderer shows its messages there, not in the card.
         private List<ValidationHintSupport.Line> hintLines() {
             if (label != null || renderer != null) {
                 return List.of();
             }
-            StringProperty errorText = errorTextOf(node);
-            boolean errorShownByField = displays.contains(Display.FIELD_TEXT)
-                    && errorText != null && !errorText.isBound();
             List<ValidationHintSupport.Line> lines = new ArrayList<>();
             for (RXValidationMessage message : visible) {
-                if (errorShownByField && message.isError()) {
-                    errorShownByField = false;
-                    continue;
-                }
                 lines.add(new ValidationHintSupport.Line(message.text(), message.isError()
                         ? ValidationHintSupport.Kind.ERROR : ValidationHintSupport.Kind.WARNING));
             }
@@ -575,53 +515,21 @@ public final class RXValidationFeedback {
                 label.setText("");
             } else if (renderer != null) {
                 renderer.accept(List.of());
-            } else {
-                StringProperty errorText = errorTextOf(node);
-                if (errorText != null && !errorText.isBound()) {
-                    errorText.set(errorTextBefore);
-                }
             }
         }
 
         private void dispose() {
             gone = true;
-            node.focusedProperty().removeListener(focusListener);
             for (RXCheck check : checks) {
                 check.statusProperty().removeListener(checkListener);
                 check.visibleMessagesProperty().removeListener(checkListener);
                 check.revealedProperty().removeListener(checkListener);
             }
             mark(node, false, false, false, false);
-            BooleanProperty invalidProperty = invalidOf(node);
-            if (invalidProperty != null && !invalidProperty.isBound()) {
-                invalidProperty.set(invalidBefore);
-            }
             if (!node.accessibleHelpProperty().isBound()) {
                 node.setAccessibleHelp(helpBefore);
             }
             clearText();
         }
-    }
-
-    // ==================== Material Fields ====================
-
-    private static StringProperty errorTextOf(Node node) {
-        if (node instanceof RXMaterialTextField field) {
-            return field.errorTextProperty();
-        }
-        if (node instanceof RXMaterialPasswordField field) {
-            return field.errorTextProperty();
-        }
-        return null;
-    }
-
-    private static BooleanProperty invalidOf(Node node) {
-        if (node instanceof RXMaterialTextField field) {
-            return field.invalidProperty();
-        }
-        if (node instanceof RXMaterialPasswordField field) {
-            return field.invalidProperty();
-        }
-        return null;
     }
 }

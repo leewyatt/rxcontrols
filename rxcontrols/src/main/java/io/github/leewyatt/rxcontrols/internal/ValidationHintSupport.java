@@ -36,6 +36,9 @@ import java.util.Objects;
  * above it when there is no room below in the part of the window the field is
  * seen in, such as the viewport of a scroll pane. It can prefer the top
  * instead.</p>
+ *
+ * <p>Following the focus, it also tells the form when the focus has left one
+ * of its fields for another node of the same window.</p>
  */
 public final class ValidationHintSupport {
 
@@ -65,6 +68,14 @@ public final class ValidationHintSupport {
          * show it in.
          */
         void hostMissing();
+
+        /**
+         * Called when the focus owner of a window has moved from inside a
+         * field to a node outside it.
+         *
+         * @param field the field the focus left
+         */
+        void focusLeft(Node field);
     }
 
     /**
@@ -128,7 +139,7 @@ public final class ValidationHintSupport {
     // Change listeners, not invalidation listeners: the scene transform of a
     // node is computed lazily and reports nothing more until it is read again.
     private final ChangeListener<Object> fieldMoved = (observable, before, now) -> follow();
-    private final ChangeListener<Node> focusMoved = (observable, before, now) -> update();
+    private final ChangeListener<Node> focusMoved = this::focusMoved;
     private final ChangeListener<Scene> fieldSceneChanged = this::fieldSceneChanged;
     private Side preferredSide = Side.BOTTOM;
     private Node tracked;
@@ -210,7 +221,11 @@ public final class ValidationHintSupport {
         if (host == null) {
             track(null, null);
             hide();
-            source.hostMissing();
+            // A field that is being taken out of the page, with the focus still
+            // on it, has lost its pane, not missed it.
+            if (connected(field)) {
+                source.hostMissing();
+            }
             return;
         }
         ValidationHintLayer layer = ValidationFeedbackAccess.layerFor(host, field);
@@ -290,6 +305,26 @@ public final class ValidationHintSupport {
                 trackedLayer.heightProperty().addListener(fieldMoved);
             }
         }
+    }
+
+    // While a node is taken out of its parent it keeps its scene for a moment,
+    // but its parents no longer lead to the scene's root. The root of a
+    // sub-scene does not lead there either.
+    private static boolean connected(Node node) {
+        Node top = node;
+        while (top.getParent() != null) {
+            top = top.getParent();
+        }
+        Scene scene = top.getScene();
+        return scene != null && scene.getRoot() == top;
+    }
+
+    private void focusMoved(ObservableValue<? extends Node> observable, Node before, Node now) {
+        Node left = before == null ? null : source.fieldAt(before);
+        if (left != null && left != (now == null ? null : source.fieldAt(now))) {
+            source.focusLeft(left);
+        }
+        update();
     }
 
     // The field that holds the focus owner. With fields in several windows, the

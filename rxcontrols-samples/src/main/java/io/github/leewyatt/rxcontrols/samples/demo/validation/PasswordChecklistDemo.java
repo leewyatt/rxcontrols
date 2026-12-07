@@ -82,10 +82,10 @@ public class PasswordChecklistDemo extends Application {
         passwordCheck.messagesProperty().addListener((obs, old, messages) -> tick(items, messages));
         tick(items, passwordCheck.getMessages());
 
-        // The checklist says what the password needs, so the form writes no
-        // text of its own; the fields still get their frames.
+        // The checklist says what the password needs, so the form shows no
+        // hint card; the fields still get their frames.
         feedback = new RXValidationFeedback()
-                .displays()
+                .hintCardVisible(false)
                 .show(passwordCheck, password)
                 .show(confirmCheck, confirm, confirmMessage);
 
