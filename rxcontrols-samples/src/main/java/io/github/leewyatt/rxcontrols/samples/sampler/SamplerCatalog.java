@@ -257,6 +257,10 @@ import io.github.leewyatt.rxcontrols.samples.demo.stream.SignUpFormDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.SubmitDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.TagPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.ThrottleDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.validation.NativeControlsFxmlDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.validation.PasswordChecklistDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.validation.SignUpDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.validation.UsernameLookupDemo;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.MaterialNumberFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.NumberFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXAccordionSamples;
@@ -358,6 +362,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionButtonSam
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionLabelSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTransitionPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTreeShowingPropertySamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXValidatorSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWaveProgressIndicatorSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWeekRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWeekSamples;
@@ -488,6 +493,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXYearViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
 import io.github.leewyatt.rxcontrols.utils.stream.RXStreams;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
 import javafx.application.Application;
 
 import java.util.ArrayList;
@@ -598,6 +604,12 @@ final class SamplerCatalog {
                 variant("Picker", RXColorPicker.class, RXColorPickerShowcase::new, RXColorPickerDemo.class),
                 variant("View", RXColorView.class, RXColorViewShowcase::new, RXColorViewDemo.class))
                 .withSamples(RXColorSamples::create));
+        list.add(single(c, RXValidator.class, null,
+                demo("Sign-up form", SignUpDemo.class),
+                demo("Password checklist", PasswordChecklistDemo.class),
+                demo("Slow network and retry", UsernameLookupDemo.class),
+                demo("JavaFX controls and FXML", NativeControlsFxmlDemo.class))
+                .withSamples(RXValidatorSamples::create));
 
         c = SamplerCategory.DATE_TIME;
         list.add(family(c, "RXDate",

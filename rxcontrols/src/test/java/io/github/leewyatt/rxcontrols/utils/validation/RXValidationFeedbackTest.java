@@ -1,0 +1,505 @@
+package io.github.leewyatt.rxcontrols.utils.validation;
+
+import io.github.leewyatt.rxcontrols.RXMaterialTextField;
+import io.github.leewyatt.rxcontrols.RXOverlayPane;
+import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
+import javafx.css.PseudoClass;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import javafx.util.Duration;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * {@link RXValidationFeedback} on a form shown in a real window with real
+ * pulses: an untouched form shows nothing, a field shows its messages once the
+ * focus leaves it for another node but not while the focus moves inside it, a
+ * submit moves the focus to the first field that holds the form up, two checks
+ * on one field do not overwrite each other, a material field is marked and
+ * keeps its own text, a bound accessible help is left alone, and dispose takes
+ * everything back.
+ */
+class RXValidationFeedbackTest {
+
+    private static final long TIMEOUT_SECONDS = 10;
+    private static final PseudoClass INVALID = PseudoClass.getPseudoClass("rx-invalid");
+    private static final PseudoClass WARNING = PseudoClass.getPseudoClass("rx-warning");
+    private static final PseudoClass VALIDATING = PseudoClass.getPseudoClass("rx-validating");
+    private static final PseudoClass VALID = PseudoClass.getPseudoClass("rx-valid");
+    private static final String SHORT = "Short names are hard to find";
+    private static final String CHECKING = "Checking...";
+
+    private final List<Stage> stages = new ArrayList<>();
+    private RXValidationFeedback feedback;
+
+    @BeforeAll
+    static void startToolkit() throws InterruptedException {
+        CountDownLatch started = new CountDownLatch(1);
+        try {
+            Platform.startup(started::countDown);
+        } catch (IllegalStateException alreadyRunning) {
+            started.countDown();
+        }
+        if (!started.await(5, TimeUnit.SECONDS)) {
+            throw new AssertionError("JavaFX toolkit did not start");
+        }
+        Platform.setImplicitExit(false);
+    }
+
+    @AfterEach
+    void closeWindows() {
+        fx(() -> {
+            if (feedback != null) {
+                feedback.dispose();
+            }
+            stages.forEach(Stage::close);
+        });
+    }
+
+    // ==================== Revealing ====================
+
+    @Test
+    void anUntouchedFormShowsNothing() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        Label message = new Label();
+        fx(() -> {
+            RXValidator validator = new RXValidator();
+            form.install(validator);
+            feedback = new RXValidationFeedback()
+                    .show(form.usernameCheck, username, message);
+            show(new VBox(username, message));
+        });
+        pulses();
+
+        fx(() -> {
+            assertEquals(RXValidationStatus.INVALID, form.usernameCheck.getStatus());
+            assertMarks(username, false, false, false, false);
+            assertEquals("", message.getText());
+            assertNull(username.getAccessibleHelp());
+        });
+    }
+
+    @Test
+    void aFieldShowsItsMessagesAfterTheFocusLeavesIt() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        TextField password = new TextField();
+        Label usernameMessage = new Label();
+        Label passwordMessage = new Label();
+        fx(() -> {
+            username.textProperty().bindBidirectional(form.username);
+            RXValidator validator = new RXValidator();
+            form.install(validator);
+            feedback = new RXValidationFeedback()
+                    .show(form.usernameCheck, username, usernameMessage)
+                    .show(form.passwordCheck, password, passwordMessage);
+            show(new VBox(username, usernameMessage, password, passwordMessage));
+            username.requestFocus();
+        });
+        waitFor("the user name field has the focus", () -> ownsFocus(username));
+
+        fx(() -> username.setText("a"));
+        pulses();
+        fx(() -> assertMarks(username, false, false, false, false));
+
+        fx(password::requestFocus);
+        waitFor("the password field has the focus", () -> ownsFocus(password));
+
+        fx(() -> {
+            assertMarks(username, true, false, false, false);
+            assertTrue(usernameMessage.getPseudoClassStates().contains(INVALID));
+            assertEquals(SignUpForm.USERNAME_LENGTH, usernameMessage.getText());
+            assertEquals(SignUpForm.USERNAME_LENGTH, username.getAccessibleHelp());
+            assertMarks(password, false, false, false, false);
+            assertEquals("", passwordMessage.getText());
+        });
+    }
+
+    @Test
+    void focusThatMovesInsideANodeDoesNotLeaveIt() {
+        ToggleGroup plans = new ToggleGroup();
+        RadioButton basic = new RadioButton("Basic");
+        RadioButton pro = new RadioButton("Pro");
+        VBox plan = new VBox(basic, pro);
+        TextField name = new TextField();
+        Label message = new Label();
+        AtomicReference<RXCheck> planCheck = new AtomicReference<>();
+        fx(() -> {
+            basic.setToggleGroup(plans);
+            pro.setToggleGroup(plans);
+            RXValidator validator = new RXValidator();
+            planCheck.set(validator.check(plans.selectedToggleProperty())
+                    .rule(toggle -> toggle != null, "Choose a plan"));
+            feedback = new RXValidationFeedback().show(planCheck.get(), plan, message);
+            show(new VBox(plan, message, name));
+            basic.requestFocus();
+        });
+        waitFor("the first plan has the focus", () -> ownsFocus(basic));
+
+        fx(pro::requestFocus);
+        waitFor("the second plan has the focus", () -> ownsFocus(pro));
+        pulses();
+        fx(() -> {
+            assertFalse(planCheck.get().isRevealed());
+            assertEquals("", message.getText());
+        });
+
+        fx(name::requestFocus);
+        waitFor("the name field has the focus", () -> ownsFocus(name));
+        fx(() -> {
+            assertTrue(planCheck.get().isRevealed());
+            assertMarks(plan, true, false, false, false);
+            assertEquals("Choose a plan", message.getText());
+        });
+    }
+
+    @Test
+    void aSubmitRevealsEveryCheckAndFocusesTheFirstBlockingField() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        TextField password = new TextField();
+        TextField age = new TextField();
+        AtomicReference<RXValidator> validator = new AtomicReference<>();
+        fx(() -> {
+            validator.set(new RXValidator());
+            form.install(validator.get());
+            form.username.set("abc");
+            feedback = new RXValidationFeedback()
+                    .show(form.usernameCheck, username)
+                    .show(form.passwordCheck, password)
+                    .show(form.ageCheck, age);
+            show(new VBox(username, password, age));
+            username.requestFocus();
+        });
+        waitFor("the user name field has the focus", () -> ownsFocus(username));
+
+        fx(() -> {
+            assertFalse(validator.get().validate());
+            assertTrue(feedback.focusFirstBlocking(validator.get()));
+        });
+        waitFor("the password field has the focus", () -> ownsFocus(password));
+
+        fx(() -> {
+            assertMarks(username, false, false, false, true);
+            assertMarks(password, true, false, false, false);
+            assertMarks(age, true, false, false, false);
+            assertSame(password, password.getScene().getFocusOwner());
+        });
+    }
+
+    // ==================== Several checks on one node ====================
+
+    @Test
+    void twoChecksOnOneFieldShowTogetherAndNeitherWipesTheOther() {
+        StringProperty name = new SimpleStringProperty("");
+        TextField field = new TextField();
+        Label message = new Label();
+        AtomicReference<RXValidator> validator = new AtomicReference<>();
+        fx(() -> {
+            validator.set(new RXValidator());
+            RXValueCheck<String> required = validator.get().check(name)
+                    .rule(text -> !text.isEmpty(), SignUpForm.USERNAME_REQUIRED);
+            RXValueCheck<String> length = validator.get().check(name)
+                    .rule(text -> text.length() >= 3 ? null : RXValidationMessage.warning(SHORT));
+            feedback = new RXValidationFeedback()
+                    .show(required, field, message)
+                    .show(length, field);
+            show(new VBox(field, message));
+            validator.get().validate();
+        });
+        pulses();
+
+        fx(() -> {
+            assertMarks(field, true, false, false, false);
+            assertEquals(SignUpForm.USERNAME_REQUIRED + "\n" + SHORT, message.getText());
+            name.set("ab");
+        });
+        pulses();
+
+        fx(() -> {
+            assertMarks(field, false, true, false, false);
+            assertTrue(message.getPseudoClassStates().contains(WARNING));
+            assertEquals(SHORT, message.getText());
+            name.set("abc");
+        });
+        pulses();
+
+        fx(() -> {
+            assertMarks(field, false, false, false, true);
+            assertEquals("", message.getText());
+            assertNull(field.getAccessibleHelp());
+        });
+    }
+
+    @Test
+    void aRendererReceivesTheMessagesOfItsNodeAndAnEmptyListAtDispose() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        List<List<RXValidationMessage>> received = new ArrayList<>();
+        fx(() -> {
+            RXValidator validator = new RXValidator();
+            form.install(validator);
+            feedback = new RXValidationFeedback()
+                    .show(form.usernameCheck, username, received::add);
+            show(new VBox(username));
+            validator.validate();
+        });
+        pulses();
+
+        fx(() -> {
+            List<RXValidationMessage> last = received.get(received.size() - 1);
+            assertEquals(List.of(RXValidationMessage.error(SignUpForm.USERNAME_REQUIRED)), last);
+            feedback.dispose();
+            assertEquals(List.of(), received.get(received.size() - 1));
+            assertMarks(username, false, false, false, false);
+        });
+    }
+
+    // ==================== Asynchronous rules ====================
+
+    @Test
+    void whileALookupRunsTheFieldKeepsItsLastResultAndShowsThePendingText() {
+        SignUpForm form = new SignUpForm();
+        FakeUsernameService service = new FakeUsernameService();
+        TextField username = new TextField();
+        Label message = new Label();
+        fx(() -> {
+            RXValidator validator = new RXValidator();
+            form.install(validator, service);
+            form.usernameCheck.asyncDelay(Duration.ZERO);
+            form.username.set("abc");
+            feedback = new RXValidationFeedback()
+                    .pendingText(CHECKING)
+                    .show(form.usernameCheck, username, message);
+            show(new VBox(username, message));
+            validator.validate();
+        });
+        waitFor("the first lookup is sent", () -> service.requests().size() == 1);
+        service.request(0).answer(false);
+        waitFor("the name is taken", () -> form.usernameCheck.getStatus() == RXValidationStatus.INVALID);
+
+        fx(() -> {
+            assertMarks(username, true, false, false, false);
+            assertEquals(SignUpForm.USERNAME_TAKEN, message.getText());
+            form.username.set("abd");
+        });
+        waitFor("the second lookup is sent", () -> service.requests().size() == 2);
+
+        fx(() -> {
+            assertEquals(RXValidationStatus.PENDING, form.usernameCheck.getStatus());
+            assertMarks(username, true, false, true, false);
+            assertEquals(CHECKING, message.getText());
+        });
+        service.request(1).answer(true);
+        waitFor("the name is free", () -> form.usernameCheck.getStatus() == RXValidationStatus.VALID);
+
+        fx(() -> {
+            assertMarks(username, false, false, false, true);
+            assertEquals("", message.getText());
+        });
+    }
+
+    // ==================== Material fields ====================
+
+    @Test
+    void aMaterialFieldIsMarkedLikeAnyNodeAndKeepsItsOwnTextAndState() {
+        SignUpForm form = new SignUpForm();
+        RXMaterialTextField username = new RXMaterialTextField();
+        fx(() -> {
+            username.setHelperText("Letters and digits");
+            username.setErrorText("Set by the application");
+            RXValidator validator = new RXValidator();
+            form.install(validator);
+            feedback = new RXValidationFeedback().show(form.usernameCheck, username);
+            show(new VBox(username));
+            validator.validate();
+        });
+        pulses();
+
+        fx(() -> {
+            assertMarks(username, true, false, false, false);
+            assertEquals(SignUpForm.USERNAME_REQUIRED, username.getAccessibleHelp());
+            assertFalse(username.isInvalid());
+            assertEquals("Set by the application", username.getErrorText());
+            assertEquals("Letters and digits", username.getHelperText());
+            form.username.set("abc");
+        });
+        pulses();
+
+        fx(() -> {
+            assertMarks(username, false, false, false, true);
+            assertFalse(username.isInvalid());
+            assertEquals("Set by the application", username.getErrorText());
+        });
+    }
+
+    @Test
+    void aBoundAccessibleHelpIsLeftAlone() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        SimpleStringProperty appHelp = new SimpleStringProperty("Help from the model");
+        fx(() -> {
+            username.accessibleHelpProperty().bind(appHelp);
+            RXValidator validator = new RXValidator();
+            form.install(validator);
+            feedback = new RXValidationFeedback().show(form.usernameCheck, username);
+            show(new VBox(username));
+            validator.validate();
+        });
+        pulses();
+
+        fx(() -> {
+            assertTrue(username.getPseudoClassStates().contains(INVALID));
+            assertEquals("Help from the model", username.getAccessibleHelp());
+            feedback.dispose();
+            assertEquals("Help from the model", username.getAccessibleHelp());
+        });
+    }
+
+    // ==================== Disposal ====================
+
+    @Test
+    void disposeTakesBackWhatWasShownAndStopsObserving() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        TextField password = new TextField();
+        Label passwordMessage = new Label();
+        fx(() -> {
+            password.setAccessibleHelp("At least 8 characters");
+            RXValidator validator = new RXValidator();
+            form.install(validator);
+            feedback = new RXValidationFeedback()
+                    .show(form.usernameCheck, username)
+                    .show(form.passwordCheck, password, passwordMessage);
+            show(new VBox(username, password, passwordMessage));
+            validator.validate();
+        });
+        pulses();
+
+        fx(() -> {
+            assertMarks(username, true, false, false, false);
+            assertEquals(SignUpForm.PASSWORD_REQUIRED, password.getAccessibleHelp());
+            feedback.dispose();
+
+            assertMarks(username, false, false, false, false);
+            assertNull(username.getAccessibleHelp());
+            assertMarks(password, false, false, false, false);
+            assertFalse(passwordMessage.getPseudoClassStates().contains(INVALID));
+            assertEquals("", passwordMessage.getText());
+            assertEquals("At least 8 characters", password.getAccessibleHelp());
+
+            form.password.set("x");
+            assertMarks(password, false, false, false, false);
+            assertEquals("", passwordMessage.getText());
+        });
+    }
+
+    // ==================== Helpers ====================
+
+    private static void assertMarks(Node node, boolean invalid, boolean warning, boolean validating, boolean valid) {
+        String expected = "invalid=" + invalid + " warning=" + warning
+                + " validating=" + validating + " valid=" + valid;
+        String actual = "invalid=" + node.getPseudoClassStates().contains(INVALID)
+                + " warning=" + node.getPseudoClassStates().contains(WARNING)
+                + " validating=" + node.getPseudoClassStates().contains(VALIDATING)
+                + " valid=" + node.getPseudoClassStates().contains(VALID);
+        assertEquals(expected, actual);
+    }
+
+    private void show(Parent content) {
+        Stage stage = new Stage();
+        stage.setScene(new Scene(new RXOverlayPane(content), 320, 240));
+        stages.add(stage);
+        stage.show();
+        stage.toFront();
+        stage.requestFocus();
+    }
+
+    private static boolean ownsFocus(Node node) {
+        return node.getScene() != null && node.getScene().getFocusOwner() == node;
+    }
+
+    private static void pulses() {
+        sleep(100);
+    }
+
+    private static void fx(Runnable action) {
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                action.run();
+            } catch (Throwable t) {
+                failure.set(t);
+            } finally {
+                done.countDown();
+            }
+        });
+        try {
+            if (!done.await(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
+                throw new AssertionError("The FX thread did not respond");
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(e);
+        }
+        Throwable thrown = failure.get();
+        if (thrown instanceof Error error) {
+            throw error;
+        }
+        if (thrown instanceof RuntimeException runtime) {
+            throw runtime;
+        }
+    }
+
+    private static <T> T call(Supplier<T> supplier) {
+        AtomicReference<T> result = new AtomicReference<>();
+        fx(() -> result.set(supplier.get()));
+        return result.get();
+    }
+
+    private static void waitFor(String what, BooleanSupplier condition) {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS);
+        while (System.nanoTime() < deadline) {
+            if (call(condition::getAsBoolean)) {
+                return;
+            }
+            sleep(10);
+        }
+        throw new AssertionError("Not reached within " + TIMEOUT_SECONDS + " s: " + what);
+    }
+
+    private static void sleep(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new AssertionError(e);
+        }
+    }
+}

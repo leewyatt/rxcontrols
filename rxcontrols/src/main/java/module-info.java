@@ -20,4 +20,5 @@ module rxcontrols {
     exports io.github.leewyatt.rxcontrols.theme;
     exports io.github.leewyatt.rxcontrols.utils;
     exports io.github.leewyatt.rxcontrols.utils.stream;
+    exports io.github.leewyatt.rxcontrols.utils.validation;
 }

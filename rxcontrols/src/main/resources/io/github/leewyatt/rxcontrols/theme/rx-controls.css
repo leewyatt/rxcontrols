@@ -1860,9 +1860,13 @@
     -fx-padding: 0 0.25em;
 }
 
+/* A validation warning does not cover the input's own error state. */
 .rx-chip-input:error,
 .rx-chip-input:error:focus-within,
-.rx-chip-input:error:popup-showing {
+.rx-chip-input:error:popup-showing,
+.rx-chip-input:error:rx-warning,
+.rx-chip-input:error:rx-warning:focus-within,
+.rx-chip-input:error:rx-warning:popup-showing {
     -fx-background-color: -rx-danger, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
@@ -5600,9 +5604,13 @@
     -fx-background-radius: 3, 2;
 }
 
+/* A validation warning does not cover the picker's own invalid state. */
 .rx-picker-base:invalid,
 .rx-picker-base:invalid:focused,
-.rx-picker-base:invalid:showing {
+.rx-picker-base:invalid:showing,
+.rx-picker-base:invalid:rx-warning,
+.rx-picker-base:invalid:rx-warning:focused,
+.rx-picker-base:invalid:rx-warning:showing {
     -fx-background-color: -rx-danger, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
@@ -6347,7 +6355,8 @@
    inside a full outline, as a dialog card. */
 .popup-card,
 .rx-tour > .morph-card,
-.rx-navigation-menu > .morph-card {
+.rx-navigation-menu > .morph-card,
+.validation-hint-layer > .morph-card {
     -rx-popup-outline: ladder(-rx-surface, -rx-outline 45%, -rx-outline-variant 46%);
     -rx-popup-fill: ladder(-rx-surface, -rx-surface-variant 45%, -fx-control-inner-background 46%);
     -fx-background-color: -rx-popup-outline, -rx-popup-fill;
@@ -6386,7 +6395,8 @@
 
 .popup-card > .arrow,
 .rx-tour > .morph-card > .arrow,
-.rx-navigation-menu > .morph-card > .arrow {
+.rx-navigation-menu > .morph-card > .arrow,
+.validation-hint-layer > .morph-card > .arrow {
     -fx-pref-width: 16px;
     -fx-pref-height: 8px;
     -fx-shape: "M0 8 L8 0 L16 8";
@@ -6396,19 +6406,22 @@
 
 .popup-card:arrow-bottom > .arrow,
 .rx-tour > .morph-card:arrow-bottom > .arrow,
-.rx-navigation-menu > .morph-card:arrow-bottom > .arrow {
+.rx-navigation-menu > .morph-card:arrow-bottom > .arrow,
+.validation-hint-layer > .morph-card:arrow-bottom > .arrow {
     -fx-rotate: 180;
 }
 
 .popup-card:arrow-left > .arrow,
 .rx-tour > .morph-card:arrow-left > .arrow,
-.rx-navigation-menu > .morph-card:arrow-left > .arrow {
+.rx-navigation-menu > .morph-card:arrow-left > .arrow,
+.validation-hint-layer > .morph-card:arrow-left > .arrow {
     -fx-rotate: -90;
 }
 
 .popup-card:arrow-right > .arrow,
 .rx-tour > .morph-card:arrow-right > .arrow,
-.rx-navigation-menu > .morph-card:arrow-right > .arrow {
+.rx-navigation-menu > .morph-card:arrow-right > .arrow,
+.validation-hint-layer > .morph-card:arrow-right > .arrow {
     -fx-rotate: 90;
 }
 
@@ -6999,4 +7012,345 @@
     -fx-background-color: -fx-focus-color, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * Validation states (RXValidationFeedback)                                    *
+ *                                                                             *
+ * The marks redefine the looked-up colors a control's frame and focus ring    *
+ * are drawn with, so each control keeps its own shape and only the color      *
+ * changes. The control's children and popup inherit what it redefines: a      *
+ * mark leaves alone the colors only they draw with, and a control whose       *
+ * popup draws with its frame colors takes the colors as values instead.       *
+ * JavaFX controls get the marks only inside an RX container: a node takes     *
+ * this style sheet from its nearest ancestor that has one. Last in the file,  *
+ * so a mark wins over a state rule of equal specificity, such as the focus    *
+ * color of a material field's floating label.                                 *
+ *                                                                             *
+ ******************************************************************************/
+.text-input:rx-invalid,
+.spinner:rx-invalid,
+.check-box:rx-invalid,
+.radio-button:rx-invalid {
+    -fx-text-box-border: -rx-danger;
+    -fx-focus-color: -rx-danger;
+    /* -rx-danger at Modena's faint focus alpha (0x22) */
+    -fx-faint-focus-color: #f56c6c22;
+}
+
+/* A text input's own frame does not read the outer border; its scroll bars, the buttons
+   in its slots and its suggestion list do. */
+.spinner:rx-invalid,
+.check-box:rx-invalid,
+.radio-button:rx-invalid {
+    -fx-outer-border: -rx-danger;
+}
+
+.text-input:rx-warning,
+.spinner:rx-warning,
+.check-box:rx-warning,
+.radio-button:rx-warning {
+    -fx-text-box-border: -rx-warning;
+    -fx-focus-color: -rx-warning;
+    /* -rx-warning at Modena's faint focus alpha (0x22) */
+    -fx-faint-focus-color: #e6a23c22;
+}
+
+.spinner:rx-warning,
+.check-box:rx-warning,
+.radio-button:rx-warning {
+    -fx-outer-border: -rx-warning;
+}
+
+/* The combo box family and the choice box: the frame is the control's own background,
+   so it gets the color itself; the editor and the arrow button redefine theirs. */
+.combo-box-base:rx-invalid,
+.choice-box:rx-invalid {
+    -fx-background-color: -fx-shadow-highlight-color, -rx-danger, -fx-inner-border, -fx-body-color;
+}
+
+.combo-box-base:rx-invalid:focused,
+.choice-box:rx-invalid:focused {
+    -fx-background-color: -rx-danger, -fx-inner-border, -fx-body-color, #f56c6c22, -fx-body-color;
+}
+
+.combo-box-base:editable:rx-invalid:focused,
+.date-picker:rx-invalid:focused {
+    -fx-background-color: -rx-danger;
+}
+
+.combo-box-base:editable:rx-invalid > .text-field,
+.date-picker:rx-invalid > .text-field,
+.combo-box-base:editable:rx-invalid > .arrow-button,
+.date-picker:rx-invalid > .arrow-button,
+.color-picker.split-button:rx-invalid > .color-picker-label,
+.color-picker.split-button:rx-invalid > .arrow-button {
+    -fx-text-box-border: -rx-danger;
+    -fx-outer-border: -rx-danger;
+    -fx-focus-color: -rx-danger;
+    -fx-faint-focus-color: #f56c6c22;
+}
+
+.combo-box-base:rx-warning,
+.choice-box:rx-warning {
+    -fx-background-color: -fx-shadow-highlight-color, -rx-warning, -fx-inner-border, -fx-body-color;
+}
+
+.combo-box-base:rx-warning:focused,
+.choice-box:rx-warning:focused {
+    -fx-background-color: -rx-warning, -fx-inner-border, -fx-body-color, #e6a23c22, -fx-body-color;
+}
+
+.combo-box-base:editable:rx-warning:focused,
+.date-picker:rx-warning:focused {
+    -fx-background-color: -rx-warning;
+}
+
+.combo-box-base:editable:rx-warning > .text-field,
+.date-picker:rx-warning > .text-field,
+.combo-box-base:editable:rx-warning > .arrow-button,
+.date-picker:rx-warning > .arrow-button,
+.color-picker.split-button:rx-warning > .color-picker-label,
+.color-picker.split-button:rx-warning > .arrow-button {
+    -fx-text-box-border: -rx-warning;
+    -fx-outer-border: -rx-warning;
+    -fx-focus-color: -rx-warning;
+    -fx-faint-focus-color: #e6a23c22;
+}
+
+/* The RX controls with a popup, layer for layer their own frames and focus rings. */
+.rx-picker-base:rx-invalid,
+.rx-cascader:rx-invalid > .display {
+    -fx-background-color: linear-gradient(to bottom, derive(-rx-danger, -10%), -rx-danger),
+        linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
+}
+
+.rx-picker-base:rx-invalid:focused,
+.rx-picker-base:rx-invalid:showing,
+.rx-cascader:rx-invalid:focused > .display,
+.rx-cascader:rx-invalid:showing > .display {
+    -fx-background-color: -rx-danger, -fx-control-inner-background, #f56c6c22,
+        linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
+}
+
+.rx-selection-box:rx-invalid > .display,
+.rx-color-picker:rx-invalid {
+    -fx-background-color: -fx-shadow-highlight-color, -rx-danger, -fx-inner-border, -fx-body-color;
+}
+
+.rx-selection-box:rx-invalid:focused > .display,
+.rx-color-picker:rx-invalid:focused {
+    -fx-background-color: -rx-danger, -fx-inner-border, -fx-body-color, #f56c6c22, -fx-body-color;
+}
+
+.rx-picker-base:rx-warning,
+.rx-cascader:rx-warning > .display {
+    -fx-background-color: linear-gradient(to bottom, derive(-rx-warning, -10%), -rx-warning),
+        linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
+}
+
+.rx-picker-base:rx-warning:focused,
+.rx-picker-base:rx-warning:showing,
+.rx-cascader:rx-warning:focused > .display,
+.rx-cascader:rx-warning:showing > .display {
+    -fx-background-color: -rx-warning, -fx-control-inner-background, #e6a23c22,
+        linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
+}
+
+.rx-selection-box:rx-warning > .display,
+.rx-color-picker:rx-warning {
+    -fx-background-color: -fx-shadow-highlight-color, -rx-warning, -fx-inner-border, -fx-body-color;
+}
+
+.rx-selection-box:rx-warning:focused > .display,
+.rx-color-picker:rx-warning:focused {
+    -fx-background-color: -rx-warning, -fx-inner-border, -fx-body-color, #e6a23c22, -fx-body-color;
+}
+
+/* The chips read -fx-text-box-border for their own outline, so the chip input takes
+   the frame of its own error state instead of the shared color. */
+.rx-chip-input:rx-invalid,
+.rx-chip-input:rx-invalid:focus-within,
+.rx-chip-input:rx-invalid:popup-showing {
+    -fx-background-color: -rx-danger, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+}
+
+.rx-chip-input:rx-warning,
+.rx-chip-input:rx-warning:focus-within,
+.rx-chip-input:rx-warning:popup-showing {
+    -fx-background-color: -rx-warning, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+}
+
+/* The material fields draw their lines and floating label themselves. */
+.rx-material-text-field:rx-invalid > .label,
+.rx-material-password-field:rx-invalid > .label {
+    -fx-text-fill: -rx-danger;
+}
+
+.rx-material-text-field:rx-invalid > .accent-line,
+.rx-material-text-field:rx-invalid > .activation-line,
+.rx-material-password-field:rx-invalid > .accent-line,
+.rx-material-password-field:rx-invalid > .activation-line {
+    -fx-background-color: -rx-danger;
+}
+
+.rx-material-text-field:rx-warning > .label,
+.rx-material-password-field:rx-warning > .label {
+    -fx-text-fill: -rx-warning;
+}
+
+.rx-material-text-field:rx-warning > .accent-line,
+.rx-material-text-field:rx-warning > .activation-line,
+.rx-material-password-field:rx-warning > .accent-line,
+.rx-material-password-field:rx-warning > .activation-line {
+    -fx-background-color: -rx-warning;
+}
+
+/* The hint card: its frame and arrow are those of the other in-scene cards (see
+   Popup card); one line per message, an icon for its kind before the text. */
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper {
+    -fx-padding: 0.5em 0.833333em; /* 6 10 */
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages {
+    -fx-spacing: 0.333333em; /* 4 */
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages > .message-line {
+    -fx-spacing: 0.5em; /* 6 */
+    -fx-alignment: top-left;
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages > .message-line > .message {
+    -fx-text-fill: -rx-on-surface;
+    -fx-max-width: 21.666667em; /* 260 */
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages > .message-line > .icon {
+    -fx-pref-width: 1em; /* 12 */
+    -fx-pref-height: 1em; /* 12 */
+    /* centers the icon on the first line of text */
+    -fx-translate-y: 0.166667em; /* 2 */
+    -fx-background-color: -rx-danger;
+    -fx-shape: "M8 1a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M7.2 4h1.6v5.2h-1.6z M7.2 10.4h1.6v1.6h-1.6z";
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages > .message-line:warning > .icon {
+    -fx-background-color: -rx-warning;
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages > .message-line:pending > .icon {
+    -fx-pref-height: 0.25em; /* 3 */
+    -fx-translate-y: 0.583333em; /* 7 */
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-shape: "M1 6.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z M6.5 6.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z M12 6.5a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0z";
+}
+
+.validation-hint-layer > .morph-card > .viewport > .content-wrapper > .messages > .message-line:pending > .message {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+/* The material check box and radio button draw their outline with -rx-outline. */
+.rx-check-box:rx-invalid,
+.rx-radio-button:rx-invalid {
+    -rx-outline: -rx-danger;
+}
+
+.rx-check-box:rx-warning,
+.rx-radio-button:rx-warning {
+    -rx-outline: -rx-warning;
+}
+
+/* A message label passed to RXValidationFeedback.show carries the marks of its node. */
+.label:rx-invalid {
+    -fx-text-fill: -rx-danger;
+}
+
+.label:rx-warning {
+    -fx-text-fill: -rx-warning;
+}
+
+/* AtlantaFX draws the frames of JavaFX controls with its own color variables. Text
+   inputs read them through -color-input-*, which AtlantaFX declares on the input itself.
+   The combo box family and the choice box take the colors as values, as AtlantaFX's own
+   danger state does, so that their popups keep the theme's colors. */
+.rx-theme-atlantafx .text-input:rx-invalid,
+.rx-theme-atlantafx .combo-box-base:rx-invalid > .text-field {
+    -color-input-border: -color-danger-emphasis;
+    -color-input-border-focused: -color-danger-emphasis;
+}
+
+.rx-theme-atlantafx .text-input:rx-warning,
+.rx-theme-atlantafx .combo-box-base:rx-warning > .text-field {
+    -color-input-border: -color-warning-emphasis;
+    -color-input-border-focused: -color-warning-emphasis;
+}
+
+.rx-theme-atlantafx .spinner:rx-invalid,
+.rx-theme-atlantafx .check-box:rx-invalid,
+.rx-theme-atlantafx .radio-button:rx-invalid {
+    -color-border-default: -color-danger-emphasis;
+    -color-accent-emphasis: -color-danger-emphasis;
+}
+
+.rx-theme-atlantafx .spinner:rx-warning,
+.rx-theme-atlantafx .check-box:rx-warning,
+.rx-theme-atlantafx .radio-button:rx-warning {
+    -color-border-default: -color-warning-emphasis;
+    -color-accent-emphasis: -color-warning-emphasis;
+}
+
+.rx-theme-atlantafx .combo-box-base:rx-invalid,
+.rx-theme-atlantafx .combo-box-base:rx-invalid:focused,
+.rx-theme-atlantafx .combo-box-base:editable:rx-invalid:focused,
+.rx-theme-atlantafx .choice-box:rx-invalid,
+.rx-theme-atlantafx .choice-box:rx-invalid:focused {
+    -fx-background-color: -color-danger-emphasis, -color-bg-default;
+}
+
+.rx-theme-atlantafx .combo-box-base:rx-warning,
+.rx-theme-atlantafx .combo-box-base:rx-warning:focused,
+.rx-theme-atlantafx .combo-box-base:editable:rx-warning:focused,
+.rx-theme-atlantafx .choice-box:rx-warning,
+.rx-theme-atlantafx .choice-box:rx-warning:focused {
+    -fx-background-color: -color-warning-emphasis, -color-bg-default;
+}
+
+/* The AtlantaFX bridge declares the frame colors on every RX control under its scope
+   class, with a selector more specific than the marks above. It declares them again on
+   the popup card and on the RX controls inside a popup, so under AtlantaFX the popups
+   keep the theme's colors and the marks may stay variables. */
+.rx-theme-atlantafx .rx-picker-base:rx-invalid, .rx-theme-atlantafx.rx-picker-base:rx-invalid,
+.rx-theme-atlantafx .rx-cascader:rx-invalid, .rx-theme-atlantafx.rx-cascader:rx-invalid,
+.rx-theme-atlantafx .rx-chip-input:rx-invalid, .rx-theme-atlantafx.rx-chip-input:rx-invalid,
+.rx-theme-atlantafx .rx-color-picker:rx-invalid, .rx-theme-atlantafx.rx-color-picker:rx-invalid,
+.rx-theme-atlantafx .rx-selection-box:rx-invalid, .rx-theme-atlantafx.rx-selection-box:rx-invalid,
+.rx-theme-atlantafx .rx-check-box:rx-invalid, .rx-theme-atlantafx.rx-check-box:rx-invalid,
+.rx-theme-atlantafx .rx-radio-button:rx-invalid, .rx-theme-atlantafx.rx-radio-button:rx-invalid {
+    -fx-text-box-border: -rx-danger;
+    -fx-outer-border: -rx-danger;
+    -fx-focus-color: -rx-danger;
+    -fx-faint-focus-color: -color-danger-muted;
+    -rx-outline: -rx-danger;
+    -rx-focus: -rx-danger;
+}
+
+.rx-theme-atlantafx .rx-picker-base:rx-warning, .rx-theme-atlantafx.rx-picker-base:rx-warning,
+.rx-theme-atlantafx .rx-cascader:rx-warning, .rx-theme-atlantafx.rx-cascader:rx-warning,
+.rx-theme-atlantafx .rx-chip-input:rx-warning, .rx-theme-atlantafx.rx-chip-input:rx-warning,
+.rx-theme-atlantafx .rx-color-picker:rx-warning, .rx-theme-atlantafx.rx-color-picker:rx-warning,
+.rx-theme-atlantafx .rx-selection-box:rx-warning, .rx-theme-atlantafx.rx-selection-box:rx-warning,
+.rx-theme-atlantafx .rx-check-box:rx-warning, .rx-theme-atlantafx.rx-check-box:rx-warning,
+.rx-theme-atlantafx .rx-radio-button:rx-warning, .rx-theme-atlantafx.rx-radio-button:rx-warning {
+    -fx-text-box-border: -rx-warning;
+    -fx-outer-border: -rx-warning;
+    -fx-focus-color: -rx-warning;
+    -fx-faint-focus-color: -color-warning-muted;
+    -rx-outline: -rx-warning;
+    -rx-focus: -rx-warning;
 }

@@ -5,6 +5,8 @@ import io.github.leewyatt.rxcontrols.internal.BurstLayer;
 import io.github.leewyatt.rxcontrols.internal.DialogLayer;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.TourLayer;
+import io.github.leewyatt.rxcontrols.internal.ValidationFeedbackAccess;
+import io.github.leewyatt.rxcontrols.internal.ValidationHintLayer;
 
 import javafx.beans.DefaultProperty;
 import javafx.beans.property.ObjectProperty;
@@ -42,7 +44,10 @@ import java.util.Set;
  * measures like its content and, for a node that is not resizable, reaches
  * the far edge of its layout bounds. The overlays cover the whole pane, above
  * the content and in a fixed order: navigation menu panels, then snackbars,
- * then dialogs, then a tour, then bursts. Each is created the first time it
+ * then dialogs, then a tour, then bursts. The hint cards of
+ * {@code RXValidationFeedback} lie right above the content for a field in
+ * the content, so the other overlays cover them, and above the dialogs for a
+ * field in a dialog. Each overlay is created the first time it
  * is used. They are not public children of the pane; a page is replaced with
  * {@link #setContent(Node)}, which leaves open dialogs and snackbars as they
  * are.</p>
@@ -72,19 +77,43 @@ public class RXOverlayPane extends Region {
     // The overlays from the bottom up. Each is inserted below the first one
     // above it that exists, wherever the content is in the child list: the
     // application may have moved the content to the front.
-    private static final int NAVIGATION_RANK = 0;
-    private static final int SNACKBAR_RANK = 1;
-    private static final int DIALOG_RANK = 2;
-    private static final int TOUR_RANK = 3;
-    private static final int BURST_RANK = 4;
+    private static final int CONTENT_HINT_RANK = 0;
+    private static final int NAVIGATION_RANK = 1;
+    private static final int SNACKBAR_RANK = 2;
+    private static final int DIALOG_RANK = 3;
+    private static final int OVERLAY_HINT_RANK = 4;
+    private static final int TOUR_RANK = 5;
+    private static final int BURST_RANK = 6;
+
+    static {
+        ValidationFeedbackAccess.install(new ValidationFeedbackAccess.Bridge() {
+            @Override
+            public RXOverlayPane hostOf(Node field) {
+                // Not through popups: the card shows in the field's own window.
+                return nearest(field, false);
+            }
+
+            @Override
+            public ValidationHintLayer layerFor(RXOverlayPane pane, Node field) {
+                return pane.ensureValidationHintLayer(!pane.isInContent(field));
+            }
+
+            @Override
+            public String missingPaneMessage(String request, String role) {
+                return RXOverlayPane.missingPaneMessage(request, role);
+            }
+        });
+    }
 
     // ==================== Internal State ====================
 
     private Node currentContent;
     private boolean updatingContent;
+    private ValidationHintLayer contentHintLayer;
     private NavigationPanelLayer navigationLayer;
     private RXSnackbarHost snackbarHost;
     private DialogLayer dialogLayer;
+    private ValidationHintLayer overlayHintLayer;
     private TourLayer tourLayer;
     private BurstLayer burstLayer;
 
@@ -308,6 +337,32 @@ public class RXOverlayPane extends Region {
         return dialogLayer;
     }
 
+    ValidationHintLayer ensureValidationHintLayer(boolean overOverlays) {
+        if (overOverlays) {
+            if (overlayHintLayer == null) {
+                overlayHintLayer = new ValidationHintLayer();
+                addOverlay(overlayHintLayer, OVERLAY_HINT_RANK);
+            }
+            return overlayHintLayer;
+        }
+        if (contentHintLayer == null) {
+            contentHintLayer = new ValidationHintLayer();
+            addOverlay(contentHintLayer, CONTENT_HINT_RANK);
+        }
+        return contentHintLayer;
+    }
+
+    // Whether the node is inside the content rather than in an overlay. A node
+    // whose parents do not lead to this pane, such as one in a sub-scene of the
+    // content, counts as content.
+    private boolean isInContent(Node node) {
+        Node child = node;
+        while (child != null && child.getParent() != this) {
+            child = child.getParent();
+        }
+        return child == null || child == currentContent;
+    }
+
     TourLayer ensureTourLayer() {
         if (tourLayer == null) {
             tourLayer = new TourLayer();
@@ -348,9 +403,11 @@ public class RXOverlayPane extends Region {
 
     private Node overlayAt(int rank) {
         return switch (rank) {
+            case CONTENT_HINT_RANK -> contentHintLayer;
             case NAVIGATION_RANK -> navigationLayer;
             case SNACKBAR_RANK -> snackbarHost;
             case DIALOG_RANK -> dialogLayer;
+            case OVERLAY_HINT_RANK -> overlayHintLayer;
             case TOUR_RANK -> tourLayer;
             case BURST_RANK -> burstLayer;
             default -> throw new IllegalArgumentException("No overlay of rank " + rank);
@@ -437,9 +494,11 @@ public class RXOverlayPane extends Region {
                     Math.max(0.0, width - left - snappedRightInset()),
                     Math.max(0.0, height - top - snappedBottomInset()));
         }
+        fill(contentHintLayer, width, height);
         fill(navigationLayer, width, height);
         fill(snackbarHost, width, height);
         fill(dialogLayer, width, height);
+        fill(overlayHintLayer, width, height);
         fill(tourLayer, width, height);
         fill(burstLayer, width, height);
     }

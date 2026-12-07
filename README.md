@@ -18,6 +18,7 @@ The core module's only JavaFX dependency is `javafx-controls`. It ships a Modena
 - A complete date/time family with inline views and popup pickers.
 - Button, toggle, chip, slider, progress, skeleton, badge, transition, dialog, snackbar, and navigation families.
 - Reusable page, fill, line, and particle-burst animation strategies.
+- Form validation with synchronous and asynchronous rules, warnings, and field marks, plus a hint card that follows the focus.
 - Long-running animations pause when their control is no longer showing.
 - Modena styling by default and an optional, dependency-free AtlantaFX theme bridge.
 - A searchable Sampler application containing examples and interactive showcases.
@@ -338,7 +339,7 @@ Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>
 | `RXMenuButton` | Menu invoker button. |
 | `RXNavigationMenu` | Horizontal navigation bar whose items share one panel that slides and resizes from item to item. |
 | `RXDrawerPane` | Temporary in-scene side drawer over a main content slot. |
-| `RXOverlayPane` | Host for dialogs, snackbars, bursts, tours, and navigation-menu panels: one content slot with the overlay layers above it. |
+| `RXOverlayPane` | Host for dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards: one content slot with the overlay layers above it. |
 | `RXDialog<R>` | Modal-by-default dialog shown inside an `RXOverlayPane`, with vetoable close and asynchronous result delivery. |
 | `RXDialogContent` | Ready-made title/body content for `RXDialog`. |
 | `RXDialogContentBase` | Dialog-aware base Region for custom dialog content. |
@@ -349,13 +350,13 @@ Non-Node types in this family are `RXPopupMenu`, `RXPopover` (a floating card an
 
 `RXPaginationModel` holds the paging state (total, page size, page count, current page); every `RXPagination` given the same model shows the same page. `RXPageLoader<T>` loads the page a model asks for from a remote source and publishes the rows, the loading state, and the last error as properties; replaced requests are cancelled and their answers never shown. `RXPagedPane<T>` wires a model, a bar, a loader, and an `RXStatePane` for the common case; build from the parts when a view needs a model of its own or another layout.
 
-Dialogs, snackbars, bursts, tours, and navigation-menu panels are shown in the nearest `RXOverlayPane` above the node they are requested from, so an application wraps its scene root in one:
+Dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards are shown in the nearest `RXOverlayPane` above the node they are requested from, so an application wraps its scene root in one:
 
 ```java
 stage.setScene(new Scene(new RXOverlayPane(root), 960, 620));
 ```
 
-When the owner is in a scene with no pane above it, showing a dialog or a snackbar or starting a tour throws `IllegalStateException`, a burst is not played, and a navigation menu does not open its panel. A pane placed around a part of the scene keeps the overlays requested from inside that part within it.
+When the owner is in a scene with no pane above it, showing a dialog or a snackbar or starting a tour throws `IllegalStateException`, a burst is not played, a navigation menu does not open its panel, and a form shows no hint card and logs one warning. A pane placed around a part of the scene keeps the overlays requested from inside that part within it.
 
 ## Complete public API index
 
@@ -524,6 +525,35 @@ Package `io.github.leewyatt.rxcontrols.utils.stream`. Streams of values that liv
 - `RXSubject` — a stream whose values are pushed in by hand, also from a background thread.
 - `RXSubscription` — the handle returned by `subscribe`.
 - `RXEmitter` — receives the values and errors of a stream.
+
+### Form validation
+
+Package `io.github.leewyatt.rxcontrols.utils.validation`. Checks for the inputs of a form, and the feedback that shows their results on its fields:
+
+- `RXValidator` — a group of checks passed as a whole (a form, or one step of a wizard); `validate()` for synchronous forms, `validate(onDone)` when an answer has to come from a server.
+- `RXCheck` — one check of one or more inputs: its rules, status, messages, and whether the messages are revealed.
+- `RXValueCheck` — a check of one value, whose rules receive the value.
+- `RXRule` — a synchronous rule for one value.
+- `RXAsyncRule` — a rule whose answer comes later, such as a lookup on a server.
+- `RXValidationMessage` — an error or a warning, with an optional code.
+- `RXValidationStatus` — the state of a check, or the summary of a group.
+- `RXValidationOutcome` — how one `validate(onDone)` attempt ended.
+- `RXValidationFeedback` — marks the fields with the `:rx-invalid`, `:rx-warning`, `:rx-validating`, and `:rx-valid` pseudo-classes and writes the messages: in a hint card that follows the focus, in a label, or through a renderer of the application.
+
+```java
+RXValidator validator = new RXValidator();
+RXValueCheck<String> email = validator.check(emailField.textProperty())
+        .rule(text -> !text.isBlank(), "Enter an email address");
+RXValidationFeedback feedback = new RXValidationFeedback().show(email, emailField);
+
+submit.setOnAction(event -> {
+    if (!validator.validate()) {
+        feedback.focusFirstBlocking(validator);
+    }
+});
+```
+
+The hint card needs the form to be inside an `RXOverlayPane`. JavaFX controls show their marks when they are inside a container of this library, such as that pane: the marks are drawn by the library's style sheet, which a node takes from its nearest ancestor that has one.
 
 ## Build and test
 
