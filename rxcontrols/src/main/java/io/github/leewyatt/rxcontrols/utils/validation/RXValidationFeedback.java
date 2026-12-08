@@ -2,8 +2,11 @@ package io.github.leewyatt.rxcontrols.utils.validation;
 
 import io.github.leewyatt.rxcontrols.internal.ValidationFeedbackAccess;
 import io.github.leewyatt.rxcontrols.internal.ValidationHintSupport;
+import io.github.leewyatt.rxcontrols.internal.ValidationIconSupport;
+import io.github.leewyatt.rxcontrols.internal.ValidationMessages;
 import javafx.beans.InvalidationListener;
 import javafx.css.PseudoClass;
+import javafx.geometry.Pos;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -46,10 +49,13 @@ import java.util.logging.Logger;
  * warning, is the node's accessible help.</p>
  *
  * <p><b>Text.</b> A node shown with a label or a renderer has its messages
- * written there; the messages of every other node are shown in the hint card.
- * A node shows the messages of all its checks together, in the order the
- * checks were added to it, so one check never wipes out what another
- * reported.</p>
+ * written there. The messages of every other node are shown in the hint card,
+ * while the node has the keyboard focus, and in the tooltip of its icon. The
+ * two can be turned off apart, and each serves where the other cannot: the
+ * card follows the keyboard, the icon shows at a glance which nodes have
+ * something to say and gives the reason under the mouse. A node shows the
+ * messages of all its checks together, in the order the checks were added to
+ * it, so one check never wipes out what another reported.</p>
  *
  * <p><b>Hint card.</b> One card per form follows the keyboard focus: it stands
  * below the focused field, or above it when there is no room below
@@ -63,6 +69,19 @@ import java.util.logging.Logger;
  * a warning is logged once for the form; a form in a popup window needs a
  * pane around the popup's content, and a form in a {@code SubScene} one inside
  * the sub-scene. {@link #hintCardVisible(boolean)} turns the card off.</p>
+ *
+ * <p><b>Icons.</b> A node shown without a label or a renderer carries a small
+ * icon while it is marked {@code :rx-invalid} or {@code :rx-warning}, an
+ * error or a warning icon to match, centered on one of its points: the top
+ * right corner by default ({@link #iconPosition(Pos)},
+ * {@link #iconOffset(double, double)}). Its tooltip lists the node's messages,
+ * except while the card shows them; pressing it gives the node the focus. The
+ * icon lies in the same {@code RXOverlayPane} as the card would, follows the
+ * node, and is hidden while its point is out of sight. Like the node, it is
+ * cut off at the edge of a scroll pane's viewport, so leave room there for
+ * the icons of nodes that reach the edge. Without such a pane there is no
+ * icon either, and the same warning is logged once for the form.
+ * {@link #iconVisible(boolean)} turns the icons off.</p>
  *
  * <p><b>Showing.</b> A check is {@linkplain RXCheck#revealedProperty()
  * revealed} when the keyboard focus leaves one of its nodes for another node
@@ -95,6 +114,8 @@ public final class RXValidationFeedback {
     private String pendingText;
     private Side hintCardSide = Side.BOTTOM;
     private ValidationHintSupport hints;
+    private final ValidationIconSupport icons = new ValidationIconSupport(this::warnHostMissing);
+    private boolean iconVisible = true;
     // A missing overlay pane is a setup mistake: one warning per form says it.
     private boolean hostWarned;
     private boolean disposed;
@@ -102,7 +123,7 @@ public final class RXValidationFeedback {
     // ==================== Constructors ====================
 
     /**
-     * Creates the feedback of a form, with the hint card shown.
+     * Creates the feedback of a form, with the hint card and the icons shown.
      */
     public RXValidationFeedback() {
     }
@@ -161,6 +182,49 @@ public final class RXValidationFeedback {
         if (hints != null) {
             hints.setPreferredSide(side);
         }
+        return this;
+    }
+
+    /**
+     * Sets whether the nodes that were shown without a label or a renderer
+     * carry an icon while they are marked {@code :rx-invalid} or
+     * {@code :rx-warning}, with their messages in the icon's tooltip. Icons are
+     * shown by default; like the card, they need an {@code RXOverlayPane} above
+     * the node.
+     *
+     * @param value whether icons are shown
+     * @return this feedback
+     */
+    public RXValidationFeedback iconVisible(boolean value) {
+        iconVisible = value;
+        renderAll();
+        return this;
+    }
+
+    /**
+     * Chooses the point of a node the center of its icon goes to, such as
+     * {@link Pos#TOP_RIGHT}, the default, or {@link Pos#CENTER_RIGHT}. Left
+     * and right swap in a node laid out from right to left.
+     *
+     * @param position the point
+     * @return this feedback
+     * @throws NullPointerException if {@code position} is {@code null}
+     */
+    public RXValidationFeedback iconPosition(Pos position) {
+        icons.setPosition(Objects.requireNonNull(position, "position"));
+        return this;
+    }
+
+    /**
+     * Moves the icons away from their point: {@code x} toward the trailing
+     * edge of the node, {@code y} down. Both are {@code 0} by default.
+     *
+     * @param x the horizontal distance
+     * @param y the vertical distance
+     * @return this feedback
+     */
+    public RXValidationFeedback iconOffset(double x, double y) {
+        icons.setOffset(x, y);
         return this;
     }
 
@@ -275,6 +339,7 @@ public final class RXValidationFeedback {
         if (hints != null) {
             hints.dispose();
         }
+        icons.dispose();
         targets.clear();
         order.clear();
         firstNodes.clear();
@@ -310,9 +375,9 @@ public final class RXValidationFeedback {
                 }
 
                 @Override
-                public List<ValidationHintSupport.Line> linesOf(Node field) {
+                public List<ValidationMessages.Line> linesOf(Node field) {
                     Target target = targets.get(field);
-                    return target == null || !hintCardVisible ? List.of() : target.hintLines();
+                    return target == null || !hintCardVisible ? List.of() : target.lines();
                 }
 
                 @Override
@@ -324,19 +389,28 @@ public final class RXValidationFeedback {
                 }
 
                 @Override
+                public void shownChanged(Node field) {
+                    icons.setQuietField(field);
+                }
+
+                @Override
                 public void hostMissing() {
-                    if (!hostWarned) {
-                        hostWarned = true;
-                        LOGGER.warning(ValidationFeedbackAccess.missingPaneMessage("RXValidationFeedback", "field")
-                                + " No hint card is shown, and JavaFX controls outside every container of"
-                                + " this library get no validation frame either. A form in a popup needs a"
-                                + " pane around the popup's content. This is logged once for this form.");
-                    }
+                    warnHostMissing();
                 }
             });
             hints.setPreferredSide(hintCardSide);
         }
         return hints;
+    }
+
+    private void warnHostMissing() {
+        if (!hostWarned) {
+            hostWarned = true;
+            LOGGER.warning(ValidationFeedbackAccess.missingPaneMessage("RXValidationFeedback", "field")
+                    + " No hint card or icon is shown, and JavaFX controls outside every container of"
+                    + " this library get no validation frame either. A form in a popup needs a"
+                    + " pane around the popup's content. This is logged once for this form.");
+        }
     }
 
     private static RXValidationMessage first(List<RXValidationMessage> messages, boolean error) {
@@ -378,8 +452,9 @@ public final class RXValidationFeedback {
         private final String helpBefore;
         private Label label;
         private Consumer<List<RXValidationMessage>> renderer;
-        // What the last render found, for the hint card.
+        // What the last render found, for the hint card and the icon.
         private List<RXValidationMessage> visible = List.of();
+        private ValidationMessages.Kind iconKind;
         private boolean waitingShown;
         private boolean rendering;
         private boolean dirty;
@@ -428,6 +503,9 @@ public final class RXValidationFeedback {
             if (!gone && hints != null) {
                 hints.fieldChanged(node);
             }
+            if (!gone) {
+                icons.update(node, iconVisible ? iconKind : null, lines());
+            }
         }
 
         private void renderOnce() {
@@ -468,6 +546,14 @@ public final class RXValidationFeedback {
             boolean validShown = allPass && anyValid && !invalid && !warning && !pending;
             mark(node, invalid, warningShown, pending, validShown);
             this.visible = List.copyOf(visible);
+            iconKind = null;
+            if (label == null && renderer == null) {
+                if (invalid) {
+                    iconKind = ValidationMessages.Kind.ERROR;
+                } else if (warningShown) {
+                    iconKind = ValidationMessages.Kind.WARNING;
+                }
+            }
             waitingShown = waiting && pendingText != null;
 
             if (!node.accessibleHelpProperty().isBound()) {
@@ -491,18 +577,19 @@ public final class RXValidationFeedback {
             }
         }
 
-        // A node with a label or a renderer shows its messages there, not in the card.
-        private List<ValidationHintSupport.Line> hintLines() {
+        // A node with a label or a renderer shows its messages there, not in the
+        // card or an icon's tooltip.
+        private List<ValidationMessages.Line> lines() {
             if (label != null || renderer != null) {
                 return List.of();
             }
-            List<ValidationHintSupport.Line> lines = new ArrayList<>();
+            List<ValidationMessages.Line> lines = new ArrayList<>();
             for (RXValidationMessage message : visible) {
-                lines.add(new ValidationHintSupport.Line(message.text(), message.isError()
-                        ? ValidationHintSupport.Kind.ERROR : ValidationHintSupport.Kind.WARNING));
+                lines.add(new ValidationMessages.Line(message.text(), message.isError()
+                        ? ValidationMessages.Kind.ERROR : ValidationMessages.Kind.WARNING));
             }
             if (waitingShown) {
-                lines.add(new ValidationHintSupport.Line(pendingText, ValidationHintSupport.Kind.PENDING));
+                lines.add(new ValidationMessages.Line(pendingText, ValidationMessages.Kind.PENDING));
             }
             return lines;
         }

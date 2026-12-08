@@ -143,8 +143,8 @@ class RXValidationHintCardTest {
 
         fx(() -> {
             ValidationHintLayer layer = layer(page.root, 0);
-            assertEquals(1, layer.getChildren().size(), "one card for the whole form");
-            assertTrue(layer.isMouseTransparent(), "the card never takes the mouse");
+            assertEquals(1, cards(layer), "one card for the whole form");
+            assertTrue(card(page.root).isMouseTransparent(), "the card never takes the mouse");
             Bounds field = inLayer(page.username);
             Bounds card = card();
             assertTrue(card.getMinY() >= field.getMaxY(), "below the field");
@@ -165,7 +165,7 @@ class RXValidationHintCardTest {
 
         fx(page.password::requestFocus);
         settleOn(page.password, List.of(SignUpForm.PASSWORD_REQUIRED));
-        fx(() -> assertEquals(1, layer(page.root, 0).getChildren().size(), "still one card"));
+        fx(() -> assertEquals(1, cards(layer(page.root, 0)), "still one card"));
 
         fx(() -> page.password.setText("abc"));
         settleOn(page.password, List.of(SignUpForm.PASSWORD_LENGTH, SignUpForm.PASSWORD_DIGIT,
@@ -200,7 +200,7 @@ class RXValidationHintCardTest {
         fx(() -> page.username.setText("abc"));
         waitFor("the second lookup is sent", () -> page.service.requests().size() == 2);
         page.service.request(1).answer(true);
-        waitFor("the card is taken out of the layer", () -> layer(page.root, 0).getChildren().isEmpty());
+        waitFor("the card is taken out of the layer", () -> card(page.root) == null);
         fx(() -> assertFalse(page.username.getPseudoClassStates().contains(INVALID)));
     }
 
@@ -221,7 +221,7 @@ class RXValidationHintCardTest {
                 "no room below inside the scroll pane: the card is above"));
 
         fx(() -> page.scroll.setVvalue(0.0));
-        waitFor("the card is taken out of the layer", () -> layer(page.root, 0).getChildren().isEmpty());
+        waitFor("the card is taken out of the layer", () -> card(page.root) == null);
 
         fx(() -> page.scroll.setVvalue(1.0));
         settleOn(page.terms, List.of(ACCEPT_TERMS));
@@ -748,13 +748,28 @@ class RXValidationHintCardTest {
         return -1;
     }
 
+    // The layer also holds the icons of the fields, below the card.
     private static MorphCard card(RXOverlayPane root) {
         for (Node child : root.getChildrenUnmodifiable()) {
-            if (child instanceof ValidationHintLayer layer && !layer.getChildren().isEmpty()) {
-                return (MorphCard) layer.getChildren().get(0);
+            if (child instanceof ValidationHintLayer layer) {
+                for (Node node : layer.getChildren()) {
+                    if (node instanceof MorphCard card) {
+                        return card;
+                    }
+                }
             }
         }
         return null;
+    }
+
+    private static int cards(ValidationHintLayer layer) {
+        int count = 0;
+        for (Node node : layer.getChildren()) {
+            if (node instanceof MorphCard) {
+                count++;
+            }
+        }
+        return count;
     }
 
     // The card's box in the layer, without the arrow and the shadow that reach
@@ -779,7 +794,7 @@ class RXValidationHintCardTest {
         if (card == null) {
             return rows;
         }
-        for (Node node : card.lookupAll(".messages > .message-line")) {
+        for (Node node : card.lookupAll(".validation-messages > .message-line")) {
             Node wrapper = node.getParent().getParent();
             if (wrapper.isVisible() && wrapper.getOpacity() > 0.99) {
                 rows.add((HBox) node);

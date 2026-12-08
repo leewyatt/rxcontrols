@@ -6,8 +6,8 @@ import javafx.scene.Node;
 /**
  * Lets validation feedback, which lives in another package, reach what an
  * overlay pane keeps to itself: the search for the pane a field's hint card
- * shows in, the pane's hint layers, and the wording of the warning for a
- * missing pane.
+ * and icon show in, the pane's hint layers, and the wording of the warning
+ * for a missing pane.
  */
 public final class ValidationFeedbackAccess {
 
@@ -17,7 +17,7 @@ public final class ValidationFeedbackAccess {
     public interface Bridge {
 
         /**
-         * Returns the overlay pane a field's hint card shows in.
+         * Returns the overlay pane a field's hint card and icon show in.
          *
          * @param field the field
          * @return the nearest overlay pane above the field in its own window,
@@ -72,7 +72,7 @@ public final class ValidationFeedbackAccess {
     }
 
     /**
-     * Returns the overlay pane a field's hint card shows in.
+     * Returns the overlay pane a field's hint card and icon show in.
      *
      * @param field the field
      * @return the overlay pane, or {@code null}

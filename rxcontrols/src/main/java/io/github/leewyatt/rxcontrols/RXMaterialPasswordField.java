@@ -59,8 +59,8 @@ import java.util.List;
  * The field has no text row of its own below the line. To validate it, show a
  * check on it with {@code RXValidationFeedback}: the theme colors the floating
  * label and the lines under {@code :rx-invalid} and {@code :rx-warning}, and the
- * messages go to the hint card or to a label the application places under the
- * field.
+ * messages go to the hint card and the tooltip of the field's icon, or to a
+ * label the application places under the field.
  * <p>
  * <b>Slot actions.</b> An {@code ActionEvent} fired by a node in a slot, such as a
  * button, stops at the slot after the node's own handlers have run: it does not

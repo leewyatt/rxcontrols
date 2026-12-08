@@ -44,7 +44,7 @@ import java.util.Set;
  * measures like its content and, for a node that is not resizable, reaches
  * the far edge of its layout bounds. The overlays cover the whole pane, above
  * the content and in a fixed order: navigation menu panels, then snackbars,
- * then dialogs, then a tour, then bursts. The hint cards of
+ * then dialogs, then a tour, then bursts. The hint cards and field icons of
  * {@code RXValidationFeedback} lie right above the content for a field in
  * the content, so the other overlays cover them, and above the dialogs for a
  * field in a dialog. Each overlay is created the first time it

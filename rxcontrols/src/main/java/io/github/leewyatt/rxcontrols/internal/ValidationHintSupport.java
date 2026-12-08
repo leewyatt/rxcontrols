@@ -2,10 +2,8 @@ package io.github.leewyatt.rxcontrols.internal;
 
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.internal.popup.MorphCard;
-import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
-import javafx.css.PseudoClass;
 import javafx.geometry.Bounds;
 import javafx.geometry.Dimension2D;
 import javafx.geometry.Point2D;
@@ -13,12 +11,7 @@ import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Label;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.VBox;
 
-import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +54,7 @@ public final class ValidationHintSupport {
          * @param field a field of the form
          * @return the lines, empty when the card has nothing to say
          */
-        List<Line> linesOf(Node field);
+        List<ValidationMessages.Line> linesOf(Node field);
 
         /**
          * Called when a field has something to say but no overlay pane to
@@ -76,49 +69,17 @@ public final class ValidationHintSupport {
          * @param field the field the focus left
          */
         void focusLeft(Node field);
-    }
-
-    /**
-     * What a line of the card is.
-     */
-    public enum Kind {
-
-        /** An error. */
-        ERROR,
-
-        /** A warning. */
-        WARNING,
-
-        /** The text shown while a check waits for an answer. */
-        PENDING
-    }
-
-    /**
-     * One line of the card.
-     *
-     * @param text the text
-     * @param kind what the line is
-     */
-    public record Line(String text, Kind kind) {
 
         /**
-         * Creates a line.
+         * Called when the card starts showing another field, or stops showing
+         * any.
          *
-         * @param text the text
-         * @param kind what the line is
-         * @throws NullPointerException if an argument is {@code null}
+         * @param field the field the card shows now, or {@code null}
          */
-        public Line {
-            Objects.requireNonNull(text, "text");
-            Objects.requireNonNull(kind, "kind");
-        }
+        void shownChanged(Node field);
     }
 
     // ==================== Constants ====================
-
-    private static final PseudoClass ERROR = PseudoClass.getPseudoClass("error");
-    private static final PseudoClass WARNING = PseudoClass.getPseudoClass("warning");
-    private static final PseudoClass PENDING = PseudoClass.getPseudoClass("pending");
 
     // Space between the field and the tip of the arrow.
     private static final double GAP = 2.0;
@@ -135,7 +96,7 @@ public final class ValidationHintSupport {
     private final MorphCard card = new MorphCard();
     private final Map<Node, Scene> fieldScenes = new IdentityHashMap<>();
     private final Map<Scene, Integer> sceneUsers = new IdentityHashMap<>();
-    private final Map<Node, Messages> contents = new IdentityHashMap<>();
+    private final Map<Node, ValidationMessages> contents = new IdentityHashMap<>();
     // Change listeners, not invalidation listeners: the scene transform of a
     // node is computed lazily and reports nothing more until it is read again.
     private final ChangeListener<Object> fieldMoved = (observable, before, now) -> follow();
@@ -159,6 +120,9 @@ public final class ValidationHintSupport {
     public ValidationHintSupport(Source source) {
         this.source = Objects.requireNonNull(source, "source");
         card.setOnContentResized(this::update);
+        // The card never takes the mouse, so a field it lies over stays usable;
+        // the icons in the same layer do take it.
+        card.setMouseTransparent(true);
     }
 
     // ==================== Configuration ====================
@@ -211,7 +175,7 @@ public final class ValidationHintSupport {
             return;
         }
         Node field = focusedField();
-        List<Line> lines = field == null ? List.of() : source.linesOf(field);
+        List<ValidationMessages.Line> lines = field == null ? List.of() : source.linesOf(field);
         if (lines.isEmpty()) {
             track(null, null);
             hide();
@@ -238,13 +202,13 @@ public final class ValidationHintSupport {
             takeOut();
             layer.getChildren().add(card);
         }
-        Messages content = contents.computeIfAbsent(field, key -> new Messages());
+        ValidationMessages content = contents.computeIfAbsent(field, key -> new ValidationMessages());
         content.show(lines);
         Dimension2D size = card.measure(content);
         Placement placement = placement(field, layer, size);
         card.show(content, placement.bounds(), placement.tip(), true);
-        shown = field;
         shownSize = size;
+        setShown(field);
     }
 
     private void follow() {
@@ -263,8 +227,8 @@ public final class ValidationHintSupport {
         if (shown == null) {
             return;
         }
-        shown = null;
         shownSize = null;
+        setShown(null);
         card.hide(true, () -> {
             if (card.getParent() instanceof ValidationHintLayer layer) {
                 layer.getChildren().remove(card);
@@ -274,11 +238,18 @@ public final class ValidationHintSupport {
 
     // Takes the card out of its layer at once, as when it moves to another one.
     private void takeOut() {
-        shown = null;
         shownSize = null;
+        setShown(null);
         card.hide(false, null);
         if (card.getParent() instanceof ValidationHintLayer layer) {
             layer.getChildren().remove(card);
+        }
+    }
+
+    private void setShown(Node field) {
+        if (shown != field) {
+            shown = field;
+            source.shownChanged(field);
         }
     }
 
@@ -310,7 +281,9 @@ public final class ValidationHintSupport {
     // While a node is taken out of its parent it keeps its scene for a moment,
     // but its parents no longer lead to the scene's root. The root of a
     // sub-scene does not lead there either.
-    private static boolean connected(Node node) {
+    // Whether the node hangs from its scene's root: a node being taken out of the
+    // page still has its scene while its parents are cut off.
+    static boolean connected(Node node) {
         Node top = node;
         while (top.getParent() != null) {
             top = top.getParent();
@@ -396,7 +369,8 @@ public final class ValidationHintSupport {
 
     // The part of the layer the field can be seen in: the layer cut down by the
     // clip of every node above the field, such as the viewport of a scroll pane.
-    private static Rectangle2D windowOf(Node field, ValidationHintLayer layer) {
+    // The icons cut themselves to it too.
+    static Rectangle2D windowOf(Node field, ValidationHintLayer layer) {
         double minX = 0.0;
         double minY = 0.0;
         double maxX = layer.getWidth();
@@ -470,57 +444,5 @@ public final class ValidationHintSupport {
         card.setOnContentResized(null);
         takeOut();
         contents.clear();
-    }
-
-    // ==================== Content ====================
-
-    /**
-     * What the card shows for one field: a line per message. The lines are
-     * kept and reused as the messages change.
-     */
-    private static final class Messages extends VBox {
-
-        private final List<MessageLine> rows = new ArrayList<>();
-
-        private Messages() {
-            getStyleClass().add("messages");
-        }
-
-        private void show(List<Line> lines) {
-            while (rows.size() < lines.size()) {
-                rows.add(new MessageLine());
-            }
-            for (int i = 0; i < lines.size(); i++) {
-                rows.get(i).show(lines.get(i));
-            }
-            if (getChildren().size() != lines.size()) {
-                getChildren().setAll(rows.subList(0, lines.size()));
-            }
-        }
-    }
-
-    /**
-     * One line: an icon for its kind and the text.
-     */
-    private static final class MessageLine extends HBox {
-
-        private final Label message = new Label();
-
-        private MessageLine() {
-            getStyleClass().add("message-line");
-            Region icon = new Region();
-            icon.getStyleClass().add("icon");
-            RXSizing.lockToPrefSize(icon);
-            message.getStyleClass().add("message");
-            message.setWrapText(true);
-            getChildren().addAll(icon, message);
-        }
-
-        private void show(Line line) {
-            message.setText(line.text());
-            pseudoClassStateChanged(ERROR, line.kind() == Kind.ERROR);
-            pseudoClassStateChanged(WARNING, line.kind() == Kind.WARNING);
-            pseudoClassStateChanged(PENDING, line.kind() == Kind.PENDING);
-        }
     }
 }

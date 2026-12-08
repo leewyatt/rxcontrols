@@ -18,7 +18,8 @@ import java.util.Objects;
 
 /**
  * The controller of {@code project-form.fxml}: it adds the checks for the
- * JavaFX controls the FXML declares and shows them with the default hint card.
+ * JavaFX controls the FXML declares and shows them with the default hint card
+ * and icons.
  */
 public class ProjectFormController {
 

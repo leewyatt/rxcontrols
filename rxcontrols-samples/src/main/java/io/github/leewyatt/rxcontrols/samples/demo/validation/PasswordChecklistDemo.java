@@ -83,9 +83,10 @@ public class PasswordChecklistDemo extends Application {
         tick(items, passwordCheck.getMessages());
 
         // The checklist says what the password needs, so the form shows no
-        // hint card; the fields still get their frames.
+        // hint card and no icons; the fields still get their frames.
         feedback = new RXValidationFeedback()
                 .hintCardVisible(false)
+                .iconVisible(false)
                 .show(passwordCheck, password)
                 .show(confirmCheck, confirm, confirmMessage);
 

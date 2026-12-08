@@ -303,7 +303,7 @@ public class RXOverlayPaneTest {
     }
 
     @Test
-    public void theHintLayersCoverThePaneAndNeverTakeTheMouse() throws Exception {
+    public void theHintLayersCoverThePaneAndLetPressesThroughBetweenTheirChildren() throws Exception {
         onFx(() -> {
             RXOverlayPane pane = new RXOverlayPane(new StackPane(new Button("owner")));
             pane.setPadding(new Insets(10.0));
@@ -313,7 +313,7 @@ public class RXOverlayPaneTest {
                 assertFalse(layer.isManaged(), "stays out of the pane's layout");
                 assertEquals(Double.NEGATIVE_INFINITY, layer.getViewOrder());
                 assertBounds(layer, 400.0, 300.0, "covers the pane, padding included, as soon as it is created");
-                assertTrue(layer.isMouseTransparent(), "a card never stands between the user and a field");
+                assertFalse(layer.isPickOnBounds(), "only the icons in it take the mouse, not the layer");
                 assertTrue(layer.getStyleClass().contains("validation-hint-layer"));
             }
             pane.resize(500.0, 350.0);

@@ -4,13 +4,14 @@ import javafx.scene.layout.Pane;
 import javafx.scene.shape.Rectangle;
 
 /**
- * A layer of an {@code RXOverlayPane} that carries the hint cards of
- * validation feedback. A pane has two: one right above its content, for the
- * fields in the content, and one above its dialogs, for the fields in a
- * dialog. Each card is an unmanaged child that places and sizes itself, so the
- * layer has no layout of its own. Nothing in the layer takes the mouse, so a
- * card never stands between the user and a field it covers. What reaches past
- * the layer's edges is cut off.
+ * A layer of an {@code RXOverlayPane} that carries the hint cards and the
+ * field icons of validation feedback. A pane has two: one right above its
+ * content, for the fields in the content, and one above its dialogs, for the
+ * fields in a dialog. Each card and icon is an unmanaged child that places and
+ * sizes itself, so the layer has no layout of its own. Only the icons take the
+ * mouse, for their tooltips: a card never stands between the user and a field
+ * it covers, and the layer itself lets every other press through. What
+ * reaches past the layer's edges is cut off.
  */
 public final class ValidationHintLayer extends Pane {
 
@@ -20,7 +21,6 @@ public final class ValidationHintLayer extends Pane {
     public ValidationHintLayer() {
         getStyleClass().add("validation-hint-layer");
         setPickOnBounds(false);
-        setMouseTransparent(true);
         Rectangle clip = new Rectangle();
         clip.widthProperty().bind(widthProperty());
         clip.heightProperty().bind(heightProperty());

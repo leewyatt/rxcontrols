@@ -18,7 +18,7 @@ The core module's only JavaFX dependency is `javafx-controls`. It ships a Modena
 - A complete date/time family with inline views and popup pickers.
 - Button, toggle, chip, slider, progress, skeleton, badge, transition, dialog, snackbar, and navigation families.
 - Reusable page, fill, line, and particle-burst animation strategies.
-- Form validation with synchronous and asynchronous rules, warnings, and field marks, plus a hint card that follows the focus.
+- Form validation with synchronous and asynchronous rules, warnings, and field marks, plus a hint card that follows the focus and an icon with a tooltip on every field that has a problem.
 - Long-running animations pause when their control is no longer showing.
 - Modena styling by default and an optional, dependency-free AtlantaFX theme bridge.
 - A searchable Sampler application containing examples and interactive showcases.
@@ -115,7 +115,7 @@ public class HelloRxControls extends Application {
 }
 ```
 
-Wrapping the scene root in an `RXOverlayPane` is the recommended setup: dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards are shown in it. Without one, showing a dialog or a snackbar, starting a tour, or calling `show(item)` on a navigation menu throws `IllegalStateException`; a burst, a navigation-menu panel the user opens, and a hint card are not shown, and a warning is logged. Panes can also be nested, to keep these overlays within a part of the window; see the overlays in the component catalog below.
+Wrapping the scene root in an `RXOverlayPane` is the recommended setup: dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards and icons are shown in it. Without one, showing a dialog or a snackbar, starting a tour, or calling `show(item)` on a navigation menu throws `IllegalStateException`; a burst, a navigation-menu panel the user opens, and validation hint cards and icons are not shown, and a warning is logged. Panes can also be nested, to keep these overlays within a part of the window; see the overlays in the component catalog below.
 
 ## Themes and CSS
 
@@ -342,7 +342,7 @@ Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>
 | `RXMenuButton` | Menu invoker button. |
 | `RXNavigationMenu` | Horizontal navigation bar whose items share one panel that slides and resizes from item to item. |
 | `RXDrawerPane` | Temporary in-scene side drawer over a main content slot. |
-| `RXOverlayPane` | Host for dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards: one content slot with the overlay layers above it. |
+| `RXOverlayPane` | Host for dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards and icons: one content slot with the overlay layers above it. |
 | `RXDialog<R>` | Modal-by-default dialog shown inside an `RXOverlayPane`, with vetoable close and asynchronous result delivery. |
 | `RXDialogContent` | Ready-made title/body content for `RXDialog`. |
 | `RXDialogContentBase` | Dialog-aware base Region for custom dialog content. |
@@ -353,13 +353,13 @@ Non-Node types in this family are `RXPopupMenu`, `RXPopover` (a floating card an
 
 `RXPaginationModel` holds the paging state (total, page size, page count, current page); every `RXPagination` given the same model shows the same page. `RXPageLoader<T>` loads the page a model asks for from a remote source and publishes the rows, the loading state, and the last error as properties; replaced requests are cancelled and their answers never shown. `RXPagedPane<T>` wires a model, a bar, a loader, and an `RXStatePane` for the common case; build from the parts when a view needs a model of its own or another layout.
 
-Dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards are shown in the nearest `RXOverlayPane` above the node they are requested from, so an application wraps its scene root in one:
+Dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards and icons are shown in the nearest `RXOverlayPane` above the node they are requested from, so an application wraps its scene root in one:
 
 ```java
 stage.setScene(new Scene(new RXOverlayPane(root), 960, 620));
 ```
 
-When the owner is in a scene with no pane above it, showing a dialog or a snackbar, starting a tour, or calling `show(item)` on a navigation menu throws `IllegalStateException`. A burst is not played, a navigation menu does not open its panel for the pointer or the keyboard, and a form shows no hint card; each of these three logs a warning the first time. A pane placed around a part of the scene keeps the overlays requested from inside that part within it.
+When the owner is in a scene with no pane above it, showing a dialog or a snackbar, starting a tour, or calling `show(item)` on a navigation menu throws `IllegalStateException`. A burst is not played, a navigation menu does not open its panel for the pointer or the keyboard, and a form shows no hint card or icons; each of these three logs a warning the first time. A pane placed around a part of the scene keeps the overlays requested from inside that part within it.
 
 ## Complete public API index
 
@@ -541,7 +541,7 @@ Package `io.github.leewyatt.rxcontrols.utils.validation`. Checks for the inputs 
 - `RXValidationMessage` — an error or a warning, with an optional code.
 - `RXValidationStatus` — the state of a check, or the summary of a group.
 - `RXValidationOutcome` — how one `validate(onDone)` attempt ended.
-- `RXValidationFeedback` — marks the fields with the `:rx-invalid`, `:rx-warning`, `:rx-validating`, and `:rx-valid` pseudo-classes and writes the messages: in a hint card that follows the focus, in a label, or through a renderer of the application.
+- `RXValidationFeedback` — marks the fields with the `:rx-invalid`, `:rx-warning`, `:rx-validating`, and `:rx-valid` pseudo-classes and writes the messages: in a hint card that follows the focus and in the tooltips of icons on the fields, in a label, or through a renderer of the application.
 
 ```java
 RXValidator validator = new RXValidator();
@@ -556,7 +556,7 @@ submit.setOnAction(event -> {
 });
 ```
 
-The hint card needs the form to be inside an `RXOverlayPane`. JavaFX input controls and message labels show their marks when they are inside a control or layout of this library, such as that pane or an `RXFlowPane`: the marks are drawn by the library's style sheet, which comes with the library's own nodes, and a node takes it from its nearest ancestor that has one.
+The hint card and the icons need the form to be inside an `RXOverlayPane`. JavaFX input controls and message labels show their marks when they are inside a control or layout of this library, such as that pane or an `RXFlowPane`: the marks are drawn by the library's style sheet, which comes with the library's own nodes, and a node takes it from its nearest ancestor that has one.
 
 ## Build and test
 

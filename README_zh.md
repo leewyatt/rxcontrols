@@ -18,7 +18,7 @@ RXControls 是一个面向桌面应用的 JavaFX 17 控件库，提供 126 个 U
 - 包含内嵌 View 与弹层 Picker 的完整日期时间家族。
 - Button、Toggle、Chip、Slider、Progress、Skeleton、Badge、Transition、Dialog、Snackbar 和导航组件家族。
 - 可复用的页面转场、填充、线条和粒子爆发动画策略。
-- 表单验证：同步与异步规则、警告、字段标记，以及跟随焦点的提示卡。
+- 表单验证：同步与异步规则、警告、字段标记，以及跟随焦点的提示卡和有问题的字段上带 Tooltip 的图标。
 - 长时间动画会在控件不再实际显示时自动暂停。
 - 默认适配 Modena，并提供可选的 AtlantaFX 主题桥。
 - 带有可搜索的 Sampler 应用、简洁 Sample 和完整 Showcase。
@@ -115,7 +115,7 @@ public class HelloRxControls extends Application {
 }
 ```
 
-推荐的标准写法是把场景根包进一个 `RXOverlayPane`：Dialog、Snackbar、粒子爆发、引导、导航菜单面板和验证提示卡都显示在它里面。没有它时，显示 Dialog 或 Snackbar、启动引导、调用导航菜单的 `show(item)` 会抛 `IllegalStateException`；粒子爆发、用户操作打开的导航菜单面板和提示卡不显示，并记录警告。`RXOverlayPane` 也可以嵌套，把这些覆盖层限制在窗口的某一块里，见下文组件目录中的覆盖层部分。
+推荐的标准写法是把场景根包进一个 `RXOverlayPane`：Dialog、Snackbar、粒子爆发、引导、导航菜单面板以及验证提示卡和图标都显示在它里面。没有它时，显示 Dialog 或 Snackbar、启动引导、调用导航菜单的 `show(item)` 会抛 `IllegalStateException`；粒子爆发、用户操作打开的导航菜单面板以及验证提示卡和图标不显示，并记录警告。`RXOverlayPane` 也可以嵌套，把这些覆盖层限制在窗口的某一块里，见下文组件目录中的覆盖层部分。
 
 ## 主题与 CSS
 
@@ -342,7 +342,7 @@ View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、�
 | `RXMenuButton` | 菜单触发按钮。 |
 | `RXNavigationMenu` | 横向导航条，各项共用一张面板，在项之间切换时面板平滑移动并改变尺寸。 |
 | `RXDrawerPane` | 覆盖在主内容之上的临时场景内侧边抽屉。 |
-| `RXOverlayPane` | Dialog、Snackbar、粒子爆发、引导、导航菜单面板和验证提示卡的宿主：一个内容槽，覆盖层叠在内容上方。 |
+| `RXOverlayPane` | Dialog、Snackbar、粒子爆发、引导、导航菜单面板以及验证提示卡和图标的宿主：一个内容槽，覆盖层叠在内容上方。 |
 | `RXDialog<R>` | 显示在 `RXOverlayPane` 里、默认模态的 Dialog，带可拒绝关闭和异步结果回调。 |
 | `RXDialogContent` | `RXDialog` 常用的标题/正文内容。 |
 | `RXDialogContentBase` | 自定义 Dialog 内容使用的 dialog-aware Region 基类。 |
@@ -353,13 +353,13 @@ View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、�
 
 `RXPaginationModel` 保存分页状态（总数、每页条数、总页数、当前页），使用同一个状态对象的多个 `RXPagination` 显示同一页。`RXPageLoader<T>` 按状态对象要求的页从远程数据源加载，把行、加载状态和最近一次错误作为属性发布；被替换的请求会被取消，它们的结果不会显示。`RXPagedPane<T>` 为常见场景把状态对象、分页栏、加载器和 `RXStatePane` 接在一起；视图需要自己的状态对象或别的布局时，用这些零件自己接。
 
-Dialog、Snackbar、粒子爆发、引导、导航菜单面板和验证提示卡都显示在发起请求的节点上方最近的 `RXOverlayPane` 里，所以应用需要把场景根包进一个：
+Dialog、Snackbar、粒子爆发、引导、导航菜单面板以及验证提示卡和图标都显示在发起请求的节点上方最近的 `RXOverlayPane` 里，所以应用需要把场景根包进一个：
 
 ```java
 stage.setScene(new Scene(new RXOverlayPane(root), 960, 620));
 ```
 
-owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动引导、调用导航菜单的 `show(item)` 会抛 `IllegalStateException`；粒子爆发不播放，用户用鼠标或键盘操作时导航菜单不打开面板，表单不显示提示卡，这三种情况第一次发生时各记录一次警告。把 `RXOverlayPane` 包在场景的某一块内容外面，从那块内容里发起的覆盖层就只显示在这一块里。
+owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动引导、调用导航菜单的 `show(item)` 会抛 `IllegalStateException`；粒子爆发不播放，用户用鼠标或键盘操作时导航菜单不打开面板，表单不显示提示卡和图标，这三种情况第一次发生时各记录一次警告。把 `RXOverlayPane` 包在场景的某一块内容外面，从那块内容里发起的覆盖层就只显示在这一块里。
 
 ## 完整公开 API 索引
 
@@ -541,7 +541,7 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 - `RXValidationMessage` —— 一条错误或警告，可以带一个代码。
 - `RXValidationStatus` —— 一项检查的状态，或一组检查的汇总。
 - `RXValidationOutcome` —— 一次 `validate(onDone)` 的结果。
-- `RXValidationFeedback` —— 给字段打 `:rx-invalid`、`:rx-warning`、`:rx-validating`、`:rx-valid` 伪类，并把消息写出来：写在跟随焦点的提示卡里、一个 Label 里，或交给应用自己的渲染函数。
+- `RXValidationFeedback` —— 给字段打 `:rx-invalid`、`:rx-warning`、`:rx-validating`、`:rx-valid` 伪类，并把消息写出来：写在跟随焦点的提示卡和字段图标的 Tooltip 里、一个 Label 里，或交给应用自己的渲染函数。
 
 ```java
 RXValidator validator = new RXValidator();
@@ -556,7 +556,7 @@ submit.setOnAction(event -> {
 });
 ```
 
-提示卡需要表单位于 `RXOverlayPane` 之内。JavaFX 原生输入控件和显示消息的 Label 位于本库的控件或布局（例如这个 pane 或 `RXFlowPane`）之内时才显示标记：标记由本库的样式表绘制，这份样式表随本库自己的节点提供，节点从最近一个带样式表的祖先取得它。
+提示卡和图标需要表单位于 `RXOverlayPane` 之内。JavaFX 原生输入控件和显示消息的 Label 位于本库的控件或布局（例如这个 pane 或 `RXFlowPane`）之内时才显示标记：标记由本库的样式表绘制，这份样式表随本库自己的节点提供，节点从最近一个带样式表的祖先取得它。
 
 ## 构建与测试
 

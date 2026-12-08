@@ -42,11 +42,12 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * A manual check of the validation hint card: a long form in a scroll pane
- * under a navigation menu, with a user name that a server checks, a material
- * field, a combo box and a date picker, and a second form in a dialog. The
- * toolbar switches the theme, puts the card above the field and turns the
- * page right to left.
+ * A manual check of the validation hint card and the field icons: a long form
+ * in a scroll pane under a navigation menu, with a user name that a server
+ * checks, a material field, a combo box and a date picker, and a second form
+ * in a dialog. The toolbar switches the theme, puts the card above the field,
+ * turns the page right to left, turns the card and the icons on and off, and
+ * moves the icons to another point of their fields.
  */
 public class ValidationHintVerification extends Application {
 
@@ -128,23 +129,36 @@ public class ValidationHintVerification extends Application {
         CheckBox rtl = new CheckBox("Right to left");
         HBox toolbar = new HBox(12.0, theme, above, rtl);
         toolbar.setAlignment(Pos.CENTER_LEFT);
-        toolbar.setStyle("-fx-padding: 8 16;");
+        toolbar.setStyle("-fx-padding: 8 16 4 16;");
+
+        CheckBox card = new CheckBox("Hint card");
+        card.setSelected(true);
+        card.selectedProperty().addListener((obs, old, on) -> feedback.hintCardVisible(on));
+        CheckBox icons = new CheckBox("Icons");
+        icons.setSelected(true);
+        icons.selectedProperty().addListener((obs, old, on) -> feedback.iconVisible(on));
+        ComboBox<Pos> iconPosition = new ComboBox<>(FXCollections.observableArrayList(Pos.values()));
+        iconPosition.setValue(Pos.TOP_RIGHT);
+        iconPosition.valueProperty().addListener((obs, old, value) -> feedback.iconPosition(value));
+        HBox iconBar = new HBox(12.0, card, icons, new Label("Icon at"), iconPosition);
+        iconBar.setAlignment(Pos.CENTER_LEFT);
+        iconBar.setStyle("-fx-padding: 4 16 8 16;");
 
         RXNavigationMenu menu = new RXNavigationMenu(
                 new RXNavigationMenuItem("Products", panel("Point here while a card is shown: the panel covers it.")),
                 new RXNavigationMenuItem("Help", panel("A second panel.")));
 
-        VBox top = new VBox(menu, toolbar);
+        VBox top = new VBox(menu, toolbar, iconBar);
         BorderPane page = new BorderPane(scroll, top, null, footer, null);
         VBox.setVgrow(scroll, Priority.ALWAYS);
         RXOverlayPane root = new RXOverlayPane(page);
         rtl.selectedProperty().addListener((obs, old, on) -> root.setNodeOrientation(
                 on ? NodeOrientation.RIGHT_TO_LEFT : NodeOrientation.LEFT_TO_RIGHT));
 
-        Scene scene = new Scene(root, 520.0, 640.0);
+        Scene scene = new Scene(root, 520.0, 680.0);
         ShowcaseThemes.register(scene);
         stage.setScene(scene);
-        stage.setTitle("Validation hint card verification");
+        stage.setTitle("Validation hint card and icon verification");
         stage.show();
     }
 

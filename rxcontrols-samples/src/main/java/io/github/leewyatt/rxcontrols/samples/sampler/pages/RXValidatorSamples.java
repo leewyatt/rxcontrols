@@ -7,6 +7,8 @@ import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
 import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -18,10 +20,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.picker;
+
 /**
- * The RXValidator page: a form whose hint card follows the focus, a message
- * written to a label under its field, and a material field marked like any
- * other, with its messages in a label under it.
+ * The RXValidator page: a form whose hint card follows the focus while every
+ * field with a problem carries an icon, a form with icons alone at a point
+ * the user picks, a message written to a label under its field, and a
+ * material field marked like any other, with its messages in a label under it.
  */
 public final class RXValidatorSamples {
 
@@ -44,12 +49,18 @@ public final class RXValidatorSamples {
                                 + " dialogs, wizards.",
                         "RXValidator holds the checks and tells whether the form passes; RXValidationFeedback"
                                 + " marks the fields and writes the messages. Put the form in an RXOverlayPane for"
-                                + " the hint card and for the frames on JavaFX controls."),
+                                + " the hint card, the icons and the frames on JavaFX controls."),
                 List.of(
-                        SampleCard.large("Hint card",
-                                "One card follows the focus and says what the focused field needs. Leave a field,"
-                                        + " or press Create to check them all and jump to the first problem.",
+                        SampleCard.large("Hint card and icons",
+                                "One card follows the focus and says what the focused field needs; every field"
+                                        + " with a problem carries an icon whose tooltip says the same. Leave a"
+                                        + " field, or press Create to check them all and jump to the first problem.",
                                 hintCard(life)),
+                        SampleCard.medium("Icons only",
+                                "hintCardVisible(false) leaves the icons. iconPosition picks the point of the field"
+                                        + " an icon is centered on and iconOffset moves it from there: Beside is"
+                                        + " CENTER_RIGHT moved 16 px out.",
+                                iconsOnly(life)),
                         SampleCard.medium("Message under the field",
                                 "show(check, field, label) writes the messages to a label of the application"
                                         + " instead of the card; the label takes the color of the mark.",
@@ -103,6 +114,49 @@ public final class RXValidatorSamples {
             validator.dispose();
         });
         return new VBox(36.0, name, email, plan, new VBox(6.0, create, result));
+    }
+
+    // ==================== Icons only ====================
+
+    private enum Place {
+        TOP_RIGHT, BESIDE, BOTTOM_LEFT
+    }
+
+    private static Node iconsOnly(SampleLifecycle life) {
+        RXTextField name = new RXTextField();
+        name.setPromptText("Display name");
+        RXTextField site = new RXTextField();
+        site.setPromptText("Website");
+
+        RXValidator validator = new RXValidator();
+        RXCheck nameCheck = validator.check(name.textProperty())
+                .rule(text -> !text.isBlank(), "Enter a display name");
+        RXCheck siteCheck = validator.check(site.textProperty())
+                .rule(text -> text.isBlank() || text.strip().startsWith("https://"),
+                        "Enter an address that starts with https://");
+        RXValidationFeedback feedback = new RXValidationFeedback()
+                .hintCardVisible(false)
+                .show(nameCheck, name)
+                .show(siteCheck, site);
+        site.setText("example.com");
+
+        Button check = new Button("Check");
+        check.setOnAction(event -> validator.validate());
+        life.whenDisposed(() -> {
+            feedback.dispose();
+            validator.dispose();
+        });
+        Node place = picker(value -> {
+            switch (value) {
+                case TOP_RIGHT -> feedback.iconPosition(Pos.TOP_RIGHT).iconOffset(0.0, 0.0);
+                case BESIDE -> feedback.iconPosition(Pos.CENTER_RIGHT).iconOffset(16.0, 0.0);
+                case BOTTOM_LEFT -> feedback.iconPosition(Pos.BOTTOM_LEFT).iconOffset(0.0, 0.0);
+            }
+        }, Place.values());
+        VBox fields = new VBox(20.0, name, site);
+        // Room on the right for the icons beside the fields.
+        fields.setPadding(new Insets(0.0, 28.0, 0.0, 0.0));
+        return new VBox(16.0, place, fields, check);
     }
 
     // ==================== Message under the field ====================

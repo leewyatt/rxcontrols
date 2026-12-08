@@ -10,6 +10,7 @@ import io.github.leewyatt.rxcontrols.utils.validation.RXValueCheck;
 import javafx.application.Application;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
+import javafx.geometry.Insets;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -27,7 +28,8 @@ import java.util.regex.Pattern;
  * minors ({@code when}), a warning that does not hold the form up, and a
  * check box that must be ticked. Errors appear once the user leaves a field;
  * the submit button reveals them all and moves the focus to the first field
- * that holds the form up. One hint card follows the focus.
+ * that holds the form up. One hint card follows the focus, and every field
+ * with a problem carries an icon whose tooltip says what is wrong.
  */
 public class SignUpDemo extends Application {
 
@@ -115,6 +117,9 @@ public class SignUpDemo extends Application {
                 ValidationDemoSupport.row("Age", age),
                 guardianRow,
                 terms);
+        // Room for the icons on the fields' top right corners: the scroll pane
+        // cuts off what reaches past its viewport.
+        fields.setPadding(new Insets(8.0, 12.0, 8.0, 0.0));
         ScrollPane scroll = new ScrollPane(fields);
         scroll.setFitToWidth(true);
         VBox.setVgrow(scroll, Priority.ALWAYS);
