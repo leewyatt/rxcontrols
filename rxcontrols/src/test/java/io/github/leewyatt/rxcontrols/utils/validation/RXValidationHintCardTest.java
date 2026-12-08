@@ -413,13 +413,31 @@ class RXValidationHintCardTest {
         fx(page::submit);
         settleOn(page.username, List.of(SignUpForm.USERNAME_REQUIRED));
 
-        fx(() -> {
-            MorphCard card = card(page.root);
-            Bounds cardInScene = card.localToScene(card.getLayoutBounds());
-            Bounds fieldInScene = page.username.localToScene(page.username.getLayoutBounds());
-            assertEquals(fieldInScene.getMaxX(), cardInScene.getMaxX(), 1.0, "right edges line up");
-            assertTrue(cardInScene.getMinY() >= fieldInScene.getMaxY());
-        });
+        fx(() -> assertCardOnTheRight("a whole scene from right to left"));
+    }
+
+    @Test
+    void aCardTurnsWithAFormThatTurnsRightToLeftUnderIt() {
+        open(360.0);
+        fx(page::submit);
+        settleOn(page.username, List.of(SignUpForm.USERNAME_REQUIRED));
+
+        // Only the form turns; the pane and its layers stay left to right.
+        fx(() -> page.scroll.setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT));
+        pulses();
+        fx(() -> assertCardOnTheRight("a form from right to left"));
+    }
+
+    private void assertCardOnTheRight(String message) {
+        MorphCard card = card(page.root);
+        Bounds cardInScene = card.localToScene(card.getLayoutBounds());
+        Bounds fieldInScene = page.username.localToScene(page.username.getLayoutBounds());
+        assertEquals(fieldInScene.getMaxX(), cardInScene.getMaxX(), 1.0, message + ": right edges line up");
+        assertTrue(cardInScene.getMinY() >= fieldInScene.getMaxY(), message + ": below the field");
+        Node icon = card.lookup(".validation-messages > .message-line > .icon");
+        Node text = card.lookup(".validation-messages > .message-line > .message");
+        assertTrue(icon.localToScene(icon.getLayoutBounds()).getMinX() > text.localToScene(text.getLayoutBounds()).getMaxX(),
+                message + ": the line reads from right to left, its icon first");
     }
 
     // ==================== No card ====================

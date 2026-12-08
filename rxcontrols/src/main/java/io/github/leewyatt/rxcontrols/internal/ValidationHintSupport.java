@@ -204,6 +204,7 @@ public final class ValidationHintSupport {
         }
         ValidationMessages content = contents.computeIfAbsent(field, key -> new ValidationMessages());
         content.show(lines);
+        card.setContentOrientation(field.getEffectiveNodeOrientation());
         Dimension2D size = card.measure(content);
         Placement placement = placement(field, layer, size);
         card.show(content, placement.bounds(), placement.tip(), true);
@@ -216,6 +217,7 @@ public final class ValidationHintSupport {
             return;
         }
         if (shown == tracked && card.getParent() == trackedLayer && isInSight(tracked, trackedLayer)) {
+            card.setContentOrientation(tracked.getEffectiveNodeOrientation());
             Placement placement = placement(tracked, trackedLayer, shownSize);
             card.steer(placement.bounds(), placement.tip(), null);
         } else {
@@ -281,8 +283,6 @@ public final class ValidationHintSupport {
     // While a node is taken out of its parent it keeps its scene for a moment,
     // but its parents no longer lead to the scene's root. The root of a
     // sub-scene does not lead there either.
-    // Whether the node hangs from its scene's root: a node being taken out of the
-    // page still has its scene while its parents are cut off.
     static boolean connected(Node node) {
         Node top = node;
         while (top.getParent() != null) {
@@ -399,7 +399,13 @@ public final class ValidationHintSupport {
         double depth = card.arrowDepth(Side.TOP);
         double width = size.getWidth();
         double height = size.getHeight();
-        double x = clamp(anchor.getMinX(), MARGIN, layer.getWidth() - width - MARGIN);
+        // The layer's x runs the other way from the field's when only one of
+        // them is laid out from right to left; the field's leading edge is then
+        // at the layer's larger x.
+        boolean mirrored = field.getEffectiveNodeOrientation() != layer.getEffectiveNodeOrientation();
+        double reach = Math.min(ARROW_OFFSET, anchor.getWidth() / 2.0);
+        double leading = mirrored ? anchor.getMaxX() - width : anchor.getMinX();
+        double x = clamp(leading, MARGIN, layer.getWidth() - width - MARGIN);
         double below = anchor.getMaxY() + GAP + depth;
         double above = anchor.getMinY() - GAP - depth - height;
         boolean fitsBelow = below + height <= window.getMaxY() - MARGIN;
@@ -411,7 +417,7 @@ public final class ValidationHintSupport {
             goesAbove = !fitsBelow && (fitsAbove || below + height > layer.getHeight() - MARGIN);
         }
         double y = goesAbove ? above : below;
-        double tipX = clamp(anchor.getMinX() + Math.min(ARROW_OFFSET, anchor.getWidth() / 2.0),
+        double tipX = clamp(mirrored ? anchor.getMaxX() - reach : anchor.getMinX() + reach,
                 x + ARROW_INSET, x + width - ARROW_INSET);
         double tipY = goesAbove ? anchor.getMinY() - GAP : anchor.getMaxY() + GAP;
         Rectangle2D bounds = new Rectangle2D(layer.snapPositionX(x), layer.snapPositionY(y), width, height);
