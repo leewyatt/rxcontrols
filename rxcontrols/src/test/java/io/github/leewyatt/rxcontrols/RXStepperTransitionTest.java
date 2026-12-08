@@ -1,0 +1,302 @@
+package io.github.leewyatt.rxcontrols;
+
+import io.github.leewyatt.rxcontrols.skins.RXStepperSkin;
+import javafx.event.Event;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import javafx.util.Duration;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+import static io.github.leewyatt.rxcontrols.RXStepTest.fx;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Tests for the content animation of {@link RXStepperSkin} in a real window:
+ * which moves animate, what the leaving content may still receive while the
+ * animation plays, a key pressed meanwhile, and replacement or disposal in
+ * the middle of an animation.
+ *
+ * <p>Tagged {@code "ui"} so a headless run can exclude it
+ * ({@code -DexcludedGroups=ui}).</p>
+ */
+@Tag("ui")
+public class RXStepperTransitionTest {
+
+    private static final Duration LONG = Duration.seconds(10.0);
+
+    private Stage stage;
+
+    @BeforeAll
+    public static void startToolkit() throws InterruptedException {
+        PulseTestSupport.startToolkit();
+    }
+
+    @AfterEach
+    public void hideWindow() throws InterruptedException {
+        fx(() -> {
+            if (stage != null) {
+                stage.hide();
+                stage = null;
+            }
+        });
+    }
+
+    // ==================== Playing ====================
+
+    @Test
+    public void movingAnimatesAndTheLeavingContentTakesNoClicks() throws Exception {
+        Region[] pages = pages(3);
+        fx(() -> {
+            RXStepper stepper = stepper(pages);
+            stepper.setAnimationDuration(LONG);
+            show(stepper);
+            Parent content = content(stepper);
+            assertEquals(1, content.getChildrenUnmodifiable().size(), "the first fill does not animate");
+
+            stepper.next();
+            assertTrue(isInside(pages[0], content), "the leaving content stays while it moves out");
+            assertTrue(isInside(pages[1], content));
+            assertTrue(pages[0].getParent().isMouseTransparent());
+            assertFalse(pages[1].getParent().isMouseTransparent());
+            assertFalse(pages[0].isMouseTransparent(), "the application's node is left alone");
+
+            stepper.next();
+            assertNull(pages[0].getParent(), "a new move settles the one before");
+            assertTrue(pages[1].getParent().isMouseTransparent());
+            assertFalse(pages[2].getParent().isMouseTransparent());
+            assertEquals(2, content.getChildrenUnmodifiable().size());
+        });
+    }
+
+    @Test
+    public void theAnimationEndsWithTheNewContentAlone() throws Exception {
+        Region[] pages = pages(2);
+        RXStepper[] stepper = new RXStepper[1];
+        fx(() -> {
+            stepper[0] = stepper(pages);
+            stepper[0].setAnimationDuration(Duration.millis(80.0));
+            show(stepper[0]);
+            stepper[0].next();
+            assertNotNull(pages[0].getParent());
+        });
+        PulseTestSupport.waitPulses(600);
+        fx(() -> {
+            assertNull(pages[0].getParent());
+            Parent wrapper = pages[1].getParent();
+            assertTrue(wrapper.isVisible());
+            assertFalse(wrapper.isMouseTransparent());
+            assertEquals(0.0, wrapper.getTranslateX(), 1e-9);
+            assertEquals(1, content(stepper[0]).getChildrenUnmodifiable().size());
+        });
+    }
+
+    @Test
+    public void preservedContentIsHiddenAndClickableAgainAfterTheAnimation() throws Exception {
+        Region[] pages = pages(2);
+        fx(() -> {
+            RXStepper stepper = stepper(pages);
+            stepper.setPreserveContent(true);
+            stepper.setAnimationDuration(Duration.millis(80.0));
+            show(stepper);
+            stepper.next();
+            assertTrue(pages[0].getParent().isMouseTransparent());
+        });
+        PulseTestSupport.waitPulses(600);
+        fx(() -> {
+            Parent wrapper = pages[0].getParent();
+            assertNotNull(wrapper);
+            assertFalse(wrapper.isVisible());
+            assertFalse(wrapper.isManaged());
+            assertFalse(wrapper.isMouseTransparent());
+            assertTrue(pages[1].getParent().isVisible());
+        });
+    }
+
+    @Test
+    public void movesThatDoNotAnimateSwitchAtOnce() throws Exception {
+        List<Consumer<RXStepper>> settings = new ArrayList<>();
+        settings.add(stepper -> stepper.setAnimated(false));
+        settings.add(stepper -> stepper.setContentAnimation(null));
+        settings.add(stepper -> stepper.setAnimationDuration(null));
+        settings.add(stepper -> stepper.setAnimationDuration(Duration.ZERO));
+        settings.add(stepper -> stepper.setAnimationDuration(Duration.millis(-5.0)));
+        settings.add(stepper -> stepper.setAnimationDuration(Duration.UNKNOWN));
+        settings.add(stepper -> stepper.setAnimationDuration(Duration.INDEFINITE));
+        for (int i = 0; i < settings.size(); i++) {
+            Consumer<RXStepper> setting = settings.get(i);
+            int index = i;
+            fx(() -> {
+                Region[] pages = pages(2);
+                RXStepper stepper = stepper(pages);
+                stepper.setAnimationDuration(LONG);
+                setting.accept(stepper);
+                show(stepper);
+                stepper.next();
+                assertNull(pages[0].getParent(), "setting " + index);
+                assertTrue(isInside(pages[1], content(stepper)), "setting " + index);
+                stage.hide();
+            });
+        }
+    }
+
+    @Test
+    public void listChangesDoNotAnimate() throws Exception {
+        Region[] pages = pages(3);
+        fx(() -> {
+            RXStepper stepper = stepper(pages);
+            stepper.setAnimationDuration(LONG);
+            show(stepper);
+            stepper.goTo(1);
+            stepper.goTo(2);
+            stepper.goTo(1);
+            stepper.goTo(2);
+            stepper.getSteps().remove(2);
+            assertNull(pages[2].getParent());
+            assertNull(pages[0].getParent());
+            assertTrue(isInside(pages[1], content(stepper)));
+            assertEquals(1, content(stepper).getChildrenUnmodifiable().size());
+            assertFalse(pages[1].getParent().isMouseTransparent());
+        });
+    }
+
+    // ==================== Keys during the animation ====================
+
+    @Test
+    public void aKeyEndsTheAnimationBeforeAnythingActsOnIt() throws Exception {
+        List<String> fired = new ArrayList<>();
+        fx(() -> {
+            Button leavingDefault = new Button("Save");
+            leavingDefault.setDefaultButton(true);
+            leavingDefault.setOnAction(event -> fired.add("leaving default button"));
+            Region[] pages = {new VBox(leavingDefault), new VBox(new Button("Next page"))};
+            RXStepper stepper = stepper(pages);
+            stepper.setAnimationDuration(LONG);
+            TextField outside = new TextField();
+            stage = new Stage();
+            stage.setScene(new Scene(new VBox(outside, stepper), 600.0, 400.0));
+            stage.show();
+            outside.requestFocus();
+
+            stepper.next();
+            assertNotNull(pages[0].getParent());
+            Node owner = stage.getScene().getFocusOwner();
+            Event.fireEvent(owner, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
+                    false, false, false, false));
+            assertEquals(List.of(), fired, "the default button of the leaving content");
+            assertNull(pages[0].getParent());
+            assertFalse(pages[1].getParent().isMouseTransparent());
+
+            // Back on the first step, its default button answers Enter again.
+            stepper.setAnimated(false);
+            stepper.previous();
+            Event.fireEvent(owner, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
+                    false, false, false, false));
+            assertEquals(List.of("leaving default button"), fired);
+        });
+    }
+
+    // ==================== Replacement and disposal ====================
+
+    @Test
+    public void disposalDuringTheAnimationGivesEveryContentBack() throws Exception {
+        Region[] pages = pages(2);
+        fx(() -> {
+            RXStepper stepper = stepper(pages);
+            stepper.setAnimationDuration(LONG);
+            show(stepper);
+            stepper.next();
+            stepper.getSkin().dispose();
+            assertNull(pages[0].getParent());
+            assertNull(pages[1].getParent());
+            assertEquals(0.0, pages[1].getTranslateX(), 1e-9);
+        });
+    }
+
+    @Test
+    public void replacementDuringTheAnimationShowsTheCurrentContent() throws Exception {
+        Region[] pages = pages(2);
+        fx(() -> {
+            RXStepper stepper = stepper(pages);
+            stepper.setAnimationDuration(LONG);
+            show(stepper);
+            stepper.next();
+            stepper.setSkin(new ReplacementSkin(stepper));
+            stepper.applyCss();
+            stepper.layout();
+            List<Node> contents = new ArrayList<>(stepper.lookupAll(".rx-stepper > .content"));
+            assertEquals(1, contents.size());
+            assertNull(pages[0].getParent());
+            assertTrue(isInside(pages[1], (Parent) contents.get(0)));
+            assertSame(contents.get(0), pages[1].getParent().getParent());
+            assertFalse(pages[1].getParent().isMouseTransparent());
+        });
+    }
+
+    // ==================== Helpers ====================
+
+    /** A skin of another class, so setSkin installs it instead of keeping the first. */
+    private static final class ReplacementSkin extends RXStepperSkin {
+        ReplacementSkin(RXStepper control) {
+            super(control);
+        }
+    }
+
+    private void show(RXStepper stepper) {
+        stage = new Stage();
+        stage.setScene(new Scene(new VBox(stepper), 600.0, 400.0));
+        stage.show();
+    }
+
+    private static Region[] pages(int count) {
+        Region[] pages = new Region[count];
+        for (int i = 0; i < count; i++) {
+            Region page = new Region();
+            page.setPrefSize(200.0, 100.0);
+            pages[i] = page;
+        }
+        return pages;
+    }
+
+    private static RXStepper stepper(Region[] pages) {
+        RXStepper stepper = new RXStepper();
+        for (int i = 0; i < pages.length; i++) {
+            RXStep step = new RXStep("Step " + (i + 1));
+            step.setContent(pages[i]);
+            stepper.getSteps().add(step);
+        }
+        return stepper;
+    }
+
+    private static Parent content(RXStepper stepper) {
+        return (Parent) stepper.lookup(".rx-stepper > .content");
+    }
+
+    private static boolean isInside(Node node, Parent ancestor) {
+        for (Parent parent = node.getParent(); parent != null; parent = parent.getParent()) {
+            if (parent == ancestor) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

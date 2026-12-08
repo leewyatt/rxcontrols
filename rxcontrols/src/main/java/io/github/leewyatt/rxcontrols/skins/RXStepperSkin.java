@@ -3,8 +3,11 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
 import io.github.leewyatt.rxcontrols.RXStep;
 import io.github.leewyatt.rxcontrols.RXStepper;
+import io.github.leewyatt.rxcontrols.animation.page.TransitionContext;
+import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
 import io.github.leewyatt.rxcontrols.internal.StepperAccess;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
+import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationStatus;
 import javafx.beans.InvalidationListener;
@@ -20,6 +23,7 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -27,17 +31,25 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
+import javafx.stage.Window;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Default skin of {@link RXStepper}. It shows a row of step headers joined by
  * connectors; each header is an icon (the step number, a check mark once the
  * step is completed, a warning mark while it has an error, or the step's own
  * graphic) next to or above its title, description and "Optional" word.
+ *
+ * <p>Below the headers, the content of the current step fills the rest of
+ * the stepper. Moving to another step plays the stepper's content animation
+ * from the old content to the new one; a key pressed meanwhile ends the
+ * animation first, so the key never reaches the content being left.</p>
  *
  * <p>The control keeps one focus stop. The arrow keys move a focused header
  * along the steps without changing the current step; Enter and Space go to the
@@ -61,6 +73,8 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     private static final String STEP_STYLE_CLASS = "step";
     private static final String RIPPLE_PANE_STYLE_CLASS = "rx-ripple-pane";
     private static final double EPSILON = 1e-6;
+    // The content animation always sees two pages: the content being left and the new one.
+    private static final int CONTENT_PAGE_COUNT = 2;
 
     // ==================== Nodes ====================
 
@@ -68,6 +82,11 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     private final List<StepView> views = new ArrayList<>();
     private final Map<RXStep, StepView> viewsByStep = new IdentityHashMap<>();
     private final List<Region> connectors = new ArrayList<>();
+    private final StackPane content = new StackPane();
+    private final Rectangle contentClip = new Rectangle();
+    // Every content node sits in an unstyled wrapper: the animation moves the
+    // wrapper and the application's node keeps its own transforms.
+    private final Map<Node, StackPane> pageWrappers = new IdentityHashMap<>();
 
     // ==================== State ====================
 
@@ -79,6 +98,20 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     private final ListChangeListener<RXStep> stepsListener = change -> {
         if (!disposed) {
             syncViews();
+        }
+    };
+    private final PageTransitionEngine contentEngine = new PageTransitionEngine();
+    /** The content shown, or being moved to while the animation plays. */
+    private Node currentContent;
+    /** Index of the step whose content is shown; tells the animation its direction. */
+    private int lastContentIndex = -1;
+    private Window keyFilterWindow;
+    // A window filter runs before the scene handles mnemonics, the default and
+    // cancel buttons, and Tab traversal; ending the animation here takes the
+    // leaving content out before any of them can act on it.
+    private final EventHandler<KeyEvent> transitionKeyFilter = event -> {
+        if (!disposed) {
+            setContentImmediate(currentContent);
         }
     };
 
@@ -110,7 +143,10 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             return;
         }
         activated = true;
-        getChildren().add(header);
+        content.getStyleClass().add("content");
+        content.setClip(contentClip);
+        // The headers paint over the content area.
+        getChildren().addAll(content, header);
         syncViews();
 
         // A change listener: it runs after the stepper's own, which moves the
@@ -118,7 +154,8 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         control.getSteps().addListener(stepsListener);
         disposer.registerDisposeTask(() -> control.getSteps().removeListener(stepsListener));
         disposer.registerListener(control.currentIndexProperty(), live(this::onCurrentIndexChanged));
-        disposer.registerListener(control.currentStepProperty(), live(this::updateAllStates));
+        disposer.registerListener(control.currentStepProperty(), live(this::onCurrentStepChanged));
+        disposer.registerListener(control.preserveContentProperty(), live(() -> updateContent(false)));
         disposer.registerListener(control.finishedProperty(), live(this::updateAllStates));
         disposer.registerListener(StepperAccess.validatingStepProperty(control), live(this::updateAllStates));
         disposer.registerListener(StepperAccess.focusRequestProperty(control), live(this::onFocusRequested));
@@ -185,6 +222,13 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         updateAllStates();
         focusedIndex = getSkinnable().getCurrentIndex();
         updateFocusRing();
+        // A step taken out may leave its content behind in preserve mode.
+        updateContent(false);
+    }
+
+    private void onCurrentStepChanged() {
+        updateAllStates();
+        updateContent(StepperAccess.isAnimateChange(getSkinnable()));
     }
 
     private void updateAllStates() {
@@ -306,6 +350,206 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         }
     }
 
+    // ==================== Content ====================
+
+    private void updateContent(boolean animate) {
+        RXStep step = getSkinnable().getCurrentStep();
+        Node newContent = step == null ? null : step.getContent();
+        if (animate && newContent != currentContent && currentContent != null && newContent != null
+                && canAnimateContent()) {
+            animateContentChange(newContent);
+        } else {
+            setContentImmediate(newContent);
+        }
+    }
+
+    private void onStepContentChanged(RXStep step) {
+        // Preserve mode keeps every step's content; otherwise only the current one is attached.
+        if (getSkinnable().isPreserveContent() || step == getSkinnable().getCurrentStep()) {
+            updateContent(false);
+        }
+    }
+
+    private boolean canAnimateContent() {
+        RXStepper control = getSkinnable();
+        return controlTreeShowingProperty().get()
+                && PageTransitionEngine.canAnimate(control.getContentAnimation(), control.isAnimated(),
+                CONTENT_PAGE_COUNT, control.getAnimationDuration(), false);
+    }
+
+    private void setContentImmediate(Node newContent) {
+        RXStepper control = getSkinnable();
+        // Settles a running animation first, so its later finish cannot bring a
+        // stale page back over this result.
+        if (contentEngine.isTransitioning()) {
+            contentEngine.interrupt();
+        }
+        stopWatchingKeys();
+        currentContent = newContent;
+        if (control.isPreserveContent()) {
+            reconcilePreservedContent(newContent);
+        } else {
+            reconcileDetachedContent(newContent);
+        }
+        lastContentIndex = control.getCurrentIndex();
+        control.requestLayout();
+    }
+
+    private StackPane wrapperFor(Node stepContent) {
+        return pageWrappers.computeIfAbsent(stepContent, StackPane::new);
+    }
+
+    private void unwrap(StackPane wrapper) {
+        if (!wrapper.getChildren().isEmpty()) {
+            pageWrappers.remove(wrapper.getChildren().get(0));
+            wrapper.getChildren().clear();
+        }
+    }
+
+    private void reconcileDetachedContent(Node shown) {
+        StackPane keep = shown == null ? null : wrapperFor(shown);
+        detachExcept(child -> child == keep);
+        if (keep != null) {
+            if (!content.getChildren().contains(keep)) {
+                content.getChildren().add(keep);
+            }
+            showPage(keep);
+        }
+    }
+
+    private void reconcilePreservedContent(Node shown) {
+        StackPane shownWrapper = shown == null ? null : wrapperFor(shown);
+        List<StackPane> wanted = new ArrayList<>();
+        for (RXStep step : getSkinnable().getSteps()) {
+            Node stepContent = step.getContent();
+            if (stepContent != null) {
+                StackPane wrapper = wrapperFor(stepContent);
+                if (!wanted.contains(wrapper)) {
+                    wanted.add(wrapper);
+                }
+            }
+        }
+        detachExcept(wanted::contains);
+        for (StackPane wrapper : wanted) {
+            if (!content.getChildren().contains(wrapper)) {
+                content.getChildren().add(wrapper);
+            }
+            if (wrapper == shownWrapper) {
+                showPage(wrapper);
+            } else {
+                hidePage(wrapper);
+            }
+        }
+    }
+
+    /** Detaches every wrapper {@code keep} rejects and gives its content back. */
+    private void detachExcept(Predicate<Node> keep) {
+        List<Node> stale = new ArrayList<>();
+        for (Node child : content.getChildren()) {
+            if (!keep.test(child)) {
+                stale.add(child);
+            }
+        }
+        content.getChildren().removeAll(stale);
+        for (Node wrapper : stale) {
+            unwrap((StackPane) wrapper);
+        }
+    }
+
+    private static void showPage(StackPane wrapper) {
+        wrapper.setVisible(true);
+        wrapper.setManaged(true);
+        wrapper.setMouseTransparent(false);
+    }
+
+    private static void hidePage(StackPane wrapper) {
+        wrapper.setVisible(false);
+        wrapper.setManaged(false);
+        wrapper.setMouseTransparent(false);
+    }
+
+    private void animateContentChange(Node newContent) {
+        RXStepper control = getSkinnable();
+        // The latest move wins: a running animation jumps to its end first.
+        if (contentEngine.isTransitioning()) {
+            contentEngine.interrupt();
+        }
+        StackPane oldWrapper = wrapperFor(currentContent);
+        StackPane newWrapper = wrapperFor(newContent);
+        if (!control.isPreserveContent()) {
+            detachExcept(child -> child == oldWrapper || child == newWrapper);
+        }
+        if (!content.getChildren().contains(newWrapper)) {
+            content.getChildren().add(newWrapper);
+        }
+        showPage(oldWrapper);
+        showPage(newWrapper);
+        // The leaving content takes no clicks; keys end the animation first.
+        oldWrapper.setMouseTransparent(true);
+        watchKeys();
+
+        TransitionDirection direction = control.getCurrentIndex() > lastContentIndex
+                ? TransitionDirection.FORWARD : TransitionDirection.BACKWARD;
+        TransitionContext context = new TransitionContext(oldWrapper, newWrapper, 0, 1, CONTENT_PAGE_COUNT,
+                direction, control.getAnimationDuration(), content,
+                index -> index == 0 ? oldWrapper : newWrapper);
+        contentEngine.play(control.getContentAnimation(), context,
+                () -> {
+                    currentContent = newContent;
+                    lastContentIndex = control.getCurrentIndex();
+                },
+                () -> setContentImmediate(newContent),
+                // Runs inside the stop, before the animation restores its pages:
+                // it must not take pages out.
+                () -> showPage(newWrapper));
+        control.requestLayout();
+    }
+
+    // The filter goes when the animation ends, which also covers a stepper
+    // taken out of its window meanwhile: the animation still runs to its end.
+    private void watchKeys() {
+        Scene scene = getSkinnable().getScene();
+        Window window = scene == null ? null : scene.getWindow();
+        if (window == keyFilterWindow) {
+            return;
+        }
+        stopWatchingKeys();
+        if (window != null) {
+            window.addEventFilter(KeyEvent.KEY_PRESSED, transitionKeyFilter);
+            keyFilterWindow = window;
+        }
+    }
+
+    private void stopWatchingKeys() {
+        if (keyFilterWindow != null) {
+            keyFilterWindow.removeEventFilter(KeyEvent.KEY_PRESSED, transitionKeyFilter);
+            keyFilterWindow = null;
+        }
+    }
+
+    private double contentPrefSize(boolean width) {
+        RXStepper control = getSkinnable();
+        if (control.isPreserveContent()) {
+            // Reserves the largest content, so moving between steps keeps the size.
+            double largest = 0.0;
+            for (RXStep step : control.getSteps()) {
+                Node stepContent = step.getContent();
+                if (stepContent != null) {
+                    largest = Math.max(largest, width ? stepContent.prefWidth(-1) : stepContent.prefHeight(-1));
+                }
+            }
+            double insets = width
+                    ? content.snappedLeftInset() + content.snappedRightInset()
+                    : content.snappedTopInset() + content.snappedBottomInset();
+            return largest <= 0.0 ? 0.0 : largest + insets;
+        }
+        // While the animation plays both contents are attached: the larger one counts.
+        if (currentContent == null) {
+            return 0.0;
+        }
+        return width ? content.prefWidth(-1) : content.prefHeight(-1);
+    }
+
     // ==================== Layout ====================
 
     /** {@inheritDoc} */
@@ -314,35 +558,54 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         if (!activated) {
             return;
         }
-        header.resizeRelocate(x, y, w, Math.min(h, header.prefHeight(w)));
+        double headerHeight = Math.min(h, header.prefHeight(w));
+        header.resizeRelocate(x, y, w, headerHeight);
+        double contentHeight = Math.max(0.0, h - headerHeight);
+        content.resizeRelocate(x, y + headerHeight, w, contentHeight);
+        contentClip.setWidth(w);
+        contentClip.setHeight(contentHeight);
     }
 
     /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
             double bottomInset, double leftInset) {
-        return leftInset + (activated ? header.minWidth(-1) : 0.0) + rightInset;
+        if (!activated) {
+            return leftInset + rightInset;
+        }
+        double contentWidth = currentContent == null ? 0.0 : content.minWidth(-1);
+        return leftInset + Math.max(header.minWidth(-1), contentWidth) + rightInset;
     }
 
     /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset,
             double bottomInset, double leftInset) {
-        return leftInset + (activated ? header.prefWidth(-1) : 0.0) + rightInset;
+        if (!activated) {
+            return leftInset + rightInset;
+        }
+        return leftInset + Math.max(header.prefWidth(-1), contentPrefSize(true)) + rightInset;
     }
 
     /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
             double bottomInset, double leftInset) {
-        return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+        if (!activated) {
+            return topInset + bottomInset;
+        }
+        double contentHeight = currentContent == null ? 0.0 : content.minHeight(-1);
+        return topInset + header.prefHeight(-1) + contentHeight + bottomInset;
     }
 
     /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
             double bottomInset, double leftInset) {
-        return topInset + (activated ? header.prefHeight(-1) : 0.0) + bottomInset;
+        if (!activated) {
+            return topInset + bottomInset;
+        }
+        return topInset + header.prefHeight(-1) + contentPrefSize(false) + bottomInset;
     }
 
     // ==================== Accessibility ====================
@@ -375,6 +638,18 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         if (!activated) {
             return;
         }
+        stopWatchingKeys();
+        // Interrupting runs the animation's finish, which clears what it put on
+        // the wrappers; disposing alone would only stop it.
+        contentEngine.interrupt();
+        contentEngine.dispose(getSkinnable().getContentAnimation());
+        List<Node> wrappers = new ArrayList<>(content.getChildren());
+        content.getChildren().clear();
+        for (Node wrapper : wrappers) {
+            unwrap((StackPane) wrapper);
+        }
+        pageWrappers.clear();
+        currentContent = null;
         for (StepView view : views) {
             view.detach();
         }
@@ -382,7 +657,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         viewsByStep.clear();
         header.setNodes(List.of());
         // SkinBase leaves its nodes in the control; the next skin must not find them.
-        getChildren().remove(header);
+        getChildren().removeAll(content, header);
     }
 
     // ==================== Header ====================
@@ -648,6 +923,11 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             viewDisposer.registerListener(StepperAccess.attemptedProperty(step), this::updateState);
             viewDisposer.registerListener(step.idProperty(), this::updateMirroredId);
             viewDisposer.registerListener(step.styleProperty(), this::updateMirroredStyle);
+            viewDisposer.registerListener(step.contentProperty(), (observable, oldValue, newValue) -> {
+                if (!disposed) {
+                    onStepContentChanged(step);
+                }
+            });
             viewDisposer.registerListener(step.getStyleClass(), this::updateStyleClass);
         }
 
