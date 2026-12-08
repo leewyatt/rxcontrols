@@ -33,7 +33,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * real window with real validators and feedback: a blocked step focuses its
  * first wrong field wherever the focus was, a move that goes through takes
  * the focus along only when it was in the stepper, and a header-only stepper
- * leaves the focus where the step's hook put it.
+ * leaves the focus where the step's hook put it. Enter on the current
+ * step's header is left to the default button.
  *
  * <p>Tagged {@code "ui"} so a headless run can exclude it
  * ({@code -DexcludedGroups=ui}).</p>
@@ -216,6 +217,33 @@ public class RXStepperFocusTest {
             assertSame(next, focusOwner());
             stepper.previous();
             assertSame(next, focusOwner());
+        });
+    }
+
+    @Test
+    public void enterOnTheCurrentStepReachesTheDefaultButton() throws Exception {
+        fx(() -> {
+            RXStepper stepper = new RXStepper(form("Ada").step(), form("Ada").step(), form("Ada").step());
+            Button next = show(stepper);
+            next.setDefaultButton(true);
+            int[] fired = {0};
+            next.setOnAction(event -> {
+                fired[0]++;
+                stepper.next();
+            });
+            stepper.requestFocus();
+
+            press(stepper, KeyCode.ENTER);
+            assertEquals(1, fired[0], "the stepper leaves a key it does nothing with");
+            assertEquals(1, stepper.getCurrentIndex());
+            assertSame(stepper, focusOwner());
+            press(stepper, KeyCode.ENTER);
+            assertEquals(2, stepper.getCurrentIndex());
+
+            press(stepper, KeyCode.LEFT);
+            press(stepper, KeyCode.ENTER);
+            assertEquals(1, stepper.getCurrentIndex(), "Enter on another step goes there");
+            assertEquals(2, fired[0], "and is not passed on");
         });
     }
 

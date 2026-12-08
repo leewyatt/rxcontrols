@@ -4,7 +4,6 @@ import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXStep;
 import io.github.leewyatt.rxcontrols.RXStepper;
 import io.github.leewyatt.rxcontrols.RXTextField;
-import io.github.leewyatt.rxcontrols.animation.page.AnimSlide;
 import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
@@ -78,7 +77,6 @@ public class RXStepperDemo extends Application {
                 new RXStep("Cart", form(new Label("Linen shirt, $48"), new Label("Canvas tote, $24"))),
                 shippingStep, paymentStep,
                 new RXStep("Review", form(summary)));
-        stepper.setContentAnimation(new AnimSlide());
 
         Button back = new Button("Back");
         back.disableProperty().bind(stepper.currentIndexProperty().isEqualTo(0).or(stepper.finishedProperty()));

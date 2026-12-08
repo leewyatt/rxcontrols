@@ -182,7 +182,7 @@ public class RXStepperShowcase extends RXShowcaseApplication {
 
         ComboBox<String> animationBox = new ComboBox<>();
         animationBox.getItems().setAll(ANIM_NONE, ANIM_SLIDE, ANIM_FADE, ANIM_PARALLAX, ANIM_BOX);
-        animationBox.setValue(ANIM_NONE);
+        animationBox.setValue(ANIM_SLIDE);
         animationBox.setMaxWidth(Double.MAX_VALUE);
         animationBox.valueProperty().addListener((observable, oldValue, newValue) ->
                 stepper.setContentAnimation(contentAnimationFor(newValue)));

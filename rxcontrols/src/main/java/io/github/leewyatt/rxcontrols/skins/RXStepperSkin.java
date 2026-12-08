@@ -357,7 +357,11 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
                 return;
             case SPACE:
             case ENTER:
-                if (focusedIndex >= 0 && focusedIndex < views.size()) {
+                // On the current step goTo does nothing, and the key stays
+                // with the default button: after a move the stepper holds
+                // the focus, and Enter goes on to the next step.
+                if (focusedIndex >= 0 && focusedIndex < views.size()
+                        && focusedIndex != control.getCurrentIndex()) {
                     control.goTo(focusedIndex);
                     event.consume();
                 }

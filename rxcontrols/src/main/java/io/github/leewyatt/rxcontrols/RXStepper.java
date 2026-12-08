@@ -96,7 +96,9 @@ import java.util.Objects;
  * stepper up, the stepper shows that step and calls the validation's
  * {@link RXStep.Validation#focusFirstBlocking() focusFirstBlocking}; if the
  * step has content and the focus did not get into it, the stepper takes the
- * focus.</p>
+ * focus. Enter and Space on the header of the current step are left to the
+ * rest of the scene, so a default Next button still receives Enter while the
+ * stepper has the focus.</p>
  *
  * <p><b>Orientation.</b> The stepper does not change its orientation with
  * its width. To switch to a vertical stepper on a narrow window, bind
@@ -236,7 +238,8 @@ public class RXStepper extends Control {
      * it is removed, the step before it becomes the current step. A step that
      * leaves the list forgets that it was visited and passed. Every change
      * clears {@link #finishedProperty() finished} and cancels a waiting
-     * validation.</p>
+     * validation. Replacing the whole list follows the same rule; call
+     * {@link #reset()} afterwards to start the new steps from the first.</p>
      *
      * @return the steps
      */

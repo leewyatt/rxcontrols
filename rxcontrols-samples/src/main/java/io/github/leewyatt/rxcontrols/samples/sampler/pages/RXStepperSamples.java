@@ -9,7 +9,6 @@ import io.github.leewyatt.rxcontrols.RXStep;
 import io.github.leewyatt.rxcontrols.RXStepper;
 import io.github.leewyatt.rxcontrols.RXStepper.LabelPlacement;
 import io.github.leewyatt.rxcontrols.RXTextField;
-import io.github.leewyatt.rxcontrols.animation.page.AnimSlide;
 import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
@@ -80,7 +79,7 @@ public final class RXStepperSamples {
                         SampleCard.wide("Checkout",
                                 "The stepper has no buttons of its own: Back and Next below it call previous()"
                                         + " and next(). On the last step next() finishes, and reset() starts over."
-                                        + " AnimSlide moves the content with the step.",
+                                        + " The content slides with the step.",
                                 checkout()),
                         SampleCard.large("Titles under the icons",
                                 "labelPlacement BOTTOM centers each title and description under its icon,"
@@ -116,7 +115,6 @@ public final class RXStepperSamples {
                 new RXStep("Shipping", page("Ship to", "Ann Lee, 12 Harbor Road", "Standard delivery, 3-5 days")),
                 new RXStep("Payment", page("Pay with", "Visa ending in 4242", "Billing address same as shipping")),
                 new RXStep("Review", page("Total $72", "2 items, standard delivery", "Paid with Visa 4242")));
-        stepper.setContentAnimation(new AnimSlide());
 
         Label placed = text("Order placed. Thank you!", "headline");
         placed.visibleProperty().bind(stepper.finishedProperty());
