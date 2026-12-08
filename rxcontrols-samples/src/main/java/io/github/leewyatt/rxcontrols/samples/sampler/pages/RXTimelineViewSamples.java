@@ -46,7 +46,7 @@ public final class RXTimelineViewSamples {
         return new SampleContent(
                 "A vertical or horizontal sequence of events joined by a line, each with a dot, title and details.",
                 List.of("Showing what happened and in which order: order tracking, activity, release history.",
-                        "For steps a user still has to go through, use RXSegmentedStepIndicator."),
+                        "For steps a user still has to go through, use RXStepper."),
                 List.of(
                         SampleCard.wide("Project milestones",
                                 "Orientation HORIZONTAL lays the events out in a row; dotFill and lineFill color single items.",
