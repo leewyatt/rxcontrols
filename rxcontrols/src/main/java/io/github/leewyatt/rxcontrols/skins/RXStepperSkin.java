@@ -10,9 +10,15 @@ import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.transition.PageTransitionEngine;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationStatus;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
@@ -33,6 +39,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Window;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -41,15 +48,21 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * Default skin of {@link RXStepper}. It shows a row of step headers joined by
- * connectors; each header is an icon (the step number, a check mark once the
- * step is completed, a warning mark while it has an error, or the step's own
- * graphic) next to or above its title, description and "Optional" word.
+ * Default skin of {@link RXStepper}. Each step has a header: an icon (the step
+ * number, a check mark once the step is completed, a warning mark while it
+ * has an error, or the step's own graphic) next to or above its title,
+ * description and "Optional" word.
  *
- * <p>Below the headers, the content of the current step fills the rest of
- * the stepper. Moving to another step plays the stepper's content animation
- * from the old content to the new one; a key pressed meanwhile ends the
- * animation first, so the key never reaches the content being left.</p>
+ * <p>Horizontally, the headers form a row joined by connectors, and the
+ * content of the current step fills the rest of the stepper below them.
+ * Moving to another step plays the stepper's content animation from the old
+ * content to the new one. Vertically, every step is a row: its header, then
+ * its content below the title when it is the current step, with a connector
+ * down to the next row. Moving to another step folds the old content up and
+ * unfolds the new one.</p>
+ *
+ * <p>A key pressed while content moves ends the movement first, so the key
+ * never reaches the content being left.</p>
  *
  * <p>The control keeps one focus stop. The arrow keys move a focused header
  * along the steps without changing the current step; Enter and Space go to the
@@ -75,6 +88,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     private static final double EPSILON = 1e-6;
     // The content animation always sees two pages: the content being left and the new one.
     private static final int CONTENT_PAGE_COUNT = 2;
+    private static final Interpolator REVEAL_INTERPOLATOR = Interpolator.SPLINE(0.4, 0.0, 0.2, 1.0);
 
     // ==================== Nodes ====================
 
@@ -87,6 +101,8 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     // Every content node sits in an unstyled wrapper: the animation moves the
     // wrapper and the application's node keeps its own transforms.
     private final Map<Node, StackPane> pageWrappers = new IdentityHashMap<>();
+    /** Vertical only: one row per step, in step order. */
+    private final List<StepRow> rows = new ArrayList<>();
 
     // ==================== State ====================
 
@@ -106,11 +122,23 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     /** Index of the step whose content is shown; tells the animation its direction. */
     private int lastContentIndex = -1;
     private Window keyFilterWindow;
+    /** Whether the nodes are laid out as vertical rows. */
+    private boolean vertical;
+    // One animation folds and unfolds every row: as this goes from 0 to 1,
+    // each row moves from its start to its end.
+    private final DoubleProperty revealProgress = new SimpleDoubleProperty(1.0);
+    // Rebuilt on every move: stopped through this field, never a dispose task.
+    private Timeline revealTimeline;
     // A window filter runs before the scene handles mnemonics, the default and
     // cancel buttons, and Tab traversal; ending the animation here takes the
     // leaving content out before any of them can act on it.
     private final EventHandler<KeyEvent> transitionKeyFilter = event -> {
-        if (!disposed) {
+        if (disposed) {
+            return;
+        }
+        if (vertical) {
+            updateRows(false);
+        } else {
             setContentImmediate(currentContent);
         }
     };
@@ -145,8 +173,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         activated = true;
         content.getStyleClass().add("content");
         content.setClip(contentClip);
-        // The headers paint over the content area.
-        getChildren().addAll(content, header);
+        vertical = control.getOrientation() == Orientation.VERTICAL;
         syncViews();
 
         // A change listener: it runs after the stepper's own, which moves the
@@ -160,7 +187,8 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         disposer.registerListener(StepperAccess.validatingStepProperty(control), live(this::updateAllStates));
         disposer.registerListener(StepperAccess.focusRequestProperty(control), live(this::onFocusRequested));
         disposer.registerListener(control.focusedProperty(), live(this::onFocusChanged));
-        disposer.registerListener(control.orientationProperty(), live(this::onPlacementChanged));
+        disposer.registerListener(control.orientationProperty(), live(this::onOrientationChanged));
+        disposer.registerListener(revealProgress, live(this::onRevealProgressChanged));
         disposer.registerListener(control.labelPlacementProperty(), live(this::onPlacementChanged));
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
 
@@ -201,6 +229,34 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         viewsByStep.clear();
         viewsByStep.putAll(kept);
 
+        placeNodes();
+        updateAllStates();
+        focusedIndex = getSkinnable().getCurrentIndex();
+        updateFocusRing();
+        // A step taken out may leave its content behind in preserve mode.
+        updateContent(false);
+    }
+
+    private void onCurrentStepChanged() {
+        updateAllStates();
+        updateContent(StepperAccess.isAnimateChange(getSkinnable()));
+    }
+
+    // Horizontal: the headers and connectors in the header row, the content area
+    // below. Vertical: one row per step holding its header.
+    private void placeNodes() {
+        if (vertical) {
+            header.setNodes(List.of());
+            rows.clear();
+            for (int i = 0; i < views.size(); i++) {
+                StepRow row = views.get(i).row();
+                row.setLast(i == views.size() - 1);
+                rows.add(row);
+            }
+            getChildren().setAll(rows);
+            return;
+        }
+        rows.clear();
         int connectorCount = Math.max(0, views.size() - 1);
         while (connectors.size() > connectorCount) {
             connectors.remove(connectors.size() - 1);
@@ -219,16 +275,19 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             }
         }
         header.setNodes(nodes);
-        updateAllStates();
-        focusedIndex = getSkinnable().getCurrentIndex();
-        updateFocusRing();
-        // A step taken out may leave its content behind in preserve mode.
-        updateContent(false);
+        // The headers paint over the content area.
+        getChildren().setAll(content, header);
     }
 
-    private void onCurrentStepChanged() {
-        updateAllStates();
-        updateContent(StepperAccess.isAnimateChange(getSkinnable()));
+    private void onOrientationChanged() {
+        boolean nowVertical = getSkinnable().getOrientation() == Orientation.VERTICAL;
+        if (nowVertical != vertical) {
+            releaseContent();
+            vertical = nowVertical;
+            placeNodes();
+            updateContent(false);
+        }
+        onPlacementChanged();
     }
 
     private void updateAllStates() {
@@ -353,6 +412,10 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     // ==================== Content ====================
 
     private void updateContent(boolean animate) {
+        if (vertical) {
+            updateRows(animate);
+            return;
+        }
         RXStep step = getSkinnable().getCurrentStep();
         Node newContent = step == null ? null : step.getContent();
         if (animate && newContent != currentContent && currentContent != null && newContent != null
@@ -364,8 +427,10 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     }
 
     private void onStepContentChanged(RXStep step) {
-        // Preserve mode keeps every step's content; otherwise only the current one is attached.
-        if (getSkinnable().isPreserveContent() || step == getSkinnable().getCurrentStep()) {
+        // Preserve mode keeps every step's content; otherwise only the current one is
+        // attached, and vertically also one still folding up.
+        RXStepper control = getSkinnable();
+        if (vertical || control.isPreserveContent() || step == control.getCurrentStep()) {
             updateContent(false);
         }
     }
@@ -527,6 +592,92 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         }
     }
 
+    // Gives every application node back, ending any movement: before the nodes
+    // move between the two layouts, and on disposal.
+    private void releaseContent() {
+        stopWatchingKeys();
+        contentEngine.interrupt();
+        List<Node> wrappers = new ArrayList<>(content.getChildren());
+        content.getChildren().clear();
+        for (Node wrapper : wrappers) {
+            unwrap((StackPane) wrapper);
+        }
+        pageWrappers.clear();
+        currentContent = null;
+        stopReveal();
+        for (StepRow row : rows) {
+            row.releaseContent();
+        }
+    }
+
+    // ==================== Vertical rows ====================
+
+    private void updateRows(boolean animate) {
+        RXStepper control = getSkinnable();
+        stopReveal();
+        RXStep current = control.getCurrentStep();
+        double distance = 0.0;
+        for (StepRow row : rows) {
+            // An interrupted move goes on from where each row stands.
+            double from = row.reveal();
+            double to = row.view.step == current && current.getContent() != null ? 1.0 : 0.0;
+            row.revealFrom = from;
+            row.revealTo = to;
+            distance = Math.max(distance, Math.abs(to - from));
+        }
+        Duration full = control.getAnimationDuration();
+        if (!animate || distance == 0.0 || !canReveal(full)) {
+            revealProgress.set(1.0);
+            settleRows();
+            return;
+        }
+        revealProgress.set(0.0);
+        for (StepRow row : rows) {
+            row.syncContent(true);
+        }
+        watchKeys();
+        Timeline next = new Timeline(new KeyFrame(full.multiply(distance),
+                new KeyValue(revealProgress, 1.0, REVEAL_INTERPOLATOR)));
+        next.setOnFinished(event -> {
+            if (revealTimeline == next) {
+                revealTimeline = null;
+                settleRows();
+            }
+        });
+        revealTimeline = next;
+        next.play();
+    }
+
+    private boolean canReveal(Duration duration) {
+        return getSkinnable().isAnimated()
+                && PageTransitionEngine.isPositiveFinite(duration)
+                && controlTreeShowingProperty().get();
+    }
+
+    private void settleRows() {
+        stopWatchingKeys();
+        for (StepRow row : rows) {
+            row.revealFrom = row.revealTo;
+            row.syncContent(false);
+            row.requestLayout();
+        }
+    }
+
+    private void stopReveal() {
+        if (revealTimeline != null) {
+            Timeline running = revealTimeline;
+            revealTimeline = null;
+            running.stop();
+        }
+    }
+
+    private void onRevealProgressChanged() {
+        // A row caches its size until asked to lay out again.
+        for (StepRow row : rows) {
+            row.requestLayout();
+        }
+    }
+
     private double contentPrefSize(boolean width) {
         RXStepper control = getSkinnable();
         if (control.isPreserveContent()) {
@@ -558,6 +709,10 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         if (!activated) {
             return;
         }
+        if (vertical) {
+            layoutRows(x, y, w, h);
+            return;
+        }
         double headerHeight = Math.min(h, header.prefHeight(w));
         header.resizeRelocate(x, y, w, headerHeight);
         double contentHeight = Math.max(0.0, h - headerHeight);
@@ -566,12 +721,56 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         contentClip.setHeight(contentHeight);
     }
 
+    // Rows take their preferred heights; short of room, an open row's content
+    // gives up height down to its minimum, as a titled pane's does.
+    private void layoutRows(double x, double y, double w, double h) {
+        double total = 0.0;
+        for (StepRow row : rows) {
+            total += row.prefHeight(w);
+        }
+        double deficit = Math.max(0.0, total - h);
+        double rowY = y;
+        for (StepRow row : rows) {
+            double rowHeight = row.prefHeight(w);
+            if (deficit > 0.0 && revealTimeline == null && row.reveal() >= 1.0) {
+                double given = Math.min(deficit, Math.max(0.0, rowHeight - row.minHeight(w)));
+                rowHeight -= given;
+                deficit -= given;
+            }
+            row.resizeRelocate(x, rowY, w, rowHeight);
+            rowY += rowHeight;
+        }
+    }
+
+    private double rowsWidth(boolean pref) {
+        double width = 0.0;
+        for (StepRow row : rows) {
+            width = Math.max(width, pref ? row.prefWidth(-1) : row.minWidth(-1));
+        }
+        return width;
+    }
+
+    private double rowsHeight(double width, boolean pref) {
+        double height = 0.0;
+        for (StepRow row : rows) {
+            height += pref ? row.prefHeight(width) : row.minHeight(width);
+        }
+        return height;
+    }
+
+    private static double innerWidth(double width, double leftInset, double rightInset) {
+        return width < 0 ? -1 : Math.max(0.0, width - leftInset - rightInset);
+    }
+
     /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset,
             double bottomInset, double leftInset) {
         if (!activated) {
             return leftInset + rightInset;
+        }
+        if (vertical) {
+            return leftInset + rowsWidth(false) + rightInset;
         }
         double contentWidth = currentContent == null ? 0.0 : content.minWidth(-1);
         return leftInset + Math.max(header.minWidth(-1), contentWidth) + rightInset;
@@ -584,6 +783,9 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         if (!activated) {
             return leftInset + rightInset;
         }
+        if (vertical) {
+            return leftInset + rowsWidth(true) + rightInset;
+        }
         return leftInset + Math.max(header.prefWidth(-1), contentPrefSize(true)) + rightInset;
     }
 
@@ -593,6 +795,9 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             double bottomInset, double leftInset) {
         if (!activated) {
             return topInset + bottomInset;
+        }
+        if (vertical) {
+            return topInset + rowsHeight(innerWidth(width, leftInset, rightInset), false) + bottomInset;
         }
         double contentHeight = currentContent == null ? 0.0 : content.minHeight(-1);
         return topInset + header.prefHeight(-1) + contentHeight + bottomInset;
@@ -604,6 +809,9 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             double bottomInset, double leftInset) {
         if (!activated) {
             return topInset + bottomInset;
+        }
+        if (vertical) {
+            return topInset + rowsHeight(innerWidth(width, leftInset, rightInset), true) + bottomInset;
         }
         return topInset + header.prefHeight(-1) + contentPrefSize(false) + bottomInset;
     }
@@ -638,18 +846,10 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         if (!activated) {
             return;
         }
-        stopWatchingKeys();
         // Interrupting runs the animation's finish, which clears what it put on
         // the wrappers; disposing alone would only stop it.
-        contentEngine.interrupt();
+        releaseContent();
         contentEngine.dispose(getSkinnable().getContentAnimation());
-        List<Node> wrappers = new ArrayList<>(content.getChildren());
-        content.getChildren().clear();
-        for (Node wrapper : wrappers) {
-            unwrap((StackPane) wrapper);
-        }
-        pageWrappers.clear();
-        currentContent = null;
         for (StepView view : views) {
             view.detach();
         }
@@ -657,7 +857,9 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         viewsByStep.clear();
         header.setNodes(List.of());
         // SkinBase leaves its nodes in the control; the next skin must not find them.
+        getChildren().removeAll(rows);
         getChildren().removeAll(content, header);
+        rows.clear();
     }
 
     // ==================== Header ====================
@@ -874,6 +1076,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         };
 
         private int index;
+        private StepRow row;
         private ReadOnlyObjectProperty<RXValidationStatus> observedStatus;
         private List<String> appliedStyleClasses = new ArrayList<>();
         private boolean current;
@@ -1029,6 +1232,20 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             return snappedLeftInset() + container.indicatorX(contentWidth);
         }
 
+        /** The left edge of the title with the labels after the icon. */
+        double titleLeft() {
+            return snappedLeftInset() + container.snappedLeftInset() + indicatorWidth()
+                    + labelContainer.snappedLeftInset();
+        }
+
+        /** The row holding this header in the vertical layout, made on first use. */
+        StepRow row() {
+            if (row == null) {
+                row = new StepRow(this);
+            }
+            return row;
+        }
+
         /** The vertical center of the icon in a header of the given height. */
         double indicatorCenterY(double height) {
             double contentHeight = Math.max(0.0, height - snappedTopInset() - snappedBottomInset());
@@ -1076,6 +1293,9 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
 
         void detach() {
             viewDisposer.dispose();
+            if (row != null) {
+                row.releaseContent();
+            }
             if (observedStatus != null) {
                 observedStatus.removeListener(statusListener);
                 observedStatus = null;
@@ -1168,6 +1388,224 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
                     labelContainer.resizeRelocate(left + iconWidth, top,
                             Math.max(0.0, innerWidth - iconWidth), innerHeight);
                 }
+            }
+        }
+    }
+
+    // ==================== Vertical row ====================
+
+    /**
+     * A step in the vertical layout: its header on top, then a band holding
+     * the connector down to the next row and, aligned with the title, the
+     * step's content in a viewport as tall as the content is unfolded.
+     */
+    private final class StepRow extends Region {
+
+        private final StepView view;
+        private final Region connector = new Region();
+        private final ContentWrapper contentWrapper = new ContentWrapper();
+        private boolean last;
+        /** Where the content stands when the reveal progress is 0, and when it is 1. */
+        private double revealFrom;
+        private double revealTo;
+
+        StepRow(StepView view) {
+            this.view = view;
+            getStyleClass().add("step-row");
+            connector.getStyleClass().add("connector");
+            connector.setMouseTransparent(true);
+            contentWrapper.setVisible(false);
+        }
+
+        void setLast(boolean value) {
+            last = value;
+            List<Node> wanted = last ? List.of(view, contentWrapper) : List.of(view, connector, contentWrapper);
+            if (!getChildren().equals(wanted)) {
+                getChildren().setAll(wanted);
+            }
+        }
+
+        /** How far the content is unfolded: 0 folded, 1 open. */
+        double reveal() {
+            return revealFrom + (revealTo - revealFrom) * revealProgress.get();
+        }
+
+        // The content stays attached while it is open or moving, and always in
+        // preserve mode; content folding up takes no clicks.
+        void syncContent(boolean moving) {
+            Node stepContent = view.step.getContent();
+            boolean open = revealTo > 0.0 || reveal() > 0.0;
+            boolean keep = stepContent != null && (open || getSkinnable().isPreserveContent());
+            contentWrapper.setContentNode(keep ? stepContent : null);
+            contentWrapper.setVisible(open && stepContent != null);
+            contentWrapper.setMouseTransparent(moving && revealTo == 0.0);
+        }
+
+        void releaseContent() {
+            contentWrapper.setContentNode(null);
+            contentWrapper.setVisible(false);
+            contentWrapper.setMouseTransparent(false);
+        }
+
+        private Node shownContent() {
+            return contentWrapper.isVisible() ? contentWrapper.contentNode() : null;
+        }
+
+        private double headerHeight() {
+            return snapSizeY(view.prefHeight(-1));
+        }
+
+        private double connectorLength() {
+            return last ? 0.0 : snapSizeY(connector.prefHeight(-1));
+        }
+
+        /** The width the content gets in a row of the given width; -1 for its own. */
+        private double contentWidth(Node shown, double rowWidth) {
+            if (rowWidth < 0) {
+                return shown.prefWidth(-1);
+            }
+            double available = Math.max(0.0, rowWidth - view.titleLeft()
+                    - contentWrapper.snappedLeftInset() - contentWrapper.snappedRightInset());
+            // Within the content's own range, as JavaFX containers do.
+            return Math.max(shown.minWidth(-1), Math.min(available, shown.maxWidth(-1)));
+        }
+
+        private double contentHeight(Node shown, double contentWidth, boolean pref) {
+            double width = shown.getContentBias() == Orientation.HORIZONTAL ? contentWidth : -1;
+            double min = shown.minHeight(width);
+            if (!pref) {
+                return min;
+            }
+            return Math.max(min, Math.min(shown.prefHeight(width), shown.maxHeight(width)));
+        }
+
+        private double wrapperHeightInsets() {
+            return contentWrapper.snappedTopInset() + contentWrapper.snappedBottomInset();
+        }
+
+        private double viewportHeight(double rowWidth, boolean pref) {
+            Node shown = shownContent();
+            if (shown == null) {
+                return 0.0;
+            }
+            double height = wrapperHeightInsets() + contentHeight(shown, contentWidth(shown, rowWidth), pref);
+            return snapSizeY(height * reveal());
+        }
+
+        private double rowWidth(boolean pref) {
+            double width = snapSizeX(pref ? view.prefWidth(-1) : view.minWidth(-1));
+            Node shown = shownContent();
+            if (shown != null) {
+                double contentWidth = pref ? shown.prefWidth(-1) : shown.minWidth(-1);
+                width = Math.max(width, snapSizeX(view.titleLeft() + contentWrapper.snappedLeftInset()
+                        + contentWidth + contentWrapper.snappedRightInset()));
+            }
+            return width;
+        }
+
+        @Override
+        protected double computeMinWidth(double height) {
+            return rowWidth(false);
+        }
+
+        @Override
+        protected double computePrefWidth(double height) {
+            return rowWidth(true);
+        }
+
+        @Override
+        protected double computeMinHeight(double width) {
+            return headerHeight() + viewportHeight(width, false) + connectorLength();
+        }
+
+        @Override
+        protected double computePrefHeight(double width) {
+            return headerHeight() + viewportHeight(width, true) + connectorLength();
+        }
+
+        @Override
+        protected void layoutChildren() {
+            double width = getWidth();
+            double headerHeight = Math.min(getHeight(), headerHeight());
+            view.resizeRelocate(0.0, 0.0, Math.min(width, snapSizeX(view.prefWidth(-1))), headerHeight);
+            double band = Math.max(0.0, getHeight() - headerHeight);
+            double viewport = Math.max(0.0, band - connectorLength());
+            double indent = Math.min(width, snapPositionX(view.titleLeft()));
+            contentWrapper.resizeRelocate(indent, headerHeight, Math.max(0.0, width - indent), viewport);
+            Node shown = shownContent();
+            if (shown != null) {
+                double contentWidth = contentWidth(shown, width);
+                double natural = contentHeight(shown, contentWidth, true);
+                double contentHeight = natural;
+                boolean open = revealTimeline == null && reveal() >= 1.0;
+                double insets = wrapperHeightInsets();
+                // A squeezed open row is never below its minimum: its content fits.
+                if (open && viewport < insets + natural) {
+                    contentHeight = Math.max(contentHeight(shown, contentWidth, false), viewport - insets);
+                }
+                contentWrapper.layoutContent(snapSizeX(contentWidth), snapSizeY(contentHeight));
+                // Clipped only while moving: a clip also cuts the focus rings of
+                // inputs at the content's edges.
+                contentWrapper.clipTo(viewport, !open);
+            }
+            if (!last) {
+                double connectorWidth = snapSizeX(connector.prefWidth(-1));
+                double center = view.indicatorLeft(view.getWidth(), view.getHeight()) + view.indicatorWidth() / 2.0;
+                connector.resizeRelocate(snapPositionX(center - connectorWidth / 2.0), headerHeight,
+                        connectorWidth, band);
+            }
+        }
+    }
+
+    // ==================== Content wrapper ====================
+
+    /**
+     * The viewport of a vertical row's content: the content keeps its natural
+     * height while the viewport is as tall as the content is unfolded.
+     */
+    private static final class ContentWrapper extends Region {
+
+        private final Rectangle viewportClip = new Rectangle();
+        private double contentWidth;
+        private double contentHeight;
+
+        ContentWrapper() {
+            getStyleClass().add("content-wrapper");
+        }
+
+        Node contentNode() {
+            return getChildren().isEmpty() ? null : getChildren().get(0);
+        }
+
+        void setContentNode(Node node) {
+            if (node == null) {
+                getChildren().clear();
+            } else if (contentNode() != node) {
+                getChildren().setAll(node);
+            }
+        }
+
+        void layoutContent(double width, double height) {
+            contentWidth = width;
+            contentHeight = height;
+            layoutChildren();
+        }
+
+        void clipTo(double height, boolean clipped) {
+            if (clipped) {
+                viewportClip.setWidth(getWidth());
+                viewportClip.setHeight(height);
+                setClip(viewportClip);
+            } else {
+                setClip(null);
+            }
+        }
+
+        @Override
+        protected void layoutChildren() {
+            Node node = contentNode();
+            if (node != null) {
+                node.resizeRelocate(snappedLeftInset(), snappedTopInset(), contentWidth, contentHeight);
             }
         }
     }

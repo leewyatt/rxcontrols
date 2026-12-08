@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationOutcome;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
+import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -116,6 +117,27 @@ public class RXStepperFocusTest {
             assertSame(account.field, focusOwner());
             assertTrue(account.field.getParent().getParent().isVisible());
         });
+    }
+
+    @Test
+    public void verticalFinishFocusesTheWrongFieldWhileItUnfolds() throws Exception {
+        Form account = form("Ada");
+        RXStepper[] stepper = new RXStepper[1];
+        fx(() -> {
+            stepper[0] = new RXStepper(account.step(), form("Main Street").step(), new RXStep("Confirm"));
+            stepper[0].setOrientation(Orientation.VERTICAL);
+            Button next = show(stepper[0]);
+            stepper[0].next();
+            stepper[0].next();
+            account.field.setText("");
+            next.requestFocus();
+
+            stepper[0].finish();
+            assertEquals(0, stepper[0].getCurrentIndex());
+            assertSame(account.field, focusOwner());
+        });
+        PulseTestSupport.waitPulses(600);
+        fx(() -> assertSame(account.field, focusOwner()));
     }
 
     @Test

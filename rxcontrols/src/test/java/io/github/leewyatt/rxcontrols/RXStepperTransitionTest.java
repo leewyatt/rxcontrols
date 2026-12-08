@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.skins.RXStepperSkin;
 import javafx.event.Event;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -23,6 +24,8 @@ import java.util.List;
 import java.util.function.Consumer;
 
 import static io.github.leewyatt.rxcontrols.RXStepTest.fx;
+import static io.github.leewyatt.rxcontrols.RXStepperVerticalTest.rows;
+import static io.github.leewyatt.rxcontrols.RXStepperVerticalTest.wrapper;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -31,10 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Tests for the content animation of {@link RXStepperSkin} in a real window:
- * which moves animate, what the leaving content may still receive while the
- * animation plays, a key pressed meanwhile, and replacement or disposal in
- * the middle of an animation.
+ * Tests for the content animations of {@link RXStepperSkin} in a real window,
+ * horizontal and vertical: which moves animate, what the leaving content may
+ * still receive while it moves, a key pressed meanwhile, an interrupted
+ * vertical move, and replacement or disposal in the middle of an animation.
  *
  * <p>Tagged {@code "ui"} so a headless run can exclude it
  * ({@code -DexcludedGroups=ui}).</p>
@@ -213,6 +216,142 @@ public class RXStepperTransitionTest {
                     false, false, false, false));
             assertEquals(List.of("leaving default button"), fired);
         });
+    }
+
+    // ==================== Vertical ====================
+
+    @Test
+    public void verticalMoveFoldsTheOldContentAndUnfoldsTheNew() throws Exception {
+        Region[] pages = pages(2);
+        fx(() -> {
+            RXStepper stepper = stepper(pages);
+            stepper.setOrientation(Orientation.VERTICAL);
+            stepper.setAnimationDuration(LONG);
+            show(stepper);
+            List<Parent> rows = rows(stepper);
+            Region leaving = wrapper(rows.get(0));
+            Region arriving = wrapper(rows.get(1));
+
+            stepper.next();
+            stage.getScene().getRoot().layout();
+            assertSame(leaving, pages[0].getParent(), "folding content stays until folded");
+            assertTrue(leaving.isMouseTransparent());
+            assertEquals(100.0, leaving.getHeight(), 1.0);
+            assertSame(arriving, pages[1].getParent());
+            assertTrue(arriving.isVisible());
+            assertFalse(arriving.isMouseTransparent());
+            assertEquals(0.0, arriving.getHeight(), 1.0, "unfolds from nothing");
+            assertNotNull(arriving.getClip());
+            assertEquals(100.0, pages[1].getHeight(), 1.0, "the content keeps its own height");
+        });
+    }
+
+    @Test
+    public void verticalMoveEndsWithTheNewContentOpen() throws Exception {
+        Region[] pages = pages(2);
+        RXStepper[] stepper = new RXStepper[1];
+        fx(() -> {
+            stepper[0] = stepper(pages);
+            stepper[0].setOrientation(Orientation.VERTICAL);
+            stepper[0].setAnimationDuration(Duration.millis(80.0));
+            show(stepper[0]);
+            stepper[0].next();
+        });
+        PulseTestSupport.waitPulses(600);
+        fx(() -> {
+            List<Parent> rows = rows(stepper[0]);
+            assertNull(pages[0].getParent());
+            assertFalse(wrapper(rows.get(0)).isVisible());
+            Region open = wrapper(rows.get(1));
+            assertEquals(100.0, open.getHeight(), 1.0);
+            assertNull(open.getClip());
+            assertFalse(open.isMouseTransparent());
+            assertFalse(wrapper(rows.get(0)).isMouseTransparent());
+        });
+    }
+
+    @Test
+    public void anInterruptedVerticalMoveGoesOnFromWhereTheRowsStand() throws Exception {
+        Region[] pages = pages(2);
+        RXStepper[] stepper = new RXStepper[1];
+        fx(() -> {
+            stepper[0] = stepper(pages);
+            stepper[0].setOrientation(Orientation.VERTICAL);
+            stepper[0].setAnimationDuration(Duration.seconds(2.0));
+            show(stepper[0]);
+            stepper[0].next();
+        });
+        PulseTestSupport.waitPulses(500);
+        fx(() -> {
+            Parent root = stage.getScene().getRoot();
+            Region first = wrapper(rows(stepper[0]).get(0));
+            Region second = wrapper(rows(stepper[0]).get(1));
+            root.layout();
+            double firstBefore = first.getHeight();
+            double secondBefore = second.getHeight();
+            assertTrue(firstBefore > 5.0 && firstBefore < 95.0, "mid-way: " + firstBefore);
+
+            stepper[0].previous();
+            root.layout();
+            assertEquals(firstBefore, first.getHeight(), 1.0, "no jump when the move turns back");
+            assertEquals(secondBefore, second.getHeight(), 1.0);
+            assertFalse(first.isMouseTransparent());
+            assertTrue(second.isMouseTransparent());
+        });
+    }
+
+    @Test
+    public void aKeyEndsTheVerticalMoveFirst() throws Exception {
+        List<String> fired = new ArrayList<>();
+        fx(() -> {
+            Button leavingDefault = new Button("Save");
+            leavingDefault.setDefaultButton(true);
+            leavingDefault.setOnAction(event -> fired.add("leaving default button"));
+            Region[] pages = {new VBox(leavingDefault), new VBox(new Button("Next page"))};
+            RXStepper stepper = stepper(pages);
+            stepper.setOrientation(Orientation.VERTICAL);
+            stepper.setAnimationDuration(LONG);
+            TextField outside = new TextField();
+            stage = new Stage();
+            stage.setScene(new Scene(new VBox(outside, stepper), 600.0, 400.0));
+            stage.show();
+            outside.requestFocus();
+
+            stepper.next();
+            assertNotNull(pages[0].getParent());
+            Event.fireEvent(outside, new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ENTER,
+                    false, false, false, false));
+            assertEquals(List.of(), fired);
+            assertNull(pages[0].getParent());
+            stage.getScene().getRoot().layout();
+            Region open = wrapper(rows(stepper).get(1));
+            assertEquals(pages[1].getHeight(), open.getHeight(), 1.0);
+            assertNull(open.getClip());
+        });
+    }
+
+    @Test
+    public void verticalMovesThatDoNotAnimateSwitchAtOnce() throws Exception {
+        List<Consumer<RXStepper>> settings = new ArrayList<>();
+        settings.add(stepper -> stepper.setAnimated(false));
+        settings.add(stepper -> stepper.setAnimationDuration(Duration.ZERO));
+        settings.add(stepper -> stepper.setAnimationDuration(Duration.INDEFINITE));
+        for (Consumer<RXStepper> setting : settings) {
+            fx(() -> {
+                Region[] pages = pages(2);
+                RXStepper stepper = stepper(pages);
+                stepper.setOrientation(Orientation.VERTICAL);
+                stepper.setAnimationDuration(LONG);
+                setting.accept(stepper);
+                show(stepper);
+                stepper.next();
+                assertNull(pages[0].getParent());
+                stepper.getSteps().remove(1);
+                assertNull(pages[1].getParent(), "a list change does not animate either");
+                assertSame(wrapper(rows(stepper).get(0)), pages[0].getParent());
+                stage.hide();
+            });
+        }
     }
 
     // ==================== Replacement and disposal ====================
