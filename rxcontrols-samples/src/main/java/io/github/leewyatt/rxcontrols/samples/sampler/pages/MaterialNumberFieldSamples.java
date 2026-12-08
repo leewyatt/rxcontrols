@@ -32,11 +32,11 @@ public final class MaterialNumberFieldSamples {
     public static SampleContent create() {
         return new SampleContent(
                 "Material Design text fields that parse a typed number, clamp it to a range and commit it as a value.",
-                List.of("Numbers in a Material form, where the label and a hint about the range stay in view.",
+                List.of("Numbers in a Material form, where the label stays in view while typing.",
                         "Outside Material forms, the plain number fields take less room."),
                 List.of(
                         SampleCard.medium("RXMaterialIntegerField",
-                                "Whole numbers only; the helper text states the range the value is clamped to.",
+                                "Whole numbers only; the committed value is clamped to the range 1 to 12.",
                                 integerField()).forType(RXMaterialIntegerField.class),
                         SampleCard.medium("RXMaterialLongField",
                                 "64-bit whole numbers, for counts that outgrow an int.",
@@ -54,14 +54,12 @@ public final class MaterialNumberFieldSamples {
         RXMaterialIntegerField field = new RXMaterialIntegerField(8);
         field.setRange(1, 12);
         field.setLabelText("Guests");
-        field.setHelperText("From 1 to 12");
         return sized(field);
     }
 
     private static Node longField() {
         RXMaterialLongField field = new RXMaterialLongField(3_200_000_000L);
         field.setLabelText("Monthly page views");
-        field.setHelperText("Counted since the 1st");
         return sized(field);
     }
 
@@ -69,7 +67,6 @@ public final class MaterialNumberFieldSamples {
         RXMaterialDoubleField field = new RXMaterialDoubleField(1.75);
         field.setRange(0.5, 2.5);
         field.setLabelText("Height");
-        field.setHelperText("From 0.5 to 2.5");
         field.setClearable(false);
         field.setTrailing(FieldSlots.unit("m"));
         return sized(field);
@@ -79,7 +76,6 @@ public final class MaterialNumberFieldSamples {
         RXMaterialDecimalField field = new RXMaterialDecimalField(new BigDecimal("39.90"));
         field.setNumberFormat(NumberFormat.getCurrencyInstance(Locale.US));
         field.setLabelText("Price");
-        field.setHelperText("Shown to buyers in US dollars");
         return sized(field);
     }
 

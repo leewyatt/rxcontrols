@@ -1094,7 +1094,6 @@ final class ThemeGalleryCards {
     private static Node buildRXMaterialPasswordField() {
         RXMaterialPasswordField field = new RXMaterialPasswordField("hunter2");
         field.setLabelText("Password");
-        field.setHelperText("At least 8 characters");
         field.setMaxWidth(Double.MAX_VALUE);
         return field;
     }
@@ -1102,7 +1101,6 @@ final class ThemeGalleryCards {
     private static Node buildRXMaterialTextField() {
         RXMaterialTextField field = new RXMaterialTextField();
         field.setLabelText("Full name");
-        field.setHelperText("As it appears on your ID");
         field.setMaxWidth(Double.MAX_VALUE);
         return field;
     }

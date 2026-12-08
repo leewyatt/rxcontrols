@@ -155,16 +155,16 @@ class RXValidationStatesThemeTest {
     }
 
     @Test
-    void anInvalidMaterialFieldTakesTheDangerColorWithoutItsOwnInvalidState() throws Exception {
-        List<Object> state = onFx(() -> {
+    void anInvalidMaterialFieldTakesTheDangerColorOnItsLineAndLabel() throws Exception {
+        List<Paint> paints = onFx(() -> {
             RXMaterialTextField field = marked(new RXMaterialTextField(), INVALID);
             field.setPromptText("City");
             styled(new VBox(field));
             Region line = (Region) field.lookup(".activation-line");
             Label label = (Label) field.lookup(".rx-material-text-field > .label");
-            return List.of(line.getBackground().getFills().get(0).getFill(), label.getTextFill(), field.isInvalid());
+            return List.of(line.getBackground().getFills().get(0).getFill(), label.getTextFill());
         });
-        assertEquals(List.of(DANGER_COLOR, DANGER_COLOR, false), state);
+        assertEquals(List.of(DANGER_COLOR, DANGER_COLOR), paints);
     }
 
     @Test

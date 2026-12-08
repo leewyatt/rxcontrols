@@ -30,7 +30,7 @@ public final class RXPasswordFieldSamples {
         return new SampleContent(
                 "A PasswordField with leading and trailing slots and a switch that shows the password as plain text.",
                 List.of("Sign-in and sign-up forms, and any secret the user types, such as an API key or a PIN.",
-                        "For a floating label, helper text and a built-in reveal button, use RXMaterialPasswordField."),
+                        "For a floating label and a built-in reveal button, use RXMaterialPasswordField."),
                 List.of(
                         SampleCard.medium("Reveal toggle",
                                 "Two fields bound to one text; the eye button flips revealPassword.",

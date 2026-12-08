@@ -30,7 +30,7 @@ public final class RXTextFieldSamples {
         return new SampleContent(
                 "A TextField with leading and trailing slots for icons, buttons and labels.",
                 List.of("Search boxes, fields with a unit or prefix, and fields with an inline action.",
-                        "For a floating label and helper text, use RXMaterialTextField."),
+                        "For a floating label, use RXMaterialTextField."),
                 List.of(
                         SampleCard.medium("Leading icon",
                                 "Any node can go in the leading slot; the text starts after it.",

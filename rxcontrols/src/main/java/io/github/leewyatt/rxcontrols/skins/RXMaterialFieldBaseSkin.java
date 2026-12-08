@@ -37,13 +37,12 @@ import java.util.List;
  * Shared Material decoration skin for {@code RXMaterialTextField} /
  * {@code RXMaterialPasswordField}. Builds on {@link RXFieldBaseSkin} (slot
  * layout, effective text-padding, hit-test correction, {@link RXSkinDisposer})
- * and adds the floating label, the bottom activation lines, the supporting
- * (helper / error) row, and a built-in clear affordance composed into the
- * trailing slot.
+ * and adds the floating label, the bottom activation lines, and a built-in
+ * clear affordance composed into the trailing slot.
  * <p>
- * Layout uses a sub-rect strategy: this skin reserves a top label band, a
- * bottom line band, and a bottom supporting band, then hands the trimmed
- * editor sub-rect to {@link RXFieldBaseSkin#layoutChildren}. The hit-test and
+ * Layout uses a sub-rect strategy: this skin reserves a top label band and a
+ * bottom line band, then hands the trimmed editor sub-rect to
+ * {@link RXFieldBaseSkin#layoutChildren}. The hit-test and
  * baseline are shifted by the label band so clicks and baseline alignment stay
  * correct. Each band is added exactly once into the height computations.
  * <p>
@@ -74,7 +73,6 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
 
     private static final String ACTIVATION_LINE_CLASS = "activation-line";
     private static final String ACCENT_LINE_CLASS = "accent-line";
-    private static final String SUPPORTING_CLASS = "supporting";
     private static final String CLEAR_BUTTON_CLASS = "builtin-clear-button";
     private static final String CLEAR_ICON_CLASS = "clear-icon";
 
@@ -83,15 +81,11 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     private final ObservableValue<Node> userTrailing;
     private final ObservableValue<String> labelText;
     private final ObservableValue<Node> labelGraphic;
-    private final ObservableValue<String> helperText;
-    private final ObservableValue<String> errorText;
-    private final ObservableValue<Boolean> invalid;
     private final ObservableValue<Boolean> floatingLabel;
     private final ObservableValue<Boolean> animated;
     private final ObservableValue<Duration> animationDuration;
     private final ObservableValue<Number> labelFloatScale;
     private final ObservableValue<Number> labelGap;
-    private final ObservableValue<Number> supportingGap;
     private final ObservableValue<Boolean> clearable;
 
     /**
@@ -108,7 +102,6 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     private final Region activationLine = new Region();
     private final Region accentLine = new Region();
     private final Scale accentScale = new Scale(ACCENT_REST_SCALE_X, 1.0, 0.0, 0.0);
-    private final Label supporting = new Label();
 
     // Internal trailing container = [userTrailing] [clearButton]; fed to the base
     // as the effective-trailing node so user and built-in affordances coexist.
@@ -145,15 +138,11 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
      * @param userTextPadding   text-padding observable (effective text padding)
      * @param labelText         floating-label text observable
      * @param labelGraphic      floating-label graphic observable
-     * @param helperText        helper-text observable
-     * @param errorText         error-text observable
-     * @param invalid           invalid-state observable
      * @param floatingLabel     floating-label-enabled observable
      * @param animated          animation-enabled observable
      * @param animationDuration transition-duration observable
      * @param labelFloatScale   floated-label scale observable
      * @param labelGap          floated-label-to-editor gap observable
-     * @param supportingGap     line-to-supporting-text gap observable
      * @param clearable         built-in clear-button-enabled observable
      */
     protected RXMaterialFieldBaseSkin(TextField control,
@@ -162,22 +151,17 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
                                       ObservableValue<Insets> userTextPadding,
                                       ObservableValue<String> labelText,
                                       ObservableValue<Node> labelGraphic,
-                                      ObservableValue<String> helperText,
-                                      ObservableValue<String> errorText,
-                                      ObservableValue<Boolean> invalid,
                                       ObservableValue<Boolean> floatingLabel,
                                       ObservableValue<Boolean> animated,
                                       ObservableValue<Duration> animationDuration,
                                       ObservableValue<Number> labelFloatScale,
                                       ObservableValue<Number> labelGap,
-                                      ObservableValue<Number> supportingGap,
                                       ObservableValue<Boolean> clearable) {
         // The effective-right relay must exist before super(...) and cannot
         // reference this; a private constructor receives it and wires the
         // trailing composition afterward.
         this(control, userLeading, userTrailing, userTextPadding, labelText, labelGraphic,
-                helperText, errorText, invalid, floatingLabel, animated, animationDuration,
-                labelFloatScale, labelGap, supportingGap, clearable,
+                floatingLabel, animated, animationDuration, labelFloatScale, labelGap, clearable,
                 new SimpleObjectProperty<>());
     }
 
@@ -187,15 +171,11 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
                                     ObservableValue<Insets> userTextPadding,
                                     ObservableValue<String> labelText,
                                     ObservableValue<Node> labelGraphic,
-                                    ObservableValue<String> helperText,
-                                    ObservableValue<String> errorText,
-                                    ObservableValue<Boolean> invalid,
                                     ObservableValue<Boolean> floatingLabel,
                                     ObservableValue<Boolean> animated,
                                     ObservableValue<Duration> animationDuration,
                                     ObservableValue<Number> labelFloatScale,
                                     ObservableValue<Number> labelGap,
-                                    ObservableValue<Number> supportingGap,
                                     ObservableValue<Boolean> clearable,
                                     ObjectProperty<Node> effectiveTrailing) {
         super(control, userLeading, effectiveTrailing, userTextPadding);
@@ -204,15 +184,11 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         this.clearable = clearable;
         this.labelText = labelText;
         this.labelGraphic = labelGraphic;
-        this.helperText = helperText;
-        this.errorText = errorText;
-        this.invalid = invalid;
         this.floatingLabel = floatingLabel;
         this.animated = animated;
         this.animationDuration = animationDuration;
         this.labelFloatScale = labelFloatScale;
         this.labelGap = labelGap;
-        this.supportingGap = supportingGap;
 
         // A Label already carries the built-in ".label" style class; the CSS
         // targets it through the direct-child path.
@@ -256,15 +232,6 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         accentLine.setMouseTransparent(true);
         accentLine.getTransforms().add(accentScale);
 
-        // Single supporting-text label showing helper or error text (mutually
-        // exclusive, no cross-fade). setAll (not add) drops the Label's default
-        // ".label" class so the floating-label "> .label" selectors (focused ->
-        // primary, invalid -> danger) do not bleed onto it now that it is a direct
-        // child of the control; its colours come from the ".supporting" rules.
-        supporting.getStyleClass().setAll(SUPPORTING_CLASS);
-        supporting.setManaged(false);
-        supporting.setMouseTransparent(true);
-
         // Built-in clear affordance: a shape-backed Region inside a transparent
         // StackPane wrapper (transparent fill keeps it pickable). The wrapper is
         // the click target; the graphic is mouse-transparent and size-locked to
@@ -278,7 +245,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         clearButton.setOpacity(0.0);
         builtinTrailing.setAlignment(Pos.CENTER);
 
-        getChildren().addAll(activationLine, accentLine, label, supporting);
+        getChildren().addAll(activationLine, accentLine, label);
 
         // Map normalized progress onto the decoration transforms. Registered on
         // the shared disposer so every listener is removed at the single cleanup
@@ -291,16 +258,12 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         disposer.registerListener(labelText, this::onLabelSourceChanged);
         disposer.registerListener(labelGraphic, this::onLabelGraphicChanged);
         disposer.registerListener(control.promptTextProperty(), this::onLabelSourceChanged);
-        disposer.registerListener(helperText, this::onSupportingChanged);
-        disposer.registerListener(errorText, this::onSupportingChanged);
-        disposer.registerListener(invalid, this::onSupportingChanged);
         disposer.registerListener(floatingLabel, this::retargetFloat);
         disposer.registerListener(control.textProperty(), this::onTextChanged);
         disposer.registerListener(control.focusedProperty(), this::onFocusChanged);
         disposer.registerListener(animated, this::onAnimatedChanged);
         disposer.registerListener(labelFloatScale, this::onLayoutChanged);
         disposer.registerListener(labelGap, this::onLayoutChanged);
-        disposer.registerListener(supportingGap, this::onLayoutChanged);
         disposer.registerListener(userTrailing, this::updateTrailing);
         disposer.registerListener(clearable, this::updateTrailing);
         disposer.registerListener(control.editableProperty(), this::updateTrailing);
@@ -344,11 +307,10 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
             label.getTransforms().remove(labelScale);
             accentLine.getTransforms().remove(accentScale);
             builtinTrailing.getChildren().clear();
-            getChildren().removeAll(activationLine, accentLine, label, supporting);
+            getChildren().removeAll(activationLine, accentLine, label);
         });
 
         label.setText(effectiveLabelText());
-        updateSupporting();
         // Initial state snaps (no opening animation). Apply the pose explicitly
         // so the decoration is established by code, not by relying on set()
         // firing the listener (a no-op when the target equals the default 0).
@@ -400,11 +362,6 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         } else {
             label.setLabelFor(null);
         }
-    }
-
-    private void onSupportingChanged() {
-        updateSupporting();
-        getSkinnable().requestLayout();
     }
 
     private void onLayoutChanged() {
@@ -557,18 +514,6 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
 
     private boolean isTextEmpty() {
         return str(getSkinnable().getText()).isEmpty();
-    }
-
-    private void updateSupporting() {
-        String err = str(errorText.getValue());
-        String help = str(helperText.getValue());
-        // Error text replaces helper text in the same slot when invalid; otherwise
-        // the helper text shows. The :invalid pseudo-class recolours it (see CSS), so
-        // an invalid field with no error message keeps the helper text but turns red.
-        boolean showError = Boolean.TRUE.equals(invalid.getValue()) && !err.isEmpty();
-        String text = showError ? err : help;
-        supporting.setText(text);
-        supporting.setVisible(!text.isEmpty());
     }
 
     // ==================== Animation ====================
@@ -725,10 +670,6 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         return gapOrDefault(labelGap, RXMaterialTextField.DEFAULT_LABEL_GAP);
     }
 
-    private double supportingGap() {
-        return gapOrDefault(supportingGap, RXMaterialTextField.DEFAULT_SUPPORTING_GAP);
-    }
-
     private static double gapOrDefault(ObservableValue<Number> gap, double fallback) {
         Number n = gap.getValue();
         double v = (n == null) ? fallback : n.doubleValue();
@@ -755,7 +696,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
 
     private double lineBand() {
         // Reserve the thicker of the two lines so a custom-styled activation
-        // line cannot bleed past the band into the supporting row. The gap
+        // line cannot bleed past the bottom of the control. The gap
         // between the editor text and the line is the effective text padding's
         // bottom inset, not part of this band.
         return snapSizeY(Math.max(accentThickness(), activationThickness()));
@@ -771,15 +712,6 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         return t <= 0.0 ? FALLBACK_ACTIVATION_THICKNESS : t;
     }
 
-    private double supportingBand() {
-        if (supporting.getText().isEmpty()) {
-            return 0.0;
-        }
-        // Gap between the activation line and the supporting text, inside the
-        // band; layoutSupporting positions the text below the gap.
-        return snapSizeY(supportingGap()) + snapSizeY(supporting.prefHeight(-1));
-    }
-
     // ==================== Layout ====================
 
     /** {@inheritDoc} */
@@ -787,15 +719,13 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     protected void layoutChildren(double x, double y, double w, double h) {
         final double labelBand = labelBand();
         final double lineBand = lineBand();
-        final double supportingBand = supportingBand();
-        final double editorH = Math.max(0.0, h - labelBand - lineBand - supportingBand);
+        final double editorH = Math.max(0.0, h - labelBand - lineBand);
 
         // Hand the band-trimmed editor sub-rect to the base skin.
         super.layoutChildren(x, y + labelBand, w, editorH);
 
         layoutFloatingLabel(x, y, w, labelBand, editorH);
         layoutActivationLines(x, y + labelBand + editorH, w);
-        layoutSupporting(x, y + h - supportingBand, w, supportingBand);
     }
 
     private void layoutFloatingLabel(double x, double y, double w, double labelBand, double editorH) {
@@ -831,16 +761,6 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         applyAccentVisual();
     }
 
-    private void layoutSupporting(double x, double top, double w, double supportingBand) {
-        if (supportingBand <= 0.0) {
-            supporting.setVisible(false);
-            return;
-        }
-        supporting.setVisible(true);
-        final double gap = snapSizeY(supportingGap());
-        supporting.resizeRelocate(x, top + gap, w, Math.max(0.0, supportingBand - gap));
-    }
-
     /** {@inheritDoc} */
     @Override
     public HitInfo getIndex(double x, double y) {
@@ -854,7 +774,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     protected double computePrefHeight(double w, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
         return super.computePrefHeight(w, topInset, rightInset, bottomInset, leftInset)
-                + labelBand() + lineBand() + supportingBand();
+                + labelBand() + lineBand();
     }
 
     // computeMinHeight is deliberately not overridden: TextFieldSkin maps min
@@ -877,7 +797,7 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
                                         double bottomInset, double leftInset) {
         final double labelBand = labelBand();
         final double editorHeight = baselineContentHeight(topInset, bottomInset)
-                - labelBand - lineBand() - supportingBand();
+                - labelBand - lineBand();
         return topInset + labelBand + editorBaseline(Math.max(0.0, editorHeight));
     }
 }

@@ -1,8 +1,12 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXMaterialTextField;
+import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
 import javafx.beans.binding.Bindings;
 import javafx.scene.Node;
+import javafx.scene.control.Label;
 import javafx.scene.control.TextFormatter;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -10,8 +14,8 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 /**
- * The RXMaterialTextField page: the floating label, helper text, live validation, icons
- * with the built-in clear button, a character counter and a unit.
+ * The RXMaterialTextField page: the floating label, a check shown with the validation
+ * feedback, icons with the built-in clear button, a character counter and a unit.
  */
 public final class RXMaterialTextFieldSamples {
 
@@ -24,29 +28,28 @@ public final class RXMaterialTextFieldSamples {
     /**
      * Builds the page content.
      *
+     * @param life the lifecycle of the page
      * @return the content
      */
-    public static SampleContent create() {
+    public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A Material Design text field with a floating label, helper and error text below it, and side slots.",
-                List.of("Forms where the label should stay visible while typing, and where a field explains itself or its error.",
+                "A Material Design text field with a floating label, an activation line and side slots.",
+                List.of("Forms where the label should stay visible while typing.",
                         "For a plain field that fits a dense toolbar or table, use RXTextField."),
                 List.of(
                         SampleCard.medium("Floating label",
                                 "The label and its labelGraphic icon sit inside an empty field and float above it "
                                         + "once the field has focus or text.",
                                 floatingLabels()),
-                        SampleCard.medium("Helper text",
-                                "A line under the field tells users what to enter before they make a mistake.",
-                                helperField()),
                         SampleCard.medium("Validation",
-                                "Set invalid and an error text; here the address is checked as you type.",
-                                validatedField()),
+                                "RXValidationFeedback colors the label and the lines and writes the message to a"
+                                        + " label under the field; here the address is checked as you type.",
+                                validatedField(life)),
                         SampleCard.medium("Icon and clear button",
                                 "An icon in the leading slot; the built-in clear button is on by default.",
                                 clearableField()),
                         SampleCard.medium("Character counter",
-                                "The helper text counts characters; a TextFormatter stops input at the limit.",
+                                "A label under the field counts characters; a TextFormatter stops input at the limit.",
                                 counterField()),
                         SampleCard.medium("Unit",
                                 "A label in the trailing slot names the unit; the clear button is turned off to keep it short.",
@@ -63,21 +66,24 @@ public final class RXMaterialTextFieldSamples {
         return new VBox(16.0, empty, filled);
     }
 
-    private static Node helperField() {
-        RXMaterialTextField field = field("Username");
-        field.setHelperText("Letters, digits and dashes only");
-        return field;
-    }
-
-    private static Node validatedField() {
+    private static Node validatedField(SampleLifecycle life) {
         RXMaterialTextField field = field("Email");
         field.setText("ada@example");
-        field.setHelperText("We never share your address");
-        field.setErrorText("Enter an address like name@example.com");
-        field.invalidProperty().bind(Bindings.createBooleanBinding(
-                () -> !field.getText().isEmpty() && !field.getText().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
-                field.textProperty()));
-        return field;
+        Label message = new Label();
+
+        RXValidator validator = new RXValidator();
+        RXCheck emailCheck = validator.check(field.textProperty())
+                .rule(text -> text.isEmpty() || text.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
+                        "Enter an address like name@example.com");
+        // Shown from the start, so the message follows every key instead of
+        // waiting until the user leaves the field.
+        emailCheck.setRevealed(true);
+        RXValidationFeedback feedback = new RXValidationFeedback().show(emailCheck, field, message);
+        life.whenDisposed(() -> {
+            feedback.dispose();
+            validator.dispose();
+        });
+        return new VBox(4.0, field, message);
     }
 
     private static Node clearableField() {
@@ -92,9 +98,10 @@ public final class RXMaterialTextFieldSamples {
         field.setTextFormatter(new TextFormatter<String>(change ->
                 change.getControlNewText().length() <= BIO_LIMIT ? change : null));
         field.setText("Writes compilers for fun");
-        field.helperTextProperty().bind(Bindings.createStringBinding(
+        Label counter = new Label();
+        counter.textProperty().bind(Bindings.createStringBinding(
                 () -> field.getText().length() + " / " + BIO_LIMIT, field.textProperty()));
-        return field;
+        return new VBox(4.0, field, counter);
     }
 
     private static Node unitField() {

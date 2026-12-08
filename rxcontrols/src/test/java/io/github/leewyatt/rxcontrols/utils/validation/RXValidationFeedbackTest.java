@@ -39,8 +39,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * pulses: an untouched form shows nothing, a field shows its messages once the
  * focus leaves it for another node but not while the focus moves inside it, a
  * submit moves the focus to the first field that holds the form up, two checks
- * on one field do not overwrite each other, a material field is marked and
- * keeps its own text, a bound accessible help is left alone, and dispose takes
+ * on one field do not overwrite each other, a material field is marked like
+ * any node, a bound accessible help is left alone, and dispose takes
  * everything back.
  */
 class RXValidationFeedbackTest {
@@ -327,12 +327,10 @@ class RXValidationFeedbackTest {
     // ==================== Material fields ====================
 
     @Test
-    void aMaterialFieldIsMarkedLikeAnyNodeAndKeepsItsOwnTextAndState() {
+    void aMaterialFieldIsMarkedLikeAnyNode() {
         SignUpForm form = new SignUpForm();
         RXMaterialTextField username = new RXMaterialTextField();
         fx(() -> {
-            username.setHelperText("Letters and digits");
-            username.setErrorText("Set by the application");
             RXValidator validator = new RXValidator();
             form.install(validator);
             feedback = new RXValidationFeedback().show(form.usernameCheck, username);
@@ -344,18 +342,11 @@ class RXValidationFeedbackTest {
         fx(() -> {
             assertMarks(username, true, false, false, false);
             assertEquals(SignUpForm.USERNAME_REQUIRED, username.getAccessibleHelp());
-            assertFalse(username.isInvalid());
-            assertEquals("Set by the application", username.getErrorText());
-            assertEquals("Letters and digits", username.getHelperText());
             form.username.set("abc");
         });
         pulses();
 
-        fx(() -> {
-            assertMarks(username, false, false, false, true);
-            assertFalse(username.isInvalid());
-            assertEquals("Set by the application", username.getErrorText());
-        });
+        fx(() -> assertMarks(username, false, false, false, true));
     }
 
     @Test

@@ -15,7 +15,7 @@ import javafx.stage.Stage;
  *
  * <p>The field rejects the decimal point as you type and clamps the committed
  * {@link Integer} into the inclusive 0..999 range; the Material surface
- * contributes the floating "Quantity" label and the helper row. For a full
+ * contributes the floating "Quantity" label. For a full
  * property explorer (bounds, overflow rollback, the Material knobs) see
  * {@link RXMaterialIntegerFieldShowcase}.
  */
@@ -25,7 +25,6 @@ public class RXMaterialIntegerFieldDemo extends Application {
     public void start(Stage primaryStage) {
         RXMaterialIntegerField field = new RXMaterialIntegerField(25);
         field.setLabelText("Quantity");
-        field.setHelperText("Between 0 and 999");
         field.setMin(0);
         field.setMax(999);
         field.setPrefColumnCount(16);

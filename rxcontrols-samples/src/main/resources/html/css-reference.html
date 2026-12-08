@@ -1685,7 +1685,7 @@ alignment through <code>-fx-alignment</code> on the <code>.line</code> pane.</p>
 <h3 id="rxMaterialTextField">RXMaterialTextField / RXMaterialPasswordField / Material number fields</h3>
 <p class="fxClass">Style classes: rx-material-text-field / rx-material-password-field</p>
 
-<p>Material-style single-line inputs: a floating label, a bottom activation line with a focus (accent) line, a supporting (helper / error) row, and a built-in clear button. The password variant adds a reveal (eye) button, a runtime <code>revealPassword</code> toggle and an <code>echoChar</code> mask. The floating label falls back to <code>promptText</code> when <code>labelText</code> is blank (a blank promptText is likewise ignored); the native prompt node is suppressed via <code>-fx-prompt-text-fill: transparent</code>.</p>
+<p>Material-style single-line inputs: a floating label, a bottom activation line with a focus (accent) line, and a built-in clear button. The password variant adds a reveal (eye) button, a runtime <code>revealPassword</code> toggle and an <code>echoChar</code> mask. The floating label falls back to <code>promptText</code> when <code>labelText</code> is blank (a blank promptText is likewise ignored); the native prompt node is suppressed via <code>-fx-prompt-text-fill: transparent</code>.</p>
 
 <p><b>Number variants.</b> <code>RXMaterialDecimalField</code> (BigDecimal), <code>RXMaterialDoubleField</code>, <code>RXMaterialIntegerField</code> and <code>RXMaterialLongField</code> extend <code>RXMaterialTextField</code> and inherit the pseudo-class and CSS-property set below unchanged — they declare no additional CSS properties (<code>-rx-echo-char</code> stays password-only). Each variant keeps the inherited <code>rx-material-text-field</code> style class and adds the shared family class <code>rx-material-number-field</code> plus its own class: <code>rx-material-decimal-field</code>, <code>rx-material-double-field</code>, <code>rx-material-integer-field</code>, <code>rx-material-long-field</code>.</p>
 
@@ -1701,10 +1701,6 @@ alignment through <code>-fx-alignment</code> on the <code>.line</code> pane.</p>
     <tr>
         <td>floated</td>
         <td>applies while the label sits in its floated (top) position</td>
-    </tr>
-    <tr>
-        <td>invalid</td>
-        <td>applies while <code>invalid</code> is <code>true</code>; recolours the label, the lines and the supporting text</td>
     </tr>
     <tr>
         <td>revealed</td>
@@ -1753,11 +1749,6 @@ alignment through <code>-fx-alignment</code> on the <code>.line</code> pane.</p>
         <td>4</td>
     </tr>
     <tr>
-        <td>-rx-supporting-gap</td>
-        <td>Number (vertical gap between the activation line and the supporting text; negatives clamp to 0, non-finite values fall back)</td>
-        <td>4</td>
-    </tr>
-    <tr>
         <td>-rx-text-padding</td>
         <td>Insets — the bottom inset doubles as the text-to-activation-line gap; overriding without a bottom value removes that gap</td>
         <td>0 0 0.25em 0 (the UA <code>:has-leading</code> / <code>:has-trailing</code> tiers add 0.583em horizontally and re-carry the 0.25em bottom)</td>
@@ -1770,7 +1761,7 @@ alignment through <code>-fx-alignment</code> on the <code>.line</code> pane.</p>
     </tbody>
 </table>
 
-<p><b>Sub-structure.</b> The floating label is the control's direct-child <code>.label</code>; the supporting row is <code>.supporting</code>; the bottom lines are <code>.activation-line</code> (1px) and <code>.accent-line</code> (2px), sized via <code>-fx-pref-height</code>. The built-in buttons live under the base trailing wrapper: <code>.trailing-wrapper .clear-button &gt; .graphic</code> and (password) <code>.trailing-wrapper .reveal-button &gt; .graphic</code> — shape-backed Regions recoloured via <code>-fx-background-color</code>.</p>
+<p><b>Sub-structure.</b> The floating label is the control's direct-child <code>.label</code>; the bottom lines are <code>.activation-line</code> (1px) and <code>.accent-line</code> (2px), sized via <code>-fx-pref-height</code>. The built-in buttons live under the base trailing wrapper: <code>.trailing-wrapper .clear-button &gt; .graphic</code> and (password) <code>.trailing-wrapper .reveal-button &gt; .graphic</code> — shape-backed Regions recoloured via <code>-fx-background-color</code>.</p>
 
 <h3 id="rxPopup">Popup card (all popups)</h3>
 <p class="fxClass">Style class: rx-popup</p>

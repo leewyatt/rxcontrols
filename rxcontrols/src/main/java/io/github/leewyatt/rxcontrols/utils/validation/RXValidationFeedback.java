@@ -33,10 +33,14 @@ import java.util.logging.Logger;
  *   <li>{@code :rx-valid} while every check of the node is revealed and
  *       passes. The theme draws nothing for it.</li>
  * </ul>
- * <p>The theme of this library draws the first two on its own input controls,
- * and on JavaFX input controls ({@code TextField}, {@code ComboBox},
- * {@code CheckBox} and others) that are inside a container of this library,
- * such as {@code RXOverlayPane}. A node the theme does not know gets the
+ * <p>The theme of this library draws the first two on its own input controls.
+ * It also draws them on JavaFX input controls ({@code TextField},
+ * {@code ComboBox}, {@code CheckBox} and others) and on the text of a
+ * {@linkplain #show(RXCheck, Node, Label) message label}, but only when the
+ * node is inside a control or layout of this library, such as
+ * {@code RXOverlayPane} or {@code RXFlowPane}: the library's style sheet comes
+ * with its own nodes, and a node takes it from its nearest ancestor that has
+ * one. A node outside them, or one the theme does not know, gets the
  * pseudo-classes but no look of its own; give it a rule in the application's
  * style sheet. While messages are shown, the first error, or else the first
  * warning, is the node's accessible help.</p>
@@ -180,7 +184,8 @@ public final class RXValidationFeedback {
     /**
      * Shows a check on a node and writes the messages of the node into a
      * label, one per line, instead of the hint card. The label gets the same
-     * marks as the node.
+     * marks as the node; the theme colors its text by them when the label is
+     * inside a control or layout of this library.
      *
      * @param check   the check
      * @param node    the node the check belongs to

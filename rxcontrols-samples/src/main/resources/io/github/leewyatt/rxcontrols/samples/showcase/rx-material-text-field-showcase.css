@@ -22,10 +22,6 @@
     -fx-background-color: -rx-primary;
 }
 
-.rx-material-text-field:invalid > .label > .label-icon {
-    -fx-background-color: -rx-danger;
-}
-
 .rx-material-text-field.graphic-after-label > .label {
     -fx-content-display: right;
 }

@@ -92,7 +92,7 @@ public final class RXAutoCompletionSamples {
                         "Suggestions that are objects rather than strings, or that come from a slow source."),
                 List.of(
                         SampleCard.wide("Material form",
-                                "bind leaves each field what it is: these RXMaterialTextFields keep their floating labels and helper text.",
+                                "bind leaves each field what it is: these RXMaterialTextFields keep their floating labels and lines.",
                                 materialForm()),
                         SampleCard.medium("Any TextField",
                                 "RXAutoCompletion.bind attaches suggestions to a plain JavaFX TextField.",
@@ -119,12 +119,10 @@ public final class RXAutoCompletionSamples {
     private static Node materialForm() {
         RXMaterialTextField from = sized(new RXMaterialTextField());
         from.setLabelText("From");
-        from.setHelperText("City you leave from");
         RXAutoCompletion.bind(from, CITY_NAMES);
         RXMaterialTextField to = sized(new RXMaterialTextField());
         to.setLabelText("To");
         to.setText("Tokyo");
-        to.setHelperText("City you fly to");
         RXAutoCompletion.bind(to, CITY_NAMES);
         HBox form = new HBox(24.0, from, to);
         form.setAlignment(Pos.CENTER);

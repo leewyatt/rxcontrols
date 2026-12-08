@@ -89,6 +89,7 @@ Styled RXControls expose the bundled user-agent stylesheet themselves, so a basi
 ```java
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXListView;
+import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
@@ -107,12 +108,14 @@ public class HelloRxControls extends Application {
         BorderPane root = new BorderPane(list);
         root.setBottom(addButton);
 
-        stage.setScene(new Scene(root, 640, 420));
+        stage.setScene(new Scene(new RXOverlayPane(root), 640, 420));
         stage.setTitle("RXControls");
         stage.show();
     }
 }
 ```
+
+Wrapping the scene root in an `RXOverlayPane` is the recommended setup: dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards are shown in it. Without one, showing a dialog or a snackbar, starting a tour, or calling `show(item)` on a navigation menu throws `IllegalStateException`; a burst, a navigation-menu panel the user opens, and a hint card are not shown, and a warning is logged. Panes can also be nested, to keep these overlays within a part of the window; see the overlays in the component catalog below.
 
 ## Themes and CSS
 
@@ -356,7 +359,7 @@ Dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint c
 stage.setScene(new Scene(new RXOverlayPane(root), 960, 620));
 ```
 
-When the owner is in a scene with no pane above it, showing a dialog or a snackbar or starting a tour throws `IllegalStateException`, a burst is not played, a navigation menu does not open its panel, and a form shows no hint card and logs one warning. A pane placed around a part of the scene keeps the overlays requested from inside that part within it.
+When the owner is in a scene with no pane above it, showing a dialog or a snackbar, starting a tour, or calling `show(item)` on a navigation menu throws `IllegalStateException`. A burst is not played, a navigation menu does not open its panel for the pointer or the keyboard, and a form shows no hint card; each of these three logs a warning the first time. A pane placed around a part of the scene keeps the overlays requested from inside that part within it.
 
 ## Complete public API index
 
@@ -553,7 +556,7 @@ submit.setOnAction(event -> {
 });
 ```
 
-The hint card needs the form to be inside an `RXOverlayPane`. JavaFX controls show their marks when they are inside a container of this library, such as that pane: the marks are drawn by the library's style sheet, which a node takes from its nearest ancestor that has one.
+The hint card needs the form to be inside an `RXOverlayPane`. JavaFX input controls and message labels show their marks when they are inside a control or layout of this library, such as that pane or an `RXFlowPane`: the marks are drawn by the library's style sheet, which comes with the library's own nodes, and a node takes it from its nearest ancestor that has one.
 
 ## Build and test
 

@@ -251,21 +251,12 @@ public class RXMaterialTextFieldUITest {
     }
 
     private static Label floatingLabel(RXMaterialTextField field) {
-        for (Node node : field.lookupAll(".label")) {
-            if (node instanceof Label label && !inSupporting(node)) {
+        for (Node node : field.getChildrenUnmodifiable()) {
+            if (node instanceof Label label && label.getStyleClass().contains("label")) {
                 return label;
             }
         }
         return null;
-    }
-
-    private static boolean inSupporting(Node node) {
-        for (Node p = node.getParent(); p != null; p = p.getParent()) {
-            if (p.getStyleClass().contains("supporting")) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static void runOnFx(Runnable action) throws InterruptedException {

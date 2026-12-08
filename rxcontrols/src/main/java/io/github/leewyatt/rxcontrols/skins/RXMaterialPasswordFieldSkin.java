@@ -43,15 +43,11 @@ public class RXMaterialPasswordFieldSkin extends RXMaterialFieldBaseSkin {
                 control.textPaddingProperty(),
                 control.labelTextProperty(),
                 control.labelGraphicProperty(),
-                control.helperTextProperty(),
-                control.errorTextProperty(),
-                control.invalidProperty(),
                 control.floatingLabelProperty(),
                 control.animatedProperty(),
                 control.animationDurationProperty(),
                 control.labelFloatScaleProperty(),
                 control.labelGapProperty(),
-                control.supportingGapProperty(),
                 control.clearableProperty());
 
         revealIcon.getStyleClass().add(REVEAL_ICON_CLASS);
