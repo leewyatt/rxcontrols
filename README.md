@@ -89,6 +89,7 @@ Styled RXControls expose the bundled user-agent stylesheet themselves, so a basi
 ```java
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXListView;
+import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
@@ -107,12 +108,14 @@ public class HelloRxControls extends Application {
         BorderPane root = new BorderPane(list);
         root.setBottom(addButton);
 
-        stage.setScene(new Scene(root, 640, 420));
+        stage.setScene(new Scene(new RXOverlayPane(root), 640, 420));
         stage.setTitle("RXControls");
         stage.show();
     }
 }
 ```
+
+Wrapping the scene root in an `RXOverlayPane` is the recommended setup: dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards are shown in it. Without one, showing a dialog or a snackbar or starting a tour throws `IllegalStateException`, and the others are not shown. Panes can also be nested, to keep these overlays within a part of the window; see the overlays in the component catalog below.
 
 ## Themes and CSS
 

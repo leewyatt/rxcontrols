@@ -89,6 +89,7 @@ io.github.leewyatt.rxcontrols.utils
 ```java
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXListView;
+import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.scene.layout.BorderPane;
@@ -107,12 +108,14 @@ public class HelloRxControls extends Application {
         BorderPane root = new BorderPane(list);
         root.setBottom(addButton);
 
-        stage.setScene(new Scene(root, 640, 420));
+        stage.setScene(new Scene(new RXOverlayPane(root), 640, 420));
         stage.setTitle("RXControls");
         stage.show();
     }
 }
 ```
+
+推荐的标准写法是把场景根包进一个 `RXOverlayPane`：Dialog、Snackbar、粒子爆发、引导、导航菜单面板和验证提示卡都显示在它里面。没有它时，显示 Dialog 或 Snackbar、启动引导会抛 `IllegalStateException`，其余几种不显示。`RXOverlayPane` 也可以嵌套，把这些覆盖层限制在窗口的某一块里，见下文组件目录中的覆盖层部分。
 
 ## 主题与 CSS
 
