@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.utils.validation;
 import io.github.leewyatt.rxcontrols.RXDialog;
 import io.github.leewyatt.rxcontrols.RXMaterialTextField;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
+import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.internal.DialogLayer;
 import io.github.leewyatt.rxcontrols.internal.ValidationHintLayer;
 import io.github.leewyatt.rxcontrols.internal.popup.MorphCard;
@@ -15,7 +16,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
-import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -70,7 +70,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * controls that are not text inputs; it goes above a dialog for a field in
  * the dialog; a material field has its messages in the card like any field;
  * the card hugs the leading edge from right to
- * left; fields that show their messages elsewhere, or a form with the card
+ * left; at the end it lines up with the trailing edge, and beside a field it
+ * keeps clear of the field's icon, goes to the other side or below where
+ * there is no room, and takes left and right as the screen's; fields that show their messages elsewhere, or a form with the card
  * turned off, get no card; without an overlay pane nothing is shown and one
  * warning is logged, and replacing the page under a card logs none; dispose
  * takes the card away; the theme gives the card the frame of the other cards
@@ -174,7 +176,7 @@ class RXValidationHintCardTest {
         // The first field has no room above it in the scroll pane, so the card
         // stays below; a field further down has the room.
         fx(() -> {
-            page.feedback.hintCardSide(Side.TOP);
+            page.feedback.hintCardPlacement(RXPlacement.TOP_START);
             page.username.requestFocus();
         });
         settleOn(page.username, List.of(SignUpForm.USERNAME_LENGTH));
@@ -438,6 +440,106 @@ class RXValidationHintCardTest {
         Node text = card.lookup(".validation-messages > .message-line > .message");
         assertTrue(icon.localToScene(icon.getLayoutBounds()).getMinX() > text.localToScene(text.getLayoutBounds()).getMaxX(),
                 message + ": the line reads from right to left, its icon first");
+    }
+
+    // ==================== Placement ====================
+
+    @Test
+    void belowAtTheEndTheCardLinesUpWithTheFieldsTrailingEdge() {
+        open(360.0);
+        fx(() -> page.feedback.hintCardPlacement(RXPlacement.BOTTOM_END));
+        fx(page::submit);
+        settleOn(page.username, List.of(SignUpForm.USERNAME_REQUIRED));
+
+        fx(() -> {
+            assertEquals(inLayer(page.username).getMaxX(), card().getMaxX(), 1.0, "trailing edges line up");
+            assertTrue(card().getMinY() >= inLayer(page.username).getMaxY(), "below the field");
+        });
+    }
+
+    @Test
+    void besideTheFieldTheCardKeepsClearOfItsIconAndFollowsTheFocus() {
+        open(360.0);
+        fx(() -> {
+            page.username.setMaxWidth(Region.USE_PREF_SIZE);
+            page.password.setMaxWidth(Region.USE_PREF_SIZE);
+            page.feedback.hintCardPlacement(RXPlacement.RIGHT);
+        });
+        fx(page::submit);
+        settleBeside(page.username, List.of(SignUpForm.USERNAME_REQUIRED));
+        fx(() -> {
+            assertArrowClearOfIcon(page.username);
+            assertEquals(inLayer(page.username).getCenterY(), card().getCenterY(), 1.0, "centered on the field");
+        });
+
+        fx(page.password::requestFocus);
+        settleBeside(page.password, List.of(SignUpForm.PASSWORD_REQUIRED));
+        fx(() -> assertArrowClearOfIcon(page.password));
+
+        // The icon and the card come back together while the field has the
+        // focus. The card appears where it stays: placed before the icon is,
+        // it would slide aside as it fades in.
+        fx(() -> page.password.setText("Passw0rd!"));
+        waitFor("the card is taken out of the layer", () -> card(page.root) == null);
+        AtomicReference<Double> appearedAt = new AtomicReference<>();
+        fx(() -> {
+            page.password.setText("abc");
+            appearedAt.set(card(page.root).getLayoutX());
+        });
+        settleBeside(page.password, List.of(SignUpForm.PASSWORD_LENGTH, SignUpForm.PASSWORD_DIGIT,
+                SignUpForm.PASSWORD_SYMBOL));
+        fx(() -> {
+            assertArrowClearOfIcon(page.password);
+            assertEquals(card().getMinX(), appearedAt.get(), 0.5, "the card appears where it stays");
+        });
+    }
+
+    // The field's icon sits on its top right corner, half outside the field.
+    private void assertArrowClearOfIcon(Node field) {
+        Bounds card = card();
+        Bounds bounds = inLayer(field);
+        Bounds icon = inLayer(iconAt(bounds.getMaxX(), bounds.getMinY()));
+        Bounds arrow = inLayer(page.root.lookup(".validation-hint-layer > .morph-card > .arrow"));
+        assertTrue(icon.getMaxX() > bounds.getMaxX(), "the icon reaches beyond the field");
+        assertTrue(arrow.getMaxX() <= card.getMinX() + 1.0, "the arrow is on the edge facing the field");
+        assertTrue(arrow.getMinX() > icon.getMaxX(), "the arrow keeps clear of the icon");
+    }
+
+    @Test
+    void besideAFieldWithNoRoomTheCardGoesToTheOtherSideOrBelow() {
+        open(360.0);
+        fx(() -> {
+            page.username.setMaxWidth(Region.USE_PREF_SIZE);
+            ((VBox) page.username.getParent()).setAlignment(Pos.TOP_RIGHT);
+            page.feedback.hintCardPlacement(RXPlacement.RIGHT);
+        });
+        fx(page::submit);
+        settleBeside(page.username, List.of(SignUpForm.USERNAME_REQUIRED));
+        fx(() -> assertTrue(card().getMaxX() < inLayer(page.username).getMinX(), "no room right, so left"));
+
+        fx(() -> page.username.setMaxWidth(Double.MAX_VALUE));
+        waitFor("no room on either side, so below", () -> card() != null
+                && card().getMinY() >= inLayer(page.username).getMaxY());
+    }
+
+    @Test
+    void besideTheFieldLeftAndRightAreTheScreensFromRightToLeft() {
+        open(720.0, 360.0);
+        fx(() -> {
+            page.root.getScene().setNodeOrientation(NodeOrientation.RIGHT_TO_LEFT);
+            page.username.setMaxWidth(Region.USE_PREF_SIZE);
+            ((VBox) page.username.getParent()).setAlignment(Pos.TOP_CENTER);
+            page.feedback.hintCardPlacement(RXPlacement.RIGHT);
+        });
+        fx(page::submit);
+        settleBeside(page.username, List.of(SignUpForm.USERNAME_REQUIRED));
+
+        fx(() -> {
+            MorphCard card = card(page.root);
+            Bounds cardInScene = card.localToScene(card.getLayoutBounds());
+            Bounds fieldInScene = page.username.localToScene(page.username.getLayoutBounds());
+            assertTrue(cardInScene.getMinX() > fieldInScene.getMaxX(), "on the screen's right");
+        });
     }
 
     // ==================== No card ====================
@@ -719,9 +821,13 @@ class RXValidationHintCardTest {
     }
 
     private void open(double height) {
+        open(440.0, height);
+    }
+
+    private void open(double width, double height) {
         fx(() -> {
             page = new Page();
-            show(page.root, 440.0, height);
+            show(page.root, width, height);
         });
         pulses();
     }
@@ -739,6 +845,30 @@ class RXValidationHintCardTest {
         });
         sleep(SETTLE_MILLIS);
         fx(() -> assertEquals(expected, lines(page.root)));
+    }
+
+    private void settleBeside(Node field, List<String> expected) {
+        waitFor("the card says " + expected + " beside the field", () -> {
+            Bounds card = card();
+            if (card == null || !expected.equals(lines(page.root))) {
+                return false;
+            }
+            Bounds anchor = inLayer(field);
+            return card.getMinX() >= anchor.getMaxX() - 1.0 || card.getMaxX() <= anchor.getMinX() + 1.0;
+        });
+        sleep(SETTLE_MILLIS);
+        fx(() -> assertEquals(expected, lines(page.root)));
+    }
+
+    // The icon centered on a point of the layer.
+    private Node iconAt(double x, double y) {
+        for (Node icon : page.root.lookupAll(".validation-hint-layer > .validation-icon")) {
+            Bounds bounds = inLayer(icon);
+            if (Math.abs(bounds.getCenterX() - x) <= 1.0 && Math.abs(bounds.getCenterY() - y) <= 1.0) {
+                return icon;
+            }
+        }
+        throw new AssertionError("no icon at " + x + ", " + y);
     }
 
     // The card follows the scene's focus owner. A node is focused only while

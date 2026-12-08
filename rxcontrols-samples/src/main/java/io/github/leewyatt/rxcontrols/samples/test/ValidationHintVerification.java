@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXNavigationMenu;
 import io.github.leewyatt.rxcontrols.RXNavigationMenuItem;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXPasswordField;
+import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
 import io.github.leewyatt.rxcontrols.samples.support.ShowcaseThemes;
@@ -19,7 +20,6 @@ import javafx.application.Application;
 import javafx.collections.FXCollections;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
-import javafx.geometry.Side;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -45,8 +45,8 @@ import java.util.concurrent.TimeUnit;
  * A manual check of the validation hint card and the field icons: a long form
  * in a scroll pane under a navigation menu, with a user name that a server
  * checks, a material field, a combo box and a date picker, and a second form
- * in a dialog. The toolbar switches the theme, puts the card above the field,
- * turns the page right to left, turns the card and the icons on and off, and
+ * in a dialog. The toolbar switches the theme, places the card above, below
+ * or beside the field, turns the page right to left, turns the card and the icons on and off, and
  * moves the icons to another point of their fields.
  */
 public class ValidationHintVerification extends Application {
@@ -124,10 +124,11 @@ public class ValidationHintVerification extends Application {
 
         ComboBox<ThemeChoice> theme = new ComboBox<>();
         ShowcaseThemes.bindPicker(theme);
-        CheckBox above = new CheckBox("Card above");
-        above.selectedProperty().addListener((obs, old, on) -> feedback.hintCardSide(on ? Side.TOP : Side.BOTTOM));
+        ComboBox<RXPlacement> placement = new ComboBox<>(FXCollections.observableArrayList(RXPlacement.values()));
+        placement.setValue(RXPlacement.BOTTOM_START);
+        placement.valueProperty().addListener((obs, old, value) -> feedback.hintCardPlacement(value));
         CheckBox rtl = new CheckBox("Right to left");
-        HBox toolbar = new HBox(12.0, theme, above, rtl);
+        HBox toolbar = new HBox(12.0, theme, new Label("Card at"), placement, rtl);
         toolbar.setAlignment(Pos.CENTER_LEFT);
         toolbar.setStyle("-fx-padding: 8 16 4 16;");
 

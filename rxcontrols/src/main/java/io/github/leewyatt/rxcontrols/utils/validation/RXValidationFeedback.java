@@ -1,13 +1,15 @@
 package io.github.leewyatt.rxcontrols.utils.validation;
 
+import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.internal.ValidationFeedbackAccess;
+import io.github.leewyatt.rxcontrols.internal.ValidationHintLayer;
 import io.github.leewyatt.rxcontrols.internal.ValidationHintSupport;
 import io.github.leewyatt.rxcontrols.internal.ValidationIconSupport;
 import io.github.leewyatt.rxcontrols.internal.ValidationMessages;
 import javafx.beans.InvalidationListener;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
-import javafx.geometry.Side;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 
@@ -58,8 +60,8 @@ import java.util.logging.Logger;
  * it, so one check never wipes out what another reported.</p>
  *
  * <p><b>Hint card.</b> One card per form follows the keyboard focus: it stands
- * below the focused field, or above it when there is no room below
- * ({@link #hintCardSide(Side)} can prefer the top), and says what the field's
+ * below the focused field, or above it when there is no room below, or where
+ * {@link #hintCardPlacement(RXPlacement)} puts it, and says what the field's
  * checks report. It glides to the next field that has something to say, and
  * goes away while the focused field has nothing to say or is scrolled out of
  * sight. It lies in the nearest {@code RXOverlayPane} above the field, in the
@@ -112,7 +114,7 @@ public final class RXValidationFeedback {
     private final Map<RXCheck, Node> firstNodes = new IdentityHashMap<>();
     private boolean hintCardVisible = true;
     private String pendingText;
-    private Side hintCardSide = Side.BOTTOM;
+    private RXPlacement hintCardPlacement = RXPlacement.BOTTOM_START;
     private ValidationHintSupport hints;
     private final ValidationIconSupport icons = new ValidationIconSupport(this::warnHostMissing);
     private boolean iconVisible = true;
@@ -162,25 +164,27 @@ public final class RXValidationFeedback {
     }
 
     /**
-     * Chooses the side of a field the hint card goes to when there is room on
-     * both: {@link Side#BOTTOM}, the default, or {@link Side#TOP}. Below, the
-     * card lies over the field that comes next; above, over the one before.
-     * Where there is no room, the card goes to the other side.
+     * Chooses where the hint card goes next to a field:
+     * {@link RXPlacement#BOTTOM_START}, the default, below the field with its
+     * leading edge on the field's, or any other placement, such as
+     * {@link RXPlacement#RIGHT} beside the field. As everywhere in the
+     * library, the start and end of a placement above or below follow the
+     * field's orientation, and left and right are the screen's.
      *
-     * @param side {@code Side.BOTTOM} or {@code Side.TOP}
+     * <p>Below, the card lies over the field that comes next; above, over the
+     * one before; beside, over what is beside the form, outside a scroll pane
+     * too, so leave room there. Where there is no room, the card goes to the
+     * other side, and from beside a field with no room on either side, below
+     * it. It keeps clear of the field's icon.</p>
+     *
+     * @param placement the placement
      * @return this feedback
-     * @throws NullPointerException     if {@code side} is {@code null}
-     * @throws IllegalArgumentException if {@code side} is {@code LEFT} or
-     *                                  {@code RIGHT}
+     * @throws NullPointerException if {@code placement} is {@code null}
      */
-    public RXValidationFeedback hintCardSide(Side side) {
-        Objects.requireNonNull(side, "side");
-        if (side != Side.TOP && side != Side.BOTTOM) {
-            throw new IllegalArgumentException("The hint card goes above or below a field, not " + side);
-        }
-        hintCardSide = side;
+    public RXValidationFeedback hintCardPlacement(RXPlacement placement) {
+        hintCardPlacement = Objects.requireNonNull(placement, "placement");
         if (hints != null) {
-            hints.setPreferredSide(side);
+            hints.setPlacement(placement);
         }
         return this;
     }
@@ -212,6 +216,9 @@ public final class RXValidationFeedback {
      */
     public RXValidationFeedback iconPosition(Pos position) {
         icons.setPosition(Objects.requireNonNull(position, "position"));
+        if (hints != null) {
+            hints.update();
+        }
         return this;
     }
 
@@ -225,6 +232,9 @@ public final class RXValidationFeedback {
      */
     public RXValidationFeedback iconOffset(double x, double y) {
         icons.setOffset(x, y);
+        if (hints != null) {
+            hints.update();
+        }
         return this;
     }
 
@@ -394,11 +404,16 @@ public final class RXValidationFeedback {
                 }
 
                 @Override
+                public Rectangle2D iconBoundsOf(Node field, ValidationHintLayer layer) {
+                    return icons.boundsOf(field, layer);
+                }
+
+                @Override
                 public void hostMissing() {
                     warnHostMissing();
                 }
             });
-            hints.setPreferredSide(hintCardSide);
+            hints.setPlacement(hintCardPlacement);
         }
         return hints;
     }
@@ -500,11 +515,12 @@ public final class RXValidationFeedback {
             } finally {
                 rendering = false;
             }
-            if (!gone && hints != null) {
-                hints.fieldChanged(node);
-            }
+            // The icon first: the card keeps clear of it.
             if (!gone) {
                 icons.update(node, iconVisible ? iconKind : null, lines());
+            }
+            if (!gone && hints != null) {
+                hints.fieldChanged(node);
             }
         }
 

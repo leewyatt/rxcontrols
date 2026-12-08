@@ -8,6 +8,7 @@ import javafx.css.PseudoClass;
 import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
 import javafx.geometry.HPos;
+import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
@@ -155,6 +156,23 @@ public final class ValidationIconSupport {
         place(icon);
     }
 
+    /**
+     * Returns where the icon of a field lies in a layer, worked out from where
+     * the field is now, so it holds before the icon is placed again.
+     *
+     * @param field the field
+     * @param layer the layer
+     * @return the icon's bounds in the layer, or {@code null} when the field
+     *         has no icon there
+     */
+    public Rectangle2D boundsOf(Node field, ValidationHintLayer layer) {
+        ValidationIcon icon = icons.get(field);
+        if (icon == null || icon.getParent() != layer) {
+            return null;
+        }
+        return boundsAt(icon, layer, pointOf(field, layer));
+    }
+
     private void updateTooltip(ValidationIcon icon) {
         if (icon != null) {
             icon.setTooltipInstalled(icon.hasLines() && icon.field != quietField);
@@ -208,13 +226,27 @@ public final class ValidationIconSupport {
             icon.applyCss();
         }
         Rectangle2D visible = new TargetTracker(layer).visibleBounds(field);
+        Point2D point = pointOf(field, layer);
+        if (visible == null || point.getX() < visible.getMinX() - EDGE_TOLERANCE
+                || point.getX() > visible.getMaxX() + EDGE_TOLERANCE
+                || point.getY() < visible.getMinY() - EDGE_TOLERANCE
+                || point.getY() > visible.getMaxY() + EDGE_TOLERANCE) {
+            icon.setVisible(false);
+            return;
+        }
+        Rectangle2D bounds = boundsAt(icon, layer, point);
+        icon.resizeRelocate(bounds.getMinX(), bounds.getMinY(), bounds.getWidth(), bounds.getHeight());
+        Rectangle2D window = ValidationHintSupport.windowOf(field, layer);
+        icon.cutTo(window.getMinX() - bounds.getMinX(), window.getMinY() - bounds.getMinY(), window.getWidth(),
+                window.getHeight());
+        icon.setVisible(true);
+    }
+
+    // The point of the field the icon is centered on, before the offset.
+    private Point2D pointOf(Node field, ValidationHintLayer layer) {
         Bounds whole = layer.sceneToLocal(field.localToScene(field.getLayoutBounds()));
-        // Left and right follow the field's orientation. The layer of a page
-        // laid out from right to left is mirrored already; they swap only when
-        // the field and the layer run in opposite directions.
-        boolean mirrored = field.getEffectiveNodeOrientation() != layer.getEffectiveNodeOrientation();
         HPos hpos = position.getHpos();
-        if (mirrored && hpos != HPos.CENTER) {
+        if (mirrored(field, layer) && hpos != HPos.CENTER) {
             hpos = hpos == HPos.LEFT ? HPos.RIGHT : HPos.LEFT;
         }
         double x = switch (hpos) {
@@ -228,19 +260,23 @@ public final class ValidationIconSupport {
             case BASELINE -> whole.getMinY() + field.getBaselineOffset();
             case BOTTOM -> whole.getMaxY();
         };
-        if (visible == null || x < visible.getMinX() - EDGE_TOLERANCE || x > visible.getMaxX() + EDGE_TOLERANCE
-                || y < visible.getMinY() - EDGE_TOLERANCE || y > visible.getMaxY() + EDGE_TOLERANCE) {
-            icon.setVisible(false);
-            return;
-        }
+        return new Point2D(x, y);
+    }
+
+    private Rectangle2D boundsAt(ValidationIcon icon, ValidationHintLayer layer, Point2D point) {
         double width = icon.prefWidth(-1);
         double height = icon.prefHeight(-1);
-        double left = layer.snapPositionX(x - width / 2.0 + (mirrored ? -offsetX : offsetX));
-        double top = layer.snapPositionY(y - height / 2.0 + offsetY);
-        icon.resizeRelocate(left, top, width, height);
-        Rectangle2D window = ValidationHintSupport.windowOf(field, layer);
-        icon.cutTo(window.getMinX() - left, window.getMinY() - top, window.getWidth(), window.getHeight());
-        icon.setVisible(true);
+        double left = layer.snapPositionX(point.getX() - width / 2.0
+                + (mirrored(icon.field, layer) ? -offsetX : offsetX));
+        double top = layer.snapPositionY(point.getY() - height / 2.0 + offsetY);
+        return new Rectangle2D(left, top, width, height);
+    }
+
+    // Left and right follow the field's orientation. The layer of a page laid
+    // out from right to left is mirrored already; they swap only when the
+    // field and the layer run in opposite directions.
+    private static boolean mirrored(Node field, ValidationHintLayer layer) {
+        return field.getEffectiveNodeOrientation() != layer.getEffectiveNodeOrientation();
     }
 
     // ==================== Disposal ====================

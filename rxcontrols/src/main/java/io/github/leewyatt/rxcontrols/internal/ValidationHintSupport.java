@@ -1,11 +1,13 @@
 package io.github.leewyatt.rxcontrols.internal;
 
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
+import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.internal.popup.MorphCard;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.geometry.Bounds;
 import javafx.geometry.Dimension2D;
+import javafx.geometry.NodeOrientation;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
@@ -25,10 +27,13 @@ import java.util.Objects;
  * in a hint layer of the nearest {@code RXOverlayPane} above the field, in the
  * field's own window; without one no card is shown.
  *
- * <p>The card goes below the field, its leading edge on the field's, and
- * above it when there is no room below in the part of the window the field is
- * seen in, such as the viewport of a scroll pane. It can prefer the top
- * instead.</p>
+ * <p>By default the card goes below the field, its leading edge on the
+ * field's, and above it when there is no room below in the part of the window
+ * the field is seen in, such as the viewport of a scroll pane. Another
+ * {@link RXPlacement} puts it above the field or beside it. Beside the field
+ * it may leave that part of the window, and goes to the other side when there
+ * is no room in the layer, or below the field when there is room on neither
+ * side. The card keeps clear of the field's icon.</p>
  *
  * <p>Following the focus, it also tells the form when the focus has left one
  * of its fields for another node of the same window.</p>
@@ -55,6 +60,17 @@ public final class ValidationHintSupport {
          * @return the lines, empty when the card has nothing to say
          */
         List<ValidationMessages.Line> linesOf(Node field);
+
+        /**
+         * Returns where the icon of a field lies in a layer; the card keeps
+         * clear of it.
+         *
+         * @param field a field of the form
+         * @param layer the layer the card lies in
+         * @return the icon's bounds in the layer, or {@code null} when the
+         *         field has no icon there
+         */
+        Rectangle2D iconBoundsOf(Node field, ValidationHintLayer layer);
 
         /**
          * Called when a field has something to say but no overlay pane to
@@ -87,7 +103,8 @@ public final class ValidationHintSupport {
     private static final double MARGIN = 4.0;
     // How far the arrow stays away from the card's corners.
     private static final double ARROW_INSET = 14.0;
-    // How far from the field's leading edge the arrow points.
+    // How far in from the edge of the field the card lines up with the arrow
+    // points.
     private static final double ARROW_OFFSET = 18.0;
 
     // ==================== Internal State ====================
@@ -102,7 +119,7 @@ public final class ValidationHintSupport {
     private final ChangeListener<Object> fieldMoved = (observable, before, now) -> follow();
     private final ChangeListener<Node> focusMoved = this::focusMoved;
     private final ChangeListener<Scene> fieldSceneChanged = this::fieldSceneChanged;
-    private Side preferredSide = Side.BOTTOM;
+    private RXPlacement placement = RXPlacement.BOTTOM_START;
     private Node tracked;
     private ValidationHintLayer trackedLayer;
     private Node shown;
@@ -128,12 +145,12 @@ public final class ValidationHintSupport {
     // ==================== Configuration ====================
 
     /**
-     * Sets the side of a field the card goes to when there is room on both.
+     * Sets where the card goes next to a field when there is room there.
      *
-     * @param side {@link Side#TOP} or {@link Side#BOTTOM}
+     * @param value the placement
      */
-    public void setPreferredSide(Side side) {
-        preferredSide = side;
+    public void setPlacement(RXPlacement value) {
+        placement = value;
         update();
     }
 
@@ -389,38 +406,123 @@ public final class ValidationHintSupport {
         return new Rectangle2D(minX, minY, Math.max(0.0, maxX - minX), Math.max(0.0, maxY - minY));
     }
 
-    // On the preferred side, the card's leading edge on the field's. The card
-    // goes to the other side when it would leave the window the field is seen
-    // in, so the card of the last field in a scroll pane does not lie over what
-    // is below the scroll pane.
+    // The card keeps clear of the field and its icon, and lines up with the
+    // field and points at it. Beside the field, with no room on either side,
+    // it goes below.
     private Placement placement(Node field, ValidationHintLayer layer, Dimension2D size) {
         Bounds anchor = layer.sceneToLocal(field.localToScene(field.getLayoutBounds()));
+        Rectangle2D clear = new Rectangle2D(anchor.getMinX(), anchor.getMinY(), anchor.getWidth(),
+                anchor.getHeight());
+        Rectangle2D icon = source.iconBoundsOf(field, layer);
+        if (icon != null) {
+            double minX = Math.min(clear.getMinX(), icon.getMinX());
+            double minY = Math.min(clear.getMinY(), icon.getMinY());
+            clear = new Rectangle2D(minX, minY, Math.max(clear.getMaxX(), icon.getMaxX()) - minX,
+                    Math.max(clear.getMaxY(), icon.getMaxY()) - minY);
+        }
+        if (!placement.isVertical()) {
+            Placement beside = beside(layer, anchor, clear, size);
+            if (beside != null) {
+                return beside;
+            }
+            return aboveOrBelow(field, layer, anchor, clear, size, RXPlacement.BOTTOM_START);
+        }
+        return aboveOrBelow(field, layer, anchor, clear, size, placement);
+    }
+
+    // The card goes to the other side when it would leave the window the field
+    // is seen in, so the card of the last field in a scroll pane does not lie
+    // over what is below the scroll pane.
+    private Placement aboveOrBelow(Node field, ValidationHintLayer layer, Bounds anchor, Rectangle2D clear,
+                                   Dimension2D size, RXPlacement wanted) {
         Rectangle2D window = windowOf(field, layer);
         double depth = card.arrowDepth(Side.TOP);
         double width = size.getWidth();
         double height = size.getHeight();
-        // The layer's x runs the other way from the field's when only one of
-        // them is laid out from right to left; the field's leading edge is then
-        // at the layer's larger x.
-        boolean mirrored = field.getEffectiveNodeOrientation() != layer.getEffectiveNodeOrientation();
-        double reach = Math.min(ARROW_OFFSET, anchor.getWidth() / 2.0);
-        double leading = mirrored ? anchor.getMaxX() - width : anchor.getMinX();
-        double x = clamp(leading, MARGIN, layer.getWidth() - width - MARGIN);
-        double below = anchor.getMaxY() + GAP + depth;
-        double above = anchor.getMinY() - GAP - depth - height;
+        double below = clear.getMaxY() + GAP + depth;
+        double above = clear.getMinY() - GAP - depth - height;
         boolean fitsBelow = below + height <= window.getMaxY() - MARGIN;
         boolean fitsAbove = above >= window.getMinY() + MARGIN;
         boolean goesAbove;
-        if (preferredSide == Side.TOP) {
-            goesAbove = fitsAbove || (!fitsBelow && above >= MARGIN);
-        } else {
+        if (wanted.prefersAfter()) {
             goesAbove = !fitsBelow && (fitsAbove || below + height > layer.getHeight() - MARGIN);
+        } else {
+            goesAbove = fitsAbove || (!fitsBelow && above >= MARGIN);
         }
-        double y = goesAbove ? above : below;
-        double tipX = clamp(mirrored ? anchor.getMaxX() - reach : anchor.getMinX() + reach,
-                x + ARROW_INSET, x + width - ARROW_INSET);
-        double tipY = goesAbove ? anchor.getMinY() - GAP : anchor.getMaxY() + GAP;
-        Rectangle2D bounds = new Rectangle2D(layer.snapPositionX(x), layer.snapPositionY(y), width, height);
+        // Start and end follow the field's orientation. The layer's x runs the
+        // other way from the field's when only one of them is laid out from
+        // right to left; the field's leading edge is then at the layer's
+        // larger x.
+        boolean mirrored = field.getEffectiveNodeOrientation() != layer.getEffectiveNodeOrientation();
+        int sign = mirrored ? -wanted.alignSign() : wanted.alignSign();
+        double x = clamp(lineUp(sign, anchor.getMinX(), anchor.getWidth(), width),
+                MARGIN, layer.getWidth() - width - MARGIN);
+        double tipX = clamp(aim(sign, anchor.getMinX(), anchor.getWidth()), x + ARROW_INSET,
+                x + width - ARROW_INSET);
+        double tipY = goesAbove ? clear.getMinY() - GAP : clear.getMaxY() + GAP;
+        return placed(layer, x, goesAbove ? above : below, size, tipX, tipY);
+    }
+
+    // Left and right are the screen's, as in every placement of the library;
+    // the layer's x runs from right to left on the screen when the layer is
+    // laid out from right to left. Beside the field the card lies over what is
+    // beside the form, outside a scroll pane too, so only the layer limits it.
+    private Placement beside(ValidationHintLayer layer, Bounds anchor, Rectangle2D clear, Dimension2D size) {
+        double depth = card.arrowDepth(Side.LEFT);
+        double width = size.getWidth();
+        double height = size.getHeight();
+        double after = clear.getMaxX() + GAP + depth;
+        double before = clear.getMinX() - GAP - depth - width;
+        boolean fitsAfter = after + width <= layer.getWidth() - MARGIN;
+        boolean fitsBefore = before >= MARGIN;
+        boolean rightIsAfter = layer.getEffectiveNodeOrientation() == NodeOrientation.LEFT_TO_RIGHT;
+        boolean prefersAfter = placement.prefersAfter() == rightIsAfter;
+        boolean goesAfter;
+        if (fitsAfter && (prefersAfter || !fitsBefore)) {
+            goesAfter = true;
+        } else if (fitsBefore) {
+            goesAfter = false;
+        } else {
+            return null;
+        }
+        int sign = placement.alignSign();
+        double y = clamp(lineUp(sign, anchor.getMinY(), anchor.getHeight(), height),
+                MARGIN, layer.getHeight() - height - MARGIN);
+        double tipX = goesAfter ? clear.getMaxX() + GAP : clear.getMinX() - GAP;
+        double tipY = clamp(aim(sign, anchor.getMinY(), anchor.getHeight()), y + ARROW_INSET,
+                y + height - ARROW_INSET);
+        return placed(layer, goesAfter ? after : before, y, size, tipX, tipY);
+    }
+
+    // Where a card of the given extent starts when it lines up with the start
+    // of the field (sign -1), its middle (0) or its end (+1).
+    private static double lineUp(int sign, double start, double extent, double size) {
+        if (sign < 0) {
+            return start;
+        }
+        if (sign > 0) {
+            return start + extent - size;
+        }
+        return start + (extent - size) / 2.0;
+    }
+
+    // Where the arrow points along the field: in from the edge the card lines
+    // up with, or at the middle.
+    private static double aim(int sign, double start, double extent) {
+        double reach = Math.min(ARROW_OFFSET, extent / 2.0);
+        if (sign < 0) {
+            return start + reach;
+        }
+        if (sign > 0) {
+            return start + extent - reach;
+        }
+        return start + extent / 2.0;
+    }
+
+    private static Placement placed(ValidationHintLayer layer, double x, double y, Dimension2D size,
+                                    double tipX, double tipY) {
+        Rectangle2D bounds = new Rectangle2D(layer.snapPositionX(x), layer.snapPositionY(y), size.getWidth(),
+                size.getHeight());
         return new Placement(bounds, new Point2D(layer.snapPositionX(tipX), layer.snapPositionY(tipY)));
     }
 

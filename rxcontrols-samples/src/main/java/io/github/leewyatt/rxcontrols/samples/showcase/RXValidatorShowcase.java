@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXPasswordField;
+import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
@@ -15,7 +16,6 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.FXCollections;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Pos;
-import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -44,7 +44,7 @@ import java.util.concurrent.TimeUnit;
  * control panel turns each way of showing the messages on and off on its own:
  * the hint card that follows the focus, the icons with their tooltips, and
  * labels under the fields, which replace the other two. It also sets the
- * card's side, the text shown while the server answers, the icons' point and
+ * card's placement, the text shown while the server answers, the icons' point and
  * offset, the server's delay and the form's direction, and reads out the
  * validator's status.</p>
  */
@@ -62,7 +62,7 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
     // The feedback's settings, kept here because showing labels builds a new feedback.
     private boolean hintCardVisible = true;
     private boolean iconVisible = true;
-    private Side hintCardSide = Side.BOTTOM;
+    private RXPlacement hintCardPlacement = RXPlacement.BOTTOM_START;
     private String pendingText = "Checking the name...";
     private Pos iconPosition = Pos.TOP_RIGHT;
     private double iconOffsetX;
@@ -194,7 +194,7 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
         feedback = new RXValidationFeedback()
                 .hintCardVisible(hintCardVisible)
                 .iconVisible(iconVisible)
-                .hintCardSide(hintCardSide)
+                .hintCardPlacement(hintCardPlacement)
                 .pendingText(pendingText)
                 .iconPosition(iconPosition)
                 .iconOffset(iconOffsetX, iconOffsetY);
@@ -279,14 +279,14 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
     }
 
     private Node hintCardGrid() {
-        ComboBox<Side> side = new ComboBox<>(FXCollections.observableArrayList(Side.BOTTOM, Side.TOP));
-        side.setValue(hintCardSide);
-        side.setMaxWidth(Double.MAX_VALUE);
-        side.valueProperty().addListener((obs, old, value) -> {
-            hintCardSide = value;
-            feedback.hintCardSide(value);
+        ComboBox<RXPlacement> placement = new ComboBox<>(FXCollections.observableArrayList(RXPlacement.values()));
+        placement.setValue(hintCardPlacement);
+        placement.setMaxWidth(Double.MAX_VALUE);
+        placement.valueProperty().addListener((obs, old, value) -> {
+            hintCardPlacement = value;
+            feedback.hintCardPlacement(value);
         });
-        Node grid = createGrid(row("Preferred side", side));
+        Node grid = createGrid(row("Placement", placement));
         grid.disableProperty().bind(labelsShown);
         return grid;
     }
