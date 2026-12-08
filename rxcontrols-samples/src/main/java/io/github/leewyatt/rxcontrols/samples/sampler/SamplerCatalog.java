@@ -604,12 +604,6 @@ final class SamplerCatalog {
                 variant("Picker", RXColorPicker.class, RXColorPickerShowcase::new, RXColorPickerDemo.class),
                 variant("View", RXColorView.class, RXColorViewShowcase::new, RXColorViewDemo.class))
                 .withSamples(RXColorSamples::create));
-        list.add(single(c, RXValidator.class, null,
-                demo("Sign-up form", SignUpDemo.class),
-                demo("Password checklist", PasswordChecklistDemo.class),
-                demo("Slow network and retry", UsernameLookupDemo.class),
-                demo("JavaFX controls and FXML", NativeControlsFxmlDemo.class))
-                .withSamples(RXValidatorSamples::create));
 
         c = SamplerCategory.DATE_TIME;
         list.add(family(c, "RXDate",
@@ -832,7 +826,7 @@ final class SamplerCatalog {
         list.add(single(c, RXSmoothScroller.class, RXSmoothScrollerShowcase::new, RXSmoothScrollerDemo.class)
                 .withSamples(RXSmoothScrollerSamples::create));
 
-        c = SamplerCategory.REACTIVE;
+        c = SamplerCategory.UTILITIES;
         list.add(single(c, RXStreams.class, null,
                 demo("Search", SearchDemo.class),
                 demo("Auto-complete", AutoCompleteDemo.class),
@@ -850,6 +844,12 @@ final class SamplerCatalog {
                 .withSamples(RXStreamsSamples::create));
         list.add(single(c, RXTreeShowingProperty.class, null, RXTreeShowingPropertyDemo.class)
                 .withSamples(RXTreeShowingPropertySamples::create));
+        list.add(single(c, RXValidator.class, null,
+                demo("Sign-up form", SignUpDemo.class),
+                demo("Password checklist", PasswordChecklistDemo.class),
+                demo("Slow network and retry", UsernameLookupDemo.class),
+                demo("JavaFX controls and FXML", NativeControlsFxmlDemo.class))
+                .withSamples(RXValidatorSamples::create));
         return List.copyOf(list);
     }
 
