@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.event.RXStepperEvent;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.StepperAccess;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXStepperSkin;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationOutcome;
 import javafx.beans.DefaultProperty;
@@ -187,6 +188,7 @@ public class RXStepper extends Control {
     public RXStepper() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         setAccessibleRole(AccessibleRole.TAB_PANE);
+        setAccessibleRoleDescription(Translations.text("RXStepper.roleDescription"));
         // One focus stop; the skin moves the focused header between the steps.
         setFocusTraversable(true);
         steps.addListener((ListChangeListener<RXStep>) this::onStepsChanged);

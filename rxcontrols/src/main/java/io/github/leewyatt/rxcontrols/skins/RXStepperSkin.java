@@ -1,18 +1,894 @@
 package io.github.leewyatt.rxcontrols.skins;
 
+import io.github.leewyatt.rxcontrols.RXRipplePane;
+import io.github.leewyatt.rxcontrols.RXStep;
 import io.github.leewyatt.rxcontrols.RXStepper;
+import io.github.leewyatt.rxcontrols.internal.StepperAccess;
+import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationStatus;
+import javafx.beans.InvalidationListener;
+import javafx.beans.WeakInvalidationListener;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.value.ChangeListener;
+import javafx.collections.ListChangeListener;
+import javafx.css.PseudoClass;
+import javafx.event.EventHandler;
+import javafx.geometry.NodeOrientation;
+import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAction;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
- * Default skin of {@link RXStepper}.
+ * Default skin of {@link RXStepper}. It shows a row of step headers joined by
+ * connectors; each header is an icon (the step number, a check mark once the
+ * step is completed, a warning mark while it has an error, or the step's own
+ * graphic) next to or above its title, description and "Optional" word.
+ *
+ * <p>The control keeps one focus stop. The arrow keys move a focused header
+ * along the steps without changing the current step; Enter and Space go to the
+ * focused step as a click on its header does.</p>
  */
 public class RXStepperSkin extends RXSkinBase<RXStepper> {
 
+    // ==================== Pseudo-classes ====================
+
+    private static final PseudoClass CURRENT_PSEUDO = PseudoClass.getPseudoClass("current");
+    private static final PseudoClass COMPLETED_PSEUDO = PseudoClass.getPseudoClass("completed");
+    private static final PseudoClass ERROR_PSEUDO = PseudoClass.getPseudoClass("error");
+    private static final PseudoClass VALIDATING_PSEUDO = PseudoClass.getPseudoClass("validating");
+    private static final PseudoClass OPTIONAL_PSEUDO = PseudoClass.getPseudoClass("optional");
+    // Step headers are never real focus owners: the stepper is. The pseudo-class
+    // marks the header that holds the roving keyboard focus, and has one writer.
+    private static final PseudoClass FOCUSED_PSEUDO = PseudoClass.getPseudoClass("focused");
+
+    // ==================== Constants ====================
+
+    private static final String STEP_STYLE_CLASS = "step";
+    private static final String RIPPLE_PANE_STYLE_CLASS = "rx-ripple-pane";
+    private static final double EPSILON = 1e-6;
+
+    // ==================== Nodes ====================
+
+    private final Header header = new Header();
+    private final List<StepView> views = new ArrayList<>();
+    private final Map<RXStep, StepView> viewsByStep = new IdentityHashMap<>();
+    private final List<Region> connectors = new ArrayList<>();
+
+    // ==================== State ====================
+
+    /** Index of the step header that holds the roving keyboard focus. */
+    private int focusedIndex = -1;
+    private boolean activated;
+    private boolean disposed;
+    private final InvalidationListener skinListener = observable -> activate();
+    private final ListChangeListener<RXStep> stepsListener = change -> {
+        if (!disposed) {
+            syncViews();
+        }
+    };
+
+    // ==================== Constructor ====================
+
     /**
-     * Creates the skin for the given stepper.
+     * Creates the default skin for the given stepper. The skin builds its nodes
+     * and starts taking input once it is installed as the stepper's skin.
      *
      * @param control the stepper
      */
     public RXStepperSkin(RXStepper control) {
         super(control);
+        // Weak: setSkin drops a skin of the installed class without disposing it, and
+        // nothing else may keep such a skin reachable from the stepper.
+        WeakInvalidationListener weakSkinListener = new WeakInvalidationListener(skinListener);
+        control.skinProperty().addListener(weakSkinListener);
+        disposer.registerDisposeTask(() -> control.skinProperty().removeListener(weakSkinListener));
+    }
+
+    // ==================== Activation ====================
+
+    // A skin is constructed before setSkin installs it, and setSkin ignores a second
+    // skin of the installed class. Taking the stepper over only once installed keeps
+    // a skin that never gets installed from adding nodes or answering input twice.
+    private void activate() {
+        RXStepper control = getSkinnable();
+        if (activated || disposed || control == null || control.getSkin() != this) {
+            return;
+        }
+        activated = true;
+        getChildren().add(header);
+        syncViews();
+
+        // A change listener: it runs after the stepper's own, which moves the
+        // current step for the new list first.
+        control.getSteps().addListener(stepsListener);
+        disposer.registerDisposeTask(() -> control.getSteps().removeListener(stepsListener));
+        disposer.registerListener(control.currentIndexProperty(), live(this::onCurrentIndexChanged));
+        disposer.registerListener(control.currentStepProperty(), live(this::updateAllStates));
+        disposer.registerListener(control.finishedProperty(), live(this::updateAllStates));
+        disposer.registerListener(StepperAccess.validatingStepProperty(control), live(this::updateAllStates));
+        disposer.registerListener(StepperAccess.focusRequestProperty(control), live(this::onFocusRequested));
+        disposer.registerListener(control.focusedProperty(), live(this::onFocusChanged));
+        disposer.registerListener(control.orientationProperty(), live(this::onPlacementChanged));
+        disposer.registerListener(control.labelPlacementProperty(), live(this::onPlacementChanged));
+        disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
+
+        control.requestLayout();
+    }
+
+    // A change listener, not an invalidation listener: it reports every change
+    // even when no one reads the property in between. A listener removed while its
+    // property is notifying still gets that notification, so an earlier listener
+    // that replaced the skin would reach this one after dispose.
+    private <T> ChangeListener<T> live(Runnable action) {
+        return (observable, oldValue, newValue) -> {
+            if (!disposed) {
+                action.run();
+            }
+        };
+    }
+
+    // ==================== Step views ====================
+
+    private void syncViews() {
+        List<RXStep> steps = getSkinnable().getSteps();
+        Map<RXStep, StepView> kept = new IdentityHashMap<>();
+        views.clear();
+        for (int i = 0; i < steps.size(); i++) {
+            RXStep step = steps.get(i);
+            StepView view = viewsByStep.remove(step);
+            if (view == null) {
+                view = new StepView(step);
+            }
+            view.index = i;
+            kept.put(step, view);
+            views.add(view);
+        }
+        for (StepView removed : viewsByStep.values()) {
+            removed.detach();
+        }
+        viewsByStep.clear();
+        viewsByStep.putAll(kept);
+
+        int connectorCount = Math.max(0, views.size() - 1);
+        while (connectors.size() > connectorCount) {
+            connectors.remove(connectors.size() - 1);
+        }
+        while (connectors.size() < connectorCount) {
+            Region connector = new Region();
+            connector.getStyleClass().add("connector");
+            connector.setMouseTransparent(true);
+            connectors.add(connector);
+        }
+        List<Node> nodes = new ArrayList<>();
+        for (int i = 0; i < views.size(); i++) {
+            nodes.add(views.get(i));
+            if (i < connectorCount) {
+                nodes.add(connectors.get(i));
+            }
+        }
+        header.setNodes(nodes);
+        updateAllStates();
+        focusedIndex = getSkinnable().getCurrentIndex();
+        updateFocusRing();
+    }
+
+    private void updateAllStates() {
+        for (StepView view : views) {
+            view.updateState();
+        }
+    }
+
+    private void onPlacementChanged() {
+        for (StepView view : views) {
+            view.container.requestLayout();
+        }
+        header.requestLayout();
+    }
+
+    /** Whether labels sit below the icons: horizontal and {@code BOTTOM}. */
+    private boolean labelsBelow() {
+        RXStepper control = getSkinnable();
+        return control.getOrientation() != Orientation.VERTICAL
+                && control.getLabelPlacement() == RXStepper.LabelPlacement.BOTTOM;
+    }
+
+    // ==================== Activation of a step ====================
+
+    // A primary press on a header, or a screen reader's press on it.
+    private void activateStep(StepView view) {
+        RXStepper control = getSkinnable();
+        if (control.isDisabled() || !views.contains(view)) {
+            return;
+        }
+        control.requestFocus();
+        control.goTo(view.index);
+    }
+
+    // ==================== Keyboard navigation ====================
+
+    private void onKeyPressed(KeyEvent event) {
+        RXStepper control = getSkinnable();
+        // Act on keys only when the stepper itself owns the focus: a key bubbling
+        // up from an input in a step's content belongs to that input.
+        if (event.getTarget() != control || views.isEmpty()) {
+            return;
+        }
+        boolean vertical = control.getOrientation() == Orientation.VERTICAL;
+        int horizontal = control.getEffectiveNodeOrientation() == NodeOrientation.RIGHT_TO_LEFT ? -1 : 1;
+        int delta;
+        switch (event.getCode()) {
+            case LEFT:
+                delta = vertical ? 0 : -horizontal;
+                break;
+            case RIGHT:
+                delta = vertical ? 0 : horizontal;
+                break;
+            case UP:
+                delta = vertical ? -1 : 0;
+                break;
+            case DOWN:
+                delta = vertical ? 1 : 0;
+                break;
+            case HOME:
+                moveFocusTo(0);
+                event.consume();
+                return;
+            case END:
+                moveFocusTo(views.size() - 1);
+                event.consume();
+                return;
+            case SPACE:
+            case ENTER:
+                if (focusedIndex >= 0 && focusedIndex < views.size()) {
+                    control.goTo(focusedIndex);
+                    event.consume();
+                }
+                return;
+            default:
+                return;
+        }
+        if (delta == 0) {
+            return;
+        }
+        int from = focusedIndex < 0 ? control.getCurrentIndex() : focusedIndex;
+        moveFocusTo(Math.floorMod(from + delta, views.size()));
+        event.consume();
+    }
+
+    private void moveFocusTo(int index) {
+        if (index < 0 || index >= views.size()) {
+            return;
+        }
+        focusedIndex = index;
+        updateFocusRing();
+        getSkinnable().notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+    }
+
+    private void onCurrentIndexChanged() {
+        focusedIndex = getSkinnable().getCurrentIndex();
+        updateFocusRing();
+        if (getSkinnable().isFocused()) {
+            getSkinnable().notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM);
+        }
+    }
+
+    private void onFocusRequested() {
+        moveFocusTo(getSkinnable().getCurrentIndex());
+    }
+
+    private void onFocusChanged() {
+        // The stepper takes the focus on its current step.
+        if (getSkinnable().isFocused()) {
+            focusedIndex = getSkinnable().getCurrentIndex();
+        }
+        updateFocusRing();
+    }
+
+    private void updateFocusRing() {
+        boolean showRing = getSkinnable().isFocused();
+        for (int i = 0; i < views.size(); i++) {
+            views.get(i).pseudoClassStateChanged(FOCUSED_PSEUDO, showRing && i == focusedIndex);
+        }
+    }
+
+    // ==================== Layout ====================
+
+    /** {@inheritDoc} */
+    @Override
+    protected void layoutChildren(double x, double y, double w, double h) {
+        if (!activated) {
+            return;
+        }
+        header.resizeRelocate(x, y, w, Math.min(h, header.prefHeight(w)));
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected double computeMinWidth(double height, double topInset, double rightInset,
+            double bottomInset, double leftInset) {
+        return leftInset + (activated ? header.minWidth(-1) : 0.0) + rightInset;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected double computePrefWidth(double height, double topInset, double rightInset,
+            double bottomInset, double leftInset) {
+        return leftInset + (activated ? header.prefWidth(-1) : 0.0) + rightInset;
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected double computeMinHeight(double width, double topInset, double rightInset,
+            double bottomInset, double leftInset) {
+        return computePrefHeight(width, topInset, rightInset, bottomInset, leftInset);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    protected double computePrefHeight(double width, double topInset, double rightInset,
+            double bottomInset, double leftInset) {
+        return topInset + (activated ? header.prefHeight(-1) : 0.0) + bottomInset;
+    }
+
+    // ==================== Accessibility ====================
+
+    /** {@inheritDoc} */
+    @Override
+    protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        switch (attribute) {
+            case FOCUS_ITEM:
+                return focusedIndex >= 0 && focusedIndex < views.size() ? views.get(focusedIndex) : null;
+            case ITEM_COUNT:
+                return views.size();
+            case ITEM_AT_INDEX:
+                if (parameters != null && parameters.length > 0 && parameters[0] instanceof Integer) {
+                    int index = (Integer) parameters[0];
+                    return index >= 0 && index < views.size() ? views.get(index) : null;
+                }
+                return null;
+            default:
+                return super.queryAccessibleAttribute(attribute, parameters);
+        }
+    }
+
+    // ==================== Dispose ====================
+
+    /** {@inheritDoc} */
+    @Override
+    protected void disposeSkin() {
+        disposed = true;
+        if (!activated) {
+            return;
+        }
+        for (StepView view : views) {
+            view.detach();
+        }
+        views.clear();
+        viewsByStep.clear();
+        header.setNodes(List.of());
+        // SkinBase leaves its nodes in the control; the next skin must not find them.
+        getChildren().remove(header);
+    }
+
+    // ==================== Header ====================
+
+    /**
+     * The row of step headers and the connectors between them. With labels
+     * after the icons, every step takes its preferred width and the connectors
+     * share what is left; with labels below, the steps share the width equally
+     * and each connector runs from one icon to the next.
+     */
+    private final class Header extends Region {
+
+        Header() {
+            getStyleClass().add("header");
+        }
+
+        void setNodes(List<Node> nodes) {
+            getChildren().setAll(nodes);
+        }
+
+        @Override
+        protected double computeMinWidth(double height) {
+            return snappedLeftInset() + rowWidth(false) + snappedRightInset();
+        }
+
+        @Override
+        protected double computePrefWidth(double height) {
+            return snappedLeftInset() + rowWidth(true) + snappedRightInset();
+        }
+
+        @Override
+        protected double computeMinHeight(double width) {
+            return computePrefHeight(width);
+        }
+
+        @Override
+        protected double computePrefHeight(double width) {
+            double height = 0.0;
+            for (StepView view : views) {
+                height = Math.max(height, view.prefHeight(-1));
+            }
+            return snappedTopInset() + height + snappedBottomInset();
+        }
+
+        private double rowWidth(boolean pref) {
+            int count = views.size();
+            if (count == 0) {
+                return 0.0;
+            }
+            if (labelsBelow()) {
+                return count * columnWidth(pref);
+            }
+            double width = 0.0;
+            for (StepView view : views) {
+                width += pref ? view.prefWidth(-1) : view.minWidth(-1);
+            }
+            for (Region connector : connectors) {
+                width += connectorLength(connector);
+            }
+            return width;
+        }
+
+        // With labels below, a column is as wide as the widest step, and wide
+        // enough for the shortest connector between two icons.
+        private double columnWidth(boolean pref) {
+            double width = 0.0;
+            for (StepView view : views) {
+                width = Math.max(width, pref ? view.prefWidth(-1) : view.minWidth(-1));
+                if (!connectors.isEmpty()) {
+                    width = Math.max(width, view.indicatorWidth() + connectorLength(connectors.get(0)));
+                }
+            }
+            return width;
+        }
+
+        private double connectorLength(Region connector) {
+            return snapSizeX(connector.prefWidth(-1));
+        }
+
+        private double connectorThickness(Region connector) {
+            return snapSizeY(connector.prefHeight(-1));
+        }
+
+        @Override
+        protected void layoutChildren() {
+            int count = views.size();
+            if (count == 0) {
+                return;
+            }
+            double left = snappedLeftInset();
+            double top = snappedTopInset();
+            double width = Math.max(0.0, getWidth() - left - snappedRightInset());
+            double height = Math.max(0.0, getHeight() - top - snappedBottomInset());
+            if (labelsBelow()) {
+                layoutColumns(left, top, width, height);
+            } else {
+                layoutRow(left, top, width, height);
+            }
+        }
+
+        private void layoutColumns(double left, double top, double width, double height) {
+            int count = views.size();
+            double[] edges = new double[count + 1];
+            for (int i = 0; i <= count; i++) {
+                edges[i] = snapPositionX(left + width * i / count);
+            }
+            for (int i = 0; i < count; i++) {
+                views.get(i).resizeRelocate(edges[i], top, edges[i + 1] - edges[i], height);
+            }
+            for (int i = 0; i < connectors.size(); i++) {
+                StepView from = views.get(i);
+                StepView to = views.get(i + 1);
+                double start = edges[i] + from.indicatorLeft(edges[i + 1] - edges[i], height) + from.indicatorWidth();
+                double end = edges[i + 1] + to.indicatorLeft(edges[i + 2] - edges[i + 1], height);
+                placeConnector(connectors.get(i), start, end, top + from.indicatorCenterY(height));
+            }
+        }
+
+        private void layoutRow(double left, double top, double width, double height) {
+            int count = views.size();
+            double[] prefs = new double[count];
+            double[] mins = new double[count];
+            double total = 0.0;
+            for (int i = 0; i < count; i++) {
+                prefs[i] = views.get(i).prefWidth(-1);
+                mins[i] = Math.min(prefs[i], views.get(i).minWidth(-1));
+                total += prefs[i];
+            }
+            double[] lengths = new double[connectors.size()];
+            for (int i = 0; i < lengths.length; i++) {
+                lengths[i] = connectorLength(connectors.get(i));
+                total += lengths[i];
+            }
+            double extra = width - total;
+            double[] widths = extra >= 0.0 ? prefs : shrink(prefs, mins, -extra);
+            if (extra > 0.0 && lengths.length > 0) {
+                for (int i = 0; i < lengths.length; i++) {
+                    lengths[i] += extra / lengths.length;
+                }
+            }
+            double x = left;
+            for (int i = 0; i < count; i++) {
+                double start = snapPositionX(x);
+                x += widths[i];
+                double end = snapPositionX(x);
+                StepView view = views.get(i);
+                view.resizeRelocate(start, top, end - start, height);
+                if (i < lengths.length) {
+                    double connectorEnd = snapPositionX(x + lengths[i]);
+                    placeConnector(connectors.get(i), end, connectorEnd, top + view.indicatorCenterY(height));
+                    x += lengths[i];
+                }
+            }
+        }
+
+        private void placeConnector(Region connector, double start, double end, double centerY) {
+            double thickness = connectorThickness(connector);
+            connector.resizeRelocate(start, snapPositionY(centerY - thickness / 2.0),
+                    Math.max(0.0, end - start), thickness);
+        }
+
+        // Takes the missing width from the steps in equal shares, none below its minimum.
+        private double[] shrink(double[] prefs, double[] mins, double amount) {
+            double[] widths = prefs.clone();
+            double remaining = amount;
+            while (remaining > EPSILON) {
+                int shrinkable = 0;
+                for (int i = 0; i < widths.length; i++) {
+                    if (widths[i] - mins[i] > EPSILON) {
+                        shrinkable++;
+                    }
+                }
+                if (shrinkable == 0) {
+                    break;
+                }
+                double share = remaining / shrinkable;
+                for (int i = 0; i < widths.length; i++) {
+                    double room = widths[i] - mins[i];
+                    if (room > EPSILON) {
+                        double taken = Math.min(room, share);
+                        widths[i] -= taken;
+                        remaining -= taken;
+                    }
+                }
+            }
+            return widths;
+        }
+    }
+
+    // ==================== Step header ====================
+
+    /**
+     * The header of one step: the icon and its labels. It mirrors the step's
+     * {@code id}, {@code style} and style classes, and carries the state
+     * pseudo-classes.
+     */
+    private final class StepView extends RXRipplePane {
+
+        private final RXStep step;
+        private final StackPane indicator = new StackPane();
+        private final Label number = new Label();
+        private final Region check = new Region();
+        private final Region errorIcon = new Region();
+        private final VBox labelContainer = new VBox();
+        private final Label title = new Label();
+        private final Label description = new Label();
+        private final Label optionalLabel = new Label(Translations.text("RXStepper.optional"));
+        private final ContainerRegion container = new ContainerRegion();
+        private final RXSkinDisposer viewDisposer = new RXSkinDisposer();
+        private final InvalidationListener statusListener = observable -> {
+            if (!disposed) {
+                updateState();
+            }
+        };
+
+        private int index;
+        private ReadOnlyObjectProperty<RXValidationStatus> observedStatus;
+        private List<String> appliedStyleClasses = new ArrayList<>();
+        private boolean current;
+        private boolean completed;
+        private boolean error;
+
+        StepView(RXStep step) {
+            this.step = step;
+            getStyleClass().add(STEP_STYLE_CLASS);
+            setAccessibleRole(AccessibleRole.TAB_ITEM);
+
+            indicator.getStyleClass().add("indicator");
+            RXSizing.lockToPrefSize(indicator);
+            number.getStyleClass().add("number");
+            check.getStyleClass().add("check");
+            RXSizing.lockToPrefSize(check);
+            errorIcon.getStyleClass().add("error-icon");
+            RXSizing.lockToPrefSize(errorIcon);
+
+            labelContainer.getStyleClass().add("label-container");
+            title.getStyleClass().add("title");
+            description.getStyleClass().add("description");
+            optionalLabel.getStyleClass().add("optional-label");
+            labelContainer.getChildren().setAll(title, description, optionalLabel);
+
+            setContent(container);
+
+            updateLabels();
+            updateMirroredId();
+            updateMirroredStyle();
+            updateStyleClass();
+            observeStatus();
+
+            EventHandler<MouseEvent> pressHandler = event -> {
+                if (event.getButton() == MouseButton.PRIMARY) {
+                    activateStep(this);
+                    event.consume();
+                }
+            };
+            viewDisposer.registerEventHandler(this, MouseEvent.MOUSE_PRESSED, pressHandler);
+            viewDisposer.registerListener(step.titleProperty(), this::updateLabels);
+            viewDisposer.registerListener(step.descriptionProperty(), this::updateLabels);
+            viewDisposer.registerListener(step.optionalProperty(), this::updateLabels);
+            viewDisposer.registerListener(step.graphicProperty(), this::updateState);
+            viewDisposer.registerListener(step.validationProperty(), this::observeStatus);
+            viewDisposer.registerListener(StepperAccess.passedProperty(step), this::updateState);
+            viewDisposer.registerListener(StepperAccess.attemptedProperty(step), this::updateState);
+            viewDisposer.registerListener(step.idProperty(), this::updateMirroredId);
+            viewDisposer.registerListener(step.styleProperty(), this::updateMirroredStyle);
+            viewDisposer.registerListener(step.getStyleClass(), this::updateStyleClass);
+        }
+
+        // ==================== State ====================
+
+        private void observeStatus() {
+            if (observedStatus != null) {
+                observedStatus.removeListener(statusListener);
+            }
+            RXStep.Validation validation = step.getValidation();
+            observedStatus = validation == null ? null : validation.statusProperty();
+            if (observedStatus != null) {
+                observedStatus.addListener(statusListener);
+            }
+            updateState();
+        }
+
+        void updateState() {
+            RXStepper control = getSkinnable();
+            if (control == null) {
+                return;
+            }
+            RXValidationStatus status = observedStatus == null ? null : observedStatus.get();
+            boolean wasCurrent = current;
+            current = step == control.getCurrentStep();
+            error = StepperAccess.attemptedProperty(step).get()
+                    && (status == RXValidationStatus.INVALID || status == RXValidationStatus.FAILED);
+            completed = StepperAccess.passedProperty(step).get() && !error && (!current || control.isFinished());
+            boolean validating = StepperAccess.validatingStepProperty(control).get() == step;
+            pseudoClassStateChanged(CURRENT_PSEUDO, current);
+            pseudoClassStateChanged(COMPLETED_PSEUDO, completed);
+            pseudoClassStateChanged(ERROR_PSEUDO, error);
+            pseudoClassStateChanged(VALIDATING_PSEUDO, validating);
+
+            number.setText(String.valueOf(index + 1));
+            Node graphic = step.getGraphic();
+            Node icon = error ? errorIcon : completed ? check : graphic != null ? graphic : number;
+            if (indicator.getChildren().size() != 1 || indicator.getChildren().get(0) != icon) {
+                indicator.getChildren().setAll(icon);
+            }
+            notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT);
+            if (wasCurrent != current) {
+                notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
+            }
+        }
+
+        private void updateLabels() {
+            String titleText = step.getTitle();
+            String descriptionText = step.getDescription();
+            boolean optional = step.isOptional();
+            boolean hasTitle = titleText != null && !titleText.isEmpty();
+            boolean hasDescription = descriptionText != null && !descriptionText.isEmpty();
+            title.setText(hasTitle ? titleText : "");
+            description.setText(hasDescription ? descriptionText : "");
+            show(title, hasTitle);
+            show(description, hasDescription);
+            show(optionalLabel, optional);
+            show(labelContainer, hasTitle || hasDescription || optional);
+            pseudoClassStateChanged(OPTIONAL_PSEUDO, optional);
+            notifyAccessibleAttributeChanged(AccessibleAttribute.TEXT);
+        }
+
+        private void show(Node node, boolean visible) {
+            node.setVisible(visible);
+            node.setManaged(visible);
+        }
+
+        // ==================== Mirroring ====================
+
+        private void updateMirroredId() {
+            setId(step.getId());
+        }
+
+        private void updateMirroredStyle() {
+            setStyle(step.getStyle() == null ? "" : step.getStyle());
+        }
+
+        private void updateStyleClass() {
+            // Keep the header's own classes; replace only those the step added.
+            getStyleClass().removeAll(appliedStyleClasses);
+            appliedStyleClasses = new ArrayList<>();
+            for (String styleClass : step.getStyleClass()) {
+                if (!STEP_STYLE_CLASS.equals(styleClass) && !RIPPLE_PANE_STYLE_CLASS.equals(styleClass)) {
+                    appliedStyleClasses.add(styleClass);
+                }
+            }
+            getStyleClass().addAll(appliedStyleClasses);
+        }
+
+        // ==================== Geometry ====================
+
+        double indicatorWidth() {
+            return snapSizeX(indicator.prefWidth(-1));
+        }
+
+        /** The left edge of the icon in a header of the given size. */
+        double indicatorLeft(double width, double height) {
+            double contentWidth = Math.max(0.0, width - snappedLeftInset() - snappedRightInset());
+            return snappedLeftInset() + container.indicatorX(contentWidth);
+        }
+
+        /** The vertical center of the icon in a header of the given height. */
+        double indicatorCenterY(double height) {
+            double contentHeight = Math.max(0.0, height - snappedTopInset() - snappedBottomInset());
+            return snappedTopInset() + container.indicatorY(contentHeight)
+                    + snapSizeY(indicator.prefHeight(-1)) / 2.0;
+        }
+
+        // ==================== Accessibility ====================
+
+        private String accessibleText() {
+            String titleText = step.getTitle();
+            String name = titleText == null || titleText.isEmpty()
+                    ? Translations.format("RXStepper.untitledStep", index + 1)
+                    : titleText;
+            String word = error ? Translations.text("RXStepper.error")
+                    : completed ? Translations.text("RXStepper.completed")
+                    : step.isOptional() ? Translations.text("RXStepper.optional")
+                    : null;
+            return word == null ? name : Translations.format("RXStepper.stepText", name, word);
+        }
+
+        @Override
+        public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+            switch (attribute) {
+                case TEXT:
+                    return accessibleText();
+                case SELECTED:
+                    return current;
+                default:
+                    return super.queryAccessibleAttribute(attribute, parameters);
+            }
+        }
+
+        @Override
+        public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+            // Windows selects a tab item with REQUEST_FOCUS; macOS maps its press action to FIRE.
+            if (action == AccessibleAction.REQUEST_FOCUS || action == AccessibleAction.FIRE) {
+                activateStep(this);
+            } else {
+                super.executeAccessibleAction(action, parameters);
+            }
+        }
+
+        // ==================== Detach ====================
+
+        void detach() {
+            viewDisposer.dispose();
+            if (observedStatus != null) {
+                observedStatus.removeListener(statusListener);
+                observedStatus = null;
+            }
+            // Releases the step's graphic, an application node.
+            indicator.getChildren().clear();
+            setContent(null);
+        }
+
+        // ==================== Container ====================
+
+        /**
+         * Places the icon and the labels: side by side, the icon centered
+         * vertically, or the icon centered above the labels.
+         */
+        private final class ContainerRegion extends Region {
+
+            ContainerRegion() {
+                getStyleClass().add("container");
+                getChildren().setAll(indicator, labelContainer);
+            }
+
+            @Override
+            protected double computeMinWidth(double height) {
+                return computeWidth(labelContainer.isManaged() ? labelContainer.minWidth(-1) : 0.0);
+            }
+
+            @Override
+            protected double computePrefWidth(double height) {
+                return computeWidth(labelContainer.isManaged() ? labelContainer.prefWidth(-1) : 0.0);
+            }
+
+            private double computeWidth(double labels) {
+                double icon = snapSizeX(indicator.prefWidth(-1));
+                double inner = labelsBelow() ? Math.max(icon, labels) : icon + labels;
+                return snappedLeftInset() + inner + snappedRightInset();
+            }
+
+            @Override
+            protected double computeMinHeight(double width) {
+                return computePrefHeight(width);
+            }
+
+            @Override
+            protected double computePrefHeight(double width) {
+                double icon = snapSizeY(indicator.prefHeight(-1));
+                double labels = labelContainer.isManaged() ? labelContainer.prefHeight(-1) : 0.0;
+                double inner = labelsBelow() ? icon + labels : Math.max(icon, labels);
+                return snappedTopInset() + inner + snappedBottomInset();
+            }
+
+            /** The icon's left edge, for a container of the given width. */
+            double indicatorX(double width) {
+                double left = snappedLeftInset();
+                if (!labelsBelow()) {
+                    return left;
+                }
+                double inner = Math.max(0.0, width - left - snappedRightInset());
+                return snapPositionX(left + (inner - snapSizeX(indicator.prefWidth(-1))) / 2.0);
+            }
+
+            /** The icon's top edge, for a container of the given height. */
+            double indicatorY(double height) {
+                double top = snappedTopInset();
+                if (labelsBelow()) {
+                    return top;
+                }
+                double inner = Math.max(0.0, height - top - snappedBottomInset());
+                return snapPositionY(top + (inner - snapSizeY(indicator.prefHeight(-1))) / 2.0);
+            }
+
+            @Override
+            protected void layoutChildren() {
+                double width = getWidth();
+                double height = getHeight();
+                double left = snappedLeftInset();
+                double top = snappedTopInset();
+                double innerWidth = Math.max(0.0, width - left - snappedRightInset());
+                double innerHeight = Math.max(0.0, height - top - snappedBottomInset());
+                double iconWidth = snapSizeX(indicator.prefWidth(-1));
+                double iconHeight = snapSizeY(indicator.prefHeight(-1));
+                indicator.resizeRelocate(indicatorX(width), indicatorY(height), iconWidth, iconHeight);
+                if (!labelContainer.isManaged()) {
+                    return;
+                }
+                if (labelsBelow()) {
+                    labelContainer.resizeRelocate(left, top + iconHeight, innerWidth,
+                            Math.max(0.0, innerHeight - iconHeight));
+                } else {
+                    labelContainer.resizeRelocate(left + iconWidth, top,
+                            Math.max(0.0, innerWidth - iconWidth), innerHeight);
+                }
+            }
+        }
     }
 }

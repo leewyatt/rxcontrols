@@ -2455,6 +2455,98 @@
 
 /*******************************************************************************
  *                                                                             *
+ * RXStepper                                                                   *
+ *                                                                             *
+ ******************************************************************************/
+.rx-stepper > .header > .step {
+    -fx-padding: 0.666667em; /* 8 */
+    -fx-background-color: transparent;
+    -rx-ripple-fill: -rx-state-overlay-color;
+}
+
+/* Roving focus: the same tint as the focused header of RXTabPane. */
+.rx-stepper > .header > .step:focused {
+    -fx-background-color: -rx-primary-bg;
+}
+
+.rx-stepper > .header > .step > .container > .indicator {
+    -fx-pref-width: 2em; /* 24 */
+    -fx-pref-height: 2em; /* 24 */
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-background-radius: 50%;
+}
+
+.rx-stepper > .header > .step:current > .container > .indicator,
+.rx-stepper > .header > .step:completed > .container > .indicator {
+    -fx-background-color: -rx-primary;
+}
+
+.rx-stepper > .header > .step:error > .container > .indicator {
+    -fx-background-color: -rx-danger;
+}
+
+.rx-stepper > .header > .step > .container > .indicator > .number {
+    -fx-font-size: 0.916667em; /* 11 */
+    -fx-text-fill: -rx-on-primary;
+}
+
+.rx-stepper > .header > .step > .container > .indicator > .check {
+    -fx-pref-width: 0.916667em; /* 11 */
+    -fx-pref-height: 0.7em; /* 8.4 */
+    -fx-background-color: -rx-on-primary;
+    -fx-shape: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
+}
+
+.rx-stepper > .header > .step > .container > .indicator > .error-icon {
+    -fx-pref-width: 0.25em; /* 3 */
+    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-background-color: -rx-on-primary;
+    -fx-shape: "M0 0 H3 V6.5 H0 Z M0 8 H3 V10 H0 Z";
+}
+
+.rx-stepper > .header > .step > .container > .label-container {
+    -fx-padding: 0 0 0 0.666667em; /* 8 */
+    -fx-alignment: center-left;
+}
+
+.rx-stepper:label-bottom > .header > .step > .container > .label-container {
+    -fx-padding: 1.333333em 0 0 0; /* 16 */
+    -fx-alignment: top-center;
+}
+
+.rx-stepper:label-bottom > .header > .step > .container > .label-container > .label {
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+}
+
+.rx-stepper > .header > .step > .container > .label-container > .title {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-stepper > .header > .step:current > .container > .label-container > .title,
+.rx-stepper > .header > .step:completed > .container > .label-container > .title {
+    -fx-text-fill: -rx-on-surface;
+}
+
+/* The same color as the validation marks on the step's inputs. */
+.rx-stepper > .header > .step:error > .container > .label-container > .title {
+    -fx-text-fill: -rx-danger;
+}
+
+.rx-stepper > .header > .step > .container > .label-container > .description,
+.rx-stepper > .header > .step > .container > .label-container > .optional-label {
+    -fx-font-size: 0.916667em; /* 11 */
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-stepper > .header > .connector {
+    -fx-pref-width: 1.333333em; /* 16 */
+    -fx-pref-height: 1px;
+    -fx-background-color: -rx-outline-variant;
+}
+
+/*******************************************************************************
+ *                                                                             *
  * RXDigit                                                                     *
  *                                                                             *
  ******************************************************************************/

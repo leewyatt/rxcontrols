@@ -4,6 +4,7 @@ import atlantafx.base.theme.CupertinoLight;
 import atlantafx.base.theme.PrimerLight;
 import io.github.leewyatt.rxcontrols.carousel.DefaultNavigator;
 import io.github.leewyatt.rxcontrols.theme.RXAtlantaFXThemeBridge;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationOutcome;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -93,6 +94,19 @@ public class ControlIconSizingTest {
         cases.put(".item > .arrow", () -> new RXNavigationMenu(RXNavigationMenuItem.of("Products", new Label("x"))));
         cases.put(".previous-button > .arrow", RXPagination::new);
         cases.put(".next-button > .arrow", RXPagination::new);
+        cases.put(".step > .container > .indicator", () -> new RXStepper(new RXStep("A")));
+        cases.put(".indicator > .check", () -> {
+            RXStepper stepper = new RXStepper(new RXStep("A"), new RXStep("B"));
+            stepper.next();
+            return stepper;
+        });
+        cases.put(".indicator > .error-icon", () -> {
+            RXStep step = new RXStep("A");
+            step.setValidation(new ManualStepValidation().answerAtOnce(RXValidationOutcome.REJECTED));
+            RXStepper stepper = new RXStepper(step, new RXStep("B"));
+            stepper.next();
+            return stepper;
+        });
         runOnFx(() -> cases.forEach((selector, factory) -> {
             Node control = factory.get();
             layOut(new StackPane(control));
