@@ -553,7 +553,7 @@ submit.setOnAction(event -> {
 });
 ```
 
-The hint card needs the form to be inside an `RXOverlayPane`. JavaFX controls show their marks when they are inside a container of this library, such as that pane: the marks are drawn by the library's style sheet, which a node takes from its nearest ancestor that has one.
+The hint card needs the form to be inside an `RXOverlayPane`. JavaFX input controls and message labels show their marks when they are inside a control or layout of this library, such as that pane or an `RXFlowPane`: the marks are drawn by the library's style sheet, which comes with the library's own nodes, and a node takes it from its nearest ancestor that has one.
 
 ## Build and test
 

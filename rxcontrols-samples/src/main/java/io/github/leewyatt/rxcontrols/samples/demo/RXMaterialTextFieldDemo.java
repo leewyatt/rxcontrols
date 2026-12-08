@@ -59,7 +59,7 @@ public class RXMaterialTextFieldDemo extends Application {
         form.setStyle("-fx-padding: 32; -fx-background-color: -fx-background;");
         form.setFillWidth(true);
 
-        // The overlay pane carries the library's colors, which the message label takes.
+        // The overlay pane brings the library's style sheet, which colors the message label.
         primaryStage.setScene(new Scene(new RXOverlayPane(form), 380, 440));
         primaryStage.setTitle("RXMaterialTextField Demo");
         primaryStage.show();

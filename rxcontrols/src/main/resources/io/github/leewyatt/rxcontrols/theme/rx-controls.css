@@ -6999,10 +6999,10 @@
  * changes. The control's children and popup inherit what it redefines: a      *
  * mark leaves alone the colors only they draw with, and a control whose       *
  * popup draws with its frame colors takes the colors as values instead.       *
- * JavaFX controls get the marks only inside an RX container: a node takes     *
- * this style sheet from its nearest ancestor that has one. Last in the file,  *
- * so a mark wins over a state rule of equal specificity, such as the focus    *
- * color of a material field's floating label.                                 *
+ * JavaFX controls, message labels included, get the marks only inside an RX   *
+ * control or layout: a node takes this style sheet from its nearest ancestor  *
+ * that has one. Last in the file, so a mark wins over a state rule of equal   *
+ * specificity, such as the focus color of a material field's floating label.  *
  *                                                                             *
  ******************************************************************************/
 .text-input:rx-invalid,
