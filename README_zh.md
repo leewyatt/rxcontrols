@@ -335,6 +335,7 @@ View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、�
 | `RXPagedPane<T>` | 远程结果的分页视图：内容节点在上，分页栏在下。应用提供内容节点和加载一页的函数，组件负责首次加载、跟随分页栏翻页、加载时遮住内容，并显示空视图和带重试的错误视图。 |
 | `RXPagination` | 上一页、下一页之间的页码按钮，另有简洁和可编辑简洁两种模式，可显示总数、每页条数选择和快速跳转。 |
 | `RXSidebar` | 支持 expanded/mini 模式的永久分层侧边栏。 |
+| `RXStepper` | 把一项长任务分成几步，横向或纵向：步骤头显示当前、已完成和出错的步骤，下面是当前步骤的内容。向前走时通过 `RXStep.Validation` 校验每一步。 |
 | `RXTabPane` | 由可样式化 `RXTab` 模型驱动的标签页容器。 |
 | `RXTitledPane` | 支持懒内容的独立可折叠 header/body 面板。 |
 | `RXAccordion` | 协调多个 `RXTitledPane` 的单开或多开展开规则。 |
@@ -381,6 +382,7 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 - Sidebar 模型：`RXSidebarItemBase`、`RXSidebarItem`、`RXSidebarCaption`、`RXSidebarSeparator`。
 - Snackbar 模型和配置：`RXSnackbarRequest`、`RXSnackbarSeverity`、`RXSnackbarStrategy`。
 - SpeedDial 模型：`RXSpeedDialAction`。
+- 步骤条模型：`RXStep`、`RXStepperEvent`。
 - Tab 模型：`RXTab`、`RXTabEvent`、`RXTabPaneSelectionModel`。
 - Timeline 模型：`RXTimelineItem`。
 - 引导模型：`RXTourStep`。
@@ -500,7 +502,7 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 包 `io.github.leewyatt.rxcontrols.skins` 导出默认 Skin，应用可以在确有需要时继承或替换：
 
 - 基础设施与基类：`RXSkinBase`、`RXSkinDisposer`、`RXFieldBaseSkin`、`RXMaterialFieldBaseSkin`。
-- 通用控件：`RXAccordionSkin`、`RXAudioSpectrumSkin`、`RXAvatarSkin`、`RXBadgeSkin`、`RXBarSpinnerSkin`、`RXBorderBeamSkin`、`RXBreadcrumbBarSkin`、`RXCarouselSkin`、`RXCircularProgressIndicatorSkin`、`RXDialogSkin`、`RXDigitSkin`、`RXDotPulseSkin`、`RXDrawerPaneSkin`、`RXDualPaneSkin`、`RXPagedPaneSkin`、`RXPaginationSkin`、`RXPlaceholderSkin`、`RXRibbonBadgeSkin`、`RXSkeletonSkin`、`RXSnackbarHostSkin`、`RXStatePaneSkin`、`RXTimelineViewSkin`、`RXTitledPaneSkin`、`RXTourSkin`。
+- 通用控件：`RXAccordionSkin`、`RXAudioSpectrumSkin`、`RXAvatarSkin`、`RXBadgeSkin`、`RXBarSpinnerSkin`、`RXBorderBeamSkin`、`RXBreadcrumbBarSkin`、`RXCarouselSkin`、`RXCircularProgressIndicatorSkin`、`RXDialogSkin`、`RXDigitSkin`、`RXDotPulseSkin`、`RXDrawerPaneSkin`、`RXDualPaneSkin`、`RXPagedPaneSkin`、`RXPaginationSkin`、`RXPlaceholderSkin`、`RXRibbonBadgeSkin`、`RXSkeletonSkin`、`RXSnackbarHostSkin`、`RXStatePaneSkin`、`RXStepperSkin`、`RXTimelineViewSkin`、`RXTitledPaneSkin`、`RXTourSkin`。
 - 按钮与选择：`RXButtonSkin`、`RXCheckBoxSkin`、`RXChipSkin`、`RXChipInputSkin`、`RXChipSetSkin`、`RXCopyButtonSkin`、`RXFillButtonSkin`、`RXFillLabelSkin`、`RXFloatingActionButtonSkin`、`RXHoldButtonSkin`、`RXLineButtonSkin`、`RXLineLabelSkin`、`RXMenuButtonSkin`、`RXMenuListSkin`、`RXNavigationMenuSkin`、`RXRadioButtonSkin`、`RXReactionButtonSkin`、`RXSegmentedControlSkin`、`RXSelectionBoxSkin`、`RXSidebarSkin`、`RXSpeedDialSkin`、`RXSwitchButtonSkin`、`RXTabPaneSkin`、`RXTaskButtonSkin`、`RXToggleButtonSkin`、`RXTransitionButtonSkin`、`RXTransitionLabelSkin`。
 - 文本和数字字段：`RXAutoCompleteFieldSkin`、`RXMaterialPasswordFieldSkin`、`RXMaterialTextFieldSkin`、`RXPasswordFieldSkin`、`RXTextFieldSkin`。
 - 日期时间控件：`RXCalendarViewSkin`、`RXDatePickerSkin`、`RXDateRangePickerSkin`、`RXDateRangeViewSkin`、`RXDateTimePickerSkin`、`RXDateTimeRangePickerSkin`、`RXDateTimeViewSkin`、`RXMonthPickerSkin`、`RXMonthRangePickerSkin`、`RXMonthRangeViewSkin`、`RXMonthViewSkin`、`RXQuarterPickerSkin`、`RXQuarterRangePickerSkin`、`RXQuarterRangeViewSkin`、`RXQuarterViewSkin`、`RXTimePickerSkin`、`RXTimeRangePickerSkin`、`RXTimeViewSkin`、`RXWeekPickerSkin`、`RXWeekRangePickerSkin`、`RXWeekRangeViewSkin`、`RXWeekViewSkin`、`RXYearPickerSkin`、`RXYearRangePickerSkin`、`RXYearRangeViewSkin`、`RXYearViewSkin`。
@@ -557,6 +559,8 @@ submit.setOnAction(event -> {
 ```
 
 提示卡需要表单位于 `RXOverlayPane` 之内。JavaFX 原生输入控件和显示消息的 Label 位于本库的控件或布局（例如这个 pane 或 `RXFlowPane`）之内时才显示标记：标记由本库的样式表绘制，这份样式表随本库自己的节点提供，节点从最近一个带样式表的祖先取得它。
+
+做向导时，用 `RXStep.Validation.of(validator, feedback)` 给 `RXStepper` 的每个 `RXStep` 接上它自己的一组检查：向前走时等这一组的结果，没通过的步骤把步骤条留在原地，焦点落到它的第一个问题上。
 
 ## 构建与测试
 

@@ -335,6 +335,7 @@ Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>
 | `RXPagedPane<T>` | A content node over a pagination bar for a remote result: given the node and a function that loads a page, it loads the first page, follows the bar, covers the content while a page loads, and shows an empty view or an error view with retry. |
 | `RXPagination` | Page buttons between previous and next, with compact and editable compact modes, a total, a page size selector, and a page jumper. |
 | `RXSidebar` | Permanent hierarchical sidebar with expanded and mini modes. |
+| `RXStepper` | Steps of a long task, horizontal or vertical: headers that show the current, completed, and failed steps, and the content of the current step. Going forward validates each step through `RXStep.Validation`. |
 | `RXTabPane` | Tab container backed by styleable `RXTab` models. |
 | `RXTitledPane` | Standalone collapsible header/body panel with lazy content support. |
 | `RXAccordion` | Coordinates single or multiple expansion across `RXTitledPane` children. |
@@ -381,6 +382,7 @@ The component catalog above together with the sections below lists every public 
 - Sidebar models: `RXSidebarItemBase`, `RXSidebarItem`, `RXSidebarCaption`, `RXSidebarSeparator`.
 - Snackbar models and configuration: `RXSnackbarRequest`, `RXSnackbarSeverity`, `RXSnackbarStrategy`.
 - Speed-dial model: `RXSpeedDialAction`.
+- Stepper models: `RXStep`, `RXStepperEvent`.
 - Tab models: `RXTab`, `RXTabEvent`, `RXTabPaneSelectionModel`.
 - Timeline model: `RXTimelineItem`.
 - Tour model: `RXTourStep`.
@@ -500,7 +502,7 @@ Package `io.github.leewyatt.rxcontrols.event`:
 Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so applications can subclass or replace them when necessary:
 
 - Infrastructure and bases: `RXSkinBase`, `RXSkinDisposer`, `RXFieldBaseSkin`, `RXMaterialFieldBaseSkin`.
-- General controls: `RXAccordionSkin`, `RXAudioSpectrumSkin`, `RXAvatarSkin`, `RXBadgeSkin`, `RXBarSpinnerSkin`, `RXBorderBeamSkin`, `RXBreadcrumbBarSkin`, `RXCarouselSkin`, `RXCircularProgressIndicatorSkin`, `RXDialogSkin`, `RXDigitSkin`, `RXDotPulseSkin`, `RXDrawerPaneSkin`, `RXDualPaneSkin`, `RXPagedPaneSkin`, `RXPaginationSkin`, `RXPlaceholderSkin`, `RXRibbonBadgeSkin`, `RXSkeletonSkin`, `RXSnackbarHostSkin`, `RXStatePaneSkin`, `RXTimelineViewSkin`, `RXTitledPaneSkin`, `RXTourSkin`.
+- General controls: `RXAccordionSkin`, `RXAudioSpectrumSkin`, `RXAvatarSkin`, `RXBadgeSkin`, `RXBarSpinnerSkin`, `RXBorderBeamSkin`, `RXBreadcrumbBarSkin`, `RXCarouselSkin`, `RXCircularProgressIndicatorSkin`, `RXDialogSkin`, `RXDigitSkin`, `RXDotPulseSkin`, `RXDrawerPaneSkin`, `RXDualPaneSkin`, `RXPagedPaneSkin`, `RXPaginationSkin`, `RXPlaceholderSkin`, `RXRibbonBadgeSkin`, `RXSkeletonSkin`, `RXSnackbarHostSkin`, `RXStatePaneSkin`, `RXStepperSkin`, `RXTimelineViewSkin`, `RXTitledPaneSkin`, `RXTourSkin`.
 - Buttons and choices: `RXButtonSkin`, `RXCheckBoxSkin`, `RXChipSkin`, `RXChipInputSkin`, `RXChipSetSkin`, `RXCopyButtonSkin`, `RXFillButtonSkin`, `RXFillLabelSkin`, `RXFloatingActionButtonSkin`, `RXHoldButtonSkin`, `RXLineButtonSkin`, `RXLineLabelSkin`, `RXMenuButtonSkin`, `RXMenuListSkin`, `RXNavigationMenuSkin`, `RXRadioButtonSkin`, `RXReactionButtonSkin`, `RXSegmentedControlSkin`, `RXSelectionBoxSkin`, `RXSidebarSkin`, `RXSpeedDialSkin`, `RXSwitchButtonSkin`, `RXTabPaneSkin`, `RXTaskButtonSkin`, `RXToggleButtonSkin`, `RXTransitionButtonSkin`, `RXTransitionLabelSkin`.
 - Text and number fields: `RXAutoCompleteFieldSkin`, `RXMaterialPasswordFieldSkin`, `RXMaterialTextFieldSkin`, `RXPasswordFieldSkin`, `RXTextFieldSkin`.
 - Date/time controls: `RXCalendarViewSkin`, `RXDatePickerSkin`, `RXDateRangePickerSkin`, `RXDateRangeViewSkin`, `RXDateTimePickerSkin`, `RXDateTimeRangePickerSkin`, `RXDateTimeViewSkin`, `RXMonthPickerSkin`, `RXMonthRangePickerSkin`, `RXMonthRangeViewSkin`, `RXMonthViewSkin`, `RXQuarterPickerSkin`, `RXQuarterRangePickerSkin`, `RXQuarterRangeViewSkin`, `RXQuarterViewSkin`, `RXTimePickerSkin`, `RXTimeRangePickerSkin`, `RXTimeViewSkin`, `RXWeekPickerSkin`, `RXWeekRangePickerSkin`, `RXWeekRangeViewSkin`, `RXWeekViewSkin`, `RXYearPickerSkin`, `RXYearRangePickerSkin`, `RXYearRangeViewSkin`, `RXYearViewSkin`.
@@ -557,6 +559,8 @@ submit.setOnAction(event -> {
 ```
 
 The hint card needs the form to be inside an `RXOverlayPane`. JavaFX input controls and message labels show their marks when they are inside a control or layout of this library, such as that pane or an `RXFlowPane`: the marks are drawn by the library's style sheet, which comes with the library's own nodes, and a node takes it from its nearest ancestor that has one.
+
+For a wizard, give each `RXStep` of an `RXStepper` its own group with `RXStep.Validation.of(validator, feedback)`: going forward waits for the group, and a step that does not pass holds the stepper there with the focus on its first problem.
 
 ## Build and test
 
