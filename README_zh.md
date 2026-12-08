@@ -115,7 +115,7 @@ public class HelloRxControls extends Application {
 }
 ```
 
-推荐的标准写法是把场景根包进一个 `RXOverlayPane`：Dialog、Snackbar、粒子爆发、引导、导航菜单面板和验证提示卡都显示在它里面。没有它时，显示 Dialog 或 Snackbar、启动引导会抛 `IllegalStateException`，其余几种不显示。`RXOverlayPane` 也可以嵌套，把这些覆盖层限制在窗口的某一块里，见下文组件目录中的覆盖层部分。
+推荐的标准写法是把场景根包进一个 `RXOverlayPane`：Dialog、Snackbar、粒子爆发、引导、导航菜单面板和验证提示卡都显示在它里面。没有它时，显示 Dialog 或 Snackbar、启动引导、调用导航菜单的 `show(item)` 会抛 `IllegalStateException`；粒子爆发、用户操作打开的导航菜单面板和提示卡不显示，并记录警告。`RXOverlayPane` 也可以嵌套，把这些覆盖层限制在窗口的某一块里，见下文组件目录中的覆盖层部分。
 
 ## 主题与 CSS
 
@@ -359,7 +359,7 @@ Dialog、Snackbar、粒子爆发、引导、导航菜单面板和验证提示卡
 stage.setScene(new Scene(new RXOverlayPane(root), 960, 620));
 ```
 
-owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动引导会抛 `IllegalStateException`，粒子爆发不播放，导航菜单不打开面板，表单不显示提示卡并记录一次警告。把 `RXOverlayPane` 包在场景的某一块内容外面，从那块内容里发起的覆盖层就只显示在这一块里。
+owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动引导、调用导航菜单的 `show(item)` 会抛 `IllegalStateException`；粒子爆发不播放，用户用鼠标或键盘操作时导航菜单不打开面板，表单不显示提示卡，这三种情况第一次发生时各记录一次警告。把 `RXOverlayPane` 包在场景的某一块内容外面，从那块内容里发起的覆盖层就只显示在这一块里。
 
 ## 完整公开 API 索引
 

@@ -115,7 +115,7 @@ public class HelloRxControls extends Application {
 }
 ```
 
-Wrapping the scene root in an `RXOverlayPane` is the recommended setup: dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards are shown in it. Without one, showing a dialog or a snackbar or starting a tour throws `IllegalStateException`, and the others are not shown. Panes can also be nested, to keep these overlays within a part of the window; see the overlays in the component catalog below.
+Wrapping the scene root in an `RXOverlayPane` is the recommended setup: dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards are shown in it. Without one, showing a dialog or a snackbar, starting a tour, or calling `show(item)` on a navigation menu throws `IllegalStateException`; a burst, a navigation-menu panel the user opens, and a hint card are not shown, and a warning is logged. Panes can also be nested, to keep these overlays within a part of the window; see the overlays in the component catalog below.
 
 ## Themes and CSS
 
@@ -359,7 +359,7 @@ Dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint c
 stage.setScene(new Scene(new RXOverlayPane(root), 960, 620));
 ```
 
-When the owner is in a scene with no pane above it, showing a dialog or a snackbar or starting a tour throws `IllegalStateException`, a burst is not played, a navigation menu does not open its panel, and a form shows no hint card and logs one warning. A pane placed around a part of the scene keeps the overlays requested from inside that part within it.
+When the owner is in a scene with no pane above it, showing a dialog or a snackbar, starting a tour, or calling `show(item)` on a navigation menu throws `IllegalStateException`. A burst is not played, a navigation menu does not open its panel for the pointer or the keyboard, and a form shows no hint card; each of these three logs a warning the first time. A pane placed around a part of the scene keeps the overlays requested from inside that part within it.
 
 ## Complete public API index
 
