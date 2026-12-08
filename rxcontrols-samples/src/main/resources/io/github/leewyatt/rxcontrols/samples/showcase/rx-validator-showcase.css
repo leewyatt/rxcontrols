@@ -1,0 +1,30 @@
+.preview-heading {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.preview-hint {
+    -fx-font-size: 13px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.preview-content {
+    -fx-pref-width: 400;
+}
+
+.validator-form {
+    -fx-background-color: -fx-background;
+    -fx-background-radius: 8;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 8;
+    -fx-padding: 20 24 22 24;
+}
+
+.preview-content .result {
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.control-pane .note {
+    -fx-text-fill: -showcase-caption-color;
+}

@@ -481,6 +481,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXTourShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTransitionButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTransitionLabelShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTransitionPaneShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXValidatorShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXWaveProgressIndicatorShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXWeekPickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXWeekRangePickerShowcase;
@@ -844,7 +845,7 @@ final class SamplerCatalog {
                 .withSamples(RXStreamsSamples::create));
         list.add(single(c, RXTreeShowingProperty.class, null, RXTreeShowingPropertyDemo.class)
                 .withSamples(RXTreeShowingPropertySamples::create));
-        list.add(single(c, RXValidator.class, null,
+        list.add(single(c, RXValidator.class, RXValidatorShowcase::new,
                 demo("Sign-up form", SignUpDemo.class),
                 demo("Password checklist", PasswordChecklistDemo.class),
                 demo("Slow network and retry", UsernameLookupDemo.class),
