@@ -84,7 +84,7 @@ class RXValidatorAsyncContractTest {
     void anAsynchronousRuleRunsOnlyAfterTheSynchronousRulesPass() {
         fx(() -> {
             group = new RXValidator();
-            RXValueCheck<String> check = lookup().rule(text -> !text.isEmpty(), "Required");
+            RXValueCheck<String> check = lookup().errorIf(String::isEmpty, "Required");
             name.set("");
             assertEquals(RXValidationStatus.INVALID, check.getStatus());
             assertFalse(group.validate());
@@ -319,7 +319,7 @@ class RXValidatorAsyncContractTest {
         List<RXValidationStatus> seen = new ArrayList<>();
         fx(() -> {
             RXValidator child = new RXValidator();
-            child.check(name).rule(text -> text.length() >= 3, "Too short");
+            child.check(name).errorIf(text -> text.length() < 3, "Too short");
             group = new RXValidator().include(child);
             assertEquals(RXValidationStatus.VALID, group.getStatus());
             child.statusProperty().addListener((observable, before, now) -> seen.add(group.getStatus()));
@@ -335,7 +335,7 @@ class RXValidatorAsyncContractTest {
             RXValidator child = new RXValidator();
             group = new RXValidator().include(child);
             assertEquals(RXValidationStatus.VALID, group.getStatus());
-            child.check(name).rule(text -> text.length() > 5, "Too short");
+            child.check(name).errorIf(text -> text.length() <= 5, "Too short");
             assertEquals(RXValidationStatus.INVALID, group.getStatus());
         });
     }
@@ -412,7 +412,7 @@ class RXValidatorAsyncContractTest {
     void aRuleThatStartsThrowingIsLoggedOnce() {
         List<LogRecord> records = logged(() -> fx(() -> {
             group = new RXValidator();
-            RXValueCheck<String> check = group.check(name).rule(text -> !text.isBlank(), "Required");
+            RXValueCheck<String> check = group.check(name).errorIf(String::isBlank, "Required");
             check.getStatus();
             name.set(null);
             name.set("abd");
@@ -587,8 +587,8 @@ class RXValidatorAsyncContractTest {
             group = new RXValidator();
             group.check(a).asyncOnDemand().asyncRule(service::isAvailable, free -> null);
             group.check(b).asyncDelay(Duration.ZERO).asyncRule(service::isAvailable, free -> null);
-            failing.set(group.check(c).rule(text -> Integer.parseInt(text) > 0, "Positive"));
-            group.check(d).rule(text -> !text.equals("d"), "No d");
+            failing.set(group.check(c).errorIf(text -> Integer.parseInt(text) <= 0, "Positive"));
+            group.check(d).errorIf(text -> text.equals("d"), "No d");
             assertEquals(RXValidationStatus.INVALID, group.getStatus());
             d.set("e");
             assertEquals(RXValidationStatus.FAILED, group.getStatus());

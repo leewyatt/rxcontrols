@@ -1,6 +1,8 @@
 package io.github.leewyatt.rxcontrols.utils.validation;
 
 import javafx.application.Platform;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import org.junit.jupiter.api.AfterAll;
@@ -9,6 +11,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -108,7 +113,7 @@ class RXValidatorSyncTest {
         RXValidator profile = new RXValidator();
         RXValueCheck<String> guardian = profile.check(form.guardian)
                 .when(form.guardianRequired)
-                .rule(text -> !text.isBlank(), SignUpForm.GUARDIAN_REQUIRED);
+                .errorIf(String::isBlank, SignUpForm.GUARDIAN_REQUIRED);
 
         form.ageText.set("12");
         assertFalse(profile.validate());
@@ -136,7 +141,7 @@ class RXValidatorSyncTest {
 
         RXValidator single = new RXValidator();
         StringProperty name = new SimpleStringProperty("");
-        RXValueCheck<String> required = single.check(name).rule(text -> !text.isBlank(), "Required");
+        RXValueCheck<String> required = single.check(name).errorIf(String::isBlank, "Required");
         assertFalse(single.validate());
         assertSame(required, single.firstBlockingCheck());
         name.set("x");
@@ -154,6 +159,71 @@ class RXValidatorSyncTest {
         assertTrue(group.validate());
         assertEquals(RXValidationStatus.VALID, strength.getStatus());
         assertEquals(List.of("Longer is safer"), texts(strength.getVisibleMessages()));
+    }
+
+    @Test
+    void errorIfReportsWhileItsConditionHoldsAndTheConditionReceivesNull() {
+        RXValidator group = new RXValidator();
+        ObjectProperty<String> plan = new SimpleObjectProperty<>();
+        RXValueCheck<String> check = group.check(plan)
+                .errorIf(Objects::isNull, "Choose a plan")
+                .errorIf(text -> text.length() < 4, "Too short");
+
+        assertEquals(List.of("Choose a plan"), texts(check.getMessages()));
+        plan.set("abc");
+        assertEquals(List.of("Too short"), texts(check.getMessages()));
+        plan.set("team");
+        assertEquals(RXValidationStatus.VALID, check.getStatus());
+        assertEquals(List.of(), check.getMessages());
+    }
+
+    @Test
+    void warnIfReportsAWarningThatNeitherStopsTheRulesNorBlocks() {
+        RXValidator group = new RXValidator();
+        StringProperty password = new SimpleStringProperty("abc");
+        RXValueCheck<String> check = group.check(password)
+                .warnIf(text -> text.length() < 12, "Longer is safer")
+                .errorIf(text -> text.length() < 8, "Use at least 8 characters");
+
+        assertEquals(List.of("Longer is safer", "Use at least 8 characters"), texts(check.getMessages()));
+        assertFalse(check.getMessages().get(0).isError());
+        assertFalse(group.validate());
+
+        password.set("Passw0rd!");
+        assertEquals(List.of("Longer is safer"), texts(check.getMessages()));
+        assertTrue(group.validate());
+    }
+
+    @Test
+    void conditionsWithoutArgumentsReadTheInputsAndKeepTheChainOfAValueCheck() {
+        RXValidator group = new RXValidator();
+        StringProperty password = new SimpleStringProperty("secret");
+        StringProperty confirm = new SimpleStringProperty("other");
+        RXCheck match = group.check(password, confirm)
+                .warnIf(() -> password.get().length() < 8, "Short")
+                .errorIf(() -> !confirm.get().equals(password.get()), "Differ");
+
+        assertEquals(List.of("Short", "Differ"), texts(match.getMessages()));
+        confirm.set("secret");
+        assertEquals(List.of("Short"), texts(match.getMessages()));
+        assertEquals(RXValidationStatus.VALID, match.getStatus());
+
+        // Compiles only while errorIf(BooleanSupplier, String) returns the value check:
+        // the next condition receives the value.
+        RXValueCheck<String> chained = group.check(confirm)
+                .errorIf(() -> password.get().isEmpty(), "Set a password first")
+                .warnIf(text -> text.length() < 8, "Short");
+        assertEquals(List.of("Short"), texts(chained.getMessages()));
+    }
+
+    @Test
+    void aConditionRuleNeedsAConditionAndAText() {
+        RXValueCheck<String> check = new RXValidator().check(new SimpleStringProperty(""));
+
+        assertThrows(NullPointerException.class, () -> check.errorIf((Predicate<String>) null, "Text"));
+        assertThrows(NullPointerException.class, () -> check.warnIf((BooleanSupplier) null, "Text"));
+        assertThrows(NullPointerException.class, () -> check.errorIf(String::isEmpty, null));
+        assertEquals(List.of(), check.getMessages());
     }
 
     @Test

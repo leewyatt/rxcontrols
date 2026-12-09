@@ -51,17 +51,17 @@ public class GroupsSettingsTabsDemo extends Application {
         // "General" 页的校验器，只管这一页的字段。
         general = new RXValidator();
         RXValueCheck<String> nameCheck = general.check(name.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a project name");
+                .errorIf(String::isBlank, "Enter a project name");
         RXValueCheck<String> descriptionCheck = general.check(description.textProperty())
-                .rule(text -> text.length() <= 120, "Keep the description under 120 characters");
+                .errorIf(text -> text.length() > 120, "Keep the description under 120 characters");
 
         // "Repository" 页的校验器。
         repository = new RXValidator();
         RXValueCheck<String> urlCheck = repository.check(url.textProperty())
-                .rule(text -> !text.isBlank(), "Enter the address of the repository")
-                .rule(text -> text.strip().startsWith("https://"), "Use an address that starts with https://");
+                .errorIf(String::isBlank, "Enter the address of the repository")
+                .errorIf(text -> !text.strip().startsWith("https://"), "Use an address that starts with https://");
         RXValueCheck<String> branchCheck = repository.check(branch.textProperty())
-                .rule(text -> !text.isBlank(), "Enter the branch to build");
+                .errorIf(String::isBlank, "Enter the branch to build");
 
         // include(子校验器)：把另一个校验器变成这个校验器的一部分。
         // 子校验器的检查项计入 settings 的状态，settings.validate() 会把它们一起检查，

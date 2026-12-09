@@ -182,7 +182,7 @@ class RXValidationIconTest {
             box.setPadding(new Insets(12.0));
             for (int i = 0; i < 12; i++) {
                 TextField field = new TextField();
-                RXCheck check = validator.check(field.textProperty()).rule(text -> !text.isBlank(), "Fill it in");
+                RXCheck check = validator.check(field.textProperty()).errorIf(String::isBlank, "Fill it in");
                 feedback.show(check, field);
                 fields.add(field);
                 box.getChildren().add(field);
@@ -231,7 +231,7 @@ class RXValidationIconTest {
             // Asked for before the node is shown.
             form.feedback.validIconVisible(zip, true);
             form.feedback.show(form.validator.check(zip.textProperty())
-                    .rule(text -> !text.isBlank(), "Enter a postal code"), zip);
+                    .errorIf(String::isBlank, "Enter a postal code"), zip);
             form.box.getChildren().add(3, zip);
             form.feedback.validIconVisible(form.name, true);
             form.validator.validate();
@@ -262,9 +262,9 @@ class RXValidationIconTest {
         TextField user = new TextField();
         fx(() -> {
             RXCheck lookup = form.validator.check(user.textProperty())
-                    .rule(text -> !text.isBlank(), "Enter a name")
+                    .errorIf(String::isBlank, "Enter a name")
                     .asyncRule(service::isAvailable, free -> free ? null : RXValidationMessage.error(TAKEN));
-            RXCheck spaces = form.validator.check(user.textProperty()).rule(text -> !text.contains(" "), NO_SPACES);
+            RXCheck spaces = form.validator.check(user.textProperty()).errorIf(text -> text.contains(" "), NO_SPACES);
             form.feedback.show(lookup, user).show(spaces, user).validIconVisible(user, true);
             form.box.getChildren().add(3, user);
             user.setText("bob");
@@ -371,7 +371,7 @@ class RXValidationIconTest {
         RXValidator validator = new RXValidator();
         RXValidationFeedback feedback = new RXValidationFeedback();
         fx(() -> {
-            feedback.show(validator.check(code.textProperty()).rule(text -> !text.isBlank(), "Enter the code"), code);
+            feedback.show(validator.check(code.textProperty()).errorIf(String::isBlank, "Enter the code"), code);
             form.validator.validate();
             RXDialog<ButtonType> dialog = new RXDialog<>();
             dialog.setAnimated(false);
@@ -468,7 +468,7 @@ class RXValidationIconTest {
             fx(() -> {
                 for (int i = 0; i < 2; i++) {
                     TextField field = new TextField();
-                    feedback.show(validator.check(field.textProperty()).rule(text -> !text.isBlank(), "Fill it in"),
+                    feedback.show(validator.check(field.textProperty()).errorIf(String::isBlank, "Fill it in"),
                             field);
                     root.getChildren().add(field);
                 }
@@ -547,10 +547,10 @@ class RXValidationIconTest {
 
         private Form() {
             RXCheck nameCheck = validator.check(name.textProperty())
-                    .rule(text -> text.strip().length() >= 3, NAME_SHORT);
+                    .errorIf(text -> text.strip().length() < 3, NAME_SHORT);
             emailCheck = validator.check(email.textProperty())
                     .rule(text -> text.endsWith("@example.com") ? RXValidationMessage.warning(EXAMPLE_ADDRESS) : null);
-            RXCheck cityCheck = validator.check(city.textProperty()).rule(text -> !text.isBlank(), "Enter a city");
+            RXCheck cityCheck = validator.check(city.textProperty()).errorIf(String::isBlank, "Enter a city");
             feedback.show(nameCheck, name).show(emailCheck, email).show(cityCheck, city);
             name.setText("1");
             email.setText("ann@example.com");

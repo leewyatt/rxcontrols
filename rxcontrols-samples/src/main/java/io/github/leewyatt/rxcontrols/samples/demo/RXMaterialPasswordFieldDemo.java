@@ -5,7 +5,6 @@ import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
-import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
 import javafx.application.Application;
 import javafx.geometry.Pos;
@@ -46,10 +45,9 @@ public class RXMaterialPasswordFieldDemo extends Application {
 
         validator = new RXValidator();
         RXCheck passwordCheck = validator.check(password.textProperty())
-                .rule(text -> text.length() >= 8, "Use at least 8 characters");
+                .errorIf(text -> text.length() < 8, "Use at least 8 characters");
         RXCheck confirmCheck = validator.check(password.textProperty(), confirm.textProperty())
-                .rule(() -> confirm.getText().equals(password.getText())
-                        ? null : RXValidationMessage.error("Passwords do not match"));
+                .errorIf(() -> !confirm.getText().equals(password.getText()), "Passwords do not match");
         feedback = new RXValidationFeedback()
                 .show(passwordCheck, password, passwordMessage)
                 .show(confirmCheck, confirm, confirmMessage);

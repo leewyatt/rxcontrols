@@ -71,29 +71,27 @@ public class ValidationHintVerification extends Application {
         CheckBox terms = new CheckBox("I accept the terms");
 
         RXValueCheck<String> usernameCheck = validator.check(username.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a user name")
-                .rule(text -> text.length() >= 3, "Use at least 3 characters")
+                .errorIf(String::isBlank, "Enter a user name")
+                .errorIf(text -> text.length() < 3, "Use at least 3 characters")
                 .asyncRule(ValidationHintVerification::isFree,
                         free -> free ? null : RXValidationMessage.error("This name is taken"));
         RXValueCheck<String> passwordCheck = validator.check(password.textProperty())
                 .reportAll()
-                .rule(text -> text.length() >= 8, "Use at least 8 characters")
-                .rule(text -> text.chars().anyMatch(Character::isDigit), "Add a digit")
-                .rule(text -> text.chars().anyMatch(Character::isUpperCase), "Add an uppercase letter")
-                .rule(text -> text.chars().anyMatch(c -> !Character.isLetterOrDigit(c))
-                        ? null : RXValidationMessage.warning("A symbol makes it stronger"));
+                .errorIf(text -> text.length() < 8, "Use at least 8 characters")
+                .errorIf(text -> text.chars().noneMatch(Character::isDigit), "Add a digit")
+                .errorIf(text -> text.chars().noneMatch(Character::isUpperCase), "Add an uppercase letter")
+                .warnIf(text -> text.chars().allMatch(Character::isLetterOrDigit), "A symbol makes it stronger");
         RXCheck confirmCheck = validator.check(password.textProperty(), confirm.textProperty())
-                .rule(() -> confirm.getText().equals(password.getText())
-                        ? null : RXValidationMessage.error("The passwords do not match"));
+                .errorIf(() -> !confirm.getText().equals(password.getText()), "The passwords do not match");
         RXValueCheck<String> cityCheck = validator.check(city.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a city")
-                .rule(text -> text.length() >= 2, "Use at least 2 letters");
+                .errorIf(String::isBlank, "Enter a city")
+                .errorIf(text -> text.length() < 2, "Use at least 2 letters");
         RXValueCheck<String> countryCheck = validator.check(country.valueProperty())
-                .rule(Objects::nonNull, "Choose a country");
+                .errorIf(Objects::isNull, "Choose a country");
         RXValueCheck<LocalDate> startCheck = validator.check(start.valueProperty())
-                .rule(Objects::nonNull, "Pick a start date");
+                .errorIf(Objects::isNull, "Pick a start date");
         RXValueCheck<Boolean> termsCheck = validator.check(terms.selectedProperty())
-                .rule(Boolean::booleanValue, "Accept the terms");
+                .errorIf(selected -> !selected, "Accept the terms");
         feedback.pendingText("Checking the name...")
                 .show(usernameCheck, username)
                 .show(passwordCheck, password)
@@ -183,9 +181,9 @@ public class ValidationHintVerification extends Application {
         RXTextField email = new RXTextField();
         RXValidator dialogValidator = new RXValidator();
         RXValueCheck<String> titleCheck = dialogValidator.check(title.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a title");
+                .errorIf(String::isBlank, "Enter a title");
         RXValueCheck<String> emailCheck = dialogValidator.check(email.textProperty())
-                .rule(text -> text.contains("@"), "Enter an email address");
+                .errorIf(text -> !text.contains("@"), "Enter an email address");
         RXValidationFeedback dialogFeedback = new RXValidationFeedback()
                 .show(titleCheck, title)
                 .show(emailCheck, email);

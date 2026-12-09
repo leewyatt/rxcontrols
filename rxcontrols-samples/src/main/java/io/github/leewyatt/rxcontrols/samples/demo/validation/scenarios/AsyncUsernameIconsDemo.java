@@ -45,8 +45,8 @@ public class AsyncUsernameIconsDemo extends Application {
         // 先是两条同步规则（马上有结果）。异步规则只在同步规则都通过后才运行，
         // 名字太短或含有不允许的字符时，不会去问服务器。
         RXValueCheck<String> userNameCheck = validator.check(userName.textProperty())
-                .rule(text -> text.strip().length() >= 3, "Use at least 3 characters")
-                .rule(text -> text.strip().matches("[a-z0-9_]*"), "Use lowercase letters, digits and underscores")
+                .errorIf(text -> text.strip().length() < 3, "Use at least 3 characters")
+                .errorIf(text -> !text.strip().matches("[a-z0-9_]*"), "Use lowercase letters, digits and underscores")
                 // asyncRule(发请求, 读答复)：
                 // - 发请求：拿到当前的名字，返回一个稍后才完成的 CompletableFuture（这里是 isFree）；
                 // - 读答复：把答复（名字是否可用）变成消息，通过时返回 null。它在 JavaFX 线程上运行。

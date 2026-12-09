@@ -51,15 +51,15 @@ public class RevealOnLeaveReviewDemo extends Application {
                 () -> text.getText().strip().length() + " / " + MIN_LENGTH + " characters at least", text.textProperty()));
 
         validator = new RXValidator();
-        // 星级评分的值是 Double，还没评分时是 null，Objects::nonNull 表示"必须评分"。
+        // 星级评分的值是 Double，还没评分时是 null，Objects::isNull 表示"还没评分就报错"。
         // 校验器能检查任何有值属性的控件，不限于输入框。
         RXValueCheck<Double> ratingCheck = validator.check(rating.valueProperty())
-                .rule(Objects::nonNull, "Choose a rating");
+                .errorIf(Objects::isNull, "Choose a rating");
         RXValueCheck<String> titleCheck = validator.check(title.textProperty())
-                .rule(value -> !value.isBlank(), "Give the review a title")
-                .rule(value -> value.length() <= 60, "Keep the title under 60 characters");
+                .errorIf(String::isBlank, "Give the review a title")
+                .errorIf(value -> value.length() > 60, "Keep the title under 60 characters");
         RXValueCheck<String> textCheck = validator.check(text.textProperty())
-                .rule(value -> value.strip().length() >= MIN_LENGTH,
+                .errorIf(value -> value.strip().length() < MIN_LENGTH,
                         "Write at least " + MIN_LENGTH + " characters about what you liked or did not");
 
         // revealDelay：用户在字段里停止输入多久后，有问题就提示。默认是 1 秒；

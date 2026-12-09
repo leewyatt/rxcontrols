@@ -73,7 +73,7 @@ public final class RXMaterialTextFieldSamples {
 
         RXValidator validator = new RXValidator();
         RXCheck emailCheck = validator.check(field.textProperty())
-                .rule(text -> text.isEmpty() || text.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
+                .errorIf(text -> !text.isEmpty() && !text.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
                         "Enter an address like name@example.com");
         // Shown from the start, so the message follows every key instead of
         // waiting until the user stops typing or leaves the field.

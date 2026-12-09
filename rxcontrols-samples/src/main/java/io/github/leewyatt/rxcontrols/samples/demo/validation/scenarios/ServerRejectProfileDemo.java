@@ -45,12 +45,12 @@ public class ServerRejectProfileDemo extends Application {
 
         validator = new RXValidator();
         RXValueCheck<String> displayNameCheck = validator.check(displayName.textProperty())
-                .rule(text -> !text.isBlank(), "Enter the name others see");
+                .errorIf(String::isBlank, "Enter the name others see");
         // 前端能查的只有格式；邮箱有没有被别人用，要保存时服务器才知道。
         // 这个检查项的变量要留着，服务器拒绝时要通过它调用 reject。
         RXValueCheck<String> emailCheck = validator.check(email.textProperty())
-                .rule(text -> !text.isBlank(), "Enter an email address")
-                .rule(text -> EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
+                .errorIf(String::isBlank, "Enter an email address")
+                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
 
         // 默认的反馈：消息显示在跟随焦点的提示卡和字段图标的 tooltip 里。
         feedback = new RXValidationFeedback()

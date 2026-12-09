@@ -4,7 +4,6 @@ import io.github.leewyatt.rxcontrols.RXMaterialTextField;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
-import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
 import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
@@ -85,15 +84,14 @@ public final class RXValidatorSamples {
 
         RXValidator validator = new RXValidator();
         RXCheck nameCheck = validator.check(name.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a user name")
-                .rule(text -> text.strip().length() >= 3, "Use at least 3 characters");
+                .errorIf(String::isBlank, "Enter a user name")
+                .errorIf(text -> text.strip().length() < 3, "Use at least 3 characters");
         RXCheck emailCheck = validator.check(email.textProperty())
-                .rule(text -> !text.isBlank(), "Enter an email address")
-                .rule(text -> EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com")
-                .rule(text -> text.strip().endsWith("@example.com")
-                        ? RXValidationMessage.warning("Example addresses receive no mail") : null);
+                .errorIf(String::isBlank, "Enter an email address")
+                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com")
+                .warnIf(text -> text.strip().endsWith("@example.com"), "Example addresses receive no mail");
         RXCheck planCheck = validator.check(plan.valueProperty())
-                .rule(Objects::nonNull, "Choose a plan");
+                .errorIf(Objects::isNull, "Choose a plan");
         RXValidationFeedback feedback = new RXValidationFeedback()
                 .show(nameCheck, name)
                 .show(emailCheck, email)
@@ -130,9 +128,9 @@ public final class RXValidatorSamples {
 
         RXValidator validator = new RXValidator();
         RXCheck nameCheck = validator.check(name.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a display name");
+                .errorIf(String::isBlank, "Enter a display name");
         RXCheck siteCheck = validator.check(site.textProperty())
-                .rule(text -> text.isBlank() || text.strip().startsWith("https://"),
+                .errorIf(text -> !text.isBlank() && !text.strip().startsWith("https://"),
                         "Enter an address that starts with https://");
         RXValidationFeedback feedback = new RXValidationFeedback()
                 .hintCardVisible(false)
@@ -169,8 +167,8 @@ public final class RXValidatorSamples {
 
         RXValidator validator = new RXValidator();
         RXCheck codeCheck = validator.check(code.textProperty())
-                .rule(text -> !text.isBlank(), "Enter the code from your invitation")
-                .rule(text -> text.strip().matches("[A-Z]{4}-[0-9]{4}"), "Codes look like ABCD-1234");
+                .errorIf(String::isBlank, "Enter the code from your invitation")
+                .errorIf(text -> !text.strip().matches("[A-Z]{4}-[0-9]{4}"), "Codes look like ABCD-1234");
         RXValidationFeedback feedback = new RXValidationFeedback().show(codeCheck, code, message);
 
         Button check = new Button("Check");
@@ -191,8 +189,8 @@ public final class RXValidatorSamples {
 
         RXValidator validator = new RXValidator();
         RXCheck cityCheck = validator.check(city.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a city")
-                .rule(text -> text.strip().length() >= 2, "Use at least 2 letters");
+                .errorIf(String::isBlank, "Enter a city")
+                .errorIf(text -> text.strip().length() < 2, "Use at least 2 letters");
         RXValidationFeedback feedback = new RXValidationFeedback().show(cityCheck, city, message);
 
         Button check = new Button("Check");

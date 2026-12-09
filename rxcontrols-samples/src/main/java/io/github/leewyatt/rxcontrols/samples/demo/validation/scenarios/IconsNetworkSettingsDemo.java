@@ -2,7 +2,6 @@ package io.github.leewyatt.rxcontrols.samples.demo.validation.scenarios;
 
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
-import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValueCheck;
 import javafx.application.Application;
@@ -44,25 +43,25 @@ public class IconsNetworkSettingsDemo extends Application {
 
         validator = new RXValidator();
         // 先判"必填"，再判格式。规则遇到第一个错误就停，所以空着时只提示 "Enter an IP address"。
-        // 方法引用 IconsNetworkSettingsDemo::isIpv4 也可以当条件用：返回 true 表示通过。
+        // 条件里可以调用自己写的方法：!isIpv4(text) 表示"不是合法的 IPv4 地址就报错"。
         RXValueCheck<String> addressCheck = validator.check(address.textProperty())
-                .rule(text -> !text.isBlank(), "Enter an IP address")
-                .rule(IconsNetworkSettingsDemo::isIpv4, "Enter four numbers from 0 to 255, such as 192.168.1.20");
+                .errorIf(String::isBlank, "Enter an IP address")
+                .errorIf(text -> !isIpv4(text), "Enter four numbers from 0 to 255, such as 192.168.1.20");
         RXValueCheck<String> maskCheck = validator.check(mask.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a subnet mask")
-                .rule(IconsNetworkSettingsDemo::isIpv4, "Enter a mask such as 255.255.255.0");
+                .errorIf(String::isBlank, "Enter a subnet mask")
+                .errorIf(text -> !isIpv4(text), "Enter a mask such as 255.255.255.0");
         RXValueCheck<String> gatewayCheck = validator.check(gateway.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a gateway")
-                .rule(IconsNetworkSettingsDemo::isIpv4, "Enter an address such as 192.168.1.1");
-        // 选填字段：空着算通过，填了才检查格式。
+                .errorIf(String::isBlank, "Enter a gateway")
+                .errorIf(text -> !isIpv4(text), "Enter an address such as 192.168.1.1");
+        // 选填字段：条件以 !text.isBlank() && 开头，空着不报错，填了才检查格式。
         RXValueCheck<String> dnsCheck = validator.check(dns.textProperty())
-                .rule(text -> text.isBlank() || isIpv4(text), "Enter an address such as 8.8.8.8, or leave it empty");
+                .errorIf(text -> !text.isBlank() && !isIpv4(text),
+                        "Enter an address such as 8.8.8.8, or leave it empty");
         // 第一条不通过时第二条不会运行，所以第二条里 parsePort(text) 一定不是 null。
-        // 第二条返回的是警告：字段显示黄色的三角图标，但 validate() 仍然返回 true。
+        // 第二条用 warnIf 报警告：字段显示黄色的三角图标，但 validate() 仍然返回 true。
         RXValueCheck<String> portCheck = validator.check(port.textProperty())
-                .rule(text -> parsePort(text) != null, "Enter a port from 1 to 65535")
-                .rule(text -> parsePort(text) >= 1024
-                        ? null : RXValidationMessage.warning("Ports below 1024 need administrator rights"));
+                .errorIf(text -> parsePort(text) == null, "Enter a port from 1 to 65535")
+                .warnIf(text -> parsePort(text) < 1024, "Ports below 1024 need administrator rights");
 
         // hintCardVisible(false)：关掉提示卡，消息只在图标的 tooltip 里。
         // 图标默认以字段的右上角为中心，会超出字段一点。这里把它放进字段里面：

@@ -57,24 +57,24 @@ public class LabelsShippingAddressDemo extends Application {
 
         validator = new RXValidator();
         RXValueCheck<String> nameCheck = validator.check(name.textProperty())
-                .rule(text -> !text.isBlank(), "Enter the name of the person who receives the parcel");
-        // 第二条规则自己返回消息：找到 PO Box 时返回一条警告，否则返回 null（通过）。
+                .errorIf(String::isBlank, "Enter the name of the person who receives the parcel");
+        // 第二条用 warnIf：地址里有 PO Box 时报一条警告。
         // 警告写进 Label 时用警告色，不阻止提交。
         RXValueCheck<String> streetCheck = validator.check(street.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a street address")
-                .rule(text -> PO_BOX.matcher(text).find()
-                        ? RXValidationMessage.warning("Couriers do not deliver to a PO box; this parcel goes by post")
-                        : null);
+                .errorIf(String::isBlank, "Enter a street address")
+                .warnIf(text -> PO_BOX.matcher(text).find(),
+                        "Couriers do not deliver to a PO box; this parcel goes by post");
         RXValueCheck<String> cityCheck = validator.check(city.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a city");
-        // 下拉框没选时值是 null，Objects::nonNull 表示"必须选一项"。
+                .errorIf(String::isBlank, "Enter a city");
+        // 下拉框没选时值是 null，Objects::isNull 表示"没选就报错"。
         RXValueCheck<String> countryCheck = validator.check(country.valueProperty())
-                .rule(Objects::nonNull, "Choose a country");
+                .errorIf(Objects::isNull, "Choose a country");
         // 邮编的检查项监听的是邮编文字，dependsOn 再加上国家：国家一变，规则也重新运行。
         // 第二条规则把判断交给 postalCodeProblem，它按国家返回错误或 null。
+        // 错误的文字随国家变化，errorIf 只能报固定的文字，所以这里用 rule(值 -> 消息或 null)。
         RXValueCheck<String> postalCodeCheck = validator.check(postalCode.textProperty())
                 .dependsOn(country.valueProperty())
-                .rule(text -> !text.isBlank(), "Enter a postal code")
+                .errorIf(String::isBlank, "Enter a postal code")
                 .rule(text -> postalCodeProblem(country.getValue(), text.strip()));
 
         // show(检查项, 字段, Label)：这个字段的消息写进指定的 Label，一条消息一行，

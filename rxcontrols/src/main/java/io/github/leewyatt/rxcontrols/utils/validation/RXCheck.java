@@ -22,6 +22,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -33,8 +34,13 @@ import java.util.logging.Logger;
  * {@link RXValidator#check(Observable...)} and
  * {@link RXValidator#check(ObservableValue)}.
  *
- * <p><b>Rules.</b> The rules run in the order they were added and stop at the
- * first error, unless {@link #reportAll()} is set; warnings do not stop them.
+ * <p><b>Rules.</b> {@link #errorIf(BooleanSupplier, String) errorIf} and
+ * {@link #warnIf(BooleanSupplier, String) warnIf} add a rule from a condition
+ * that describes the problem and a fixed text; {@link #rule(Supplier) rule}
+ * adds one that returns the message itself, for a message with a code or a
+ * text that depends on the inputs. The rules run in the order they were added
+ * and stop at the first error, unless {@link #reportAll()} is set; warnings do
+ * not stop them.
  * They run again whenever an input changes, so the {@link #statusProperty()
  * status} always belongs to the inputs as they are now. A rule that throws
  * makes the check {@link RXValidationStatus#FAILED}, with the exception as its
@@ -141,6 +147,45 @@ public class RXCheck {
         rules.add(Objects.requireNonNull(rule, "rule"));
         configurationChanged();
         return this;
+    }
+
+    /**
+     * Adds a rule that reports an error while the condition holds, for a
+     * check over several values.
+     *
+     * <pre>{@code
+     * validator.check(password, confirm)
+     *         .errorIf(() -> !confirm.get().equals(password.get()), "The passwords do not match");
+     * }</pre>
+     *
+     * @param condition reads the inputs and returns {@code true} when they have
+     *                  the problem
+     * @param message   the text of the error
+     * @return this check
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    public RXCheck errorIf(BooleanSupplier condition, String message) {
+        return conditionRule(condition, RXValidationMessage.error(message));
+    }
+
+    /**
+     * Adds a rule that reports a warning while the condition holds, for a
+     * check over several values. A warning does not stop the rules and does
+     * not keep the check from passing.
+     *
+     * @param condition reads the inputs and returns {@code true} when they
+     *                  deserve the warning
+     * @param message   the text of the warning
+     * @return this check
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    public RXCheck warnIf(BooleanSupplier condition, String message) {
+        return conditionRule(condition, RXValidationMessage.warning(message));
+    }
+
+    private RXCheck conditionRule(BooleanSupplier condition, RXValidationMessage message) {
+        Objects.requireNonNull(condition, "condition");
+        return rule(() -> condition.getAsBoolean() ? message : null);
     }
 
     /**

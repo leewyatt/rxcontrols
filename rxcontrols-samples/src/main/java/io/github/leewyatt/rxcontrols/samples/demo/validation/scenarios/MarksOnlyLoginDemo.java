@@ -38,12 +38,13 @@ public class MarksOnlyLoginDemo extends Application {
 
         // 第 1 步：建校验器，为每个要检查的值建一个检查项，加上规则。
         // check(值) 返回 RXValueCheck，规则拿到的参数就是这个值（这里是输入框的文字）。
-        // rule(条件, "文字")：条件为 true 表示通过，为 false 时报一条错误。
+        // errorIf(条件, "文字")：条件为 true（值有问题）时报一条错误。
+        // String::isBlank 是 text -> text.isBlank() 的简写：空着或只有空格时报错。
         validator = new RXValidator();
         RXValueCheck<String> userCheck = validator.check(user.textProperty())
-                .rule(text -> !text.isBlank(), "Enter your user name or email");
+                .errorIf(String::isBlank, "Enter your user name or email");
         RXValueCheck<String> passwordCheck = validator.check(password.textProperty())
-                .rule(text -> !text.isEmpty(), "Enter your password");
+                .errorIf(String::isEmpty, "Enter your password");
 
         // 第 2 步：用反馈把检查项挂到字段上。
         // hintCardVisible(false)：不显示提示卡；iconVisible(false)：不显示字段图标。

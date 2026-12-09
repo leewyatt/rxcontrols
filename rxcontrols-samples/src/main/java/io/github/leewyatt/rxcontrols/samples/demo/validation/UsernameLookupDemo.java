@@ -51,8 +51,8 @@ public class UsernameLookupDemo extends Application {
         // 前两条是普通的同步规则。异步规则只在同步规则都通过后才运行：
         // 名字空着或太短时，不会去问服务器。
         RXValueCheck<String> usernameCheck = validator.check(username.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a user name")
-                .rule(text -> text.strip().length() >= 3, "Use at least 3 characters")
+                .errorIf(String::isBlank, "Enter a user name")
+                .errorIf(text -> text.strip().length() < 3, "Use at least 3 characters")
                 // asyncRule(发请求, 读答复)：
                 // - 第一个参数拿到当前的名字，发出请求，返回一个稍后才完成的 CompletableFuture；
                 // - 第二个参数把服务器的答复（这里是 Boolean：名字是否可用）变成消息，
@@ -71,7 +71,7 @@ public class UsernameLookupDemo extends Application {
                 .describeFailure(error -> RXValidationMessage.error(
                         "The name could not be checked. Press Create account to try again."));
         RXValueCheck<String> displayNameCheck = validator.check(displayName.textProperty())
-                .rule(text -> !text.isBlank(), "Enter the name others see");
+                .errorIf(String::isBlank, "Enter the name others see");
         // statusProperty() 是检查项的当前状态，可以像普通属性一样绑定：
         // 等待服务器（PENDING）时，输入框右侧的转圈可见。
         busy.visibleProperty().bind(Bindings.createBooleanBinding(

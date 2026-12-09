@@ -45,15 +45,15 @@ public class ConditionalCancelReasonDemo extends Application {
         BooleanBinding other = reason.valueProperty().isEqualTo(OTHER);
 
         validator = new RXValidator();
-        // 下拉框没选时值是 null，Objects::nonNull 表示"必须选一项"。
+        // 下拉框没选时值是 null，Objects::isNull 表示"没选就报错"。
         RXValueCheck<String> reasonCheck = validator.check(reason.valueProperty())
-                .rule(Objects::nonNull, "Choose a reason");
+                .errorIf(Objects::isNull, "Choose a reason");
         // when(条件)：条件为 true 时这个检查项才生效。
         // 条件为 false 时它的状态是 NOT_APPLICABLE（不适用）：不报任何消息，也算通过，不会挡住提交。
         // 条件本身的变化也算输入变化：一换成 "Other"，规则马上重新运行。
         RXValueCheck<String> detailsCheck = validator.check(details.textProperty())
                 .when(other)
-                .rule(text -> text.strip().length() >= 10, "Tell us in a few words (10 characters or more)");
+                .errorIf(text -> text.strip().length() < 10, "Tell us in a few words (10 characters or more)");
 
         // iconVisible(false)：不显示图标，只用提示卡。
         // hintCardPlacement(RXPlacement.RIGHT_START)：提示卡放在字段右侧，顶边和字段对齐。

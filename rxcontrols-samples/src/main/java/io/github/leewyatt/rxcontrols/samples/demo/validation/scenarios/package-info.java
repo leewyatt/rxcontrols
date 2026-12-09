@@ -9,10 +9,10 @@
  *       {@code validate()} 在提交时检查整张表单。</li>
  *   <li><b>检查项</b> {@code RXCheck} / {@code RXValueCheck}：由 {@code validator.check(...)} 创建，
  *       说明"检查哪些输入、用哪些规则"。输入一变，规则自动重新运行。</li>
- *   <li><b>规则</b>：{@code rule(条件, "文字")} 条件为 false 时报错；
- *       {@code rule(值 -> 消息或 null)} 自己返回消息，返回 null 表示通过。
- *       消息分两种：错误（{@code RXValidationMessage.error}）阻止提交，
- *       警告（{@code RXValidationMessage.warning}）只提醒、不阻止。</li>
+ *   <li><b>规则</b>：{@code errorIf(条件, "文字")} 在条件为 true（值有问题）时报错，
+ *       {@code warnIf(条件, "文字")} 在条件为 true 时报警告。错误阻止提交，警告只提醒、不阻止。
+ *       消息要带编号（code）或文字随值变化时，用 {@code rule(值 -> 消息或 null)} 自己返回消息
+ *       （{@code RXValidationMessage.error(...)} / {@code warning(...)}），返回 null 表示没有问题。</li>
  *   <li><b>揭示</b>（reveal）：检查项一直在算，但它的消息要等"揭示"后才显示给用户，
  *       免得用户还没开始填就看到一片红。三种情况会揭示：用户在字段里停止输入一秒而这时有问题、
  *       焦点离开字段、调用 {@code validate()}；{@code reset()} 重新隐藏。</li>

@@ -70,7 +70,7 @@ class RXValidatorContractTest {
     void aListenerThatChangesTheInputLeavesTheNewerResultAndEveryStateAgrees() {
         RXValidator group = new RXValidator();
         StringProperty name = new SimpleStringProperty("");
-        RXValueCheck<String> check = group.check(name).rule(text -> !text.isEmpty(), REQUIRED);
+        RXValueCheck<String> check = group.check(name).errorIf(String::isEmpty, REQUIRED);
         List<String> mismatches = new ArrayList<>();
         check.statusProperty().addListener((observable, before, now) -> {
             if ((now == RXValidationStatus.INVALID) != !check.getMessages().isEmpty()) {
@@ -119,7 +119,7 @@ class RXValidatorContractTest {
     void aListenerMayValidateTheGroupWhileACheckPublishes() {
         RXValidator group = new RXValidator();
         StringProperty name = new SimpleStringProperty("");
-        RXValueCheck<String> check = group.check(name).rule(text -> !text.isEmpty(), REQUIRED);
+        RXValueCheck<String> check = group.check(name).errorIf(String::isEmpty, REQUIRED);
         List<Boolean> answers = new ArrayList<>();
         check.statusProperty().addListener((observable, before, now) -> answers.add(group.validate()));
 
@@ -139,8 +139,8 @@ class RXValidatorContractTest {
         StringProperty bound = new SimpleStringProperty();
         bound.bind(source);
         StringBinding upper = Bindings.createStringBinding(() -> source.get().toUpperCase(), source);
-        RXValueCheck<String> onBound = group.check(bound).rule(text -> !text.isEmpty(), REQUIRED);
-        RXValueCheck<String> onBinding = group.check(upper).rule(text -> !text.equals("X"), "No X");
+        RXValueCheck<String> onBound = group.check(bound).errorIf(String::isEmpty, REQUIRED);
+        RXValueCheck<String> onBinding = group.check(upper).errorIf(text -> text.equals("X"), "No X");
         assertEquals(RXValidationStatus.INVALID, onBound.getStatus());
         assertEquals(RXValidationStatus.VALID, onBinding.getStatus());
 
@@ -157,7 +157,7 @@ class RXValidatorContractTest {
     void validateAndResetLeaveABoundRevealedAlone() {
         RXValidator group = new RXValidator();
         StringProperty name = new SimpleStringProperty("");
-        RXValueCheck<String> check = group.check(name).rule(text -> !text.isEmpty(), REQUIRED);
+        RXValueCheck<String> check = group.check(name).errorIf(String::isEmpty, REQUIRED);
         BooleanProperty showErrors = new SimpleBooleanProperty(false);
         check.revealedProperty().bind(showErrors);
 
@@ -195,7 +195,7 @@ class RXValidatorContractTest {
         RXValidator group = new RXValidator();
         StringProperty number = new SimpleStringProperty("x");
         RXValueCheck<String> check = group.check(number)
-                .rule(text -> Integer.parseInt(text) > 0, "Positive")
+                .errorIf(text -> Integer.parseInt(text) <= 0, "Positive")
                 .describeFailure(error -> RXValidationMessage.error("Could not read the number"));
 
         assertEquals(RXValidationStatus.FAILED, check.getStatus());
@@ -217,8 +217,8 @@ class RXValidatorContractTest {
         StringProperty number = new SimpleStringProperty("");
         RXValueCheck<String> check = group.check(number)
                 .reportAll()
-                .rule(text -> !text.isEmpty(), REQUIRED)
-                .rule(text -> Integer.parseInt(text) > 0, "Positive");
+                .errorIf(String::isEmpty, REQUIRED)
+                .errorIf(text -> Integer.parseInt(text) <= 0, "Positive");
 
         assertEquals(RXValidationStatus.INVALID, check.getStatus());
         assertEquals(List.of(REQUIRED), texts(check.getMessages()));
@@ -231,13 +231,13 @@ class RXValidatorContractTest {
     void aRuleAddedAfterTheCheckWasReadCountsAtOnce() {
         RXValidator group = new RXValidator();
         StringProperty name = new SimpleStringProperty("abcd");
-        RXValueCheck<String> check = group.check(name).rule(text -> !text.isEmpty(), REQUIRED);
+        RXValueCheck<String> check = group.check(name).errorIf(String::isEmpty, REQUIRED);
         assertEquals(RXValidationStatus.VALID, group.getStatus());
 
-        check.rule(text -> text.length() <= 3, "Too long");
+        check.errorIf(text -> text.length() > 3, "Too long");
         assertEquals(RXValidationStatus.INVALID, group.getStatus());
 
-        RXValueCheck<String> late = group.check(new SimpleStringProperty("")).rule(text -> false, "Never");
+        RXValueCheck<String> late = group.check(new SimpleStringProperty("")).errorIf(text -> true, "Never");
         assertEquals(RXValidationStatus.INVALID, late.getStatus());
     }
 
@@ -247,7 +247,7 @@ class RXValidatorContractTest {
     void aRejectionLastsUntilTheInputChanges() {
         RXValidator group = new RXValidator();
         StringProperty name = new SimpleStringProperty("abc");
-        RXValueCheck<String> check = group.check(name).rule(text -> !text.isEmpty(), REQUIRED);
+        RXValueCheck<String> check = group.check(name).errorIf(String::isEmpty, REQUIRED);
         assertTrue(group.validate());
 
         check.reject(RXValidationMessage.error("Taken on the server").withCode("taken"));
@@ -267,7 +267,7 @@ class RXValidatorContractTest {
         RXValidator group = new RXValidator();
         StringProperty name = new SimpleStringProperty("abc");
         BooleanProperty applies = new SimpleBooleanProperty(true);
-        RXValueCheck<String> check = group.check(name).when(applies).rule(text -> !text.isEmpty(), REQUIRED);
+        RXValueCheck<String> check = group.check(name).when(applies).errorIf(String::isEmpty, REQUIRED);
 
         check.reject(RXValidationMessage.warning("Similar to an existing name"));
         assertEquals(RXValidationStatus.VALID, check.getStatus());
@@ -287,7 +287,7 @@ class RXValidatorContractTest {
         RXValidator left = new RXValidator();
         RXValidator right = new RXValidator();
         RXValidator shared = new RXValidator();
-        RXValueCheck<String> check = shared.check(new SimpleStringProperty("")).rule(text -> false, "Never");
+        RXValueCheck<String> check = shared.check(new SimpleStringProperty("")).errorIf(text -> true, "Never");
         left.include(shared);
         right.include(shared);
         whole.include(left).include(right);
@@ -307,7 +307,7 @@ class RXValidatorContractTest {
         RXValidator step2 = new RXValidator();
         RXValueCheck<String> guardian = step2.check(form.guardian)
                 .when(form.guardianRequired)
-                .rule(text -> !text.isBlank(), SignUpForm.GUARDIAN_REQUIRED);
+                .errorIf(String::isBlank, SignUpForm.GUARDIAN_REQUIRED);
         RXValidator whole = new RXValidator().include(step1).include(step2);
         form.username.set("abc");
         form.fillAllButUsername();
@@ -326,7 +326,7 @@ class RXValidatorContractTest {
     void disposingAnIncludedGroupTakesItOutOfTheWhole() {
         RXValidator whole = new RXValidator();
         RXValidator part = new RXValidator();
-        part.check(new SimpleStringProperty("")).rule(text -> false, "Never");
+        part.check(new SimpleStringProperty("")).errorIf(text -> true, "Never");
         whole.include(part);
         assertEquals(RXValidationStatus.INVALID, whole.getStatus());
 
@@ -342,7 +342,7 @@ class RXValidatorContractTest {
     void aDisposedGroupDoesNothingAndEndsAnAttemptAtOnce() {
         RXValidator group = new RXValidator();
         StringProperty name = new SimpleStringProperty("");
-        RXValueCheck<String> check = group.check(name).rule(text -> !text.isEmpty(), REQUIRED);
+        RXValueCheck<String> check = group.check(name).errorIf(String::isEmpty, REQUIRED);
         assertFalse(group.validate());
 
         group.dispose();
@@ -361,7 +361,7 @@ class RXValidatorContractTest {
     void aDisposedGroupCanBeCollectedWhileTheModelLives() throws InterruptedException {
         StringProperty name = new SimpleStringProperty("");
         RXValidator group = new RXValidator();
-        group.check(name).rule(text -> !text.isEmpty(), REQUIRED);
+        group.check(name).errorIf(String::isEmpty, REQUIRED);
         group.validate();
         WeakReference<RXValidator> reference = new WeakReference<>(group);
 

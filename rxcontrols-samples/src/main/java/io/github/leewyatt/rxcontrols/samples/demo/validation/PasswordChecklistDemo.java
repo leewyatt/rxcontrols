@@ -62,8 +62,9 @@ public class PasswordChecklistDemo extends Application {
         validator = new RXValidator();
         // reportAll()：所有规则都运行，每条不满足的要求各报一条错误。
         // 不加它的话，规则在第一个错误处就停下，清单只能知道第一条没满足的要求。
-        // 这里的规则用"拿到值、自己返回消息"的写法：满足时返回 null，
-        // 不满足时返回 missing(...) 造出的错误，错误上带着这条要求的代码。
+        // 这里的规则用 rule(值 -> 消息或 null)，自己返回消息：满足时返回 null，
+        // 不满足时返回 missing(...) 造出的错误，错误上带着这条要求的代码（code）。
+        // errorIf 只能报一段固定的文字，带不了代码，所以清单这种场景用 rule。
         RXValueCheck<String> passwordCheck = validator.check(password.textProperty())
                 .reportAll()
                 .rule(text -> text.length() >= 10 ? null : missing(requirements, "length"))
@@ -72,10 +73,9 @@ public class PasswordChecklistDemo extends Application {
                 .rule(text -> text.chars().anyMatch(Character::isDigit) ? null : missing(requirements, "digit"))
                 .rule(text -> text.chars().anyMatch(c -> !Character.isLetterOrDigit(c))
                         ? null : missing(requirements, "symbol"));
-        // 跨字段检查：密码或确认密码任何一个变了，都重新比较。规则自己读两个值，一致时返回 null。
+        // 跨字段检查：密码或确认密码任何一个变了，都重新比较。条件自己读两个值，不一致时报错。
         RXCheck confirmCheck = validator.check(password.textProperty(), confirm.textProperty())
-                .rule(() -> confirm.getText().equals(password.getText())
-                        ? null : RXValidationMessage.error("The passwords do not match"));
+                .errorIf(() -> !confirm.getText().equals(password.getText()), "The passwords do not match");
 
         VBox checklist = new VBox();
         checklist.getStyleClass().add("checklist");

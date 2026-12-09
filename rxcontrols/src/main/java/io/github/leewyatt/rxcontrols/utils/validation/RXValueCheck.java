@@ -6,6 +6,7 @@ import javafx.util.Duration;
 
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -16,8 +17,8 @@ import java.util.function.Supplier;
  *
  * <pre>{@code
  * RXValueCheck<String> name = validator.check(model.nameProperty())
- *         .rule(text -> text != null && !text.isBlank(), "Enter a name")
- *         .rule(text -> text.length() <= 20, "Use at most 20 characters");
+ *         .errorIf(text -> text == null || text.isBlank(), "Enter a name")
+ *         .errorIf(text -> text.length() > 20, "Use at most 20 characters");
  * }</pre>
  *
  * @param <T> the value type
@@ -47,16 +48,42 @@ public final class RXValueCheck<T> extends RXCheck {
     }
 
     /**
-     * Adds a rule from a condition and the error reported when the condition
-     * does not hold.
+     * Adds a rule that reports an error when the condition holds for the
+     * value.
      *
-     * @param accepted returns {@code true} for a value that passes
-     * @param message  the text of the error
+     * <pre>{@code
+     * check.errorIf(String::isBlank, "Enter a code")
+     *         .errorIf(text -> text.length() < 4, "Use at least 4 characters");
+     * }</pre>
+     *
+     * @param condition returns {@code true} for a value that has the problem;
+     *                  it receives the value, which may be {@code null}
+     * @param message   the text of the error
      * @return this check
      * @throws NullPointerException if an argument is {@code null}
      */
-    public RXValueCheck<T> rule(Predicate<? super T> accepted, String message) {
-        return rule(RXRule.of(accepted, message));
+    public RXValueCheck<T> errorIf(Predicate<? super T> condition, String message) {
+        return valueConditionRule(condition, RXValidationMessage.error(message));
+    }
+
+    /**
+     * Adds a rule that reports a warning when the condition holds for the
+     * value. A warning does not stop the rules and does not keep the check
+     * from passing.
+     *
+     * @param condition returns {@code true} for a value that deserves the
+     *                  warning; it receives the value, which may be {@code null}
+     * @param message   the text of the warning
+     * @return this check
+     * @throws NullPointerException if an argument is {@code null}
+     */
+    public RXValueCheck<T> warnIf(Predicate<? super T> condition, String message) {
+        return valueConditionRule(condition, RXValidationMessage.warning(message));
+    }
+
+    private RXValueCheck<T> valueConditionRule(Predicate<? super T> condition, RXValidationMessage message) {
+        Objects.requireNonNull(condition, "condition");
+        return rule(value -> condition.test(value) ? message : null);
     }
 
     /**
@@ -107,6 +134,24 @@ public final class RXValueCheck<T> extends RXCheck {
     @Override
     public RXValueCheck<T> rule(Supplier<RXValidationMessage> rule) {
         super.rule(rule);
+        return this;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public RXValueCheck<T> errorIf(BooleanSupplier condition, String message) {
+        super.errorIf(condition, message);
+        return this;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public RXValueCheck<T> warnIf(BooleanSupplier condition, String message) {
+        super.warnIf(condition, message);
         return this;
     }
 

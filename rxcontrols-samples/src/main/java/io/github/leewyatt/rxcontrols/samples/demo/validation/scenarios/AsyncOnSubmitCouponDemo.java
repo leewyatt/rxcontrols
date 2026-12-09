@@ -51,8 +51,8 @@ public class AsyncOnSubmitCouponDemo extends Application {
         validator = new RXValidator();
         RXValueCheck<String> codeCheck = validator.check(code.textProperty())
                 // 同步规则：空着时直接报错，不会去问服务器。
-                .rule(text -> !text.isBlank(), "Enter a code")
-                .rule(text -> text.length() > 3, "Code is too short")
+                .errorIf(String::isBlank, "Enter a code")
+                .errorIf(text -> text.length() < 4, "Code is too short")
                 // asyncRule(发请求, 读答复)：lookUp 返回折扣百分比，码无效时返回 null。
                 // 读答复的函数在 JavaFX 线程上运行，可以安全地把折扣存进字段，供提交成功后显示。
                 // 它返回 null 表示通过，返回错误表示码不对。

@@ -31,7 +31,7 @@ import java.util.regex.Pattern;
  * <p>用 {@code RXValidator} 做校验分三步：</p>
  * <ol>
  *   <li><b>写规则</b>：{@code RXValidator} 是一组检查（通常一张表单一个）。
- *       {@code validator.check(某个值)} 为这个值建一个检查项，再用 {@code .rule(...)} 往上加规则。
+ *       {@code validator.check(某个值)} 为这个值建一个检查项，再用 {@code .errorIf(...)} 等方法往上加规则。
  *       值一变，规则就自动重新运行，检查项的状态随时反映当前的输入。</li>
  *   <li><b>显示出来</b>：检查项本身不认识界面。{@code RXValidationFeedback} 负责把检查项"挂"到
  *       字段上：给字段加红框或黄框，在提示卡和字段图标里显示消息。</li>
@@ -69,43 +69,43 @@ public class SignUpDemo extends Application {
         validator = new RXValidator();
 
         // check(值) 为一个值建检查项，返回 RXValueCheck<String>，规则拿到的参数就是这个值。
-        // rule(条件, "文字")：条件返回 true 表示通过；返回 false 时报一条错误，文字就是错误消息。
+        // errorIf(条件, "文字")：条件描述"哪里有问题"，返回 true 时报一条错误，文字就是错误消息。
+        // String::isBlank 是 text -> text.isBlank() 的简写：空着或只有空格时报错。
         // 规则按添加的顺序执行，遇到第一个错误就停下，所以用户一次只看到一条错误：
         // 空着时只提示 "Enter a user name"，不会同时提示长度和字符不对。
-        // 输入框没有文字时，textProperty() 的值是 ""，不是 null，所以可以直接调用 text.isBlank()。
+        // 输入框没有文字时，textProperty() 的值是 ""，不是 null，所以可以直接用 String::isBlank。
         RXValueCheck<String> usernameCheck = validator.check(username.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a user name")
-                .rule(text -> text.length() >= 3 && text.length() <= 16, "Use 3 to 16 characters")
-                .rule(text -> NAME.matcher(text).matches(), "Use letters, digits and underscores only");
+                .errorIf(String::isBlank, "Enter a user name")
+                .errorIf(text -> text.length() < 3 || text.length() > 16, "Use 3 to 16 characters")
+                .errorIf(text -> !NAME.matcher(text).matches(), "Use letters, digits and underscores only");
         RXValueCheck<String> emailCheck = validator.check(email.textProperty())
-                .rule(text -> !text.isBlank(), "Enter an email address")
-                .rule(text -> EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
+                .errorIf(String::isBlank, "Enter an email address")
+                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
 
         // reportAll()：不在第一个错误处停下，把每条不满足的要求都列出来。
-        // 后面几条规则都以 text.isEmpty() || 开头：密码还空着时它们算通过，
+        // 后面几条规则都以 !text.isEmpty() && 开头：密码还空着时它们不报，
         // 这样空密码只提示 "Enter a password"，而不是一次列出四条。
-        // 最后一条用的是 rule 的另一种写法：拿到值，自己返回消息，通过时返回 null。
-        // RXValidationMessage.warning(...) 是警告：照样显示（黄色），但不阻止表单提交；
-        // RXValidationMessage.error(...) 才是错误。
+        // 最后一条是 warnIf：条件为 true 时报警告（这里是密码里只有字母和数字）。
+        // 警告照样显示（黄色），但不阻止表单提交；errorIf 报的才是错误。
+        // 消息要带编号（code）或文字随值变化时，用 rule(值 -> 消息或 null) 自己返回消息，见 PasswordChecklistDemo。
         RXValueCheck<String> passwordCheck = validator.check(password.textProperty())
                 .reportAll()
-                .rule(text -> !text.isEmpty(), "Enter a password")
-                .rule(text -> text.isEmpty() || text.length() >= 8, "Use at least 8 characters")
-                .rule(text -> text.isEmpty() || text.chars().anyMatch(Character::isDigit), "Add a digit")
-                .rule(text -> text.isEmpty() || text.chars().anyMatch(c -> !Character.isLetterOrDigit(c))
-                        ? null : RXValidationMessage.warning("A symbol makes the password stronger"));
+                .errorIf(String::isEmpty, "Enter a password")
+                .errorIf(text -> !text.isEmpty() && text.length() < 8, "Use at least 8 characters")
+                .errorIf(text -> !text.isEmpty() && text.chars().noneMatch(Character::isDigit), "Add a digit")
+                .warnIf(text -> !text.isEmpty() && text.chars().allMatch(Character::isLetterOrDigit),
+                        "A symbol makes the password stronger");
 
         // 跨字段的检查：check(a, b) 可以传任意多个输入，其中任何一个变了，规则都会重新运行。
-        // 它返回的是 RXCheck（不是 RXValueCheck），规则不接收参数，自己去读需要的值；
-        // 通过时返回 null，不通过时返回一条消息。
+        // 它返回的是 RXCheck（不是 RXValueCheck），条件不接收参数（写成 () -> ...），自己去读需要的值，
+        // 返回 true 时报错。
         // 这里改密码或改确认密码，都会重新比较两者是否一致。
         RXCheck confirmCheck = validator.check(password.textProperty(), confirm.textProperty())
-                .rule(() -> confirm.getText().equals(password.getText())
-                        ? null : RXValidationMessage.error("The passwords do not match"));
+                .errorIf(() -> !confirm.getText().equals(password.getText()), "The passwords do not match");
 
         RXValueCheck<String> ageCheck = validator.check(age.textProperty())
-                .rule(text -> !text.isBlank(), "Enter your age")
-                .rule(text -> parseAge(text) != null, "Enter a whole number from 1 to 120");
+                .errorIf(String::isBlank, "Enter your age")
+                .errorIf(text -> parseAge(text) == null, "Enter a whole number from 1 to 120");
 
         // 有条件的检查：minor 是一个随年龄变化的布尔值，"未满 18 岁"时为 true。
         BooleanBinding minor = Bindings.createBooleanBinding(() -> {
@@ -117,11 +117,11 @@ public class SignUpDemo extends Application {
         // 所以成年人不填监护人也能提交。
         RXValueCheck<String> guardianCheck = validator.check(guardian.textProperty())
                 .when(minor)
-                .rule(text -> !text.isBlank(), "Under 18, a parent or guardian signs up with you");
+                .errorIf(String::isBlank, "Under 18, a parent or guardian signs up with you");
 
-        // 复选框也能检查：值是 Boolean，Boolean::booleanValue 表示"勾选了才通过"。
+        // 复选框也能检查：值是 Boolean，selected -> !selected 表示"没勾选就报错"。
         RXValueCheck<Boolean> termsCheck = validator.check(terms.selectedProperty())
-                .rule(Boolean::booleanValue, "Accept the terms to continue");
+                .errorIf(selected -> !selected, "Accept the terms to continue");
 
         // ==================== 第 2 步：显示出来 ====================
 

@@ -47,13 +47,13 @@ public class MaterialContactDemo extends Application {
 
         validator = new RXValidator();
         RXValueCheck<String> nameCheck = validator.check(name.textProperty())
-                .rule(text -> !text.isBlank(), "Enter your name");
+                .errorIf(String::isBlank, "Enter your name");
         // 先判必填，再判格式；遇到第一个错误就停，空着时只提示 "Enter your email address"。
         RXValueCheck<String> emailCheck = validator.check(email.textProperty())
-                .rule(text -> !text.isBlank(), "Enter your email address")
-                .rule(text -> EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
+                .errorIf(String::isBlank, "Enter your email address")
+                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
         RXValueCheck<String> subjectCheck = validator.check(subject.textProperty())
-                .rule(text -> text.strip().length() >= 5, "Say in a few words what it is about");
+                .errorIf(text -> text.strip().length() < 5, "Say in a few words what it is about");
 
         // show(检查项, 字段, Label)：字段得到标记（边框和浮动标签变红），消息写进 Label。
         // 传了 Label 的字段不使用提示卡，也没有图标。

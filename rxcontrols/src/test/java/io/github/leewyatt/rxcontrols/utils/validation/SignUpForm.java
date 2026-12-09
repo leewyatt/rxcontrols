@@ -52,24 +52,23 @@ final class SignUpForm {
      */
     SignUpForm install(RXValidator validator) {
         usernameCheck = validator.check(username)
-                .rule(name -> !name.isBlank(), USERNAME_REQUIRED)
-                .rule(name -> length(name) == 3, USERNAME_LENGTH)
-                .rule(SignUpForm::isWord, USERNAME_FORMAT);
+                .errorIf(String::isBlank, USERNAME_REQUIRED)
+                .errorIf(name -> length(name) != 3, USERNAME_LENGTH)
+                .errorIf(name -> !isWord(name), USERNAME_FORMAT);
         // After "required", every missing requirement is reported at once.
         passwordCheck = validator.check(password)
                 .reportAll()
-                .rule(text -> !text.isEmpty(), PASSWORD_REQUIRED)
-                .rule(text -> text.isEmpty() || length(text) >= 8, PASSWORD_LENGTH)
-                .rule(text -> text.isEmpty() || text.codePoints().anyMatch(Character::isLetter), PASSWORD_LETTER)
-                .rule(text -> text.isEmpty() || text.codePoints().anyMatch(Character::isDigit), PASSWORD_DIGIT)
-                .rule(text -> text.isEmpty() || text.codePoints()
-                        .anyMatch(c -> !Character.isLetterOrDigit(c) && !Character.isWhitespace(c)), PASSWORD_SYMBOL);
+                .errorIf(String::isEmpty, PASSWORD_REQUIRED)
+                .errorIf(text -> !text.isEmpty() && length(text) < 8, PASSWORD_LENGTH)
+                .errorIf(text -> !text.isEmpty() && text.codePoints().noneMatch(Character::isLetter), PASSWORD_LETTER)
+                .errorIf(text -> !text.isEmpty() && text.codePoints().noneMatch(Character::isDigit), PASSWORD_DIGIT)
+                .errorIf(text -> !text.isEmpty() && text.codePoints()
+                        .noneMatch(c -> !Character.isLetterOrDigit(c) && !Character.isWhitespace(c)), PASSWORD_SYMBOL);
         confirmCheck = validator.check(password, confirm)
-                .rule(() -> confirm.get().equals(password.get())
-                        ? null : RXValidationMessage.error(CONFIRM_MISMATCH));
+                .errorIf(() -> !confirm.get().equals(password.get()), CONFIRM_MISMATCH);
         ageCheck = validator.check(ageText)
-                .rule(text -> !text.isBlank(), AGE_REQUIRED)
-                .rule(text -> parseInteger(text) != null, AGE_NOT_A_NUMBER);
+                .errorIf(String::isBlank, AGE_REQUIRED)
+                .errorIf(text -> parseInteger(text) == null, AGE_NOT_A_NUMBER);
         return this;
     }
 

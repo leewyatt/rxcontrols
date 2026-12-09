@@ -1,7 +1,6 @@
 package io.github.leewyatt.rxcontrols.samples.demo.validation;
 
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
-import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValueCheck;
 import javafx.fxml.FXML;
@@ -49,29 +48,28 @@ public class ProjectFormController {
     @FXML
     private void initialize() {
         // 文本框：值是 String，没有文字时是 ""。
-        // rule(条件, "文字")：条件为 true 表示通过，否则报这条错误。规则按顺序执行，遇到第一个错误就停。
+        // errorIf(条件, "文字")：条件为 true（值有问题）时报这条错误。规则按顺序执行，遇到第一个错误就停。
         RXValueCheck<String> nameCheck = validator.check(name.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a project name")
-                .rule(text -> text.strip().length() <= 40, "Use at most 40 characters");
-        // 下拉框：没选时 valueProperty() 是 null，Objects::nonNull 表示"必须选一项"。
+                .errorIf(String::isBlank, "Enter a project name")
+                .errorIf(text -> text.strip().length() > 40, "Use at most 40 characters");
+        // 下拉框：没选时 valueProperty() 是 null，Objects::isNull 表示"没选就报错"。
         RXValueCheck<String> regionCheck = validator.check(region.valueProperty())
-                .rule(Objects::nonNull, "Choose where the project's data is kept");
+                .errorIf(Objects::isNull, "Choose where the project's data is kept");
         // 日期选择器：值是 LocalDate，没选时是 null。
         // 第一条规则不通过时后面的就不运行了，所以后两条规则拿到的 date 一定不是 null，不用再判空。
-        // 第三条用"拿到值、自己返回消息"的写法：周末时返回一条警告，否则返回 null（通过）。
+        // 第三条用 warnIf(条件, "文字")：条件为 true 时报一条警告（这里是开始日期落在周末）。
         // 警告会显示出来（黄色），但不阻止提交。
         RXValueCheck<LocalDate> startCheck = validator.check(start.valueProperty())
-                .rule(Objects::nonNull, "Pick a start date")
-                .rule(date -> !date.isBefore(LocalDate.now()), "The start date cannot be in the past")
-                .rule(date -> date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY
-                        ? RXValidationMessage.warning("The project starts on a weekend") : null);
+                .errorIf(Objects::isNull, "Pick a start date")
+                .errorIf(date -> date.isBefore(LocalDate.now()), "The start date cannot be in the past")
+                .warnIf(date -> date.getDayOfWeek() == DayOfWeek.SATURDAY || date.getDayOfWeek() == DayOfWeek.SUNDAY,
+                        "The project starts on a weekend");
         // 数字微调框：值是 Integer。人数超过 20 只给警告，不拦着用户。
         RXValueCheck<Integer> seatsCheck = validator.check(seats.valueProperty())
-                .rule(count -> count <= TEAM_PLAN_SEATS ? null
-                        : RXValidationMessage.warning("More than " + TEAM_PLAN_SEATS + " seats needs a team plan"));
-        // 复选框：值是 Boolean，勾选了才通过。
+                .warnIf(count -> count > TEAM_PLAN_SEATS, "More than " + TEAM_PLAN_SEATS + " seats needs a team plan");
+        // 复选框：值是 Boolean，没勾选（false）时报错。
         RXValueCheck<Boolean> termsCheck = validator.check(terms.selectedProperty())
-                .rule(Boolean::booleanValue, "Accept the service terms to continue");
+                .errorIf(selected -> !selected, "Accept the service terms to continue");
 
         // show(检查项, 控件)：把检查项挂到控件上。控件出错时加红框、只有警告时加黄框，
         // 消息显示在跟随焦点的提示卡和控件右上角图标的 tooltip 里。

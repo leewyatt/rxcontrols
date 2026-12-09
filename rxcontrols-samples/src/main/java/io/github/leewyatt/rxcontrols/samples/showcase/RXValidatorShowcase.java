@@ -117,29 +117,28 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
         terms = new CheckBox("I accept the terms");
 
         RXCheck nameCheck = validator.check(userName.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a user name")
-                .rule(text -> text.strip().length() >= 3, "Use at least 3 characters")
+                .errorIf(String::isBlank, "Enter a user name")
+                .errorIf(text -> text.strip().length() < 3, "Use at least 3 characters")
                 .asyncRule(this::isFree, free -> free ? null : RXValidationMessage.error("This name is taken"));
         RXCheck emailCheck = validator.check(email.textProperty())
-                .rule(text -> !text.isBlank(), "Enter an email address")
-                .rule(text -> text.strip().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
+                .errorIf(String::isBlank, "Enter an email address")
+                .errorIf(text -> !text.strip().matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
                         "Enter an address like name@company.com")
-                .rule(text -> text.strip().toLowerCase(Locale.ROOT).endsWith("@example.com")
-                        ? RXValidationMessage.warning("Mail to example.com is never delivered") : null);
+                .warnIf(text -> text.strip().toLowerCase(Locale.ROOT).endsWith("@example.com"),
+                        "Mail to example.com is never delivered");
         RXCheck passwordCheck = validator.check(password.textProperty())
                 .reportAll()
-                .rule(text -> text.length() >= 8, "Use at least 8 characters")
-                .rule(text -> text.chars().anyMatch(Character::isDigit), "Add a digit")
-                .rule(text -> text.chars().anyMatch(Character::isUpperCase), "Add an uppercase letter")
-                .rule(text -> text.chars().anyMatch(c -> !Character.isLetterOrDigit(c))
-                        ? null : RXValidationMessage.warning("A symbol makes it stronger"));
+                .errorIf(text -> text.length() < 8, "Use at least 8 characters")
+                .errorIf(text -> text.chars().noneMatch(Character::isDigit), "Add a digit")
+                .errorIf(text -> text.chars().noneMatch(Character::isUpperCase), "Add an uppercase letter")
+                .warnIf(text -> text.chars().allMatch(Character::isLetterOrDigit), "A symbol makes it stronger");
         RXCheck confirmCheck = validator.check(confirm.textProperty())
                 .dependsOn(password.textProperty())
-                .rule(text -> text.equals(password.getText()), "The passwords do not match");
+                .errorIf(text -> !text.equals(password.getText()), "The passwords do not match");
         RXCheck countryCheck = validator.check(country.valueProperty())
-                .rule(Objects::nonNull, "Choose a country");
+                .errorIf(Objects::isNull, "Choose a country");
         RXCheck termsCheck = validator.check(terms.selectedProperty())
-                .rule(Boolean::booleanValue, "Accept the terms to continue");
+                .errorIf(selected -> !selected, "Accept the terms to continue");
 
         VBox form = new VBox(12.0,
                 field("User name (taken: admin, bob, root)", userName, nameCheck),

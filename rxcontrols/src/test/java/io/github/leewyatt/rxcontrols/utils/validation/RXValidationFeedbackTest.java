@@ -160,7 +160,7 @@ class RXValidationFeedbackTest {
             pro.setToggleGroup(plans);
             RXValidator validator = new RXValidator();
             planCheck.set(validator.check(plans.selectedToggleProperty())
-                    .rule(toggle -> toggle != null, "Choose a plan"));
+                    .errorIf(toggle -> toggle == null, "Choose a plan"));
             feedback = new RXValidationFeedback().show(planCheck.get(), plan, message);
             show(new VBox(plan, message, name));
             basic.requestFocus();
@@ -487,7 +487,7 @@ class RXValidationFeedbackTest {
         fx(() -> {
             validator.set(new RXValidator());
             RXValueCheck<String> required = validator.get().check(name)
-                    .rule(text -> !text.isEmpty(), SignUpForm.USERNAME_REQUIRED);
+                    .errorIf(String::isEmpty, SignUpForm.USERNAME_REQUIRED);
             RXValueCheck<String> length = validator.get().check(name)
                     .rule(text -> text.length() >= 3 ? null : RXValidationMessage.warning(SHORT));
             feedback = new RXValidationFeedback()

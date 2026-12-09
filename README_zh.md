@@ -546,7 +546,7 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 ```java
 RXValidator validator = new RXValidator();
 RXValueCheck<String> email = validator.check(emailField.textProperty())
-        .rule(text -> !text.isBlank(), "Enter an email address");
+        .errorIf(String::isBlank, "Enter an email address");
 RXValidationFeedback feedback = new RXValidationFeedback().show(email, emailField);
 
 submit.setOnAction(event -> {

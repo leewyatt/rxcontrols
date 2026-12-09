@@ -22,10 +22,9 @@ import java.util.function.Consumer;
  * <pre>{@code
  * RXValidator validator = new RXValidator();
  * RXValueCheck<String> name = validator.check(model.nameProperty())
- *         .rule(text -> text != null && !text.isBlank(), "Enter a name");
+ *         .errorIf(text -> text == null || text.isBlank(), "Enter a name");
  * RXCheck confirm = validator.check(model.passwordProperty(), model.confirmProperty())
- *         .rule(() -> model.getConfirm().equals(model.getPassword())
- *                 ? null : RXValidationMessage.error("The passwords do not match"));
+ *         .errorIf(() -> !model.getConfirm().equals(model.getPassword()), "The passwords do not match");
  *
  * submit.setOnAction(event -> {
  *     if (validator.validate()) {

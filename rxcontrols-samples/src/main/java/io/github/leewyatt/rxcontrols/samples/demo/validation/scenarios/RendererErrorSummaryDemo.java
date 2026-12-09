@@ -65,20 +65,20 @@ public class RendererErrorSummaryDemo extends Application {
 
         validator = new RXValidator();
         RXValueCheck<String> nameCheck = validator.check(name.textProperty())
-                .rule(text -> !text.isBlank(), "Enter your full name");
+                .errorIf(String::isBlank, "Enter your full name");
         // 第一条不通过（没选日期）时第二条不会运行，所以第二条里 date 一定不是 null。
         RXValueCheck<LocalDate> birthDateCheck = validator.check(birthDate.valueProperty())
-                .rule(Objects::nonNull, "Enter your date of birth")
-                .rule(date -> !date.isAfter(LocalDate.now().minusYears(5)), "Children under 5 get their card at the desk");
+                .errorIf(Objects::isNull, "Enter your date of birth")
+                .errorIf(date -> date.isAfter(LocalDate.now().minusYears(5)), "Children under 5 get their card at the desk");
         RXValueCheck<String> emailCheck = validator.check(email.textProperty())
-                .rule(text -> !text.isBlank(), "Enter your email address")
-                .rule(text -> EMAIL.matcher(text.strip()).matches(), "Enter an email address such as ann@example.com");
+                .errorIf(String::isBlank, "Enter your email address")
+                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), "Enter an email address such as ann@example.com");
         // 选填字段：空着算通过，填了才检查格式。
         RXValueCheck<String> phoneCheck = validator.check(phone.textProperty())
-                .rule(text -> text.isBlank() || PHONE_DIGITS.matcher(text.replaceAll("[\\s()+-]", "")).matches(),
+                .errorIf(text -> !text.isBlank() && !PHONE_DIGITS.matcher(text.replaceAll("[\\s()+-]", "")).matches(),
                         "Enter a phone number of 7 to 15 digits, or leave it empty");
         RXValueCheck<Boolean> rulesCheck = validator.check(rules.selectedProperty())
-                .rule(Boolean::booleanValue, "Confirm that you have read the library rules");
+                .errorIf(selected -> !selected, "Confirm that you have read the library rules");
 
         // show(检查项, 字段, 渲染函数)：第三个参数接收这个字段"要显示的消息"列表。
         // 检查项揭示之前列表是空的；揭示后有问题就有消息；问题改好了又变成空列表。

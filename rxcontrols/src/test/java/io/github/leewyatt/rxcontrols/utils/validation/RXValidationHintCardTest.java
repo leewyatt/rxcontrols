@@ -811,11 +811,11 @@ class RXValidationHintCardTest {
             form.install(validator, service);
             form.usernameCheck.asyncDelay(Duration.ZERO);
             RXCheck countryCheck = validator.check(country.valueProperty())
-                    .rule(Objects::nonNull, CHOOSE_COUNTRY);
+                    .errorIf(Objects::isNull, CHOOSE_COUNTRY);
             RXCheck startCheck = validator.check(start.valueProperty())
-                    .rule(Objects::nonNull, CHOOSE_START);
+                    .errorIf(Objects::isNull, CHOOSE_START);
             RXCheck termsCheck = validator.check(terms.selectedProperty())
-                    .rule(Boolean::booleanValue, ACCEPT_TERMS);
+                    .errorIf(selected -> !selected, ACCEPT_TERMS);
             feedback = new RXValidationFeedback()
                     .pendingText(CHECKING)
                     .show(form.usernameCheck, username)

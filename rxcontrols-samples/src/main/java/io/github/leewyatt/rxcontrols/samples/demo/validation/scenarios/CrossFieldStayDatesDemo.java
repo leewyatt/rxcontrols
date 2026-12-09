@@ -3,7 +3,6 @@ package io.github.leewyatt.rxcontrols.samples.demo.validation.scenarios;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
-import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValueCheck;
 import javafx.application.Application;
@@ -51,22 +50,20 @@ public class CrossFieldStayDatesDemo extends Application {
         // 入住日期自己的检查：必须选，不能早于今天。
         // 第一条不通过时第二条不会运行，所以第二条里 date 一定不是 null。
         RXValueCheck<LocalDate> checkInCheck = validator.check(checkIn.valueProperty())
-                .rule(Objects::nonNull, "Choose a check-in date")
-                .rule(date -> !date.isBefore(LocalDate.now()), "Check-in cannot be in the past");
+                .errorIf(Objects::isNull, "Choose a check-in date")
+                .errorIf(date -> date.isBefore(LocalDate.now()), "Check-in cannot be in the past");
         // 整段住宿的检查：check(入住, 离店) 同时监听两个日期，改了任何一个，这三条规则都重新运行。
-        // 它返回 RXCheck，规则是 () -> 消息或 null 的形式，自己读需要的值，通过时返回 null。
+        // 它返回 RXCheck，条件不接收参数（写成 () -> ...），自己读需要的值，返回 true 时报错或报警告。
         // - 第一条：没选离店日期时报错。它不通过时后面的规则不运行，所以后两条里离店日期一定不是 null；
         // - 后两条还要判断 checkIn.getValue() != null：入住日期为空是入住检查项的事，
         //   它在自己的字段上报错，这个检查项不重复报；
-        // - 第三条返回警告：住 14 晚以上提醒按月计费，但不阻止预订。
+        // - 第三条用 warnIf 报警告：住 14 晚以上提醒按月计费，但不阻止预订。
         RXCheck stayCheck = validator.check(checkIn.valueProperty(), checkOut.valueProperty())
-                .rule(() -> checkOut.getValue() == null
-                        ? RXValidationMessage.error("Choose a check-out date") : null)
-                .rule(() -> checkIn.getValue() != null && !checkOut.getValue().isAfter(checkIn.getValue())
-                        ? RXValidationMessage.error("Check-out must be after check-in") : null)
-                .rule(() -> checkIn.getValue() != null && nights(checkIn, checkOut) > MONTHLY_NIGHTS
-                        ? RXValidationMessage.warning("Stays over " + MONTHLY_NIGHTS + " nights are billed monthly")
-                        : null);
+                .errorIf(() -> checkOut.getValue() == null, "Choose a check-out date")
+                .errorIf(() -> checkIn.getValue() != null && !checkOut.getValue().isAfter(checkIn.getValue()),
+                        "Check-out must be after check-in")
+                .warnIf(() -> checkIn.getValue() != null && nights(checkIn, checkOut) > MONTHLY_NIGHTS,
+                        "Stays over " + MONTHLY_NIGHTS + " nights are billed monthly");
 
         // 一个检查项可以挂在任意一个字段上。住宿检查项挂在离店日期上：
         // 它的消息写进离店日期下方的 Label，提交失败时焦点也会移到离店日期。

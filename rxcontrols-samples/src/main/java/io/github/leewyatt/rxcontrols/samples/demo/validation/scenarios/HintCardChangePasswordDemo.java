@@ -36,18 +36,18 @@ public class HintCardChangePasswordDemo extends Application {
 
         validator = new RXValidator();
         RXValueCheck<String> currentCheck = validator.check(current.textProperty())
-                .rule(text -> !text.isEmpty(), "Enter your current password");
+                .errorIf(String::isEmpty, "Enter your current password");
         // 检查项只监听 check(...) 里给的那个值。第二条规则还读了 current 的文字，
         // 如果不写 dependsOn，用户回头修改当前密码时，这条规则不会重新运行，结果就过时了。
         // dependsOn(另一个输入)：把它也加进这个检查项要监听的输入，它一变，所有规则重新运行。
         RXValueCheck<String> newCheck = validator.check(newPassword.textProperty())
                 .dependsOn(current.textProperty())
-                .rule(text -> text.length() >= 8, "Use at least 8 characters")
-                .rule(text -> !text.equals(current.getText()), "Use a password other than the current one");
+                .errorIf(text -> text.length() < 8, "Use at least 8 characters")
+                .errorIf(text -> text.equals(current.getText()), "Use a password other than the current one");
         // 同理：用户先填好确认密码、再回去改新密码时，确认密码也会重新比较。
         RXValueCheck<String> confirmCheck = validator.check(confirm.textProperty())
                 .dependsOn(newPassword.textProperty())
-                .rule(text -> text.equals(newPassword.getText()), "The passwords do not match");
+                .errorIf(text -> !text.equals(newPassword.getText()), "The passwords do not match");
 
         // 提示卡默认就是打开的，这里只关掉图标（iconVisible(false)），所以消息只出现在提示卡里。
         // show(检查项, 字段) 没传 Label 时，消息就交给提示卡和图标显示。

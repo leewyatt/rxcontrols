@@ -546,7 +546,7 @@ Package `io.github.leewyatt.rxcontrols.utils.validation`. Checks for the inputs 
 ```java
 RXValidator validator = new RXValidator();
 RXValueCheck<String> email = validator.check(emailField.textProperty())
-        .rule(text -> !text.isBlank(), "Enter an email address");
+        .errorIf(String::isBlank, "Enter an email address");
 RXValidationFeedback feedback = new RXValidationFeedback().show(email, emailField);
 
 submit.setOnAction(event -> {

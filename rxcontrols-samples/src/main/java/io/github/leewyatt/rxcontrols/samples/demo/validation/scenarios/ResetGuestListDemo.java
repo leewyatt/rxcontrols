@@ -50,15 +50,15 @@ public class ResetGuestListDemo extends Application {
 
         validator = new RXValidator();
         RXValueCheck<String> nameCheck = validator.check(name.textProperty())
-                .rule(text -> !text.isBlank(), "Enter the guest's name");
+                .errorIf(String::isBlank, "Enter the guest's name");
         // dependsOn 不只接受属性，任何可观察的对象都行，这里是一个 ObservableList：
         // 列表一变（加了嘉宾），邮箱的规则就重新运行。
         // 第三条规则查列表里有没有同一个邮箱（不区分大小写）。
         RXValueCheck<String> emailCheck = validator.check(email.textProperty())
                 .dependsOn(guests)
-                .rule(text -> !text.isBlank(), "Enter the guest's email address")
-                .rule(text -> EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com")
-                .rule(text -> guests.stream().noneMatch(guest -> guest.endsWith("<" + normalized(text) + ">")),
+                .errorIf(String::isBlank, "Enter the guest's email address")
+                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com")
+                .errorIf(text -> guests.stream().anyMatch(guest -> guest.endsWith("<" + normalized(text) + ">")),
                         "This guest is on the list already");
 
         // 默认的反馈：消息显示在跟随焦点的提示卡和字段图标的 tooltip 里。

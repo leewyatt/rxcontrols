@@ -44,7 +44,7 @@ public class RXMaterialTextFieldDemo extends Application {
 
         validator = new RXValidator();
         RXCheck emailCheck = validator.check(email.textProperty())
-                .rule(text -> text.contains("@"), "Enter a valid email address");
+                .errorIf(text -> !text.contains("@"), "Enter a valid email address");
         feedback = new RXValidationFeedback().show(emailCheck, email, emailMessage);
 
         RXMaterialTextField displayName = new RXMaterialTextField();
