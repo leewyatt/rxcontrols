@@ -6,7 +6,9 @@ import javafx.util.Duration;
 
 import java.util.Objects;
 import java.util.concurrent.CompletionStage;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -87,6 +89,33 @@ public final class RXValueCheck<T> extends RXCheck {
     }
 
     /**
+     * Adds a rule for the value that reports any number of messages, such as
+     * one for each file of a list. See {@link RXCheck#reportingRule(Consumer)}.
+     *
+     * <pre>{@code
+     * ListProperty<Attachment> attachments = new SimpleListProperty<>(FXCollections.observableArrayList());
+     * validator.check(attachments)
+     *         .reportingRule((files, report) -> {
+     *             for (Attachment file : files) {
+     *                 if (file.size() > MAX_FILE_SIZE) {
+     *                     report.error(file.name() + " is larger than 10 MB");
+     *                 }
+     *             }
+     *         });
+     * }</pre>
+     *
+     * @param rule receives the value, which may be {@code null}, and reports
+     *             its problems; a rule that reports nothing lets it pass
+     * @return this check
+     * @throws NullPointerException if {@code rule} is {@code null}
+     */
+    public RXValueCheck<T> reportingRule(BiConsumer<? super T, Report> rule) {
+        Objects.requireNonNull(rule, "rule");
+        super.reportingRule(report -> rule.accept(value.getValue(), report));
+        return this;
+    }
+
+    /**
      * Sets the asynchronous rule for the value. See
      * {@link RXCheck#asyncRule(Supplier)}.
      *
@@ -134,6 +163,15 @@ public final class RXValueCheck<T> extends RXCheck {
     @Override
     public RXValueCheck<T> rule(Supplier<RXValidationMessage> rule) {
         super.rule(rule);
+        return this;
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public RXValueCheck<T> reportingRule(Consumer<Report> rule) {
+        super.reportingRule(rule);
         return this;
     }
 

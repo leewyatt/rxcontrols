@@ -534,7 +534,7 @@ Package `io.github.leewyatt.rxcontrols.utils.stream`. Streams of values that liv
 Package `io.github.leewyatt.rxcontrols.utils.validation`. Checks for the inputs of a form, and the feedback that shows their results on its fields:
 
 - `RXValidator` — a group of checks passed as a whole (a form, or one step of a wizard); `validate()` for synchronous forms, `validate(onDone)` when an answer has to come from a server.
-- `RXCheck` — one check of one or more inputs: its rules, status, messages, and whether the messages are revealed.
+- `RXCheck` — one check of one or more inputs: its rules, status, messages, and whether the messages are revealed. Rules are added with `errorIf` / `warnIf` (a condition and a fixed text), `rule` (returns one message, for a code or a text that depends on the input), or `reportingRule` (reports any number of messages, such as one for each file of a list).
 - `RXValueCheck` — a check of one value, whose rules receive the value.
 - `RXRule` — a synchronous rule for one value.
 - `RXAsyncRule` — a rule whose answer comes later, such as a lookup on a server.

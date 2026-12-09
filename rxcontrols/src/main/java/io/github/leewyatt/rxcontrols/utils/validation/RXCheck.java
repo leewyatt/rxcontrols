@@ -23,6 +23,7 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Level;
@@ -38,9 +39,11 @@ import java.util.logging.Logger;
  * {@link #warnIf(BooleanSupplier, String) warnIf} add a rule from a condition
  * that describes the problem and a fixed text; {@link #rule(Supplier) rule}
  * adds one that returns the message itself, for a message with a code or a
- * text that depends on the inputs. The rules run in the order they were added
- * and stop at the first error, unless {@link #reportAll()} is set; warnings do
- * not stop them.
+ * text that depends on the inputs; {@link #reportingRule(Consumer)
+ * reportingRule} adds one that reports any number of messages, such as one
+ * for each file of a list. The rules run in the order they were added; after
+ * a rule that reports an error the rest do not run, unless
+ * {@link #reportAll()} is set. Warnings do not stop them.
  * They run again whenever an input changes, so the {@link #statusProperty()
  * status} always belongs to the inputs as they are now. A rule that throws
  * makes the check {@link RXValidationStatus#FAILED}, with the exception as its
@@ -96,7 +99,7 @@ public class RXCheck {
     private final RXValidator validator;
     private final List<Observable> dependencies = new ArrayList<>();
     private final Set<Observable> observed = Collections.newSetFromMap(new IdentityHashMap<>());
-    private final List<Supplier<RXValidationMessage>> rules = new ArrayList<>();
+    private final List<Consumer<Report>> rules = new ArrayList<>();
     private final InvalidationListener inputListener = observable -> inputInvalidated();
 
     private ObservableValue<Boolean> condition;
@@ -133,6 +136,52 @@ public class RXCheck {
         }
     }
 
+    // ==================== Nested Types ====================
+
+    /**
+     * Where a rule added with {@link #reportingRule(Consumer)} puts its
+     * messages. The report a check gives a rule takes messages only while
+     * the rule runs. To test a rule on its own, a list can stand in for the
+     * report: pass {@code messages::add}.
+     */
+    @FunctionalInterface
+    public interface Report {
+
+        /**
+         * Reports a message.
+         *
+         * @param message the message
+         * @throws NullPointerException  if {@code message} is {@code null}
+         * @throws IllegalStateException if the report of a check is used after
+         *                               its rule returned
+         */
+        void add(RXValidationMessage message);
+
+        /**
+         * Reports an error without a code.
+         *
+         * @param text the text shown to the user
+         * @throws NullPointerException  if {@code text} is {@code null}
+         * @throws IllegalStateException if the report of a check is used after
+         *                               its rule returned
+         */
+        default void error(String text) {
+            add(RXValidationMessage.error(text));
+        }
+
+        /**
+         * Reports a warning without a code.
+         *
+         * @param text the text shown to the user
+         * @throws NullPointerException  if {@code text} is {@code null}
+         * @throws IllegalStateException if the report of a check is used after
+         *                               its rule returned
+         */
+        default void warning(String text) {
+            add(RXValidationMessage.warning(text));
+        }
+    }
+
     // ==================== Configuration ====================
 
     /**
@@ -144,7 +193,48 @@ public class RXCheck {
      * @throws NullPointerException if {@code rule} is {@code null}
      */
     public RXCheck rule(Supplier<RXValidationMessage> rule) {
-        rules.add(Objects.requireNonNull(rule, "rule"));
+        Objects.requireNonNull(rule, "rule");
+        return addRule(report -> {
+            RXValidationMessage message = rule.get();
+            if (message != null) {
+                report.add(message);
+            }
+        });
+    }
+
+    /**
+     * Adds a rule that reports any number of messages, for a check over
+     * several values: one message for each file of a list, for example. The
+     * rule runs to its end and keeps everything it reported; when that
+     * includes an error, the rules after it do not run, unless
+     * {@link #reportAll()} is set. A rule that throws loses what it reported.
+     *
+     * <p>Only the messages given to the report count: a rule written as
+     * {@code report -> helper()} drops what {@code helper()} returns. For a
+     * helper that returns one message, use {@link #rule(Supplier)}.</p>
+     *
+     * <pre>{@code
+     * validator.check(files)
+     *         .reportingRule(report -> {
+     *             for (Attachment file : files) {
+     *                 if (!isSupported(file)) {
+     *                     report.error(file.name() + " is not a PDF or PNG file");
+     *                 }
+     *             }
+     *         });
+     * }</pre>
+     *
+     * @param rule reads the inputs and reports their problems; a rule that
+     *             reports nothing lets them pass
+     * @return this check
+     * @throws NullPointerException if {@code rule} is {@code null}
+     */
+    public RXCheck reportingRule(Consumer<Report> rule) {
+        return addRule(Objects.requireNonNull(rule, "rule"));
+    }
+
+    private RXCheck addRule(Consumer<Report> rule) {
+        rules.add(rule);
         configurationChanged();
         return this;
     }
@@ -224,8 +314,8 @@ public class RXCheck {
     }
 
     /**
-     * Reports the result of every rule instead of stopping at the first
-     * error, for example to show a password checklist.
+     * Keeps running the rules after a rule reported an error, instead of
+     * stopping there, for example to show a password checklist.
      *
      * @return this check
      */
@@ -692,18 +782,18 @@ public class RXCheck {
         }
         List<RXValidationMessage> found = new ArrayList<>();
         boolean error = false;
-        for (Supplier<RXValidationMessage> rule : rules) {
-            RXValidationMessage message;
+        for (Consumer<Report> rule : rules) {
+            RuleReport report = new RuleReport();
             try {
-                message = rule.get();
+                rule.accept(report);
             } catch (RuntimeException e) {
+                // What the rule reported before it threw is incomplete, so none of it counts.
                 return new Result(true, List.copyOf(found), error, e, inputs);
+            } finally {
+                report.closed = true;
             }
-            if (message == null) {
-                continue;
-            }
-            found.add(message);
-            if (message.isError()) {
+            found.addAll(report.messages);
+            if (report.error) {
                 error = true;
                 if (!reportAll) {
                     break;
@@ -711,6 +801,27 @@ public class RXCheck {
             }
         }
         return new Result(true, List.copyOf(found), error, null, inputs);
+    }
+
+    // The report of one run of one rule. It is closed when the rule returns:
+    // a message reported later would belong to inputs that may have changed.
+    private static final class RuleReport implements Report {
+
+        private final List<RXValidationMessage> messages = new ArrayList<>();
+        private boolean error;
+        private boolean closed;
+
+        @Override
+        public void add(RXValidationMessage message) {
+            Objects.requireNonNull(message, "message");
+            if (closed) {
+                throw new IllegalStateException("A rule can report only while it runs");
+            }
+            messages.add(message);
+            if (message.isError()) {
+                error = true;
+            }
+        }
     }
 
     // Starts a new version of the inputs with the given result of the rules.

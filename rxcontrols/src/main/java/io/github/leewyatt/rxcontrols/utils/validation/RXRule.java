@@ -7,7 +7,10 @@ package io.github.leewyatt.rxcontrols.utils.validation;
  *
  * <p>A rule that is only a condition and a fixed text is shorter with
  * {@link RXValueCheck#errorIf(java.util.function.Predicate, String) errorIf} or
- * {@link RXValueCheck#warnIf(java.util.function.Predicate, String) warnIf}.</p>
+ * {@link RXValueCheck#warnIf(java.util.function.Predicate, String) warnIf}. A
+ * rule that reports several messages, such as one for each file of a list, is
+ * added with
+ * {@link RXValueCheck#reportingRule(java.util.function.BiConsumer) reportingRule}.</p>
  *
  * @param <T> the value type
  */

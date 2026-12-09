@@ -534,7 +534,7 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 包 `io.github.leewyatt.rxcontrols.utils.validation`。检查表单的输入，并把结果显示在字段上：
 
 - `RXValidator` —— 作为整体放行的一组检查（一个表单，或向导的一步）；同步表单用 `validate()`，需要等服务器答复时用 `validate(onDone)`。
-- `RXCheck` —— 对一个或多个输入的一项检查：规则、状态、消息，以及消息是否已揭示。
+- `RXCheck` —— 对一个或多个输入的一项检查：规则、状态、消息，以及消息是否已揭示。规则用 `errorIf` / `warnIf`（条件加固定文字）、`rule`（返回一条消息，用于带代码或文字随输入变化的消息）或 `reportingRule`（报告任意多条消息，例如附件列表里每个文件各一条）添加。
 - `RXValueCheck` —— 对一个值的检查，规则直接收到这个值。
 - `RXRule` —— 针对一个值的同步规则。
 - `RXAsyncRule` —— 稍后才有答复的规则，例如向服务器查询。

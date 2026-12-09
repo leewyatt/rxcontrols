@@ -12,7 +12,9 @@
  *   <li><b>规则</b>：{@code errorIf(条件, "文字")} 在条件为 true（值有问题）时报错，
  *       {@code warnIf(条件, "文字")} 在条件为 true 时报警告。错误阻止提交，警告只提醒、不阻止。
  *       消息要带编号（code）或文字随值变化时，用 {@code rule(值 -> 消息或 null)} 自己返回消息
- *       （{@code RXValidationMessage.error(...)} / {@code warning(...)}），返回 null 表示没有问题。</li>
+ *       （{@code RXValidationMessage.error(...)} / {@code warning(...)}），返回 null 表示没有问题。
+ *       一条规则要报多条消息（例如附件列表里每个有问题的文件各一条）时，用
+ *       {@code reportingRule((值, report) -> {...})}，每发现一个问题调用一次 {@code report.error(...)}。</li>
  *   <li><b>揭示</b>（reveal）：检查项一直在算，但它的消息要等"揭示"后才显示给用户，
  *       免得用户还没开始填就看到一片红。三种情况会揭示：用户在字段里停止输入一秒而这时有问题、
  *       焦点离开字段、调用 {@code validate()}；{@code reset()} 重新隐藏。</li>
@@ -57,7 +59,9 @@
  *   <li>{@link RevealOnLeaveReviewDemo}：
  *       只在离开字段时显示消息；</li>
  *   <li>{@link ResetGuestListDemo}：
- *       每录入一条就清空表单并重置。</li>
+ *       每录入一条就清空表单并重置；</li>
+ *   <li>{@link ReportingRuleAttachmentsDemo}：
+ *       一条规则报告多条消息，附件列表里每个有问题的文件各一条。</li>
  * </ul>
  *
  * <p>建议阅读顺序：先看 {@link MarksOnlyLoginDemo}（最少的代码），再看
