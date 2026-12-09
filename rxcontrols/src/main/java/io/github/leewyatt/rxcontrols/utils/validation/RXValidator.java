@@ -24,7 +24,8 @@ import java.util.function.Consumer;
  * RXValueCheck<String> name = validator.check(model.nameProperty())
  *         .errorIf(text -> text == null || text.isBlank(), "Enter a name");
  * RXCheck confirm = validator.check(model.passwordProperty(), model.confirmProperty())
- *         .errorIf(() -> !model.getConfirm().equals(model.getPassword()), "The passwords do not match");
+ *         .errorIf(() -> !Objects.equals(model.getConfirm(), model.getPassword()),
+ *                 "The passwords do not match");
  *
  * submit.setOnAction(event -> {
  *     if (validator.validate()) {

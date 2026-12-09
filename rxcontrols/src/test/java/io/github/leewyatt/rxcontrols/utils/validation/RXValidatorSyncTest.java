@@ -211,9 +211,12 @@ class RXValidatorSyncTest {
         // Compiles only while errorIf(BooleanSupplier, String) returns the value check:
         // the next condition receives the value.
         RXValueCheck<String> chained = group.check(confirm)
+                .dependsOn(password)
                 .errorIf(() -> password.get().isEmpty(), "Set a password first")
                 .warnIf(text -> text.length() < 8, "Short");
         assertEquals(List.of("Short"), texts(chained.getMessages()));
+        password.set("");
+        assertEquals(List.of("Set a password first"), texts(chained.getMessages()));
     }
 
     @Test

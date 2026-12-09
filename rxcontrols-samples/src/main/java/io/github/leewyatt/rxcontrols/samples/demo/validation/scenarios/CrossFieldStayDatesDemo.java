@@ -57,7 +57,7 @@ public class CrossFieldStayDatesDemo extends Application {
         // - 第一条：没选离店日期时报错。它不通过时后面的规则不运行，所以后两条里离店日期一定不是 null；
         // - 后两条还要判断 checkIn.getValue() != null：入住日期为空是入住检查项的事，
         //   它在自己的字段上报错，这个检查项不重复报；
-        // - 第三条用 warnIf 报警告：住 14 晚以上提醒按月计费，但不阻止预订。
+        // - 第三条用 warnIf 报警告：住超过 14 晚时提醒按月计费，但不阻止预订。
         RXCheck stayCheck = validator.check(checkIn.valueProperty(), checkOut.valueProperty())
                 .errorIf(() -> checkOut.getValue() == null, "Choose a check-out date")
                 .errorIf(() -> checkIn.getValue() != null && !checkOut.getValue().isAfter(checkIn.getValue()),

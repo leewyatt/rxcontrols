@@ -155,7 +155,7 @@ public class RXCheck {
      *
      * <pre>{@code
      * validator.check(password, confirm)
-     *         .errorIf(() -> !confirm.get().equals(password.get()), "The passwords do not match");
+     *         .errorIf(() -> !Objects.equals(confirm.get(), password.get()), "The passwords do not match");
      * }</pre>
      *
      * @param condition reads the inputs and returns {@code true} when they have
