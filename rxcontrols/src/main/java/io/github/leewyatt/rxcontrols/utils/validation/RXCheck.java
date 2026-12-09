@@ -46,8 +46,11 @@ import java.util.logging.Logger;
  * {@link #reportAll()} is set. Warnings do not stop them.
  * They run again whenever an input changes, so the {@link #statusProperty()
  * status} always belongs to the inputs as they are now. A rule that throws
- * makes the check {@link RXValidationStatus#FAILED}, with the exception as its
- * {@link #failureProperty() failure}, and is logged. A check starts working
+ * loses the messages it reported and makes the check
+ * {@link RXValidationStatus#FAILED}, with the exception as its
+ * {@link #failureProperty() failure}; when an earlier rule reported an error,
+ * the check stays {@link RXValidationStatus#INVALID} instead, without a
+ * failure. The exception is logged. A check starts working
  * the first time any of its state is read; reading it, or validating its
  * group, is what a view does. When its group, or a group that includes it,
  * has been read already, a check starts working as soon as it is added, and
