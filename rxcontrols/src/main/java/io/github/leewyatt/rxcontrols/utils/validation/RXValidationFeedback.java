@@ -6,12 +6,16 @@ import io.github.leewyatt.rxcontrols.internal.ValidationHintLayer;
 import io.github.leewyatt.rxcontrols.internal.ValidationHintSupport;
 import io.github.leewyatt.rxcontrols.internal.ValidationIconSupport;
 import io.github.leewyatt.rxcontrols.internal.ValidationMessages;
+import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
 import javafx.css.PseudoClass;
 import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.stage.Window;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -87,12 +91,18 @@ import java.util.logging.Logger;
  *
  * <p><b>Showing.</b> A check is {@linkplain RXCheck#revealedProperty()
  * revealed} when the keyboard focus leaves one of its nodes for another node
- * of the same window, so an error appears after the user has left a field,
- * not while they type its first character. Focus that moves inside the node,
- * such as between the buttons of a radio group shown on their box, does not
- * leave it; switching to another window does not either.
+ * of the same window, and when its inputs change while one of its nodes holds
+ * the focus and then stay the same for {@linkplain #revealDelay(Duration) a
+ * pause} of one second, unless the check passes by then. So an error appears
+ * when the user stops typing or leaves a field, not at the first character
+ * of a value that needs three. Focus that moves inside the node, such as
+ * between the buttons of a radio group shown on their box, does not leave
+ * it; switching to another window does not either.
  * {@link RXValidator#validate()} reveals every check; a node that never takes
- * the focus shows its messages from then on.</p>
+ * the focus shows its messages from then on. A change made while the node
+ * holds the focus counts as the user's, whoever makes it: to clear a form,
+ * clear its model first and then call {@link RXValidator#reset()}, which also
+ * drops a reveal that waits for its pause.</p>
  *
  * <p>The feedback observes its checks and nodes with strong listeners; call
  * {@link #dispose()} when the form goes away.</p>
@@ -107,6 +117,13 @@ public final class RXValidationFeedback {
     private static final PseudoClass VALID = PseudoClass.getPseudoClass("rx-valid");
     private static final Logger LOGGER = Logger.getLogger(RXValidationFeedback.class.getName());
 
+    /**
+     * How long the inputs of a focused node stay the same after a change
+     * before its checks are revealed, unless {@link #revealDelay(Duration)}
+     * sets another time.
+     */
+    public static final Duration DEFAULT_REVEAL_DELAY = Duration.seconds(1.0);
+
     // ==================== Internal State ====================
 
     private final Map<Node, Target> targets = new IdentityHashMap<>();
@@ -118,6 +135,10 @@ public final class RXValidationFeedback {
     private ValidationHintSupport hints;
     private final ValidationIconSupport icons = new ValidationIconSupport(this::warnHostMissing);
     private boolean iconVisible = true;
+    private Duration revealDelay = DEFAULT_REVEAL_DELAY;
+    // One pause per form: only the node that holds the focus is waited for.
+    private PauseTransition revealPause;
+    private Target pausedTarget;
     // A missing overlay pane is a setup mistake: one warning per form says it.
     private boolean hostWarned;
     private boolean disposed;
@@ -238,6 +259,31 @@ public final class RXValidationFeedback {
         return this;
     }
 
+    /**
+     * Sets how long the inputs of a node have to stay the same, after they
+     * change while the node holds the keyboard focus, before its checks are
+     * revealed: when the user stops typing, the field says what is wrong with
+     * it without waiting for the user to leave it. Checks that pass when the
+     * pause ends are not revealed. The pause is
+     * {@link #DEFAULT_REVEAL_DELAY one second} by default; zero reveals at the
+     * change itself, and {@link Duration#INDEFINITE} only when the focus
+     * leaves the node or the group is validated.
+     *
+     * @param delay the pause
+     * @return this feedback
+     * @throws NullPointerException     if {@code delay} is {@code null}
+     * @throws IllegalArgumentException if {@code delay} is negative or unknown
+     */
+    public RXValidationFeedback revealDelay(Duration delay) {
+        Objects.requireNonNull(delay, "delay");
+        if (delay.lessThan(Duration.ZERO) || delay.isUnknown()) {
+            throw new IllegalArgumentException("The delay must not be negative: " + delay);
+        }
+        revealDelay = delay;
+        stopPause();
+        return this;
+    }
+
     // ==================== Showing ====================
 
     /**
@@ -345,6 +391,7 @@ public final class RXValidationFeedback {
             return;
         }
         disposed = true;
+        stopPause();
         List<Target> all = List.copyOf(order);
         if (hints != null) {
             hints.dispose();
@@ -376,12 +423,7 @@ public final class RXValidationFeedback {
             hints = new ValidationHintSupport(new ValidationHintSupport.Source() {
                 @Override
                 public Node fieldAt(Node node) {
-                    for (Node candidate = node; candidate != null; candidate = candidate.getParent()) {
-                        if (targets.containsKey(candidate)) {
-                            return candidate;
-                        }
-                    }
-                    return null;
+                    return targetNodeAt(node);
                 }
 
                 @Override
@@ -416,6 +458,58 @@ public final class RXValidationFeedback {
             hints.setPlacement(hintCardPlacement);
         }
         return hints;
+    }
+
+    // The node of the nearest target at or above a node.
+    private Node targetNodeAt(Node node) {
+        for (Node candidate = node; candidate != null; candidate = candidate.getParent()) {
+            if (targets.containsKey(candidate)) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    // ==================== Revealing After A Pause ====================
+
+    // The inputs of a target's check changed. While the target holds the
+    // focus of its scene, that is the user editing it.
+    private void edited(Target target) {
+        if (disposed || target.revealed() || revealDelay.isIndefinite()) {
+            return;
+        }
+        Scene scene = target.node.getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        if (owner == null || targetNodeAt(owner) != target.node) {
+            return;
+        }
+        if (revealDelay.lessThanOrEqualTo(Duration.ZERO)) {
+            stopPause();
+            target.revealAfterPause();
+            return;
+        }
+        if (revealPause == null) {
+            revealPause = new PauseTransition();
+            revealPause.setOnFinished(event -> pauseEnded());
+        }
+        pausedTarget = target;
+        revealPause.setDuration(revealDelay);
+        revealPause.playFromStart();
+    }
+
+    private void pauseEnded() {
+        Target target = pausedTarget;
+        pausedTarget = null;
+        if (target != null) {
+            target.revealAfterPause();
+        }
+    }
+
+    private void stopPause() {
+        pausedTarget = null;
+        if (revealPause != null) {
+            revealPause.stop();
+        }
     }
 
     private void warnHostMissing() {
@@ -464,6 +558,19 @@ public final class RXValidationFeedback {
         // The mark of each check's last result that was not PENDING.
         private final Map<RXCheck, Mark> settled = new IdentityHashMap<>();
         private final InvalidationListener checkListener = observable -> render();
+        private final RXCheck.EditListener editListener = new RXCheck.EditListener() {
+            @Override
+            public void inputsChanged() {
+                edited(Target.this);
+            }
+
+            @Override
+            public void reset() {
+                if (pausedTarget == Target.this) {
+                    stopPause();
+                }
+            }
+        };
         private final String helpBefore;
         private Label label;
         private Consumer<List<RXValidationMessage>> renderer;
@@ -491,6 +598,7 @@ public final class RXValidationFeedback {
                 check.statusProperty().addListener(checkListener);
                 check.visibleMessagesProperty().addListener(checkListener);
                 check.revealedProperty().addListener(checkListener);
+                check.addEditListener(editListener);
             }
             render();
         }
@@ -498,6 +606,35 @@ public final class RXValidationFeedback {
         private void reveal() {
             for (RXCheck check : List.copyOf(checks)) {
                 check.setRevealed(true);
+            }
+        }
+
+        private boolean revealed() {
+            for (RXCheck check : checks) {
+                if (!check.isRevealed()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // When the typing pauses, the checks are revealed only when they have
+        // something to say, or are still waiting for their asynchronous rule.
+        // A window that was closed, or a page that was left, is not the user
+        // waiting for what the field says.
+        private void revealAfterPause() {
+            Scene scene = node.getScene();
+            Window window = scene == null ? null : scene.getWindow();
+            if (window == null || !window.isShowing()) {
+                return;
+            }
+            for (RXCheck check : checks) {
+                RXValidationStatus status = check.getStatus();
+                if (status == RXValidationStatus.INVALID || status == RXValidationStatus.FAILED
+                        || status == RXValidationStatus.PENDING || !check.getMessages().isEmpty()) {
+                    reveal();
+                    return;
+                }
             }
         }
 
@@ -633,6 +770,7 @@ public final class RXValidationFeedback {
                 check.statusProperty().removeListener(checkListener);
                 check.visibleMessagesProperty().removeListener(checkListener);
                 check.revealedProperty().removeListener(checkListener);
+                check.removeEditListener(editListener);
             }
             mark(node, false, false, false, false);
             if (!node.accessibleHelpProperty().isBound()) {

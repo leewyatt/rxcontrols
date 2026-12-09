@@ -20,7 +20,7 @@ import javafx.stage.Stage;
  * Sample "set a new password" form demonstrating {@link RXMaterialPasswordField}:
  * the floating label, the built-in reveal (eye) toggle and clear button, a
  * leading lock icon, and checks shown with {@link RXValidationFeedback} once the
- * user leaves a field: a minimum length on the new password and a match on the
+ * user stops typing in a field or leaves it: a minimum length on the new password and a match on the
  * confirmation, each with its message in a label under the field. Icons are
  * shape-backed {@code Region}s.
  */

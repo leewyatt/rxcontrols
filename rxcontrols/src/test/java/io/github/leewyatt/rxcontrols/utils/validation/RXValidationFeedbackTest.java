@@ -37,7 +37,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * {@link RXValidationFeedback} on a form shown in a real window with real
  * pulses: an untouched form shows nothing, a field shows its messages once the
- * focus leaves it for another node but not while the focus moves inside it, a
+ * focus leaves it for another node but not while the focus moves inside it,
+ * and once the typing in it pauses, only for the failing checks of the focused
+ * node; a zero pause shows them at the change, an indefinite one waits for the
+ * focus to leave, and reset, dispose or closing the window drop a reveal
+ * that waits; a
  * submit moves the focus to the first field that holds the form up, two checks
  * on one field do not overwrite each other, a material field is marked like
  * any node, a bound accessible help is left alone, and dispose takes
@@ -52,6 +56,7 @@ class RXValidationFeedbackTest {
     private static final PseudoClass VALID = PseudoClass.getPseudoClass("rx-valid");
     private static final String SHORT = "Short names are hard to find";
     private static final String CHECKING = "Checking...";
+    private static final long PAUSE_MILLIS = 200;
 
     private final List<Stage> stages = new ArrayList<>();
     private RXValidationFeedback feedback;
@@ -175,6 +180,209 @@ class RXValidationFeedbackTest {
             assertTrue(planCheck.get().isRevealed());
             assertMarks(plan, true, false, false, false);
             assertEquals("Choose a plan", message.getText());
+        });
+    }
+
+    // ==================== Revealing after a pause ====================
+
+    @Test
+    void aFocusedFieldShowsItsMessagesOnceTheTypingPauses() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        Label message = new Label();
+        fx(() -> {
+            username.textProperty().bindBidirectional(form.username);
+            RXValidator validator = new RXValidator();
+            form.install(validator);
+            feedback = new RXValidationFeedback().show(form.usernameCheck, username, message);
+            show(new VBox(username, message));
+            username.requestFocus();
+        });
+        waitFor("the user name field has the focus", () -> ownsFocus(username));
+
+        // Each change starts the one-second pause again: 1.2 s after the first
+        // change and 0.6 s after the second, nothing is shown yet.
+        fx(() -> username.setText("a"));
+        sleep(600);
+        fx(() -> username.setText("ab"));
+        sleep(600);
+        fx(() -> {
+            assertFalse(form.usernameCheck.isRevealed());
+            assertMarks(username, false, false, false, false);
+            assertEquals("", message.getText());
+        });
+
+        waitFor("the field shows its message", () -> SignUpForm.USERNAME_LENGTH.equals(message.getText()));
+        fx(() -> {
+            assertTrue(ownsFocus(username), "while the user is still in the field");
+            assertMarks(username, true, false, false, false);
+        });
+    }
+
+    @Test
+    void aPauseRevealsOnlyTheFailingChecksOfTheFocusedNode() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        TextField password = new TextField();
+        TextField confirm = new TextField();
+        Label confirmMessage = new Label();
+        fx(() -> {
+            username.textProperty().bindBidirectional(form.username);
+            password.textProperty().bindBidirectional(form.password);
+            confirm.textProperty().bindBidirectional(form.confirm);
+            RXValidator validator = new RXValidator();
+            form.install(validator);
+            feedback = new RXValidationFeedback()
+                    .revealDelay(Duration.millis(PAUSE_MILLIS))
+                    .show(form.usernameCheck, username)
+                    .show(form.passwordCheck, password)
+                    .show(form.confirmCheck, confirm, confirmMessage);
+            show(new VBox(username, password, confirm, confirmMessage));
+            username.requestFocus();
+        });
+        waitFor("the user name field has the focus", () -> ownsFocus(username));
+
+        fx(() -> username.setText("abc"));
+        sleep(3 * PAUSE_MILLIS);
+        fx(() -> {
+            assertFalse(form.usernameCheck.isRevealed(), "a check that passes is not revealed");
+            assertMarks(username, false, false, false, false);
+        });
+
+        fx(password::requestFocus);
+        waitFor("the password field has the focus", () -> ownsFocus(password));
+        // The confirmation reads the password too, but its node does not have
+        // the focus, and neither has it when its own input changes.
+        fx(() -> {
+            password.setText("x");
+            form.confirm.set("y");
+        });
+        waitFor("the password field shows its messages", form.passwordCheck::isRevealed);
+        sleep(3 * PAUSE_MILLIS);
+        fx(() -> {
+            assertMarks(password, true, false, false, false);
+            assertFalse(form.confirmCheck.isRevealed());
+            assertMarks(confirm, false, false, false, false);
+            assertEquals("", confirmMessage.getText());
+        });
+    }
+
+    @Test
+    void aZeroPauseShowsTheMessagesAtTheChangeAndAnIndefiniteOneWaitsForTheFocusToLeave() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        TextField password = new TextField();
+        Label message = new Label();
+        AtomicReference<RXValidator> validator = new AtomicReference<>();
+        fx(() -> {
+            username.textProperty().bindBidirectional(form.username);
+            validator.set(new RXValidator());
+            form.install(validator.get());
+            feedback = new RXValidationFeedback()
+                    .revealDelay(Duration.ZERO)
+                    .show(form.usernameCheck, username, message);
+            show(new VBox(username, message, password));
+            username.requestFocus();
+        });
+        waitFor("the user name field has the focus", () -> ownsFocus(username));
+
+        fx(() -> {
+            username.setText("a");
+            assertTrue(form.usernameCheck.isRevealed(), "at the change itself");
+            assertEquals(SignUpForm.USERNAME_LENGTH, message.getText());
+
+            validator.get().reset();
+            feedback.revealDelay(Duration.INDEFINITE);
+            username.setText("ab");
+        });
+        // Longer than the default pause.
+        sleep(1500);
+        fx(() -> {
+            assertFalse(form.usernameCheck.isRevealed());
+            assertEquals("", message.getText());
+        });
+
+        fx(password::requestFocus);
+        waitFor("the password field has the focus", () -> ownsFocus(password));
+        fx(() -> {
+            assertTrue(form.usernameCheck.isRevealed());
+            assertEquals(SignUpForm.USERNAME_LENGTH, message.getText());
+        });
+    }
+
+    @Test
+    void resetAndDisposeDropARevealThatWaitsForItsPause() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        Label message = new Label();
+        AtomicReference<RXValidator> validator = new AtomicReference<>();
+        fx(() -> {
+            username.textProperty().bindBidirectional(form.username);
+            validator.set(new RXValidator());
+            form.install(validator.get());
+            feedback = new RXValidationFeedback()
+                    .revealDelay(Duration.millis(PAUSE_MILLIS))
+                    .show(form.usernameCheck, username, message);
+            show(new VBox(username, message));
+            username.requestFocus();
+        });
+        waitFor("the user name field has the focus", () -> ownsFocus(username));
+
+        // A field that is cleared after it was submitted, while it keeps the
+        // focus: the empty value fails, but the form is fresh again.
+        fx(() -> username.setText("abc"));
+        fx(() -> {
+            username.setText("");
+            validator.get().reset();
+        });
+        sleep(3 * PAUSE_MILLIS);
+        fx(() -> {
+            assertFalse(form.usernameCheck.isRevealed());
+            assertMarks(username, false, false, false, false);
+            assertEquals("", message.getText());
+        });
+
+        fx(() -> {
+            username.setText("a");
+            feedback.dispose();
+        });
+        sleep(3 * PAUSE_MILLIS);
+        fx(() -> assertFalse(form.usernameCheck.isRevealed()));
+    }
+
+    @Test
+    void closingTheWindowDropsARevealThatWaitsForItsPause() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        Label message = new Label();
+        fx(() -> {
+            username.textProperty().bindBidirectional(form.username);
+            RXValidator validator = new RXValidator();
+            form.install(validator);
+            feedback = new RXValidationFeedback()
+                    .revealDelay(Duration.millis(PAUSE_MILLIS))
+                    .show(form.usernameCheck, username, message);
+            show(new VBox(username, message));
+            username.requestFocus();
+        });
+        waitFor("the user name field has the focus", () -> ownsFocus(username));
+
+        // The user types and closes the window; the application then clears
+        // the closed form, whose field still owns the focus of its scene.
+        fx(() -> {
+            username.setText("a");
+            stages.forEach(Stage::close);
+        });
+        sleep(3 * PAUSE_MILLIS);
+        fx(() -> {
+            assertFalse(form.usernameCheck.isRevealed());
+            username.setText("");
+        });
+        sleep(3 * PAUSE_MILLIS);
+        fx(() -> {
+            assertTrue(ownsFocus(username));
+            assertFalse(form.usernameCheck.isRevealed());
+            assertEquals("", message.getText());
         });
     }
 

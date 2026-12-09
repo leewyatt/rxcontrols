@@ -18,9 +18,9 @@ import javafx.stage.Stage;
 /**
  * Sample profile form demonstrating {@link RXMaterialTextField}: floating labels,
  * leading icons, the built-in clear button, and a check on the email field
- * shown with {@link RXValidationFeedback} once the user leaves it: the field's
- * label and lines take the error color and the message goes to a label under
- * the field. Icons are shape-backed {@code Region}s, not text glyphs. The
+ * shown with {@link RXValidationFeedback} once the user stops typing in it or
+ * leaves it: the field's label and lines take the error color and the message
+ * goes to a label under the field. Icons are shape-backed {@code Region}s, not text glyphs. The
  * password sibling has its own {@code RXMaterialPasswordFieldDemo}.
  */
 public class RXMaterialTextFieldDemo extends Application {

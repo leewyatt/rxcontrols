@@ -27,8 +27,8 @@ import java.util.stream.Collectors;
  * check reports every unmet requirement at once ({@code reportAll}) and each
  * message carries a code. The checklist reads the check's {@code messages},
  * which always describe the current input, so it follows every key; the
- * field's frame waits until the user leaves it, as the feedback does for every
- * field. The feedback writes no text of its own here, and the confirmation
+ * field's frame waits until the user stops typing or leaves the field, as the
+ * feedback does for every field. The feedback writes no text of its own here, and the confirmation
  * writes its message to a label under the field.
  */
 public class PasswordChecklistDemo extends Application {

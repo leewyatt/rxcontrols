@@ -26,8 +26,8 @@ import java.util.regex.Pattern;
  * A sign-up form checked with {@code RXValidator}: required fields, a format,
  * a rule across two fields (the confirmation), a field that applies only to
  * minors ({@code when}), a warning that does not hold the form up, and a
- * check box that must be ticked. Errors appear once the user leaves a field;
- * the submit button reveals them all and moves the focus to the first field
+ * check box that must be ticked. Errors appear once the user stops typing in
+ * a field or leaves it; the submit button reveals them all and moves the focus to the first field
  * that holds the form up. One hint card follows the focus, and every field
  * with a problem carries an icon whose tooltip says what is wrong.
  */
@@ -125,7 +125,7 @@ public class SignUpDemo extends Application {
         VBox.setVgrow(scroll, Priority.ALWAYS);
 
         VBox page = new VBox(ValidationDemoSupport.header("Sign-up form",
-                "Leave a field to see what it needs, or press Create account to check them all. "
+                "Stop typing in a field or leave it to see what it needs, or press Create account to check them all. "
                         + "An age under 18 asks for a guardian; a password without a symbol only gets a warning."),
                 scroll, create, result);
 

@@ -44,7 +44,7 @@ public final class RXValidatorSamples {
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
                 "Checks for a form: rules on one input or several, warnings that do not hold the form up,"
-                        + " answers from a server, and feedback on the fields once the user leaves them.",
+                        + " answers from a server, and feedback on the fields once the user stops typing or leaves them.",
                 List.of("Forms that check what the user typed before it is submitted: sign-up, settings,"
                                 + " dialogs, wizards.",
                         "RXValidator holds the checks and tells whether the form passes; RXValidationFeedback"

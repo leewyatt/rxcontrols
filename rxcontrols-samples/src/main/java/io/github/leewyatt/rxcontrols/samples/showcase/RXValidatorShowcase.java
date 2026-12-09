@@ -26,6 +26,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,10 +44,11 @@ import java.util.concurrent.TimeUnit;
  * rule it breaks, a confirmation, a JavaFX combo box and a check box. The
  * control panel turns each way of showing the messages on and off on its own:
  * the hint card that follows the focus, the icons with their tooltips, and
- * labels under the fields, which replace the other two. It also sets the
- * card's placement, the text shown while the server answers, the icons' point and
- * offset, the server's delay and the form's direction, and reads out the
- * validator's status.</p>
+ * labels under the fields, which replace the other two. It also sets how long
+ * the typing pauses before a field shows its messages, the card's placement,
+ * the text shown while the server answers, the icons' point and offset, the
+ * server's delay and the form's direction, and reads out the validator's
+ * status.</p>
  */
 public class RXValidatorShowcase extends RXShowcaseApplication {
 
@@ -64,6 +66,8 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
     private boolean iconVisible = true;
     private RXPlacement hintCardPlacement = RXPlacement.BOTTOM_START;
     private String pendingText = "Checking the name...";
+    private boolean revealOnPause = true;
+    private double revealDelaySeconds = RXValidationFeedback.DEFAULT_REVEAL_DELAY.toSeconds();
     private Pos iconPosition = Pos.TOP_RIGHT;
     private double iconOffsetX;
     private double iconOffsetY;
@@ -154,8 +158,8 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
 
         Label heading = new Label("Sign up");
         heading.getStyleClass().add("preview-heading");
-        Label hint = new Label("Leave a field to see what is wrong with it, or press Create account to check "
-                + "them all. Point at an icon for its messages.");
+        Label hint = new Label("Stop typing in a field or leave it to see what is wrong with it, or press "
+                + "Create account to check them all. Point at an icon for its messages.");
         hint.getStyleClass().add("preview-hint");
         hint.setWrapText(true);
         hint.setMinHeight(Region.USE_PREF_SIZE);
@@ -196,6 +200,7 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
                 .iconVisible(iconVisible)
                 .hintCardPlacement(hintCardPlacement)
                 .pendingText(pendingText)
+                .revealDelay(revealDelay())
                 .iconPosition(iconPosition)
                 .iconOffset(iconOffsetX, iconOffsetY);
         for (Field field : fields) {
@@ -205,6 +210,10 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
                 feedback.show(field.check(), field.node());
             }
         }
+    }
+
+    private Duration revealDelay() {
+        return revealOnPause ? Duration.seconds(revealDelaySeconds) : Duration.INDEFINITE;
     }
 
     private void submit() {
@@ -270,12 +279,27 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
             feedback.pendingText(text);
         });
 
+        CheckBox onPause = new CheckBox("Show a field's messages when the typing pauses");
+        onPause.setSelected(revealOnPause);
+        Slider pause = createSlider(0.0, 3.0, revealDelaySeconds);
+        pause.disableProperty().bind(onPause.selectedProperty().not());
+        onPause.selectedProperty().addListener((obs, old, on) -> {
+            revealOnPause = on;
+            feedback.revealDelay(revealDelay());
+        });
+        pause.valueProperty().addListener((obs, old, value) -> {
+            revealDelaySeconds = value.doubleValue();
+            feedback.revealDelay(revealDelay());
+        });
+
         return createGrid(
                 row(card),
                 row(icons),
                 row(labels),
                 row(note),
-                row("Pending text", pending));
+                row("Pending text", pending),
+                row(onPause),
+                row("Pause", pause, createValueLabel(pause, "%.1f s")));
     }
 
     private Node hintCardGrid() {

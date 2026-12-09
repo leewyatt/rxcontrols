@@ -76,7 +76,7 @@ public final class RXMaterialTextFieldSamples {
                 .rule(text -> text.isEmpty() || text.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+"),
                         "Enter an address like name@example.com");
         // Shown from the start, so the message follows every key instead of
-        // waiting until the user leaves the field.
+        // waiting until the user stops typing or leaves the field.
         emailCheck.setRevealed(true);
         RXValidationFeedback feedback = new RXValidationFeedback().show(emailCheck, field, message);
         life.whenDisposed(() -> {

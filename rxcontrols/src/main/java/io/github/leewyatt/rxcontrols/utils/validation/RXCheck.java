@@ -61,8 +61,8 @@ import java.util.logging.Logger;
  * message for the current inputs. {@link #visibleMessagesProperty()
  * visibleMessages} is what a view shows: it stays empty until the check is
  * {@link #revealedProperty() revealed}, which {@link RXValidationFeedback} does
- * when the user leaves the field and {@link RXValidator#validate()} does for
- * every check. Whether a form passes depends only on the status.</p>
+ * when the user stops typing in the field or leaves it, and
+ * {@link RXValidator#validate()} does for every check. Whether a form passes depends only on the status.</p>
  *
  * <p>Within one notification all four states agree: a listener of any of them
  * reads the same result from the others.</p>
@@ -116,6 +116,7 @@ public class RXCheck {
     private RXValidationStatus baseStatus = RXValidationStatus.UNVALIDATED;
     private List<RXValidationMessage> baseMessages = List.of();
     private Throwable baseFailure;
+    private final List<EditListener> editListeners = new ArrayList<>();
 
     // ==================== Constructors ====================
 
@@ -432,9 +433,10 @@ public class RXCheck {
 
     /**
      * Whether the messages of this check are shown. A view reveals a check
-     * when the user leaves its field; {@link RXValidator#validate()} reveals
-     * every check of the group and {@link RXValidator#reset()} hides them
-     * again. While the property is bound, those calls leave it alone.
+     * when the user stops typing in its field or leaves it;
+     * {@link RXValidator#validate()} reveals every check of the group and
+     * {@link RXValidator#reset()} hides them again. While the property is
+     * bound, those calls leave it alone.
      *
      * @return the revealed property
      */
@@ -460,6 +462,36 @@ public class RXCheck {
     public final void setRevealed(boolean value) {
         if (!revealed.isBound()) {
             revealed.set(value);
+        }
+    }
+
+    // ==================== Edits ====================
+
+    /**
+     * Told about what a view of the check reacts to besides its state: its
+     * inputs changed and its rules ran again, or its group was reset.
+     */
+    interface EditListener {
+
+        void inputsChanged();
+
+        void reset();
+    }
+
+    void addEditListener(EditListener listener) {
+        editListeners.add(listener);
+    }
+
+    void removeEditListener(EditListener listener) {
+        editListeners.remove(listener);
+    }
+
+    // Called by RXValidator.reset(): hides the messages, and a view drops a
+    // reveal it is waiting to make.
+    void reset() {
+        setRevealed(false);
+        for (EditListener listener : List.copyOf(editListeners)) {
+            listener.reset();
         }
     }
 
@@ -512,6 +544,7 @@ public class RXCheck {
             observable.removeListener(inputListener);
         }
         observed.clear();
+        editListeners.clear();
         cancelRun();
     }
 
@@ -557,8 +590,15 @@ public class RXCheck {
     }
 
     private void inputInvalidated() {
+        // An input that a rule changes while it runs is not an edit.
+        boolean byRule = computing;
         if (evaluated || computing) {
             evaluate();
+        }
+        if (!byRule && !disposed) {
+            for (EditListener listener : List.copyOf(editListeners)) {
+                listener.inputsChanged();
+            }
         }
     }
 

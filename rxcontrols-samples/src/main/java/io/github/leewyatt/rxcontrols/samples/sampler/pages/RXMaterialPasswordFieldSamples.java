@@ -69,7 +69,7 @@ public final class RXMaterialPasswordFieldSamples {
                 .rule(text -> (text.isEmpty() || text.length() >= MIN_LENGTH) ? null
                         : RXValidationMessage.error((MIN_LENGTH - text.length()) + " more characters needed"));
         // Shown from the start, so the message follows every key instead of
-        // waiting until the user leaves the field.
+        // waiting until the user stops typing or leaves the field.
         lengthCheck.setRevealed(true);
         RXValidationFeedback feedback = new RXValidationFeedback().show(lengthCheck, field, message);
         life.whenDisposed(() -> {

@@ -62,7 +62,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The hint card of {@link RXValidationFeedback} on a form shown in a real
- * window with real pulses: an untouched form has no card; after a submit the
+ * window with real pulses: an untouched form has no card; typing that pauses
+ * brings the card to the field that keeps the focus; after a submit the
  * card stands below the first field that holds the form up and follows the
  * typing and the focus; a waiting check says so; the card stays inside a
  * scroll pane and leaves with a field that scrolls out of sight, and the same
@@ -135,6 +136,26 @@ class RXValidationHintCardTest {
             assertNull(page.root.lookup(".validation-hint-layer > .morph-card"));
             assertFalse(page.username.getPseudoClassStates().contains(INVALID));
         });
+    }
+
+    @Test
+    void typingThatPausesShowsTheCardWhileTheFieldKeepsTheFocus() {
+        open(360.0);
+        fx(page.username::requestFocus);
+        waitFor("the user name field has the focus", () -> ownsFocus(page.username));
+
+        fx(() -> page.username.setText("b"));
+        pulses();
+        fx(() -> assertNull(page.root.lookup(".validation-hint-layer > .morph-card"), "not at the first key"));
+
+        // A lookup that is still out when the typing pauses shows that it
+        // waits, and then its answer.
+        fx(() -> page.username.setText("bob"));
+        waitFor("the lookup is sent", () -> page.service.requests().size() == 1);
+        settleOn(page.username, List.of(CHECKING));
+        page.service.request(0).answer(false);
+        settleOn(page.username, List.of(SignUpForm.USERNAME_TAKEN));
+        fx(() -> assertTrue(ownsFocus(page.username)));
     }
 
     @Test
