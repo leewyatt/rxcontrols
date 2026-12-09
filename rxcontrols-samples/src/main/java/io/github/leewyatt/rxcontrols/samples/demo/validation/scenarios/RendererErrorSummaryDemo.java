@@ -26,16 +26,20 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * A renderer: an application for a library card that lists every problem in
- * one summary at the top of the form, each a link that takes the focus to its
- * field. The feedback writes no text of its own; it hands each field's
- * messages to the application, and the fields keep their red frames.
+ * 渲染函数（renderer）：办借书证的申请表，把所有问题汇总在表单顶部，
+ * 每条问题是一个链接，点一下焦点就跳到对应的字段。
+ *
+ * <p>前面几种显示方式（提示卡、图标、Label）都由反馈自己写文字。如果想要完全不同的界面，
+ * 就用 {@code show(检查项, 字段, 渲染函数)}：反馈不再写任何文字，只是每当这个字段要显示的消息
+ * 变了，就把消息列表交给渲染函数，由应用自己决定怎么画。字段的红框照样会有。</p>
  */
 public class RendererErrorSummaryDemo extends Application {
 
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
     private static final Pattern PHONE_DIGITS = Pattern.compile("\\d{7,15}");
 
+    // 每个字段当前要显示的消息。渲染函数一次只给一个字段的消息，
+    // 汇总要列出所有字段，所以应用自己存一份，再从这里重新画出整个汇总。
     private final Map<Node, List<RXValidationMessage>> problems = new LinkedHashMap<>();
     private final VBox summaryLinks = new VBox(2.0);
     private final VBox summary = new VBox(6.0);
@@ -53,8 +57,8 @@ public class RendererErrorSummaryDemo extends Application {
         phone.setPromptText("Optional");
         CheckBox rules = new CheckBox("I have read the library rules");
 
-        // The summary lists the fields in the order of the form, whichever
-        // field reports first.
+        // 先按表单的顺序把字段放进 Map（LinkedHashMap 记住放入的顺序），
+        // 这样不管哪个字段先报告，汇总里的顺序都和表单一致。
         for (Node field : List.of(name, birthDate, email, phone, rules)) {
             problems.put(field, List.of());
         }
@@ -62,18 +66,23 @@ public class RendererErrorSummaryDemo extends Application {
         validator = new RXValidator();
         RXValueCheck<String> nameCheck = validator.check(name.textProperty())
                 .rule(text -> !text.isBlank(), "Enter your full name");
+        // 第一条不通过（没选日期）时第二条不会运行，所以第二条里 date 一定不是 null。
         RXValueCheck<LocalDate> birthDateCheck = validator.check(birthDate.valueProperty())
                 .rule(Objects::nonNull, "Enter your date of birth")
                 .rule(date -> !date.isAfter(LocalDate.now().minusYears(5)), "Children under 5 get their card at the desk");
         RXValueCheck<String> emailCheck = validator.check(email.textProperty())
                 .rule(text -> !text.isBlank(), "Enter your email address")
                 .rule(text -> EMAIL.matcher(text.strip()).matches(), "Enter an email address such as ann@example.com");
+        // 选填字段：空着算通过，填了才检查格式。
         RXValueCheck<String> phoneCheck = validator.check(phone.textProperty())
                 .rule(text -> text.isBlank() || PHONE_DIGITS.matcher(text.replaceAll("[\\s()+-]", "")).matches(),
                         "Enter a phone number of 7 to 15 digits, or leave it empty");
         RXValueCheck<Boolean> rulesCheck = validator.check(rules.selectedProperty())
                 .rule(Boolean::booleanValue, "Confirm that you have read the library rules");
 
+        // show(检查项, 字段, 渲染函数)：第三个参数接收这个字段"要显示的消息"列表。
+        // 检查项揭示之前列表是空的；揭示后有问题就有消息；问题改好了又变成空列表。
+        // 所以汇总不会在用户还没碰表单时就冒出来，改好一个字段，它的那一行也会自动消失。
         feedback = new RXValidationFeedback()
                 .show(nameCheck, name, messages -> showProblems(name, messages))
                 .show(birthDateCheck, birthDate, messages -> showProblems(birthDate, messages))
@@ -93,10 +102,12 @@ public class RendererErrorSummaryDemo extends Application {
         Button apply = new Button("Apply for a card");
         apply.setDefaultButton(true);
         apply.setOnAction(event -> {
+            // validate()：揭示所有检查项，每个字段的渲染函数都会收到当前的消息，汇总一次列全。
             if (validator.validate()) {
                 result.setText("Application sent (nothing was sent)");
             } else {
                 result.setText("");
+                // 焦点移到第一个有错误的字段。
                 feedback.focusFirstBlocking(validator);
             }
         });
@@ -120,10 +131,13 @@ public class RendererErrorSummaryDemo extends Application {
 
     @Override
     public void stop() {
+        // 释放反馈（它会最后一次以空列表调用每个渲染函数）和校验器。
         feedback.dispose();
         validator.dispose();
     }
 
+    // 渲染函数：记下这个字段的消息，再按表单顺序重新画出整个汇总。
+    // 每条消息一个链接，点击时把焦点交给它所属的字段。没有任何消息时整个汇总隐藏。
     private void showProblems(Node field, List<RXValidationMessage> messages) {
         problems.put(field, messages);
         summaryLinks.getChildren().clear();

@@ -23,13 +23,20 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * A new-password form whose requirements are a live checklist. The password
- * check reports every unmet requirement at once ({@code reportAll}) and each
- * message carries a code. The checklist reads the check's {@code messages},
- * which always describe the current input, so it follows every key; the
- * field's frame waits until the user stops typing or leaves the field, as the
- * feedback does for every field. The feedback writes no text of its own here, and the confirmation
- * writes its message to a label under the field.
+ * 修改密码表单：密码要求显示成一张实时打勾的清单。
+ *
+ * <p>这个 Demo 重点演示三件事：</p>
+ * <ul>
+ *   <li>{@code reportAll()}：密码检查一次报告所有没满足的要求，而不是只报第一条；</li>
+ *   <li>消息代码（code）：每条消息带一个固定的代码，清单按代码找到对应的那一行打勾，
+ *       不用去比较显示文字；</li>
+ *   <li>{@code messages} 和"揭示"的区别：检查项的 {@code messagesProperty()} 总是包含当前输入的
+ *       全部消息，不管有没有揭示，所以清单每按一个键就更新；而字段的红框要等用户停止输入
+ *       或离开字段才出现，这一点和其他字段一样。</li>
+ * </ul>
+ *
+ * <p>显示方式：密码字段不用提示卡也不用图标（清单已经说明了要求），只保留红框；
+ * 确认密码的消息写进字段下方的 Label。</p>
  */
 public class PasswordChecklistDemo extends Application {
 
@@ -44,6 +51,7 @@ public class PasswordChecklistDemo extends Application {
         RXPasswordField confirm = new RXPasswordField();
         Label confirmMessage = new Label();
 
+        // 每条要求一个代码（键）和一段显示文字（值）。LinkedHashMap 保持清单的顺序。
         Map<String, String> requirements = new LinkedHashMap<>();
         requirements.put("length", "At least 10 characters");
         requirements.put("upper", "An uppercase letter");
@@ -52,6 +60,10 @@ public class PasswordChecklistDemo extends Application {
         requirements.put("symbol", "A symbol, such as ! or #");
 
         validator = new RXValidator();
+        // reportAll()：所有规则都运行，每条不满足的要求各报一条错误。
+        // 不加它的话，规则在第一个错误处就停下，清单只能知道第一条没满足的要求。
+        // 这里的规则用"拿到值、自己返回消息"的写法：满足时返回 null，
+        // 不满足时返回 missing(...) 造出的错误，错误上带着这条要求的代码。
         RXValueCheck<String> passwordCheck = validator.check(password.textProperty())
                 .reportAll()
                 .rule(text -> text.length() >= 10 ? null : missing(requirements, "length"))
@@ -60,6 +72,7 @@ public class PasswordChecklistDemo extends Application {
                 .rule(text -> text.chars().anyMatch(Character::isDigit) ? null : missing(requirements, "digit"))
                 .rule(text -> text.chars().anyMatch(c -> !Character.isLetterOrDigit(c))
                         ? null : missing(requirements, "symbol"));
+        // 跨字段检查：密码或确认密码任何一个变了，都重新比较。规则自己读两个值，一致时返回 null。
         RXCheck confirmCheck = validator.check(password.textProperty(), confirm.textProperty())
                 .rule(() -> confirm.getText().equals(password.getText())
                         ? null : RXValidationMessage.error("The passwords do not match"));
@@ -77,13 +90,16 @@ public class PasswordChecklistDemo extends Application {
             checklist.getChildren().add(item);
         });
 
-        // The checklist is guidance, so it shows the messages before the
-        // field is left.
+        // 清单是引导，不是报错，所以它不等揭示：直接监听 messagesProperty()。
+        // messages 总是当前输入的全部消息；另有一个 visibleMessagesProperty()，
+        // 只在检查项揭示后才有内容，提示卡、图标和 Label 显示的都是它。
+        // 每次消息变化就重新打勾；最后一行先按当前的消息打一次勾。
         passwordCheck.messagesProperty().addListener((obs, old, messages) -> tick(items, messages));
         tick(items, passwordCheck.getMessages());
 
-        // The checklist says what the password needs, so the form shows no
-        // hint card and no icons; the fields still get their frames.
+        // 清单已经说明了密码要什么，所以不要提示卡（hintCardVisible(false)），
+        // 也不要图标（iconVisible(false)）；字段照样会在出错时显示红框。
+        // show(检查项, 字段, Label)：这个字段的消息写进指定的 Label，而不是提示卡。
         feedback = new RXValidationFeedback()
                 .hintCardVisible(false)
                 .iconVisible(false)
@@ -95,10 +111,12 @@ public class PasswordChecklistDemo extends Application {
         Button save = new Button("Change password");
         save.setDefaultButton(true);
         save.setOnAction(event -> {
+            // validate()：揭示所有检查项，返回整张表单现在是否通过。
             if (validator.validate()) {
                 result.setText("Password changed. (Nothing was sent.)");
             } else {
                 result.setText("");
+                // 焦点移到第一个有错误的字段。
                 feedback.focusFirstBlocking(validator);
             }
         });
@@ -117,15 +135,19 @@ public class PasswordChecklistDemo extends Application {
 
     @Override
     public void stop() {
+        // 表单不用了就释放反馈和校验器，它们都在监听字段和输入。
         feedback.dispose();
         validator.dispose();
     }
 
+    // 消息里出现了某个代码，说明这条要求还没满足；没出现的就打勾。
     private static void tick(Map<String, HBox> items, List<RXValidationMessage> messages) {
         Set<String> unmet = messages.stream().map(RXValidationMessage::code).collect(Collectors.toSet());
         items.forEach((code, item) -> item.pseudoClassStateChanged(MET, !unmet.contains(code)));
     }
 
+    // 造一条带代码的错误：withCode 给消息加上一个固定的代码，
+    // 显示文字以后换语言也不影响按代码判断。
     private static RXValidationMessage missing(Map<String, String> requirements, String code) {
         return RXValidationMessage.error(requirements.get(code)).withCode(code);
     }

@@ -20,10 +20,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Icons only: a dense settings grid where a hint card would cover the rows
- * below, so each field carries an icon inside its right end instead, with the
- * reason in the icon's tooltip. A port below 1024 gets a warning, which does
- * not hold Apply up.
+ * 只用图标：排得很密的网络设置表。提示卡会盖住下面几行，所以这里不用提示卡，
+ * 改为每个有问题的字段在右端内侧显示一个图标，原因写在图标的 tooltip 里（鼠标停在图标上显示）。
+ *
+ * <p>图标的形状表示问题的种类：圆形里一个感叹号是错误，三角形里一个感叹号是警告。
+ * 端口小于 1024 只给警告，不阻止 Apply。</p>
  */
 public class IconsNetworkSettingsDemo extends Application {
 
@@ -42,6 +43,8 @@ public class IconsNetworkSettingsDemo extends Application {
         TextField port = new TextField("80");
 
         validator = new RXValidator();
+        // 先判"必填"，再判格式。规则遇到第一个错误就停，所以空着时只提示 "Enter an IP address"。
+        // 方法引用 IconsNetworkSettingsDemo::isIpv4 也可以当条件用：返回 true 表示通过。
         RXValueCheck<String> addressCheck = validator.check(address.textProperty())
                 .rule(text -> !text.isBlank(), "Enter an IP address")
                 .rule(IconsNetworkSettingsDemo::isIpv4, "Enter four numbers from 0 to 255, such as 192.168.1.20");
@@ -51,15 +54,22 @@ public class IconsNetworkSettingsDemo extends Application {
         RXValueCheck<String> gatewayCheck = validator.check(gateway.textProperty())
                 .rule(text -> !text.isBlank(), "Enter a gateway")
                 .rule(IconsNetworkSettingsDemo::isIpv4, "Enter an address such as 192.168.1.1");
+        // 选填字段：空着算通过，填了才检查格式。
         RXValueCheck<String> dnsCheck = validator.check(dns.textProperty())
                 .rule(text -> text.isBlank() || isIpv4(text), "Enter an address such as 8.8.8.8, or leave it empty");
+        // 第一条不通过时第二条不会运行，所以第二条里 parsePort(text) 一定不是 null。
+        // 第二条返回的是警告：字段显示黄色的三角图标，但 validate() 仍然返回 true。
         RXValueCheck<String> portCheck = validator.check(port.textProperty())
                 .rule(text -> parsePort(text) != null, "Enter a port from 1 to 65535")
                 .rule(text -> parsePort(text) >= 1024
                         ? null : RXValidationMessage.warning("Ports below 1024 need administrator rights"));
 
-        // The icon sits inside the field's right end, so the grid needs no
-        // room for it.
+        // hintCardVisible(false)：关掉提示卡，消息只在图标的 tooltip 里。
+        // 图标默认以字段的右上角为中心，会超出字段一点。这里把它放进字段里面：
+        // iconPosition(Pos.CENTER_RIGHT) 让图标以字段右边的中点为中心，
+        // iconOffset(-14.0, 0.0) 再把它向左挪 14 像素（默认字号下大约一个图标宽），
+        // 图标就整个落在字段的右端内侧。字号变大、图标变大时，这个偏移量也要跟着调大。
+        // 这样表格不用给图标留空间。
         feedback = new RXValidationFeedback()
                 .hintCardVisible(false)
                 .iconPosition(Pos.CENTER_RIGHT)
@@ -83,10 +93,12 @@ public class IconsNetworkSettingsDemo extends Application {
         Button apply = new Button("Apply");
         apply.setDefaultButton(true);
         apply.setOnAction(event -> {
+            // validate()：揭示所有检查项，返回是否通过。只有警告时也返回 true。
             if (validator.validate()) {
                 result.setText("Settings applied (nothing was changed)");
             } else {
                 result.setText("Fix the fields marked in red");
+                // 焦点移到第一个有错误的字段。
                 feedback.focusFirstBlocking(validator);
             }
         });
@@ -98,6 +110,7 @@ public class IconsNetworkSettingsDemo extends Application {
         VBox page = new VBox(14.0, hint, grid, apply, result);
         page.setPadding(new Insets(24.0));
 
+        // 图标和提示卡一样画在 RXOverlayPane 上，页面要放在它里面。
         stage.setScene(new Scene(new RXOverlayPane(page), 420.0, 360.0));
         stage.setTitle("Validation - Icons only");
         stage.show();
@@ -105,6 +118,7 @@ public class IconsNetworkSettingsDemo extends Application {
 
     @Override
     public void stop() {
+        // 释放反馈和校验器：它们都在监听字段和输入。
         feedback.dispose();
         validator.dispose();
     }
@@ -122,6 +136,7 @@ public class IconsNetworkSettingsDemo extends Application {
         return true;
     }
 
+    // 不是 1 到 65535 之间的整数时返回 null。
     private static Integer parsePort(String text) {
         try {
             int value = Integer.parseInt(text.strip());

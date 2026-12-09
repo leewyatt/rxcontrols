@@ -22,11 +22,13 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
- * A verdict from the server on save, shown with the default feedback (hint
- * card and icons, nothing configured): a profile form passes its own rules,
- * the pretend server then refuses an email address that another account
- * uses, and {@code reject} puts that refusal on the email field like any
- * other error, until the user changes the address.
+ * 保存时服务器拒绝某个值：个人资料表单本身的规则都通过了，
+ * 但假服务器在保存时发现这个邮箱已被另一个账号使用，拒绝保存。
+ *
+ * <p>这种错误只有服务器知道，前端的规则查不出来。{@code reject(...)} 把服务器的拒绝挂到邮箱的检查项上，
+ * 显示起来和其他错误一模一样（红框、提示卡、图标），直到用户修改邮箱为止。</p>
+ *
+ * <p>显示方式用的是默认配置（提示卡 + 图标），没有做任何设置。</p>
  */
 public class ServerRejectProfileDemo extends Application {
 
@@ -44,10 +46,13 @@ public class ServerRejectProfileDemo extends Application {
         validator = new RXValidator();
         RXValueCheck<String> displayNameCheck = validator.check(displayName.textProperty())
                 .rule(text -> !text.isBlank(), "Enter the name others see");
+        // 前端能查的只有格式；邮箱有没有被别人用，要保存时服务器才知道。
+        // 这个检查项的变量要留着，服务器拒绝时要通过它调用 reject。
         RXValueCheck<String> emailCheck = validator.check(email.textProperty())
                 .rule(text -> !text.isBlank(), "Enter an email address")
                 .rule(text -> EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
 
+        // 默认的反馈：消息显示在跟随焦点的提示卡和字段图标的 tooltip 里。
         feedback = new RXValidationFeedback()
                 .show(displayNameCheck, displayName)
                 .show(emailCheck, email);
@@ -56,19 +61,27 @@ public class ServerRejectProfileDemo extends Application {
         Button save = new Button("Save");
         save.setDefaultButton(true);
         save.setOnAction(event -> {
+            // 先用前端的规则检查。不通过就不发给服务器，焦点移到第一个有错误的字段。
+            // validate() 同时揭示了所有检查项，后面 reject 的错误才会显示出来。
             if (!validator.validate()) {
                 feedback.focusFirstBlocking(validator);
                 return;
             }
             save.setDisable(true);
             result.setText("Saving...");
+            // saveProfile 在后台线程完成。thenAcceptAsync(..., Platform::runLater) 让后续代码
+            // 回到 JavaFX 线程上运行：修改界面和调用 reject 都必须在 JavaFX 线程上进行。
             saveProfile(email.getText().strip()).thenAcceptAsync(accepted -> {
                 save.setDisable(false);
                 if (accepted) {
                     result.setText("Saved (nothing was sent)");
                 } else {
                     result.setText("");
+                    // reject(消息)：记下一个来自规则之外的结论。错误会让检查项变成 INVALID，
+                    // 和规则报的错误一样显示。它一直有效，直到这个检查项的输入（邮箱）变了：
+                    // 用户一改邮箱，这条错误就自动消失，规则照常重新检查。
                     emailCheck.reject(RXValidationMessage.error("Another account uses this address"));
+                    // 现在邮箱有错误了，把焦点移过去，提示卡随之出现在邮箱下方。
                     feedback.focusFirstBlocking(validator);
                 }
             }, Platform::runLater);
@@ -91,10 +104,12 @@ public class ServerRejectProfileDemo extends Application {
 
     @Override
     public void stop() {
+        // 释放反馈和校验器：它们都在监听字段和输入。
         feedback.dispose();
         validator.dispose();
     }
 
+    // 假服务器：0.8 秒后在后台线程答复，邮箱已被注册时返回 false（拒绝保存）。
     private static CompletableFuture<Boolean> saveProfile(String email) {
         return CompletableFuture.supplyAsync(() -> !REGISTERED.contains(email.toLowerCase(Locale.ROOT)),
                 CompletableFuture.delayedExecutor(800, TimeUnit.MILLISECONDS));
