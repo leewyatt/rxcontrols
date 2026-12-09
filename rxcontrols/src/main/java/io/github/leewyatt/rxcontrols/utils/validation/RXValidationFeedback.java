@@ -111,7 +111,10 @@ import java.util.logging.Logger;
  * the focus shows its messages from then on. A change made while the node
  * holds the focus counts as the user's, whoever makes it: to clear a form,
  * clear its model first and then call {@link RXValidator#reset()}, which also
- * drops a reveal that waits for its pause.</p>
+ * drops a reveal that waits for its pause. The node that holds the focus
+ * during the reset does not reveal its checks when the focus first leaves
+ * it, unless its inputs change before, so the focus can then move to the
+ * first field of the cleared form.</p>
  *
  * <p>The feedback observes its checks and nodes with strong listeners; call
  * {@link #dispose()} when the form goes away.</p>
@@ -475,7 +478,7 @@ public final class RXValidationFeedback {
                 public void focusLeft(Node field) {
                     Target target = targets.get(field);
                     if (target != null) {
-                        target.reveal();
+                        target.focusLeft();
                     }
                 }
 
@@ -514,12 +517,7 @@ public final class RXValidationFeedback {
     // The inputs of a target's check changed. While the target holds the
     // focus of its scene, that is the user editing it.
     private void edited(Target target) {
-        if (disposed || target.revealed() || revealDelay.isIndefinite()) {
-            return;
-        }
-        Scene scene = target.node.getScene();
-        Node owner = scene == null ? null : scene.getFocusOwner();
-        if (owner == null || targetNodeAt(owner) != target.node) {
+        if (disposed || target.revealed() || revealDelay.isIndefinite() || !target.holdsFocus()) {
             return;
         }
         if (revealDelay.lessThanOrEqualTo(Duration.ZERO)) {
@@ -601,16 +599,21 @@ public final class RXValidationFeedback {
         private final RXCheck.EditListener editListener = new RXCheck.EditListener() {
             @Override
             public void inputsChanged() {
+                focusedAtReset = false;
                 edited(Target.this);
             }
 
             @Override
             public void reset() {
+                focusedAtReset = holdsFocus();
                 if (pausedTarget == Target.this) {
                     stopPause();
                 }
             }
         };
+        // The node held the focus when its checks were reset, and its inputs
+        // have not changed since.
+        private boolean focusedAtReset;
         private final String helpBefore;
         private Label label;
         private Consumer<List<RXValidationMessage>> renderer;
@@ -647,6 +650,23 @@ public final class RXValidationFeedback {
             for (RXCheck check : List.copyOf(checks)) {
                 check.setRevealed(true);
             }
+        }
+
+        // The first time the focus leaves a node that held it at a reset,
+        // before anything changed, is the application clearing the form and
+        // moving the focus to its first field, not the user leaving a field.
+        private void focusLeft() {
+            if (focusedAtReset) {
+                focusedAtReset = false;
+                return;
+            }
+            reveal();
+        }
+
+        private boolean holdsFocus() {
+            Scene scene = node.getScene();
+            Node owner = scene == null ? null : scene.getFocusOwner();
+            return owner != null && targetNodeAt(owner) == node;
         }
 
         private boolean revealed() {

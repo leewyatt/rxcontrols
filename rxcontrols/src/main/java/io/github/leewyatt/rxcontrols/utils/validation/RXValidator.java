@@ -323,8 +323,9 @@ public final class RXValidator {
     /**
      * Ends the waiting attempt and hides the messages of every check again.
      * To clear a form, clear its model first and then call this: an
-     * {@link RXValidationFeedback} that would reveal a cleared field once it
-     * stays the same drops that reveal.
+     * {@link RXValidationFeedback} drops the reveal that a cleared field
+     * would make once it stays the same, and the field that holds the focus
+     * stays quiet when the focus then moves on to the first field.
      */
     public void reset() {
         if (disposed) {

@@ -41,7 +41,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * and once the typing in it pauses, only for the failing checks of the focused
  * node; a zero pause shows them at the change, an indefinite one waits for the
  * focus to leave, and reset, dispose or closing the window drop a reveal
- * that waits; a
+ * that waits; the field that holds the focus at a reset stays quiet when the
+ * focus first leaves it unchanged; a
  * submit moves the focus to the first field that holds the form up, two checks
  * on one field do not overwrite each other, a material field is marked like
  * any node, a bound accessible help is left alone, and dispose takes
@@ -348,6 +349,61 @@ class RXValidationFeedbackTest {
         });
         sleep(3 * PAUSE_MILLIS);
         fx(() -> assertFalse(form.usernameCheck.isRevealed()));
+    }
+
+    @Test
+    void theFieldFocusedAtAResetStaysQuietWhenTheFocusFirstLeavesItUnchanged() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        TextField password = new TextField();
+        AtomicReference<RXValidator> validator = new AtomicReference<>();
+        fx(() -> {
+            username.textProperty().bindBidirectional(form.username);
+            password.textProperty().bindBidirectional(form.password);
+            validator.set(new RXValidator());
+            form.install(validator.get());
+            feedback = new RXValidationFeedback()
+                    .revealDelay(Duration.INDEFINITE)
+                    .show(form.usernameCheck, username)
+                    .show(form.passwordCheck, password);
+            show(new VBox(username, password));
+            password.requestFocus();
+        });
+        waitFor("the password field has the focus", () -> ownsFocus(password));
+
+        // The user submits from the last field; the application clears the
+        // form, resets it and moves the focus back to the first field.
+        fx(() -> password.setText("abc"));
+        fx(() -> {
+            password.setText("");
+            validator.get().reset();
+            username.requestFocus();
+        });
+        waitFor("the user name field has the focus", () -> ownsFocus(username));
+        fx(() -> {
+            assertFalse(form.passwordCheck.isRevealed());
+            assertMarks(password, false, false, false, false);
+        });
+
+        // Only that first leave: the user leaving the fields afterwards still
+        // reveals them.
+        fx(password::requestFocus);
+        waitFor("the password field has the focus", () -> ownsFocus(password));
+        fx(username::requestFocus);
+        waitFor("the user name field has the focus", () -> ownsFocus(username));
+        fx(() -> {
+            assertTrue(form.usernameCheck.isRevealed(), "it did not hold the focus at the reset");
+            assertTrue(form.passwordCheck.isRevealed());
+        });
+
+        // A change after the reset is the user's.
+        fx(() -> {
+            validator.get().reset();
+            username.setText("a");
+            password.requestFocus();
+        });
+        waitFor("the password field has the focus", () -> ownsFocus(password));
+        fx(() -> assertTrue(form.usernameCheck.isRevealed()));
     }
 
     @Test
