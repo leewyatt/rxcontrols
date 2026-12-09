@@ -18,7 +18,7 @@ RXControls 是一个面向桌面应用的 JavaFX 17 控件库，提供 126 个 U
 - 包含内嵌 View 与弹层 Picker 的完整日期时间家族。
 - Button、Toggle、Chip、Slider、Progress、Skeleton、Badge、Transition、Dialog、Snackbar 和导航组件家族。
 - 可复用的页面转场、填充、线条和粒子爆发动画策略。
-- 表单验证：同步与异步规则、警告、字段标记，以及跟随焦点的提示卡和有问题的字段上带 Tooltip 的图标。
+- 表单验证：同步与异步规则、警告、字段标记，以及跟随焦点的提示卡和字段图标：错误、警告、等待服务器答复，以及按需显示的通过，各有不同的形状，消息在图标的 Tooltip 里。
 - 长时间动画会在控件不再实际显示时自动暂停。
 - 默认适配 Modena，并提供可选的 AtlantaFX 主题桥。
 - 带有可搜索的 Sampler 应用、简洁 Sample 和完整 Showcase。

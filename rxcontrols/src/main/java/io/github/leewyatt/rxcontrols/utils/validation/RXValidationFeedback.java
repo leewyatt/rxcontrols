@@ -18,10 +18,12 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.logging.Logger;
 
@@ -37,8 +39,10 @@ import java.util.logging.Logger;
  *       {@link RXValidationStatus#INVALID} or {@link RXValidationStatus#FAILED};</li>
  *   <li>{@code :rx-warning} while a revealed check passes with a warning;</li>
  *   <li>{@code :rx-validating} while a check waits for its asynchronous rule.
- *       Meanwhile the node keeps the marks of the check's last result, so a
- *       border does not go away and come back while the user types;</li>
+ *       Meanwhile the node keeps the marks of the last result the check
+ *       showed, so a border does not go away and come back while the user
+ *       types; a result from before the check was revealed was never shown
+ *       and is not kept;</li>
  *   <li>{@code :rx-valid} while every check of the node is revealed and
  *       passes. The theme draws nothing for it.</li>
  * </ul>
@@ -77,16 +81,21 @@ import java.util.logging.Logger;
  * the sub-scene. {@link #hintCardVisible(boolean)} turns the card off.</p>
  *
  * <p><b>Icons.</b> A node shown without a label or a renderer carries a small
- * icon while it is marked {@code :rx-invalid} or {@code :rx-warning}, an
- * error or a warning icon to match, centered on one of its points: the top
- * right corner by default ({@link #iconPosition(Pos)},
- * {@link #iconOffset(double, double)}). Its tooltip lists the node's messages,
- * except while the card shows them; pressing it gives the node the focus. The
- * icon lies in the same {@code RXOverlayPane} as the card would, follows the
- * node, and is hidden while its point is out of sight. Like the node, it is
- * cut off at the edge of a scroll pane's viewport, so leave room there for
- * the icons of nodes that reach the edge. Without such a pane there is no
- * icon either, and the same warning is logged once for the form.
+ * icon, centered on one of its points: the top right corner by default
+ * ({@link #iconPosition(Pos)}, {@link #iconOffset(double, double)}). The
+ * first of these that applies is shown: an error icon while one of its
+ * revealed checks fails, a turning one while one waits for its asynchronous
+ * rule, a warning icon while one passes with a warning, and, on a node
+ * {@link #validIconVisible(Node, boolean)} chooses, a check mark while all of
+ * them pass. The kinds differ in shape as well as in color. A waiting check
+ * keeps its marks, but not its icon: the icon tells that the new value is
+ * being checked. The tooltip lists the node's messages, except while the
+ * card shows them; pressing the icon gives the node the focus. The icon lies
+ * in the same {@code RXOverlayPane} as the card would, follows the node, and
+ * is hidden while its point is out of sight. Like the node, it is cut off at
+ * the edge of a scroll pane's viewport, so leave room there for the icons of
+ * nodes that reach the edge. Without such a pane there is no icon either, and
+ * the same warning is logged once for the form.
  * {@link #iconVisible(boolean)} turns the icons off.</p>
  *
  * <p><b>Showing.</b> A check is {@linkplain RXCheck#revealedProperty()
@@ -135,6 +144,7 @@ public final class RXValidationFeedback {
     private ValidationHintSupport hints;
     private final ValidationIconSupport icons = new ValidationIconSupport(this::warnHostMissing);
     private boolean iconVisible = true;
+    private final Set<Node> validIconNodes = Collections.newSetFromMap(new IdentityHashMap<>());
     private Duration revealDelay = DEFAULT_REVEAL_DELAY;
     // One pause per form: only the node that holds the focus is waited for.
     private PauseTransition revealPause;
@@ -171,9 +181,10 @@ public final class RXValidationFeedback {
 
     /**
      * Sets the text shown while a revealed check waits for its asynchronous
-     * rule, such as "Checking…", in the hint card and in message labels. The
-     * library has no text of its own; without one nothing is written while
-     * waiting, and only the {@code :rx-validating} mark tells.
+     * rule, such as "Checking…", in the hint card, in the tooltip of the
+     * node's icon and in message labels. The library has no text of its own;
+     * without one nothing is written while waiting, and only the turning icon
+     * and the {@code :rx-validating} mark tell.
      *
      * @param text the text, or {@code null} for none
      * @return this feedback
@@ -212,10 +223,10 @@ public final class RXValidationFeedback {
 
     /**
      * Sets whether the nodes that were shown without a label or a renderer
-     * carry an icon while they are marked {@code :rx-invalid} or
-     * {@code :rx-warning}, with their messages in the icon's tooltip. Icons are
-     * shown by default; like the card, they need an {@code RXOverlayPane} above
-     * the node.
+     * carry an icon while they report an error or a warning, or wait for an
+     * answer, with their messages in the icon's tooltip. Icons are shown by
+     * default; like the card, they need an {@code RXOverlayPane} above the
+     * node.
      *
      * @param value whether icons are shown
      * @return this feedback
@@ -255,6 +266,33 @@ public final class RXValidationFeedback {
         icons.setOffset(x, y);
         if (hints != null) {
             hints.update();
+        }
+        return this;
+    }
+
+    /**
+     * Sets whether the icon of a node also shows while all its revealed
+     * checks pass: a check mark, on a node shown without a label or a
+     * renderer, while icons are shown. It is off for every node by default.
+     * A check mark helps where the user cannot be sure of the answer, such as
+     * a user name that must be free or a new password that has rules to
+     * meet; on a plain field, such as a name, it leaves the user wondering
+     * what was checked. The node need not be shown yet.
+     *
+     * @param node  the node
+     * @param value whether the node shows a check mark when it passes
+     * @return this feedback
+     * @throws NullPointerException if {@code node} is {@code null}
+     */
+    public RXValidationFeedback validIconVisible(Node node, boolean value) {
+        Objects.requireNonNull(node, "node");
+        if (disposed) {
+            return this;
+        }
+        boolean changed = value ? validIconNodes.add(node) : validIconNodes.remove(node);
+        Target target = targets.get(node);
+        if (changed && target != null) {
+            target.render();
         }
         return this;
     }
@@ -400,6 +438,7 @@ public final class RXValidationFeedback {
         targets.clear();
         order.clear();
         firstNodes.clear();
+        validIconNodes.clear();
         for (Target target : all) {
             target.dispose();
         }
@@ -555,7 +594,8 @@ public final class RXValidationFeedback {
 
         private final Node node;
         private final List<RXCheck> checks = new ArrayList<>();
-        // The mark of each check's last result that was not PENDING.
+        // The mark of each check's last result that was not PENDING, or NONE
+        // when that result came before the check was revealed.
         private final Map<RXCheck, Mark> settled = new IdentityHashMap<>();
         private final InvalidationListener checkListener = observable -> render();
         private final RXCheck.EditListener editListener = new RXCheck.EditListener() {
@@ -576,7 +616,7 @@ public final class RXValidationFeedback {
         private Consumer<List<RXValidationMessage>> renderer;
         // What the last render found, for the hint card and the icon.
         private List<RXValidationMessage> visible = List.of();
-        private ValidationMessages.Kind iconKind;
+        private ValidationIconSupport.Kind iconKind;
         private boolean waitingShown;
         private boolean rendering;
         private boolean dirty;
@@ -670,24 +710,35 @@ public final class RXValidationFeedback {
             boolean waiting = false;
             boolean invalid = false;
             boolean warning = false;
+            // What the revealed checks that do not wait say now. A waiting
+            // check's last result is about a value that has changed since.
+            boolean failingNow = false;
+            boolean warningNow = false;
             boolean allPass = true;
             boolean anyValid = false;
             for (RXCheck check : checks) {
                 RXValidationStatus status = check.getStatus();
                 visible.addAll(check.getVisibleMessages());
+                boolean revealed = check.isRevealed();
                 Mark mark;
                 if (status == RXValidationStatus.PENDING) {
                     pending = true;
                     mark = settled.getOrDefault(check, Mark.NONE);
                 } else {
                     mark = markOf(status, check.getMessages());
-                    settled.put(check, mark);
+                    // A result from before the check was revealed was never
+                    // seen, so a wait after the reveal does not keep it.
+                    settled.put(check, revealed ? mark : Mark.NONE);
                 }
-                boolean revealed = check.isRevealed();
                 if (revealed) {
                     invalid |= mark == Mark.INVALID;
                     warning |= mark == Mark.WARNING;
-                    waiting |= status == RXValidationStatus.PENDING;
+                    if (status == RXValidationStatus.PENDING) {
+                        waiting = true;
+                    } else {
+                        failingNow |= mark == Mark.INVALID;
+                        warningNow |= mark == Mark.WARNING;
+                    }
                 }
                 if (status == RXValidationStatus.VALID && revealed) {
                     anyValid = true;
@@ -701,10 +752,14 @@ public final class RXValidationFeedback {
             this.visible = List.copyOf(visible);
             iconKind = null;
             if (label == null && renderer == null) {
-                if (invalid) {
-                    iconKind = ValidationMessages.Kind.ERROR;
-                } else if (warningShown) {
-                    iconKind = ValidationMessages.Kind.WARNING;
+                if (failingNow) {
+                    iconKind = ValidationIconSupport.Kind.ERROR;
+                } else if (waiting) {
+                    iconKind = ValidationIconSupport.Kind.PENDING;
+                } else if (warningNow) {
+                    iconKind = ValidationIconSupport.Kind.WARNING;
+                } else if (validShown && validIconNodes.contains(node)) {
+                    iconKind = ValidationIconSupport.Kind.VALID;
                 }
             }
             waitingShown = waiting && pendingText != null;

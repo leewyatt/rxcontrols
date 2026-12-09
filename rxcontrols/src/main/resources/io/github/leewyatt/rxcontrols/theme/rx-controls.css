@@ -7220,8 +7220,12 @@
     -fx-shape: "M8 1a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M7.2 4h1.6v5.2h-1.6z M7.2 10.4h1.6v1.6h-1.6z";
 }
 
+/* A triangle, not the disc of an error, so the kinds differ without their colors. */
 .validation-messages > .message-line:warning > .icon {
+    -fx-pref-height: 0.916667em; /* 11 */
+    -fx-translate-y: 0.208333em; /* 2.5 */
     -fx-background-color: -rx-warning;
+    -fx-shape: "M7.1 1.5Q8 0 8.9 1.5L14.6 11.5Q15.4 13 13.7 13H2.3Q0.6 13 1.4 11.5Z M7.2 4.6v4.4h1.6v-4.4z M7.2 10v1.6h1.6v-1.6z";
 }
 
 .validation-messages > .message-line:pending > .icon {
@@ -7236,7 +7240,10 @@
 }
 
 /* The icon of a field: a disc centered on a point of the field, ringed in the
-   surface color to stand apart from the field's frame. */
+   surface color to stand apart from the field's frame. Each kind has a shape
+   of its own, so the kinds differ without their colors: an error is a disc
+   with an exclamation mark, a warning a triangle with one, a field that
+   passes a disc with a check mark, and one that waits a turning arc. */
 .validation-hint-layer > .validation-icon {
     -fx-pref-width: 1.166667em; /* 14 */
     -fx-pref-height: 1.166667em; /* 14 */
@@ -7245,15 +7252,45 @@
     -fx-background-radius: 50%;
 }
 
-.validation-hint-layer > .validation-icon:warning {
-    -fx-background-color: -rx-surface, -rx-warning;
-}
-
 .validation-hint-layer > .validation-icon > .mark {
     -fx-pref-width: 0.166667em; /* 2 */
     -fx-pref-height: 0.666667em; /* 8 */
     -fx-background-color: -rx-on-primary;
     -fx-shape: "M0 0h2v5.2h-2z M0 6.4h2v1.6h-2z";
+}
+
+.validation-hint-layer > .validation-icon:warning {
+    -fx-pref-width: 1.333333em; /* 16 */
+    -fx-background-color: -rx-surface, -rx-warning;
+    -fx-shape: "M6.1 1.5Q7 0 7.9 1.5L13.6 11.5Q14.4 13 12.7 13H1.3Q-0.4 13 0.4 11.5Z";
+}
+
+/* lowered toward the wide part of the triangle */
+.validation-hint-layer > .validation-icon:warning > .mark {
+    -fx-pref-height: 0.583333em; /* 7 */
+    -fx-translate-y: 0.083333em; /* 1 */
+    -fx-shape: "M0 0h2v4.6h-2z M0 5.4h2v1.6h-2z";
+}
+
+.validation-hint-layer > .validation-icon:valid {
+    -fx-background-color: -rx-surface, -rx-success;
+}
+
+.validation-hint-layer > .validation-icon:valid > .mark {
+    -fx-pref-width: 0.666667em; /* 8 */
+    -fx-pref-height: 0.5em; /* 6 */
+    -fx-shape: "M0 3.3L1.3 2L3 3.7L6.7 0L8 1.3L3 6.3Z";
+}
+
+.validation-hint-layer > .validation-icon:pending {
+    -fx-background-color: -rx-surface;
+}
+
+.validation-hint-layer > .validation-icon > .arc {
+    -fx-pref-width: 0.833333em; /* 10 */
+    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-background-color: -rx-primary;
+    -fx-shape: "M5 0A5 5 0 1 1 0 5H1.6A3.4 3.4 0 1 0 5 1.6Z";
 }
 
 /* The material check box and radio button draw their outline with -rx-outline. */

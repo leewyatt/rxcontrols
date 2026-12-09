@@ -2,6 +2,10 @@ package io.github.leewyatt.rxcontrols.internal;
 
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
+import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.RotateTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
@@ -32,8 +36,12 @@ import java.util.Set;
 
 /**
  * The icons of one form: a small mark on a chosen point of every field that
- * reports an error or a warning, with the field's messages in a tooltip.
- * Pressing an icon gives its field the focus. An icon lies in the same hint
+ * reports an error or a warning, waits for an answer, or passes where that is
+ * to be shown, with the field's messages in a tooltip. Each kind has a shape
+ * of its own, so the kinds are told apart without their colors: a disc with
+ * an exclamation mark for an error, a triangle with one for a warning, a
+ * turning arc while the field waits, and a disc with a check mark when it
+ * passes. Pressing an icon gives its field the focus. An icon lies in the same hint
  * layer of the nearest {@code RXOverlayPane} as the hint card would, below
  * the card, and is placed again after every layout pass of its window, so it
  * follows its field as the field moves, scrolls or is resized. It is hidden
@@ -43,9 +51,29 @@ import java.util.Set;
  */
 public final class ValidationIconSupport {
 
+    /**
+     * What an icon shows.
+     */
+    public enum Kind {
+
+        /** An error. */
+        ERROR,
+
+        /** A warning. */
+        WARNING,
+
+        /** The field waits for the answer of an asynchronous rule. */
+        PENDING,
+
+        /** The field passes. */
+        VALID
+    }
+
     // ==================== Constants ====================
 
     private static final PseudoClass WARNING = PseudoClass.getPseudoClass("warning");
+    private static final PseudoClass PENDING = PseudoClass.getPseudoClass("pending");
+    private static final PseudoClass VALID = PseudoClass.getPseudoClass("valid");
     // The icon is there to be pointed at: its tooltip comes sooner than the
     // usual second, and stays while the pointer does.
     private static final Duration SHOW_DELAY = Duration.millis(300.0);
@@ -127,12 +155,10 @@ public final class ValidationIconSupport {
      * Shows, changes or takes away the icon of a field.
      *
      * @param field the field
-     * @param kind  {@link ValidationMessages.Kind#ERROR} or
-     *              {@link ValidationMessages.Kind#WARNING} for the icon to
-     *              show, or {@code null} for no icon
+     * @param kind  the icon to show, or {@code null} for no icon
      * @param lines the lines of the tooltip; none for no tooltip
      */
-    public void update(Node field, ValidationMessages.Kind kind, List<ValidationMessages.Line> lines) {
+    public void update(Node field, Kind kind, List<ValidationMessages.Line> lines) {
         if (disposed) {
             return;
         }
@@ -150,7 +176,7 @@ public final class ValidationIconSupport {
             icons.put(field, icon);
             rehook();
         }
-        icon.pseudoClassStateChanged(WARNING, kind == ValidationMessages.Kind.WARNING);
+        icon.setKind(kind);
         icon.messages.show(lines);
         updateTooltip(icon);
         place(icon);
@@ -300,12 +326,20 @@ public final class ValidationIconSupport {
     }
 
     /**
-     * The icon of one field: a disc with a mark in it, and the tooltip with
-     * the field's messages.
+     * The icon of one field: a disc or a triangle with a mark in it, or a
+     * turning arc, and the tooltip with the field's messages.
      */
     private final class ValidationIcon extends StackPane {
 
         private final Node field;
+        private final Region mark = new Region();
+        // Made the first time the field waits for an answer. It turns only
+        // while it is seen: not while the field has its answer, nor while the
+        // icon is out of sight or its window is hidden.
+        private Region arc;
+        private RXTreeShowingProperty arcShowing;
+        private RotateTransition spin;
+        private final InvalidationListener arcShowingChanged = observable -> updateSpin();
         private final Tooltip tooltip = new Tooltip();
         private final ValidationMessages messages = new ValidationMessages();
         private final Rectangle cut = new Rectangle();
@@ -322,7 +356,6 @@ public final class ValidationIconSupport {
             setManaged(false);
             // The whole disc points to the tooltip, not only the painted mark.
             setPickOnBounds(true);
-            Region mark = new Region();
             mark.getStyleClass().add("mark");
             mark.setMouseTransparent(true);
             RXSizing.lockToPrefSize(mark);
@@ -353,6 +386,45 @@ public final class ValidationIconSupport {
             return !messages.getChildren().isEmpty();
         }
 
+        private void setKind(Kind kind) {
+            pseudoClassStateChanged(WARNING, kind == Kind.WARNING);
+            pseudoClassStateChanged(PENDING, kind == Kind.PENDING);
+            pseudoClassStateChanged(VALID, kind == Kind.VALID);
+            boolean waiting = kind == Kind.PENDING;
+            if (waiting && arc == null) {
+                arc = new Region();
+                arc.getStyleClass().add("arc");
+                arc.setMouseTransparent(true);
+                RXSizing.lockToPrefSize(arc);
+                getChildren().add(arc);
+                arcShowing = new RXTreeShowingProperty(arc);
+                arcShowing.addListener(arcShowingChanged);
+            }
+            mark.setVisible(!waiting);
+            if (arc != null) {
+                arc.setVisible(waiting);
+            }
+            updateSpin();
+        }
+
+        private void updateSpin() {
+            if (arcShowing != null && arcShowing.get()) {
+                if (spin == null) {
+                    spin = new RotateTransition(Duration.seconds(1.0), arc);
+                    spin.setFromAngle(0.0);
+                    spin.setToAngle(360.0);
+                    spin.setCycleCount(Animation.INDEFINITE);
+                    spin.setInterpolator(Interpolator.LINEAR);
+                }
+                if (spin.getStatus() != Animation.Status.RUNNING) {
+                    spin.playFromStart();
+                }
+            } else if (spin != null && spin.getStatus() != Animation.Status.STOPPED) {
+                spin.stop();
+                arc.setRotate(0.0);
+            }
+        }
+
         private void setTooltipInstalled(boolean value) {
             if (value != tooltipInstalled) {
                 tooltipInstalled = value;
@@ -378,6 +450,13 @@ public final class ValidationIconSupport {
         }
 
         private void release() {
+            if (arcShowing != null) {
+                arcShowing.removeListener(arcShowingChanged);
+                arcShowing.dispose();
+            }
+            if (spin != null) {
+                spin.stop();
+            }
             field.sceneProperty().removeListener(sceneChanged);
             setTooltipInstalled(false);
             detach();

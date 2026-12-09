@@ -44,11 +44,13 @@ import java.util.concurrent.TimeUnit;
  * rule it breaks, a confirmation, a JavaFX combo box and a check box. The
  * control panel turns each way of showing the messages on and off on its own:
  * the hint card that follows the focus, the icons with their tooltips, and
- * labels under the fields, which replace the other two. It also sets how long
- * the typing pauses before a field shows its messages, the card's placement,
- * the text shown while the server answers, the icons' point and offset, the
- * server's delay and the form's direction, and reads out the validator's
- * status.</p>
+ * labels under the fields, which replace the other two. The icons tell an
+ * error, a warning and a field that waits for the server apart by their
+ * shape, and the user name and the password can also show a check mark when
+ * they pass. It also sets how long the typing pauses before a field shows its
+ * messages, the card's placement, the text shown while the server answers,
+ * the check marks, the icons' point and offset, the server's delay and the
+ * form's direction, and reads out the validator's status.</p>
  */
 public class RXValidatorShowcase extends RXShowcaseApplication {
 
@@ -69,6 +71,7 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
     private boolean revealOnPause = true;
     private double revealDelaySeconds = RXValidationFeedback.DEFAULT_REVEAL_DELAY.toSeconds();
     private Pos iconPosition = Pos.TOP_RIGHT;
+    private boolean validIcons = true;
     private double iconOffsetX;
     private double iconOffsetY;
     private double serverDelaySeconds = 1.2;
@@ -210,6 +213,13 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
                 feedback.show(field.check(), field.node());
             }
         }
+        showValidIcons();
+    }
+
+    // A check mark says something only where the user could not be sure:
+    // whether the name is free, whether the password meets its rules.
+    private void showValidIcons() {
+        feedback.validIconVisible(userName, validIcons).validIconVisible(password, validIcons);
     }
 
     private Duration revealDelay() {
@@ -334,7 +344,14 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
             iconOffsetY = value.doubleValue();
             feedback.iconOffset(iconOffsetX, iconOffsetY);
         });
+        CheckBox validMarks = new CheckBox("Check marks on User name and Password when they pass");
+        validMarks.setSelected(validIcons);
+        validMarks.selectedProperty().addListener((obs, old, on) -> {
+            validIcons = on;
+            showValidIcons();
+        });
         Node grid = createGrid(
+                row(validMarks),
                 row("Position", position),
                 row("Offset x", offsetX, createValueLabel(offsetX, "%.0f px")),
                 row("Offset y", offsetY, createValueLabel(offsetY, "%.0f px")));

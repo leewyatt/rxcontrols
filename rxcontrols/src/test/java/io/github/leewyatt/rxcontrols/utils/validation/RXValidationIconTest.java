@@ -27,6 +27,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -46,6 +47,7 @@ import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -55,13 +57,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The icons of {@link RXValidationFeedback} on a form shown in a real window
  * with real pulses: a revealed field that reports an error or a warning
  * carries an icon of that kind on its point, which follows the field and
- * hides while the point is out of sight; the tooltip lists the messages
+ * hides while the point is out of sight; a field that passes carries a check
+ * mark only where the form asks for it; a field that waits for its lookup
+ * carries a turning icon, which stops while it is not seen, and an error of
+ * another check comes first; the tooltip lists the messages
  * except on the field the hint card shows; pressing the icon focuses the
  * field; fields in a dialog have their icons above it; icons can be turned
  * off and are not shown for fields with a label; leaving the scene or
  * disposing takes them away; without an overlay pane the form logs its
- * warning once; the theme colors them by kind, and reaches the
- * tooltip's window, where the messages have the tooltip's font size and are as
+ * warning once; the theme gives each kind its own shape and color, and reaches
+ * the tooltip's window, where the messages have the tooltip's font size and are as
  * tall as their lines.
  */
 class RXValidationIconTest {
@@ -71,8 +76,11 @@ class RXValidationIconTest {
     private static final String TOOLTIP_KEY = "javafx.scene.control.Tooltip";
     private static final String NAME_SHORT = "Use at least 3 characters";
     private static final String EXAMPLE_ADDRESS = "Example addresses receive no mail";
+    private static final String TAKEN = "This name is taken";
+    private static final String NO_SPACES = "No spaces";
     private static final Color DANGER = Color.web("#f56c6c");
     private static final Color WARNING = Color.web("#e6a23c");
+    private static final Color SUCCESS = Color.web("#67c23a");
 
     private final List<Stage> stages = new ArrayList<>();
     private Form form;
@@ -210,6 +218,104 @@ class RXValidationIconTest {
         fx(() -> {
             feedback.dispose();
             validator.dispose();
+        });
+    }
+
+    // ==================== Check marks and waiting ====================
+
+    @Test
+    void aCheckMarkShowsOnlyOnTheNodesThatAskForIt() {
+        open();
+        TextField zip = new TextField("75001");
+        fx(() -> {
+            // Asked for before the node is shown.
+            form.feedback.validIconVisible(zip, true);
+            form.feedback.show(form.validator.check(zip.textProperty())
+                    .rule(text -> !text.isBlank(), "Enter a postal code"), zip);
+            form.box.getChildren().add(3, zip);
+            form.feedback.validIconVisible(form.name, true);
+            form.validator.validate();
+            form.button.requestFocus();
+        });
+        waitFor("the postal code's check mark", () -> iconOf(zip) != null);
+        fx(() -> {
+            assertTrue(is(iconOf(zip), "valid"));
+            assertNull(tooltipOf(iconOf(zip)), "nothing to say, so no tooltip");
+            assertNull(iconOf(form.city), "a field that passes without asking has none");
+            assertFalse(is(iconOf(form.name), "valid"), "a field that fails shows its error");
+            form.feedback.validIconVisible(form.city, true);
+            form.name.setText("Ann");
+        });
+        waitFor("the city's check mark", () -> iconOf(form.city) != null);
+        fx(() -> {
+            assertTrue(is(iconOf(form.city), "valid"));
+            assertTrue(is(iconOf(form.name), "valid"), "the fixed name turns from its error to a check mark");
+            form.feedback.validIconVisible(form.city, false);
+        });
+        waitFor("the city's check mark goes", () -> iconOf(form.city) == null);
+    }
+
+    @Test
+    void aFieldThatWaitsForItsLookupShowsATurningIconUntilTheAnswer() {
+        open();
+        FakeUsernameService service = new FakeUsernameService();
+        TextField user = new TextField();
+        fx(() -> {
+            RXCheck lookup = form.validator.check(user.textProperty())
+                    .rule(text -> !text.isBlank(), "Enter a name")
+                    .asyncRule(service::isAvailable, free -> free ? null : RXValidationMessage.error(TAKEN));
+            RXCheck spaces = form.validator.check(user.textProperty()).rule(text -> !text.contains(" "), NO_SPACES);
+            form.feedback.show(lookup, user).show(spaces, user).validIconVisible(user, true);
+            form.box.getChildren().add(3, user);
+            user.setText("bob");
+            form.validator.validate();
+            form.button.requestFocus();
+        });
+        waitFor("the lookup is sent", () -> service.requests().size() == 1);
+        waitFor("a waiting icon", () -> iconOf(user) != null && is(iconOf(user), "pending"));
+        fx(() -> assertFalse(is(user, "rx-invalid"), "the empty name failed before the reveal, unseen"));
+        Region arc = call(() -> (Region) iconOf(user).lookup(".arc"));
+        assertTurning(arc);
+
+        service.request(0).answer(false);
+        waitFor("the answer", () -> !is(iconOf(user), "pending"));
+        fx(() -> {
+            assertFalse(arc.isVisible(), "the arc is put away");
+            assertEquals(0.0, arc.getRotate(), "and stopped at rest");
+            assertEquals(List.of(TAKEN), tooltipLines(iconOf(user)));
+        });
+        pulses();
+        fx(() -> assertEquals(0.0, arc.getRotate(), "it stays at rest"));
+
+        fx(() -> user.setText("bobby"));
+        waitFor("waiting again", () -> is(iconOf(user), "pending"));
+        fx(() -> assertTrue(is(user, "rx-invalid"), "the frame keeps the last result, the icon does not"));
+        assertTurning(arc);
+
+        fx(() -> stages.get(0).hide());
+        pulses();
+        fx(() -> assertEquals(0.0, arc.getRotate(), "a hidden window stops it"));
+        fx(() -> stages.get(0).show());
+        pulses();
+        assertTurning(arc);
+
+        fx(() -> user.setText("bo b"));
+        waitFor("an error of another check comes first", () -> !is(iconOf(user), "pending"));
+        fx(() -> assertEquals(List.of(NO_SPACES), tooltipLines(iconOf(user))));
+
+        fx(() -> user.setText("bobby"));
+        waitFor("the lookup for bobby", () -> service.requests().stream()
+                .anyMatch(request -> request.username().equals("bobby") && request.open()));
+        service.answerOpen(true);
+        waitFor("a check mark", () -> is(iconOf(user), "valid"));
+    }
+
+    private static void assertTurning(Region arc) {
+        double before = call(arc::getRotate);
+        sleep(200);
+        fx(() -> {
+            assertTrue(arc.isVisible());
+            assertNotEquals(before, arc.getRotate(), "it turns");
         });
     }
 
@@ -386,9 +492,10 @@ class RXValidationIconTest {
     // ==================== Theme ====================
 
     @Test
-    void theThemeColorsTheIconByItsKindAndReachesTheTooltip() {
+    void theThemeGivesEachKindItsShapeAndColorAndReachesTheTooltip() {
         open();
         fx(() -> {
+            form.feedback.validIconVisible(form.city, true);
             form.validator.validate();
             form.button.requestFocus();
         });
@@ -396,6 +503,11 @@ class RXValidationIconTest {
         fx(() -> {
             assertEquals(DANGER, disc(iconOf(form.name)));
             assertEquals(WARNING, disc(iconOf(form.email)));
+            assertEquals(SUCCESS, disc(iconOf(form.city)));
+            assertNull(iconOf(form.name).getShape(), "an error is a disc");
+            assertNull(iconOf(form.city).getShape(), "so is a check mark");
+            assertNotNull(iconOf(form.email).getShape(), "a warning is not");
+            assertNotEquals(markOf(iconOf(form.name)), markOf(iconOf(form.city)), "an exclamation mark, a check mark");
             Region icon = iconOf(form.name);
             Bounds screen = icon.localToScreen(icon.getLayoutBounds());
             tooltipOf(icon).show(icon, screen.getMaxX(), screen.getMaxY());
@@ -492,7 +604,15 @@ class RXValidationIconTest {
     }
 
     private static boolean isWarning(Node icon) {
-        return icon.getPseudoClassStates().stream().anyMatch(pc -> pc.getPseudoClassName().equals("warning"));
+        return is(icon, "warning");
+    }
+
+    private static boolean is(Node node, String pseudoClass) {
+        return node.getPseudoClassStates().stream().anyMatch(pc -> pc.getPseudoClassName().equals(pseudoClass));
+    }
+
+    private static String markOf(Region icon) {
+        return ((SVGPath) ((Region) icon.lookup(".mark")).getShape()).getContent();
     }
 
     private static Tooltip tooltipOf(Node icon) {

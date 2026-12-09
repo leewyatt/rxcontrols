@@ -18,7 +18,7 @@ The core module's only JavaFX dependency is `javafx-controls`. It ships a Modena
 - A complete date/time family with inline views and popup pickers.
 - Button, toggle, chip, slider, progress, skeleton, badge, transition, dialog, snackbar, and navigation families.
 - Reusable page, fill, line, and particle-burst animation strategies.
-- Form validation with synchronous and asynchronous rules, warnings, and field marks, plus a hint card that follows the focus and an icon with a tooltip on every field that has a problem.
+- Form validation with synchronous and asynchronous rules, warnings, and field marks, plus a hint card that follows the focus and field icons that tell an error, a warning, a pending server check and, where asked for, a pass apart by their shape, with the messages in their tooltips.
 - Long-running animations pause when their control is no longer showing.
 - Modena styling by default and an optional, dependency-free AtlantaFX theme bridge.
 - A searchable Sampler application containing examples and interactive showcases.
