@@ -543,8 +543,12 @@
     -fx-padding: 14px 0 4px 0;
 }
 
+/* The keyboard focus ring goes around the pill, outside it: it then shows on the
+   selected fill too, and an outside ring adds nothing to the pill's size. */
 .example-card .rx-tab-pane.pills > .header > .tab {
     -fx-background-radius: 999px;
+    -fx-border-insets: -3px;
+    -fx-border-radius: 999px;
     -fx-padding: 0.5em 1.4em;
 }
 

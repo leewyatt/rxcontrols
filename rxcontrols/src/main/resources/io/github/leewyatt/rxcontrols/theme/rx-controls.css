@@ -3719,17 +3719,25 @@
 }
 
 /* Each tab is an RXRipplePane: a transparent fill keeps it pickable and shapes
-   the bounded press ripple + hover overlay. */
+   the bounded press ripple + hover overlay. Every tab keeps a transparent ring
+   3px inside its edge, so the focus ring only recolors it: the tab keeps its
+   size and the label does not move. 3px keeps it clear of the selection
+   underline. The padding gives back the 4px the ring takes, keeping 6 12 at
+   12px. */
 .rx-tab-pane > .header > .tab {
-    -fx-padding: 0.5em 1em;
+    -fx-padding: 0.166667em 0.666667em; /* 2 8 */
     -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 1px;
+    -fx-border-insets: 3px;
+    -fx-border-radius: 4px;
     -rx-ripple-fill: -rx-state-overlay-color;
 }
 
-/* Roving focus: a Material 2 style tint over the whole tab, the same box as the
-   hover overlay, no ring. */
-.rx-tab-pane > .header > .tab:focused {
-    -fx-background-color: -rx-primary-bg;
+/* Roving focus, marked only while :focus-shown is on (set by the skin): not after a
+   click until a key is pressed. */
+.rx-tab-pane:focus-shown > .header > .tab:focused {
+    -fx-border-color: -rx-focus;
 }
 
 .rx-tab-pane > .header > .tab > .container {

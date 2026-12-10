@@ -59,6 +59,10 @@ import java.util.function.Predicate;
  *
  * <p>Only the selected tab's content is attached to the content region, so the
  * pane's preferred size follows the current page.</p>
+ *
+ * <p>The tab that holds the keyboard focus carries {@code :focused}; it is marked
+ * unless the focus came from a click and no key has been pressed since: the skin
+ * sets the {@code :focus-shown} pseudo-class on the pane while the mark shows.</p>
  */
 public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
@@ -68,9 +72,9 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     private static final PseudoClass HAS_TEXT_PSEUDO = PseudoClass.getPseudoClass("has-text");
     private static final PseudoClass FIRST_PSEUDO = PseudoClass.getPseudoClass("first");
     private static final PseudoClass LAST_PSEUDO = PseudoClass.getPseudoClass("last");
-    // The focus ring is drawn on the cell that holds the roving keyboard focus,
-    // following the ListCell convention (cells are never real focus owners, so
-    // this pseudo-class has a single writer).
+    // Set on the cell that holds the roving keyboard focus, following the ListCell
+    // convention (cells are never real focus owners, so this pseudo-class has a
+    // single writer). The theme draws the ring only while :focus-shown is on.
     private static final PseudoClass FOCUSED_PSEUDO = PseudoClass.getPseudoClass("focused");
 
     // ==================== Constants ====================
@@ -202,6 +206,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         disposer.registerListener(control.tabClosingPolicyProperty(), this::updateAllCloseButtons);
         disposer.registerListener(control.focusedProperty(), this::onFocusChanged);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
+        FocusShownTracker.install(control, disposer);
         disposer.registerEventHandler(header, ScrollEvent.SCROLL, this::onScroll);
         disposer.registerEventFilter(header, MouseEvent.MOUSE_PRESSED, event -> scrollEngine.holdStill());
         disposer.registerEventHandler(previousButton, ActionEvent.ACTION, event -> {
@@ -1598,6 +1603,9 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
             pressHandler = event -> {
                 if (event.getButton() == MouseButton.PRIMARY) {
                     activateCell(this);
+                    // The press stops here, so the pane's tracker is told the focus
+                    // came from the pointer. Not in activateCell: screen readers call it too.
+                    FocusShownTracker.pressHandled(getSkinnable());
                     event.consume();
                 } else if (event.getButton() == MouseButton.MIDDLE && isCloseAllowed(tab)) {
                     requestClose(tab);
