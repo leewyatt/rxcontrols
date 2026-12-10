@@ -1545,7 +1545,9 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         protected void layoutChildren() {
             double width = getWidth();
             double headerHeight = Math.min(getHeight(), headerHeight());
-            view.resizeRelocate(0.0, 0.0, Math.min(width, snapSizeX(view.prefWidth(-1))), headerHeight);
+            // The header spans the row, as a list row does: its hover, press and focus
+            // tints cover the whole row. The icon and labels stay at the start.
+            view.resizeRelocate(0.0, 0.0, width, headerHeight);
             double band = Math.max(0.0, getHeight() - headerHeight);
             double viewport = Math.max(0.0, band - connectorLength());
             double indent = Math.min(width, snapPositionX(view.titleLeft()));

@@ -100,6 +100,22 @@ public class RXStepperVerticalTest {
     }
 
     @Test
+    public void headersSpanTheirRows() throws Exception {
+        fx(() -> {
+            RXStepper stepper = vertical(step("A", page(40.0)), new RXStep("A longer title"));
+            layOut(stepper, 400.0);
+            for (Parent row : rows(stepper)) {
+                Region header = (Region) row.lookup(".step");
+                assertEquals(((Region) row).getWidth(), header.getWidth(), PIXEL);
+                assertTrue(header.getWidth() > header.prefWidth(-1) + PIXEL, "wider than the header needs");
+                Node indicator = row.lookup(".indicator");
+                double iconX = indicator.localToScene(0.0, 0.0).getX() - header.localToScene(0.0, 0.0).getX();
+                assertEquals(header.snappedLeftInset(), iconX, PIXEL, "the icon stays at the start");
+            }
+        });
+    }
+
+    @Test
     public void prefSizeCoversTheRowsAndTheOpenContent() throws Exception {
         fx(() -> {
             Region wide = page(100.0);
