@@ -20,12 +20,13 @@ import javafx.util.Duration;
 import java.util.Objects;
 
 /**
- * 只在用户离开字段时才显示消息：商品评价表单，评价内容要写够一定长度。
+ * Delays messages in a product review form until the user leaves a field or submits the review.
  *
- * <p>默认情况下，用户在字段里停止输入一秒，有问题就会提示。但写评价时常常会停下来想一想，
- * 每停一次就跳出 "至少写 40 个字" 会很烦人。{@code revealDelay(Duration.INDEFINITE)}
- * 关掉了"停顿后提示"，字段只在焦点离开它、或点 Post review 时才说哪里不对。
- * 消息写在字段下方的 Label 里。</p>
+ * <p>By default, a one-second pause in typing can reveal a problem. Someone composing a
+ * review may pause often, so showing the 40-character minimum after each pause would
+ * interrupt them. {@code revealDelay(Duration.INDEFINITE)} lets them pause as long as
+ * they like. Leaving the field or clicking Post review reveals its messages in the
+ * label below.</p>
  */
 public class RevealOnLeaveReviewDemo extends Application {
 
@@ -44,15 +45,15 @@ public class RevealOnLeaveReviewDemo extends Application {
         Label ratingMessage = new Label();
         Label titleMessage = new Label();
         Label textMessage = new Label();
-        // 字数统计只是普通的界面绑定，和校验无关。它让用户边写边知道还差多少，
-        // 所以即使错误要等离开字段才显示，用户也不会摸不着头脑。
+        // The character count is an ordinary UI binding, independent of validation. It lets
+        // the user track their progress before leaving the field reveals a length error.
         Label count = new Label();
         count.textProperty().bind(Bindings.createStringBinding(
                 () -> text.getText().strip().length() + " / " + MIN_LENGTH + " characters at least", text.textProperty()));
 
         validator = new RXValidator();
-        // 星级评分的值是 Double，还没评分时是 null，Objects::isNull 表示"还没评分就报错"。
-        // 校验器能检查任何有值属性的控件，不限于输入框。
+        // The rating is a Double and stays null until the user chooses a rating. Objects::isNull
+        // detects that missing choice. A validator can check any control with an observable value.
         RXValueCheck<Double> ratingCheck = validator.check(rating.valueProperty())
                 .errorIf(Objects::isNull, "Choose a rating");
         RXValueCheck<String> titleCheck = validator.check(title.textProperty())
@@ -62,10 +63,10 @@ public class RevealOnLeaveReviewDemo extends Application {
                 .errorIf(value -> value.strip().length() < MIN_LENGTH,
                         "Write at least " + MIN_LENGTH + " characters about what you liked or did not");
 
-        // revealDelay：用户在字段里停止输入多久后，有问题就提示。默认是 1 秒；
-        // Duration.ZERO 表示一改就提示；Duration.INDEFINITE 表示停顿多久都不提示，
-        // 只在焦点离开字段或调用 validate() 时提示。这个设置对这个反馈管的所有字段都有效。
-        // show(检查项, 字段, Label)：消息写进字段下方的 Label。
+        // revealDelay applies to every field managed by this feedback instance. The default
+        // reveals problems after one second of inactivity. Duration.ZERO reveals them on edit;
+        // Duration.INDEFINITE waits for focus to leave the field or for validate() to be called.
+        // show(check, field, label) sends messages to the label below the field.
         feedback = new RXValidationFeedback()
                 .revealDelay(Duration.INDEFINITE)
                 .show(ratingCheck, rating, ratingMessage)
@@ -75,12 +76,12 @@ public class RevealOnLeaveReviewDemo extends Application {
         Label result = new Label();
         Button post = new Button("Post review");
         post.setOnAction(event -> {
-            // validate()：揭示所有检查项（不管用户有没有离开过字段），返回是否通过。
+            // validate() reveals every check, including fields the user has never left, and returns whether the form passes.
             if (validator.validate()) {
                 result.setText("Review posted (nothing was sent)");
             } else {
                 result.setText("");
-                // 焦点移到第一个有错误的字段。
+                // Focus the first field with an error.
                 feedback.focusFirstBlocking(validator);
             }
         });
@@ -96,8 +97,8 @@ public class RevealOnLeaveReviewDemo extends Application {
                 post, result);
         page.setPadding(new Insets(24.0));
 
-        // 窗口打开时，第一个能获得焦点的控件（这里是星级评分）会自动获得焦点。
-        // 所以用户第一次点别处时，焦点离开了星级评分，它就会提示 "Choose a rating"。
+        // When the window opens, the rating gets focus as the first focusable control. Clicking
+        // elsewhere therefore reveals "Choose a rating" if the user has left it empty.
         stage.setScene(new Scene(new RXOverlayPane(page), 420.0, 560.0));
         stage.setTitle("Validation - Messages when leaving a field");
         stage.show();
@@ -105,7 +106,7 @@ public class RevealOnLeaveReviewDemo extends Application {
 
     @Override
     public void stop() {
-        // 释放反馈和校验器：它们都在监听字段和输入。
+        // Dispose of the feedback and validator to release their field and input listeners.
         feedback.dispose();
         validator.dispose();
     }

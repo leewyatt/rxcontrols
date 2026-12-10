@@ -21,23 +21,24 @@ import javafx.stage.Stage;
 import java.util.List;
 
 /**
- * 一条规则报告多条消息：附件列表里每个有问题的文件都单独报一条。
+ * Reports multiple messages from one rule so each problem in an attachment list is visible.
  *
- * <p>表单只收 PDF 和 PNG，单个文件最多 10 MB，全部加起来最多 20 MB。
- * 一开始放了三个模拟附件（不读真实文件，只有名字和大小），一共有四个问题：
- * TIFF 格式不对、TIFF 太大、ZIP 格式不对、总量超过 20 MB。</p>
+ * <p>The form accepts PDF and PNG files up to 10 MB each, with a combined limit of 20 MB.
+ * The three sample attachments contain only names and sizes. They illustrate four problems:
+ * the TIFF has an unsupported format and is too large, the ZIP has an unsupported format,
+ * and the total exceeds 20 MB.</p>
  *
- * <p>{@code errorIf} 和 {@code rule} 每次只能给出一条消息；这里用 {@code reportingRule}，
- * 规则在循环里每发现一个问题就 {@code report.error(...)} 一次，四条消息一起显示。
- * 移除 TIFF 后只剩 ZIP 的格式错误，再移除 ZIP 后消息全部消失：
- * 每次附件变化，规则都重新运行，旧消息不会留下。</p>
+ * <p>{@code errorIf} and {@code rule} each produce at most one message per evaluation.
+ * A {@code reportingRule} can call {@code report.error(...)} for every problem it finds.
+ * Remove the TIFF and only the ZIP format error remains. Remove the ZIP and the messages
+ * clear. Each change reruns the rule and replaces its previous messages.</p>
  */
 public class ReportingRuleAttachmentsDemo extends Application {
 
     private static final int MAX_FILE_MEGABYTES = 10;
     private static final int MAX_TOTAL_MEGABYTES = 20;
 
-    // 模拟的附件：名字和大小。ListView 默认用 toString() 显示每一项。
+    // A sample attachment consists of a name and a size. ListView uses toString() to display each item by default.
     private record Attachment(String name, int megabytes) {
 
         @Override
@@ -56,8 +57,8 @@ public class ReportingRuleAttachmentsDemo extends Application {
 
     @Override
     public void start(Stage stage) {
-        // 附件放在 ListProperty 里：check(ListProperty) 得到 RXValueCheck，
-        // 规则会收到整个列表。列表里增删文件，规则都会重新运行。
+        // check(ListProperty) returns an RXValueCheck whose rules receive the entire attachment
+        // list. Adding or removing a file reruns the rules.
         ListProperty<Attachment> attachments = new SimpleListProperty<>(
                 FXCollections.observableArrayList(SAMPLE_FILES));
         ListView<Attachment> fileList = new ListView<>(attachments);
@@ -65,11 +66,11 @@ public class ReportingRuleAttachmentsDemo extends Application {
         Label filesMessage = new Label();
 
         validator = new RXValidator();
-        // 第一条：一个文件都没有时报错。它不通过时后面的规则不运行。
-        // 第二条用 reportingRule((值, report) -> {...})：规则收到附件列表和一个 report，
-        // 每发现一个问题就调用一次 report.error(...)，报几次就有几条消息。
-        // 注意：只有交给 report 的消息才算数。写成 (files, report) -> helper(files) 时，
-        // helper 返回的消息会被丢掉；辅助方法返回一条消息时，用 rule。
+        // The first rule rejects an empty list and skips the remaining rules if it fails.
+        // The reporting rule receives the attachments and a report. Call report.error(...) once
+        // per problem. Only messages submitted to the report are collected. In a reporting rule
+        // written as (files, report) -> helper(files), the helper's return value is discarded.
+        // Use rule when the helper returns a message.
         RXValueCheck<ObservableList<Attachment>> filesCheck = validator.check(attachments)
                 .errorIf(List::isEmpty, "Attach at least one file")
                 .reportingRule((files, report) -> {
@@ -89,17 +90,17 @@ public class ReportingRuleAttachmentsDemo extends Application {
                     }
                 });
 
-        // 消息写进列表下方的 Label，一条消息一行，四条就是四行。
-        // 主题没有给 ListView 画红框，错误只体现在 Label 的红色文字上。
+        // The label below the list displays one message per line. The theme gives ListView no
+        // error border, so the red text in the label indicates the errors.
         feedback = new RXValidationFeedback().show(filesCheck, fileList, filesMessage);
-        // 附件不是打字输入的，没有"停止输入"的时刻。这里一开始就揭示，
-        // 每次移除文件都能马上看到消息的变化。
+        // Reveal the check at startup so users see the messages change as they remove files.
+        // Editing the attachment list does not involve a typing pause.
         filesCheck.setRevealed(true);
 
         Button remove = new Button("Remove selected");
         remove.disableProperty().bind(fileList.getSelectionModel().selectedItemProperty().isNull());
         remove.setOnAction(event -> attachments.remove(fileList.getSelectionModel().getSelectedItem()));
-        // 重新放回三个附件，方便再试一次。
+        // Restore the three sample attachments to try the example again.
         Button restore = new Button("Restore the files");
         restore.setOnAction(event -> attachments.setAll(SAMPLE_FILES));
 
@@ -133,7 +134,7 @@ public class ReportingRuleAttachmentsDemo extends Application {
 
     @Override
     public void stop() {
-        // 释放反馈（清空 Label）和校验器。
+        // Dispose of the feedback to clear the label, then dispose of the validator.
         feedback.dispose();
         validator.dispose();
     }

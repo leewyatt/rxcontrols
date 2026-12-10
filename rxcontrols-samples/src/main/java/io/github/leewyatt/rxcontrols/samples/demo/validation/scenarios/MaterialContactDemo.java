@@ -16,14 +16,15 @@ import javafx.stage.Stage;
 import java.util.regex.Pattern;
 
 /**
- * Material 风格的输入框，消息写在输入框下方（Material 设计放辅助文字的位置）：
- * 一个带浮动标签的联系表单。
+ * Shows a contact form with floating labels on Material text fields. Validation messages
+ * appear below the inputs in the space used for supporting text.
  *
- * <p>Material 输入框自己没有显示错误文字的地方。反馈给它加上标记后，
- * 它的边框和浮动标签会变红；消息则用 {@code show(检查项, 字段, Label)} 写进下方的 Label。</p>
+ * <p>Material text fields have no built-in area for error messages. Feedback marks an
+ * invalid field's outline and floating label in red. {@code show(check, field, label)}
+ * writes the message to a separate label below the field.</p>
  *
- * <p>要点：校验的写法和普通输入框完全一样。校验器只看 {@code textProperty()} 这个值，
- * 不关心它属于哪种控件。</p>
+ * <p>The validator observes {@code textProperty()}, so these fields use the same rules
+ * as standard text fields.</p>
  */
 public class MaterialContactDemo extends Application {
 
@@ -40,7 +41,7 @@ public class MaterialContactDemo extends Application {
         email.setLabelText("Email");
         RXMaterialTextField subject = new RXMaterialTextField();
         subject.setLabelText("Subject");
-        // 每个输入框下方一个空的 Label，消息由反馈写进去。
+        // Feedback writes messages to an initially empty label below each input.
         Label nameMessage = new Label();
         Label emailMessage = new Label();
         Label subjectMessage = new Label();
@@ -48,15 +49,16 @@ public class MaterialContactDemo extends Application {
         validator = new RXValidator();
         RXValueCheck<String> nameCheck = validator.check(name.textProperty())
                 .errorIf(String::isBlank, "Enter your name");
-        // 先判必填，再判格式；遇到第一个错误就停，空着时只提示 "Enter your email address"。
+        // Check for a missing address before checking its format. Evaluation stops at the first
+        // error, so an empty field shows only "Enter your email address".
         RXValueCheck<String> emailCheck = validator.check(email.textProperty())
                 .errorIf(String::isBlank, "Enter your email address")
                 .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
         RXValueCheck<String> subjectCheck = validator.check(subject.textProperty())
                 .errorIf(text -> text.strip().length() < 5, "Say in a few words what it is about");
 
-        // show(检查项, 字段, Label)：字段得到标记（边框和浮动标签变红），消息写进 Label。
-        // 传了 Label 的字段不使用提示卡，也没有图标。
+        // show(check, field, label) marks the field's outline and floating label and writes the
+        // message to the supplied label. This field uses neither a hint card nor an icon.
         feedback = new RXValidationFeedback()
                 .show(nameCheck, name, nameMessage)
                 .show(emailCheck, email, emailMessage)
@@ -66,12 +68,12 @@ public class MaterialContactDemo extends Application {
         Button send = new Button("Send");
         send.setDefaultButton(true);
         send.setOnAction(event -> {
-            // validate()：揭示所有检查项，返回是否通过。
+            // validate() reveals all checks and returns whether the form passes.
             if (validator.validate()) {
                 result.setText("Message sent (nothing was sent)");
             } else {
                 result.setText("");
-                // 焦点移到第一个有错误的输入框。
+                // Focus the first input with an error.
                 feedback.focusFirstBlocking(validator);
             }
         });
@@ -86,7 +88,8 @@ public class MaterialContactDemo extends Application {
                 send, result);
         page.setPadding(new Insets(24.0));
 
-        // Label 的文字颜色由主题按标记决定，Label 要在本库的容器里才会上色，这里是 RXOverlayPane。
+        // The theme colors each message label according to its validation state. Placing the
+        // labels inside an RXOverlayPane makes the library's stylesheet available to them.
         stage.setScene(new Scene(new RXOverlayPane(page), 380.0, 420.0));
         stage.setTitle("Validation - Material fields");
         stage.show();
@@ -94,7 +97,7 @@ public class MaterialContactDemo extends Application {
 
     @Override
     public void stop() {
-        // 释放反馈和校验器：它们都在监听字段和输入。
+        // Dispose of the feedback and validator to release their field and input listeners.
         feedback.dispose();
         validator.dispose();
     }

@@ -19,16 +19,16 @@ import java.time.temporal.ChronoUnit;
 import java.util.Objects;
 
 /**
- * 一个检查项同时看两个值：酒店的入住和离店日期。
+ * Checks the relationship between two values, a hotel's check-in and check-out dates.
  *
- * <p>入住日期有自己的检查项；整段住宿是另一个检查项，它同时读两个日期
- * （{@code check(a, b)}，规则自己去读值），结果显示在离店日期字段上。
- * 住得太久给一条警告。消息写在字段下方的 Label 里。</p>
+ * <p>Check-in has its own check. A separate stay check watches both dates with
+ * {@code check(a, b)} and reads them inside each rule. Its messages appear below the
+ * check-out field, including a warning for a long stay.</p>
  *
- * <p>和 {@code HintCardChangePasswordDemo} 里的 {@code dependsOn} 对比：
- * {@code check(值).dependsOn(另一个值)} 适合"主要检查一个值，只是顺带读另一个值"，
- * 规则仍然拿到主值做参数；{@code check(a, b)} 适合"检查的是几个值之间的关系"，
- * 规则不接收参数，自己读需要的值。</p>
+ * <p>{@code HintCardChangePasswordDemo} uses {@code check(value).dependsOn(other)} when
+ * one value is the subject of a rule and the rule also reads another value. That rule
+ * receives the primary value as an argument. With {@code check(a, b)}, the rule takes
+ * no arguments and reads the values whose relationship it checks.</p>
  */
 public class CrossFieldStayDatesDemo extends Application {
 
@@ -47,17 +47,17 @@ public class CrossFieldStayDatesDemo extends Application {
         Label checkOutMessage = new Label();
 
         validator = new RXValidator();
-        // 入住日期自己的检查：必须选，不能早于今天。
-        // 第一条不通过时第二条不会运行，所以第二条里 date 一定不是 null。
+        // Check-in is required and must be today or later. If the first rule fails, evaluation
+        // stops, so the second rule always receives a non-null date.
         RXValueCheck<LocalDate> checkInCheck = validator.check(checkIn.valueProperty())
                 .errorIf(Objects::isNull, "Choose a check-in date")
                 .errorIf(date -> date.isBefore(LocalDate.now()), "Check-in cannot be in the past");
-        // 整段住宿的检查：check(入住, 离店) 同时监听两个日期，改了任何一个，这三条规则都重新运行。
-        // 它返回 RXCheck，条件不接收参数（写成 () -> ...），自己读需要的值，返回 true 时报错或报警告。
-        // - 第一条：没选离店日期时报错。它不通过时后面的规则不运行，所以后两条里离店日期一定不是 null；
-        // - 后两条还要判断 checkIn.getValue() != null：入住日期为空是入住检查项的事，
-        //   它在自己的字段上报错，这个检查项不重复报；
-        // - 第三条用 warnIf 报警告：住超过 14 晚时提醒按月计费，但不阻止预订。
+        // The stay check watches both dates and reevaluates its rules when either changes.
+        // check(checkIn, checkOut) returns an RXCheck. Its predicates take no arguments, read
+        // the values they need, and report an error or warning when they return true.
+        // The first rule rejects a missing check-out date, so later rules can assume it exists.
+        // They still guard against a missing check-in date, which has its own field and error.
+        // A stay longer than 14 nights triggers a warning about monthly rates and still allows booking.
         RXCheck stayCheck = validator.check(checkIn.valueProperty(), checkOut.valueProperty())
                 .errorIf(() -> checkOut.getValue() == null, "Choose a check-out date")
                 .errorIf(() -> checkIn.getValue() != null && !checkOut.getValue().isAfter(checkIn.getValue()),
@@ -65,8 +65,8 @@ public class CrossFieldStayDatesDemo extends Application {
                 .warnIf(() -> checkIn.getValue() != null && nights(checkIn, checkOut) > MONTHLY_NIGHTS,
                         "Stays over " + MONTHLY_NIGHTS + " nights are billed monthly");
 
-        // 一个检查项可以挂在任意一个字段上。住宿检查项挂在离店日期上：
-        // 它的消息写进离店日期下方的 Label，提交失败时焦点也会移到离店日期。
+        // A check can be attached to any field. Attaching the stay check to check-out places its
+        // messages below that field and makes it the focus target if the stay check blocks submission.
         feedback = new RXValidationFeedback()
                 .show(checkInCheck, checkIn, checkInMessage)
                 .show(stayCheck, checkOut, checkOutMessage);
@@ -75,12 +75,12 @@ public class CrossFieldStayDatesDemo extends Application {
         Button book = new Button("Book");
         book.setDefaultButton(true);
         book.setOnAction(event -> {
-            // validate()：揭示所有检查项，返回是否通过（只有警告时也是 true）。
+            // validate() reveals all checks and returns true if the form has only warnings or no messages.
             if (validator.validate()) {
                 result.setText("Booked " + nights(checkIn, checkOut) + " nights (nothing was sent)");
             } else {
                 result.setText("");
-                // 焦点移到第一个有错误的字段：按检查项添加的顺序，先看入住，再看住宿。
+                // Focus the first field with an error in registration order: check-in first, then the stay.
                 feedback.focusFirstBlocking(validator);
             }
         });
@@ -102,7 +102,7 @@ public class CrossFieldStayDatesDemo extends Application {
 
     @Override
     public void stop() {
-        // 释放反馈和校验器：它们都在监听字段和输入。
+        // Dispose of the feedback and validator to release their field and input listeners.
         feedback.dispose();
         validator.dispose();
     }

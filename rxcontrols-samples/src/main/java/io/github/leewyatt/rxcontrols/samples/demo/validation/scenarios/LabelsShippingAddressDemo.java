@@ -19,14 +19,15 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * 收货地址表单，每个字段下方一个消息 Label。街道地址的 Label 平时显示填写说明，
- * 有错误或警告时在原位显示消息，改对后恢复说明。
+ * Shows validation messages in a label below each shipping address field. The street
+ * address label normally shows an instruction. An error or warning takes its place
+ * until the address is corrected, when the instruction returns.
  *
- * <p>另外两个要点：</p>
  * <ul>
- *   <li>邮编的格式取决于选的国家，所以邮编的检查项用 {@code dependsOn} 同时监听国家：
- *       换了国家，邮编马上按新国家的格式重新检查；</li>
- *   <li>街道地址里写了邮政信箱（PO Box）只给警告，不阻止提交。</li>
+ *   <li>The postal code format depends on the selected country. The postal code check
+ *       watches the country with {@code dependsOn}, so changing the country immediately
+ *       checks the code against the new format.</li>
+ *   <li>A PO Box in the street address raises a warning and still allows submission.</li>
  * </ul>
  */
 public class LabelsShippingAddressDemo extends Application {
@@ -59,27 +60,27 @@ public class LabelsShippingAddressDemo extends Application {
         validator = new RXValidator();
         RXValueCheck<String> nameCheck = validator.check(name.textProperty())
                 .errorIf(String::isBlank, "Enter the name of the person who receives the parcel");
-        // 第二条用 warnIf：地址里有 PO Box 时报一条警告。
-        // 警告写进 Label 时用警告色，不阻止提交。
+        // warnIf reports a PO Box as a warning. The label uses the warning color, and submission is allowed.
         RXValueCheck<String> streetCheck = validator.check(street.textProperty())
                 .errorIf(String::isBlank, "Enter a street address")
                 .warnIf(text -> PO_BOX.matcher(text).find(),
                         "Couriers do not deliver to a PO box; this parcel goes by post");
         RXValueCheck<String> cityCheck = validator.check(city.textProperty())
                 .errorIf(String::isBlank, "Enter a city");
-        // 下拉框没选时值是 null，Objects::isNull 表示"没选就报错"。
+        // An empty selection has a null value, so Objects::isNull reports a missing country.
         RXValueCheck<String> countryCheck = validator.check(country.valueProperty())
                 .errorIf(Objects::isNull, "Choose a country");
-        // 邮编的检查项监听的是邮编文字，dependsOn 再加上国家：国家一变，规则也重新运行。
-        // 第二条规则把判断交给 postalCodeProblem，它按国家返回错误或 null。
-        // 错误的文字随国家变化，errorIf 只能报固定的文字，所以这里用 rule(值 -> 消息或 null)。
+        // The check watches the postal code text. dependsOn adds the country, so selecting a
+        // different country reruns the rules. postalCodeProblem returns a country-specific error
+        // or null. Use rule for this variable message; errorIf takes a fixed error message.
         RXValueCheck<String> postalCodeCheck = validator.check(postalCode.textProperty())
                 .dependsOn(country.valueProperty())
                 .errorIf(String::isBlank, "Enter a postal code")
                 .rule(text -> postalCodeProblem(country.getValue(), text.strip()));
 
-        // show(检查项, 字段, Label) 把消息写进 Label，一行一条，主题给错误和警告上色。
-        // show 会记住接入时 Label 的文字。街道地址的消息清除后，原来的填写说明会自动恢复。
+        // show(check, field, label) writes one message per line. The theme supplies the error
+        // and warning colors. show remembers the label's original text and restores the street
+        // address instruction when its messages clear.
         feedback = new RXValidationFeedback()
                 .show(nameCheck, name, nameMessage)
                 .show(streetCheck, street, streetMessage)
@@ -91,12 +92,12 @@ public class LabelsShippingAddressDemo extends Application {
         Button proceed = new Button("Continue to payment");
         proceed.setDefaultButton(true);
         proceed.setOnAction(event -> {
-            // validate()：揭示所有检查项（每个 Label 都写上当前的消息），返回是否通过。
+            // validate() reveals every check, updates the labels, and returns whether the form passes.
             if (validator.validate()) {
                 result.setText("Address saved (nothing was sent)");
             } else {
                 result.setText("");
-                // 焦点移到第一个有错误的字段。
+                // Focus the first field with an error.
                 feedback.focusFirstBlocking(validator);
             }
         });
@@ -125,8 +126,9 @@ public class LabelsShippingAddressDemo extends Application {
         validator.dispose();
     }
 
-    // 按国家检查邮编的格式，不对时返回错误，对了返回 null。
-    // 还没选国家时返回 null：国家字段自己会报 "Choose a country"，邮编这里不重复报错。
+    // Checks the format for the selected country and returns an error for an invalid code,
+    // or null for a valid one. If no country is selected, return null and let the country
+    // field display "Choose a country".
     private static RXValidationMessage postalCodeProblem(String country, String code) {
         if (country == null) {
             return null;

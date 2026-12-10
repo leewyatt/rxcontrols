@@ -19,17 +19,16 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 
 /**
- * 需要服务器检查的用户名：演示异步规则（{@code asyncRule}）的完整用法。
+ * Checks whether a user name is available using an asynchronous rule ({@code asyncRule}).
  *
- * <p>"异步"指答案不是马上就有，要等一会儿，比如去服务器查用户名有没有被占用。
- * 这个 Demo 演示：</p>
+ * <p>The server takes time to answer. This form demonstrates how to:</p>
  * <ul>
- *   <li>用户停止输入一小会儿后才发请求，不会每按一个键发一次；</li>
- *   <li>等待期间用户又改了名字，旧名字的答复会被丢掉，只认最新的名字；</li>
- *   <li>服务器太久不答复就算"检查失败"，用户可以重试；</li>
- *   <li>等待时字段显示 "Checking..."，输入框右侧转圈；</li>
- *   <li>提交按钮用 {@code validate(onDone)} 等服务器答复后再决定；检查失败后再按一次，
- *       会为同一个名字重新问一次服务器。</li>
+ *   <li>Wait for a pause in typing before sending a request.</li>
+ *   <li>Discard a reply for an earlier name if the user has since changed the input.</li>
+ *   <li>Time out a slow request and let the user retry.</li>
+ *   <li>Display "Checking..." and a spinner on the right of the field while waiting.</li>
+ *   <li>Use {@code validate(onDone)} to decide whether to submit when the answer arrives.
+ *       Submitting again after a failed lookup retries the same name.</li>
  * </ul>
  */
 public class UsernameLookupDemo extends Application {
@@ -48,37 +47,32 @@ public class UsernameLookupDemo extends Application {
         CheckBox slow = new CheckBox("Slow network: the server takes 3 seconds");
 
         validator = new RXValidator();
-        // 前两条是普通的同步规则。异步规则只在同步规则都通过后才运行：
-        // 名字空着或太短时，不会去问服务器。
+        // The synchronous rules run first. An empty or too-short name does not trigger a server lookup.
         RXValueCheck<String> usernameCheck = validator.check(username.textProperty())
                 .errorIf(String::isBlank, "Enter a user name")
                 .errorIf(text -> text.strip().length() < 3, "Use at least 3 characters")
-                // asyncRule(发请求, 读答复)：
-                // - 第一个参数拿到当前的名字，发出请求，返回一个稍后才完成的 CompletableFuture；
-                // - 第二个参数把服务器的答复（这里是 Boolean：名字是否可用）变成消息，
-                //   通过时返回 null。它在 JavaFX 线程上运行，可以放心读写界面。
-                // 等待答复期间，检查项的状态是 PENDING。
+                // asyncRule(request, evaluate) passes the current name to the request and receives a CompletableFuture.
+                // The second function runs on the JavaFX thread and turns the Boolean reply into a message,
+                // or null if the name is available. The check is PENDING until the reply arrives.
                 .asyncRule(text -> ValidationDemoSupport.isFree(text.strip(), slow.isSelected()),
                         free -> free ? null : RXValidationMessage.error("This name is taken"))
-                // asyncDelay：名字保持不变 400 毫秒后才发请求，用户连续打字时不会每个键都发一次。
-                // 不设置时默认 300 毫秒。名字一变，还没答复的旧请求会被取消，它的答复也会被丢掉。
+                // Wait until the name has stayed the same for 400 ms before sending a request (the default is 300 ms).
+                // Changing the name requests cancellation of the outstanding lookup and discards its reply.
                 .asyncDelay(Duration.millis(400.0))
-                // asyncTimeout：超过 2 秒没答复就放弃，状态变成 FAILED（检查失败）。
-                // FAILED 表示"没能检查"，不是"名字不对"，但它同样会阻止提交。
+                // Give up after two seconds. FAILED means the name could not be checked and blocks submission.
                 .asyncTimeout(Duration.seconds(2.0))
-                // describeFailure：检查失败时显示的消息，告诉用户为什么表单过不去。
-                // 不设置的话，失败的检查不显示任何消息，用户会不知道发生了什么。
+                // Give a failed lookup a message so the user can see why submission is blocked.
+                // Without a failure description, the failed check adds no message.
                 .describeFailure(error -> RXValidationMessage.error(
                         "The name could not be checked. Press Create account to try again."));
         RXValueCheck<String> displayNameCheck = validator.check(displayName.textProperty())
                 .errorIf(String::isBlank, "Enter the name others see");
-        // statusProperty() 是检查项的当前状态，可以像普通属性一样绑定：
-        // 等待服务器（PENDING）时，输入框右侧的转圈可见。
+        // Bind the spinner on the right of the field to the check's PENDING status.
         busy.visibleProperty().bind(Bindings.createBooleanBinding(
                 () -> usernameCheck.getStatus() == RXValidationStatus.PENDING, usernameCheck.statusProperty()));
 
-        // pendingText：检查项等待异步规则时显示的文字（提示卡、图标的 tooltip、Label 里都用它）。
-        // 本库没有内置文字，不设置的话等待时不写字，只有转圈的图标。
+        // pendingText supplies the waiting message for a hint card, icon tooltip or message label.
+        // By default the waiting indicator has no accompanying text.
         feedback = new RXValidationFeedback()
                 .pendingText("Checking...")
                 .show(usernameCheck, username)
@@ -90,27 +84,27 @@ public class UsernameLookupDemo extends Application {
         create.setDefaultButton(true);
         create.setOnAction(event -> {
             result.setText("Checking the form...");
-            // validate(onDone)：和 validate() 一样揭示所有检查项，但会等服务器的答复，
-            // 结果一确定就交给回调，只交一次：已经有检查项不通过时立即给出结果，不再等其他答复。结果有四种：
-            // - PASSED：全部通过；
-            // - REJECTED：有规则不接受当前输入（比如名字已被占用）；
-            // - FAILED：有规则没能检查（比如超时）；
-            // - SUPERSEDED：这次提交作废了，比如等待期间用户又改了输入。
-            // 没有异步规则的表单，回调在 validate 返回前就会被调用。
+            // validate(onDone) reveals every check and calls back once the outcome is known. A blocking
+            // result ends the attempt even if another reply is outstanding. The four outcomes are:
+            // - PASSED: every applicable check passed.
+            // - REJECTED: a rule rejected the input, for example because the name was taken.
+            // - FAILED: a rule could not check the input, for example after a timeout.
+            // - SUPERSEDED: this attempt is obsolete, for example because the user changed the input.
+            // With only synchronous rules, the callback runs before validate returns.
             validator.validate(outcome -> {
                 if (outcome == RXValidationOutcome.PASSED) {
                     result.setText("Welcome, " + username.getText().strip() + "! (Nothing was sent.)");
                 } else {
                     result.setText("");
-                    // 作废是因为用户在等待时又打了字，焦点留在用户正在输入的地方，不去移动它。
+                    // If typing superseded the attempt, leave focus where the user is editing.
                     if (outcome != RXValidationOutcome.SUPERSEDED) {
                         feedback.focusFirstBlocking(validator);
                     }
                 }
             });
         });
-        // validatingProperty()：validate(onDone) 正在等答复时为 true。
-        // 等待期间禁用按钮，防止用户连点。
+        // validatingProperty() is true while validate(onDone) waits for an answer.
+        // Disable the button during that time to prevent repeated submissions.
         create.disableProperty().bind(validator.validatingProperty());
 
         Label taken = new Label("Taken names: " + String.join(", ",
@@ -133,7 +127,7 @@ public class UsernameLookupDemo extends Application {
 
     @Override
     public void stop() {
-        // 释放反馈和校验器：它们都在监听字段和输入。
+        // Release the feedback and validator to detach their listeners from fields and inputs.
         feedback.dispose();
         validator.dispose();
     }

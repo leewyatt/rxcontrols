@@ -24,14 +24,15 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 只在提交时才查服务器：优惠码在用户按 Apply 时才去服务器核对，输入过程中不查
- * （{@code asyncOnDemand}）。
+ * Checks a coupon code with the server when the user clicks Apply. {@code asyncOnDemand}
+ * lets the user finish typing before requesting a discount.
  *
- * <p>和 {@code AsyncUsernameIconsDemo} 的区别：用户名适合边输入边查，用户能尽早知道名字能不能用；
- * 优惠码只有用户决定使用时才需要核对，每输入一个字就去查既浪费，也没有意义。</p>
+ * <p>In {@code AsyncUsernameIconsDemo}, checking as the user types helps them find an available
+ * name early. A coupon only needs a lookup once the user decides to apply it.</p>
  *
- * <p>Apply 用 {@code validate(onDone)} 等服务器答复，任务按钮显示等待状态并阻止重复提交；查得太久会失败，
- * 并给出用户能照着做的提示。消息写在输入框下方的 Label 里。</p>
+ * <p>Apply uses {@code validate(onDone)} to wait for the reply. The task button shows progress
+ * and prevents duplicate submissions. If the request times out, the label below the field
+ * tells the user how to retry.</p>
  */
 public class AsyncOnSubmitCouponDemo extends Application {
 
@@ -39,7 +40,7 @@ public class AsyncOnSubmitCouponDemo extends Application {
 
     private RXValidator validator;
     private RXValidationFeedback feedback;
-    // 服务器最近一次接受的优惠码的折扣，由下面"读答复"的函数顺手记下。
+    // The reply handler stores the discount for the last coupon the server accepted.
     private Integer discount;
 
     @Override
@@ -50,39 +51,38 @@ public class AsyncOnSubmitCouponDemo extends Application {
 
         validator = new RXValidator();
         RXValueCheck<String> codeCheck = validator.check(code.textProperty())
-                // 下面两行 errorIf 可以替代这段 rule。默认遇到第一个错误就停止，两种写法给出的提示相同。
+                // The two errorIf calls below are equivalent to this rule. Both stop at the first error by default.
                 // .rule(text -> {
-                //             if (text == null || text.isBlank()) {
-                //                 return RXValidationMessage.error("Enter a code");
-                //             } else if (text.length() < 4) {
-                //                 return RXValidationMessage.error("Code is too short");
-                //             } else {
-                //                 return null;
-                //             }
-                //         }
-                // )
+                //     if (text == null || text.isBlank()) {
+                //         return RXValidationMessage.error("Enter a code");
+                //     } else if (text.length() < 4) {
+                //         return RXValidationMessage.error("Code is too short");
+                //     } else {
+                //         return null;
+                //     }
+                // })
 
-                // 同步规则：空着时直接报错，不会去问服务器。
+                // A blank code fails immediately, before any server lookup.
                 .errorIf(text -> text == null || text.isBlank(), "Enter a code")
                 .errorIf(text -> text.length() < 4, "Code is too short")
-                // asyncRule(发请求, 读答复)：lookUp 返回折扣百分比，码无效时返回 null。
-                // 读答复的函数在 JavaFX 线程上运行，可以安全地把折扣存进字段，供提交成功后显示。
-                // 它返回 null 表示通过，返回错误表示码不对。
+                // lookUp returns a discount percentage, or null for an unknown code. The reply handler runs
+                // on the JavaFX thread, so it can store the discount for display after submission.
+                // The handler returns null to accept the code or an error message to reject it.
                 .asyncRule(AsyncOnSubmitCouponDemo::lookUp, percent -> {
                     discount = percent;
                     return percent == null ? RXValidationMessage.error("This code is not valid or has expired") : null;
                 })
-                // asyncOnDemand()：异步规则只在校验整个表单（validate）时才运行，输入过程中不运行。
-                // 在那之前，检查项的状态是 UNVALIDATED（还没问过服务器），validate() 会去问。
+                // asyncOnDemand() defers the lookup until the form is validated. Once the synchronous rules
+                // pass, the check stays UNVALIDATED until validate() requests a lookup.
                 .asyncOnDemand()
-                // asyncTimeout：3 秒没答复就放弃，请求被取消，状态变成 FAILED（没能检查）。
+                // If the server takes longer than three seconds, the request is cancelled and the check becomes FAILED.
                 .asyncTimeout(Duration.seconds(3.0))
-                // describeFailure：没能检查时显示的消息。FAILED 不是"码不对"，而是"不知道对不对"，
-                // 所以提示用户再按一次 Apply，那时会重新问一次服务器。
+                // FAILED means the code could not be checked. The message tells the user to click Apply
+                // again, which starts a new lookup.
                 .describeFailure(error -> RXValidationMessage.error(
                         "The code could not be checked. Press Apply to try again."));
 
-        // 等待状态由 Apply 按钮显示，输入框下方只显示校验问题。
+        // The Apply button shows progress. The label below the field shows validation problems.
         feedback = new RXValidationFeedback().show(codeCheck, code, codeMessage);
 
         Label result = new Label();
@@ -93,7 +93,8 @@ public class AsyncOnSubmitCouponDemo extends Application {
         apply.setFailedText("Not applied");
         apply.setOnAction(event -> {
             result.setText("");
-            // 先取得本次提交的句柄：同步规则未通过时，validate 会在返回前就报告结果。
+            // Get the handle for this submission first. A synchronous failure can deliver the result
+            // before validate returns.
             RXTaskButton.Run run = apply.start();
             validator.validate(outcome -> {
                 switch (outcome) {
@@ -101,9 +102,9 @@ public class AsyncOnSubmitCouponDemo extends Application {
                         result.setText(discount + "% off your order");
                         run.succeed();
                     }
-                    // 码无效或请求超时的具体原因显示在输入框下方。
+                    // The label below the field explains why the code was rejected or that the lookup timed out.
                     case REJECTED, FAILED -> run.fail();
-                    // 等待时修改了优惠码，按钮回到 Apply，新码可以立即提交。
+                    // Editing the code while waiting restores the Apply button so the new code can be submitted immediately.
                     case SUPERSEDED -> run.cancel();
                 }
             });
@@ -127,12 +128,13 @@ public class AsyncOnSubmitCouponDemo extends Application {
 
     @Override
     public void stop() {
-        // 释放反馈和校验器。校验器释放时会取消还在等答复的请求。
+        // Dispose of the feedback and validator. Disposing the validator cancels outstanding requests.
         feedback.dispose();
         validator.dispose();
     }
 
-    // 假服务器：0.8 秒后在后台线程给出折扣，不认识的码给 null；SLOW 要 5 秒，超过了 3 秒的上限。
+    // The mock server returns the discount on a background thread after 0.8 seconds, or null
+    // for an unknown code. SLOW takes five seconds, exceeding the three-second timeout.
     private static CompletableFuture<Integer> lookUp(String code) {
         String key = code.strip().toUpperCase(Locale.ROOT);
         long delay = key.equals("SLOW") ? 5000 : 800;

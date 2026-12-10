@@ -19,10 +19,11 @@ import javafx.stage.Stage;
 import java.util.Objects;
 
 /**
- * 满足条件时才检查的字段（{@code when}）：取消订阅的表单要求选一个原因，
- * 只有选了 "Other" 时才必须写几句说明。选别的原因时，说明框隐藏，它的检查项也不生效。
+ * Uses {@code when} to require an explanation only when the user selects "Other" as the
+ * reason for cancelling a subscription. Choosing a different reason hides the explanation
+ * field and makes its check inapplicable.
  *
- * <p>消息显示在获得焦点的字段右侧的提示卡里，不显示图标。</p>
+ * <p>A hint card to the right of the focused field shows its messages. Icons are disabled.</p>
  */
 public class ConditionalCancelReasonDemo extends Application {
 
@@ -41,32 +42,31 @@ public class ConditionalCancelReasonDemo extends Application {
         details.setPrefRowCount(3);
         details.setWrapText(true);
 
-        // 条件：选中的原因是 "Other" 时为 true。它是一个可观察的布尔值，随下拉框的选择自动变化。
+        // This observable condition follows the selection and is true when the reason is "Other".
         BooleanBinding other = reason.valueProperty().isEqualTo(OTHER);
 
         validator = new RXValidator();
-        // 下拉框没选时值是 null，Objects::isNull 表示"没选就报错"。
+        // An empty selection has a null value, so Objects::isNull reports a missing reason.
         RXValueCheck<String> reasonCheck = validator.check(reason.valueProperty())
                 .errorIf(Objects::isNull, "Choose a reason");
-        // when(条件)：条件为 true 时这个检查项才生效。
-        // 条件为 false 时它的状态是 NOT_APPLICABLE（不适用）：不报任何消息，也算通过，不会挡住提交。
-        // 条件本身的变化也算输入变化：一换成 "Other"，规则马上重新运行。
+        // when(other) enables the check only while the condition is true. Otherwise the check is
+        // NOT_APPLICABLE, produces no messages, and allows submission. Changing the condition
+        // also reruns the check, so selecting "Other" immediately enables the rule.
         RXValueCheck<String> detailsCheck = validator.check(details.textProperty())
                 .when(other)
                 .errorIf(text -> text.strip().length() < 10, "Tell us in a few words (10 characters or more)");
 
-        // iconVisible(false)：不显示图标，只用提示卡。
-        // hintCardPlacement(RXPlacement.RIGHT_START)：提示卡放在字段右侧，顶边和字段对齐。
-        // 默认是 BOTTOM_START（字段下方）。右侧放不下时卡片会换到左侧，两边都放不下就回到下方，
-        // 所以场景宽度给卡片留了空间。
+        // iconVisible(false) leaves feedback to the hint card. RIGHT_START aligns the card with the
+        // top of the field on its right. The default, BOTTOM_START, places it below the field.
+        // If the right side is too narrow, the card tries the left, then the space below.
+        // The scene leaves room beside the field to show the preferred placement.
         feedback = new RXValidationFeedback()
                 .iconVisible(false)
                 .hintCardPlacement(RXPlacement.RIGHT_START)
                 .show(reasonCheck, reason)
                 .show(detailsCheck, details);
 
-        // 说明框只在选了 "Other" 时出现。这只是界面上的显隐；
-        // 校验上要不要检查它，已经由上面的 when(other) 决定了，两者用的是同一个条件。
+        // The same condition controls the field's visibility here and its validation through when(other) above.
         VBox detailsRow = new VBox(4.0, new Label("What made you leave?"), details);
         detailsRow.visibleProperty().bind(other);
         detailsRow.managedProperty().bind(other);
@@ -75,12 +75,12 @@ public class ConditionalCancelReasonDemo extends Application {
         Button cancel = new Button("Cancel my subscription");
         cancel.setDefaultButton(true);
         cancel.setOnAction(event -> {
-            // validate()：揭示所有检查项，返回是否通过。不适用的检查项算通过。
+            // validate() reveals all checks and reports whether they pass. Inapplicable checks allow submission.
             if (validator.validate()) {
                 result.setText("Subscription cancelled (nothing was sent)");
             } else {
                 result.setText("");
-                // 焦点移到第一个有错误的字段，提示卡随之出现在它右侧。
+                // Focus the first field with an error to display its hint card on the right.
                 feedback.focusFirstBlocking(validator);
             }
         });
@@ -101,7 +101,7 @@ public class ConditionalCancelReasonDemo extends Application {
 
     @Override
     public void stop() {
-        // 释放反馈和校验器：它们都在监听字段和输入。
+        // Dispose of the feedback and validator to release their field and input listeners.
         feedback.dispose();
         validator.dispose();
     }

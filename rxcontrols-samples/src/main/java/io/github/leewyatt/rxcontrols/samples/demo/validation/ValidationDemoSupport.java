@@ -15,27 +15,28 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
 /**
- * 本包几个校验 Demo 共用的辅助方法：页面标题、带说明文字的字段行、
- * 外面套着 {@code RXOverlayPane} 的场景，以及一个假装在服务器上查用户名的服务。
+ * Shared presentation and sample data for the validation demos: page headings, labeled
+ * fields, an {@code RXOverlayPane} scene and a simulated user-name lookup service.
  *
- * <p>这里没有任何校验逻辑，校验相关的代码都写在各个 Demo 里。
- * 唯一和校验有关的是 {@link #scene(Parent, double, double)}：
- * 它把页面放进 {@code RXOverlayPane}，校验的提示卡和图标都需要它。</p>
+ * <p>Each demo defines its own validation rules. {@link #scene(Parent, double, double)}
+ * provides the overlay pane that hosts the validation hint card and field icons.</p>
  */
 final class ValidationDemoSupport {
 
-    /** 假服务认为"已被占用"的用户名。 */
+    /**
+     * Names the simulated service reports as taken.
+     */
     static final Set<String> TAKEN_NAMES = Set.of("admin", "alice", "bob", "guest", "root", "test", "user");
 
     private ValidationDemoSupport() {
     }
 
     /**
-     * 创建 Demo 顶部的标题和一段说明文字。
+     * Creates the title and introductory text at the top of a demo.
      *
-     * @param title       标题
-     * @param description 这个 Demo 演示什么、可以试试什么
-     * @return 页头
+     * @param title       the page title
+     * @param description what the demo shows and what to try
+     * @return the page header
      */
     static VBox header(String title, String description) {
         Label titleLabel = new Label(title);
@@ -50,11 +51,11 @@ final class ValidationDemoSupport {
     }
 
     /**
-     * 在字段上方放一行说明文字。
+     * Places a caption above a field.
      *
-     * @param caption 说明文字
-     * @param field   字段
-     * @return 这一行
+     * @param caption the caption text
+     * @param field   the input field
+     * @return the field and its caption
      */
     static VBox row(String caption, Node field) {
         Label label = new Label(caption);
@@ -65,18 +66,18 @@ final class ValidationDemoSupport {
     }
 
     /**
-     * 创建 Demo 的场景。页面放在 {@code RXOverlayPane} 里，这一步对校验很重要：
+     * Creates a scene with the page inside an {@code RXOverlayPane}.
      * <ul>
-     *   <li>提示卡和字段图标画在 {@code RXOverlayPane} 上，没有它就不显示，
-     *       并在日志里警告一次；</li>
-     *   <li>本库的样式表跟着本库的节点一起加载。{@code TextField}、{@code ComboBox}
-     *       这类 JavaFX 原生控件只有放在本库的容器里，出错时才会画出红框。</li>
+     *   <li>The overlay pane hosts the validation hint card and field icons. Without a host,
+     *       the feedback logs a warning once and leaves them hidden.</li>
+     *   <li>The pane supplies the library stylesheet so standard JavaFX controls such as
+     *       {@code TextField} and {@code ComboBox} can show their error borders.</li>
      * </ul>
      *
-     * @param page   页面
-     * @param width  场景宽度
-     * @param height 场景高度
-     * @return 场景
+     * @param page   the page to display
+     * @param width  the scene width
+     * @param height the scene height
+     * @return the scene
      */
     static Scene scene(Parent page, double width, double height) {
         page.getStyleClass().add("validation-demo");
@@ -86,15 +87,15 @@ final class ValidationDemoSupport {
     }
 
     /**
-     * 假装去服务器问一个用户名是否可用。答复要等半秒到一秒，
-     * 慢网络时要等三秒。
+     * Simulates a user-name lookup. A normal reply takes half a second to a second;
+     * a slow connection takes three seconds.
      *
-     * <p>返回的是 {@link CompletableFuture}：方法立刻返回，答案稍后在别的线程里给出。
-     * 校验器的异步规则（{@code asyncRule}）要的正是这种"稍后才有答案"的对象。</p>
+     * <p>The {@link CompletableFuture} is returned immediately and completed later on a
+     * different thread, as expected by an asynchronous validation rule.</p>
      *
-     * @param name 用户名
-     * @param slow 是否模拟慢网络
-     * @return 用户名可用时以 {@code true} 完成
+     * @param name the user name to check
+     * @param slow whether to simulate a slow connection
+     * @return a future that completes with {@code true} if the name is available
      */
     static CompletableFuture<Boolean> isFree(String name, boolean slow) {
         long delay = slow ? 3000 : ThreadLocalRandom.current().nextLong(500, 1001);
