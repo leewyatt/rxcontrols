@@ -202,7 +202,7 @@ public class RXStepperVerticalTest {
             RXStep c = step("C", third);
             RXStepper stepper = vertical(a, b, c);
             layOut(stepper, 400.0);
-            stepper.goTo(2);
+            stepper.goTo(1);
             stepper.getSteps().remove(c);
             assertNull(third.getParent());
             List<Parent> rows = rows(stepper);

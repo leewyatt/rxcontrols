@@ -36,6 +36,23 @@ public final class StepperAccess {
         ReadOnlyBooleanProperty attemptedProperty(RXStep step);
 
         /**
+         * Returns whether the step has been the current step.
+         *
+         * @param step the step
+         * @return the read-only visited record
+         */
+        ReadOnlyBooleanProperty visitedProperty(RXStep step);
+
+        /**
+         * Returns whether {@code goTo} can take the stepper to the step now.
+         *
+         * @param stepper the stepper
+         * @param index the index of the step
+         * @return {@code true} if the step can be reached
+         */
+        boolean canReach(RXStepper stepper, int index);
+
+        /**
          * Returns the step whose attempt the stepper waits for.
          *
          * @param stepper the stepper
@@ -94,6 +111,28 @@ public final class StepperAccess {
      */
     public static ReadOnlyBooleanProperty attemptedProperty(RXStep step) {
         return bridge.attemptedProperty(step);
+    }
+
+    /**
+     * Returns whether the step has been the current step.
+     *
+     * @param step the step
+     * @return the read-only visited record
+     */
+    public static ReadOnlyBooleanProperty visitedProperty(RXStep step) {
+        return bridge.visitedProperty(step);
+    }
+
+    /**
+     * Returns whether {@code goTo} can take the stepper to the step now: a
+     * header the user cannot reach this way is locked.
+     *
+     * @param stepper the stepper
+     * @param index the index of the step
+     * @return {@code true} if the step can be reached
+     */
+    public static boolean canReach(RXStepper stepper, int index) {
+        return bridge.canReach(stepper, index);
     }
 
     /**

@@ -136,23 +136,43 @@ public class RXStepperValidationTest {
     // ==================== Stopping on the way forward ====================
 
     @Test
-    public void aStepSeenForTheFirstTimeStopsTheWayQuietly() throws Exception {
+    public void aStepBeyondOneNeverVisitedIsLeftAlone() throws Exception {
         fx(() -> {
+            ManualStepValidation first = new ManualStepValidation();
             ManualStepValidation second = new ManualStepValidation();
-            RXStepper stepper = stepper(new RXStep("One"), withValidation(second), new RXStep("Three"));
+            RXStepper stepper = stepper(withValidation(first), withValidation(second), new RXStep("Three"));
             stepper.goTo(2);
-            assertEquals(1, stepper.getCurrentIndex());
+            assertEquals(0, stepper.getCurrentIndex());
+            assertEquals(0, first.validateCalls, "nothing is validated");
             assertEquals(0, second.validateCalls);
-            assertEquals(0, second.focusCalls);
+            assertEquals(0, first.focusCalls);
+        });
+    }
+
+    @Test
+    public void theNextStepIsOutOfReachWhileTheCurrentOneDoesNotPass() throws Exception {
+        fx(() -> {
+            ManualStepValidation first = new ManualStepValidation();
+            RXStepper stepper = stepper(withValidation(first), new RXStep("Two"));
+            first.setStatus(RXValidationStatus.INVALID);
+            stepper.goTo(1);
+            assertEquals(0, stepper.getCurrentIndex());
+            assertEquals(0, first.validateCalls, "the header is locked; Next shows what is missing");
+            first.setStatus(RXValidationStatus.UNVALIDATED);
+            assertFalse(StepperAccess.canReach(stepper, 1), "an asynchronous rule not asked yet does not pass");
+            first.setStatus(RXValidationStatus.VALID);
+            stepper.goTo(1);
+            assertEquals(1, stepper.getCurrentIndex());
         });
     }
 
     @Test
     public void goToOnAStepThatDoesNotPassBehavesLikeNext() throws Exception {
         fx(() -> {
+            // The status passes, but the attempt is rejected, as an asynchronous answer may.
             ManualStepValidation first = new ManualStepValidation().answerAtOnce(RXValidationOutcome.REJECTED);
             RXStepper stepper = stepper(withValidation(first), new RXStep("Two"), new RXStep("Three"));
-            stepper.goTo(2);
+            stepper.goTo(1);
             assertEquals(0, stepper.getCurrentIndex());
             assertEquals(1, first.validateCalls);
             assertEquals(1, first.focusCalls);
@@ -173,7 +193,23 @@ public class RXStepperValidationTest {
     }
 
     @Test
-    public void aVisitedStepThatNoLongerPassesHoldsTheStepperUpAgain() throws Exception {
+    public void aVisitedStepThatNoLongerPassesIsOutOfReachAgain() throws Exception {
+        fx(() -> {
+            ManualStepValidation second = new ManualStepValidation();
+            RXStepper stepper = stepper(new RXStep("One"), withValidation(second), new RXStep("Three"));
+            stepper.next();
+            stepper.next();
+            stepper.goTo(0);
+            second.setStatus(RXValidationStatus.INVALID);
+            stepper.goTo(2);
+            assertEquals(0, stepper.getCurrentIndex());
+            assertEquals(1, second.validateCalls);
+            assertEquals(0, second.focusCalls);
+        });
+    }
+
+    @Test
+    public void aVisitedStepThatStopsPassingDuringTheWaitHoldsTheStepperUp() throws Exception {
         fx(() -> {
             ManualStepValidation first = new ManualStepValidation();
             ManualStepValidation second = new ManualStepValidation();
@@ -184,9 +220,11 @@ public class RXStepperValidationTest {
             assertEquals(2, stepper.getCurrentIndex());
 
             stepper.goTo(0);
+            first.waitForAnswer();
+            stepper.goTo(2);
             second.setStatus(RXValidationStatus.INVALID);
             second.answerAtOnce(RXValidationOutcome.REJECTED);
-            stepper.goTo(2);
+            first.answer(RXValidationOutcome.PASSED);
 
             assertEquals(1, stepper.getCurrentIndex());
             assertEquals(2, second.validateCalls, "the step that stopped the way is shown again");
@@ -198,13 +236,16 @@ public class RXStepperValidationTest {
     @Test
     public void aStepThatPassesWhenTriedAgainKeepsTheStepperThere() throws Exception {
         fx(() -> {
+            ManualStepValidation first = new ManualStepValidation();
             ManualStepValidation second = new ManualStepValidation();
-            RXStepper stepper = stepper(new RXStep("One"), withValidation(second), new RXStep("Three"));
+            RXStepper stepper = stepper(withValidation(first), withValidation(second), new RXStep("Three"));
             stepper.next();
             stepper.next();
             stepper.goTo(0);
-            second.setStatus(RXValidationStatus.UNVALIDATED);
+            first.waitForAnswer();
             stepper.goTo(2);
+            second.setStatus(RXValidationStatus.UNVALIDATED);
+            first.answer(RXValidationOutcome.PASSED);
             assertEquals(1, stepper.getCurrentIndex(), "the stepper stops where it stopped");
             assertEquals(2, second.validateCalls);
             assertEquals(0, second.focusCalls);

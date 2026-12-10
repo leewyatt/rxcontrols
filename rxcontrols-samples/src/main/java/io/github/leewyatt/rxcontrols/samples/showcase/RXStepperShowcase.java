@@ -174,8 +174,8 @@ public class RXStepperShowcase extends RXShowcaseApplication {
         return createGrid(
                 row("Linear", linearBox),
                 row("Step 2 required", requiredBox),
-                row(hint("Linear validates every step on the way forward; otherwise the headers move at once"
-                        + " and only Finish validates. With the switch on, step 2 holds the stepper up until"
+                row(hint("Linear validates going forward, and a header ahead opens once the steps before it"
+                        + " pass; otherwise the headers move at once and only Finish validates. With the switch on, step 2 holds the stepper up until"
                         + " its field is filled.")));
     }
 
@@ -268,7 +268,7 @@ public class RXStepperShowcase extends RXShowcaseApplication {
         Label heading = new Label(title);
         heading.getStyleClass().add("title");
         Label caption = new Label("The content of step " + (index + 1) + ". Back and Next move between steps;"
-                + " a click on a header goes there.");
+                + " a click on a header goes there, in a linear stepper once the steps before it pass.");
         caption.getStyleClass().add("caption");
         caption.setWrapText(true);
         VBox page = new VBox(8.0, heading, caption);

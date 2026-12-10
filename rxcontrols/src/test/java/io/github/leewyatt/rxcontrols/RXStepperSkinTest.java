@@ -40,7 +40,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Tests for {@link RXStepperSkin} with the horizontal header: the node tree
  * and the state pseudo-classes of the step headers, the icon of each state,
  * the geometry of both label placements, what screen readers read, the
- * keyboard, and how the skin follows list changes, replacement and disposal.
+ * keyboard, the headers a linear stepper locks, and how the skin follows list
+ * changes, replacement and disposal.
  */
 public class RXStepperSkinTest {
 
@@ -500,6 +501,8 @@ public class RXStepperSkinTest {
             layOut(stepper, 400.0);
             pressMouse(steps(stepper).get(1));
             assertEquals(1, validation.validateCalls);
+            // The rejection locked the header; an edit that fixes the step opens it again.
+            validation.setStatus(RXValidationStatus.VALID);
 
             stepper.setSkin(null);
             stepper.setSkin(new RXStepperSkin(stepper));
@@ -543,6 +546,97 @@ public class RXStepperSkinTest {
             assertEquals(0, stepper.getCurrentIndex());
             assertEquals(1, releases[0], "the header that took the press also gets its release");
         });
+    }
+
+    // ==================== Locked headers ====================
+
+    @Test
+    public void headersAheadThatCannotBeReachedAreLocked() throws Exception {
+        fx(() -> {
+            ManualStepValidation first = new ManualStepValidation();
+            RXStep a = new RXStep("A");
+            a.setValidation(first);
+            RXStepper stepper = new RXStepper(a, new RXStep("B"), new RXStep("C"), new RXStep("D"));
+            layOut(stepper, 600.0);
+            List<Node> steps = steps(stepper);
+            assertLocked(steps, false, false, true, true);
+
+            first.setStatus(RXValidationStatus.INVALID);
+            assertLocked(steps, false, true, true, true);
+            first.setStatus(RXValidationStatus.VALID);
+            assertLocked(steps, false, false, true, true);
+
+            stepper.next();
+            stepper.next();
+            stepper.next();
+            stepper.goTo(0);
+            assertLocked(steps, false, false, false, false);
+            first.setStatus(RXValidationStatus.INVALID);
+            assertLocked(steps, false, true, true, true);
+
+            stepper.setLinear(false);
+            assertLocked(steps, false, false, false, false);
+            stepper.setLinear(true);
+            first.setStatus(RXValidationStatus.VALID);
+            stepper.reset();
+            assertLocked(steps, false, false, true, true);
+        });
+    }
+
+    @Test
+    public void aLockedHeaderTakesNoPressAndIsReportedDisabled() throws Exception {
+        fx(() -> {
+            RXStepper stepper = new RXStepper(new RXStep("A"), new RXStep("B"), new RXStep("C"));
+            StackPane root = new StackPane(stepper);
+            root.setStyle("-fx-font-size: " + FONT_SIZE + "px;");
+            Scene scene = new Scene(root, 600.0, 400.0);
+            relayOut(stepper, 600.0);
+            Node second = steps(stepper).get(1);
+            Node third = steps(stepper).get(2);
+            int[] presses = {0};
+            third.addEventHandler(MouseEvent.MOUSE_PRESSED, event -> presses[0]++);
+
+            clickThroughScene(scene, third);
+            assertEquals(0, presses[0]);
+            assertFalse(third.isHover(), "no hover tint either");
+            assertEquals(0, stepper.getCurrentIndex());
+            assertEquals(true, third.queryAccessibleAttribute(AccessibleAttribute.DISABLED));
+            assertEquals(false, second.queryAccessibleAttribute(AccessibleAttribute.DISABLED));
+
+            clickThroughScene(scene, second);
+            assertEquals(1, stepper.getCurrentIndex());
+            assertEquals(false, third.queryAccessibleAttribute(AccessibleAttribute.DISABLED));
+        });
+    }
+
+    @Test
+    public void enterOnALockedHeaderDoesNothingAndKeepsTheKey() throws Exception {
+        fx(() -> {
+            RXStepper stepper = new RXStepper(new RXStep("A"), new RXStep("B"), new RXStep("C"));
+            layOut(stepper, 600.0);
+            int[] reached = {0};
+            stepper.getParent().addEventHandler(KeyEvent.KEY_PRESSED, event -> reached[0]++);
+            press(stepper, KeyCode.RIGHT);
+            press(stepper, KeyCode.RIGHT);
+            assertSame(steps(stepper).get(2), stepper.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM),
+                    "the arrow keys stop on a locked header");
+
+            reached[0] = 0;
+            press(stepper, KeyCode.ENTER);
+            press(stepper, KeyCode.SPACE);
+            assertEquals(0, stepper.getCurrentIndex());
+            assertEquals(0, reached[0], "a default button does not get the key");
+            assertSame(steps(stepper).get(2), stepper.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+        });
+    }
+
+    private static void assertLocked(List<Node> steps, boolean... locked) {
+        PseudoClass pseudo = PseudoClass.getPseudoClass("locked");
+        for (int i = 0; i < locked.length; i++) {
+            Node step = steps.get(i);
+            assertEquals(locked[i], step.getPseudoClassStates().contains(pseudo), "step " + i);
+            assertEquals(locked[i], step.isMouseTransparent(), "step " + i);
+        }
     }
 
     // ==================== Lifecycle ====================
@@ -651,6 +745,16 @@ public class RXStepperSkinTest {
             }
         }
         return spacing;
+    }
+
+    /** Moves the mouse to the centre of the node and clicks there, through the scene. */
+    static void clickThroughScene(Scene scene, Node node) {
+        Bounds bounds = scene(node);
+        double x = bounds.getCenterX();
+        double y = bounds.getCenterY();
+        sendMouse(scene, MouseEvent.MOUSE_MOVED, x, y, false);
+        sendMouse(scene, MouseEvent.MOUSE_PRESSED, x, y, true);
+        sendMouse(scene, MouseEvent.MOUSE_RELEASED, x, y, false);
     }
 
     private static Bounds scene(Node node) {

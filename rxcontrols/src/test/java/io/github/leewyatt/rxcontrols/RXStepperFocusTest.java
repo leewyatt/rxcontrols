@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static io.github.leewyatt.rxcontrols.RXStepTest.fx;
+import static io.github.leewyatt.rxcontrols.RXStepperSkinTest.clickThroughScene;
 import static io.github.leewyatt.rxcontrols.RXStepperSkinTest.press;
 import static io.github.leewyatt.rxcontrols.RXStepperSkinTest.pressMouse;
 import static io.github.leewyatt.rxcontrols.RXStepperSkinTest.steps;
@@ -88,16 +89,20 @@ public class RXStepperFocusTest {
     }
 
     @Test
-    public void clickingALaterHeaderOnAWrongStepFocusesTheField() throws Exception {
+    public void aPressOnALockedHeaderLeavesTheFocusAlone() throws Exception {
         fx(() -> {
             Form account = form("");
             RXStepper stepper = new RXStepper(account.step(), form("").step(), form("").step());
             Button next = show(stepper);
             next.requestFocus();
 
-            pressMouse(steps(stepper).get(2));
+            clickThroughScene(stepper.getScene(), steps(stepper).get(1));
             assertEquals(0, stepper.getCurrentIndex());
-            assertSame(account.field, focusOwner());
+            assertSame(next, focusOwner());
+
+            account.field.setText("Ada");
+            clickThroughScene(stepper.getScene(), steps(stepper).get(1));
+            assertEquals(1, stepper.getCurrentIndex(), "the same click goes there once the step passes");
         });
     }
 
@@ -169,6 +174,9 @@ public class RXStepperFocusTest {
             press(stepper, KeyCode.RIGHT);
             assertSame(steps(stepper).get(2), stepper.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
             press(stepper, KeyCode.ENTER);
+            assertSame(steps(stepper).get(2), stepper.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM),
+                    "Enter on a locked header does nothing");
+            stepper.next();
             assertEquals(0, stepper.getCurrentIndex());
             assertSame(stepper, focusOwner());
             assertSame(steps(stepper).get(0), stepper.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));

@@ -66,7 +66,11 @@ import java.util.function.Predicate;
  *
  * <p>The control keeps one focus stop. The arrow keys move a focused header
  * along the steps without changing the current step; Enter and Space go to the
- * focused step as a click on its header does. The focused header is marked
+ * focused step as a click on its header does. A header the stepper cannot go
+ * to now, a step ahead in a linear stepper, is locked: it takes no clicks,
+ * shows no hover or ripple, carries the {@code :locked} pseudo-class and is
+ * reported as disabled; Enter and Space on it do nothing and are consumed, so
+ * they do not reach a default button. The focused header is marked
  * unless the focus came from a click and no key has been pressed since: the
  * skin sets the {@code :focus-shown} pseudo-class on the stepper while the
  * mark shows.</p>
@@ -80,6 +84,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     private static final PseudoClass ERROR_PSEUDO = PseudoClass.getPseudoClass("error");
     private static final PseudoClass VALIDATING_PSEUDO = PseudoClass.getPseudoClass("validating");
     private static final PseudoClass OPTIONAL_PSEUDO = PseudoClass.getPseudoClass("optional");
+    private static final PseudoClass LOCKED_PSEUDO = PseudoClass.getPseudoClass("locked");
     // Step headers are never real focus owners: the stepper is. The pseudo-class
     // marks the header that holds the roving keyboard focus, and has one writer.
     private static final PseudoClass FOCUSED_PSEUDO = PseudoClass.getPseudoClass("focused");
@@ -187,6 +192,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         disposer.registerListener(control.currentStepProperty(), live(this::onCurrentStepChanged));
         disposer.registerListener(control.preserveContentProperty(), live(() -> updateContent(false)));
         disposer.registerListener(control.finishedProperty(), live(this::updateAllStates));
+        disposer.registerListener(control.linearProperty(), live(this::updateLocks));
         disposer.registerListener(StepperAccess.validatingStepProperty(control), live(this::updateAllStates));
         disposer.registerListener(StepperAccess.focusRequestProperty(control), live(this::onFocusRequested));
         disposer.registerListener(control.focusedProperty(), live(this::onFocusChanged));
@@ -297,6 +303,15 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     private void updateAllStates() {
         for (StepView view : views) {
             view.updateState();
+        }
+        updateLocks();
+    }
+
+    // Whether a header can be reached depends on the records and inputs of
+    // every step between it and the current step.
+    private void updateLocks() {
+        for (StepView view : views) {
+            view.updateLock();
         }
     }
 
@@ -1159,6 +1174,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         private final InvalidationListener statusListener = observable -> {
             if (!disposed) {
                 updateState();
+                updateLocks();
             }
         };
 
@@ -1169,6 +1185,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         private boolean current;
         private boolean completed;
         private boolean error;
+        private boolean locked;
 
         StepView(RXStep step) {
             this.step = step;
@@ -1218,7 +1235,11 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             viewDisposer.registerListener(step.descriptionProperty(), this::updateLabels);
             viewDisposer.registerListener(step.optionalProperty(), this::updateLabels);
             viewDisposer.registerListener(step.graphicProperty(), this::updateState);
-            viewDisposer.registerListener(step.validationProperty(), this::observeStatus);
+            viewDisposer.registerListener(step.validationProperty(), () -> {
+                observeStatus();
+                updateLocks();
+            });
+            viewDisposer.registerListener(StepperAccess.visitedProperty(step), RXStepperSkin.this::updateLocks);
             viewDisposer.registerListener(StepperAccess.passedProperty(step), this::updateState);
             viewDisposer.registerListener(StepperAccess.attemptedProperty(step), this::updateState);
             viewDisposer.registerListener(step.idProperty(), this::updateMirroredId);
@@ -1272,6 +1293,23 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             if (wasCurrent != current) {
                 notifyAccessibleAttributeChanged(AccessibleAttribute.SELECTED);
             }
+        }
+
+        void updateLock() {
+            RXStepper control = getSkinnable();
+            if (control == null) {
+                return;
+            }
+            boolean value = !StepperAccess.canReach(control, index);
+            if (value == locked) {
+                return;
+            }
+            locked = value;
+            // Not disabled: the default theme fades disabled labels, and a step
+            // ahead should keep its look.
+            setMouseTransparent(value);
+            pseudoClassStateChanged(LOCKED_PSEUDO, value);
+            notifyAccessibleAttributeChanged(AccessibleAttribute.DISABLED);
         }
 
         private void updateLabels() {
@@ -1371,6 +1409,8 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
                     return accessibleText();
                 case SELECTED:
                     return current;
+                case DISABLED:
+                    return locked || isDisabled();
                 default:
                     return super.queryAccessibleAttribute(attribute, parameters);
             }

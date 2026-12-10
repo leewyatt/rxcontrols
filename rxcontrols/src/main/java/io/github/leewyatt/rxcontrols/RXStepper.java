@@ -72,13 +72,20 @@ import java.util.Objects;
  * the user:</p>
  * <ul>
  *   <li>Going back is always allowed and validates nothing.</li>
- *   <li>Going forward first validates the current step through its
- *       {@link RXStep#validationProperty() validation}. Once it passes, the
- *       stepper goes on through steps that were visited before and pass now,
- *       and stops at the first step that was never visited or does not pass
- *       now, at most at the step asked for. When it stops short of that step
- *       at a step visited before, it validates that step again to show why
- *       it stopped.</li>
+ *   <li>{@link #next()} validates the current step through its
+ *       {@link RXStep#validationProperty() validation} and, once it passes,
+ *       goes to the next step. When the step does not pass, the stepper
+ *       stays and the validation shows why.</li>
+ *   <li>{@code goTo} goes forward only to a step it can reach now: the
+ *       current step passes for its inputs as they are, and every step on
+ *       the way has been visited and passes now. A step whose validation has
+ *       an asynchronous rule not yet asked about these inputs does not pass
+ *       now; {@code next()} asks it. For any other step ahead it
+ *       does nothing, and the header of that step is locked: it takes no
+ *       clicks. On the way the stepper validates the current step; when a
+ *       step stops passing before the stepper gets there, for example while
+ *       a validation answers later, the stepper stops at that step and shows
+ *       why.</li>
  *   <li>{@link #finish()}, and {@link #next()} on the last step, validate
  *       every step in order and move to the first one that does not pass.
  *       When all pass, the stepper is {@link #finishedProperty() finished}
@@ -142,6 +149,16 @@ public class RXStepper extends Control {
             @Override
             public ReadOnlyBooleanProperty attemptedProperty(RXStep step) {
                 return step.attempted.getReadOnlyProperty();
+            }
+
+            @Override
+            public ReadOnlyBooleanProperty visitedProperty(RXStep step) {
+                return step.visited.getReadOnlyProperty();
+            }
+
+            @Override
+            public boolean canReach(RXStepper stepper, int index) {
+                return stepper.canReach(index);
             }
 
             @Override
@@ -370,9 +387,12 @@ public class RXStepper extends Control {
     private final BooleanProperty linear = new SimpleBooleanProperty(this, "linear", DEFAULT_LINEAR);
 
     /**
-     * Whether going forward validates the steps on the way. When
-     * {@code false}, {@code next()}, {@code previous()}, {@code goTo} and a
-     * click on a header move at once, and only {@link #finish()} (or
+     * Whether the steps are done in order. When {@code true}, going forward
+     * validates the current step, and {@code goTo} or a click on a header
+     * reaches a step ahead only while every step before it has been visited
+     * and passes (see the class description). When {@code false},
+     * {@code next()}, {@code previous()}, {@code goTo} and a click on a
+     * header move at once, and only {@link #finish()} (or
      * {@code next()} on the last step) validates, every step in order.
      * Initial value is {@code true}.
      *
@@ -383,7 +403,7 @@ public class RXStepper extends Control {
     }
 
     /**
-     * Returns whether going forward validates the steps on the way.
+     * Returns whether the steps are done in order.
      *
      * @return {@code true} if linear
      */
@@ -392,9 +412,9 @@ public class RXStepper extends Control {
     }
 
     /**
-     * Sets whether going forward validates the steps on the way.
+     * Sets whether the steps are done in order.
      *
-     * @param value {@code true} to validate on the way
+     * @param value {@code true} to validate going forward
      */
     public final void setLinear(boolean value) {
         linear.set(value);
@@ -795,8 +815,9 @@ public class RXStepper extends Control {
 
     /**
      * Goes to a step, as a click on its header does: back at once; forward
-     * only as far as the steps on the way allow (see the class description).
-     * Does nothing for the current step.
+     * only to a step the stepper can reach now (see the class description).
+     * Does nothing for the current step, and for a step ahead that a linear
+     * stepper cannot reach now.
      *
      * @param index the index of the step
      * @throws IndexOutOfBoundsException if the index is not that of a step
@@ -810,7 +831,7 @@ public class RXStepper extends Control {
         if (index < from) {
             newIntent();
             advanceTo(index);
-        } else {
+        } else if (canReach(index)) {
             goForward(index);
         }
     }
@@ -862,6 +883,30 @@ public class RXStepper extends Control {
      */
     public final void cancelValidation() {
         newIntent();
+    }
+
+    // Whether goTo can take the stepper to the step now. Going forward in a
+    // linear stepper needs the current step and every step on the way to pass
+    // for their inputs as they are, and every step on the way to have been
+    // visited; going back always can.
+    private boolean canReach(int index) {
+        int from = getCurrentIndex();
+        if (index < 0 || index >= steps.size() || from < 0) {
+            return false;
+        }
+        if (!isLinear() || index <= from) {
+            return true;
+        }
+        if (!steps.get(from).passesNow()) {
+            return false;
+        }
+        for (int i = from + 1; i < index; i++) {
+            RXStep step = steps.get(i);
+            if (!step.visited.get() || !step.passesNow()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void goForward(int target) {

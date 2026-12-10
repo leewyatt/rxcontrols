@@ -230,14 +230,18 @@ public class RXStepperTest {
     }
 
     @Test
-    public void goToGoesBackAtOnceAndForwardOnlyThroughVisitedSteps() throws Exception {
+    public void goToGoesBackAtOnceAndForwardOnlyToAStepItCanReach() throws Exception {
         fx(() -> {
             RXStepper stepper = stepper(4);
             stepper.goTo(3);
-            assertEquals(1, stepper.getCurrentIndex(), "a step never visited stops the way");
-            assertFalse(StepperAccess.attemptedProperty(stepper.getSteps().get(1)).get(),
-                    "a step seen for the first time stays quiet");
+            assertEquals(0, stepper.getCurrentIndex(), "a step never visited on the way: nothing moves");
+            assertFalse(StepperAccess.attemptedProperty(stepper.getSteps().get(0)).get(),
+                    "nothing is validated either");
+            assertFalse(StepperAccess.canReach(stepper, 2));
+            assertTrue(StepperAccess.canReach(stepper, 1), "the next step needs only the current one to pass");
 
+            stepper.goTo(1);
+            assertEquals(1, stepper.getCurrentIndex());
             stepper.next();
             stepper.next();
             assertEquals(3, stepper.getCurrentIndex());
@@ -376,7 +380,7 @@ public class RXStepperTest {
             assertFalse(stepper.getSteps().get(1).visited.get());
             assertEquals(1, second.resetCalls);
             stepper.goTo(2);
-            assertEquals(1, stepper.getCurrentIndex(), "visits were forgotten");
+            assertEquals(0, stepper.getCurrentIndex(), "visits were forgotten: the third step is out of reach");
         });
     }
 
