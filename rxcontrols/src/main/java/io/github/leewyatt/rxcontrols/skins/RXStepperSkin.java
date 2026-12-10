@@ -910,9 +910,10 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     /**
      * The row of step headers and the connectors between them. With labels
      * after the icons, every step takes its preferred width and the connectors
-     * share what is left; with labels below, the first and last steps reach
-     * the ends of the row, the icons are evenly spaced, each step is centered
-     * on its icon, and each connector runs from one icon to the next.
+     * share what is left; with labels below, the icons are evenly spaced, the
+     * first and last steps reach the ends of the row (a single step sits at
+     * its start), each step is centered on its icon, and each connector runs
+     * from one icon to the next.
      */
     private final class Header extends Region {
 
