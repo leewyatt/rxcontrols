@@ -108,7 +108,7 @@ public class RXStepperShowcase extends RXShowcaseApplication {
         applyOptions();
         stepper = new RXStepper();
         stepper.setPrefWidth(620.0);
-        stepper.setMaxWidth(620.0);
+        stepper.setMaxWidth(Double.MAX_VALUE);
         updateCount();
 
         readout = new Label();
