@@ -457,3 +457,105 @@
     -fx-font-family: monospace;
     -fx-font-weight: bold;
 }
+
+/*******************************************************************************
+ *                                                                             *
+ * RXValidator                                                                 *
+ *                                                                             *
+ ******************************************************************************/
+.example-card .validation-form .field-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .validation-form .prefix {
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .validation-form .form-status {
+    -fx-font-size: 12px;
+    -fx-text-fill: -rx-success;
+}
+
+.example-card .validation-form .form-status:blocked {
+    -fx-text-fill: -rx-danger;
+}
+
+/* The task button keeps its faces and their indicators; only the body and the
+   text color follow the solid buttons of the other forms. */
+.example-card .rx-task-button.solid {
+    -fx-background-color: -rx-primary;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6px;
+    -fx-padding: 7px 16px;
+    -fx-text-base-color: white;
+    -fx-text-fill: white;
+}
+
+.example-card .rx-task-button.solid:hover {
+    -fx-background-color: derive(-rx-primary, -8%);
+}
+
+.example-card .rx-task-button.solid:succeeded {
+    -fx-background-color: -rx-success;
+}
+
+.example-card .rx-task-button.solid:failed {
+    -fx-background-color: -rx-danger;
+}
+
+.example-card .lookup-log > .rows {
+    -fx-min-height: 132px;
+}
+
+.example-card .lookup {
+    -fx-padding: 3px 0;
+}
+
+.example-card .lookup > .dot {
+    -fx-pref-width: 8px;
+    -fx-pref-height: 8px;
+    -fx-background-radius: 50%;
+    -fx-background-color: -showcase-caption-color;
+}
+
+.example-card .lookup:waiting > .dot {
+    -fx-background-color: -rx-primary;
+}
+
+.example-card .lookup:free > .dot {
+    -fx-background-color: -rx-success;
+}
+
+.example-card .lookup:taken > .dot {
+    -fx-background-color: -rx-danger;
+}
+
+.example-card .lookup > .handle {
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.example-card .lookup:cancelled > .handle {
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .lookup:cancelled > .handle > .text {
+    -fx-strikethrough: true;
+}
+
+.example-card .lookup > .outcome {
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .lookup:waiting > .outcome {
+    -fx-text-fill: -rx-primary;
+}
+
+.example-card .lookup:free > .outcome {
+    -fx-text-fill: -rx-success;
+}
+
+.example-card .lookup:taken > .outcome {
+    -fx-text-fill: -rx-danger;
+}
