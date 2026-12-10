@@ -93,6 +93,7 @@ import io.github.leewyatt.rxcontrols.RXSnackbarHost;
 import io.github.leewyatt.rxcontrols.RXSpeedDial;
 import io.github.leewyatt.rxcontrols.RXStatePane;
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
+import io.github.leewyatt.rxcontrols.RXStepper;
 import io.github.leewyatt.rxcontrols.RXTabPane;
 import io.github.leewyatt.rxcontrols.RXTaskButton;
 import io.github.leewyatt.rxcontrols.RXTextField;
@@ -213,6 +214,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXSnackbarHostDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSpeedDialDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXStatePaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSwitchButtonDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXStepperDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTabPaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTaskButtonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXTextFieldDemo;
@@ -346,6 +348,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSpeedDialSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXStatePaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXStreamsSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSwitchButtonSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXStepperSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTabPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTaskButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXTextFieldSamples;
@@ -466,6 +469,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXSnackbarHostShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSpeedDialShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXStatePaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSwitchButtonShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXStepperShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTabPaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTaskButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXTextViewShowcase;
@@ -747,6 +751,8 @@ final class SamplerCatalog {
                 .withSamples(RXTabPaneSamples::create));
         list.add(single(c, RXBreadcrumbBar.class, RXBreadcrumbBarShowcase::new, RXBreadcrumbBarDemo.class)
                 .withSamples(RXBreadcrumbBarSamples::create));
+        list.add(single(c, RXStepper.class, RXStepperShowcase::new, RXStepperDemo.class)
+                .withSamples(RXStepperSamples::create));
         list.add(single(c, RXPagination.class, RXPaginationShowcase::new, RXPaginationDemo.class)
                 .withSamples(RXPaginationSamples::create));
         list.add(single(c, RXPagedPane.class, RXPagedPaneShowcase::new, RXPagedPaneDemo.class)

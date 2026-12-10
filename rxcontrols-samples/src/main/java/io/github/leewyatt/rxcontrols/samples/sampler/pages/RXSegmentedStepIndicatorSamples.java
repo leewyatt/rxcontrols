@@ -53,8 +53,8 @@ public final class RXSegmentedStepIndicatorSamples {
     public static SampleContent create() {
         return new SampleContent(
                 "A row of step segments with optional titles: steps before the selected one are complete and the selected one fills partly.",
-                List.of("Show where the user is in a short flow: checkout, onboarding, a multi-page form, chapters.",
-                        "For a single task's progress without steps, use RXSegmentedProgressBar."),
+                List.of("Show progress through a short sequence: chapters, workout sets, a short tour, the pages of a flow shown elsewhere.",
+                        "For a multi-page form or wizard whose steps hold their content and are validated, use RXStepper; for a single task's progress without steps, use RXSegmentedProgressBar."),
                 List.of(
                         SampleCard.wide("Checkout",
                                 "Step names sit above the segments with titleSide TOP. Next and Back move selectedIndex, and placing the order fills the last step, which completes the indicator. Clicking a finished step or its name goes back to it, because the indicator only reports the click.",

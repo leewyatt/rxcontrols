@@ -59,6 +59,10 @@ import java.util.function.Predicate;
  *
  * <p>Only the selected tab's content is attached to the content region, so the
  * pane's preferred size follows the current page.</p>
+ *
+ * <p>The tab that holds the keyboard focus carries {@code :focused}; it is marked
+ * unless the focus came from a click and no key has been pressed since: the skin
+ * sets the {@code :focus-shown} pseudo-class on the pane while the mark shows.</p>
  */
 public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
@@ -68,9 +72,9 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     private static final PseudoClass HAS_TEXT_PSEUDO = PseudoClass.getPseudoClass("has-text");
     private static final PseudoClass FIRST_PSEUDO = PseudoClass.getPseudoClass("first");
     private static final PseudoClass LAST_PSEUDO = PseudoClass.getPseudoClass("last");
-    // The focus ring is drawn on the cell that holds the roving keyboard focus,
-    // following the ListCell convention (cells are never real focus owners, so
-    // this pseudo-class has a single writer).
+    // Set on the cell that holds the roving keyboard focus, following the ListCell
+    // convention (cells are never real focus owners, so this pseudo-class has a
+    // single writer). The theme draws the ring only while :focus-shown is on.
     private static final PseudoClass FOCUSED_PSEUDO = PseudoClass.getPseudoClass("focused");
 
     // ==================== Constants ====================
@@ -202,6 +206,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         disposer.registerListener(control.tabClosingPolicyProperty(), this::updateAllCloseButtons);
         disposer.registerListener(control.focusedProperty(), this::onFocusChanged);
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
+        FocusShownTracker.install(control, disposer);
         disposer.registerEventHandler(header, ScrollEvent.SCROLL, this::onScroll);
         disposer.registerEventFilter(header, MouseEvent.MOUSE_PRESSED, event -> scrollEngine.holdStill());
         disposer.registerEventHandler(previousButton, ActionEvent.ACTION, event -> {
@@ -481,23 +486,73 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     private double contentPrefWidth() {
         if (getSkinnable().isPreserveContent()) {
-            return preservedPref(maxContentPref(true),
+            return preservedPref(maxContentPrefWidth(),
                     content.snappedLeftInset() + content.snappedRightInset());
         }
         return currentContent == null ? 0.0 : content.prefWidth(-1);
     }
 
-    private double contentPrefHeight() {
+    /**
+     * The height of the content area for an inner width of the pane, or for -1
+     * when the width is not known. Each page is measured through its wrapper,
+     * which gives the page a width within the page's own minimum and maximum, as
+     * the layout does. The insets of {@code content} are taken off the width
+     * here: {@code StackPane.computeMinHeight} passes the width to its children
+     * as it is.
+     */
+    private double contentHeight(double width, boolean minimum) {
         RXTabPane control = getSkinnable();
-        if (control.isPreserveContent()) {
+        double contentWidth = contentWidth(width);
+        double pageWidth = contentWidth < 0.0
+                ? -1.0
+                : Math.max(0.0, contentWidth - content.snappedLeftInset() - content.snappedRightInset());
+        if (!minimum && control.isPreserveContent()) {
             double insets = content.snappedTopInset() + content.snappedBottomInset();
             if (control.isDynamicHeight()) {
-                return preservedPref(currentContent == null ? 0.0 : currentContent.prefHeight(-1), insets);
+                StackPane wrapper = currentContent == null ? null : pageWrappers.get(currentContent);
+                return preservedPref(wrapper == null ? 0.0 : wrapper.prefHeight(pageWidth), insets);
             }
             // Locked to the tallest page so switching does not jump the pane height.
-            return preservedPref(maxContentPref(false), insets);
+            // The wrappers hold every page, hidden ones too, and none of the nodes
+            // an animation lays over them.
+            double tallest = 0.0;
+            for (StackPane wrapper : pageWrappers.values()) {
+                tallest = Math.max(tallest, wrapper.prefHeight(pageWidth));
+            }
+            return preservedPref(tallest, insets);
         }
-        return currentContent == null ? 0.0 : content.prefHeight(-1);
+        if (currentContent == null) {
+            return 0.0;
+        }
+        // The application may give the content area a height of its own in CSS.
+        if ((minimum ? content.getMinHeight() : content.getPrefHeight()) != Region.USE_COMPUTED_SIZE) {
+            return minimum ? content.minHeight(contentWidth) : content.prefHeight(contentWidth);
+        }
+        // Hidden preserved pages are unmanaged. While the animation plays both
+        // pages are managed: the larger one counts.
+        double largest = 0.0;
+        for (Node wrapper : content.getChildren()) {
+            if (wrapper.isManaged()) {
+                largest = Math.max(largest, minimum ? wrapper.minHeight(pageWidth) : wrapper.prefHeight(pageWidth));
+            }
+        }
+        return content.snappedTopInset() + largest + content.snappedBottomInset();
+    }
+
+    /**
+     * The width the content area gets for an inner width of the pane, or -1 when
+     * the width is not known. Tabs at a side take the strip off first, as the
+     * layout does.
+     */
+    private double contentWidth(double width) {
+        if (width < 0.0 || !isVertical()) {
+            return width;
+        }
+        return Math.max(0.0, width - computeHeaderThickness());
+    }
+
+    private static double innerWidth(double width, double leftInset, double rightInset) {
+        return width < 0.0 ? -1.0 : Math.max(0.0, width - leftInset - rightInset);
     }
 
     /**
@@ -509,12 +564,12 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return contentSize <= 0.0 ? 0.0 : contentSize + insets;
     }
 
-    private double maxContentPref(boolean width) {
+    private double maxContentPrefWidth() {
         double max = 0.0;
         for (RXTab tab : getSkinnable().getTabs()) {
             Node tabContent = tab.getContent();
             if (tabContent != null) {
-                max = Math.max(max, width ? tabContent.prefWidth(-1) : tabContent.prefHeight(-1));
+                max = Math.max(max, tabContent.prefWidth(-1));
             }
         }
         return max;
@@ -1383,7 +1438,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        double contentSize = currentContent == null ? 0.0 : content.minHeight(-1);
+        double contentSize = contentHeight(innerWidth(width, leftInset, rightInset), true);
         double inner;
         if (isVertical()) {
             double headerSize = isScrollable() ? scrollableMinHeaderPrimary() : computeHeaderPrimary(true);
@@ -1398,7 +1453,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
-        double contentSize = contentPrefHeight();
+        double contentSize = contentHeight(innerWidth(width, leftInset, rightInset), false);
         double inner = isVertical()
                 ? Math.max(computeHeaderPrimary(false), contentSize)
                 : computeHeaderThickness() + contentSize;
@@ -1598,6 +1653,9 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
             pressHandler = event -> {
                 if (event.getButton() == MouseButton.PRIMARY) {
                     activateCell(this);
+                    // The press stops here, so the pane's tracker is told the focus
+                    // came from the pointer. Not in activateCell: screen readers call it too.
+                    FocusShownTracker.pressHandled(getSkinnable());
                     event.consume();
                 } else if (event.getButton() == MouseButton.MIDDLE && isCloseAllowed(tab)) {
                     requestClose(tab);

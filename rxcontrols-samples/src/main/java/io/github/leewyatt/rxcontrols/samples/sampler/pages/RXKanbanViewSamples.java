@@ -58,7 +58,7 @@ public final class RXKanbanViewSamples {
         return new SampleContent(
                 "A board of columns holding cards that can be dragged within and between columns.",
                 List.of("Work that moves through stages: tasks in a sprint, deals in a pipeline, tickets in support.",
-                        "For one ordered list use RXListView; for a fixed sequence of steps use RXSegmentedStepIndicator."),
+                        "For one ordered list use RXListView; for a fixed sequence of steps use RXStepper."),
                 List.of(
                         SampleCard.canvas("Sprint board",
                                 "Drag a card within or across columns and a column by its header; the Options "

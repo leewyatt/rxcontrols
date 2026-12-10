@@ -27,7 +27,7 @@
 .rx-navigation-menu, .rx-overlay-pane, .rx-paged-pane, .rx-pagination, .rx-password-field, .rx-placeholder, .popup-card, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
 .rx-radio-button, .rx-radio-toggle-button, .rx-rating,
 .rx-reaction-button, .rx-ribbon-badge, .rx-ripple-pane, .rx-row, .rx-seek-bar, .rx-segmented-control,
-.rx-segmented-progress-bar, .rx-segmented-step-indicator, .rx-selection-box, .rx-sidebar, .rx-snackbar-host, .rx-speed-dial,
+.rx-segmented-progress-bar, .rx-segmented-step-indicator, .rx-selection-box, .rx-sidebar, .rx-snackbar-host, .rx-speed-dial, .rx-stepper,
 .rx-slider, .rx-range-slider,
 .rx-skeleton, .rx-skeleton-pane, .rx-state-pane, .rx-switch-button, .rx-task-button, .rx-text-field, .rx-text-view,
 .rx-kanban-view, .rx-list-view, .rx-menu-button, .rx-menu-list,
@@ -66,6 +66,9 @@
     -rx-outline: -fx-text-box-border;
     -rx-outline-variant: ladder(-fx-background, derive(-fx-background, 25%) 45%, #c0c4cc 46%);
     -rx-focus: -fx-focus-color;
+    /* a neutral tint behind the item that holds the keyboard focus: translucent, so it
+       reads on any surface and never as the selected or current item */
+    -rx-focus-bg: ladder(-fx-background, rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0.1) 46%);
     -rx-selection: rgba(0, 120, 215, 0.3);
     -rx-highlight: ladder(-fx-background, rgba(230, 162, 60, 0.4) 45%, #ffff00 46%);
     /* interaction state overlay (ripple / hover tint) */
@@ -277,6 +280,8 @@
 .rx-theme-atlantafx.rx-snackbar-host,
 .rx-theme-atlantafx .rx-speed-dial,
 .rx-theme-atlantafx.rx-speed-dial,
+.rx-theme-atlantafx .rx-stepper,
+.rx-theme-atlantafx.rx-stepper,
 .rx-theme-atlantafx .rx-slider,
 .rx-theme-atlantafx.rx-slider,
 .rx-theme-atlantafx .rx-range-slider,
@@ -367,6 +372,7 @@
     -rx-outline: -color-border-default;
     -rx-outline-variant: -color-border-muted;
     -rx-focus: -color-accent-emphasis;
+    -rx-focus-bg: ladder(-color-bg-default, rgba(255, 255, 255, 0.1) 49%, rgba(0, 0, 0, 0.1) 50%);
     -rx-selection: -color-accent-muted;
     -rx-highlight: -color-warning-muted;
     /* interaction state overlay (ripple / hover tint); flips with the theme */
@@ -2453,6 +2459,159 @@
 
 /*******************************************************************************
  *                                                                             *
+ * RXStepper                                                                   *
+ *                                                                             *
+ ******************************************************************************/
+.rx-stepper > .header > .step,
+.rx-stepper > .step-row > .step {
+    -fx-padding: 0.666667em; /* 8 */
+    -fx-background-color: transparent;
+    -fx-background-radius: 4px;
+    -rx-ripple-fill: -rx-state-overlay-color;
+}
+
+/* Roving focus, marked only while :focus-shown is on (set by the skin): not after a
+   click until a key is pressed. A neutral tint, so the focused header does not read
+   as the current step. */
+.rx-stepper:focus-shown > .header > .step:focused,
+.rx-stepper:focus-shown > .step-row > .step:focused {
+    -fx-background-color: -rx-focus-bg;
+}
+
+.rx-stepper > .header > .step > .container > .indicator,
+.rx-stepper > .step-row > .step > .container > .indicator {
+    -fx-pref-width: 2em; /* 24 */
+    -fx-pref-height: 2em; /* 24 */
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-background-radius: 50%;
+}
+
+.rx-stepper > .header > .step:current > .container > .indicator,
+.rx-stepper > .header > .step:completed > .container > .indicator,
+.rx-stepper > .step-row > .step:current > .container > .indicator,
+.rx-stepper > .step-row > .step:completed > .container > .indicator {
+    -fx-background-color: -rx-primary;
+}
+
+/* A completed step a linear stepper cannot go to now: the check keeps its record,
+   the circle takes the color of the other steps that take no click. */
+.rx-stepper > .header > .step:completed:locked > .container > .indicator,
+.rx-stepper > .step-row > .step:completed:locked > .container > .indicator {
+    -fx-background-color: -rx-on-surface-secondary;
+}
+
+.rx-stepper > .header > .step:error > .container > .indicator,
+.rx-stepper > .step-row > .step:error > .container > .indicator {
+    -fx-background-color: -rx-danger;
+}
+
+/* A glyph on the neutral circle takes the surface color: on-primary is made for the
+   primary circle and fades on the light gray circle of a dark palette. */
+.rx-stepper > .header > .step > .container > .indicator > .number,
+.rx-stepper > .step-row > .step > .container > .indicator > .number {
+    -fx-font-size: 0.916667em; /* 11 */
+    -fx-text-fill: -rx-surface;
+}
+
+.rx-stepper > .header > .step:current > .container > .indicator > .number,
+.rx-stepper > .step-row > .step:current > .container > .indicator > .number {
+    -fx-text-fill: -rx-on-primary;
+}
+
+.rx-stepper > .header > .step > .container > .indicator > .check,
+.rx-stepper > .step-row > .step > .container > .indicator > .check {
+    -fx-pref-width: 0.916667em; /* 11 */
+    -fx-pref-height: 0.7em; /* 8.4 */
+    -fx-background-color: -rx-on-primary;
+    -fx-shape: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
+}
+
+.rx-stepper > .header > .step:completed:locked > .container > .indicator > .check,
+.rx-stepper > .step-row > .step:completed:locked > .container > .indicator > .check {
+    -fx-background-color: -rx-surface;
+}
+
+.rx-stepper > .header > .step > .container > .indicator > .error-icon,
+.rx-stepper > .step-row > .step > .container > .indicator > .error-icon {
+    -fx-pref-width: 0.25em; /* 3 */
+    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-background-color: -rx-on-primary;
+    -fx-shape: "M0 0 H3 V6.5 H0 Z M0 8 H3 V10 H0 Z";
+}
+
+.rx-stepper > .header > .step > .container > .label-container,
+.rx-stepper > .step-row > .step > .container > .label-container {
+    -fx-padding: 0 0 0 0.666667em; /* 8 */
+    -fx-alignment: center-left;
+}
+
+.rx-stepper:label-bottom > .header > .step > .container > .label-container {
+    -fx-padding: 0.666667em 0 0 0; /* 8 */
+    -fx-alignment: top-center;
+}
+
+.rx-stepper:label-bottom > .header > .step > .container > .label-container > .label {
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+}
+
+.rx-stepper > .header > .step > .container > .label-container > .title,
+.rx-stepper > .step-row > .step > .container > .label-container > .title {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-stepper > .header > .step:current > .container > .label-container > .title,
+.rx-stepper > .header > .step:completed > .container > .label-container > .title,
+.rx-stepper > .step-row > .step:current > .container > .label-container > .title,
+.rx-stepper > .step-row > .step:completed > .container > .label-container > .title {
+    -fx-text-fill: -rx-on-surface;
+}
+
+/* The same color as the validation marks on the step's inputs. */
+.rx-stepper > .header > .step:error > .container > .label-container > .title,
+.rx-stepper > .step-row > .step:error > .container > .label-container > .title {
+    -fx-text-fill: -rx-danger;
+}
+
+.rx-stepper > .header > .step > .container > .label-container > .description,
+.rx-stepper > .header > .step > .container > .label-container > .optional-label,
+.rx-stepper > .step-row > .step > .container > .label-container > .description,
+.rx-stepper > .step-row > .step > .container > .label-container > .optional-label {
+    -fx-font-size: 0.916667em; /* 11 */
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-stepper > .header > .connector,
+.rx-stepper > .step-row > .connector {
+    -fx-background-color: -rx-outline-variant;
+}
+
+/* A line between steps, not a divider between surfaces: the muted border of a dark
+   AtlantaFX palette nearly matches the background, so it takes the seek bar's track
+   color, which stays visible on the default and the subtle surface. */
+.rx-theme-atlantafx .rx-stepper > .header > .connector,
+.rx-theme-atlantafx .rx-stepper > .step-row > .connector,
+.rx-theme-atlantafx.rx-stepper > .header > .connector,
+.rx-theme-atlantafx.rx-stepper > .step-row > .connector {
+    -fx-background-color: ladder(-color-bg-default, derive(-color-fg-subtle, -25%) 49%, derive(-color-fg-subtle, 65%) 50%);
+}
+
+.rx-stepper > .header > .connector {
+    -fx-pref-width: 1.333333em; /* 16 */
+    -fx-pref-height: 1px;
+}
+
+.rx-stepper > .step-row > .connector {
+    -fx-pref-width: 1px;
+    -fx-pref-height: 2em; /* 24 */
+}
+
+.rx-stepper > .content {
+    -fx-padding: 1.333333em 0 0 0; /* 16 */
+}
+
+/*******************************************************************************
+ *                                                                             *
  * RXDigit                                                                     *
  *                                                                             *
  ******************************************************************************/
@@ -3590,17 +3749,25 @@
 }
 
 /* Each tab is an RXRipplePane: a transparent fill keeps it pickable and shapes
-   the bounded press ripple + hover overlay. */
+   the bounded press ripple + hover overlay. Every tab keeps a transparent ring
+   3px inside its edge, so the focus ring only recolors it: the tab keeps its
+   size and the label does not move. 3px keeps it clear of the selection
+   underline. The padding gives back the 4px the ring takes, keeping 6 12 at
+   12px. */
 .rx-tab-pane > .header > .tab {
-    -fx-padding: 0.5em 1em;
+    -fx-padding: 0.166667em 0.666667em; /* 2 8 */
     -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 1px;
+    -fx-border-insets: 3px;
+    -fx-border-radius: 4px;
     -rx-ripple-fill: -rx-state-overlay-color;
 }
 
-/* Roving focus: a Material 2 style tint over the whole tab, the same box as the
-   hover overlay, no ring. */
-.rx-tab-pane > .header > .tab:focused {
-    -fx-background-color: -rx-primary-bg;
+/* Roving focus, marked only while :focus-shown is on (set by the skin): not after a
+   click until a key is pressed. */
+.rx-tab-pane:focus-shown > .header > .tab:focused {
+    -fx-border-color: -rx-focus;
 }
 
 .rx-tab-pane > .header > .tab > .container {

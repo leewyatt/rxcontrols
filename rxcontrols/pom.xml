@@ -43,6 +43,24 @@
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <executions>
+                    <!-- The tests are compiled into the rxcontrols module. Some send mouse
+                         events through the scene's own dispatch (SceneHelper), which only
+                         the test code may reach; the main compilation stays as it is. -->
+                    <execution>
+                        <id>default-testCompile</id>
+                        <configuration>
+                            <compilerArgs>
+                                <arg>--add-exports</arg>
+                                <arg>javafx.graphics/com.sun.javafx.scene=rxcontrols</arg>
+                            </compilerArgs>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${maven-surefire-plugin.version}</version>
                 <configuration>
@@ -60,7 +78,9 @@
                         </configurationParameters>
                     </properties>
                     <!-- Test-scoped javafx-fxml runs from the classpath; its internal
-                         helpers need explicit access to JavaFX internals.
+                         helpers need explicit access to JavaFX internals. The tests
+                         themselves run inside the rxcontrols module and reach
+                         com.sun.javafx.scene, as at test compilation.
                          Tests run in en_US whatever the machine's locale, so the default
                          texts they assert are English. macOS also passes its script
                          (e.g. Hans) to the JVM; user.script is cleared to get plain en_US. -->
@@ -69,6 +89,7 @@
                         --add-exports javafx.graphics/com.sun.javafx.util=ALL-UNNAMED
                         --add-exports javafx.base/com.sun.javafx.reflect=ALL-UNNAMED
                         --add-exports javafx.base/com.sun.javafx.beans=ALL-UNNAMED
+                        --add-exports javafx.graphics/com.sun.javafx.scene=rxcontrols
                     </argLine>
                 </configuration>
             </plugin>
