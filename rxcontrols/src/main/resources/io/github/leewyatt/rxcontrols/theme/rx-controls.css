@@ -66,6 +66,9 @@
     -rx-outline: -fx-text-box-border;
     -rx-outline-variant: ladder(-fx-background, derive(-fx-background, 25%) 45%, #c0c4cc 46%);
     -rx-focus: -fx-focus-color;
+    /* a neutral tint behind the item that holds the keyboard focus: translucent, so it
+       reads on any surface and never as the selected or current item */
+    -rx-focus-bg: ladder(-fx-background, rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0.1) 46%);
     -rx-selection: rgba(0, 120, 215, 0.3);
     -rx-highlight: ladder(-fx-background, rgba(230, 162, 60, 0.4) 45%, #ffff00 46%);
     /* interaction state overlay (ripple / hover tint) */
@@ -369,6 +372,7 @@
     -rx-outline: -color-border-default;
     -rx-outline-variant: -color-border-muted;
     -rx-focus: -color-accent-emphasis;
+    -rx-focus-bg: ladder(-color-bg-default, rgba(255, 255, 255, 0.1) 49%, rgba(0, 0, 0, 0.1) 50%);
     -rx-selection: -color-accent-muted;
     -rx-highlight: -color-warning-muted;
     /* interaction state overlay (ripple / hover tint); flips with the theme */
@@ -2465,10 +2469,12 @@
     -rx-ripple-fill: -rx-state-overlay-color;
 }
 
-/* Roving focus: the same tint as the focused header of RXTabPane. */
-.rx-stepper > .header > .step:focused,
-.rx-stepper > .step-row > .step:focused {
-    -fx-background-color: -rx-primary-bg;
+/* Roving focus, marked only while :focus-shown is on (set by the skin): not after a
+   click until a key is pressed. A neutral tint, so the focused header does not read
+   as the current step. */
+.rx-stepper:focus-shown > .header > .step:focused,
+.rx-stepper:focus-shown > .step-row > .step:focused {
+    -fx-background-color: -rx-focus-bg;
 }
 
 .rx-stepper > .header > .step > .container > .indicator,

@@ -67,6 +67,21 @@ final class FocusShownTracker {
         tracker.update();
     }
 
+    /**
+     * Reports a pointer press that a part of the node handled and consumed: the press
+     * never bubbles to the node, so its tracker would not learn that the focus came
+     * from the pointer. Call it from that part's mouse handler, after the press has
+     * requested the focus; not from an action a screen reader also triggers. Does
+     * nothing when the node has no tracker.
+     *
+     * @param node the node the tracker was installed on
+     */
+    static void pressHandled(Node node) {
+        if (node.getProperties().get(PROPERTY_KEY) instanceof FocusShownTracker tracker) {
+            tracker.onPressHandled();
+        }
+    }
+
     private void onPressHandled() {
         pressing = false;
         // Ownership after the behavior ran, not isFocused(): a click into an inactive

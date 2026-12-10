@@ -3,7 +3,9 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationOutcome;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
+import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
+import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -19,14 +21,17 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static io.github.leewyatt.rxcontrols.RXStepTest.fx;
 import static io.github.leewyatt.rxcontrols.RXStepperSkinTest.press;
 import static io.github.leewyatt.rxcontrols.RXStepperSkinTest.pressMouse;
 import static io.github.leewyatt.rxcontrols.RXStepperSkinTest.steps;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Tests for where the focus goes after an {@link RXStepper} navigation, in a
@@ -34,7 +39,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * first wrong field wherever the focus was, a move that goes through takes
  * the focus along only when it was in the stepper, and a header-only stepper
  * leaves the focus where the step's hook put it. Enter on the current
- * step's header is left to the default button.
+ * step's header is left to the default button. The focused header is
+ * marked for the keyboard, not after a click.
  *
  * <p>Tagged {@code "ui"} so a headless run can exclude it
  * ({@code -DexcludedGroups=ui}).</p>
@@ -247,7 +253,57 @@ public class RXStepperFocusTest {
         });
     }
 
+    // ==================== Focus mark ====================
+
+    @Test
+    public void theFocusedHeaderIsMarkedForTheKeyboardOnly() throws Exception {
+        AtomicReference<RXStepper> shown = new AtomicReference<>();
+        AtomicReference<Button> button = new AtomicReference<>();
+        fx(() -> {
+            RXStepper stepper = new RXStepper(new RXStep("A"), new RXStep("B"), new RXStep("C"));
+            Button next = show(stepper);
+            stage.requestFocus();
+            next.requestFocus();
+            shown.set(stepper);
+            button.set(next);
+        });
+        boolean[] windowFocused = {false};
+        fx(() -> windowFocused[0] = button.get().isFocused());
+        // Node.focused needs a focused window, which a test run cannot always get.
+        assumeTrue(windowFocused[0], "the test window did not receive focus");
+
+        fx(() -> {
+            RXStepper stepper = shown.get();
+            Button next = button.get();
+            List<Node> headers = steps(stepper);
+
+            pressMouse(headers.get(1));
+            assertTrue(stepper.isFocused());
+            assertFalse(focusShown(stepper), "a click gives the focus without the mark");
+
+            press(stepper, KeyCode.RIGHT);
+            assertTrue(focusShown(stepper), "a key brings the mark back");
+
+            pressMouse(headers.get(2));
+            assertEquals(2, stepper.getCurrentIndex());
+            assertFalse(focusShown(stepper), "a click on another header takes it away again");
+
+            press(stepper, KeyCode.LEFT);
+            headers.get(0).executeAccessibleAction(AccessibleAction.FIRE);
+            assertEquals(0, stepper.getCurrentIndex());
+            assertTrue(focusShown(stepper), "a screen reader's press is not a click");
+
+            next.requestFocus();
+            stepper.requestFocus();
+            assertTrue(focusShown(stepper), "focus from code is marked");
+        });
+    }
+
     // ==================== Helpers ====================
+
+    private static boolean focusShown(Node node) {
+        return node.getPseudoClassStates().contains(PseudoClass.getPseudoClass("focus-shown"));
+    }
 
     /** Shows the stepper above an application's button row; returns its Next button. */
     private Button show(RXStepper stepper) {

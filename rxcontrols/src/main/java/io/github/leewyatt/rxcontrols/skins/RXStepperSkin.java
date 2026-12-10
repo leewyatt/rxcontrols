@@ -66,7 +66,10 @@ import java.util.function.Predicate;
  *
  * <p>The control keeps one focus stop. The arrow keys move a focused header
  * along the steps without changing the current step; Enter and Space go to the
- * focused step as a click on its header does.</p>
+ * focused step as a click on its header does. The focused header is marked
+ * unless the focus came from a click and no key has been pressed since: the
+ * skin sets the {@code :focus-shown} pseudo-class on the stepper while the
+ * mark shows.</p>
  */
 public class RXStepperSkin extends RXSkinBase<RXStepper> {
 
@@ -191,6 +194,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         disposer.registerListener(revealProgress, live(this::onRevealProgressChanged));
         disposer.registerListener(control.labelPlacementProperty(), live(this::onPlacementChanged));
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, this::onKeyPressed);
+        FocusShownTracker.install(control, disposer);
 
         control.requestLayout();
     }
@@ -1122,6 +1126,11 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             EventHandler<MouseEvent> pressHandler = event -> {
                 if (event.getButton() == MouseButton.PRIMARY) {
                     activateStep(this);
+                    // The press stops here, so the stepper's tracker is told the focus
+                    // came from the pointer. Not in activateStep: screen readers call it too.
+                    if (!disposed) {
+                        FocusShownTracker.pressHandled(getSkinnable());
+                    }
                     event.consume();
                 }
             };
