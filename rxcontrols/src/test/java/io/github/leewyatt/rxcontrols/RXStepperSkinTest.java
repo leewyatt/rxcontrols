@@ -21,6 +21,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Paint;
 import javafx.scene.shape.Circle;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ import java.util.List;
 import static io.github.leewyatt.rxcontrols.RXStepTest.fx;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -628,6 +630,39 @@ public class RXStepperSkinTest {
             assertEquals(0, reached[0], "a default button does not get the key");
             assertSame(steps(stepper).get(2), stepper.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
         });
+    }
+
+    @Test
+    public void aLockedCompletedStepKeepsItsCheckOnANeutralCircle() throws Exception {
+        fx(() -> {
+            ManualStepValidation first = new ManualStepValidation();
+            RXStep a = new RXStep("A");
+            a.setValidation(first);
+            RXStepper stepper = new RXStepper(a, new RXStep("B"), new RXStep("C"), new RXStep("D"));
+            layOut(stepper, 600.0);
+            stepper.next();
+            stepper.next();
+            stepper.goTo(0);
+            relayOut(stepper, 600.0);
+            List<Node> steps = steps(stepper);
+            Paint completed = indicatorFill(steps.get(1));
+            Paint upcoming = indicatorFill(steps.get(3));
+            assertNotEquals(upcoming, completed);
+
+            first.setStatus(RXValidationStatus.INVALID);
+            relayOut(stepper, 600.0);
+            assertNotNull(steps.get(1).lookup(".check"), "the check keeps the record");
+            assertEquals(upcoming, indicatorFill(steps.get(1)));
+
+            first.setStatus(RXValidationStatus.VALID);
+            relayOut(stepper, 600.0);
+            assertEquals(completed, indicatorFill(steps.get(1)));
+        });
+    }
+
+    private static Paint indicatorFill(Node step) {
+        Region indicator = (Region) step.lookup(".indicator");
+        return indicator.getBackground().getFills().get(0).getFill();
     }
 
     private static void assertLocked(List<Node> steps, boolean... locked) {

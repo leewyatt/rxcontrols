@@ -2492,6 +2492,13 @@
     -fx-background-color: -rx-primary;
 }
 
+/* A completed step a linear stepper cannot go to now: the check keeps its record,
+   the circle takes the color of the other steps that take no click. */
+.rx-stepper > .header > .step:completed:locked > .container > .indicator,
+.rx-stepper > .step-row > .step:completed:locked > .container > .indicator {
+    -fx-background-color: -rx-on-surface-secondary;
+}
+
 .rx-stepper > .header > .step:error > .container > .indicator,
 .rx-stepper > .step-row > .step:error > .container > .indicator {
     -fx-background-color: -rx-danger;
