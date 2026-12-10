@@ -237,7 +237,7 @@ public final class RXStepperSamples {
             buttons.getChildren().add(back);
         }
         VBox body = new VBox(12.0, field, buttons);
-        body.setPadding(new Insets(4.0, 0.0, 8.0, 0.0));
+        body.setPadding(new Insets(4.0, 0.0, 0.0, 0.0));
         return body;
     }
 
