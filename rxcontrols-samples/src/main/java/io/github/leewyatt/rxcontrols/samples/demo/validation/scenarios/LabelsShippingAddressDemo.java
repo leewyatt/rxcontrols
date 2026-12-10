@@ -19,7 +19,8 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * 每个字段下方一个消息 Label：收货地址表单，错误写在所属字段的正下方，和大多数网页表单一样。
+ * 收货地址表单，每个字段下方一个消息 Label。街道地址的 Label 平时显示填写说明，
+ * 有错误或警告时在原位显示消息，改对后恢复说明。
  *
  * <p>另外两个要点：</p>
  * <ul>
@@ -48,9 +49,9 @@ public class LabelsShippingAddressDemo extends Application {
         country.setMaxWidth(Double.MAX_VALUE);
         TextField postalCode = new TextField();
 
-        // 每个字段一个空的 Label，放在字段正下方，消息由反馈写进去。
         Label nameMessage = new Label();
-        Label streetMessage = new Label();
+        Label streetMessage = new Label("Include the house number and street name.");
+        streetMessage.setWrapText(true);
         Label cityMessage = new Label();
         Label countryMessage = new Label();
         Label postalCodeMessage = new Label();
@@ -77,10 +78,8 @@ public class LabelsShippingAddressDemo extends Application {
                 .errorIf(String::isBlank, "Enter a postal code")
                 .rule(text -> postalCodeProblem(country.getValue(), text.strip()));
 
-        // show(检查项, 字段, Label)：这个字段的消息写进指定的 Label，一条消息一行，
-        // 不再使用提示卡和图标。没有消息时 Label 显示它原来的文字，这里的 Label 原来是空的。
-        // Label 会得到和字段一样的标记，主题按标记给文字上色：错误红色，警告用警告色
-        // （前提是 Label 在本库的容器里，这里是 RXOverlayPane）。
+        // show(检查项, 字段, Label) 把消息写进 Label，一行一条，主题给错误和警告上色。
+        // show 会记住接入时 Label 的文字。街道地址的消息清除后，原来的填写说明会自动恢复。
         feedback = new RXValidationFeedback()
                 .show(nameCheck, name, nameMessage)
                 .show(streetCheck, street, streetMessage)
@@ -102,8 +101,8 @@ public class LabelsShippingAddressDemo extends Application {
             }
         });
 
-        Label hint = new Label("Press Continue to payment with empty fields, or try \"PO Box 12\" as the street "
-                + "and a postal code of the wrong shape for the country.");
+        Label hint = new Label("Submit the empty form. Try PO Box 12 for a warning, then 12 Oak Street to restore "
+                + "the help text. Change the country to recheck the postal code.");
         hint.setWrapText(true);
 
         VBox page = new VBox(10.0, hint,
@@ -122,7 +121,6 @@ public class LabelsShippingAddressDemo extends Application {
 
     @Override
     public void stop() {
-        // 释放反馈（清空 Label、撤掉红框）和校验器。
         feedback.dispose();
         validator.dispose();
     }

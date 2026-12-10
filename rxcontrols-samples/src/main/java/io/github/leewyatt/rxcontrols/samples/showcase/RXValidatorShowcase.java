@@ -141,12 +141,12 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
                 .errorIf(selected -> !selected, "Accept the terms to continue");
 
         VBox form = new VBox(12.0,
-                field("User name (taken: admin, bob, root)", userName, nameCheck),
-                field("Email", email, emailCheck),
-                field("Password", password, passwordCheck),
-                field("Confirm password", confirm, confirmCheck),
-                field("Country", country, countryCheck),
-                field(null, terms, termsCheck));
+                field("User name (taken: admin, bob, root)", userName, nameCheck, "We check whether the name is available."),
+                field("Email", email, emailCheck, "Use an address where you can receive mail."),
+                field("Password", password, passwordCheck, ""),
+                field("Confirm password", confirm, confirmCheck, ""),
+                field("Country", country, countryCheck, ""),
+                field(null, terms, termsCheck, ""));
         form.getStyleClass().add("validator-form");
         buildFeedback();
 
@@ -173,8 +173,8 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
         return preview;
     }
 
-    private VBox field(String caption, Node node, RXCheck check) {
-        Label message = new Label();
+    private VBox field(String caption, Node node, RXCheck check, String helpText) {
+        Label message = new Label(helpText);
         message.setWrapText(true);
         message.setMinHeight(Region.USE_PREF_SIZE);
         BooleanBinding shown = labelsShown.and(message.textProperty().isNotEmpty());
@@ -275,8 +275,8 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
             labelsShown.set(on);
             buildFeedback();
         });
-        Label note = new Label("A field shown with a label has its messages there, and neither a card nor an "
-                + "icon. The marks on the fields are always on.");
+        Label note = new Label("Labels replace the cards and icons. Field marks stay on. Messages temporarily "
+                + "replace the help text under User name and Email.");
         note.getStyleClass().add("note");
         note.setWrapText(true);
         note.setMinHeight(Region.USE_PREF_SIZE);
