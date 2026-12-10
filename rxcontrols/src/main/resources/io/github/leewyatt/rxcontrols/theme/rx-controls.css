@@ -2526,7 +2526,7 @@
 }
 
 .rx-stepper:label-bottom > .header > .step > .container > .label-container {
-    -fx-padding: 1.333333em 0 0 0; /* 16 */
+    -fx-padding: 0.666667em 0 0 0; /* 8 */
     -fx-alignment: top-center;
 }
 
