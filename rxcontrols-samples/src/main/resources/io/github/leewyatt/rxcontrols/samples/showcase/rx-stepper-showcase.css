@@ -19,6 +19,10 @@
     -fx-font-weight: bold;
 }
 
+.stepper-preview .page > .actions {
+    -fx-padding: 8px 0 0 0;
+}
+
 .stepper-preview .page > .caption,
 .stepper-preview > .readout {
     -fx-font-size: 12px;

@@ -22,7 +22,9 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Slider;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
@@ -35,7 +37,10 @@ import java.util.List;
  * placements, linear and free navigation, a required second step, the content
  * animations of the horizontal layout and the duration, preserved content,
  * header-only steps, and the description, optional mark and graphic of each
- * step.
+ * step. Each step's content has its own Back and Next buttons, as a wizard
+ * would; the control panel calls {@code previous()}, {@code next()},
+ * {@code finish()} and {@code reset()} directly, which also drives a stepper
+ * whose steps have no content.
  */
 public class RXStepperShowcase extends RXShowcaseApplication {
 
@@ -51,6 +56,7 @@ public class RXStepperShowcase extends RXShowcaseApplication {
     private Label readout;
     private final List<RXStep> steps = new ArrayList<>();
     private final List<VBox> pages = new ArrayList<>();
+    private final List<Button> nextButtons = new ArrayList<>();
     private final List<Region> glyphs = new ArrayList<>();
     private final CheckBox contentBox = new CheckBox();
     private final CheckBox descriptionBox = new CheckBox();
@@ -105,17 +111,6 @@ public class RXStepperShowcase extends RXShowcaseApplication {
         stepper.setMaxWidth(620.0);
         updateCount();
 
-        Button back = new Button("Back");
-        back.setOnAction(event -> stepper.previous());
-        Button next = new Button("Next");
-        next.setOnAction(event -> stepper.next());
-        Button finish = new Button("Finish");
-        finish.setOnAction(event -> stepper.finish());
-        Button reset = new Button("Reset");
-        reset.setOnAction(event -> stepper.reset());
-        HBox buttons = new HBox(8.0, back, next, finish, reset);
-        buttons.setAlignment(Pos.CENTER);
-
         readout = new Label();
         readout.getStyleClass().add("readout");
         stepper.currentIndexProperty().addListener((observable, oldValue, newValue) -> updateReadout());
@@ -123,7 +118,7 @@ public class RXStepperShowcase extends RXShowcaseApplication {
         stepper.validatingProperty().addListener((observable, oldValue, newValue) -> updateReadout());
         updateReadout();
 
-        VBox preview = new VBox(16.0, stepper, buttons, readout);
+        VBox preview = new VBox(16.0, stepper, readout);
         preview.getStyleClass().addAll("live-preview", "stepper-preview");
         preview.setAlignment(Pos.CENTER);
         preview.setMaxWidth(Double.MAX_VALUE);
@@ -171,12 +166,25 @@ public class RXStepperShowcase extends RXShowcaseApplication {
 
         requiredBox.selectedProperty().addListener((observable, oldValue, newValue) -> applyOptions());
 
+        Button previous = new Button("previous()");
+        previous.setOnAction(event -> stepper.previous());
+        Button next = new Button("next()");
+        next.setOnAction(event -> stepper.next());
+        Button finish = new Button("finish()");
+        finish.setOnAction(event -> stepper.finish());
+        Button reset = new Button("reset()");
+        reset.setOnAction(event -> stepper.reset());
+        FlowPane calls = new FlowPane(8.0, 8.0, previous, next, finish, reset);
+
         return createGrid(
+                row(calls),
+                row(hint("The buttons call the stepper's methods, as an application's own buttons would; they"
+                        + " also drive a stepper whose steps have no content.")),
                 row("Linear", linearBox),
                 row("Step 2 required", requiredBox),
                 row(hint("Linear validates going forward, and a header ahead opens once the steps before it"
-                        + " pass; otherwise the headers move at once and only Finish validates. With the switch on, step 2 holds the stepper up until"
-                        + " its field is filled.")));
+                        + " pass; otherwise the headers move at once and only finishing validates. With the"
+                        + " switch on, step 2 holds the stepper up until its field is filled.")));
     }
 
     private Node buildAnimationGrid() {
@@ -251,6 +259,10 @@ public class RXStepperShowcase extends RXShowcaseApplication {
                 stepper.getSteps().add(steps.get(i));
             }
         }
+        // Next on the last step finishes.
+        for (int i = 0; i < nextButtons.size(); i++) {
+            nextButtons.get(i).setText(i == count - 1 ? "Finish" : "Next");
+        }
     }
 
     private void applyOptions() {
@@ -271,10 +283,23 @@ public class RXStepperShowcase extends RXShowcaseApplication {
                 + " a click on a header goes there, in a linear stepper once the steps before it pass.");
         caption.getStyleClass().add("caption");
         caption.setWrapText(true);
+
+        Button back = new Button("Back");
+        back.setDisable(index == 0);
+        back.setOnAction(event -> stepper.previous());
+        Button next = new Button("Next");
+        next.setOnAction(event -> stepper.next());
+        nextButtons.add(next);
+        Region gap = new Region();
+        HBox.setHgrow(gap, Priority.ALWAYS);
+        HBox actions = new HBox(8.0, back, gap, next);
+        actions.getStyleClass().add("actions");
+
         VBox page = new VBox(8.0, heading, caption);
         if (index == 1) {
             page.getChildren().addAll(requiredField, requiredMessage);
         }
+        page.getChildren().add(actions);
         page.getStyleClass().add("page");
         return page;
     }
