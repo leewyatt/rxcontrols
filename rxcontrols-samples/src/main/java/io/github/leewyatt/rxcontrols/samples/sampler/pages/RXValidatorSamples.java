@@ -4,14 +4,12 @@ import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXPasswordField;
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.RXSnackbars;
-import io.github.leewyatt.rxcontrols.RXSwitchButton;
 import io.github.leewyatt.rxcontrols.RXTaskButton;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
-import io.github.leewyatt.rxcontrols.utils.validation.RXValidationStatus;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
@@ -20,14 +18,13 @@ import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
-import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -40,16 +37,16 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.sp
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.text;
 
 /**
- * The RXValidator page: a sign-up form with the hint card that follows the focus, a settings
- * panel that shows its messages in field icons and keeps its Apply button in step with the
- * status of the form, and a handle that a pretend server checks as the user types, with a log
- * of the lookups it sends, answers and cancels.
+ * The RXValidator page: a sign-up form with the hint card that follows the focus, a transfer
+ * form whose messages take over the help line under each field while there is something to
+ * say, and a handle that a pretend server checks as the user types, with a log of the lookups
+ * it sends, answers and cancels.
  */
 public final class RXValidatorSamples {
 
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
     private static final Pattern WORKSPACE = Pattern.compile("[a-z0-9-]+");
-    private static final Pattern PROXY = Pattern.compile("[^:\\s]+:[0-9]{1,5}");
+    private static final Pattern IBAN = Pattern.compile("[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}");
     private static final Pattern HANDLE = Pattern.compile("[a-z0-9_]+");
     private static final Set<String> PERSONAL_MAIL = Set.of("gmail.com", "outlook.com", "hotmail.com", "yahoo.com");
     private static final List<String> TAKEN_HANDLES = List.of("admin", "bob", "root");
@@ -58,7 +55,9 @@ public final class RXValidatorSamples {
     private static final long ANSWER_MILLIS = 1500;
     private static final long SLOW_ANSWER_MILLIS = 4000;
     private static final Duration LOOKUP_TIMEOUT = Duration.seconds(2.5);
-    private static final PseudoClass BLOCKED = PseudoClass.getPseudoClass("blocked");
+    private static final BigDecimal BALANCE = new BigDecimal("1240.00");
+    private static final BigDecimal CONFIRMED_ABOVE = new BigDecimal("1000.00");
+    private static final int REFERENCE_LIMIT = 35;
 
     private RXValidatorSamples() {
     }
@@ -85,11 +84,12 @@ public final class RXValidatorSamples {
                                         + " appear once you pause or leave a field; Create checks every field and"
                                         + " moves to the first problem.",
                                 workspace(life)),
-                        SampleCard.large("Icons and tooltips",
-                                "hintCardVisible(false) leaves the icons alone, for dense settings: point at one"
-                                        + " to read it. Errors and warnings differ in shape, the proxy is checked"
-                                        + " only while it is on, and Apply follows the status of the form.",
-                                connection(life)),
+                        SampleCard.large("Labels under the fields",
+                                "A form that already has a line under each field, with help in it:"
+                                        + " show(check, field, line) writes the messages there and the theme colors"
+                                        + " them. The help comes back once the field is right and after Clear resets"
+                                        + " the form; no card, no icons.",
+                                transfer(life)),
                         SampleCard.wide("Server checks",
                                 "An asynchronous rule asks the server once the typing pauses and cancels a lookup"
                                         + " that newer input replaces, so a late answer never lands on a newer"
@@ -165,105 +165,123 @@ public final class RXValidatorSamples {
         return at >= 0 && PERSONAL_MAIL.contains(address.substring(at + 1).strip().toLowerCase(Locale.ROOT));
     }
 
-    // ==================== Icons and tooltips ====================
+    // ==================== Labels under the fields ====================
 
-    private static Node connection(SampleLifecycle life) {
-        RXTextField host = new RXTextField("db.acme.local");
-        RXTextField port = new RXTextField("5432");
-        RXTextField database = new RXTextField("orders");
-        RXTextField timeout = new RXTextField("30");
-        RXSwitchButton useProxy = new RXSwitchButton();
-        RXTextField proxy = new RXTextField();
-        proxy.setPromptText("proxy.acme.local:3128");
-        proxy.disableProperty().bind(useProxy.selectedProperty().not());
+    private static Node transfer(SampleLifecycle life) {
+        RXTextField recipient = new RXTextField("Ann Lee");
+        RXTextField iban = new RXTextField("DE89 3704 0044 0532 0130 00");
+        RXTextField amount = new RXTextField("25.50");
+        amount.setTrailing(text("EUR", "prefix"));
+        RXTextField reference = new RXTextField("Rent for May");
+        recipient.setPromptText("Name of the account holder");
+        iban.setPromptText("DE89 3704 0044 0532 0130 00");
+        amount.setPromptText("0.00");
+        reference.setPromptText("What it is for");
+
+        // The lines under the fields, with their help in them, as the form has them before any
+        // validation comes along.
+        Label recipientLine = helpLine("As it appears on their account");
+        Label ibanLine = helpLine("Spaces are optional");
+        Label amountLine = helpLine("Available: " + euros(BALANCE));
+        Label referenceLine = helpLine("Shown to the recipient, up to " + REFERENCE_LIMIT + " characters");
 
         RXValidator validator = new RXValidator();
-        RXCheck hostCheck = validator.check(host.textProperty())
-                .errorIf(String::isBlank, "Enter a host name")
-                .errorIf(text -> text.strip().contains(" "), "A host name has no spaces");
-        RXCheck portCheck = validator.check(port.textProperty())
-                .errorIf(text -> parseNumber(text, 65535) == null, "Enter a port from 1 to 65535")
-                .warnIf(text -> parseNumber(text, 65535) < 1024, "Ports below 1024 need administrator rights");
-        RXCheck databaseCheck = validator.check(database.textProperty())
-                .errorIf(String::isBlank, "Enter a database name");
-        RXCheck timeoutCheck = validator.check(timeout.textProperty())
-                .errorIf(text -> parseNumber(text, 3600) == null, "Enter whole seconds from 1 to 3600")
-                .warnIf(text -> parseNumber(text, 3600) > 60, "A lost connection takes over a minute to report");
-        // Checked only while the switch is on: off, the field counts for nothing and loses its marks.
-        RXCheck proxyCheck = validator.check(proxy.textProperty())
-                .errorIf(String::isBlank, "Enter the proxy address")
-                .errorIf(text -> !PROXY.matcher(text.strip()).matches(), "Use host:port, such as proxy.acme.local:3128")
-                .when(useProxy.selectedProperty());
+        RXCheck recipientCheck = validator.check(recipient.textProperty())
+                .errorIf(String::isBlank, "Enter the name of the account holder");
+        RXCheck ibanCheck = validator.check(iban.textProperty())
+                .errorIf(String::isBlank, "Enter the IBAN of the recipient")
+                .errorIf(text -> !IBAN.matcher(compact(text)).matches(), "An IBAN starts with a country code, such as DE")
+                .errorIf(text -> !hasValidCheckDigits(compact(text)), "A digit is wrong: the check digits do not match");
+        RXCheck amountCheck = validator.check(amount.textProperty())
+                .errorIf(String::isBlank, "Enter an amount")
+                .errorIf(text -> parseAmount(text) == null, "Enter an amount such as 25.50")
+                .errorIf(text -> parseAmount(text).signum() <= 0, "Enter an amount above zero")
+                .errorIf(text -> parseAmount(text).compareTo(BALANCE) > 0, "More than the " + euros(BALANCE) + " available")
+                .warnIf(text -> parseAmount(text).compareTo(CONFIRMED_ABOVE) > 0,
+                        "Over " + euros(CONFIRMED_ABOVE) + " needs a second confirmation");
+        // rule(...) returns the message itself, for a text that depends on the value.
+        RXCheck referenceCheck = validator.check(reference.textProperty())
+                .rule(text -> text.length() > REFERENCE_LIMIT
+                        ? RXValidationMessage.error(text.length() + " characters: shorten it to " + REFERENCE_LIMIT)
+                        : null)
+                .warnIf(String::isBlank, "Without a reference they may not know what it is for");
+        // The text a line has when it is shown here is its own: it shows whenever the field has
+        // nothing to say, also after a reset, and the messages take its place in between.
         RXValidationFeedback feedback = new RXValidationFeedback()
-                .hintCardVisible(false)
-                .iconPosition(Pos.CENTER_RIGHT)
-                .iconOffset(-14.0, 0.0)
-                .show(hostCheck, host)
-                .show(portCheck, port)
-                .show(databaseCheck, database)
-                .show(timeoutCheck, timeout)
-                .show(proxyCheck, proxy);
-        useProxy.selectedProperty().addListener((observable, wasOn, on) -> {
-            if (on) {
-                proxy.requestFocus();
-            }
-        });
+                .show(recipientCheck, recipient, recipientLine)
+                .show(ibanCheck, iban, ibanLine)
+                .show(amountCheck, amount, amountLine)
+                .show(referenceCheck, reference, referenceLine);
 
-        Label status = text("", "form-status");
-        RXButton apply = solid("Apply");
-        // The status covers every check, shown or not: Apply turns off as soon as an input breaks a rule.
-        apply.disableProperty().bind(validator.statusProperty().isEqualTo(RXValidationStatus.INVALID));
-        apply.setOnAction(event -> {
+        RXButton clear = new RXButton("Clear");
+        clear.setMaxHeight(Double.MAX_VALUE);
+        clear.setOnAction(event -> {
+            // Clear the inputs first, then reset, then move the focus: the cleared fields stay quiet.
+            for (RXTextField field : List.of(recipient, iban, amount, reference)) {
+                field.clear();
+            }
+            validator.reset();
+            recipient.requestFocus();
+        });
+        RXButton review = solid("Review transfer");
+        review.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(review, Priority.ALWAYS);
+        review.setOnAction(event -> {
             if (validator.validate()) {
-                RXSnackbars.success(apply, "Connected to " + host.getText().strip() + ". Nothing was changed.");
+                RXSnackbars.success(review, euros(parseAmount(amount.getText())) + " to "
+                        + recipient.getText().strip() + " is ready to send. Nothing was sent.");
+            } else {
+                feedback.focusFirstBlocking(validator);
             }
         });
-        Runnable showStatus = () -> showStatus(status, validator.getStatus());
-        validator.statusProperty().addListener(observable -> showStatus.run());
-        showStatus.run();
         life.whenDisposed(() -> {
             feedback.dispose();
             validator.dispose();
         });
 
-        GridPane grid = new GridPane();
-        grid.setHgap(14.0);
-        grid.setVgap(12.0);
-        ColumnConstraints names = new ColumnConstraints();
-        ColumnConstraints values = new ColumnConstraints();
-        values.setHgrow(Priority.ALWAYS);
-        grid.getColumnConstraints().addAll(names, values);
-        grid.addRow(0, text("Host", "field-label"), host);
-        grid.addRow(1, text("Port", "field-label"), port);
-        grid.addRow(2, text("Database", "field-label"), database);
-        grid.addRow(3, text("Timeout (s)", "field-label"), timeout);
-        grid.addRow(4, text("Use a proxy", "field-label"), useProxy);
-        grid.addRow(5, text("Proxy", "field-label"), proxy);
-
-        HBox footer = new HBox(12.0, status, spacer(), apply);
-        footer.setAlignment(Pos.CENTER_LEFT);
-        VBox panel = new VBox(18.0,
-                heading("Server connection", "Try port 80, a timeout of 0, or turn the proxy on."),
-                grid, footer);
+        VBox panel = new VBox(14.0,
+                heading("Send money", "Try 1,100 or 2,000, or change one digit of the IBAN."),
+                field("Recipient", recipient, recipientLine), field("IBAN", iban, ibanLine),
+                field("Amount", amount, amountLine), field("Reference", reference, referenceLine),
+                new HBox(10.0, clear, review));
         panel.getStyleClass().addAll("panel", "validation-form");
-        panel.setPrefWidth(340.0);
+        panel.setPrefWidth(320.0);
         return panel;
     }
 
-    private static Integer parseNumber(String text, int max) {
+    private static Label helpLine(String help) {
+        Label line = text(help, "help");
+        line.setWrapText(true);
+        return line;
+    }
+
+    private static String compact(String iban) {
+        return iban.replace(" ", "").toUpperCase(Locale.ROOT);
+    }
+
+    // The ISO 13616 check: the first four characters move to the end, letters count as 10 to 35,
+    // and the number that makes must leave 1 when divided by 97.
+    private static boolean hasValidCheckDigits(String iban) {
+        String rearranged = iban.substring(4) + iban.substring(0, 4);
+        int remainder = 0;
+        for (char c : rearranged.toCharArray()) {
+            int value = Character.digit(c, 36);
+            remainder = (remainder * (value < 10 ? 10 : 100) + value) % 97;
+        }
+        return remainder == 1;
+    }
+
+    private static BigDecimal parseAmount(String text) {
         try {
-            int value = Integer.parseInt(text.strip());
-            return value >= 1 && value <= max ? value : null;
+            BigDecimal value = new BigDecimal(text.strip().replace(",", ""));
+            return value.scale() <= 2 ? value : null;
         } catch (NumberFormatException e) {
             return null;
         }
     }
 
-    private static void showStatus(Label status, RXValidationStatus value) {
-        // Warnings do not change the status: a form with only warnings passes.
-        boolean blocked = value == RXValidationStatus.INVALID;
-        status.setText(blocked ? "A setting is not valid" : "Ready to apply");
-        status.pseudoClassStateChanged(BLOCKED, blocked);
+    private static String euros(BigDecimal value) {
+        return String.format(Locale.ROOT, "%,.2f EUR", value);
     }
 
     // ==================== Server checks ====================
@@ -450,8 +468,10 @@ public final class RXValidatorSamples {
         return new VBox(2.0, text(title, "headline"), caption);
     }
 
-    private static VBox field(String name, Node control) {
-        return new VBox(6.0, text(name, "field-label"), control);
+    private static VBox field(String name, Node control, Node... below) {
+        VBox field = new VBox(6.0, text(name, "field-label"), control);
+        field.getChildren().addAll(below);
+        return field;
     }
 
     private static RXButton solid(String value) {

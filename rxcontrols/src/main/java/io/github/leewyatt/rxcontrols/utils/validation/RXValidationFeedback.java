@@ -60,7 +60,8 @@ import java.util.logging.Logger;
  * warning, is the node's accessible help.</p>
  *
  * <p><b>Text.</b> A node shown with a label or a renderer has its messages
- * written there. The messages of every other node are shown in the hint card,
+ * written there; a label shows its own text, such as a help line, while the
+ * node has none. The messages of every other node are shown in the hint card,
  * while the node has the keyboard focus, and in the tooltip of its icon. The
  * two can be turned off apart, and each serves where the other cannot: the
  * card follows the keyboard, the icon shows at a glance which nodes have
@@ -349,9 +350,20 @@ public final class RXValidationFeedback {
 
     /**
      * Shows a check on a node and writes the messages of the node into a
-     * label, one per line, instead of the hint card. The label gets the same
-     * marks as the node; the theme colors its text by them when the label is
-     * inside a control or layout of this library.
+     * label, one per line, instead of the hint card; give each node a label of
+     * its own. The text the label has at this call is its own, such as a help
+     * line under the field or nothing: the label shows it whenever the node
+     * has no messages to show, after a reset as well, and gets it back when
+     * the feedback is disposed. Set that text before this call; while the
+     * label is shown here, the next change of the messages writes over any
+     * text the application gives it, so a help text that changes belongs in
+     * a {@linkplain #show(RXCheck, Node, Consumer) renderer} instead.
+     *
+     * <p>The label gets the same marks as the node; the theme colors its text
+     * by them when the label is inside a control or layout of this library. A
+     * rule of the application's style sheet that colors the label, such as
+     * for a help line, outranks the theme's colors, so give the marked states
+     * a rule there too.</p>
      *
      * @param check   the check
      * @param node    the node the check belongs to
@@ -429,8 +441,9 @@ public final class RXValidationFeedback {
 
     /**
      * Stops observing the checks and the nodes and takes back what was
-     * shown: the marks, the texts, and the accessible help as it was. Calls
-     * after this have no effect.
+     * shown: the marks and the messages go, each label gets its own text back
+     * and each node its accessible help as it was. Calls after this have no
+     * effect.
      */
     public void dispose() {
         if (disposed) {
@@ -621,6 +634,11 @@ public final class RXValidationFeedback {
         private boolean focusedAtReset;
         private final String helpBefore;
         private Label label;
+        // What the label showed when it was attached, before anything was
+        // written into it: shown while the node has no messages, and given back
+        // when the place changes. The label's text is never read again, so a
+        // message can never become it.
+        private String labelText;
         private Consumer<List<RXValidationMessage>> renderer;
         // The list the renderer was last given, or null when it has not been
         // given this place's list yet. A check notifies its status and its
@@ -643,6 +661,7 @@ public final class RXValidationFeedback {
             if (newLabel != null || newRenderer != null) {
                 clearText();
                 label = newLabel;
+                labelText = newLabel == null ? null : newLabel.getText();
                 renderer = newRenderer;
                 rendered = null;
             }
@@ -807,7 +826,7 @@ public final class RXValidationFeedback {
                 if (waitingShown) {
                     lines.add(pendingText);
                 }
-                label.setText(String.join("\n", lines));
+                label.setText(lines.isEmpty() ? labelText : String.join("\n", lines));
             } else if (renderer != null && !this.visible.equals(rendered)) {
                 // Written first: a renderer that changes an input renders again
                 // from within, and is compared with the newer list.
@@ -840,11 +859,12 @@ public final class RXValidationFeedback {
             marked.pseudoClassStateChanged(VALID, valid);
         }
 
-        // Takes back the text the current place shows, before the place changes.
+        // Takes back the messages the current place shows, before the place
+        // changes: a label gets its own text back.
         private void clearText() {
             if (label != null) {
                 mark(label, false, false, false, false);
-                label.setText("");
+                label.setText(labelText);
             } else if (renderer != null) {
                 renderer.accept(List.of());
             }

@@ -78,7 +78,7 @@ public class LabelsShippingAddressDemo extends Application {
                 .rule(text -> postalCodeProblem(country.getValue(), text.strip()));
 
         // show(检查项, 字段, Label)：这个字段的消息写进指定的 Label，一条消息一行，
-        // 不再使用提示卡和图标。没有消息时 Label 是空的。
+        // 不再使用提示卡和图标。没有消息时 Label 显示它原来的文字，这里的 Label 原来是空的。
         // Label 会得到和字段一样的标记，主题按标记给文字上色：错误红色，警告用警告色
         // （前提是 Label 在本库的容器里，这里是 RXOverlayPane）。
         feedback = new RXValidationFeedback()

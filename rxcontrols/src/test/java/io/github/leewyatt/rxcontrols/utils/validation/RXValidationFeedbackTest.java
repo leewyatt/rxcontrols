@@ -49,7 +49,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * submit moves the focus to the first field that holds the form up, two checks
  * on one field do not overwrite each other, a renderer hears of each list of
  * messages once, a check that waits is marked only once revealed, a material
- * field is marked like any node, a bound accessible help is left alone, and
+ * field is marked like any node, a bound accessible help is left alone, a
+ * message label shows its own text while its node has nothing to say, and
  * dispose takes everything back.
  */
 class RXValidationFeedbackTest {
@@ -61,6 +62,7 @@ class RXValidationFeedbackTest {
     private static final PseudoClass VALID = PseudoClass.getPseudoClass("rx-valid");
     private static final String SHORT = "Short names are hard to find";
     private static final String CHECKING = "Checking...";
+    private static final String HELP = "Letters, digits and underscores";
     private static final long PAUSE_MILLIS = 200;
 
     private final List<Stage> stages = new ArrayList<>();
@@ -719,6 +721,80 @@ class RXValidationFeedbackTest {
             assertEquals("Help from the model", username.getAccessibleHelp());
             feedback.dispose();
             assertEquals("Help from the model", username.getAccessibleHelp());
+        });
+    }
+
+    // ==================== Message labels ====================
+
+    @Test
+    void aLabelShowsItsOwnTextWhileItsNodeHasNoMessages() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        Label message = new Label(HELP);
+        AtomicReference<RXValidator> validator = new AtomicReference<>();
+        fx(() -> {
+            username.textProperty().bindBidirectional(form.username);
+            validator.set(new RXValidator());
+            form.install(validator.get());
+            feedback = new RXValidationFeedback()
+                    .show(form.usernameCheck, username, message);
+            show(new VBox(username, message));
+        });
+        pulses();
+
+        fx(() -> {
+            assertEquals(HELP, message.getText(), "an untouched form");
+            assertMarks(message, false, false, false, false);
+
+            validator.get().validate();
+            assertEquals(SignUpForm.USERNAME_REQUIRED, message.getText());
+            assertTrue(message.getPseudoClassStates().contains(INVALID));
+
+            form.username.set("abc");
+            assertEquals(HELP, message.getText(), "a value that passes");
+            assertFalse(message.getPseudoClassStates().contains(INVALID));
+
+            form.username.set("a");
+            assertEquals(SignUpForm.USERNAME_LENGTH, message.getText());
+
+            validator.get().reset();
+            assertEquals(HELP, message.getText(), "after a reset");
+            assertMarks(message, false, false, false, false);
+        });
+    }
+
+    @Test
+    void aLabelShownAgainKeepsItsOwnTextAndGetsItBackWhenDisposed() {
+        SignUpForm form = new SignUpForm();
+        TextField username = new TextField();
+        Label message = new Label(HELP);
+        fx(() -> {
+            username.textProperty().bindBidirectional(form.username);
+            RXValidator validator = new RXValidator();
+            form.install(validator);
+            feedback = new RXValidationFeedback()
+                    .show(form.usernameCheck, username, message);
+            show(new VBox(username, message));
+            validator.validate();
+        });
+        pulses();
+
+        fx(() -> {
+            assertEquals(SignUpForm.USERNAME_REQUIRED, message.getText());
+            feedback.show(form.usernameCheck, username, message);
+            assertEquals(SignUpForm.USERNAME_REQUIRED, message.getText(), "shown again while it shows a message");
+
+            form.username.set("abc");
+            assertEquals(HELP, message.getText(), "its own text, not the message it showed at the second call");
+
+            form.username.set("a");
+            assertEquals(SignUpForm.USERNAME_LENGTH, message.getText());
+            feedback.dispose();
+            assertEquals(HELP, message.getText());
+            assertMarks(message, false, false, false, false);
+
+            form.username.set("");
+            assertEquals(HELP, message.getText(), "no longer written after dispose");
         });
     }
 

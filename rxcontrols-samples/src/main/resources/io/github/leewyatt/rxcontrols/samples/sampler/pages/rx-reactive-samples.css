@@ -472,13 +472,19 @@
     -fx-text-fill: -showcase-caption-color;
 }
 
-.example-card .validation-form .form-status {
+.example-card .validation-form .help {
     -fx-font-size: 12px;
-    -fx-text-fill: -rx-success;
+    -fx-text-fill: -showcase-caption-color;
 }
 
-.example-card .validation-form .form-status:blocked {
+/* The rule above outranks the theme's .label:rx-invalid and .label:rx-warning,
+   so a line that shows a message takes the theme's colors here again. */
+.example-card .validation-form .help:rx-invalid {
     -fx-text-fill: -rx-danger;
+}
+
+.example-card .validation-form .help:rx-warning {
+    -fx-text-fill: -rx-warning;
 }
 
 /* The task button keeps its faces and their indicators; only the body and the
