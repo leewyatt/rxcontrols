@@ -2466,6 +2466,7 @@
 .rx-stepper > .step-row > .step {
     -fx-padding: 0.666667em; /* 8 */
     -fx-background-color: transparent;
+    -fx-background-radius: 4px;
     -rx-ripple-fill: -rx-state-overlay-color;
 }
 
