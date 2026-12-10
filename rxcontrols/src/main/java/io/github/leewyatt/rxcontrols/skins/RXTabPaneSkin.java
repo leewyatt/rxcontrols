@@ -486,23 +486,64 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     private double contentPrefWidth() {
         if (getSkinnable().isPreserveContent()) {
-            return preservedPref(maxContentPref(true),
+            return preservedPref(maxContentPrefWidth(),
                     content.snappedLeftInset() + content.snappedRightInset());
         }
         return currentContent == null ? 0.0 : content.prefWidth(-1);
     }
 
-    private double contentPrefHeight() {
+    /**
+     * The height of the content area for an inner width of the pane, or for -1
+     * when the width is not known. Each page is measured through its wrapper,
+     * which gives the page a width within the page's own minimum and maximum, as
+     * the layout does. The insets of {@code content} are taken off the width
+     * here: {@code StackPane.computeMinHeight} passes the width to its children
+     * as it is.
+     */
+    private double contentHeight(double width, boolean minimum) {
         RXTabPane control = getSkinnable();
-        if (control.isPreserveContent()) {
+        double pageWidth = pageWidth(width);
+        if (!minimum && control.isPreserveContent()) {
             double insets = content.snappedTopInset() + content.snappedBottomInset();
             if (control.isDynamicHeight()) {
-                return preservedPref(currentContent == null ? 0.0 : currentContent.prefHeight(-1), insets);
+                StackPane wrapper = currentContent == null ? null : pageWrappers.get(currentContent);
+                return preservedPref(wrapper == null ? 0.0 : wrapper.prefHeight(pageWidth), insets);
             }
             // Locked to the tallest page so switching does not jump the pane height.
-            return preservedPref(maxContentPref(false), insets);
+            double tallest = 0.0;
+            for (Node wrapper : content.getChildren()) {
+                tallest = Math.max(tallest, wrapper.prefHeight(pageWidth));
+            }
+            return preservedPref(tallest, insets);
         }
-        return currentContent == null ? 0.0 : content.prefHeight(-1);
+        if (currentContent == null) {
+            return 0.0;
+        }
+        // Hidden preserved pages are unmanaged. While the animation plays both
+        // pages are managed: the larger one counts.
+        double largest = 0.0;
+        for (Node wrapper : content.getChildren()) {
+            if (wrapper.isManaged()) {
+                largest = Math.max(largest, minimum ? wrapper.minHeight(pageWidth) : wrapper.prefHeight(pageWidth));
+            }
+        }
+        return content.snappedTopInset() + largest + content.snappedBottomInset();
+    }
+
+    /**
+     * The width a page gets for an inner width of the pane, or -1 when the width
+     * is not known. Tabs at a side take the strip off first, as the layout does.
+     */
+    private double pageWidth(double width) {
+        if (width < 0.0) {
+            return -1.0;
+        }
+        double contentWidth = isVertical() ? Math.max(0.0, width - computeHeaderThickness()) : width;
+        return Math.max(0.0, contentWidth - content.snappedLeftInset() - content.snappedRightInset());
+    }
+
+    private static double innerWidth(double width, double leftInset, double rightInset) {
+        return width < 0.0 ? -1.0 : Math.max(0.0, width - leftInset - rightInset);
     }
 
     /**
@@ -514,12 +555,12 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         return contentSize <= 0.0 ? 0.0 : contentSize + insets;
     }
 
-    private double maxContentPref(boolean width) {
+    private double maxContentPrefWidth() {
         double max = 0.0;
         for (RXTab tab : getSkinnable().getTabs()) {
             Node tabContent = tab.getContent();
             if (tabContent != null) {
-                max = Math.max(max, width ? tabContent.prefWidth(-1) : tabContent.prefHeight(-1));
+                max = Math.max(max, tabContent.prefWidth(-1));
             }
         }
         return max;
@@ -1388,7 +1429,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset,
                                       double bottomInset, double leftInset) {
-        double contentSize = currentContent == null ? 0.0 : content.minHeight(-1);
+        double contentSize = contentHeight(innerWidth(width, leftInset, rightInset), true);
         double inner;
         if (isVertical()) {
             double headerSize = isScrollable() ? scrollableMinHeaderPrimary() : computeHeaderPrimary(true);
@@ -1403,7 +1444,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset,
                                        double bottomInset, double leftInset) {
-        double contentSize = contentPrefHeight();
+        double contentSize = contentHeight(innerWidth(width, leftInset, rightInset), false);
         double inner = isVertical()
                 ? Math.max(computeHeaderPrimary(false), contentSize)
                 : computeHeaderThickness() + contentSize;
