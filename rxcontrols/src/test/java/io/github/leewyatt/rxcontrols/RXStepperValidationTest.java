@@ -503,7 +503,7 @@ public class RXStepperValidationTest {
             TextField field = new TextField();
             new Scene(new VBox(field));
             name = validator.check(text)
-                    .rule(value -> !value.isEmpty(), "Required")
+                    .errorIf(String::isEmpty, "Required")
                     .asyncRule(value -> {
                         CompletableFuture<Boolean> lookup = new CompletableFuture<>();
                         lookups.add(lookup);

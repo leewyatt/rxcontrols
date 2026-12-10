@@ -120,7 +120,7 @@ public class RXStepTest {
         fx(() -> {
             StringProperty name = new SimpleStringProperty("");
             RXValidator validator = new RXValidator();
-            RXValueCheck<String> check = validator.check(name).rule(text -> !text.isEmpty(), "Required");
+            RXValueCheck<String> check = validator.check(name).errorIf(String::isEmpty, "Required");
             TextField field = new TextField();
             TextField other = new TextField();
             Scene scene = new Scene(new VBox(other, field));

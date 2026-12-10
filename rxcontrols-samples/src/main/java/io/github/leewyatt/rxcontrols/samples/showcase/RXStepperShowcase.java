@@ -92,7 +92,7 @@ public class RXStepperShowcase extends RXShowcaseApplication {
         requiredField.setPromptText("Required while the switch is on");
         requiredMessage.setWrapText(true);
         RXCheck check = validator.check(requiredField.textProperty())
-                .rule(text -> !text.isBlank(), "Fill in this field to go on");
+                .errorIf(String::isBlank, "Fill in this field to go on");
         RXValidationFeedback feedback = new RXValidationFeedback().show(check, requiredField, requiredMessage);
         requiredValidation = RXStep.Validation.of(validator, feedback);
 

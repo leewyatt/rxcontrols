@@ -121,7 +121,7 @@ public final class RXStepperSamples {
         Label missing = new Label();
         RXValidator validator = new RXValidator();
         RXCheck deliveryCheck = validator.check(deliveries.selectedToggleProperty())
-                .rule(Objects::nonNull, "Choose a delivery option");
+                .errorIf(Objects::isNull, "Choose a delivery option");
         // On the box, so moving between the two options does not reveal the check.
         RXValidationFeedback feedback = new RXValidationFeedback().show(deliveryCheck, options, missing);
 
@@ -250,10 +250,10 @@ public final class RXStepperSamples {
         address.setPromptText("Address, as in acme.example.com");
         RXValidator workspace = new RXValidator();
         RXCheck nameCheck = workspace.check(name.textProperty())
-                .rule(text -> !text.isBlank(), "Enter a name for the workspace");
+                .errorIf(String::isBlank, "Enter a name for the workspace");
         RXCheck addressCheck = workspace.check(address.textProperty())
-                .rule(text -> !text.isBlank(), "Choose an address")
-                .rule(text -> text.strip().matches("[a-z0-9-]{3,}"),
+                .errorIf(String::isBlank, "Choose an address")
+                .errorIf(text -> !text.strip().matches("[a-z0-9-]{3,}"),
                         "Use at least 3 lowercase letters, digits or dashes")
                 .asyncRule(text -> isFree(text.strip()),
                         free -> free ? null : RXValidationMessage.error("This address is taken"))
@@ -269,10 +269,10 @@ public final class RXStepperSamples {
         region.setMaxWidth(Double.MAX_VALUE);
         RXValidator owner = new RXValidator();
         RXCheck emailCheck = owner.check(email.textProperty())
-                .rule(text -> !text.isBlank(), "Enter an email address")
-                .rule(text -> EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
+                .errorIf(String::isBlank, "Enter an email address")
+                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
         RXCheck regionCheck = owner.check(region.valueProperty())
-                .rule(Objects::nonNull, "Choose where the data is kept");
+                .errorIf(Objects::isNull, "Choose where the data is kept");
         RXValidationFeedback ownerFeedback = new RXValidationFeedback()
                 .show(emailCheck, email)
                 .show(regionCheck, region);
@@ -341,12 +341,12 @@ public final class RXStepperSamples {
 
         RXValidator validator = new RXValidator();
         RXCheck emailCheck = validator.check(email.textProperty())
-                .rule(text -> !text.isBlank(), "Enter an email address")
-                .rule(text -> EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
+                .errorIf(String::isBlank, "Enter an email address")
+                .errorIf(text -> !EMAIL.matcher(text.strip()).matches(), "Enter an address such as ann@example.com");
         RXValidationFeedback feedback = new RXValidationFeedback().show(emailCheck, email);
         RXValidator roleValidator = new RXValidator();
         RXCheck roleCheck = roleValidator.check(role.valueProperty())
-                .rule(Objects::nonNull, "Choose what they can do");
+                .errorIf(Objects::isNull, "Choose what they can do");
         RXValidationFeedback roleFeedback = new RXValidationFeedback().show(roleCheck, role);
 
         RXStep emailStep = new RXStep("Email", form(email));

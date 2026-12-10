@@ -359,7 +359,7 @@ public class RXStepperFocusTest {
         Form(String text) {
             field.setText(text);
             feedback.show(validator.check(field.textProperty())
-                    .rule(value -> value != null && !value.isEmpty(), "Required"), field);
+                    .errorIf(value -> value == null || value.isEmpty(), "Required"), field);
         }
 
         RXStep step() {

@@ -46,11 +46,11 @@ public class RXStepperDemo extends Application {
         RXTextField street = field("Street and number");
         RXTextField postcode = field("Postcode");
         RXCheck nameCheck = shipping.check(name.textProperty())
-                .rule(text -> !text.isBlank(), "Enter the name on the parcel");
+                .errorIf(String::isBlank, "Enter the name on the parcel");
         RXCheck streetCheck = shipping.check(street.textProperty())
-                .rule(text -> !text.isBlank(), "Enter the street");
+                .errorIf(String::isBlank, "Enter the street");
         RXCheck postcodeCheck = shipping.check(postcode.textProperty())
-                .rule(text -> text.strip().matches("\\d{5}"), "Postcodes have 5 digits")
+                .errorIf(text -> !text.strip().matches("\\d{5}"), "Postcodes have 5 digits")
                 .asyncRule(text -> delivers(text.strip()),
                         yes -> yes ? null : RXValidationMessage.error("We do not deliver there yet"))
                 .asyncOnDemand();
@@ -59,9 +59,9 @@ public class RXStepperDemo extends Application {
         RXTextField card = field("Card number");
         RXTextField expiry = field("MM/YY");
         RXCheck cardCheck = payment.check(card.textProperty())
-                .rule(text -> text.replace(" ", "").matches("\\d{16}"), "Card numbers have 16 digits");
+                .errorIf(text -> !text.replace(" ", "").matches("\\d{16}"), "Card numbers have 16 digits");
         RXCheck expiryCheck = payment.check(expiry.textProperty())
-                .rule(text -> text.strip().matches("(0[1-9]|1[0-2])/\\d{2}"), "Write the date as MM/YY");
+                .errorIf(text -> !text.strip().matches("(0[1-9]|1[0-2])/\\d{2}"), "Write the date as MM/YY");
         paymentFeedback.show(cardCheck, card).show(expiryCheck, expiry);
 
         Label summary = new Label();
