@@ -2504,9 +2504,16 @@
     -fx-background-color: -rx-danger;
 }
 
+/* A glyph on the neutral circle takes the surface color: on-primary is made for the
+   primary circle and fades on the light gray circle of a dark palette. */
 .rx-stepper > .header > .step > .container > .indicator > .number,
 .rx-stepper > .step-row > .step > .container > .indicator > .number {
     -fx-font-size: 0.916667em; /* 11 */
+    -fx-text-fill: -rx-surface;
+}
+
+.rx-stepper > .header > .step:current > .container > .indicator > .number,
+.rx-stepper > .step-row > .step:current > .container > .indicator > .number {
     -fx-text-fill: -rx-on-primary;
 }
 
@@ -2516,6 +2523,11 @@
     -fx-pref-height: 0.7em; /* 8.4 */
     -fx-background-color: -rx-on-primary;
     -fx-shape: "M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z";
+}
+
+.rx-stepper > .header > .step:completed:locked > .container > .indicator > .check,
+.rx-stepper > .step-row > .step:completed:locked > .container > .indicator > .check {
+    -fx-background-color: -rx-surface;
 }
 
 .rx-stepper > .header > .step > .container > .indicator > .error-icon,
@@ -2571,6 +2583,16 @@
 .rx-stepper > .header > .connector,
 .rx-stepper > .step-row > .connector {
     -fx-background-color: -rx-outline-variant;
+}
+
+/* A line between steps, not a divider between surfaces: the muted border of a dark
+   AtlantaFX palette nearly matches the background, so it takes the seek bar's track
+   color, which stays visible on the default and the subtle surface. */
+.rx-theme-atlantafx .rx-stepper > .header > .connector,
+.rx-theme-atlantafx .rx-stepper > .step-row > .connector,
+.rx-theme-atlantafx.rx-stepper > .header > .connector,
+.rx-theme-atlantafx.rx-stepper > .step-row > .connector {
+    -fx-background-color: ladder(-color-bg-default, derive(-color-fg-subtle, -25%) 49%, derive(-color-fg-subtle, 65%) 50%);
 }
 
 .rx-stepper > .header > .connector {

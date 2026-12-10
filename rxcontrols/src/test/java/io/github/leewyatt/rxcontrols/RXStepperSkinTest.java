@@ -653,16 +653,28 @@ public class RXStepperSkinTest {
             relayOut(stepper, 600.0);
             assertNotNull(steps.get(1).lookup(".check"), "the check keeps the record");
             assertEquals(upcoming, indicatorFill(steps.get(1)));
+            assertEquals(numberFill(steps.get(3)), checkFill(steps.get(1)),
+                    "on the neutral circle the check takes the color of the numbers");
 
             first.setStatus(RXValidationStatus.VALID);
             relayOut(stepper, 600.0);
             assertEquals(completed, indicatorFill(steps.get(1)));
+            assertNotEquals(numberFill(steps.get(3)), checkFill(steps.get(1)));
         });
     }
 
     private static Paint indicatorFill(Node step) {
         Region indicator = (Region) step.lookup(".indicator");
         return indicator.getBackground().getFills().get(0).getFill();
+    }
+
+    private static Paint checkFill(Node step) {
+        Region check = (Region) step.lookup(".check");
+        return check.getBackground().getFills().get(0).getFill();
+    }
+
+    private static Paint numberFill(Node step) {
+        return ((Label) step.lookup(".number")).getTextFill();
     }
 
     private static void assertLocked(List<Node> steps, boolean... locked) {
