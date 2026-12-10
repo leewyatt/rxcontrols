@@ -170,8 +170,9 @@ public class RXStepper extends Control {
         /** After the icon, on the same line. */
         END,
         /**
-         * Below the icon, centered. The icons are evenly spaced, each in a
-         * column as wide as the widest step.
+         * Below the icon, centered. The first and last steps reach the ends
+         * of the row, and the icons are evenly spaced, at least as far apart
+         * as the widest step is wide.
          */
         BOTTOM
     }
@@ -504,9 +505,9 @@ public class RXStepper extends Control {
      * pseudo-class.
      *
      * <p>When the row is too narrow, the titles and descriptions end in an
-     * ellipsis; the icons keep their size. {@code BOTTOM} gives every step a
-     * column as wide as the widest one and shortens the labels much later
-     * than {@code END}. Where even that is too narrow, use a vertical stepper.</p>
+     * ellipsis; the icons keep their size. {@code BOTTOM} brings the icons
+     * closer first and shortens the labels much later than {@code END}.
+     * Where even that is too narrow, use a vertical stepper.</p>
      *
      * @return the label placement property
      */

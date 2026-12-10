@@ -910,9 +910,9 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     /**
      * The row of step headers and the connectors between them. With labels
      * after the icons, every step takes its preferred width and the connectors
-     * share what is left; with labels below, the row is split into equal
-     * columns, each step keeps its preferred width centered in its column,
-     * and each connector runs from one icon to the next.
+     * share what is left; with labels below, the first and last steps reach
+     * the ends of the row, the icons are evenly spaced, each step is centered
+     * on its icon, and each connector runs from one icon to the next.
      */
     private final class Header extends Region {
 
@@ -954,7 +954,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
                 return 0.0;
             }
             if (labelsBelow()) {
-                return count * columnWidth(pref);
+                return spanFor(iconSpacing(pref));
             }
             double width = 0.0;
             for (StepView view : views) {
@@ -966,17 +966,49 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             return width;
         }
 
-        // With labels below, a column is as wide as the widest step, and wide
-        // enough for the shortest connector between two icons.
-        private double columnWidth(boolean pref) {
-            double width = 0.0;
+        // With labels below, neighbouring icons are as far apart as the widest
+        // step is wide, and far enough apart for the shortest connector.
+        private double iconSpacing(boolean pref) {
+            double spacing = 0.0;
             for (StepView view : views) {
-                width = Math.max(width, pref ? view.prefWidth(-1) : view.minWidth(-1));
+                spacing = Math.max(spacing, snapSizeX(pref ? view.prefWidth(-1) : view.minWidth(-1)));
                 if (!connectors.isEmpty()) {
-                    width = Math.max(width, view.indicatorWidth() + connectorLength(connectors.get(0)));
+                    spacing = Math.max(spacing, view.indicatorWidth() + connectorLength(connectors.get(0)));
                 }
             }
-            return width;
+            return spacing;
+        }
+
+        // The width of the row with labels below when the icons are the given
+        // distance apart: no step is wider than that distance, and the first
+        // and last steps reach the ends of the row.
+        private double spanFor(double spacing) {
+            int last = views.size() - 1;
+            double first = Math.min(snapSizeX(views.get(0).prefWidth(-1)), spacing);
+            double end = Math.min(snapSizeX(views.get(last).prefWidth(-1)), spacing);
+            return (first + end) / 2.0 + last * spacing;
+        }
+
+        // The icon spacing at which the steps span the given width: the
+        // inverse of spanFor. As the row narrows the icons come closer; once
+        // the spacing is below the wider end step, that step is held to it,
+        // then the other end step too, and the row is in equal columns.
+        private double spacingFor(double width, double[] prefs) {
+            int gaps = prefs.length - 1;
+            if (gaps == 0) {
+                return width;
+            }
+            double narrowEnd = Math.min(prefs[0], prefs[gaps]);
+            double wideEnd = Math.max(prefs[0], prefs[gaps]);
+            double spacing = (width - (narrowEnd + wideEnd) / 2.0) / gaps;
+            if (spacing >= wideEnd) {
+                return spacing;
+            }
+            spacing = (width - narrowEnd / 2.0) / (gaps + 0.5);
+            if (spacing >= narrowEnd) {
+                return spacing;
+            }
+            return width / (gaps + 1);
         }
 
         private double connectorLength(Region connector) {
@@ -998,27 +1030,29 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             double width = Math.max(0.0, getWidth() - left - snappedRightInset());
             double height = Math.max(0.0, getHeight() - top - snappedBottomInset());
             if (labelsBelow()) {
-                layoutColumns(left, top, width, height);
+                layoutLabelsBelow(left, top, width, height);
             } else {
                 layoutRow(left, top, width, height);
             }
         }
 
-        private void layoutColumns(double left, double top, double width, double height) {
+        private void layoutLabelsBelow(double left, double top, double width, double height) {
             int count = views.size();
-            double[] edges = new double[count + 1];
-            for (int i = 0; i <= count; i++) {
-                edges[i] = snapPositionX(left + width * i / count);
+            double[] prefs = new double[count];
+            for (int i = 0; i < count; i++) {
+                prefs[i] = snapSizeX(views.get(i).prefWidth(-1));
             }
-            // The columns only place the steps: a step keeps its preferred
-            // width, at most its column, centered, so the empty part of the
-            // column beside the connectors is not part of the step.
+            double spacing = spacingFor(width, prefs);
+            double firstCenter = left + Math.min(prefs[0], spacing) / 2.0;
             double[] starts = new double[count];
             double[] widths = new double[count];
             for (int i = 0; i < count; i++) {
-                double column = edges[i + 1] - edges[i];
-                widths[i] = Math.min(column, snapSizeX(views.get(i).prefWidth(-1)));
-                starts[i] = snapPositionX(edges[i] + (column - widths[i]) / 2.0);
+                double center = firstCenter + i * spacing;
+                double half = Math.min(prefs[i], spacing) / 2.0;
+                // Both edges are snapped, so neighbours held to the spacing meet
+                // without a gap or an overlap.
+                starts[i] = snapPositionX(center - half);
+                widths[i] = snapPositionX(center + half) - starts[i];
                 views.get(i).resizeRelocate(starts[i], top, widths[i], height);
             }
             for (int i = 0; i < connectors.size(); i++) {

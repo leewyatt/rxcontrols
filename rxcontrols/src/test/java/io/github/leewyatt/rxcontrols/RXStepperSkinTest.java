@@ -327,23 +327,17 @@ public class RXStepperSkinTest {
     }
 
     @Test
-    public void labelsBelowSpaceTheIconsEvenlyAndJoinThem() throws Exception {
+    public void labelsBelowReachTheEndsOfTheRowAndJoinTheIcons() throws Exception {
         fx(() -> {
             RXStepper stepper = new RXStepper(new RXStep("A"), new RXStep("A much longer title"), new RXStep("C"));
             stepper.setLabelPlacement(RXStepper.LabelPlacement.BOTTOM);
             layOut(stepper, 900.0);
             List<Node> views = steps(stepper);
-            double column = 900.0 / views.size();
-            for (int i = 0; i < views.size(); i++) {
-                Node view = views.get(i);
-                Bounds icon = scene(view.lookup(".indicator"));
-                assertEquals((i + 0.5) * column, icon.getCenterX(), PIXEL, "the icons sit mid-column");
+            assertSpansTheRow(views, 900.0);
+            for (Node view : views) {
                 assertEquals(view.prefWidth(-1), view.getLayoutBounds().getWidth(), PIXEL,
                         "a step keeps its preferred width");
-                assertEquals(icon.getCenterX(), scene(view).getCenterX(), PIXEL, "centered in its column");
             }
-            assertTrue(views.get(0).getLayoutBounds().getWidth() < column - PIXEL,
-                    "the empty part of the column is not the step's");
             List<Region> connectors = connectors(stepper);
             for (int i = 0; i < connectors.size(); i++) {
                 Bounds connector = scene(connectors.get(i));
@@ -362,15 +356,37 @@ public class RXStepperSkinTest {
             for (Node view : views) {
                 widest = Math.max(widest, view.prefWidth(-1));
             }
-            assertEquals(widest * views.size(), stepper.prefWidth(-1), PIXEL, "a column is as wide as the widest step");
+            double ends = (views.get(0).prefWidth(-1) + views.get(2).prefWidth(-1)) / 2.0;
+            assertEquals(ends + 2.0 * widest, stepper.prefWidth(-1), PIXEL,
+                    "the icons are as far apart as the widest step is wide");
+        });
+    }
 
-            relayOut(stepper, 240.0);
-            double narrow = 240.0 / views.size();
-            assertEquals(narrow, views.get(1).getLayoutBounds().getWidth(), PIXEL, "a long step fills its column");
-            for (int i = 0; i < views.size(); i++) {
-                assertEquals((i + 0.5) * narrow, scene(views.get(i).lookup(".indicator")).getCenterX(), PIXEL,
-                        "the icons stay mid-column");
+    @Test
+    public void aNarrowRowWithLabelsBelowBringsTheIconsCloserFirst() throws Exception {
+        fx(() -> {
+            RXStepper stepper = new RXStepper(new RXStep("A much longer title"), new RXStep("B"), new RXStep("C"));
+            stepper.setLabelPlacement(RXStepper.LabelPlacement.BOTTOM);
+            stepper.setMinWidth(0.0);
+            layOut(stepper, 900.0);
+            List<Node> views = steps(stepper);
+            double pref = stepper.prefWidth(-1);
+            // At its preferred width, then with the long end step held to the
+            // spacing, then split into equal columns.
+            for (double width : new double[]{pref, 240.0, 90.0}) {
+                relayOut(stepper, width);
+                double spacing = assertSpansTheRow(views, width);
+                for (Node view : views) {
+                    assertEquals(Math.min(view.prefWidth(-1), spacing), view.getLayoutBounds().getWidth(), PIXEL,
+                            "a step is at most the spacing wide at " + width);
+                }
             }
+            assertEquals(30.0, views.get(0).getLayoutBounds().getWidth(), PIXEL, "equal columns at the end");
+            relayOut(stepper, 240.0);
+            assertTrue(views.get(0).getLayoutBounds().getWidth() < views.get(0).prefWidth(-1) - PIXEL,
+                    "the long end step is held to the spacing");
+            assertEquals(views.get(2).prefWidth(-1), views.get(2).getLayoutBounds().getWidth(), PIXEL,
+                    "while the short one keeps its width");
         });
     }
 
@@ -613,6 +629,28 @@ public class RXStepperSkinTest {
 
     private static String text(Node view) {
         return (String) view.queryAccessibleAttribute(AccessibleAttribute.TEXT);
+    }
+
+    /**
+     * Asserts that the first step starts the row, the last one ends it, and
+     * each step is centered on one of evenly spaced icons; returns the spacing.
+     */
+    private static double assertSpansTheRow(List<Node> views, double width) {
+        assertEquals(0.0, scene(views.get(0)).getMinX(), PIXEL, "the first step starts the row at " + width);
+        assertEquals(width, scene(views.get(views.size() - 1)).getMaxX(), PIXEL, "the last step ends it at " + width);
+        double spacing = 0.0;
+        for (int i = 0; i < views.size(); i++) {
+            Bounds icon = scene(views.get(i).lookup(".indicator"));
+            assertEquals(icon.getCenterX(), scene(views.get(i)).getCenterX(), PIXEL, "centered on its icon");
+            if (i > 0) {
+                double step = icon.getCenterX() - scene(views.get(i - 1).lookup(".indicator")).getCenterX();
+                if (i > 1) {
+                    assertEquals(spacing, step, PIXEL, "evenly spaced at " + width);
+                }
+                spacing = step;
+            }
+        }
+        return spacing;
     }
 
     private static Bounds scene(Node node) {
