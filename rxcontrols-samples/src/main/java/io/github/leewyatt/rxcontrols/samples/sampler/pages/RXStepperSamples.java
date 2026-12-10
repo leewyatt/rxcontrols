@@ -169,7 +169,7 @@ public final class RXStepperSamples {
             feedback.dispose();
             validator.dispose();
         });
-        return frame(WIDE_FRAME_WIDTH, 260.0, withBar(stepper, placed, back, next));
+        return frame(WIDE_FRAME_WIDTH, 300.0, withBar(stepper, placed, back, next));
     }
 
     // ==================== Titles under the icons ====================
@@ -193,7 +193,7 @@ public final class RXStepperSamples {
         next.setOnAction(event -> stepper.next());
         Label done = text("Project created", "muted");
         done.visibleProperty().bind(stepper.finishedProperty());
-        return frame(FRAME_WIDTH, 280.0, withBar(stepper, done, back, next));
+        return frame(FRAME_WIDTH, 320.0, withBar(stepper, done, back, next));
     }
 
     // ==================== Vertical ====================
