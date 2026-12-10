@@ -43,19 +43,20 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.plain;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.text;
-import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wideFrame;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.NavKit.wrapped;
 
 /**
- * The RXStepper page: a checkout with the application's own Back and Next,
- * titles under the icons, a vertical setup whose buttons sit in each step, a
- * wizard whose steps are validated (one check asks a simulated server), a
- * wizard in a dialog, and a header-only stepper whose content the application
- * switches itself.
+ * The RXStepper page: a checkout whose shipping step needs a delivery option,
+ * with the application's own Back and Next, titles under the icons, a vertical
+ * setup whose buttons sit in each step, a wizard whose steps are validated (one
+ * check asks a simulated server), a wizard in a dialog, and a header-only
+ * stepper whose content the application switches itself.
  */
 public final class RXStepperSamples {
 
     private static final double FRAME_WIDTH = 440.0;
+    // A wide card centers its frame: a frame of its own width keeps the connectors long.
+    private static final double WIDE_FRAME_WIDTH = 560.0;
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
     private static final Set<String> TAKEN_ADDRESSES = Set.of("design", "marketing", "team");
 
@@ -78,9 +79,10 @@ public final class RXStepperSamples {
                 List.of(
                         SampleCard.wide("Checkout",
                                 "The stepper has no buttons of its own: Back and Next below it call previous()"
-                                        + " and next(). On the last step next() finishes, and reset() starts over."
-                                        + " The content slides with the step.",
-                                checkout()),
+                                        + " and next(). Shipping needs a delivery option: until one is chosen,"
+                                        + " Next says what is missing and the steps ahead take no click. On the"
+                                        + " last step next() finishes, and reset() starts over.",
+                                checkout(life)),
                         SampleCard.large("Titles under the icons",
                                 "labelPlacement BOTTOM centers each title and description under its icon,"
                                         + " which fits more steps in a narrow row.",
@@ -97,8 +99,8 @@ public final class RXStepperSamples {
                                 validated(life)),
                         SampleCard.large("In a dialog",
                                 "preserveContent keeps every step's content in place, so the dialog does not"
-                                        + " change size between steps. Back and Next sit in the content; the"
-                                        + " dialog's own button bar only has Cancel.",
+                                        + " change size between steps. Back and Next sit in the content, so the"
+                                        + " dialog has no button bar: its close button or Esc cancels.",
                                 inDialog()),
                         SampleCard.large("Headers only",
                                 "Steps without content show only the headers; the application shows the content"
@@ -109,12 +111,39 @@ public final class RXStepperSamples {
 
     // ==================== Checkout ====================
 
-    private static Node checkout() {
+    private static Node checkout(SampleLifecycle life) {
+        ToggleGroup deliveries = new ToggleGroup();
+        RXRadioButton standard = new RXRadioButton("Standard, 3-5 days  ·  free");
+        standard.setToggleGroup(deliveries);
+        RXRadioButton express = new RXRadioButton("Express, next day  ·  $12");
+        express.setToggleGroup(deliveries);
+        VBox options = new VBox(6.0, standard, express);
+        Label missing = new Label();
+        RXValidator validator = new RXValidator();
+        RXCheck deliveryCheck = validator.check(deliveries.selectedToggleProperty())
+                .rule(Objects::nonNull, "Choose a delivery option");
+        // On the box, so moving between the two options does not reveal the check.
+        RXValidationFeedback feedback = new RXValidationFeedback().show(deliveryCheck, options, missing);
+
+        VBox shipping = page("Ship to Ann Lee", "12 Harbor Road, Portland");
+        shipping.getChildren().addAll(options, missing);
+        RXStep shippingStep = new RXStep("Shipping", shipping);
+        shippingStep.setValidation(RXStep.Validation.of(validator, feedback));
+
+        BooleanBinding fast = deliveries.selectedToggleProperty().isEqualTo(express);
+        Label total = text("", "headline");
+        total.textProperty().bind(Bindings.when(fast).then("Total $84").otherwise("Total $72"));
+        Label delivery = text("", "copy");
+        delivery.textProperty().bind(Bindings.when(fast).then("Express delivery, next day")
+                .otherwise("Standard delivery, 3-5 days"));
+        VBox review = new VBox(6.0, total, text("Linen shirt and canvas tote", "copy"), delivery,
+                text("Paid with Visa 4242", "copy"));
+        review.setPadding(new Insets(4.0, 0.0, 0.0, 0.0));
+
         RXStepper stepper = new RXStepper(
-                new RXStep("Cart", page("2 items", "Linen shirt  ·  $48", "Canvas tote  ·  $24")),
-                new RXStep("Shipping", page("Ship to", "Ann Lee, 12 Harbor Road", "Standard delivery, 3-5 days")),
+                shippingStep,
                 new RXStep("Payment", page("Pay with", "Visa ending in 4242", "Billing address same as shipping")),
-                new RXStep("Review", page("Total $72", "2 items, standard delivery", "Paid with Visa 4242")));
+                new RXStep("Review", review));
 
         Label placed = text("Order placed. Thank you!", "headline");
         placed.visibleProperty().bind(stepper.finishedProperty());
@@ -127,12 +156,20 @@ public final class RXStepperSamples {
                 .otherwise(Bindings.when(last).then("Place order").otherwise("Next")));
         next.setOnAction(event -> {
             if (stepper.isFinished()) {
+                // A new order: clear the choice first, so that reset() also hides
+                // the message the empty choice brings back.
+                deliveries.selectToggle(null);
                 stepper.reset();
             } else {
                 stepper.next();
             }
         });
-        return wideFrame(260.0, withBar(stepper, placed, back, next));
+
+        life.whenDisposed(() -> {
+            feedback.dispose();
+            validator.dispose();
+        });
+        return frame(WIDE_FRAME_WIDTH, 260.0, withBar(stepper, placed, back, next));
     }
 
     // ==================== Titles under the icons ====================
@@ -271,7 +308,7 @@ public final class RXStepperSamples {
             ownerFeedback.dispose();
             owner.dispose();
         });
-        return wideFrame(300.0, withBar(stepper, status, back, next));
+        return frame(WIDE_FRAME_WIDTH, 300.0, withBar(stepper, status, back, next));
     }
 
     private static CompletableFuture<Boolean> isFree(String address) {
@@ -335,7 +372,9 @@ public final class RXStepperSamples {
         content.setContent(new VBox(12.0, stepper, buttons));
         RXDialog<ButtonType> dialog = new RXDialog<>();
         dialog.setContent(content);
-        dialog.getButtonTypes().setAll(ButtonType.CANCEL);
+        dialog.setCloseButtonVisible(true);
+        // The note's text area would widen the card to the whole frame.
+        dialog.setPrefCardWidth(400.0);
         stepper.setOnFinished(event -> {
             status.setText("Invitation sent to " + email.getText().strip() + " as " + role.getValue() + ".");
             dialog.close();
