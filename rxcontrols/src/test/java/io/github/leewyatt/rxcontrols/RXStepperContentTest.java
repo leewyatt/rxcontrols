@@ -27,10 +27,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests for the content area of {@link RXStepperSkin} with the horizontal
  * header, outside a window: which contents are attached in both preserve
- * modes, sizes and geometry, the height of wrapping content, list changes,
- * and how the skin gives the application's nodes back on replacement and
- * disposal. A stepper that is not in a showing window never animates, so
- * every change here is immediate.
+ * modes, sizes and geometry, the height of wrapping content, a content height
+ * given in CSS, list changes, and how the skin gives the application's nodes
+ * back on replacement and disposal. A stepper that is not in a showing window
+ * never animates, so every change here is immediate.
  */
 public class RXStepperContentTest {
 
@@ -282,6 +282,23 @@ public class RXStepperContentTest {
                     "the padding adds lines to the text");
             double pageHeight = content.getHeight() - content.snappedTopInset() - content.snappedBottomInset();
             assertEquals(form.prefHeight(pageWidth), pageHeight, PIXEL, "the minimum height holds the whole page");
+        });
+    }
+
+    @Test
+    public void theContentAreaKeepsTheHeightGivenInCss() throws Exception {
+        fx(() -> {
+            RXStepper stepper = new RXStepper(step("A", page(20.0)), new RXStep("B"));
+            layOutInColumn(stepper);
+            Region content = (Region) content(stepper);
+            content.setStyle("-fx-pref-height: 240px; -fx-min-height: 200px;");
+            Region root = (Region) stepper.getParent();
+            root.applyCss();
+            root.layout();
+            assertEquals(240.0, content.getHeight(), PIXEL, "the preferred height");
+            root.resize(600.0, 50.0);
+            root.layout();
+            assertEquals(200.0, content.getHeight(), PIXEL, "the minimum height");
         });
     }
 

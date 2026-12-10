@@ -712,24 +712,33 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
      * the width to its children as it is.
      */
     private double contentHeight(double width, boolean minimum) {
-        // Preserve mode reserves the tallest content, so moving between steps keeps the size.
-        boolean everyPage = !minimum && getSkinnable().isPreserveContent();
-        if (!everyPage && currentContent == null) {
-            return 0.0;
-        }
         double pageWidth = width < 0.0
                 ? -1.0
                 : Math.max(0.0, width - content.snappedLeftInset() - content.snappedRightInset());
+        if (!minimum && getSkinnable().isPreserveContent()) {
+            // Reserves the tallest content, so moving between steps keeps the size.
+            // The wrappers hold every page, hidden ones too, and none of the nodes
+            // an animation lays over them.
+            double tallest = 0.0;
+            for (StackPane wrapper : pageWrappers.values()) {
+                tallest = Math.max(tallest, wrapper.prefHeight(pageWidth));
+            }
+            return tallest <= 0.0 ? 0.0 : content.snappedTopInset() + tallest + content.snappedBottomInset();
+        }
+        if (currentContent == null) {
+            return 0.0;
+        }
+        // The application may give the content area a height of its own in CSS.
+        if ((minimum ? content.getMinHeight() : content.getPrefHeight()) != Region.USE_COMPUTED_SIZE) {
+            return minimum ? content.minHeight(width) : content.prefHeight(width);
+        }
         double largest = 0.0;
         // Hidden preserved pages are unmanaged. While the animation plays both
         // contents are managed: the larger one counts.
         for (Node wrapper : content.getChildren()) {
-            if (everyPage || wrapper.isManaged()) {
+            if (wrapper.isManaged()) {
                 largest = Math.max(largest, minimum ? wrapper.minHeight(pageWidth) : wrapper.prefHeight(pageWidth));
             }
-        }
-        if (everyPage && largest <= 0.0) {
-            return 0.0;
         }
         return content.snappedTopInset() + largest + content.snappedBottomInset();
     }

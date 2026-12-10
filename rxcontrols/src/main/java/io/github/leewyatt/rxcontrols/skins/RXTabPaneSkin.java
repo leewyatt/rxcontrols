@@ -502,7 +502,10 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
      */
     private double contentHeight(double width, boolean minimum) {
         RXTabPane control = getSkinnable();
-        double pageWidth = pageWidth(width);
+        double contentWidth = contentWidth(width);
+        double pageWidth = contentWidth < 0.0
+                ? -1.0
+                : Math.max(0.0, contentWidth - content.snappedLeftInset() - content.snappedRightInset());
         if (!minimum && control.isPreserveContent()) {
             double insets = content.snappedTopInset() + content.snappedBottomInset();
             if (control.isDynamicHeight()) {
@@ -510,14 +513,20 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                 return preservedPref(wrapper == null ? 0.0 : wrapper.prefHeight(pageWidth), insets);
             }
             // Locked to the tallest page so switching does not jump the pane height.
+            // The wrappers hold every page, hidden ones too, and none of the nodes
+            // an animation lays over them.
             double tallest = 0.0;
-            for (Node wrapper : content.getChildren()) {
+            for (StackPane wrapper : pageWrappers.values()) {
                 tallest = Math.max(tallest, wrapper.prefHeight(pageWidth));
             }
             return preservedPref(tallest, insets);
         }
         if (currentContent == null) {
             return 0.0;
+        }
+        // The application may give the content area a height of its own in CSS.
+        if ((minimum ? content.getMinHeight() : content.getPrefHeight()) != Region.USE_COMPUTED_SIZE) {
+            return minimum ? content.minHeight(contentWidth) : content.prefHeight(contentWidth);
         }
         // Hidden preserved pages are unmanaged. While the animation plays both
         // pages are managed: the larger one counts.
@@ -531,15 +540,15 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     }
 
     /**
-     * The width a page gets for an inner width of the pane, or -1 when the width
-     * is not known. Tabs at a side take the strip off first, as the layout does.
+     * The width the content area gets for an inner width of the pane, or -1 when
+     * the width is not known. Tabs at a side take the strip off first, as the
+     * layout does.
      */
-    private double pageWidth(double width) {
-        if (width < 0.0) {
-            return -1.0;
+    private double contentWidth(double width) {
+        if (width < 0.0 || !isVertical()) {
+            return width;
         }
-        double contentWidth = isVertical() ? Math.max(0.0, width - computeHeaderThickness()) : width;
-        return Math.max(0.0, contentWidth - content.snappedLeftInset() - content.snappedRightInset());
+        return Math.max(0.0, width - computeHeaderThickness());
     }
 
     private static double innerWidth(double width, double leftInset, double rightInset) {

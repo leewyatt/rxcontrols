@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.animation.page.AnimFlash;
 import io.github.leewyatt.rxcontrols.skins.RXStepperSkin;
 import javafx.event.Event;
 import javafx.geometry.Orientation;
@@ -13,6 +14,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
@@ -37,9 +39,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests for the content animations of {@link RXStepperSkin} in a real window,
  * horizontal and vertical: which moves animate, what the leaving content may
- * still receive while it moves, a key pressed meanwhile, wrapping content
- * after a vertical move, an interrupted vertical move, and replacement or
- * disposal in the middle of an animation.
+ * still receive while it moves, the height while an overlay covers preserved
+ * contents, a key pressed meanwhile, wrapping content after a vertical move,
+ * an interrupted vertical move, and replacement or disposal in the middle of
+ * an animation.
  *
  * <p>Tagged {@code "ui"} so a headless run can exclude it
  * ({@code -DexcludedGroups=ui}).</p>
@@ -134,6 +137,27 @@ public class RXStepperTransitionTest {
             assertFalse(wrapper.isManaged());
             assertFalse(wrapper.isMouseTransparent());
             assertTrue(pages[1].getParent().isVisible());
+        });
+    }
+
+    @Test
+    public void anOverlayOverPreservedContentLeavesTheHeightAlone() throws Exception {
+        fx(() -> {
+            RXStepper stepper = stepper(pages(2));
+            stepper.setPreserveContent(true);
+            stepper.setContentAnimation(new AnimFlash());
+            stepper.setAnimationDuration(LONG);
+            show(stepper);
+            Parent root = stepper.getParent();
+            content(stepper).setStyle("-fx-padding: 12 0 0 0;");
+            root.applyCss();
+            root.layout();
+            double height = stepper.getHeight();
+            stepper.next();
+            assertTrue(content(stepper).getChildrenUnmodifiable().stream().anyMatch(Rectangle.class::isInstance),
+                    "the flash lays its overlay over the pages");
+            root.layout();
+            assertEquals(height, stepper.getHeight(), 1e-9);
         });
     }
 
