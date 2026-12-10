@@ -50,8 +50,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * on one field do not overwrite each other, a renderer hears of each list of
  * messages once, a check that waits is marked only once revealed, a material
  * field is marked like any node, a bound accessible help is left alone, a
- * message label shows its own text while its node has nothing to say, and
- * dispose takes everything back.
+ * message label shows its own text, without the error mark, while its node
+ * has nothing to say, and dispose takes everything back.
  */
 class RXValidationFeedbackTest {
 
@@ -795,6 +795,50 @@ class RXValidationFeedbackTest {
 
             form.username.set("");
             assertEquals(HELP, message.getText(), "no longer written after dispose");
+        });
+    }
+
+    @Test
+    void aLabelShowsItsOwnTextUnmarkedWhileItsCheckWaitsOrCouldNotBeChecked() {
+        SignUpForm form = new SignUpForm();
+        FakeUsernameService service = new FakeUsernameService();
+        TextField username = new TextField();
+        Label message = new Label(HELP);
+        fx(() -> {
+            RXValidator validator = new RXValidator();
+            form.install(validator);
+            // Neither a pending text nor a description of a failure: the label has no message then.
+            form.usernameCheck.asyncRule(service::isAvailable,
+                    free -> free ? null : RXValidationMessage.error(SignUpForm.USERNAME_TAKEN));
+            form.usernameCheck.asyncDelay(Duration.ZERO);
+            form.username.set("abc");
+            feedback = new RXValidationFeedback().show(form.usernameCheck, username, message);
+            show(new VBox(username, message));
+            validator.validate();
+        });
+        waitFor("the first lookup is sent", () -> service.requests().size() == 1);
+        service.request(0).answer(false);
+        waitFor("the name is taken", () -> form.usernameCheck.getStatus() == RXValidationStatus.INVALID);
+
+        fx(() -> {
+            assertEquals(SignUpForm.USERNAME_TAKEN, message.getText());
+            assertTrue(message.getPseudoClassStates().contains(INVALID));
+            form.username.set("abd");
+        });
+        waitFor("the second lookup is sent", () -> service.requests().size() == 2);
+
+        fx(() -> {
+            assertMarks(username, true, false, true, false);
+            assertEquals(HELP, message.getText(), "waiting without a pending text");
+            assertFalse(message.getPseudoClassStates().contains(INVALID));
+        });
+        service.request(1).fail(new IllegalStateException("offline"));
+        waitFor("the lookup failed", () -> form.usernameCheck.getStatus() == RXValidationStatus.FAILED);
+
+        fx(() -> {
+            assertTrue(username.getPseudoClassStates().contains(INVALID));
+            assertEquals(HELP, message.getText(), "failed without a description");
+            assertFalse(message.getPseudoClassStates().contains(INVALID));
         });
     }
 

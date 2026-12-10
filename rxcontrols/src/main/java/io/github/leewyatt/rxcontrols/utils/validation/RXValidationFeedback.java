@@ -359,11 +359,14 @@ public final class RXValidationFeedback {
      * text the application gives it, so a help text that changes belongs in
      * a {@linkplain #show(RXCheck, Node, Consumer) renderer} instead.
      *
-     * <p>The label gets the same marks as the node; the theme colors its text
-     * by them when the label is inside a control or layout of this library. A
-     * rule of the application's style sheet that colors the label, such as
-     * for a help line, outranks the theme's colors, so give the marked states
-     * a rule there too.</p>
+     * <p>The label gets the same marks as the node, but not
+     * {@code :rx-invalid} or {@code :rx-warning} while it shows its own text:
+     * a check that waits keeps the node's last mark, and one that could not be
+     * checked may have no message. The theme colors the text by the marks when
+     * the label is inside a control or layout of this library. A rule of the
+     * application's style sheet that colors the label, such as for a help
+     * line, outranks the theme's colors, so give the marked states a rule
+     * there too.</p>
      *
      * @param check   the check
      * @param node    the node the check belongs to
@@ -818,7 +821,6 @@ public final class RXValidationFeedback {
             }
 
             if (label != null) {
-                mark(label, invalid, warningShown, waiting, validShown);
                 List<String> lines = new ArrayList<>();
                 for (RXValidationMessage message : visible) {
                     lines.add(message.text());
@@ -826,7 +828,12 @@ public final class RXValidationFeedback {
                 if (waitingShown) {
                     lines.add(pendingText);
                 }
-                label.setText(lines.isEmpty() ? labelText : String.join("\n", lines));
+                // The label's own text is no message: a check that waits keeps the
+                // node's last mark, and one that could not be checked may have no
+                // message, but neither makes the help line an error.
+                boolean ownText = lines.isEmpty();
+                mark(label, invalid && !ownText, warningShown && !ownText, waiting, validShown);
+                label.setText(ownText ? labelText : String.join("\n", lines));
             } else if (renderer != null && !this.visible.equals(rendered)) {
                 // Written first: a renderer that changes an input renders again
                 // from within, and is compared with the newer list.

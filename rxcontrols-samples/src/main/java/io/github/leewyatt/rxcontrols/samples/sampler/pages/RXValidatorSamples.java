@@ -47,6 +47,8 @@ public final class RXValidatorSamples {
     private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
     private static final Pattern WORKSPACE = Pattern.compile("[a-z0-9-]+");
     private static final Pattern IBAN = Pattern.compile("[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}");
+    // A point for the cents and commas only between groups of three digits: 25.50 and 1,100 pass, 2,50 does not.
+    private static final Pattern AMOUNT = Pattern.compile("([0-9]{1,3}(,[0-9]{3})+|[0-9]+)(\\.[0-9]{1,2})?");
     private static final Pattern HANDLE = Pattern.compile("[a-z0-9_]+");
     private static final Set<String> PERSONAL_MAIL = Set.of("gmail.com", "outlook.com", "hotmail.com", "yahoo.com");
     private static final List<String> TAKEN_HANDLES = List.of("admin", "bob", "root");
@@ -194,7 +196,7 @@ public final class RXValidatorSamples {
                 .errorIf(text -> !hasValidCheckDigits(compact(text)), "A digit is wrong: the check digits do not match");
         RXCheck amountCheck = validator.check(amount.textProperty())
                 .errorIf(String::isBlank, "Enter an amount")
-                .errorIf(text -> parseAmount(text) == null, "Enter an amount such as 25.50")
+                .errorIf(text -> parseAmount(text) == null, "Enter an amount such as 25.50 or 1,100")
                 .errorIf(text -> parseAmount(text).signum() <= 0, "Enter an amount above zero")
                 .errorIf(text -> parseAmount(text).compareTo(BALANCE) > 0, "More than the " + euros(BALANCE) + " available")
                 .warnIf(text -> parseAmount(text).compareTo(CONFIRMED_ABOVE) > 0,
@@ -272,12 +274,8 @@ public final class RXValidatorSamples {
     }
 
     private static BigDecimal parseAmount(String text) {
-        try {
-            BigDecimal value = new BigDecimal(text.strip().replace(",", ""));
-            return value.scale() <= 2 ? value : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        String value = text.strip();
+        return AMOUNT.matcher(value).matches() ? new BigDecimal(value.replace(",", "")) : null;
     }
 
     private static String euros(BigDecimal value) {
