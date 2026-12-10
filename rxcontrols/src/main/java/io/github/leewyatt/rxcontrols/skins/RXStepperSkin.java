@@ -781,21 +781,20 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     }
 
     // Rows take their preferred heights; short of room, an open row's content
-    // gives up height down to its minimum, as a titled pane's does.
+    // gives up height down to its minimum, as a titled pane's does. Moving
+    // content takes the height it settles at, so nothing jumps when the move ends.
     private void layoutRows(double x, double y, double w, double h) {
-        double total = 0.0;
+        // The room is what open content may take beyond every header and connector.
+        // One row is open at rest; during a move the reveals of the rows add up to
+        // one, so the rows stay within the room as well.
+        double room = h;
         for (StepRow row : rows) {
-            total += row.prefHeight(w);
+            room -= row.foldedHeight();
         }
-        double deficit = Math.max(0.0, total - h);
         double rowY = y;
         for (StepRow row : rows) {
-            double rowHeight = row.prefHeight(w);
-            if (deficit > 0.0 && revealTimeline == null && row.reveal() >= 1.0) {
-                double given = Math.min(deficit, Math.max(0.0, rowHeight - row.minHeight(w)));
-                rowHeight -= given;
-                deficit -= given;
-            }
+            row.setRoom(Math.max(0.0, room));
+            double rowHeight = row.layoutHeight(w);
             row.resizeRelocate(x, rowY, w, rowHeight);
             rowY += rowHeight;
         }
@@ -1547,6 +1546,8 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         /** Where the content stands when the reveal progress is 0, and when it is 1. */
         private double revealFrom;
         private double revealTo;
+        /** What the stepper's layout leaves open content beyond every header and connector. */
+        private double room = Double.POSITIVE_INFINITY;
 
         StepRow(StepView view) {
             this.view = view;
@@ -1622,6 +1623,36 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             return contentWrapper.snappedTopInset() + contentWrapper.snappedBottomInset();
         }
 
+        void setRoom(double value) {
+            room = value;
+        }
+
+        double foldedHeight() {
+            return headerHeight() + connectorLength();
+        }
+
+        /** The row's height in the stepper's layout: moving content takes the height it settles at. */
+        double layoutHeight(double width) {
+            Node shown = shownContent();
+            double viewport = 0.0;
+            if (shown != null) {
+                double settled = settledContentHeight(shown, contentWidth(shown, width));
+                viewport = snapSizeY((wrapperHeightInsets() + settled) * reveal());
+            }
+            return foldedHeight() + viewport;
+        }
+
+        // The content's own height while the room allows it, less when it does not,
+        // but never below its minimum: squeezed content still fits.
+        private double settledContentHeight(Node shown, double contentWidth) {
+            double natural = contentHeight(shown, contentWidth, true);
+            double fit = room - wrapperHeightInsets();
+            if (fit >= natural) {
+                return natural;
+            }
+            return Math.max(contentHeight(shown, contentWidth, false), fit);
+        }
+
         private double viewportHeight(double rowWidth, boolean pref) {
             Node shown = shownContent();
             if (shown == null) {
@@ -1676,15 +1707,11 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             Node shown = shownContent();
             if (shown != null) {
                 double contentWidth = contentWidth(shown, width);
-                double natural = contentHeight(shown, contentWidth, true);
-                double contentHeight = natural;
+                // Also while moving: the viewport uncovers the content at the height it
+                // settles at, so nothing changes size when the move ends.
+                contentWrapper.layoutContent(snapSizeX(contentWidth),
+                        snapSizeY(settledContentHeight(shown, contentWidth)));
                 boolean open = revealTimeline == null && reveal() >= 1.0;
-                double insets = wrapperHeightInsets();
-                // A squeezed open row is never below its minimum: its content fits.
-                if (open && viewport < insets + natural) {
-                    contentHeight = Math.max(contentHeight(shown, contentWidth, false), viewport - insets);
-                }
-                contentWrapper.layoutContent(snapSizeX(contentWidth), snapSizeY(contentHeight));
                 // Clipped only while moving: a clip also cuts the focus rings of
                 // inputs at the content's edges.
                 contentWrapper.clipTo(viewport, !open);

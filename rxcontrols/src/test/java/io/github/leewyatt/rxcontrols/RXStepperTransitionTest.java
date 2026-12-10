@@ -353,6 +353,44 @@ public class RXStepperTransitionTest {
     }
 
     @Test
+    public void aSqueezedRowMovesAtTheHeightItSettlesAt() throws Exception {
+        Region[] pages = pages(2);
+        for (Region page : pages) {
+            page.setMinHeight(40.0);
+        }
+        RXStepper[] stepper = new RXStepper[1];
+        double[] settled = new double[1];
+        fx(() -> {
+            stepper[0] = stepper(pages);
+            stepper[0].setOrientation(Orientation.VERTICAL);
+            stepper[0].setAnimated(false);
+            show(stepper[0]);
+            Parent root = stage.getScene().getRoot();
+            root.layout();
+            // 40 px short of the open row: the open content settles at 60 of its 100.
+            stepper[0].setMaxHeight(stepper[0].getHeight() - 40.0);
+            stepper[0].next();
+            root.layout();
+            settled[0] = pages[1].getHeight();
+            assertEquals(60.0, settled[0], 1.0);
+            stepper[0].setAnimated(true);
+            stepper[0].setAnimationDuration(Duration.seconds(2.0));
+            stepper[0].previous();
+        });
+        PulseTestSupport.waitPulses(500);
+        fx(() -> {
+            stage.getScene().getRoot().layout();
+            assertTrue(wrapper(rows(stepper[0]).get(0)).getClip() != null, "still moving");
+            assertEquals(settled[0], pages[0].getHeight(), 1.0, "the unfolding content");
+            assertEquals(settled[0], pages[1].getHeight(), 1.0, "the folding content");
+            Parent last = rows(stepper[0]).get(1);
+            assertTrue(last.getBoundsInParent().getMaxY() <= stepper[0].getHeight() + 1.0,
+                    "the rows stay inside the stepper: " + last.getBoundsInParent().getMaxY()
+                            + " of " + stepper[0].getHeight());
+        });
+    }
+
+    @Test
     public void aKeyEndsTheVerticalMoveFirst() throws Exception {
         List<String> fired = new ArrayList<>();
         fx(() -> {
