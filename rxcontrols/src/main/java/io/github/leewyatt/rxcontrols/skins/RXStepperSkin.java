@@ -1097,6 +1097,11 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             number.getStyleClass().add("number");
             check.getStyleClass().add("check");
             RXSizing.lockToPrefSize(check);
+            // A press on a completed step makes it current, which swaps the check out
+            // while that press is being handled; JavaFX then sends the release to the
+            // detached check only. Leaving the check to the icon behind it keeps the
+            // press and its release on the header.
+            check.setMouseTransparent(true);
             errorIcon.getStyleClass().add("error-icon");
             RXSizing.lockToPrefSize(errorIcon);
 

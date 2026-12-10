@@ -1,9 +1,11 @@
 package io.github.leewyatt.rxcontrols;
 
+import com.sun.javafx.scene.SceneHelper;
 import io.github.leewyatt.rxcontrols.skins.RXStepperSkin;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationOutcome;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationStatus;
 import javafx.css.PseudoClass;
+import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.NodeOrientation;
 import javafx.geometry.Orientation;
@@ -483,6 +485,36 @@ public class RXStepperSkinTest {
         });
     }
 
+    @Test
+    public void aPressOnTheCheckOfACompletedStepIsReleasedOnItsHeader() throws Exception {
+        fx(() -> {
+            RXStepper stepper = new RXStepper(new RXStep("A"), new RXStep("B"), new RXStep("C"));
+            StackPane root = new StackPane(stepper);
+            root.setStyle("-fx-font-size: " + FONT_SIZE + "px;");
+            Scene scene = new Scene(root, 600.0, 400.0);
+            stepper.next();
+            stepper.next();
+            relayOut(stepper, 600.0);
+            Node first = steps(stepper).get(0);
+            Node check = first.lookup(".check");
+            assertNotNull(check, "a completed step shows its check");
+            int[] releases = {0};
+            first.addEventHandler(MouseEvent.MOUSE_RELEASED, event -> releases[0]++);
+
+            // Through the scene's own dispatch: going back swaps the check out of
+            // the header while the press on it is being handled.
+            Bounds bounds = scene(check);
+            double x = bounds.getCenterX();
+            double y = bounds.getCenterY();
+            sendMouse(scene, MouseEvent.MOUSE_MOVED, x, y, false);
+            sendMouse(scene, MouseEvent.MOUSE_PRESSED, x, y, true);
+            sendMouse(scene, MouseEvent.MOUSE_RELEASED, x, y, false);
+
+            assertEquals(0, stepper.getCurrentIndex());
+            assertEquals(1, releases[0], "the header that took the press also gets its release");
+        });
+    }
+
     // ==================== Lifecycle ====================
 
     @Test
@@ -580,5 +612,14 @@ public class RXStepperSkinTest {
     static void pressMouse(Node node) {
         node.fireEvent(new MouseEvent(MouseEvent.MOUSE_PRESSED, 1.0, 1.0, 1.0, 1.0, MouseButton.PRIMARY, 1,
                 false, false, false, false, true, false, false, false, false, false, null));
+    }
+
+    /** Sends a mouse event as the window would: picked and dispatched by the scene. */
+    private static void sendMouse(Scene scene, EventType<MouseEvent> type, double x, double y,
+            boolean primaryDown) {
+        MouseButton button = type == MouseEvent.MOUSE_MOVED ? MouseButton.NONE : MouseButton.PRIMARY;
+        int clickCount = button == MouseButton.NONE ? 0 : 1;
+        SceneHelper.processMouseEvent(scene, new MouseEvent(type, x, y, x, y, button, clickCount,
+                false, false, false, false, primaryDown, false, false, false, false, false, null));
     }
 }
