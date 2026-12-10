@@ -33,8 +33,9 @@ import java.util.List;
 /**
  * Showcase application for {@link RXStepper}: both orientations and label
  * placements, linear and free navigation, a required second step, the content
- * animations and their duration, preserved content, header-only steps, and the
- * description, optional mark and graphic of each step.
+ * animations of the horizontal layout and the duration, preserved content,
+ * header-only steps, and the description, optional mark and graphic of each
+ * step.
  */
 public class RXStepperShowcase extends RXShowcaseApplication {
 
@@ -153,11 +154,14 @@ public class RXStepperShowcase extends RXShowcaseApplication {
         placementBox.setValue(stepper.getLabelPlacement());
         placementBox.setMaxWidth(Double.MAX_VALUE);
         stepper.labelPlacementProperty().bind(placementBox.valueProperty());
+        // The vertical layout always puts the label beside the icon.
+        placementBox.disableProperty().bind(stepper.orientationProperty().isEqualTo(Orientation.VERTICAL));
 
         return createGrid(
                 row("Orientation", orientationBox),
                 row("Label placement", placementBox),
-                row(hint("Label placement applies to the horizontal layout.")));
+                row(hint("Label placement applies to the horizontal layout. The vertical layout puts the"
+                        + " labels beside the icon.")));
     }
 
     private Node buildNavigationGrid() {
@@ -186,6 +190,8 @@ public class RXStepperShowcase extends RXShowcaseApplication {
         animationBox.setMaxWidth(Double.MAX_VALUE);
         animationBox.valueProperty().addListener((observable, oldValue, newValue) ->
                 stepper.setContentAnimation(contentAnimationFor(newValue)));
+        // The vertical layout never plays the content animation, so the choice is off there.
+        animationBox.disableProperty().bind(stepper.orientationProperty().isEqualTo(Orientation.VERTICAL));
 
         Slider durationSlider = createSlider(0.0, 1000.0, stepper.getAnimationDuration().toMillis());
         durationSlider.valueProperty().addListener((observable, oldValue, newValue) ->
@@ -195,8 +201,8 @@ public class RXStepperShowcase extends RXShowcaseApplication {
                 row("Animated", animatedBox),
                 row("Content animation", animationBox),
                 row("Duration", durationSlider, createValueLabel(durationSlider, "%.0f ms")),
-                row(hint("The content animation plays in the horizontal layout. The vertical layout folds"
-                        + " and unfolds the content over the same duration.")));
+                row(hint("Content animation applies to the horizontal layout. The vertical layout only folds"
+                        + " and unfolds the content, over the same duration.")));
     }
 
     private Node buildContentGrid() {
