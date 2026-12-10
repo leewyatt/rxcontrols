@@ -801,10 +801,19 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             squeezable += row.squeezable(w);
         }
         double share = squeezable <= 0.0 ? 0.0 : Math.min(1.0, shortfall / squeezable);
+        // Only a row taller than its content, by a style for one, leaves a shortfall
+        // the content cannot cover: rows showing content give it up down to their
+        // minimum, and their content fits what is left.
+        double over = Math.max(0.0, shortfall - squeezable);
         double rowY = y;
         for (StepRow row : rows) {
             row.setSqueeze(share);
             double rowHeight = row.prefHeight(w) - row.squeezable(w) * share;
+            if (over > 0.0 && row.reveal() > 0.0) {
+                double given = Math.min(over, Math.max(0.0, rowHeight - row.minHeight(w)));
+                rowHeight -= given;
+                over -= given;
+            }
             row.resizeRelocate(x, rowY, w, rowHeight);
             rowY += rowHeight;
         }

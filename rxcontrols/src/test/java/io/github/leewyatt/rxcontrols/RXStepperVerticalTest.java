@@ -165,6 +165,29 @@ public class RXStepperVerticalTest {
     }
 
     @Test
+    public void rowsTallerThanTheirContentStillFitAStepperAboveItsMinimum() throws Exception {
+        fx(() -> {
+            Region last = page(40.0);
+            last.setMinHeight(20.0);
+            RXStepper stepper = vertical(step("A", page(40.0)), step("B", last));
+            stepper.setAnimated(false);
+            layOut(stepper, 400.0);
+            stepper.next();
+            for (Parent row : rows(stepper)) {
+                ((Region) row).setPrefHeight(140.0);
+            }
+            relayOut(stepper, 400.0);
+            assertTrue(stepper.minHeight(400.0) < 260.0, "room above the minimum");
+            stepper.resize(400.0, 260.0);
+            stepper.layout();
+            Parent lastRow = rows(stepper).get(1);
+            assertTrue(lastRow.getBoundsInParent().getMaxY() <= 260.0 + PIXEL, "the last row ends inside");
+            assertTrue(stepper.sceneToLocal(last.localToScene(last.getLayoutBounds())).getMaxY() <= 260.0 + PIXEL,
+                    "the open content ends inside");
+        });
+    }
+
+    @Test
     public void anOpenRowGivenLessThanItsContentFitsTheContent() throws Exception {
         fx(() -> {
             Region first = page(120.0);
