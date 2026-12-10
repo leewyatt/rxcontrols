@@ -4,8 +4,11 @@ import io.github.leewyatt.rxcontrols.skins.RXStepperSkin;
 import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -24,9 +27,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests for the content area of {@link RXStepperSkin} with the horizontal
  * header, outside a window: which contents are attached in both preserve
- * modes, sizes and geometry, list changes, and how the skin gives the
- * application's nodes back on replacement and disposal. A stepper that is not
- * in a showing window never animates, so every change here is immediate.
+ * modes, sizes and geometry, the height of wrapping content, list changes,
+ * and how the skin gives the application's nodes back on replacement and
+ * disposal. A stepper that is not in a showing window never animates, so
+ * every change here is immediate.
  */
 public class RXStepperContentTest {
 
@@ -225,6 +229,62 @@ public class RXStepperContentTest {
         });
     }
 
+    // ==================== Wrapping content ====================
+
+    @Test
+    public void wrappingContentGetsTheHeightItNeedsInAColumn() throws Exception {
+        fx(() -> {
+            Label text = wrappingLabel();
+            RXStepper stepper = new RXStepper(step("A", new VBox(text)), new RXStep("B"));
+            layOutInColumn(stepper);
+            assertWraps(text);
+            assertEquals(text.prefHeight(text.getWidth()), text.getHeight(), PIXEL);
+        });
+    }
+
+    @Test
+    public void aPageIsMeasuredWithinItsMaxWidth() throws Exception {
+        for (boolean preserve : new boolean[]{false, true}) {
+            fx(() -> {
+                Label text = wrappingLabel();
+                VBox form = new VBox(text);
+                form.setMaxWidth(180.0);
+                RXStepper stepper = new RXStepper(step("A", form), step("B", page(20.0)));
+                stepper.setPreserveContent(preserve);
+                layOutInColumn(stepper);
+                Region content = (Region) content(stepper);
+                double contentWidth = content.getWidth() - content.snappedLeftInset() - content.snappedRightInset();
+                assertTrue(text.prefHeight(text.getWidth()) > text.prefHeight(contentWidth) + PIXEL,
+                        "the form wraps onto more lines than the content area would");
+                assertEquals(text.prefHeight(text.getWidth()), text.getHeight(), PIXEL, "preserve " + preserve);
+            });
+        }
+    }
+
+    @Test
+    public void theMinimumHeightTakesTheContentPaddingOffTheWidth() throws Exception {
+        fx(() -> {
+            Label text = wrappingLabel();
+            VBox form = new VBox(text);
+            form.setMinHeight(Region.USE_PREF_SIZE);
+            RXStepper stepper = new RXStepper(step("A", form), new RXStep("B"));
+            layOutInColumn(stepper);
+            Region content = (Region) content(stepper);
+            content.setStyle("-fx-padding: 16 90 0 90;");
+            Region root = (Region) stepper.getParent();
+            root.applyCss();
+            root.resize(600.0, 50.0);
+            root.layout();
+            assertEquals(stepper.minHeight(stepper.getWidth()), stepper.getHeight(), PIXEL,
+                    "the column squeezes the stepper to its minimum height");
+            double pageWidth = content.getWidth() - 180.0;
+            assertTrue(form.prefHeight(pageWidth) > form.prefHeight(content.getWidth()) + PIXEL,
+                    "the padding adds lines to the text");
+            double pageHeight = content.getHeight() - content.snappedTopInset() - content.snappedBottomInset();
+            assertEquals(form.prefHeight(pageWidth), pageHeight, PIXEL, "the minimum height holds the whole page");
+        });
+    }
+
     // ==================== Replacement and disposal ====================
 
     @Test
@@ -285,6 +345,29 @@ public class RXStepperContentTest {
 
     private static Parent content(RXStepper stepper) {
         return (Parent) stepper.lookup(".rx-stepper > .content");
+    }
+
+    private static Label wrappingLabel() {
+        Label text = new Label("The content of this step is a long sentence that has to wrap onto"
+                + " more than one line when the stepper is narrower than the sentence.");
+        text.setWrapText(true);
+        return text;
+    }
+
+    /** Lays the stepper out 380 wide in a column, which gives it its preferred height. */
+    private static void layOutInColumn(RXStepper stepper) {
+        stepper.setPrefWidth(380.0);
+        stepper.setMaxWidth(380.0);
+        VBox root = new VBox(stepper);
+        root.setStyle("-fx-font-size: " + FONT_SIZE + "px;");
+        new Scene(root);
+        root.applyCss();
+        root.resize(600.0, 400.0);
+        root.layout();
+    }
+
+    private static void assertWraps(Label text) {
+        assertTrue(text.prefHeight(text.getWidth()) > text.prefHeight(-1) + PIXEL, "the text wraps at its width");
     }
 
     private static boolean isInside(Node node, Parent ancestor) {

@@ -686,7 +686,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         }
     }
 
-    private double contentPrefSize(boolean width) {
+    private double contentPrefWidth() {
         RXStepper control = getSkinnable();
         if (control.isPreserveContent()) {
             // Reserves the largest content, so moving between steps keeps the size.
@@ -694,19 +694,44 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             for (RXStep step : control.getSteps()) {
                 Node stepContent = step.getContent();
                 if (stepContent != null) {
-                    largest = Math.max(largest, width ? stepContent.prefWidth(-1) : stepContent.prefHeight(-1));
+                    largest = Math.max(largest, stepContent.prefWidth(-1));
                 }
             }
-            double insets = width
-                    ? content.snappedLeftInset() + content.snappedRightInset()
-                    : content.snappedTopInset() + content.snappedBottomInset();
-            return largest <= 0.0 ? 0.0 : largest + insets;
+            return largest <= 0.0 ? 0.0 : largest + content.snappedLeftInset() + content.snappedRightInset();
         }
         // While the animation plays both contents are attached: the larger one counts.
-        if (currentContent == null) {
+        return currentContent == null ? 0.0 : content.prefWidth(-1);
+    }
+
+    /**
+     * The height of the horizontal content area for an inner width of the
+     * control, or for -1 when the width is not known. Each page is measured
+     * through its wrapper, which gives the page a width within the page's own
+     * minimum and maximum, as the layout does. The insets of {@code content}
+     * are taken off the width here: {@code StackPane.computeMinHeight} passes
+     * the width to its children as it is.
+     */
+    private double contentHeight(double width, boolean minimum) {
+        // Preserve mode reserves the tallest content, so moving between steps keeps the size.
+        boolean everyPage = !minimum && getSkinnable().isPreserveContent();
+        if (!everyPage && currentContent == null) {
             return 0.0;
         }
-        return width ? content.prefWidth(-1) : content.prefHeight(-1);
+        double pageWidth = width < 0.0
+                ? -1.0
+                : Math.max(0.0, width - content.snappedLeftInset() - content.snappedRightInset());
+        double largest = 0.0;
+        // Hidden preserved pages are unmanaged. While the animation plays both
+        // contents are managed: the larger one counts.
+        for (Node wrapper : content.getChildren()) {
+            if (everyPage || wrapper.isManaged()) {
+                largest = Math.max(largest, minimum ? wrapper.minHeight(pageWidth) : wrapper.prefHeight(pageWidth));
+            }
+        }
+        if (everyPage && largest <= 0.0) {
+            return 0.0;
+        }
+        return content.snappedTopInset() + largest + content.snappedBottomInset();
     }
 
     // ==================== Layout ====================
@@ -794,7 +819,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         if (vertical) {
             return leftInset + rowsWidth(true) + rightInset;
         }
-        return leftInset + Math.max(header.prefWidth(-1), contentPrefSize(true)) + rightInset;
+        return leftInset + Math.max(header.prefWidth(-1), contentPrefWidth()) + rightInset;
     }
 
     /** {@inheritDoc} */
@@ -807,7 +832,7 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         if (vertical) {
             return topInset + rowsHeight(innerWidth(width, leftInset, rightInset), false) + bottomInset;
         }
-        double contentHeight = currentContent == null ? 0.0 : content.minHeight(-1);
+        double contentHeight = contentHeight(innerWidth(width, leftInset, rightInset), true);
         return topInset + header.prefHeight(-1) + contentHeight + bottomInset;
     }
 
@@ -821,7 +846,8 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         if (vertical) {
             return topInset + rowsHeight(innerWidth(width, leftInset, rightInset), true) + bottomInset;
         }
-        return topInset + header.prefHeight(-1) + contentPrefSize(false) + bottomInset;
+        double contentHeight = contentHeight(innerWidth(width, leftInset, rightInset), false);
+        return topInset + header.prefHeight(-1) + contentHeight + bottomInset;
     }
 
     // ==================== Accessibility ====================

@@ -7,6 +7,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -36,8 +37,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests for the content animations of {@link RXStepperSkin} in a real window,
  * horizontal and vertical: which moves animate, what the leaving content may
- * still receive while it moves, a key pressed meanwhile, an interrupted
- * vertical move, and replacement or disposal in the middle of an animation.
+ * still receive while it moves, a key pressed meanwhile, wrapping content
+ * after a vertical move, an interrupted vertical move, and replacement or
+ * disposal in the middle of an animation.
  *
  * <p>Tagged {@code "ui"} so a headless run can exclude it
  * ({@code -DexcludedGroups=ui}).</p>
@@ -267,6 +269,32 @@ public class RXStepperTransitionTest {
             assertNull(open.getClip());
             assertFalse(open.isMouseTransparent());
             assertFalse(wrapper(rows.get(0)).isMouseTransparent());
+        });
+    }
+
+    @Test
+    public void wrappingContentStaysWholeAfterTheVerticalMove() throws Exception {
+        Label text = new Label("The content of the first step is a long sentence that has to wrap"
+                + " onto a second line in a narrow vertical stepper.");
+        text.setWrapText(true);
+        RXStepper[] stepper = new RXStepper[1];
+        fx(() -> {
+            stepper[0] = stepper(pages(2));
+            stepper[0].getSteps().get(0).setContent(new VBox(text));
+            stepper[0].setOrientation(Orientation.VERTICAL);
+            stepper[0].setAnimationDuration(Duration.millis(80.0));
+            stepper[0].setPrefWidth(380.0);
+            stepper[0].setMaxWidth(380.0);
+            show(stepper[0]);
+            stepper[0].next();
+        });
+        PulseTestSupport.waitPulses(300);
+        fx(() -> stepper[0].previous());
+        PulseTestSupport.waitPulses(600);
+        fx(() -> {
+            assertTrue(text.prefHeight(text.getWidth()) > text.prefHeight(-1) + 1.0, "the text wraps at its width");
+            assertEquals(text.prefHeight(text.getWidth()), text.getHeight(), 1.0,
+                    "the open content keeps its wrapped height once the move ends");
         });
     }
 

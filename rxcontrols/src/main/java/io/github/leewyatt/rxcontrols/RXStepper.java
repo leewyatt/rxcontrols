@@ -225,6 +225,17 @@ public class RXStepper extends Control {
         return new RXStepperSkin(this);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Always {@link Orientation#HORIZONTAL}: step contents can wrap, so the
+     * height depends on the width.</p>
+     */
+    @Override
+    public Orientation getContentBias() {
+        return Orientation.HORIZONTAL;
+    }
+
     // ==================== Steps ====================
 
     private final ObservableList<RXStep> steps = new NonNullObservableList<>("step");
