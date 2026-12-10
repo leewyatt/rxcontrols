@@ -224,7 +224,7 @@ public final class RXStepperSamples {
                 new RXStep("Choose a plan", stepBody(stepper, planChoices, "Continue", false)),
                 domainStep,
                 new RXStep("Invite your team", stepBody(stepper, invite, "Finish", true)));
-        return area(FRAME_WIDTH, 360.0, new VBox(8.0, stepper, ready));
+        return area(FRAME_WIDTH, 460.0, new VBox(8.0, stepper, ready));
     }
 
     private static Node stepBody(RXStepper stepper, Node field, String nextText, boolean canGoBack) {
