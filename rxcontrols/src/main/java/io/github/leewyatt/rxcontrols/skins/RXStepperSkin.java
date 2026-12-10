@@ -331,10 +331,12 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
 
     // ==================== Activation of a step ====================
 
-    // A primary press on a header, or a screen reader's press on it.
+    // A primary press on a header, or a screen reader's press on it. A locked
+    // header takes no clicks, but a screen reader can still press it: it must
+    // not take the focus away from the field the user is typing in.
     private void activateStep(StepView view) {
         RXStepper control = getSkinnable();
-        if (control.isDisabled() || !views.contains(view)) {
+        if (control.isDisabled() || !views.contains(view) || view.locked) {
             return;
         }
         control.requestFocus();

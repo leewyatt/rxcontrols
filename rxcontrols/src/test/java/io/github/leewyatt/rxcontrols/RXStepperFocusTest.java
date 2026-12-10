@@ -107,6 +107,23 @@ public class RXStepperFocusTest {
     }
 
     @Test
+    public void aScreenReaderPressOnALockedHeaderLeavesTheFocusInTheField() throws Exception {
+        fx(() -> {
+            Form account = form("");
+            RXStepper stepper = new RXStepper(account.step(), form("").step());
+            show(stepper);
+            account.field.requestFocus();
+            assertSame(account.field, focusOwner());
+
+            // macOS presses with FIRE; Windows selects a tab item with REQUEST_FOCUS.
+            steps(stepper).get(1).executeAccessibleAction(AccessibleAction.FIRE);
+            steps(stepper).get(1).executeAccessibleAction(AccessibleAction.REQUEST_FOCUS);
+            assertEquals(0, stepper.getCurrentIndex());
+            assertSame(account.field, focusOwner(), "typing still reaches the field");
+        });
+    }
+
+    @Test
     public void finishGoesBackToTheEarliestWrongStepAndFocusesIt() throws Exception {
         Form account = form("Ada");
         RXStepper[] stepper = new RXStepper[1];
