@@ -104,11 +104,12 @@ import java.util.logging.Logger;
  * of the same window. It is also revealed when the inputs of a node's checks
  * change while the node holds the focus and then stay the same for
  * {@linkplain #revealDelay(Duration) a pause} of one second: the checks of
- * the node are then revealed together, unless all of them pass by then. So an
- * error appears when the user stops typing or leaves a field, not at the
- * first character of a value that needs three. Focus that moves inside the node, such as
- * between the buttons of a radio group shown on their box, does not leave
- * it; switching to another window does not either.
+ * the node are then revealed together if one of them reports an error or a
+ * warning, could not check the inputs, or still waits for its asynchronous
+ * rule. So an error appears when the user stops typing or leaves a field, not
+ * at the first character of a value that needs three. Focus that moves inside
+ * the node, such as between the buttons of a radio group shown on their box,
+ * does not leave it; switching to another window does not either.
  * {@link RXValidator#validate()} reveals every check; a node that never takes
  * the focus shows its messages from then on. A change made while the node
  * holds the focus counts as the user's, whoever makes it: to clear a form,
@@ -307,9 +308,9 @@ public final class RXValidationFeedback {
      * change while the node holds the keyboard focus, before its checks are
      * revealed: when the user stops typing, the field says what is wrong with
      * it without waiting for the user to leave it. When the pause ends, all
-     * the checks of the node are revealed if one of them reports something or
-     * still waits for its asynchronous rule; when they all pass, none is. The
-     * pause is
+     * the checks of the node are revealed if one of them reports an error or
+     * a warning, could not check the inputs, or still waits for its
+     * asynchronous rule; otherwise none is. The pause is
      * {@link #DEFAULT_REVEAL_DELAY one second} by default; zero reveals at the
      * change itself, and {@link Duration#INDEFINITE} only when the focus
      * leaves the node or the group is validated.

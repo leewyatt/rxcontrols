@@ -41,10 +41,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * pulses: an untouched form shows nothing, a field shows its messages once the
  * focus leaves it for another node but not while the focus moves inside it,
  * and once the typing in it pauses, for all checks of the focused node
- * together unless they all pass; a zero pause shows them at the change, an
- * indefinite one waits for the focus to leave, and reset, dispose or closing
- * the window drop a reveal that waits; the field that holds the focus at a
- * reset stays quiet when the focus first leaves it unchanged; a
+ * together when one of them has something to say; a zero pause shows them at
+ * the change, an indefinite one waits for the focus to leave, and reset,
+ * dispose or closing the window drop a reveal that waits; the field that
+ * holds the focus at a reset stays quiet when the focus first leaves it
+ * unchanged; a
  * submit moves the focus to the first field that holds the form up, two checks
  * on one field do not overwrite each other, a renderer hears of each list of
  * messages once, a check that waits is marked only once revealed, a material

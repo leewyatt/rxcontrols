@@ -77,19 +77,20 @@ public class ServerRejectProfileDemo extends Application {
                 save.setDisable(false);
                 if (accepted) {
                     result.setText("Saved (nothing was sent)");
-                } else {
-                    result.setText("");
+                } else if (sent.equals(email.getText().strip())) {
                     // 等答复的这段时间里，输入框仍可编辑，用户可能已经改了邮箱。
                     // 检查项分不清服务器说的是哪个值，这时 reject 会把错误挂到服务器根本没看过的新邮箱上，
                     // 所以只在邮箱还是发出去的那个值时才 reject。
-                    if (sent.equals(email.getText().strip())) {
-                        // reject(消息)：记下一个来自规则之外的结论。错误会让检查项变成 INVALID，
-                        // 和规则报的错误一样显示。它一直有效，直到这个检查项的输入（邮箱）变了：
-                        // 用户一改邮箱，这条错误就自动消失，规则照常重新检查。
-                        emailCheck.reject(RXValidationMessage.error("Another account uses this address"));
-                        // 现在邮箱有错误了，把焦点移过去，提示卡随之出现在邮箱下方。
-                        feedback.focusFirstBlocking(validator);
-                    }
+                    result.setText("");
+                    // reject(消息)：记下一个来自规则之外的结论。错误会让检查项变成 INVALID，
+                    // 和规则报的错误一样显示。它一直有效，直到这个检查项的输入（邮箱）变了：
+                    // 用户一改邮箱，这条错误就自动消失，规则照常重新检查。
+                    emailCheck.reject(RXValidationMessage.error("Another account uses this address"));
+                    // 现在邮箱有错误了，把焦点移过去，提示卡随之出现在邮箱下方。
+                    feedback.focusFirstBlocking(validator);
+                } else {
+                    // 邮箱在保存期间被改过：服务器拒绝的是旧邮箱，新邮箱还没发出去，提示用户重新保存。
+                    result.setText("Not saved: the email changed while saving. Press Save again.");
                 }
             }, Platform::runLater);
         });
