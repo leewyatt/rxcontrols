@@ -780,21 +780,31 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         contentClip.setHeight(contentHeight);
     }
 
-    // Rows take their preferred heights; short of room, an open row's content
-    // gives up height down to its minimum, as a titled pane's does. Moving
-    // content takes the height it settles at, so nothing jumps when the move ends.
+    // Rows take their preferred heights; short of room, open content gives up
+    // height toward the height it settles at in the room, never below its
+    // minimum, as a titled pane's does. The squeeze follows the shortfall: with
+    // room to spare nothing is squeezed, short of room from start to end the
+    // content keeps its settled height while it moves, and a move that runs out
+    // of room on the way squeezes gradually instead of jumping when it ends.
     private void layoutRows(double x, double y, double w, double h) {
         // The room is what open content may take beyond every header and connector.
-        // One row is open at rest; during a move the reveals of the rows add up to
-        // one, so the rows stay within the room as well.
+        double total = 0.0;
         double room = h;
         for (StepRow row : rows) {
+            total += row.prefHeight(w);
             room -= row.foldedHeight();
         }
-        double rowY = y;
+        double shortfall = Math.max(0.0, total - h);
+        double squeezable = 0.0;
         for (StepRow row : rows) {
             row.setRoom(Math.max(0.0, room));
-            double rowHeight = row.layoutHeight(w);
+            squeezable += row.squeezable(w);
+        }
+        double share = squeezable <= 0.0 ? 0.0 : Math.min(1.0, shortfall / squeezable);
+        double rowY = y;
+        for (StepRow row : rows) {
+            row.setSqueeze(share);
+            double rowHeight = row.prefHeight(w) - row.squeezable(w) * share;
             row.resizeRelocate(x, rowY, w, rowHeight);
             rowY += rowHeight;
         }
@@ -1548,6 +1558,8 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
         private double revealTo;
         /** What the stepper's layout leaves open content beyond every header and connector. */
         private double room = Double.POSITIVE_INFINITY;
+        /** How far the content is squeezed toward its settled height: 0 not at all, 1 fully. */
+        private double squeeze;
 
         StepRow(StepView view) {
             this.view = view;
@@ -1627,19 +1639,23 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             room = value;
         }
 
+        void setSqueeze(double value) {
+            squeeze = value;
+        }
+
         double foldedHeight() {
             return headerHeight() + connectorLength();
         }
 
-        /** The row's height in the stepper's layout: moving content takes the height it settles at. */
-        double layoutHeight(double width) {
+        /** How much shorter the row gets when its content takes the height it settles at. */
+        double squeezable(double width) {
             Node shown = shownContent();
-            double viewport = 0.0;
-            if (shown != null) {
-                double settled = settledContentHeight(shown, contentWidth(shown, width));
-                viewport = snapSizeY((wrapperHeightInsets() + settled) * reveal());
+            if (shown == null) {
+                return 0.0;
             }
-            return foldedHeight() + viewport;
+            double contentWidth = contentWidth(shown, width);
+            double natural = contentHeight(shown, contentWidth, true);
+            return (natural - settledContentHeight(shown, contentWidth)) * reveal();
         }
 
         // The content's own height while the room allows it, less when it does not,
@@ -1651,6 +1667,11 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
                 return natural;
             }
             return Math.max(contentHeight(shown, contentWidth, false), fit);
+        }
+
+        private double squeezedContentHeight(Node shown, double contentWidth) {
+            double natural = contentHeight(shown, contentWidth, true);
+            return natural - (natural - settledContentHeight(shown, contentWidth)) * squeeze;
         }
 
         private double viewportHeight(double rowWidth, boolean pref) {
@@ -1707,11 +1728,17 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             Node shown = shownContent();
             if (shown != null) {
                 double contentWidth = contentWidth(shown, width);
-                // Also while moving: the viewport uncovers the content at the height it
-                // settles at, so nothing changes size when the move ends.
-                contentWrapper.layoutContent(snapSizeX(contentWidth),
-                        snapSizeY(settledContentHeight(shown, contentWidth)));
+                // Also while moving: the viewport uncovers the content at the height the
+                // stepper's layout gives it, so nothing changes size when the move ends.
+                double contentHeight = squeezedContentHeight(shown, contentWidth);
                 boolean open = revealTimeline == null && reveal() >= 1.0;
+                // A row given less than its preferred height, by a style for one, still
+                // fits its open content down to the content's minimum.
+                if (open) {
+                    contentHeight = Math.min(contentHeight, Math.max(
+                            contentHeight(shown, contentWidth, false), viewport - wrapperHeightInsets()));
+                }
+                contentWrapper.layoutContent(snapSizeX(contentWidth), snapSizeY(contentHeight));
                 // Clipped only while moving: a clip also cuts the focus rings of
                 // inputs at the content's edges.
                 contentWrapper.clipTo(viewport, !open);

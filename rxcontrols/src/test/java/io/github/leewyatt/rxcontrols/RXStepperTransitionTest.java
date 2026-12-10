@@ -391,6 +391,32 @@ public class RXStepperTransitionTest {
     }
 
     @Test
+    public void contentWithRoomMovesAtItsOwnHeight() throws Exception {
+        Region[] pages = pages(2);
+        pages[0].setMinHeight(40.0);
+        pages[1].setPrefHeight(50.0);
+        pages[1].setMinHeight(20.0);
+        RXStepper[] stepper = new RXStepper[1];
+        fx(() -> {
+            stepper[0] = stepper(pages);
+            stepper[0].setOrientation(Orientation.VERTICAL);
+            stepper[0].setAnimated(false);
+            show(stepper[0]);
+            stepper[0].next();
+            stepper[0].setAnimated(true);
+            stepper[0].setAnimationDuration(Duration.seconds(2.0));
+            stepper[0].previous();
+        });
+        PulseTestSupport.waitPulses(500);
+        fx(() -> {
+            stage.getScene().getRoot().layout();
+            assertTrue(wrapper(rows(stepper[0]).get(0)).getClip() != null, "still moving");
+            assertEquals(100.0, pages[0].getHeight(), 1.0, "the unfolding content");
+            assertEquals(50.0, pages[1].getHeight(), 1.0, "the folding content");
+        });
+    }
+
+    @Test
     public void aKeyEndsTheVerticalMoveFirst() throws Exception {
         List<String> fired = new ArrayList<>();
         fx(() -> {

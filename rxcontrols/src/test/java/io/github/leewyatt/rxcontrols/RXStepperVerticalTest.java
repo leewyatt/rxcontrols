@@ -164,6 +164,23 @@ public class RXStepperVerticalTest {
         });
     }
 
+    @Test
+    public void anOpenRowGivenLessThanItsContentFitsTheContent() throws Exception {
+        fx(() -> {
+            Region first = page(120.0);
+            first.setMinHeight(20.0);
+            RXStepper stepper = vertical(step("A", first), new RXStep("B"));
+            layOut(stepper, 400.0);
+            ((Region) rows(stepper).get(0)).setPrefHeight(140.0);
+            relayOut(stepper, 400.0);
+            Parent next = rows(stepper).get(1);
+            double nextTop = next.localToScene(next.getLayoutBounds()).getMinY();
+            assertTrue(first.getHeight() < 120.0, "squeezed");
+            assertTrue(first.localToScene(first.getLayoutBounds()).getMaxY() <= nextTop + PIXEL,
+                    "the content ends above the next header");
+        });
+    }
+
     // ==================== Preserve mode ====================
 
     @Test
