@@ -910,7 +910,8 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
     /**
      * The row of step headers and the connectors between them. With labels
      * after the icons, every step takes its preferred width and the connectors
-     * share what is left; with labels below, the steps share the width equally
+     * share what is left; with labels below, the row is split into equal
+     * columns, each step keeps its preferred width centered in its column,
      * and each connector runs from one icon to the next.
      */
     private final class Header extends Region {
@@ -1009,14 +1010,22 @@ public class RXStepperSkin extends RXSkinBase<RXStepper> {
             for (int i = 0; i <= count; i++) {
                 edges[i] = snapPositionX(left + width * i / count);
             }
+            // The columns only place the steps: a step keeps its preferred
+            // width, at most its column, centered, so the empty part of the
+            // column beside the connectors is not part of the step.
+            double[] starts = new double[count];
+            double[] widths = new double[count];
             for (int i = 0; i < count; i++) {
-                views.get(i).resizeRelocate(edges[i], top, edges[i + 1] - edges[i], height);
+                double column = edges[i + 1] - edges[i];
+                widths[i] = Math.min(column, snapSizeX(views.get(i).prefWidth(-1)));
+                starts[i] = snapPositionX(edges[i] + (column - widths[i]) / 2.0);
+                views.get(i).resizeRelocate(starts[i], top, widths[i], height);
             }
             for (int i = 0; i < connectors.size(); i++) {
                 StepView from = views.get(i);
                 StepView to = views.get(i + 1);
-                double start = edges[i] + from.indicatorLeft(edges[i + 1] - edges[i], height) + from.indicatorWidth();
-                double end = edges[i + 1] + to.indicatorLeft(edges[i + 2] - edges[i + 1], height);
+                double start = starts[i] + from.indicatorLeft(widths[i], height) + from.indicatorWidth();
+                double end = starts[i + 1] + to.indicatorLeft(widths[i + 1], height);
                 placeConnector(connectors.get(i), start, end, top + from.indicatorCenterY(height));
             }
         }

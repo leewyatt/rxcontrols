@@ -327,17 +327,23 @@ public class RXStepperSkinTest {
     }
 
     @Test
-    public void labelsBelowGiveEveryStepTheSameWidthAndJoinTheIcons() throws Exception {
+    public void labelsBelowSpaceTheIconsEvenlyAndJoinThem() throws Exception {
         fx(() -> {
             RXStepper stepper = new RXStepper(new RXStep("A"), new RXStep("A much longer title"), new RXStep("C"));
             stepper.setLabelPlacement(RXStepper.LabelPlacement.BOTTOM);
             layOut(stepper, 900.0);
             List<Node> views = steps(stepper);
-            double width = views.get(0).getLayoutBounds().getWidth();
-            for (Node view : views) {
-                assertEquals(width, view.getLayoutBounds().getWidth(), PIXEL, "equal columns");
+            double column = 900.0 / views.size();
+            for (int i = 0; i < views.size(); i++) {
+                Node view = views.get(i);
+                Bounds icon = scene(view.lookup(".indicator"));
+                assertEquals((i + 0.5) * column, icon.getCenterX(), PIXEL, "the icons sit mid-column");
+                assertEquals(view.prefWidth(-1), view.getLayoutBounds().getWidth(), PIXEL,
+                        "a step keeps its preferred width");
+                assertEquals(icon.getCenterX(), scene(view).getCenterX(), PIXEL, "centered in its column");
             }
-            assertEquals(900.0, width * views.size(), PIXEL, "the columns fill the row");
+            assertTrue(views.get(0).getLayoutBounds().getWidth() < column - PIXEL,
+                    "the empty part of the column is not the step's");
             List<Region> connectors = connectors(stepper);
             for (int i = 0; i < connectors.size(); i++) {
                 Bounds connector = scene(connectors.get(i));
@@ -352,11 +358,19 @@ public class RXStepperSkinTest {
             assertTrue(title.getMinY() >= icon.getMaxY(), "the title sits below the icon");
             assertEquals(icon.getCenterX(), title.getCenterX(), PIXEL, "centered under the icon");
 
-            double column = 0.0;
+            double widest = 0.0;
             for (Node view : views) {
-                column = Math.max(column, view.prefWidth(-1));
+                widest = Math.max(widest, view.prefWidth(-1));
             }
-            assertEquals(column * views.size(), stepper.prefWidth(-1), PIXEL);
+            assertEquals(widest * views.size(), stepper.prefWidth(-1), PIXEL, "a column is as wide as the widest step");
+
+            relayOut(stepper, 240.0);
+            double narrow = 240.0 / views.size();
+            assertEquals(narrow, views.get(1).getLayoutBounds().getWidth(), PIXEL, "a long step fills its column");
+            for (int i = 0; i < views.size(); i++) {
+                assertEquals((i + 0.5) * narrow, scene(views.get(i).lookup(".indicator")).getCenterX(), PIXEL,
+                        "the icons stay mid-column");
+            }
         });
     }
 
