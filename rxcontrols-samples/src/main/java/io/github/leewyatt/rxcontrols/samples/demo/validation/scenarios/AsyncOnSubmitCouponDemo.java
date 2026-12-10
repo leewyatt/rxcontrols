@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.demo.validation.scenarios;
 
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
+import io.github.leewyatt.rxcontrols.RXTaskButton;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
@@ -9,7 +10,6 @@ import javafx.application.Application;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
@@ -30,7 +30,7 @@ import java.util.concurrent.TimeUnit;
  * <p>和 {@code AsyncUsernameIconsDemo} 的区别：用户名适合边输入边查，用户能尽早知道名字能不能用；
  * 优惠码只有用户决定使用时才需要核对，每输入一个字就去查既浪费，也没有意义。</p>
  *
- * <p>Apply 用 {@code validate(onDone)} 等服务器答复，等待期间按钮禁用；查得太久会失败，
+ * <p>Apply 用 {@code validate(onDone)} 等服务器答复，任务按钮显示等待状态并阻止重复提交；查得太久会失败，
  * 并给出用户能照着做的提示。消息写在输入框下方的 Label 里。</p>
  */
 public class AsyncOnSubmitCouponDemo extends Application {
@@ -50,8 +50,20 @@ public class AsyncOnSubmitCouponDemo extends Application {
 
         validator = new RXValidator();
         RXValueCheck<String> codeCheck = validator.check(code.textProperty())
+                // 下面两行 errorIf 可以替代这段 rule。默认遇到第一个错误就停止，两种写法给出的提示相同。
+                // .rule(text -> {
+                //             if (text == null || text.isBlank()) {
+                //                 return RXValidationMessage.error("Enter a code");
+                //             } else if (text.length() < 4) {
+                //                 return RXValidationMessage.error("Code is too short");
+                //             } else {
+                //                 return null;
+                //             }
+                //         }
+                // )
+
                 // 同步规则：空着时直接报错，不会去问服务器。
-                .errorIf(String::isBlank, "Enter a code")
+                .errorIf(text -> text == null || text.isBlank(), "Enter a code")
                 .errorIf(text -> text.length() < 4, "Code is too short")
                 // asyncRule(发请求, 读答复)：lookUp 返回折扣百分比，码无效时返回 null。
                 // 读答复的函数在 JavaFX 线程上运行，可以安全地把折扣存进字段，供提交成功后显示。
@@ -68,32 +80,34 @@ public class AsyncOnSubmitCouponDemo extends Application {
                 // describeFailure：没能检查时显示的消息。FAILED 不是"码不对"，而是"不知道对不对"，
                 // 所以提示用户再按一次 Apply，那时会重新问一次服务器。
                 .describeFailure(error -> RXValidationMessage.error(
-                        "The code could not be checked. Press Apply to try again."))
-                ;
+                        "The code could not be checked. Press Apply to try again."));
 
-        // pendingText：等服务器答复时 Label 里显示的文字。
-        // show(检查项, 字段, Label)：消息写进输入框下方的 Label。
-        feedback = new RXValidationFeedback()
-                .pendingText("Checking the code...")
-                .show(codeCheck, code, codeMessage);
+        // 等待状态由 Apply 按钮显示，输入框下方只显示校验问题。
+        feedback = new RXValidationFeedback().show(codeCheck, code, codeMessage);
 
         Label result = new Label();
-        Button apply = new Button("Apply");
+        RXTaskButton apply = new RXTaskButton("Apply");
         apply.setDefaultButton(true);
-        // validatingProperty()：validate(onDone) 正在等答复时为 true，这期间禁用按钮。
-        apply.disableProperty().bind(validator.validatingProperty());
-        // validate(onDone)：揭示所有检查项，启动按需运行的异步规则，等答复回来后把结果交给回调，只交一次。
-        apply.setOnAction(event -> validator.validate(outcome -> {
-            switch (outcome) {
-                // PASSED：服务器接受了这个码，discount 已在读答复时记下。
-                case PASSED -> result.setText(discount + "% off your order");
-                // REJECTED：码不对；FAILED：没能检查（超时）。原因已经写在输入框下方的 Label 里了。
-                case REJECTED, FAILED -> result.setText("");
-                case SUPERSEDED -> {
-                    // 作废：等待期间用户改了优惠码，旧的结果不算数，用户改完再按一次 Apply 即可。
+        apply.setPendingText("Checking…");
+        apply.setSucceededText("Applied");
+        apply.setFailedText("Not applied");
+        apply.setOnAction(event -> {
+            result.setText("");
+            // 先取得本次提交的句柄：同步规则未通过时，validate 会在返回前就报告结果。
+            RXTaskButton.Run run = apply.start();
+            validator.validate(outcome -> {
+                switch (outcome) {
+                    case PASSED -> {
+                        result.setText(discount + "% off your order");
+                        run.succeed();
+                    }
+                    // 码无效或请求超时的具体原因显示在输入框下方。
+                    case REJECTED, FAILED -> run.fail();
+                    // 等待时修改了优惠码，按钮回到 Apply，新码可以立即提交。
+                    case SUPERSEDED -> run.cancel();
                 }
-            }
-        }));
+            });
+        });
 
         HBox.setHgrow(code, Priority.ALWAYS);
         HBox codeRow = new HBox(8.0, code, apply);
