@@ -90,8 +90,8 @@ public class UsernameLookupDemo extends Application {
         create.setDefaultButton(true);
         create.setOnAction(event -> {
             result.setText("Checking the form...");
-            // validate(onDone)：和 validate() 一样揭示所有检查项，但会等服务器的答复都回来，
-            // 再把结果交给回调，只交一次。结果有四种：
+            // validate(onDone)：和 validate() 一样揭示所有检查项，但会等服务器的答复，
+            // 结果一确定就交给回调，只交一次：已经有检查项不通过时立即给出结果，不再等其他答复。结果有四种：
             // - PASSED：全部通过；
             // - REJECTED：有规则不接受当前输入（比如名字已被占用）；
             // - FAILED：有规则没能检查（比如超时）；

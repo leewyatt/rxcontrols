@@ -8,6 +8,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -25,6 +26,7 @@ import java.util.logging.Logger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -500,6 +502,50 @@ class RXValidatorAsyncContractTest {
         fx(() -> assertEquals(RXValidationStatus.PENDING, check.get().getStatus()));
     }
 
+    @Test
+    void aDisposedGroupIsNotKeptByARequestThatCannotBeCancelled() throws InterruptedException {
+        // The server keeps the request and never answers before the end.
+        CompletableFuture<RXValidationMessage> source = new CompletableFuture<>();
+        AtomicReference<WeakReference<RXValidator>> reference = new AtomicReference<>();
+        fx(() -> {
+            RXValidator disposed = new RXValidator();
+            disposed.check(new SimpleStringProperty("abd")).asyncDelay(Duration.ZERO)
+                    .asyncRule(value -> source.minimalCompletionStage());
+            disposed.validate(outcome -> {
+            });
+            disposed.dispose();
+            reference.set(new WeakReference<>(disposed));
+        });
+
+        collect(reference.get());
+
+        assertNull(reference.get().get(), "a request that cannot be cancelled must not keep a disposed group");
+        // Used after the collection, so that the request stays reachable all along.
+        source.complete(null);
+        flush();
+    }
+
+    @Test
+    void anAttemptOfAGroupNobodyHoldsIsStillAnswered() throws InterruptedException {
+        CompletableFuture<RXValidationMessage> source = new CompletableFuture<>();
+        List<RXValidationOutcome> outcomes = new ArrayList<>();
+        AtomicReference<WeakReference<RXValidator>> reference = new AtomicReference<>();
+        fx(() -> {
+            // A group for one submit, over a copy of the input, that nobody keeps.
+            RXValidator once = new RXValidator();
+            once.check(new SimpleStringProperty("abd")).asyncDelay(Duration.ZERO)
+                    .asyncRule(value -> source.minimalCompletionStage());
+            once.validate(outcomes::add);
+            reference.set(new WeakReference<>(once));
+        });
+
+        collect(reference.get());
+        source.complete(null);
+        flush();
+
+        assertEquals(List.of(RXValidationOutcome.PASSED), outcomes);
+    }
+
     // ==================== Time-out ====================
 
     @Test
@@ -677,6 +723,13 @@ class RXValidatorAsyncContractTest {
         });
         fx(() -> {
         });
+    }
+
+    private static void collect(WeakReference<?> reference) throws InterruptedException {
+        for (int i = 0; i < 50 && reference.get() != null; i++) {
+            System.gc();
+            Thread.sleep(20);
+        }
     }
 
     private static void waitFor(String what, BooleanSupplier condition) {

@@ -130,6 +130,38 @@ class RXValidatorContractTest {
         assertTrue(check.isRevealed());
     }
 
+    @Test
+    void validateFromAStatusListenerCountsTheCheckThatLearnsOfTheChangeLater() {
+        // Pickup needs a store, delivery an address. The store check reads the
+        // choice through a binding registered first, so it learns of a change
+        // first, and the group passes for a moment.
+        BooleanProperty delivery = new SimpleBooleanProperty(false);
+        RXValidator group = new RXValidator();
+        RXCheck store = group.check(new SimpleStringProperty(""))
+                .errorIf(String::isBlank, "Choose a store")
+                .when(delivery.not());
+        RXCheck address = group.check(new SimpleStringProperty(""))
+                .errorIf(String::isBlank, "Enter an address")
+                .when(delivery);
+        // Both fields are on screen.
+        store.getStatus();
+        address.getStatus();
+        List<Boolean> answers = new ArrayList<>();
+        List<RXValidationOutcome> outcomes = new ArrayList<>();
+        group.statusProperty().addListener((observable, before, now) -> {
+            if (now == RXValidationStatus.VALID) {
+                answers.add(group.validate());
+                group.validate(outcomes::add);
+            }
+        });
+
+        delivery.set(true);
+
+        assertEquals(List.of(false), answers, "the address check is brought up to date and counts");
+        assertEquals(List.of(RXValidationOutcome.REJECTED), outcomes);
+        assertEquals(RXValidationStatus.INVALID, group.getStatus());
+    }
+
     // ==================== Bound and lazy inputs ====================
 
     @Test

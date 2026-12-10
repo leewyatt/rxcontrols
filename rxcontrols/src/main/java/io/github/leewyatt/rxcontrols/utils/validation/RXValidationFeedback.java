@@ -38,7 +38,8 @@ import java.util.logging.Logger;
  *   <li>{@code :rx-invalid} while a revealed check is
  *       {@link RXValidationStatus#INVALID} or {@link RXValidationStatus#FAILED};</li>
  *   <li>{@code :rx-warning} while a revealed check passes with a warning;</li>
- *   <li>{@code :rx-validating} while a check waits for its asynchronous rule.
+ *   <li>{@code :rx-validating} while a revealed check waits for its
+ *       asynchronous rule.
  *       Meanwhile the node keeps the marks of the last result the check
  *       showed, so a border does not go away and come back while the user
  *       types; a result from before the check was revealed was never shown
@@ -100,11 +101,12 @@ import java.util.logging.Logger;
  *
  * <p><b>Showing.</b> A check is {@linkplain RXCheck#revealedProperty()
  * revealed} when the keyboard focus leaves one of its nodes for another node
- * of the same window, and when its inputs change while one of its nodes holds
- * the focus and then stay the same for {@linkplain #revealDelay(Duration) a
- * pause} of one second, unless the check passes by then. So an error appears
- * when the user stops typing or leaves a field, not at the first character
- * of a value that needs three. Focus that moves inside the node, such as
+ * of the same window. It is also revealed when the inputs of a node's checks
+ * change while the node holds the focus and then stay the same for
+ * {@linkplain #revealDelay(Duration) a pause} of one second: the checks of
+ * the node are then revealed together, unless all of them pass by then. So an
+ * error appears when the user stops typing or leaves a field, not at the
+ * first character of a value that needs three. Focus that moves inside the node, such as
  * between the buttons of a radio group shown on their box, does not leave
  * it; switching to another window does not either.
  * {@link RXValidator#validate()} reveals every check; a node that never takes
@@ -304,8 +306,10 @@ public final class RXValidationFeedback {
      * Sets how long the inputs of a node have to stay the same, after they
      * change while the node holds the keyboard focus, before its checks are
      * revealed: when the user stops typing, the field says what is wrong with
-     * it without waiting for the user to leave it. Checks that pass when the
-     * pause ends are not revealed. The pause is
+     * it without waiting for the user to leave it. When the pause ends, all
+     * the checks of the node are revealed if one of them reports something or
+     * still waits for its asynchronous rule; when they all pass, none is. The
+     * pause is
      * {@link #DEFAULT_REVEAL_DELAY one second} by default; zero reveals at the
      * change itself, and {@link Duration#INDEFINITE} only when the focus
      * leaves the node or the group is validated.
@@ -617,6 +621,10 @@ public final class RXValidationFeedback {
         private final String helpBefore;
         private Label label;
         private Consumer<List<RXValidationMessage>> renderer;
+        // The list the renderer was last given, or null when it has not been
+        // given this place's list yet. A check notifies its status and its
+        // visible messages one after the other; the renderer hears of a list once.
+        private List<RXValidationMessage> rendered;
         // What the last render found, for the hint card and the icon.
         private List<RXValidationMessage> visible = List.of();
         private ValidationIconSupport.Kind iconKind;
@@ -635,6 +643,7 @@ public final class RXValidationFeedback {
                 clearText();
                 label = newLabel;
                 renderer = newRenderer;
+                rendered = null;
             }
             if (!checks.contains(check)) {
                 checks.add(check);
@@ -726,7 +735,6 @@ public final class RXValidationFeedback {
                 return;
             }
             List<RXValidationMessage> visible = new ArrayList<>();
-            boolean pending = false;
             boolean waiting = false;
             boolean invalid = false;
             boolean warning = false;
@@ -742,7 +750,6 @@ public final class RXValidationFeedback {
                 boolean revealed = check.isRevealed();
                 Mark mark;
                 if (status == RXValidationStatus.PENDING) {
-                    pending = true;
                     mark = settled.getOrDefault(check, Mark.NONE);
                 } else {
                     mark = markOf(status, check.getMessages());
@@ -767,8 +774,8 @@ public final class RXValidationFeedback {
                 }
             }
             boolean warningShown = warning && !invalid;
-            boolean validShown = allPass && anyValid && !invalid && !warning && !pending;
-            mark(node, invalid, warningShown, pending, validShown);
+            boolean validShown = allPass && anyValid && !invalid && !warning;
+            mark(node, invalid, warningShown, waiting, validShown);
             this.visible = List.copyOf(visible);
             iconKind = null;
             if (label == null && renderer == null) {
@@ -791,7 +798,7 @@ public final class RXValidationFeedback {
             }
 
             if (label != null) {
-                mark(label, invalid, warningShown, pending, validShown);
+                mark(label, invalid, warningShown, waiting, validShown);
                 List<String> lines = new ArrayList<>();
                 for (RXValidationMessage message : visible) {
                     lines.add(message.text());
@@ -800,8 +807,11 @@ public final class RXValidationFeedback {
                     lines.add(pendingText);
                 }
                 label.setText(String.join("\n", lines));
-            } else if (renderer != null) {
-                renderer.accept(List.copyOf(visible));
+            } else if (renderer != null && !this.visible.equals(rendered)) {
+                // Written first: a renderer that changes an input renders again
+                // from within, and is compared with the newer list.
+                rendered = this.visible;
+                renderer.accept(rendered);
             }
         }
 

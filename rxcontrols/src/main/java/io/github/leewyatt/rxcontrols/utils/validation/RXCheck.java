@@ -22,6 +22,7 @@ import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -51,11 +52,12 @@ import java.util.logging.Logger;
  * {@link #failureProperty() failure}; when an earlier rule reported an error,
  * the check stays {@link RXValidationStatus#INVALID} instead, without a
  * failure. The exception is logged. A check starts working
- * the first time any of its state is read; reading it, or validating its
- * group, is what a view does. When its group, or a group that includes it,
- * has been read already, a check starts working as soon as it is added, and
- * every further configuration call runs its rules again and restarts its
- * asynchronous rule.</p>
+ * the first time any of its state is read: a view that shows the check reads
+ * it, and so do validating its group and working out the status of a group
+ * that includes it. Once it has started, every further configuration call
+ * runs its rules again and restarts its asynchronous rule, so a check added
+ * to a form that is already working may start before its configuration is
+ * complete.</p>
  *
  * <p><b>Asynchronous rule.</b> A check can have one rule whose answer comes
  * later, such as a lookup on a server. It runs only after the synchronous
@@ -449,10 +451,15 @@ public class RXCheck {
      * that refused the value when the form was submitted. An error makes the
      * check {@link RXValidationStatus#INVALID} with the message, whatever the
      * asynchronous rule answers; a warning is added to the messages. The
-     * verdict lasts until an input changes; a later call replaces it. A check
-     * that does not apply ignores it. The verdict does not reveal the check:
-     * validate the group first, as a submit does, or reveal the check, for it
-     * to be shown.
+     * verdict lasts until an input changes or the check is configured again;
+     * a later call replaces it. A check that does not apply ignores it. The
+     * verdict does not reveal the check: validate the group first, as a
+     * submit does, or reveal the check, for it to be shown.
+     *
+     * <p>The check cannot tell which inputs the verdict was about. When the
+     * inputs may have changed since the request was sent, such as while a
+     * slow save runs, record the verdict only if they still hold the value
+     * that was judged.</p>
      *
      * @param message the verdict
      * @throws NullPointerException if {@code message} is {@code null}
@@ -840,7 +847,7 @@ public class RXCheck {
         // The waiting attempts are detached before anything is published, so
         // none of them can end with a verdict on inputs it did not start
         // with; they are told once the new state is complete.
-        Runnable notifySuperseded = validator.inputChanged();
+        Runnable notifySuperseded = validator.detachAttempts();
         RXValidationStatus next;
         List<RXValidationMessage> found = result.messages();
         Throwable cause = null;
@@ -887,10 +894,16 @@ public class RXCheck {
     }
 
     // Writes every state first and notifies afterwards, so that a listener of
-    // one state reads the same result from the others, and from the group,
-    // which takes the new result into account before any of them runs. A
-    // listener that changes an input publishes the newer result completely;
-    // what is left of this notification then reports that newer result.
+    // one state reads the same result from the others. A listener that
+    // changes an input publishes the newer result completely; what is left of
+    // this notification then reports that newer result.
+    //
+    // The group takes part at three points. For a new version, startVersion
+    // detaches the waiting attempts before anything is published, so that
+    // none ends with a verdict on inputs it did not start with. Here the
+    // summaries are updated before the check's own listeners run, so that
+    // they read the group up to date, and the attempts settle after them, so
+    // that a callback finds the views of the check up to date.
     private void publish(RXValidationStatus nextStatus, List<RXValidationMessage> nextMessages,
             Throwable nextFailure) {
         baseStatus = nextStatus;
@@ -910,12 +923,12 @@ public class RXCheck {
         messages.put(shownMessages);
         visibleMessages.put(revealed.get() ? shownMessages : List.of());
         failure.put(shownFailure);
-        validator.checkChanged();
+        validator.summaryChanged();
         failure.fire();
         messages.fire();
         visibleMessages.fire();
         status.fire();
-        validator.checkPublished();
+        validator.settleAttempts();
     }
 
     private static List<RXValidationMessage> append(List<RXValidationMessage> list, RXValidationMessage message) {
@@ -945,15 +958,21 @@ public class RXCheck {
     /**
      * The asynchronous work for one version of the inputs, or for one more try
      * of the same version. It counts only while it is the check's current run:
-     * whatever it delivers after a newer version, a rejection or a dispose has
-     * replaced it is dropped. The identity of the run is compared, not the
-     * value it was started for.
+     * whatever it delivers after a newer version or a dispose has replaced it
+     * is dropped. A rejection does not replace it: its answer still updates
+     * the result under the rejection. The identity of the run is compared, not
+     * the value it was started for.
      */
     private final class AsyncRun {
 
         private PauseTransition delayTimer;
         private PauseTransition timeoutTimer;
         private CompletableFuture<?> future;
+        // What the callback on the stage reaches this run through. The stage
+        // keeps its callback until it completes, which a stage that cannot be
+        // cancelled may never do, so this is emptied once the run stops
+        // counting: the stage then holds neither the run nor its group.
+        private AtomicReference<AsyncRun> receiver;
         private boolean started;
 
         private void startAfter(Duration delay) {
@@ -1006,7 +1025,21 @@ public class RXCheck {
             }
             // The answer may come on any thread; it is handled on the JavaFX
             // Application Thread, where whether it is still wanted is decided.
-            stage.whenComplete((answer, error) -> Platform.runLater(() -> finish(answer, error)));
+            AtomicReference<AsyncRun> answerTo = new AtomicReference<>(this);
+            receiver = answerTo;
+            stage.whenComplete((answer, error) -> Platform.runLater(() -> {
+                AsyncRun target = answerTo.get();
+                if (target != null) {
+                    target.finish(answer, error);
+                }
+            }));
+        }
+
+        private void stopReceiving() {
+            if (receiver != null) {
+                receiver.set(null);
+                receiver = null;
+            }
         }
 
         private void timedOut() {
@@ -1057,6 +1090,7 @@ public class RXCheck {
                 return;
             }
             run = null;
+            stopReceiving();
             publish(next, shown, cause);
         }
 
@@ -1067,6 +1101,7 @@ public class RXCheck {
             if (timeoutTimer != null) {
                 timeoutTimer.stop();
             }
+            stopReceiving();
             cancelQuietly(future);
         }
 

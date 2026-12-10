@@ -22,10 +22,12 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,15 +40,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * {@link RXValidationFeedback} on a form shown in a real window with real
  * pulses: an untouched form shows nothing, a field shows its messages once the
  * focus leaves it for another node but not while the focus moves inside it,
- * and once the typing in it pauses, only for the failing checks of the focused
- * node; a zero pause shows them at the change, an indefinite one waits for the
- * focus to leave, and reset, dispose or closing the window drop a reveal
- * that waits; the field that holds the focus at a reset stays quiet when the
- * focus first leaves it unchanged; a
+ * and once the typing in it pauses, for all checks of the focused node
+ * together unless they all pass; a zero pause shows them at the change, an
+ * indefinite one waits for the focus to leave, and reset, dispose or closing
+ * the window drop a reveal that waits; the field that holds the focus at a
+ * reset stays quiet when the focus first leaves it unchanged; a
  * submit moves the focus to the first field that holds the form up, two checks
- * on one field do not overwrite each other, a material field is marked like
- * any node, a bound accessible help is left alone, and dispose takes
- * everything back.
+ * on one field do not overwrite each other, a renderer hears of each list of
+ * messages once, a check that waits is marked only once revealed, a material
+ * field is marked like any node, a bound accessible help is left alone, and
+ * dispose takes everything back.
  */
 class RXValidationFeedbackTest {
 
@@ -221,7 +224,7 @@ class RXValidationFeedbackTest {
     }
 
     @Test
-    void aPauseRevealsOnlyTheFailingChecksOfTheFocusedNode() {
+    void aPauseRevealsTheFocusedNodeOnlyWhenItHasSomethingToSay() {
         SignUpForm form = new SignUpForm();
         TextField username = new TextField();
         TextField password = new TextField();
@@ -265,6 +268,36 @@ class RXValidationFeedbackTest {
             assertFalse(form.confirmCheck.isRevealed());
             assertMarks(confirm, false, false, false, false);
             assertEquals("", confirmMessage.getText());
+        });
+    }
+
+    @Test
+    void aPauseRevealsEveryCheckOfTheNodeTogether() {
+        StringProperty title = new SimpleStringProperty("");
+        TextField field = new TextField();
+        AtomicReference<RXCheck> length = new AtomicReference<>();
+        AtomicReference<RXCheck> punctuation = new AtomicReference<>();
+        fx(() -> {
+            RXValidator validator = new RXValidator();
+            length.set(validator.check(title).errorIf(text -> text.length() < 3, "Use at least 3 characters"));
+            punctuation.set(validator.check(title).errorIf(text -> text.contains("!"), "Leave out the !"));
+            feedback = new RXValidationFeedback()
+                    .revealDelay(Duration.ZERO)
+                    .show(length.get(), field)
+                    .show(punctuation.get(), field);
+            show(new VBox(field));
+            field.requestFocus();
+        });
+        waitFor("the field has the focus", () -> ownsFocus(field));
+
+        fx(() -> {
+            title.set("a");
+            assertTrue(length.get().isRevealed());
+            assertTrue(punctuation.get().isRevealed(), "the node's check that passes is revealed with the other");
+
+            title.set("abc!");
+            assertEquals(List.of("Leave out the !"), RXValidatorSyncTest.texts(punctuation.get().getVisibleMessages()));
+            assertMarks(field, true, false, false, false);
         });
     }
 
@@ -544,7 +577,59 @@ class RXValidationFeedbackTest {
         });
     }
 
+    @Test
+    void aRendererIsCalledOnceForEachChangeOfItsMessages() {
+        StringProperty name = new SimpleStringProperty("");
+        TextField field = new TextField();
+        List<List<String>> received = new ArrayList<>();
+        Consumer<List<RXValidationMessage>> renderer = messages -> received.add(RXValidatorSyncTest.texts(messages));
+        fx(() -> {
+            RXValidator validator = new RXValidator();
+            RXValueCheck<String> required = validator.check(name).errorIf(String::isEmpty, SignUpForm.USERNAME_REQUIRED);
+            RXValueCheck<String> tooLong = validator.check(name)
+                    .errorIf(text -> text.length() > 20, "Use at most 20 characters");
+            feedback = new RXValidationFeedback().show(required, field, renderer);
+            assertEquals(List.of(List.of()), received);
+
+            // Revealed, then fixed, then broken again: the status and the
+            // messages change together each time.
+            validator.validate();
+            name.set("abcd");
+            name.set("");
+            assertEquals(List.of(List.of(), List.of(SignUpForm.USERNAME_REQUIRED), List.of(),
+                    List.of(SignUpForm.USERNAME_REQUIRED)), received);
+
+            // The same renderer for a second check that has nothing to say: its
+            // place is cleared and written again, though the list is the same.
+            received.clear();
+            feedback.show(tooLong, field, renderer);
+            assertEquals(List.of(List.of(), List.of(SignUpForm.USERNAME_REQUIRED)), received);
+            validator.dispose();
+        });
+    }
+
     // ==================== Asynchronous rules ====================
+
+    @Test
+    void anUnrevealedCheckThatWaitsLeavesItsNodeUnmarked() {
+        TextField field = new TextField();
+        Label message = new Label();
+        fx(() -> {
+            RXValidator validator = new RXValidator();
+            // A value filled in before the form opens, whose lookup never answers.
+            RXValueCheck<String> check = validator.check(new SimpleStringProperty("abc"))
+                    .asyncRule(value -> new CompletableFuture<RXValidationMessage>());
+            feedback = new RXValidationFeedback().show(check, field, message);
+            assertEquals(RXValidationStatus.PENDING, check.getStatus());
+            assertMarks(field, false, false, false, false);
+            assertMarks(message, false, false, false, false);
+
+            check.setRevealed(true);
+            assertMarks(field, false, false, true, false);
+            assertMarks(message, false, false, true, false);
+            validator.dispose();
+        });
+    }
 
     @Test
     void whileALookupRunsTheFieldKeepsItsLastResultAndShowsThePendingText() {

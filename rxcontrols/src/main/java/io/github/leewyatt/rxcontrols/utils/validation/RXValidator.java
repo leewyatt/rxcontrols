@@ -34,11 +34,20 @@ import java.util.function.Consumer;
  * });
  * }</pre>
  *
- * <p>The {@link #statusProperty() status} always describes the inputs as
- * they are now. Passing the group is a separate act: {@link #validate()}
- * answers at once, which is all a form with only synchronous rules needs;
- * {@link #validate(Consumer)} waits for the answers of asynchronous rules and
- * reports once. Both reveal the messages of every check.</p>
+ * <p>The {@link #statusProperty() status} describes the inputs as they are
+ * now. When one input feeds several checks, or several conditions derived
+ * from it, they learn of a change one after another, and a listener of the
+ * status can run in between: it may see the group pass while a check or a
+ * condition still holds its result for the earlier inputs. A listener that
+ * acts on the status, such as one that saves the form whenever it passes,
+ * should let the change reach all of them first: call {@link #validate()}
+ * from {@code Platform.runLater}, for example, and act on its answer.</p>
+ *
+ * <p>Passing the group is a separate act: {@link #validate()} answers at
+ * once, which is all a form with only synchronous rules needs;
+ * {@link #validate(Consumer)} waits for the answers of asynchronous rules
+ * that it needs and reports once. Both reveal the messages of every
+ * check.</p>
  *
  * <p>An attempt started with {@link #validate(Consumer)} ends at most once.
  * It ends as {@link RXValidationOutcome#SUPERSEDED} when an input of the
@@ -154,19 +163,21 @@ public final class RXValidator {
             return;
         }
         members.add(check);
-        // A group that is watched, or included in one that is, takes the new
-        // check into account at once; otherwise it does so when it is first read.
-        if (watched()) {
+        // A summary that is kept takes the new check into account at once;
+        // otherwise the group does so when it is first read.
+        if (inLiveSummary()) {
             memberChanged();
         }
     }
 
-    private boolean watched() {
+    // Whether this group, or a group that includes it, has worked out its
+    // summary: every change of a member must update it from then on.
+    private boolean inLiveSummary() {
         if (summarized) {
             return true;
         }
         for (RXValidator parent : parents) {
-            if (parent.watched()) {
+            if (parent.inLiveSummary()) {
                 return true;
             }
         }
@@ -259,14 +270,22 @@ public final class RXValidator {
             return false;
         }
         bringUpToDate();
-        return getStatus().passes();
+        // From the checks, not the summary: called from a listener of this
+        // group's status, this runs while the summary is written, and the
+        // checks brought up to date here are summarized only afterwards.
+        return summarize().passes();
     }
 
     /**
      * Starts an attempt to pass the group: reveals the messages of every
-     * check, brings every check up to date, and reports the outcome once all
-     * answers for the current inputs are there. Without asynchronous rules the
-     * outcome is reported before this method returns.
+     * check, brings every check up to date, and reports the outcome as soon
+     * as it is known. A check that rejects the inputs, or could not check
+     * them, ends the attempt at once as {@link RXValidationOutcome#REJECTED}
+     * or {@link RXValidationOutcome#FAILED}, even while other asynchronous
+     * rules still wait; their answers still update their checks. The attempt
+     * ends as {@link RXValidationOutcome#PASSED} once every check that applies
+     * accepts the current inputs. Without asynchronous rules the outcome is
+     * reported before this method returns.
      *
      * <p>A newer attempt, a change of an input while waiting,
      * {@link #cancelValidation()}, {@link #reset()} and {@link #dispose()} end
@@ -293,7 +312,8 @@ public final class RXValidator {
             onDone.accept(RXValidationOutcome.SUPERSEDED);
             return;
         }
-        RXValidationOutcome known = outcomeOf(getStatus());
+        // From the checks, for the same reason as validate().
+        RXValidationOutcome known = outcomeOf(summarize());
         if (known != null) {
             onDone.accept(known);
             return;
@@ -386,14 +406,15 @@ public final class RXValidator {
 
     /**
      * Called by a check when it starts a new version of its inputs, before it
-     * publishes it. The waiting attempts of this group and of every group that
-     * includes it are detached at once, so nothing the check publishes can
-     * end them; the returned task tells them afterwards.
+     * publishes it, and by this group when its structure changes. The waiting
+     * attempts of this group and of every group that includes it are detached
+     * at once, so nothing published for the new inputs can end them; the
+     * returned task tells them afterwards.
      */
-    Runnable inputChanged() {
+    Runnable detachAttempts() {
         List<RXValidator> affected = new ArrayList<>(1);
         List<Attempt> superseded = new ArrayList<>(1);
-        detachAttempts(affected, superseded);
+        detachAttemptsInto(affected, superseded);
         if (superseded.isEmpty()) {
             return () -> {
             };
@@ -410,38 +431,20 @@ public final class RXValidator {
         };
     }
 
-    private void detachAttempts(List<RXValidator> affected, List<Attempt> superseded) {
+    private void detachAttemptsInto(List<RXValidator> affected, List<Attempt> superseded) {
         if (attempt != null) {
             affected.add(this);
             superseded.add(attempt);
             attempt = null;
         }
         for (RXValidator parent : parents) {
-            parent.detachAttempts(affected, superseded);
+            parent.detachAttemptsInto(affected, superseded);
         }
-    }
-
-    /**
-     * Called by a check after it has written a new state, before it notifies
-     * its own listeners: the summaries take the new state into account first,
-     * so a listener of the check reads them up to date.
-     */
-    void checkChanged() {
-        summaryChanged();
-    }
-
-    /**
-     * Called by a check after it has notified its own listeners. A waiting
-     * attempt ends only now, so that its callback finds the views of the
-     * check up to date, also when it opens a dialog and waits.
-     */
-    void checkPublished() {
-        settleAttempts();
     }
 
     // A group was included or left: the inputs of this group changed.
     private void structureChanged() {
-        Runnable notifySuperseded = inputChanged();
+        Runnable notifySuperseded = detachAttempts();
         memberChanged();
         notifySuperseded.run();
     }
@@ -451,7 +454,12 @@ public final class RXValidator {
         settleAttempts();
     }
 
-    private void summaryChanged() {
+    /**
+     * Updates the summary of this group and of every group that includes it.
+     * A check calls this after it has written a new state, before it notifies
+     * its own listeners, so that they read the summaries up to date.
+     */
+    void summaryChanged() {
         if (disposed) {
             return;
         }
@@ -473,7 +481,13 @@ public final class RXValidator {
         }
     }
 
-    private void settleAttempts() {
+    /**
+     * Ends the waiting attempts of this group and of every group that
+     * includes it whose outcome is known. A check calls this after it has
+     * notified its own listeners, so that a callback finds the views of the
+     * check up to date, also when it opens a dialog and waits.
+     */
+    void settleAttempts() {
         settleAttempt();
         for (RXValidator parent : List.copyOf(parents)) {
             parent.settleAttempts();
