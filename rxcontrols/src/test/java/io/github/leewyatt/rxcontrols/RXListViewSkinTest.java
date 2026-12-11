@@ -1858,6 +1858,47 @@ public class RXListViewSkinTest {
 
     // ==================== Render scale ====================
 
+    @Test
+    public void accumulatedRowHeightsKeepARealDevicePixelOfOverflow() throws Exception {
+        onFx(() -> {
+            double scale = 1.5;
+            int count = 20;
+            int deviceRowHeight = 37;
+            double rowHeight = deviceRowHeight / scale;
+            for (double overflow : new double[] {0, 1, 0.25}) {
+                RXListView<Integer> view = new RXListView<>();
+                view.setSnapToPixel(overflow != 0.25);
+                view.setStyle("-fx-padding: 0; -fx-border-width: 0;");
+                view.setFixedCellSize(-1);
+                view.setEstimatedCellSize(rowHeight);
+                view.setCellFactory(list -> {
+                    RXListCell<Integer> cell = new RXListCell<>();
+                    cell.setPrefHeight(rowHeight);
+                    return cell;
+                });
+                for (int i = 0; i < count; i++) {
+                    view.getItems().add(i);
+                }
+                view.setManaged(false);
+                scaledHost(view, scale);
+                view.resize(360, (count * deviceRowHeight - overflow) / scale);
+                pump(view);
+                ScrollBar bar = verticalBar(view);
+                assertEquals(overflow > 0, bar.isVisible(), "device pixel overflow " + overflow);
+                double width = shownRows(view).get(0).getWidth();
+                if (overflow == 0) {
+                    assertEquals(view.getWidth(), width, 1e-8);
+                } else {
+                    assertTrue(width < view.getWidth());
+                    assertEquals(overflow / scale, bar.getMax(), 1e-8);
+                }
+                view.scrollBy(100);
+                pump(view);
+                assertEquals(overflow / scale, bar.getValue(), 1e-8);
+            }
+        });
+    }
+
     /**
      * Verifies a view switched to a new render scale shows the scroll bar a view built at
      * that scale shows, for every pair of five scales. A bar that kept the breadth it

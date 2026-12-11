@@ -552,10 +552,10 @@ public final class SearchPopup<T> {
         for (int i = 0; i < rows.size(); i++) {
             Row<T> row = rows.get(i);
             if (row instanceof StatusRow) {
-                height += measure(i, rowWidth);
+                height += list.snapSizeY(measure(i, rowWidth));
             } else if (dataRows < limit) {
                 double rowHeight = measure(i, rowWidth);
-                height += rowHeight;
+                height += list.snapSizeY(rowHeight);
                 dataRows++;
                 if (!firstSuggestionMeasured && row instanceof SuggestionRow) {
                     firstSuggestionMeasured = true;

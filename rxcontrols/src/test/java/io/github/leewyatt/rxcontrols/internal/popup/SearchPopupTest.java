@@ -314,6 +314,37 @@ public class SearchPopupTest {
     }
 
     @Test
+    public void eightRowsFitAtFractionalScaleAndANinthScrolls() throws InterruptedException {
+        List<String> history = numbered("java history", 3);
+        List<String> words = numbered("java word", 5);
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> result = new SearchPopup<>();
+            TextField field = showField();
+            field.setStyle("-fx-font-size: 12px;");
+            result.setRows(SearchRows.rows("java", history, null, words, 3, true, result::displayText), words);
+            result.show(field);
+            Window window = popupRoot().getScene().getWindow();
+            window.setRenderScaleX(1.5);
+            window.setRenderScaleY(1.5);
+            popupRoot().requestLayout();
+            return result;
+        });
+        pulses(4);
+        runOnFx(() -> {
+            RXListView<?> list = popupList();
+            assertFalse(list.lookup(".scroll-bar").isVisible());
+            assertEquals(sumOfFirstRows(8), list.getHeight() - insets(list), 1e-8);
+            List<String> longer = numbered("java word", 6);
+            popup.setRows(SearchRows.rows("java", history, null, longer, 3, true, popup::displayText), longer);
+        });
+        pulses(4);
+        runOnFx(() -> {
+            assertTrue(popupList().lookup(".scroll-bar").isVisible());
+            popup.dispose();
+        });
+    }
+
+    @Test
     public void mixedRowHeightsAndTheStatusRowAddUp() throws InterruptedException {
         List<Book> books = books(10);
         SearchPopup<Book> popup = onFx(() -> {
