@@ -2,13 +2,10 @@ package io.github.leewyatt.rxcontrols.samples.demo;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXSearchField;
-import io.github.leewyatt.rxcontrols.samples.support.SearchHistoryStore;
+import io.github.leewyatt.rxcontrols.utils.RXPreferences;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.application.Application;
 import javafx.application.Platform;
-import javafx.collections.FXCollections;
-import javafx.collections.ListChangeListener;
-import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.ContentDisplay;
@@ -97,24 +94,20 @@ public class RXSearchFieldDemo extends Application {
 
     @Override
     public void start(Stage stage) {
-        Preferences history = Preferences.userNodeForPackage(RXSearchFieldDemo.class).node("search-field-demo-history");
-        stage.setScene(createScene(history));
+        stage.setScene(createScene(Preferences.userNodeForPackage(RXSearchFieldDemo.class)));
         stage.setTitle("RXSearchField Demo");
         stage.show();
     }
 
-    // The recent searches are read from and saved to the given node.
-    static Scene createScene(Preferences historyNode) {
+    // The recent searches are kept in a list saved under the given node.
+    static Scene createScene(Preferences preferences) {
         Covers covers = new Covers();
         Details details = new Details(covers);
-
-        ObservableList<String> history = FXCollections.observableArrayList(SearchHistoryStore.load(historyNode));
-        history.addListener((ListChangeListener<String>) change -> SearchHistoryStore.save(historyNode, history));
 
         RXSearchField<Book> search = new RXSearchField<>();
         search.setPromptText("Title, author or ISBN");
         search.setPrefWidth(FIELD_WIDTH);
-        search.setHistory(history);
+        search.setHistory(RXPreferences.observableList(preferences, "search-field-demo-history"));
         search.setConverter(TITLE);
         search.setSuggestionCellFactory(view -> new BookCell(covers));
         // The service filters on its own executor and answers on that thread; the field shows only the latest answer.
