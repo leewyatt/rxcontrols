@@ -348,7 +348,7 @@ public class RXSearchFieldShowcase extends RXShowcaseApplication {
         // The service answers on its executor; the log lives on the JavaFX thread.
         answer.whenCompleteAsync((found, failure) -> appendLog(outcome(number, found, failure)), Platform::runLater);
         // A slow answer cannot be cancelled, so it still arrives after a newer request has replaced it.
-        return slow ? answer.thenApply(Function.identity()) : answer;
+        return slow ? answer.minimalCompletionStage() : answer;
     }
 
     private static List<String> answer(String query, List<String> source, boolean fail, boolean none) {
