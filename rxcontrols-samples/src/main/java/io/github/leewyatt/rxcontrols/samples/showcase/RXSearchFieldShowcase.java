@@ -428,9 +428,8 @@ public class RXSearchFieldShowcase extends RXShowcaseApplication {
         private final VBox lines = new VBox(2.0, text, position);
 
         PositionCell() {
-            // Inline: the popup is a window of its own, and the stylesheet of an embedded showcase does not reach it.
-            // Dimmed rather than recolored, so the text stays readable on the highlighted row.
-            position.setStyle("-fx-font-size: 0.916667em; -fx-opacity: 0.7;");
+            getStyleClass().add("position-cell");
+            position.getStyleClass().add("position");
             setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         }
 

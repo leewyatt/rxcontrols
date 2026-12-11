@@ -86,7 +86,7 @@ public final class RXSearchFieldSamples {
                         SampleCard.medium("Recent searches only",
                                 "Without a suggestion source, the popup lists the recent searches that match the text.",
                                 historyOnly())),
-                SampleContent.class.getResource("rx-auto-complete-samples.css").toExternalForm());
+                SampleContent.class.getResource("rx-search-field-samples.css").toExternalForm());
     }
 
     private static Node wordSearch() {
@@ -166,10 +166,9 @@ public final class RXSearchFieldSamples {
         private final HBox bookRow;
 
         BookCell() {
+            getStyleClass().add("book-cell");
             cover.setPrefSize(20.0, 28.0);
-            // Inline: the popup is a window of its own, and this page's stylesheet does not reach it.
-            // Dimmed rather than recolored, so the text stays readable on the highlighted row.
-            description.setStyle("-fx-font-size: 0.916667em; -fx-opacity: 0.7;");
+            description.getStyleClass().add("description");
             bookRow = new HBox(8.0, cover, new VBox(2.0, title, description));
             bookRow.setAlignment(Pos.CENTER_LEFT);
             setContentDisplay(ContentDisplay.GRAPHIC_ONLY);

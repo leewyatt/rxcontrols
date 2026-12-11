@@ -1,0 +1,11 @@
+.example-card .picked {
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+/* Dimmed rather than recolored: the text keeps the row's own color, which turns light on
+   the highlighted row. */
+.book-cell .description {
+    -fx-font-size: 0.916667em; /* 11 */
+    -fx-opacity: 0.7;
+}

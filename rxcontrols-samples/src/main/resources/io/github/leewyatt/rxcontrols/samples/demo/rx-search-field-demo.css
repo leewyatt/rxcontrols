@@ -7,8 +7,6 @@
     -fx-opacity: 0.7;
 }
 
-/* The suggestion rows live in the popup, a window of its own: these rules reach them because
-   the popup takes the stylesheets of the scene, not those of the nodes around the field. */
 .book-row > .cover-frame {
     -fx-background-color: rgba(127, 127, 127, 0.25);
     -fx-background-radius: 2px;
