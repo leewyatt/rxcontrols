@@ -4,8 +4,13 @@ import io.github.leewyatt.rxcontrols.SearchFieldHarness.Book;
 import io.github.leewyatt.rxcontrols.event.RXSearchEvent;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.scene.AccessibleAttribute;
+import javafx.scene.AccessibleRole;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.Pane;
+import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -27,7 +32,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests how {@link RXSearchField} opens and closes its popup, the keys, the preview of
  * the highlighted row, submission and recording, the shared and replaced history list,
- * the Escape order inside a dialog-like scene, and input method composition.
+ * the Escape order inside a dialog-like scene, input method composition, and what a
+ * screen reader is told about the highlighted row.
  */
 public class RXSearchFieldInteractionTest {
 
@@ -708,6 +714,77 @@ public class RXSearchFieldInteractionTest {
                 h.commit("場");
                 assertEquals("じゃ場", h.field.getText());
                 assertEquals(List.of("じゃ", "じゃ場"), h.queries, "a commit that changes the text is handled once");
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    // ==================== Screen reader ====================
+
+    /** A two-line book row; it draws the title and the ISBN, and sets no text. */
+    private static final class BookCell extends RXListCell<Book> {
+        private final Label title = new Label();
+        private final Label isbn = new Label();
+        private final VBox lines = new VBox(title, isbn);
+
+        BookCell() {
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        }
+
+        @Override
+        protected void updateItem(Book item, boolean empty) {
+            super.updateItem(item, empty);
+            if (empty || item == null) {
+                setGraphic(null);
+            } else {
+                title.setText(item.title());
+                isbn.setText(item.isbn());
+                setGraphic(lines);
+            }
+        }
+    }
+
+    @Test
+    public void aScreenReaderFollowsTheHighlightAndReadsEachRow() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<Book> h = new SearchFieldHarness<>();
+            try {
+                h.field.setConverter(new StringConverter<>() {
+                    @Override
+                    public String toString(Book book) {
+                        return book == null ? "" : book.title();
+                    }
+
+                    @Override
+                    public Book fromString(String text) {
+                        throw new UnsupportedOperationException();
+                    }
+                });
+                h.field.setSuggestionCellFactory(view -> new BookCell());
+                h.field.getHistory().setAll("java 17");
+                h.useAnswers(query -> List.of(new Book("Effective Java", "978-0-13")));
+                h.field.setText("java");
+                assertEquals(List.of("h:java 17", "s:" + new Book("Effective Java", "978-0-13")), h.rows());
+                assertNull(h.field.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM),
+                        "no highlighted row to report");
+
+                assertEquals("Recent search: java 17", h.cell(0).queryAccessibleAttribute(AccessibleAttribute.TEXT));
+                RXListCell<?> suggestion = h.cell(1);
+                assertEquals("Effective Java", suggestion.queryAccessibleAttribute(AccessibleAttribute.TEXT),
+                        "the converter text, whatever the application's cell draws");
+                assertTrue(suggestion.getGraphic() instanceof BookCell);
+                assertEquals(AccessibleRole.NODE, suggestion.getGraphic().getAccessibleRole(),
+                        "the application's cell is not a second list item");
+
+                h.key(KeyCode.DOWN);
+                assertSame(h.cell(0), h.field.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+                h.key(KeyCode.DOWN);
+                assertSame(h.cell(1), h.field.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));
+
+                h.key(KeyCode.ESCAPE);
+                assertNull(h.field.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM),
+                        "nothing to report once the popup closes");
             } finally {
                 h.close();
             }

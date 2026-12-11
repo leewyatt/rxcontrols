@@ -14,6 +14,7 @@ import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.control.ContentDisplay;
@@ -69,6 +70,19 @@ public final class SearchPopup<T> {
         public Orientation getContentBias() {
             return Orientation.HORIZONTAL;
         }
+
+        // A row scrolled into view, or a cell rebound to new rows, shows the highlighted
+        // row only after this pass: report the highlight again once a cell shows it.
+        @Override
+        protected void layoutChildren() {
+            super.layoutChildren();
+            if (highlightReportedWithoutCell) {
+                highlightReportedWithoutCell = false;
+                if (onHighlightChanged != null && highlightedCell() != null) {
+                    onHighlightChanged.run();
+                }
+            }
+        }
     };
 
     // Handed to the application's suggestion cells as their list view: the
@@ -93,6 +107,8 @@ public final class SearchPopup<T> {
 
     private Consumer<Row<T>> onSubmit;
     private Consumer<String> onRemove;
+    private Runnable onHighlightChanged;
+    private boolean highlightReportedWithoutCell;
 
     // ==================== Constructor ====================
 
@@ -119,6 +135,12 @@ public final class SearchPopup<T> {
         support.setHideOnEscape(false);
 
         disposer.registerEventHandler(list, MouseEvent.MOUSE_CLICKED, this::onListClicked);
+        disposer.registerListener(list.getSelectionModel().selectedIndexProperty(), (obs, oldIndex, newIndex) -> {
+            if (onHighlightChanged != null) {
+                onHighlightChanged.run();
+            }
+            highlightReportedWithoutCell = highlightedIndex() >= 0 && highlightedCell() == null;
+        });
     }
 
     // ==================== Lifecycle ====================
@@ -173,6 +195,7 @@ public final class SearchPopup<T> {
         anchor = null;
         onSubmit = null;
         onRemove = null;
+        onHighlightChanged = null;
     }
 
     // ==================== Callbacks ====================
@@ -193,6 +216,16 @@ public final class SearchPopup<T> {
      */
     public void setOnRemove(Consumer<String> callback) {
         onRemove = callback;
+    }
+
+    /**
+     * Sets the callback run whenever the highlight moves, appears or goes, and again
+     * after the next layout when no cell showed the highlighted row yet.
+     *
+     * @param callback the callback, or {@code null}
+     */
+    public void setOnHighlightChanged(Runnable callback) {
+        onHighlightChanged = callback;
     }
 
     /**
@@ -310,6 +343,24 @@ public final class SearchPopup<T> {
     public Row<T> highlightedRow() {
         int index = highlightedIndex();
         return index < 0 || index >= list.getItems().size() ? null : list.getItems().get(index);
+    }
+
+    /**
+     * Returns the cell showing the highlighted row, for a screen reader.
+     *
+     * @return the cell, or {@code null} when no row is highlighted or no cell shows
+     *         the highlighted row yet
+     */
+    public Node highlightedCell() {
+        int index = highlightedIndex();
+        if (index < 0) {
+            return null;
+        }
+        // Until the next layout, the cell at the index may still show the row that was
+        // there before new rows came.
+        Object cell = list.queryAccessibleAttribute(AccessibleAttribute.ITEM_AT_INDEX, index);
+        return cell instanceof RXListCell<?> rowCell && rowCell.getItem() == list.getItems().get(index)
+                ? rowCell : null;
     }
 
     /**
@@ -632,6 +683,22 @@ public final class SearchPopup<T> {
 
         SearchPopup<T> owner() {
             return SearchPopup.this;
+        }
+
+        // A recent search is read as one, and a suggestion by its converter text whatever
+        // the application's cell draws. A status row is read from its own text.
+        @Override
+        public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+            if (attribute == AccessibleAttribute.TEXT && !isEmpty()) {
+                Row<T> row = getItem();
+                if (row instanceof HistoryRow<T> history) {
+                    return Translations.format("RXSearchField.recentSearch", history.text());
+                }
+                if (row instanceof SuggestionRow<T> suggestion) {
+                    return displayText(suggestion.item());
+                }
+            }
+            return super.queryAccessibleAttribute(attribute, parameters);
         }
 
         @Override

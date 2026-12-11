@@ -10,6 +10,7 @@ import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
+import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Skin;
@@ -160,6 +161,9 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
         support.setConverter(control.getConverter());
         support.setSuggestionCellFactory(control.getSuggestionCellFactory());
         support.setVisibleRowCount(control.getVisibleRowCount());
+        // Focus stays in the field, so a screen reader learns of the highlighted row from it.
+        support.popup().setOnHighlightChanged(
+                () -> control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM));
 
         disposer.registerListener(control.suggestionFactoryProperty(),
                 (obs, oldValue, newValue) -> support.suggestionFactoryReplaced());
@@ -177,8 +181,13 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
         disposer.registerListener(control.visibleRowCountProperty(),
                 (obs, oldValue, newValue) -> support.setVisibleRowCount(newValue.intValue()));
 
-        disposer.registerListener(support.popupShowingProperty(),
-                (obs, oldValue, newValue) -> SearchFieldAccess.setPopupShowing(control, newValue));
+        disposer.registerListener(support.popupShowingProperty(), (obs, oldValue, newValue) -> {
+            SearchFieldAccess.setPopupShowing(control, newValue);
+            // A screen reader leaves the closed popup's row and goes back to the field.
+            if (!newValue) {
+                control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_NODE);
+            }
+        });
         disposer.registerListener(support.loadingProperty(),
                 (obs, oldValue, newValue) -> SearchFieldAccess.setLoading(control, newValue));
         disposer.registerListener(support.errorProperty(),
@@ -304,6 +313,28 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
         if (support != null) {
             support.hideSuggestions();
         }
+    }
+
+    // ==================== Accessibility ====================
+
+    /**
+     * Answers {@link AccessibleAttribute#FOCUS_ITEM} with the cell of the highlighted
+     * row while the popup shows, so a screen reader follows the highlight while focus
+     * stays in the field; other attributes as the superclass answers them.
+     *
+     * @param attribute  the requested attribute
+     * @param parameters optional parameters
+     * @return the attribute value
+     */
+    @Override
+    protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.FOCUS_ITEM && support != null && support.popupShowingProperty().get()) {
+            Node cell = support.popup().highlightedCell();
+            if (cell != null) {
+                return cell;
+            }
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
 
     // ==================== Configuration ====================

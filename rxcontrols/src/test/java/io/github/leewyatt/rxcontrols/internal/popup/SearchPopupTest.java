@@ -525,6 +525,86 @@ public class SearchPopupTest {
     }
 
     @Test
+    public void everyHighlightChangeIsReportedAndItsCellIsFound() throws InterruptedException {
+        AtomicInteger changes = new AtomicInteger();
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> result = new SearchPopup<>();
+            result.setOnHighlightChanged(changes::incrementAndGet);
+            result.setRows(SearchRows.rows("java", List.of("java 17"), null, List.of("javafx", "javadoc"), 3,
+                    true, result::displayText), List.of("javafx", "javadoc"));
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            assertNull(popup.highlightedCell());
+            assertEquals(0, popup.moveDown());
+            assertEquals(1, changes.get());
+            assertSame(rowCells().get(0), popup.highlightedCell());
+            popup.highlight(0);
+            assertEquals(1, changes.get(), "the same row again is no change");
+            popup.page(1);
+            assertEquals(2, changes.get());
+            assertSame(rowCells().get(2), popup.highlightedCell());
+            popup.setRows(SearchRows.rows("java", List.of("java 17"), null, List.of("javafx"), 3, true,
+                    popup::displayText), List.of("javafx"));
+            assertEquals(3, changes.get(), "new rows drop the highlight");
+            assertNull(popup.highlightedCell());
+            popup.highlight(0);
+            assertEquals(4, changes.get());
+            popup.dispose();
+            assertEquals(4, changes.get(), "dispose drops the rows and the highlight silently");
+        });
+    }
+
+    @Test
+    public void aHighlightWithoutACellYetIsReportedAgainOnceItHasOne() throws InterruptedException {
+        List<String> reported = new ArrayList<>();
+        AtomicReference<SearchPopup<String>> holder = new AtomicReference<>();
+        List<String> suggestions = numbered("javafx", 15);
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> result = new SearchPopup<>();
+            holder.set(result);
+            result.setOnHighlightChanged(() -> {
+                Node cell = holder.get().highlightedCell();
+                reported.add(cell == null ? "none" : String.valueOf(((RXListCell<?>) cell).getItem()));
+            });
+            result.setRows(SearchRows.rows("java", List.of("java 17", "java 21"), null, suggestions, 3,
+                    true, result::displayText), suggestions);
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            popup.highlight(12);
+            assertEquals(List.of("none"), reported, "the row is not laid out when the highlight moves");
+        });
+        pulses(3);
+        runOnFx(() -> {
+            assertEquals(2, reported.size(), "reported again after the layout");
+            assertEquals(String.valueOf(popup.highlightedRow()), reported.get(1));
+            assertSame(popup.highlightedRow(), ((RXListCell<?>) popup.highlightedCell()).getItem());
+            popup.highlight(0);
+        });
+        pulses(3);
+        runOnFx(() -> {
+            assertEquals("HistoryRow[text=java 17]", reported.get(reported.size() - 1), "precondition: row 0 has its cell");
+            reported.clear();
+            popup.setRows(SearchRows.rows("java", List.of("java 21"), null, suggestions, 3,
+                    true, popup::displayText), suggestions);
+            popup.highlightNear(0);
+            assertEquals("none", reported.get(reported.size() - 1),
+                    "the cell at the index still shows the removed search");
+        });
+        pulses(3);
+        runOnFx(() -> {
+            assertEquals(String.valueOf(popup.highlightedRow()), reported.get(reported.size() - 1));
+            assertTrue(reported.get(reported.size() - 1).contains("java 21"));
+            popup.dispose();
+        });
+    }
+
+    @Test
     public void aClickSubmitsTheRowOnce() throws InterruptedException {
         List<Row<String>> submitted = new ArrayList<>();
         SearchPopup<String> popup = onFx(() -> {
