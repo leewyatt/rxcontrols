@@ -25,7 +25,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import javafx.util.Callback;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -46,7 +45,6 @@ import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -55,8 +53,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Tests the search field's popup in a shown window: the three kinds of rows, the
  * embedded application cell, the measured height of rows of different heights, a
- * virtualized list of ten thousand suggestions, mouse submission and removal, and
- * keyboard paging of the highlight.
+ * virtualized list of ten thousand suggestions, the highlight reported for a screen
+ * reader, mouse submission and removal, and keyboard paging of the highlight.
  */
 public class SearchPopupTest {
 
@@ -404,6 +402,48 @@ public class SearchPopupTest {
         });
     }
 
+    @Test
+    public void wrappingRowsAreMeasuredAtTheWidthTheyGet() throws InterruptedException {
+        SearchPopup<Book> popup = onFx(() -> {
+            SearchPopup<Book> result = new SearchPopup<>();
+            result.setConverter(TITLE);
+            result.setSuggestionCellFactory(view -> new BookCell(true));
+            List<Book> books = longTitles(90, 3);
+            result.setRows(SearchRows.rows("java", List.of(), null, books, 3, true, result::displayText), books);
+            TextField anchor = showField();
+            // Its preferred width, not the window's, so the test can change it.
+            anchor.setMaxWidth(Region.USE_PREF_SIZE);
+            anchor.getScene().getRoot().layout();
+            result.show(anchor);
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            BookCell book = innerCell(rowCells().get(0));
+            assertTrue(book.title.getHeight() > 1.5 * book.isbn.getHeight(), "precondition: the title wraps");
+            assertListFitsRows(3, "first open");
+            field.setPrefWidth(240.0);
+        });
+        pulses(4);
+        runOnFx(() -> {
+            assertListFitsRows(3, "a narrower field");
+            field.setPrefWidth(400.0);
+        });
+        pulses(4);
+        runOnFx(() -> assertListFitsRows(3, "a wider field"));
+
+        for (int length = 40; length <= 100; length += 2) {
+            int titleLength = length;
+            runOnFx(() -> {
+                List<Book> books = longTitles(titleLength, 12);
+                popup.setRows(SearchRows.rows("java", List.of(), null, books, 3, true, popup::displayText), books);
+            });
+            pulses(3);
+            runOnFx(() -> assertListFitsRows(8, "twelve books of " + titleLength + " characters"));
+        }
+        runOnFx(popup::dispose);
+    }
+
     // ==================== Virtualization ====================
 
     @Test
@@ -483,46 +523,97 @@ public class SearchPopupTest {
     // ==================== Mouse ====================
 
     @Test
-    public void wrappingRowsAreMeasuredAtTheWidthTheyGet() throws InterruptedException {
-        SearchPopup<Book> popup = onFx(() -> {
-            SearchPopup<Book> result = new SearchPopup<>();
-            result.setConverter(TITLE);
-            result.setSuggestionCellFactory(view -> new BookCell(true));
-            List<Book> books = longTitles(90, 3);
-            result.setRows(SearchRows.rows("java", List.of(), null, books, 3, true, result::displayText), books);
-            TextField anchor = showField();
-            // Its preferred width, not the window's, so the test can change it.
-            anchor.setMaxWidth(Region.USE_PREF_SIZE);
-            anchor.getScene().getRoot().layout();
-            result.show(anchor);
+    public void aClickSubmitsTheRowOnce() throws InterruptedException {
+        List<Row<String>> submitted = new ArrayList<>();
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> result = new SearchPopup<>();
+            result.setOnSubmit(submitted::add);
+            result.setRows(SearchRows.rows("java", List.of("java 17"), null, List.of("javafx", "javadoc"), 3,
+                    true, result::displayText), List.of("javafx", "javadoc"));
+            result.show(showField());
             return result;
         });
         pulses(3);
         runOnFx(() -> {
-            BookCell book = innerCell(rowCells().get(0));
-            assertTrue(book.title.getHeight() > 1.5 * book.isbn.getHeight(), "precondition: the title wraps");
-            assertListFitsRows(3, "first open");
-            field.setPrefWidth(240.0);
+            RXListCell<?> row = rowCells().get(2);
+            fire(row, MouseEvent.MOUSE_PRESSED);
+            assertEquals(-1, popup.highlightedIndex(), "a press does not move the highlight");
+            fire(row, MouseEvent.MOUSE_RELEASED);
+            fire(row, MouseEvent.MOUSE_CLICKED);
+            assertEquals(List.of(new SuggestionRow<>("javadoc", 1)), submitted);
+            fire(rowCells().get(0), MouseEvent.MOUSE_CLICKED);
+            assertEquals(new HistoryRow<String>("java 17"), submitted.get(1));
+            popup.dispose();
         });
-        pulses(4);
-        runOnFx(() -> {
-            assertListFitsRows(3, "a narrower field");
-            field.setPrefWidth(400.0);
-        });
-        pulses(4);
-        runOnFx(() -> assertListFitsRows(3, "a wider field"));
-
-        for (int length = 40; length <= 100; length += 2) {
-            int titleLength = length;
-            runOnFx(() -> {
-                List<Book> books = longTitles(titleLength, 12);
-                popup.setRows(SearchRows.rows("java", List.of(), null, books, 3, true, popup::displayText), books);
-            });
-            pulses(3);
-            runOnFx(() -> assertListFitsRows(8, "twelve books of " + titleLength + " characters"));
-        }
-        runOnFx(popup::dispose);
     }
+
+    @Test
+    public void theRemoveButtonRemovesWithoutSubmitting() throws InterruptedException {
+        List<Row<String>> submitted = new ArrayList<>();
+        List<String> history = new ArrayList<>(List.of("java 17", "java 8", "java 11"));
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> result = new SearchPopup<>();
+            result.setOnSubmit(submitted::add);
+            result.setOnRemove(text -> {
+                history.remove(text);
+                result.setRows(SearchRows.rows("", history, null, List.of(), 3, true, result::displayText),
+                        List.of());
+            });
+            result.setRows(SearchRows.rows("", history, null, List.of(), 3, true, result::displayText), List.of());
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            popup.highlight(2);
+            Node remove = rowCells().get(0).lookup(".remove-button");
+            fire(remove, MouseEvent.MOUSE_PRESSED);
+            assertEquals(2, popup.highlightedIndex(), "a press on the remove button keeps the highlight");
+            fire(remove, MouseEvent.MOUSE_RELEASED);
+            fire(remove, MouseEvent.MOUSE_CLICKED);
+            assertEquals(List.of("java 8", "java 11"), history);
+            assertTrue(submitted.isEmpty(), "neither the removed row nor the next one is submitted");
+            popup.dispose();
+        });
+    }
+
+    @Test
+    public void removingTheHighlightedRowKeepsTheIndex() throws InterruptedException {
+        List<String> history = new ArrayList<>(List.of("a", "b", "c"));
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> result = new SearchPopup<>();
+            result.setRows(SearchRows.rows("", history, null, List.of(), 3, true, result::displayText), List.of());
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            popup.highlight(1);
+            assertEquals(1, removeHighlighted(popup, history), "the next row moves up into the highlight");
+            assertEquals("c", popup.rowText(popup.highlightedRow()));
+            assertEquals(0, removeHighlighted(popup, List.of("a"), history), "the last row: the new last row");
+            assertEquals(-1, removeHighlighted(popup, history), "no row left");
+            assertTrue(popup.rows().isEmpty());
+            popup.dispose();
+        });
+    }
+
+    private static int removeHighlighted(SearchPopup<String> popup, List<String> history) {
+        int index = popup.highlightedIndex();
+        history.remove(popup.rowText(popup.highlightedRow()));
+        popup.setRows(SearchRows.rows("", history, null, List.of(), 3, true, popup::displayText), List.of());
+        return popup.highlightNear(index);
+    }
+
+    private static int removeHighlighted(SearchPopup<String> popup, List<String> expectedAfter,
+            List<String> history) {
+        popup.highlight(history.size() - 1);
+        int result = removeHighlighted(popup, history);
+        assertEquals(expectedAfter, history);
+        return result;
+    }
+
+    // ==================== Screen reader ====================
 
     @Test
     public void everyHighlightChangeIsReportedAndItsCellIsFound() throws InterruptedException {
@@ -602,99 +693,6 @@ public class SearchPopupTest {
             assertTrue(reported.get(reported.size() - 1).contains("java 21"));
             popup.dispose();
         });
-    }
-
-    @Test
-    public void aClickSubmitsTheRowOnce() throws InterruptedException {
-        List<Row<String>> submitted = new ArrayList<>();
-        SearchPopup<String> popup = onFx(() -> {
-            SearchPopup<String> result = new SearchPopup<>();
-            result.setOnSubmit(submitted::add);
-            result.setRows(SearchRows.rows("java", List.of("java 17"), null, List.of("javafx", "javadoc"), 3,
-                    true, result::displayText), List.of("javafx", "javadoc"));
-            result.show(showField());
-            return result;
-        });
-        pulses(3);
-        runOnFx(() -> {
-            RXListCell<?> row = rowCells().get(2);
-            fire(row, MouseEvent.MOUSE_PRESSED);
-            assertEquals(-1, popup.highlightedIndex(), "a press does not move the highlight");
-            fire(row, MouseEvent.MOUSE_RELEASED);
-            fire(row, MouseEvent.MOUSE_CLICKED);
-            assertEquals(List.of(new SuggestionRow<>("javadoc", 1)), submitted);
-            fire(rowCells().get(0), MouseEvent.MOUSE_CLICKED);
-            assertEquals(new HistoryRow<String>("java 17"), submitted.get(1));
-            popup.dispose();
-        });
-    }
-
-    @Test
-    public void theRemoveButtonRemovesWithoutSubmitting() throws InterruptedException {
-        List<Row<String>> submitted = new ArrayList<>();
-        List<String> history = new ArrayList<>(List.of("java 17", "java 8", "java 11"));
-        AtomicReference<SearchPopup<String>> ref = new AtomicReference<>();
-        SearchPopup<String> popup = onFx(() -> {
-            SearchPopup<String> result = new SearchPopup<>();
-            ref.set(result);
-            result.setOnSubmit(submitted::add);
-            result.setOnRemove(text -> {
-                history.remove(text);
-                result.setRows(SearchRows.rows("", history, null, List.of(), 3, true, result::displayText),
-                        List.of());
-            });
-            result.setRows(SearchRows.rows("", history, null, List.of(), 3, true, result::displayText), List.of());
-            result.show(showField());
-            return result;
-        });
-        pulses(3);
-        runOnFx(() -> {
-            popup.highlight(2);
-            Node remove = rowCells().get(0).lookup(".remove-button");
-            fire(remove, MouseEvent.MOUSE_PRESSED);
-            assertEquals(2, popup.highlightedIndex(), "a press on the remove button keeps the highlight");
-            fire(remove, MouseEvent.MOUSE_RELEASED);
-            fire(remove, MouseEvent.MOUSE_CLICKED);
-            assertEquals(List.of("java 8", "java 11"), history);
-            assertTrue(submitted.isEmpty(), "neither the removed row nor the next one is submitted");
-            popup.dispose();
-        });
-    }
-
-    @Test
-    public void removingTheHighlightedRowKeepsTheIndex() throws InterruptedException {
-        List<String> history = new ArrayList<>(List.of("a", "b", "c"));
-        SearchPopup<String> popup = onFx(() -> {
-            SearchPopup<String> result = new SearchPopup<>();
-            result.setRows(SearchRows.rows("", history, null, List.of(), 3, true, result::displayText), List.of());
-            result.show(showField());
-            return result;
-        });
-        pulses(3);
-        runOnFx(() -> {
-            popup.highlight(1);
-            assertEquals(1, removeHighlighted(popup, history), "the next row moves up into the highlight");
-            assertEquals("c", popup.rowText(popup.highlightedRow()));
-            assertEquals(0, removeHighlighted(popup, List.of("a"), history), "the last row: the new last row");
-            assertEquals(-1, removeHighlighted(popup, history), "no row left");
-            assertTrue(popup.rows().isEmpty());
-            popup.dispose();
-        });
-    }
-
-    private static int removeHighlighted(SearchPopup<String> popup, List<String> history) {
-        int index = popup.highlightedIndex();
-        history.remove(popup.rowText(popup.highlightedRow()));
-        popup.setRows(SearchRows.rows("", history, null, List.of(), 3, true, popup::displayText), List.of());
-        return popup.highlightNear(index);
-    }
-
-    private static int removeHighlighted(SearchPopup<String> popup, List<String> expectedBefore,
-            List<String> history) {
-        popup.highlight(history.size() - 1);
-        int result = removeHighlighted(popup, history);
-        assertEquals(expectedBefore, history);
-        return result;
     }
 
     // ==================== Paging ====================

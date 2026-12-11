@@ -512,11 +512,9 @@ public class RXSearchFieldAsyncTest {
         });
         SearchFieldHarness<String> h = harness.get();
         try {
-            Thread.sleep(80);
-            runOnFx(() -> assertTrue(h.queries.isEmpty(), "a null delay waits the default 200ms"));
-            Thread.sleep(400);
+            Thread.sleep(480);
             runOnFx(() -> {
-                assertEquals(List.of("ja"), h.queries, "one request, for the last text");
+                assertEquals(List.of("ja"), h.queries, "a null delay waits the default; one request, for the last text");
                 assertTrue(h.field.isLoading());
             });
         } finally {

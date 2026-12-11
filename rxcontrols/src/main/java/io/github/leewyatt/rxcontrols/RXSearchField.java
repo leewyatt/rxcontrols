@@ -32,7 +32,7 @@ import java.util.function.Predicate;
 /**
  * Search field with recent searches and asynchronous suggestions. As the user
  * types, a popup under the field lists the matching recent searches first and then
- * every suggestion the application returns, in one scrollable list: the recent
+ * the suggestions the application returns, in one scrollable list: the recent
  * searches scroll away with the suggestions, and suggestions are never cut off,
  * even tens of thousands of them. Focus stays in the field while the popup is open.
  *
@@ -97,7 +97,10 @@ import java.util.function.Predicate;
  * as a status row under the recent searches.
  *
  * <p>Every suggestion is a row of its own, equal ones too, and the submitted event
- * hands over the very object the user chose. When a newer answer arrives, a
+ * hands over the very object the user chose. The one exception is a {@code String}
+ * suggestion whose text matches a recent search shown above it, apart from case,
+ * character width and surrounding white space: it is left out, and choosing the
+ * recent search submits its text without an item. When a newer answer arrives, a
  * highlighted suggestion stays highlighted if the answer contains an equal one
  * ({@code equals}). Two editions of a book with the same title keep the highlight
  * on the right one when {@code equals} compares the ISBN; when it compares only the
@@ -118,6 +121,8 @@ import java.util.function.Predicate;
  *       {@link #clearableProperty() clearable}.</li>
  *   <li>While an input method is composing text, the arrow keys, Enter and Escape
  *       go to the input method.</li>
+ *   <li>Keys pressed with Control, Alt or Meta are left to the field and the
+ *       window, so accelerators such as Shortcut+Enter still work.</li>
  * </ul>
  *
  * @param <T> the suggestion type

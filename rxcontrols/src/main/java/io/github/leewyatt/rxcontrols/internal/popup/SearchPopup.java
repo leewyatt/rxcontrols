@@ -38,8 +38,8 @@ import java.util.function.Consumer;
  * searches, suggestions and a status row, anchored under the field by
  * {@link PopupSupport}. Focus stays in the field; the list's selection model is the
  * highlight, and the caller drives it with the keyboard methods. The popup reports
- * a chosen row, a removed recent search and every hide to the caller; it does not
- * write the field or the history itself. Use on the JavaFX Application Thread.
+ * a chosen row, a removed recent search, every highlight change and every hide to
+ * the caller; it does not write the field or the history itself. Use on the JavaFX Application Thread.
  *
  * @param <T> the suggestion type
  */
@@ -160,15 +160,6 @@ public final class SearchPopup<T> {
      */
     public void hide() {
         support.hide();
-    }
-
-    /**
-     * Returns whether the popup is showing.
-     *
-     * @return whether the popup is showing
-     */
-    public boolean isShowing() {
-        return support.isShowing();
     }
 
     /**

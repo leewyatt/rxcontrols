@@ -111,21 +111,21 @@ public class SearchRowsTest {
 
     @Test
     public void emptyInputWithoutHistoryHasNoRows() {
-        assertTrue(stringRows("", List.of(), List.of(), true).isEmpty(), "1a");
+        assertTrue(stringRows("", List.of(), List.of(), true).isEmpty());
     }
 
     @Test
     public void emptyInputShowsEveryRecentSearchAndNoSuggestions() {
         List<Row<String>> two = stringRows("", List.of("javafx works", "java icons"), words(20), true);
-        assertEquals(List.of("javafx works", "java icons"), historyTexts(two), "1b");
-        assertEquals(0, suggestionCount(two), "1b: no suggestions for an empty text");
+        assertEquals(List.of("javafx works", "java icons"), historyTexts(two));
+        assertEquals(0, suggestionCount(two), "no suggestions for an empty text");
 
         List<String> twenty = numbered("history", 20);
         List<Row<String>> all = stringRows("", twenty, words(20), true);
-        assertEquals(twenty, historyTexts(all), "1c: every stored recent search, most recent first");
+        assertEquals(twenty, historyTexts(all), "every stored recent search, most recent first");
         assertEquals(0, suggestionCount(all));
 
-        assertEquals(twenty, historyTexts(stringRows("   ", twenty, words(20), true)), "1d: blank is empty");
+        assertEquals(twenty, historyTexts(stringRows("   ", twenty, words(20), true)), "blank is empty");
     }
 
     // ==================== Rows: with input ====================
@@ -133,7 +133,7 @@ public class SearchRowsTest {
     @Test
     public void matchingHistoryIsLimitedWhileThereIsASource() {
         List<Row<String>> rows = stringRows("java", javaHistory(12), words(20), true);
-        assertEquals(javaHistory(12).subList(0, 3), historyTexts(rows), "2: the three most recent matches");
+        assertEquals(javaHistory(12).subList(0, 3), historyTexts(rows), "the three most recent matches");
         assertEquals(20, suggestionCount(rows));
         assertEquals(23, rows.size());
         assertInstanceOf(HistoryRow.class, rows.get(2));
@@ -143,18 +143,18 @@ public class SearchRowsTest {
     @Test
     public void historyDoesNotBorrowRoomFromSuggestions() {
         List<Row<String>> one = stringRows("java", javaHistory(1), words(20), true);
-        assertEquals(1, historyTexts(one).size(), "3a");
+        assertEquals(1, historyTexts(one).size());
         assertEquals(20, suggestionCount(one));
 
         List<Row<String>> few = stringRows("java", javaHistory(12), words(1), true);
-        assertEquals(3, historyTexts(few).size(), "3b: still three, not more for fewer suggestions");
+        assertEquals(3, historyTexts(few).size(), "still three, not more for fewer suggestions");
         assertEquals(1, suggestionCount(few));
     }
 
     @Test
     public void withoutASourceEveryMatchingRecentSearchShows() {
         List<Row<String>> rows = stringRows("java", javaHistory(12), List.of(), false);
-        assertEquals(javaHistory(12), historyTexts(rows), "4a");
+        assertEquals(javaHistory(12), historyTexts(rows));
         assertEquals(0, suggestionCount(rows));
     }
 
@@ -167,24 +167,24 @@ public class SearchRowsTest {
     @Test
     public void suggestionsAloneAndNothingAtAll() {
         List<Row<String>> suggestions = stringRows("java", List.of("kotlin"), words(20), true);
-        assertEquals(0, historyTexts(suggestions).size(), "4b");
+        assertEquals(0, historyTexts(suggestions).size());
         assertEquals(20, suggestionCount(suggestions));
-        assertTrue(stringRows("java", List.of("kotlin"), List.of(), true).isEmpty(), "4c");
+        assertTrue(stringRows("java", List.of("kotlin"), List.of(), true).isEmpty());
     }
 
     @Test
     public void rowsWhileLoadingAndAfterTheAnswer() {
         assertEquals(3, stringRows("java", javaHistory(12), List.of(), true).size(),
-                "5a: the first query shows the recent searches at once");
+                "the first query shows the recent searches at once");
         assertEquals(3 + 20, stringRows("java", javaHistory(12), words(20), true).size(),
-                "5a / 5b: the previous or new suggestions follow");
+                "the previous or new suggestions follow");
     }
 
     @Test
     public void aStatusRowGoesAfterTheRecentSearches() {
         List<Row<String>> rows = SearchRows.withStatus(stringRows("java", javaHistory(12), List.of(), true),
                 "failed");
-        assertEquals(4, rows.size(), "5c");
+        assertEquals(4, rows.size());
         assertEquals(new StatusRow<String>("failed"), rows.get(3));
         List<Row<String>> mixed = SearchRows.withStatus(stringRows("java", javaHistory(1), words(2), true), "x");
         assertInstanceOf(HistoryRow.class, mixed.get(0));
@@ -200,7 +200,7 @@ public class SearchRowsTest {
         List<String> answer = new ArrayList<>(words(19));
         answer.add(5, "java");
         List<Row<String>> rows = stringRows("java", List.of("Java"), answer, true);
-        assertEquals(List.of("Java"), historyTexts(rows), "6a");
+        assertEquals(List.of("Java"), historyTexts(rows));
         assertEquals(19, suggestionCount(rows));
         assertFalse(suggestionItems(rows).contains("java"));
     }
@@ -212,7 +212,7 @@ public class SearchRowsTest {
         books.add(7, new Book("Java", "978-0-02"));
         List<Row<Book>> rows = SearchRows.rows("java", List.of("Java"), DEFAULT_FILTER, books, LIMIT, true,
                 Book::title);
-        assertEquals(1, historyTexts(rows).size(), "6b");
+        assertEquals(1, historyTexts(rows).size());
         assertEquals(20, suggestionCount(rows), "both books titled Java stay");
     }
 
@@ -226,7 +226,7 @@ public class SearchRowsTest {
         Function<Object, String> text = item -> item instanceof Book book ? book.title() : item.toString();
         List<Row<Object>> rows = SearchRows.rows("java", List.of("Java"), DEFAULT_FILTER, answer, LIMIT, true,
                 text);
-        assertEquals(1, historyTexts(rows).size(), "6c");
+        assertEquals(1, historyTexts(rows).size());
         assertEquals(20, suggestionCount(rows), "the word goes, every book stays");
         assertFalse(suggestionItems(rows).contains("Java"));
     }
@@ -253,7 +253,7 @@ public class SearchRowsTest {
     public void tenThousandSuggestionsAreNotCutOff() {
         List<String> answer = numbered("java book", 10_000);
         List<Row<String>> rows = stringRows("java", javaHistory(2), answer, true);
-        assertEquals(10_002, rows.size(), "7");
+        assertEquals(10_002, rows.size());
         assertEquals(answer, suggestionItems(rows), "order kept");
         SuggestionRow<?> last = (SuggestionRow<?>) rows.get(rows.size() - 1);
         assertEquals(9_999, last.index(), "a suggestion row knows its index among the suggestions");
