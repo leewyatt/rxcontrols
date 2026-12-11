@@ -137,7 +137,8 @@ public final class SearchSupport<T> {
     // Set while the support writes the field itself (a preview, a chosen row), so
     // the text change is not taken for the user's edit.
     private boolean writing;
-    // The text typed before a preview replaced it; null while no preview is shown.
+    // The field may have held null before the first preview.
+    private boolean previewing;
     private String originalText;
     // Whether an input method is composing text in the field, and the composed text.
     private boolean composing;
@@ -173,7 +174,8 @@ public final class SearchSupport<T> {
         // Change listeners: an early return must not leave the property invalid, which
         // would silence the next change.
         disposer.registerListener(field.textProperty(), (obs, oldText, newText) -> onTextChanged());
-        disposer.registerListener(field.focusedProperty(), (obs, wasFocused, focused) -> onFocusChanged());
+        disposer.registerListener(field.focusedProperty(), (obs, wasFocused, focused) -> onEditingStateChanged());
+        disposer.registerListener(field.editableProperty(), (obs, wasEditable, editable) -> onEditingStateChanged());
         disposer.registerEventFilter(field, KeyEvent.KEY_PRESSED, this::onKeyPressed);
         disposer.registerEventFilter(field, InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, this::onInputMethod);
         disposer.registerEventHandler(field, MouseEvent.MOUSE_PRESSED, this::onMousePressed);
@@ -291,6 +293,11 @@ public final class SearchSupport<T> {
     // round's answer is still to come. After a submission or Escape it waits for the
     // next edit or Down, so the popup does not open again by itself.
     private void sourceReplaced() {
+        if (composing) {
+            // The input method owns the composed range until it commits.
+            endSearch(false);
+            return;
+        }
         boolean searching = open || isRoundPending();
         advance(true);
         if (open) {
@@ -317,7 +324,7 @@ public final class SearchSupport<T> {
      */
     public void hideSuggestions() {
         if (!disposed) {
-            userClose();
+            endSearch(true);
         }
     }
 
@@ -353,7 +360,7 @@ public final class SearchSupport<T> {
         // the new original, and the previous suggestions stay until the answer.
         endPreview(false);
         advance(false);
-        if (!field.isFocused()) {
+        if (!field.isFocused() || !field.isEditable()) {
             return;
         }
         int editGeneration = generation;
@@ -369,11 +376,11 @@ public final class SearchSupport<T> {
         }
     }
 
-    private void onFocusChanged() {
-        if (!disposed && !field.isFocused()) {
+    private void onEditingStateChanged() {
+        if (!disposed && (!field.isFocused() || !field.isEditable())) {
             composing = false;
             composedText = "";
-            userClose();
+            endSearch(true);
         }
     }
 
@@ -386,14 +393,21 @@ public final class SearchSupport<T> {
 
     // Runs before the field puts the composed or committed text in.
     private void onInputMethod(InputMethodEvent event) {
+        if (event.getTarget() != field || !field.isEditable()) {
+            return;
+        }
         StringBuilder composed = new StringBuilder();
         for (InputMethodTextRun run : event.getComposed()) {
             composed.append(run.getText());
         }
+        boolean starting = !composing && composed.length() > 0;
         boolean ending = composing && composed.length() == 0;
         composing = composed.length() > 0;
         String previous = composedText;
         composedText = composed.toString();
+        if (starting && isRoundPending()) {
+            advance(false);
+        }
         if (ending && event.getCommitted().equals(previous)) {
             // The committed text replaces equal composed text: the field's text does
             // not change, so no change reports the commit. Handle it here, once.
@@ -405,7 +419,9 @@ public final class SearchSupport<T> {
     private void onKeyPressed(KeyEvent event) {
         // A key with Control, Alt or Meta is left alone, as a text field leaves it, so
         // accelerators such as Shortcut+Enter still reach the window.
-        if (disposed || composing || event.isControlDown() || event.isAltDown() || event.isMetaDown()) {
+        if (disposed || event.getTarget() != field || composing
+                || event.isControlDown() || event.isAltDown() || event.isMetaDown()
+                || (!field.isEditable() && event.getCode() != KeyCode.ENTER)) {
             return;
         }
         switch (event.getCode()) {
@@ -443,7 +459,7 @@ public final class SearchSupport<T> {
             case TAB -> {
                 if (open) {
                     // Not consumed: focus moves on as usual.
-                    userClose();
+                    endSearch(true);
                 }
             }
             default -> {
@@ -462,7 +478,7 @@ public final class SearchSupport<T> {
             submit(query(), null, false);
         } else if (open) {
             // A blank Enter goes on to onAction and a dialog's default button.
-            userClose();
+            endSearch(true);
         }
     }
 
@@ -470,7 +486,7 @@ public final class SearchSupport<T> {
         if (open || isRoundPending()) {
             // On a closed popup this drops the round the user has not seen yet,
             // without touching the text.
-            userClose();
+            endSearch(true);
             event.consume();
             return;
         }
@@ -486,7 +502,7 @@ public final class SearchSupport<T> {
 
     // Down on a closed popup, a press in the field and showSuggestions().
     private void openPopup() {
-        if (!field.isFocused()) {
+        if (composing || !field.isFocused() || !field.isEditable()) {
             return;
         }
         String query = query();
@@ -503,7 +519,7 @@ public final class SearchSupport<T> {
     }
 
     private void showOrHide() {
-        if (popup.rows().isEmpty() || !field.isFocused()) {
+        if (popup.rows().isEmpty() || !field.isFocused() || !field.isEditable()) {
             hideOnly();
             return;
         }
@@ -520,9 +536,10 @@ public final class SearchSupport<T> {
         }
     }
 
-    private void userClose() {
-        endPreview(true);
+    private void endSearch(boolean restorePreview) {
+        endPreview(restorePreview);
         advance(true);
+        popup.setRows(List.of(), List.of());
         if (open) {
             open = false;
             popup.hide();
@@ -533,7 +550,7 @@ public final class SearchSupport<T> {
         if (!disposed && open) {
             // Closed from outside: a click elsewhere or the window hiding.
             open = false;
-            userClose();
+            endSearch(true);
         }
     }
 
@@ -551,22 +568,32 @@ public final class SearchSupport<T> {
     // Rows rebuilt while the popup is open: the highlight follows its row, or goes
     // and the typed text returns.
     private void recompute() {
+        if (composing) {
+            return;
+        }
         Row<T> highlighted = popup.highlightedRow();
         refreshRows();
         followHighlight(highlighted);
         showOrHide();
     }
 
-    private void followHighlight(Row<T> highlighted) {
+    private boolean followHighlight(Row<T> highlighted) {
         if (highlighted == null) {
-            return;
+            return false;
         }
         int index = popup.indexOfSameRow(highlighted);
-        if (index >= 0) {
-            popup.highlight(index);
-        } else {
+        if (index < 0) {
             endPreview(true);
+            return false;
         }
+        popup.highlight(index);
+        if (previewing) {
+            String text = popup.rowText(popup.rows().get(index));
+            if (!Objects.equals(field.getText(), text)) {
+                write(text);
+            }
+        }
+        return true;
     }
 
     private void onHistoryChanged() {
@@ -599,7 +626,8 @@ public final class SearchSupport<T> {
             endPreview(true);
             return;
         }
-        if (originalText == null) {
+        if (!previewing) {
+            previewing = true;
             originalText = field.getText();
         }
         write(popup.rowText(row));
@@ -607,9 +635,11 @@ public final class SearchSupport<T> {
 
     private void endPreview(boolean restore) {
         popup.clearHighlight();
+        boolean wasPreviewing = previewing;
         String original = originalText;
+        previewing = false;
         originalText = null;
-        if (restore && original != null) {
+        if (restore && wasPreviewing) {
             write(original);
         }
     }
@@ -617,7 +647,9 @@ public final class SearchSupport<T> {
     private void write(String text) {
         writing = true;
         try {
-            field.setText(text);
+            if (!Objects.equals(field.getText(), text)) {
+                field.setText(text);
+            }
             field.positionCaret(text == null ? 0 : text.length());
         } finally {
             writing = false;
@@ -654,6 +686,9 @@ public final class SearchSupport<T> {
     // ==================== Submit ====================
 
     private void submitRow(Row<T> row) {
+        if (!field.isEditable()) {
+            return;
+        }
         if (row instanceof HistoryRow<T> history) {
             submit(history.text().strip(), null, true);
         } else if (row instanceof SuggestionRow<T> suggestion) {
@@ -662,14 +697,7 @@ public final class SearchSupport<T> {
     }
 
     private void submit(String query, T item, boolean writeQuery) {
-        advance(true);
-        // Nothing to put back after this: the hide below does not restore the text.
-        originalText = null;
-        popup.clearHighlight();
-        if (open) {
-            open = false;
-            popup.hide();
-        }
+        endSearch(false);
         if (writeQuery) {
             write(query);
         }
@@ -689,7 +717,7 @@ public final class SearchSupport<T> {
     // While a row is previewed, the field shows the row's text; rows and requests go
     // by what the user typed.
     private String typedText() {
-        return originalText != null ? originalText : field.getText();
+        return previewing ? originalText : field.getText();
     }
 
     private String query() {
@@ -750,9 +778,12 @@ public final class SearchSupport<T> {
 
     private void request() {
         stopTimer();
+        if (disposed || composing || !field.isEditable()) {
+            return;
+        }
         Function<String, CompletionStage<List<T>>> factory = config.suggestionFactory();
         String query = query();
-        if (disposed || factory == null || query.isEmpty()) {
+        if (factory == null || query.isEmpty()) {
             return;
         }
         int requestGeneration = generation;
@@ -761,6 +792,9 @@ public final class SearchSupport<T> {
         AtomicReference<SearchSupport<T>> target = new AtomicReference<>(this);
         receiver = target;
         loading.set(true);
+        if (target.get() == null) {
+            return;
+        }
         CompletionStage<List<T>> stage;
         try {
             stage = factory.apply(query);
@@ -824,19 +858,7 @@ public final class SearchSupport<T> {
             return;
         }
         refreshRows();
-        if (highlighted instanceof HistoryRow) {
-            // The recent searches are at the top and did not move.
-            followHighlight(highlighted);
-            popup.scrollToTop();
-        } else if (highlighted != null) {
-            int index = popup.indexOfSameRow(highlighted);
-            if (index >= 0) {
-                popup.highlight(index);
-            } else {
-                endPreview(true);
-                popup.scrollToTop();
-            }
-        } else {
+        if (!followHighlight(highlighted) || highlighted instanceof HistoryRow) {
             popup.scrollToTop();
         }
         showOrHide();

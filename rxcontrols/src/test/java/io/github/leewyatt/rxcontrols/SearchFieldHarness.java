@@ -46,6 +46,15 @@ final class SearchFieldHarness<T> {
 
     /** A book: two editions share a title and differ in the ISBN. */
     record Book(String title, String isbn) {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Book book && isbn.equals(book.isbn);
+        }
+
+        @Override
+        public int hashCode() {
+            return isbn.hashCode();
+        }
     }
 
     // Node focus needs OS window focus, which a test JVM may not get; the popup opens

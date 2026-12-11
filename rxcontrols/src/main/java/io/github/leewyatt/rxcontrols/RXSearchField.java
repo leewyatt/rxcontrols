@@ -74,6 +74,11 @@ import java.util.function.Predicate;
  * {@link #onSubmittedProperty() onSubmitted} instead. On a blank field Enter is
  * left alone and reaches {@code onAction} and the default button of a dialog.
  *
+ * <p>A read-only field supports copying and submitting the current query with
+ * Enter. Switching to read-only restores the text from before a preview, closes
+ * the popup and ends any pending request. Suggestions resume on the next search
+ * after editing is enabled.
+ *
  * <h2>Recent searches</h2>
  * Each submission records its query at the front of {@link #historyProperty()
  * history}; an older entry equal to it apart from case, character width and
@@ -109,6 +114,11 @@ import java.util.function.Predicate;
  * else changes.
  *
  * <h2>Keyboard</h2>
+ * Interactive search requires a writable {@link #textProperty() text} property.
+ * Use a bidirectional binding to keep it in sync with an application model.
+ * Writing a preview, restoring the original text or accepting a row resets the
+ * JavaFX undo and redo history when it changes the field's text. Opening the
+ * popup alone preserves that history.
  * <ul>
  *   <li>Down opens the popup without highlighting a row, then moves the highlight
  *       down; Up moves it up. Past either end the highlight goes away. Page Down and
@@ -120,7 +130,7 @@ import java.util.function.Predicate;
  *       when there is none, it clears the field if it is
  *       {@link #clearableProperty() clearable}.</li>
  *   <li>While an input method is composing text, the arrow keys, Enter and Escape
- *       go to the input method.</li>
+ *       go to the input method. Suggestions resume when the text is committed.</li>
  *   <li>Keys pressed with Control, Alt or Meta are left to the field and the
  *       window, so accelerators such as Shortcut+Enter still work.</li>
  * </ul>
@@ -792,7 +802,8 @@ public class RXSearchField<T> extends RXTextField {
      * Opens the popup as Down does on a closed popup, without highlighting a row:
      * an empty field shows all recent searches, a field with text the matching
      * rows, and suggestions are asked for at once when the text has none yet. The
-     * popup opens only while the field is focused and there are rows to show.
+     * popup opens only for a focused, editable field with rows to show, outside
+     * input method composition.
      * Works with {@link RXSearchFieldSkin} or a subclass of it; does nothing with
      * no skin or another skin.
      */

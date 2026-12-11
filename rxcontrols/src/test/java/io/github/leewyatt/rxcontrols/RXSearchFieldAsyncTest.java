@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.skins.RXSearchFieldSkin;
+import javafx.animation.PauseTransition;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -555,6 +556,66 @@ public class RXSearchFieldAsyncTest {
         } finally {
             runOnFx(h::close);
         }
+    }
+
+    @Test
+    public void compositionStopsTheDebounceBeforeItsDeadline() throws InterruptedException {
+        AtomicReference<SearchFieldHarness<String>> harness = new AtomicReference<>();
+        CountDownLatch pastDeadline = new CountDownLatch(1);
+        runOnFx(() -> {
+            SearchFieldHarness<String> h = new SearchFieldHarness<>();
+            harness.set(h);
+            h.useFutures();
+            h.field.setRequestDelay(Duration.millis(40));
+            h.field.appendText("ja");
+            h.compose("bing");
+            PauseTransition later = new PauseTransition(Duration.millis(100));
+            later.setOnFinished(event -> pastDeadline.countDown());
+            later.play();
+        });
+        try {
+            assertTrue(pastDeadline.await(5, TimeUnit.SECONDS));
+            runOnFx(() -> {
+                SearchFieldHarness<String> h = harness.get();
+                assertTrue(h.queries.isEmpty());
+                h.field.setRequestDelay(Duration.ZERO);
+                h.commit("并");
+                assertEquals(List.of("ja并"), h.queries);
+            });
+        } finally {
+            runOnFx(harness.get()::close);
+        }
+    }
+
+    @Test
+    public void compositionDropsAPendingAnswerAndPreservesACompletedFailure() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<String> h = new SearchFieldHarness<>();
+            try {
+                CompletableFuture<List<String>> first = new CompletableFuture<>();
+                h.field.setSuggestionFactory(query -> first.minimalCompletionStage());
+                h.field.appendText("ja");
+                h.compose("bing");
+                first.complete(List.of("obsolete"));
+                assertFalse(h.field.isLoading());
+                assertFalse(h.popupOpen());
+                h.useFutures();
+                h.commit("并");
+                IllegalStateException failure = new IllegalStateException();
+                h.lastFuture().completeExceptionally(failure);
+                List<String> failedRows = h.rows();
+                assertFalse(failedRows.isEmpty());
+                h.compose("a");
+                assertSame(failure, h.field.getError());
+                assertEquals(failedRows, h.rows());
+                h.commit("a");
+                assertNull(h.field.getError());
+                assertFalse(h.popupOpen());
+                assertEquals(List.of("ja并", "ja并a"), h.queries);
+            } finally {
+                h.close();
+            }
+        });
     }
 
     // ==================== Helpers ====================

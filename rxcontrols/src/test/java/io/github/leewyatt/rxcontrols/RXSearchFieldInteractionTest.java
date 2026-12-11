@@ -6,17 +6,21 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -714,6 +718,202 @@ public class RXSearchFieldInteractionTest {
                 h.commit("場");
                 assertEquals("じゃ場", h.field.getText());
                 assertEquals(List.of("じゃ", "じゃ場"), h.queries, "a commit that changes the text is handled once");
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void replacingTheSourceDuringCompositionPreservesTheEditorsText() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<String> h = new SearchFieldHarness<>();
+            try {
+                h.useAnswers(query -> List.of("java"));
+                h.field.setText("ja");
+                h.key(KeyCode.DOWN);
+                RXListView<?> oldRows = h.list();
+                h.compose("bing");
+                h.useAnswers(query -> List.of("new"));
+                assertEquals("javabing", h.field.getText());
+                assertTrue(oldRows.getItems().isEmpty());
+                assertFalse(h.popupOpen());
+                h.field.showSuggestions();
+                h.pressInField();
+                assertEquals(List.of("ja"), h.queries);
+                h.commit("并");
+                assertEquals("java并", h.field.getText());
+                assertEquals(List.of("ja", "java并"), h.queries);
+                assertEquals(List.of("s:new"), h.rows());
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void aFocusedSlotReceivesItsOwnSearchKeys() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<String> h = new SearchFieldHarness<>();
+            try {
+                ComboBox<String> box = new ComboBox<>();
+                h.field.setLeading(box);
+                h.field.setText("java");
+                box.requestFocus();
+                h.field.blurInPlace();
+                assertSame(box, h.stage.getScene().getFocusOwner());
+                List<KeyCode> delivered = new ArrayList<>();
+                box.addEventFilter(KeyEvent.KEY_PRESSED, event -> {
+                    delivered.add(event.getCode());
+                    event.consume();
+                });
+                for (KeyCode code : List.of(KeyCode.DOWN, KeyCode.ENTER)) {
+                    box.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+                }
+                assertEquals(List.of(KeyCode.DOWN, KeyCode.ENTER), delivered);
+                assertTrue(h.submitted.isEmpty());
+                assertTrue(h.field.getHistory().isEmpty());
+                h.field.focusInPlace();
+                h.key(KeyCode.ENTER);
+                assertEquals(1, h.submitted.size());
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void readOnlyEndsThePreviewAndOnlySubmitsTheCurrentQuery() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<String> h = new SearchFieldHarness<>();
+            try {
+                h.useFutures();
+                h.field.getHistory().add("java");
+                h.field.setText("ja");
+                h.key(KeyCode.DOWN);
+                h.field.setEditable(false);
+                assertEquals("ja", h.field.getText());
+                assertFalse(h.field.isLoading());
+                h.lastFuture().complete(List.of("late"));
+                h.field.setText("  rust  ");
+                h.pressInField();
+                h.key(KeyCode.DOWN);
+                h.field.showSuggestions();
+                assertFalse(h.popupOpen());
+                assertEquals(List.of("ja"), h.queries);
+                assertTrue(h.key(KeyCode.ENTER));
+                assertEquals(1, h.submitted.size());
+                assertEquals("rust", h.submitted.get(0).getQuery());
+                assertNull(h.submitted.get(0).getItem());
+                assertEquals(List.of("rust", "java"), h.field.getHistory());
+                assertEquals("  rust  ", h.field.getText());
+                h.field.setText(" ");
+                assertFalse(h.key(KeyCode.ENTER));
+                assertEquals(1, h.submitted.size());
+                h.field.setEditable(true);
+                h.field.setText("ja");
+                assertTrue(h.popupOpen());
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void browsingTwoHistoryRowsRestoresANullOriginal() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<String> h = new SearchFieldHarness<>();
+            try {
+                h.field.getHistory().setAll("one", "two");
+                h.field.setText(null);
+                h.field.showSuggestions();
+                h.key(KeyCode.DOWN);
+                h.key(KeyCode.DOWN);
+                assertEquals("two", h.field.getText());
+                h.key(KeyCode.ESCAPE);
+                assertNull(h.field.getText());
+                h.key(KeyCode.ENTER);
+                assertTrue(h.submitted.isEmpty());
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void endingASearchEmptiesBothPopupLists() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<String> h = new SearchFieldHarness<>();
+            try {
+                AtomicReference<RXListView<String>> suggestions = new AtomicReference<>();
+                h.field.setSuggestionCellFactory(view -> {
+                    suggestions.set(view);
+                    return new RXListCell<>();
+                });
+                h.useAnswers(query -> List.of(query + " result"));
+                for (String action : List.of("hide", "submit", "external")) {
+                    h.field.setText(action);
+                    RXListView<?> rows = h.list();
+                    assertEquals(List.of(action + " result"), suggestions.get().getItems());
+                    if (action.equals("submit")) {
+                        h.field.setOnSubmitted(event -> {
+                            assertTrue(rows.getItems().isEmpty());
+                            assertTrue(suggestions.get().getItems().isEmpty());
+                        });
+                        h.key(KeyCode.ENTER);
+                    } else if (action.equals("external")) {
+                        h.popupWindow().hide();
+                    } else {
+                        h.field.hideSuggestions();
+                    }
+                    assertTrue(rows.getItems().isEmpty(), action);
+                    assertTrue(suggestions.get().getItems().isEmpty(), action);
+                }
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void previewFollowsTheCurrentEditionAndConverter() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<Book> h = new SearchFieldHarness<>();
+            try {
+                Book old = new Book("Java", "978-0-01");
+                Book revised = new Book("Java revised", old.isbn());
+                h.useFutures();
+                h.field.setText("j");
+                h.lastFuture().complete(List.of(old));
+                h.field.setText("ja");
+                h.key(KeyCode.DOWN);
+                h.field.setConverter(new StringConverter<>() {
+                    @Override
+                    public String toString(Book book) {
+                        return book.title();
+                    }
+
+                    @Override
+                    public Book fromString(String text) {
+                        throw new UnsupportedOperationException();
+                    }
+                });
+                assertEquals("Java", h.field.getText());
+                h.lastFuture().complete(List.of(revised));
+                assertEquals("Java revised", h.field.getText());
+                assertEquals("Java revised", h.cell(0).getText());
+                h.key(KeyCode.ENTER);
+                assertSame(revised, h.submitted.get(0).getItem());
+                assertEquals("Java revised", h.submitted.get(0).getQuery());
+
+                h.field.setHistory(null);
+                h.field.setText("jav");
+                h.lastFuture().complete(List.of(revised));
+                h.key(KeyCode.DOWN);
+                h.field.setConverter(null);
+                assertEquals(revised.toString(), h.field.getText());
+                h.key(KeyCode.ESCAPE);
+                assertEquals("jav", h.field.getText());
             } finally {
                 h.close();
             }
