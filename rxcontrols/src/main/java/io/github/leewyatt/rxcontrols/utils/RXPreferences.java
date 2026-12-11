@@ -56,10 +56,10 @@ public final class RXPreferences {
      * Saves {@code entries} as the list {@code name}, replacing the list saved
      * before. Entries a preference cannot hold are skipped and take no index:
      * {@code null}, longer than {@link Preferences#MAX_VALUE_LENGTH}, or containing a
-     * character XML 1.0 cannot hold, that is a control character other than tab,
-     * line feed and carriage return, U+FFFE, U+FFFF or an unpaired surrogate. Linux
-     * keeps preferences in XML files and could not read such an entry back. Saving
-     * the list that is already saved writes nothing.
+     * character XML 1.0 cannot hold, that is a code point below U+0020 other than
+     * tab, line feed and carriage return, U+FFFE, U+FFFF or an unpaired surrogate.
+     * Linux keeps preferences in XML files and could not read such an entry back.
+     * Saving the list that is already saved writes nothing.
      *
      * @param node    the node the application keeps its preferences in
      * @param name    the name of the list, a relative node path
