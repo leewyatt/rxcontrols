@@ -1,9 +1,11 @@
 /**
  * JavaFX controls, layout containers, skins and animations. Requiring this module
- * also reads {@code javafx.controls}, which its public API extends.
+ * also reads {@code javafx.controls}, which its public API extends, and
+ * {@code java.prefs}, whose {@code Preferences} it takes.
  */
 module rxcontrols {
     requires transitive javafx.controls;
+    requires transitive java.prefs;
     requires java.logging;
 
     exports io.github.leewyatt.rxcontrols;

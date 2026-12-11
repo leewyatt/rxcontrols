@@ -85,12 +85,14 @@ import java.util.function.Predicate;
  * surrounding white space is removed, and the list is trimmed to
  * {@link #historyCapacityProperty() historyCapacity}. An empty field shows all
  * recent searches when the user clicks into it or presses Down; a field with text
- * shows the matching ones. Saving the list is up to the application, for example:
+ * shows the matching ones. To keep the recent searches between runs, give the
+ * field a list saved in the user's preferences:
  * <pre>{@code
- * ObservableList<String> history = FXCollections.observableArrayList(store.load());
- * history.addListener((ListChangeListener<String>) change -> store.save(history));
- * search.setHistory(history);
+ * Preferences node = Preferences.userNodeForPackage(MyApp.class);
+ * search.setHistory(RXPreferences.observableList(node, "search-history"));
  * }</pre>
+ * Any other observable list works as well; listen to it and save it wherever the
+ * application keeps its data.
  *
  * <h2>Suggestions</h2>
  * {@link #suggestionFactoryProperty() suggestionFactory} is asked once the user has
@@ -411,9 +413,9 @@ public class RXSearchField<T> extends RXTextField {
      * <p>Each field starts with an empty list of its own. Pass a modifiable list:
      * recording into an unmodifiable one throws. Several fields can share one list;
      * give them the same capacity. Changes the application makes to the list show
-     * in an open popup at once. The field does not save the list; listen to it and
-     * save it, as the class description shows. {@code null} shows and records no
-     * recent searches.
+     * in an open popup at once. The field does not save the list itself; the class
+     * description shows how to keep it between runs. {@code null} shows and records
+     * no recent searches.
      *
      * @return the history property
      */
