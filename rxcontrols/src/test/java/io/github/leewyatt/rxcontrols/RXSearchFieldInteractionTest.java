@@ -2,6 +2,9 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.SearchFieldHarness.Book;
 import io.github.leewyatt.rxcontrols.event.RXSearchEvent;
+import io.github.leewyatt.rxcontrols.utils.MemoryPreferences;
+import io.github.leewyatt.rxcontrols.utils.RXPreferences;
+import javafx.beans.InvalidationListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.AccessibleAttribute;
@@ -612,6 +615,35 @@ public class RXSearchFieldInteractionTest {
                 h.field.setText("scala");
                 h.key(KeyCode.ENTER);
                 assertEquals(List.of("java"), kept, "and records nothing");
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void aListFromPreferencesSavesEachChangedSubmissionOnce() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<String> h = new SearchFieldHarness<>();
+            try {
+                MemoryPreferences store = new MemoryPreferences();
+                RXPreferences.putList(store, "history", List.of("kotlin"));
+                ObservableList<String> history = RXPreferences.observableList(store, "history");
+                List<List<String>> seen = new ArrayList<>();
+                history.addListener((InvalidationListener) observable -> seen.add(List.copyOf(history)));
+                h.field.setHistory(history);
+
+                h.field.setText("java");
+                assertTrue(h.key(KeyCode.ENTER));
+                assertEquals(List.of(List.of("java", "kotlin")), seen, "observers see one change, the final order");
+                assertEquals(List.of("java", "kotlin"), RXPreferences.getList(store, "history"));
+
+                store.resetCounts();
+                assertTrue(h.key(KeyCode.ENTER));
+                assertEquals(2, h.submitted.size());
+                assertEquals(1, seen.size(), "the same query again leaves the list alone");
+                assertEquals(0, store.puts());
+                assertEquals(0, store.removes());
             } finally {
                 h.close();
             }

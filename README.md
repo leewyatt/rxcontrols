@@ -517,6 +517,7 @@ Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so appli
 - `RXMath` — finite-value cleaning and clamp helpers.
 - `RXMouse` — mouse/input helper methods.
 - `RXOS` — operating-system identification.
+- `RXPreferences` — saves lists of strings, such as recent searches, in `java.util.prefs.Preferences`.
 - `RXSizing` — locks a region's minimum and maximum size to its preferred size.
 - `RXStyles` — style-class and stylesheet list helpers.
 - `RXTreeShowingProperty` — observes whether a node is effectively showing through its ancestor/Scene/Window chain.

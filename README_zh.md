@@ -517,6 +517,7 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 - `RXMath` —— 有限值清洗与 clamp 工具。
 - `RXMouse` —— 鼠标与输入辅助方法。
 - `RXOS` —— 操作系统识别。
+- `RXPreferences` —— 把字符串列表（如最近搜索）存进 `java.util.prefs.Preferences`。
 - `RXSizing` —— 把 Region 的最小、最大尺寸锁定到首选尺寸。
 - `RXStyles` —— style class 与 stylesheet 列表辅助方法。
 - `RXTreeShowingProperty` —— 观察节点通过祖先、Scene 和 Window 链是否实际显示。
