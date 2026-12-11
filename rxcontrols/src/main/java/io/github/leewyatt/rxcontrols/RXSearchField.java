@@ -343,8 +343,11 @@ public class RXSearchField<T> extends RXTextField {
      *       holds the suggestions and the converter, but has no size and no skin;</li>
      *   <li>its {@code getIndex()} is the index among the suggestions, not the
      *       visible row;</li>
-     *   <li>{@code :hover} rules written for the cell do not apply; the row shows the
-     *       hover state.</li>
+     *   <li>{@code :hover} rules written for the cell do not apply, as the row shows
+     *       the hover state; {@code :selected} rules apply while the row is
+     *       highlighted;</li>
+     *   <li>the popup is a window of its own: it takes the stylesheets of the
+     *       field's scene, but not those added to a parent of the field.</li>
      * </ul>
      * Write the cell as for any list: override {@code updateItem}, and keep its
      * sub-nodes in fields instead of creating them in {@code updateItem}, which runs
