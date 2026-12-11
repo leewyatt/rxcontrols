@@ -79,6 +79,7 @@ import io.github.leewyatt.rxcontrols.RXRating;
 import io.github.leewyatt.rxcontrols.RXReactionButton;
 import io.github.leewyatt.rxcontrols.RXRibbonBadge;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
+import io.github.leewyatt.rxcontrols.RXSearchField;
 import io.github.leewyatt.rxcontrols.RXSeekBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedProgressBar;
@@ -200,6 +201,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXRatingDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXReactionButtonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRowDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXRowFXMLDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXSearchFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSeekBarDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSeekBarMediaDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSegmentedControlDemo;
@@ -333,6 +335,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXReactionButtonSampl
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXRibbonBadgeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXRipplePaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXRowSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSearchFieldSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSeekBarSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSegmentedControlSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSegmentedProgressBarSamples;
@@ -455,6 +458,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXReactionButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXRibbonBadgeShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXRipplePaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXRowShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXSearchFieldShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSeekBarShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSegmentedControlShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSegmentedProgressBarShowcase;
@@ -603,6 +607,8 @@ final class SamplerCatalog {
                 RXAutoCompleteFieldDemo.class).withSamples(RXAutoCompleteFieldSamples::create));
         list.add(single(c, RXAutoCompletion.class, RXAutoCompletionShowcase::new, RXAutoCompletionDemo.class)
                 .withSamples(RXAutoCompletionSamples::create));
+        list.add(single(c, RXSearchField.class, RXSearchFieldShowcase::new, RXSearchFieldDemo.class)
+                .withSamples(RXSearchFieldSamples::create));
         list.add(single(c, RXChipInput.class, RXChipInputShowcase::new, RXChipInputDemo.class)
                 .withSamples(RXChipInputSamples::create));
         list.add(family(c, "RXColor",

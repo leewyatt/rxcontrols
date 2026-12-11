@@ -1,0 +1,15 @@
+.search-field-preview {
+    -fx-alignment: top-left;
+    -fx-padding: 16px;
+}
+
+.search-field-preview > .field-readout {
+    -fx-text-fill: -showcase-caption-color;
+    -fx-font-size: 12px;
+    -fx-line-spacing: 4px;
+}
+
+.hint {
+    -fx-text-fill: -showcase-caption-color;
+    -fx-font-size: 11px;
+}

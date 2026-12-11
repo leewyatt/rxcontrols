@@ -1,0 +1,44 @@
+.search-demo {
+    -fx-padding: 24px;
+}
+
+.search-demo .hint {
+    -fx-font-size: 12px;
+    -fx-opacity: 0.7;
+}
+
+/* The suggestion rows live in the popup, a window of its own: these rules reach them because
+   the popup takes the stylesheets of the scene, not those of the nodes around the field. */
+.book-row > .cover-frame {
+    -fx-background-color: rgba(127, 127, 127, 0.25);
+    -fx-background-radius: 2px;
+}
+
+/* Dimmed rather than recolored: the text keeps the row's own color, which turns light on
+   the highlighted row. */
+.book-row .description {
+    -fx-font-size: 0.916667em; /* 11 */
+    -fx-opacity: 0.7;
+}
+
+.details {
+    -fx-padding: 16px;
+    -fx-background-color: rgba(127, 127, 127, 0.08);
+    -fx-background-radius: 8px;
+    -fx-border-color: rgba(127, 127, 127, 0.3);
+    -fx-border-radius: 8px;
+}
+
+.details > .cover-frame {
+    -fx-background-color: rgba(127, 127, 127, 0.25);
+    -fx-background-radius: 3px;
+}
+
+.details .title {
+    -fx-font-size: 1.333333em; /* 16 */
+    -fx-font-weight: bold;
+}
+
+.details .description {
+    -fx-opacity: 0.7;
+}

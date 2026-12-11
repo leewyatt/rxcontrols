@@ -89,6 +89,7 @@ import io.github.leewyatt.rxcontrols.RXRating;
 import io.github.leewyatt.rxcontrols.RXReactionButton;
 import io.github.leewyatt.rxcontrols.RXRibbonBadge;
 import io.github.leewyatt.rxcontrols.RXRipplePane;
+import io.github.leewyatt.rxcontrols.RXSearchField;
 import io.github.leewyatt.rxcontrols.RXSeekBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
@@ -161,6 +162,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
@@ -295,6 +297,8 @@ final class ThemeGalleryCards {
         list.add(card("RXReactionButton", "Like / favorite toggle that bursts when selected.", buildRXReactionButton()));
         list.add(card("RXRibbonBadge", "Text ribbon folded over the edge of a card.", buildRXRibbonBadge()));
         list.add(card("RXRipplePane", "Container with ripple and hover feedback.", buildRXRipplePane()));
+        list.add(card("RXSearchField", "Search field with recent searches and suggestions in one popup.",
+                buildRXSearchField()));
         list.add(card("RXSeekBar", "Seek bar with buffered progress.", buildRXSeekBar()));
         list.add(card("RXSegmentedControl", "One-of-many switcher with a sliding indicator.", buildRXSegmentedControl()));
         list.add(card("RXSegmentedProgressBar", "Progress split into segments.", buildRXSegmentedProgressBar()));
@@ -1541,6 +1545,18 @@ final class ThemeGalleryCards {
         field.setPromptText("Type a fruit, e.g. \"an\"");
         field.getSuggestions().setAll("Apple", "Apricot", "Banana", "Blueberry", "Cherry",
                 "Grape", "Mango", "Orange", "Peach", "Pear");
+        field.setMaxWidth(Double.MAX_VALUE);
+        return field;
+    }
+
+    private static Node buildRXSearchField() {
+        List<String> words = List.of("java", "javafx", "javafx css", "javadoc", "java records", "kotlin",
+                "gradle", "maven", "virtual threads", "pattern matching");
+        RXSearchField<String> field = new RXSearchField<>();
+        field.setPromptText("Search, e.g. \"java\"");
+        field.getHistory().setAll("javafx css", "gradle");
+        field.setSuggestionFactory(query -> CompletableFuture.completedFuture(
+                words.stream().filter(word -> word.contains(query.toLowerCase(Locale.ROOT))).toList()));
         field.setMaxWidth(Double.MAX_VALUE);
         return field;
     }
