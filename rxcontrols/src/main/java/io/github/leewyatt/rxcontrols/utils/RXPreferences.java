@@ -37,7 +37,8 @@ public final class RXPreferences {
     /**
      * Reads the list saved as {@code name}: the values of the keys {@code "0"},
      * {@code "1"}, ... of the child node {@code name}, up to the first missing key.
-     * Other keys of that node are ignored.
+     * Other keys of that node are ignored. No entry is written or removed, but the
+     * child node may be created, empty, if it does not exist yet.
      *
      * @param node the node the application keeps its preferences in
      * @param name the name of the list, a relative node path
@@ -54,8 +55,11 @@ public final class RXPreferences {
     /**
      * Saves {@code entries} as the list {@code name}, replacing the list saved
      * before. Entries a preference cannot hold are skipped and take no index:
-     * {@code null}, longer than {@link Preferences#MAX_VALUE_LENGTH}, or containing
-     * the character U+0000. Saving the list that is already saved writes nothing.
+     * {@code null}, longer than {@link Preferences#MAX_VALUE_LENGTH}, or containing a
+     * character XML 1.0 cannot hold, that is a control character other than tab,
+     * line feed and carriage return, U+FFFE, U+FFFF or an unpaired surrogate. Linux
+     * keeps preferences in XML files and could not read such an entry back. Saving
+     * the list that is already saved writes nothing.
      *
      * @param node    the node the application keeps its preferences in
      * @param name    the name of the list, a relative node path
@@ -72,7 +76,8 @@ public final class RXPreferences {
     /**
      * Returns a new observable list holding {@link #getList getList(node, name)}
      * that saves itself with {@link #putList putList} after every change, on the
-     * thread that made the change. Creating it changes nothing that is saved.
+     * thread that made the change. Creating it writes and removes no entry, but the
+     * child node {@code name} may be created, empty, if it does not exist yet.
      * Create one list per name and share it: two lists for the same name overwrite
      * each other. Once the node has been removed, changes are no longer saved.
      *
@@ -135,7 +140,21 @@ public final class RXPreferences {
         }
     }
 
+    // The file-based store of Linux keeps each node as an XML 1.0 file. It writes characters XML cannot hold, then
+    // fails to read the file back and starts the node over empty, losing every entry; so such entries are skipped
+    // on every platform.
     private static boolean storable(String entry) {
-        return entry != null && entry.length() <= Preferences.MAX_VALUE_LENGTH && entry.indexOf('\u0000') < 0;
+        return entry != null
+                && entry.length() <= Preferences.MAX_VALUE_LENGTH
+                && entry.codePoints().allMatch(RXPreferences::isXmlCharacter);
+    }
+
+    // The Char production of XML 1.0. codePoints() gives an unpaired surrogate as its own value, which lies outside
+    // these ranges.
+    private static boolean isXmlCharacter(int codePoint) {
+        return codePoint == '\t' || codePoint == '\n' || codePoint == '\r'
+                || codePoint >= 0x20 && codePoint <= 0xD7FF
+                || codePoint >= 0xE000 && codePoint <= 0xFFFD
+                || codePoint >= 0x10000;
     }
 }

@@ -73,6 +73,18 @@ public class RXPreferencesTest {
     }
 
     @Test
+    public void entriesWithCharactersXmlCannotHoldAreSkippedAndTheRestKept() {
+        MemoryPreferences root = new MemoryPreferences();
+        List<String> kept = List.of("previous", "tab\there", "cr\rhere", "del\u007Fhere", "nel\u0085here", "next");
+
+        RXPreferences.putList(root, "history", List.of("previous", "form\ffeed", "tab\there", "\u001B[31mred",
+                "cr\rhere", "start\u0001", "del\u007Fhere", "nel\u0085here", "non￾char", "non￿char",
+                "lone\uD800surrogate", "next"));
+
+        assertEquals(kept, RXPreferences.getList(root, "history"));
+    }
+
+    @Test
     public void onlyKeysFromZeroUpToTheFirstGapAreRead() {
         MemoryPreferences root = new MemoryPreferences();
         Preferences list = root.node("history");
