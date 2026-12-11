@@ -2,10 +2,13 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXSearchField;
+import io.github.leewyatt.rxcontrols.internal.SearchFieldAccess;
+import io.github.leewyatt.rxcontrols.internal.popup.SearchSupport;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
+import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.Scene;
@@ -15,12 +18,19 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
+
+import java.util.List;
+import java.util.concurrent.CompletionStage;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Default skin for {@link RXSearchField}. Builds on {@link RXFieldBaseSkin} and
  * composes built-in nodes with the application's slots: a search icon, replaced by
  * a loading indicator while a request is in flight, before the leading node, and a
- * clear button after the trailing node.
+ * clear button after the trailing node. Runs the popup of recent searches and
+ * suggestions, the keys and the requests while it is installed.
  *
  * @param <T> the suggestion type
  */
@@ -55,6 +65,9 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
 
     /** Composes the slots once this skin is installed. */
     private ChangeListener<Skin<?>> pendingAttachListener;
+
+    /** Created once this skin is installed. */
+    private SearchSupport<T> support;
 
     // ==================== Constructor ====================
 
@@ -139,6 +152,45 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
         updateLoadingVisual();
         updateLeading();
         updateTrailing();
+        attachSupport();
+    }
+
+    private void attachSupport() {
+        support = new SearchSupport<>(control, new ControlConfig(), RXSearchField.DEFAULT_REQUEST_DELAY);
+        support.setConverter(control.getConverter());
+        support.setSuggestionCellFactory(control.getSuggestionCellFactory());
+        support.setVisibleRowCount(control.getVisibleRowCount());
+
+        disposer.registerListener(control.suggestionFactoryProperty(),
+                (obs, oldValue, newValue) -> support.suggestionFactoryReplaced());
+        // An invalidation listener: a change listener compares the lists by content and
+        // misses a new list that holds the same entries. historyReplaced() reads the new
+        // list, so the property is valid again for the next replacement.
+        disposer.registerListener(control.historyProperty(), support::historyReplaced);
+        disposer.registerListener(control.historyFilterFactoryProperty(),
+                (obs, oldValue, newValue) -> support.rowsChanged());
+        disposer.registerListener(control.historyRowLimitProperty(), (obs, oldValue, newValue) -> support.rowsChanged());
+        disposer.registerListener(control.converterProperty(),
+                (obs, oldValue, newValue) -> support.setConverter(newValue));
+        disposer.registerListener(control.suggestionCellFactoryProperty(),
+                (obs, oldValue, newValue) -> support.setSuggestionCellFactory(newValue));
+        disposer.registerListener(control.visibleRowCountProperty(),
+                (obs, oldValue, newValue) -> support.setVisibleRowCount(newValue.intValue()));
+
+        disposer.registerListener(support.popupShowingProperty(),
+                (obs, oldValue, newValue) -> SearchFieldAccess.setPopupShowing(control, newValue));
+        disposer.registerListener(support.loadingProperty(),
+                (obs, oldValue, newValue) -> SearchFieldAccess.setLoading(control, newValue));
+        disposer.registerListener(support.errorProperty(),
+                (obs, oldValue, newValue) -> SearchFieldAccess.setError(control, newValue));
+        // Registered last, so it runs first on dispose, while the mirrors still listen.
+        disposer.registerDisposeTask(() -> {
+            support.dispose();
+            // Disposing the popup keeps its showing state; the control's must not stay on.
+            SearchFieldAccess.setPopupShowing(control, false);
+            SearchFieldAccess.setLoading(control, false);
+            SearchFieldAccess.setError(control, null);
+        });
     }
 
     // ==================== Leading: search icon and loading indicator ====================
@@ -240,11 +292,58 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
      * Opens the suggestion popup (used by {@link RXSearchField#showSuggestions()}).
      */
     public void showSuggestions() {
+        if (support != null) {
+            support.showSuggestions();
+        }
     }
 
     /**
      * Closes the suggestion popup (used by {@link RXSearchField#hideSuggestions()}).
      */
     public void hideSuggestions() {
+        if (support != null) {
+            support.hideSuggestions();
+        }
+    }
+
+    // ==================== Configuration ====================
+
+    // Read when the behavior needs a value, so these need no listener.
+    private final class ControlConfig implements SearchSupport.Config<T> {
+
+        @Override
+        public Function<String, CompletionStage<List<T>>> suggestionFactory() {
+            return control.getSuggestionFactory();
+        }
+
+        @Override
+        public Duration requestDelay() {
+            return control.getRequestDelay();
+        }
+
+        @Override
+        public ObservableList<String> history() {
+            return control.getHistory();
+        }
+
+        @Override
+        public int historyCapacity() {
+            return control.getHistoryCapacity();
+        }
+
+        @Override
+        public int historyRowLimit() {
+            return control.getHistoryRowLimit();
+        }
+
+        @Override
+        public Function<String, Predicate<String>> historyFilterFactory() {
+            return control.getHistoryFilterFactory();
+        }
+
+        @Override
+        public boolean clearable() {
+            return control.isClearable();
+        }
     }
 }

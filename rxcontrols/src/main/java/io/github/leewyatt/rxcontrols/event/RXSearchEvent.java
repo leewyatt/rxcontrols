@@ -58,7 +58,7 @@ public class RXSearchEvent<T> extends Event {
     /**
      * Returns the submitted query: the typed text, the recent search, or the text of
      * the chosen suggestion, without leading and trailing white space. Never blank
-     * for an event fired by the search field.
+     * for typed text or a recent search.
      *
      * @return the query
      */

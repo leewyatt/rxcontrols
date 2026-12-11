@@ -228,7 +228,8 @@ public class RXSearchField<T> extends RXTextField {
      * replaced requests are dropped, and so is an answer that arrives after the
      * user closed the popup or submitted a search. Replacing the factory (for
      * example after switching accounts) drops the answer in flight even for the
-     * same text, and asks the new factory at once when the field is focused.
+     * same text, and asks the new factory at once while the user is searching: the
+     * popup is open or an answer is still to come.
      *
      * @return the suggestion-factory property
      */
