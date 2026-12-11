@@ -2,7 +2,7 @@
 
 [中文](README_zh.md) | English
 
-RXControls is a JavaFX 17 library with 126 UI components and 8 layout containers for desktop applications that need more than the standard control set: virtualized data views, date and time pickers, animated buttons, content transitions, loading and empty states, image presentation, navigation, overlays, and reusable interaction infrastructure.
+RXControls is a JavaFX 17 library with 127 UI components and 8 layout containers for desktop applications that need more than the standard control set: virtualized data views, date and time pickers, animated buttons, content transitions, loading and empty states, image presentation, navigation, overlays, and reusable interaction infrastructure.
 
 The core module's only JavaFX dependency is `javafx-controls`. It ships a Modena-compatible user-agent stylesheet with the controls, supports author CSS through `-rx-*` properties and style classes, and provides an optional bridge for applications using AtlantaFX.
 
@@ -11,7 +11,7 @@ The core module's only JavaFX dependency is `javafx-controls`. It ships a Modena
 ## Highlights
 
 - Java 17 and JavaFX 17 baseline.
-- 126 concrete public UI components and 8 concrete public layout containers.
+- 127 concrete public UI components and 8 concrete public layout containers.
 - Standard JavaFX properties, CSS metadata, pseudo-classes, events, selection models, cells, and skins.
 - Responsive and animated layout panes for ordinary scene-graph nodes.
 - Custom virtualized list, tile, masonry, and Kanban views.

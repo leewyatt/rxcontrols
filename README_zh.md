@@ -2,7 +2,7 @@
 
 中文 | [English](README.md)
 
-RXControls 是一个面向桌面应用的 JavaFX 17 控件库，提供 126 个 UI 组件和 8 个布局容器，补充了标准控件集之外的常用能力：虚拟化数据视图、日期与时间选择器、动画按钮、内容转场、加载与空状态、图片展示、导航、场景覆盖层，以及可复用的交互基础设施。
+RXControls 是一个面向桌面应用的 JavaFX 17 控件库，提供 127 个 UI 组件和 8 个布局容器，补充了标准控件集之外的常用能力：虚拟化数据视图、日期与时间选择器、动画按钮、内容转场、加载与空状态、图片展示、导航、场景覆盖层，以及可复用的交互基础设施。
 
 核心模块唯一的 JavaFX 依赖是 `javafx-controls`。需要样式的控件会自动提供兼容 Modena 的 user-agent stylesheet；应用可以通过 style class 和 `-rx-*` CSS 属性定制外观。使用 AtlantaFX 的应用还可以安装不引入编译期依赖的可选主题桥。
 
@@ -11,7 +11,7 @@ RXControls 是一个面向桌面应用的 JavaFX 17 控件库，提供 126 个 U
 ## 主要特性
 
 - Java 17 和 JavaFX 17 基线。
-- 126 个具体的 public UI 组件和 8 个具体的 public 布局容器。
+- 127 个具体的 public UI 组件和 8 个具体的 public 布局容器。
 - 遵循 JavaFX 的 Property、CSS metadata、伪类、事件、选择模型、Cell 和 Skin 机制。
 - 面向普通场景图节点的响应式布局与动画布局。
 - 自建虚拟化 List、Tile、Masonry 和 Kanban 视图。
