@@ -210,6 +210,7 @@ The following sections list the directly usable public UI components. Companion 
 | `RXMaterialLongField` | Material-style `Long` input. |
 | `RXMaterialDoubleField` | Material-style `Double` input. |
 | `RXMaterialDecimalField` | Material-style precise decimal input. |
+| `RXSearchField<T>` | Search field that lists recent searches and every result of an asynchronous suggestion source in one scrollable popup. |
 | `RXAutoCompleteField` | String-oriented, FXML-friendly local autocomplete text field. |
 
 `RXAutoCompletion<T>` is the generic, code-first alternative that attaches the same suggestion infrastructure to any existing JavaFX `TextField`.
@@ -487,6 +488,7 @@ Package `io.github.leewyatt.rxcontrols.event`:
 - `RXMasonryViewActionEvent`
 - `RXMenuEvent`
 - `RXPopoverEvent`
+- `RXSearchEvent`
 - `RXSegmentInteractionEvent`
 - `RXSnackbarEvent`
 - `RXSpeedDialEvent`
@@ -504,7 +506,7 @@ Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so appli
 - Infrastructure and bases: `RXSkinBase`, `RXSkinDisposer`, `RXFieldBaseSkin`, `RXMaterialFieldBaseSkin`.
 - General controls: `RXAccordionSkin`, `RXAudioSpectrumSkin`, `RXAvatarSkin`, `RXBadgeSkin`, `RXBarSpinnerSkin`, `RXBorderBeamSkin`, `RXBreadcrumbBarSkin`, `RXCarouselSkin`, `RXCircularProgressIndicatorSkin`, `RXDialogSkin`, `RXDigitSkin`, `RXDotPulseSkin`, `RXDrawerPaneSkin`, `RXDualPaneSkin`, `RXPagedPaneSkin`, `RXPaginationSkin`, `RXPlaceholderSkin`, `RXRibbonBadgeSkin`, `RXSkeletonSkin`, `RXSnackbarHostSkin`, `RXStatePaneSkin`, `RXStepperSkin`, `RXTimelineViewSkin`, `RXTitledPaneSkin`, `RXTourSkin`.
 - Buttons and choices: `RXButtonSkin`, `RXCheckBoxSkin`, `RXChipSkin`, `RXChipInputSkin`, `RXChipSetSkin`, `RXCopyButtonSkin`, `RXFillButtonSkin`, `RXFillLabelSkin`, `RXFloatingActionButtonSkin`, `RXHoldButtonSkin`, `RXLineButtonSkin`, `RXLineLabelSkin`, `RXMenuButtonSkin`, `RXMenuListSkin`, `RXNavigationMenuSkin`, `RXRadioButtonSkin`, `RXReactionButtonSkin`, `RXSegmentedControlSkin`, `RXSelectionBoxSkin`, `RXSidebarSkin`, `RXSpeedDialSkin`, `RXSwitchButtonSkin`, `RXTabPaneSkin`, `RXTaskButtonSkin`, `RXToggleButtonSkin`, `RXTransitionButtonSkin`, `RXTransitionLabelSkin`.
-- Text and number fields: `RXAutoCompleteFieldSkin`, `RXMaterialPasswordFieldSkin`, `RXMaterialTextFieldSkin`, `RXPasswordFieldSkin`, `RXTextFieldSkin`.
+- Text and number fields: `RXAutoCompleteFieldSkin`, `RXMaterialPasswordFieldSkin`, `RXMaterialTextFieldSkin`, `RXPasswordFieldSkin`, `RXSearchFieldSkin`, `RXTextFieldSkin`.
 - Date/time controls: `RXCalendarViewSkin`, `RXDatePickerSkin`, `RXDateRangePickerSkin`, `RXDateRangeViewSkin`, `RXDateTimePickerSkin`, `RXDateTimeRangePickerSkin`, `RXDateTimeViewSkin`, `RXMonthPickerSkin`, `RXMonthRangePickerSkin`, `RXMonthRangeViewSkin`, `RXMonthViewSkin`, `RXQuarterPickerSkin`, `RXQuarterRangePickerSkin`, `RXQuarterRangeViewSkin`, `RXQuarterViewSkin`, `RXTimePickerSkin`, `RXTimeRangePickerSkin`, `RXTimeViewSkin`, `RXWeekPickerSkin`, `RXWeekRangePickerSkin`, `RXWeekRangeViewSkin`, `RXWeekViewSkin`, `RXYearPickerSkin`, `RXYearRangePickerSkin`, `RXYearRangeViewSkin`, `RXYearViewSkin`.
 - Data views and cells: `RXCascaderCellSkin`, `RXCascaderSkin`, `RXCascaderViewSkin`, `RXKanbanCardCellSkin`, `RXKanbanViewSkin`, `RXListCellSkin`, `RXListSectionHeaderCellSkin`, `RXListViewSkin`, `RXMasonryViewSkin`, `RXTileViewSkin`.
 - Media, text, transition, and value controls: `RXHighlightTextViewSkin`, `RXLrcLineViewSkin`, `RXLrcViewSkin`, `RXColorPickerSkin`, `RXColorViewSkin`, `RXRangeSliderSkin`, `RXRatingSkin`, `RXSeekBarSkin`, `RXSegmentedProgressBarSkin`, `RXSegmentedStepIndicatorSkin`, `RXSliderSkin`, `RXTextViewSkin`, `RXTransitionPaneSkin`, `RXWaveProgressIndicatorSkin`.
