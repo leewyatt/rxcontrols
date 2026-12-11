@@ -1,0 +1,813 @@
+package io.github.leewyatt.rxcontrols.internal.popup;
+
+import io.github.leewyatt.rxcontrols.RXListCell;
+import io.github.leewyatt.rxcontrols.RXListView;
+import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.HistoryRow;
+import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.Row;
+import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.StatusRow;
+import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.SuggestionRow;
+import javafx.animation.AnimationTimer;
+import javafx.application.Platform;
+import javafx.css.PseudoClass;
+import javafx.event.EventType;
+import javafx.geometry.Bounds;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.Label;
+import javafx.scene.control.PopupControl;
+import javafx.scene.control.TextField;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+import javafx.util.Callback;
+import javafx.util.StringConverter;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Comparator;
+import java.util.List;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * Tests the search field's popup in a shown window: the three kinds of rows, the
+ * embedded application cell, the measured height of rows of different heights, a
+ * virtualized list of ten thousand suggestions, mouse submission and removal, and
+ * keyboard paging of the highlight.
+ */
+public class SearchPopupTest {
+
+    // The theme's rules for the popup: rows get vertical padding, and no row keeps a
+    // selection-indicator slot, the measuring cells included.
+    private static final String CSS = ".rx-search-field-popup .rx-list-cell { -fx-padding: 4 0; }"
+            + ".rx-search-field-popup .rx-list-cell > .selection-indicator { -fx-min-width: 0; -fx-pref-width: 0; }";
+    private static final PseudoClass HISTORY = PseudoClass.getPseudoClass("history");
+    private static final PseudoClass SUGGESTION = PseudoClass.getPseudoClass("suggestion");
+    private static final PseudoClass STATUS = PseudoClass.getPseudoClass("status");
+    private static final double TOLERANCE = 1.0;
+
+    private record Book(String title, String isbn) {
+    }
+
+    private static final StringConverter<Book> TITLE = new StringConverter<>() {
+        @Override
+        public String toString(Book book) {
+            return book == null ? "" : book.title();
+        }
+
+        @Override
+        public Book fromString(String text) {
+            throw new UnsupportedOperationException();
+        }
+    };
+
+    /** A two-line book row, written the way the class documentation asks. */
+    private static final class BookCell extends RXListCell<Book> {
+        private final Label title = new Label();
+        private final Label isbn = new Label();
+        private final VBox lines = new VBox(title, isbn);
+
+        BookCell() {
+            this(false);
+        }
+
+        // A wrapping title takes more lines in a narrower list.
+        BookCell(boolean wrapTitle) {
+            title.setWrapText(wrapTitle);
+            isbn.getStyleClass().add("isbn");
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        }
+
+        @Override
+        protected void updateItem(Book item, boolean empty) {
+            super.updateItem(item, empty);
+            if (empty || item == null) {
+                setText(null);
+                setGraphic(null);
+            } else {
+                title.setText(item.title());
+                isbn.setText(item.isbn());
+                setGraphic(lines);
+            }
+        }
+    }
+
+    private Stage stage;
+    private TextField field;
+
+    /**
+     * Starts the JavaFX toolkit.
+     *
+     * @throws InterruptedException if the startup wait is interrupted
+     */
+    @BeforeAll
+    public static void startToolkit() throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        try {
+            Platform.startup(latch::countDown);
+        } catch (IllegalStateException alreadyRunning) {
+            latch.countDown();
+        }
+        if (!latch.await(5, TimeUnit.SECONDS)) {
+            throw new AssertionError("JavaFX toolkit did not start");
+        }
+        Platform.setImplicitExit(false);
+    }
+
+    /**
+     * Closes the window of the test.
+     *
+     * @throws InterruptedException if the FX wait is interrupted
+     */
+    @AfterEach
+    public void closeStage() throws InterruptedException {
+        runOnFx(() -> {
+            if (stage != null) {
+                stage.hide();
+            }
+        });
+    }
+
+    // ==================== Rows ====================
+
+    @Test
+    public void threeKindsOfRows() throws InterruptedException {
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> created = new SearchPopup<>();
+            List<Row<String>> rows = SearchRows.withStatus(SearchRows.rows("java", List.of("java 17"), null,
+                    List.of("javafx"), 3, true, created::displayText), "Couldn't load suggestions");
+            created.setRows(rows, List.of("javafx"));
+            created.show(showField());
+            return created;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            List<RXListCell<?>> cells = rowCells();
+            assertEquals(3, cells.size());
+            RXListCell<?> history = cells.get(0);
+            assertTrue(history.getPseudoClassStates().contains(HISTORY));
+            assertNotNull(history.lookup(".history-icon"));
+            assertEquals("java 17", ((Label) history.lookup(".container > .label")).getText());
+            assertNotNull(history.lookup(".remove-button > .icon"));
+            assertEquals("Remove java 17", history.lookup(".remove-button").getAccessibleText());
+
+            RXListCell<?> status = cells.get(1);
+            assertTrue(status.getPseudoClassStates().contains(STATUS), "the status row follows the recent searches");
+            assertFalse(status.getPseudoClassStates().contains(HISTORY));
+            assertEquals("Couldn't load suggestions", status.getText());
+            assertEquals(new StatusRow<String>("Couldn't load suggestions"), status.getItem());
+
+            RXListCell<?> suggestion = cells.get(2);
+            assertTrue(suggestion.getPseudoClassStates().contains(SUGGESTION));
+            assertFalse(suggestion.getPseudoClassStates().contains(HISTORY));
+            assertEquals("javafx", suggestion.getText());
+            assertNull(suggestion.lookup(".history-icon"), "no history icon on a suggestion row");
+        });
+        runOnFx(popup::dispose);
+    }
+
+    @Test
+    public void theStatusRowCannotBeHighlightedOrSubmitted() throws InterruptedException {
+        AtomicInteger submitted = new AtomicInteger();
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> created = new SearchPopup<>();
+            created.setOnSubmit(row -> submitted.incrementAndGet());
+            List<Row<String>> rows = SearchRows.withStatus(SearchRows.rows("java", List.of("java 17"), null,
+                    List.of("javafx"), 3, true, created::displayText), "failed");
+            created.setRows(rows, List.of("javafx"));
+            created.show(showField());
+            return created;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            popup.highlight(1);
+            assertEquals(-1, popup.highlightedIndex(), "the status row is not highlighted");
+            assertEquals(0, popup.moveDown());
+            assertEquals(2, popup.moveDown(), "Down steps over the status row");
+            assertEquals(0, popup.moveUp(), "and so does Up");
+
+            RXListCell<?> status = rowCells().get(1);
+            fire(status, MouseEvent.MOUSE_PRESSED);
+            assertEquals(0, popup.highlightedIndex(), "a press on the status row does not move the highlight");
+            fire(status, MouseEvent.MOUSE_RELEASED);
+            fire(status, MouseEvent.MOUSE_CLICKED);
+            assertEquals(0, submitted.get(), "a click on the status row submits nothing");
+
+            fire(rowCells().get(2), MouseEvent.MOUSE_CLICKED);
+            assertEquals(1, submitted.get());
+            popup.dispose();
+        });
+    }
+
+    // ==================== Embedded application cell ====================
+
+    @Test
+    public void theApplicationCellIsCreatedOncePerRowAndMirrorsTheRow() throws InterruptedException {
+        AtomicInteger created = new AtomicInteger();
+        int[] afterShow = new int[1];
+        List<Book> books = books(3);
+        SearchPopup<Book> popup = onFx(() -> {
+            SearchPopup<Book> result = new SearchPopup<>();
+            result.setConverter(TITLE);
+            result.setSuggestionCellFactory(view -> {
+                created.incrementAndGet();
+                return new BookCell();
+            });
+            result.setRows(SearchRows.rows("java", List.of("java 17"), null, books, 3, true, result::displayText),
+                    books);
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            afterShow[0] = created.get();
+            assertTrue(afterShow[0] <= 4, "one cell per suggestion row and the measuring one: " + afterShow[0]);
+            List<RXListCell<?>> rows = rowCells();
+            assertEquals(4, rows.size());
+            assertNull(innerCell(rows.get(0)), "no application cell on a history row");
+            for (int i = 1; i < 4; i++) {
+                BookCell inner = innerCell(rows.get(i));
+                assertNotNull(inner);
+                assertEquals(i - 1, inner.getIndex(), "the index among the suggestions");
+                assertEquals(books, inner.getListView().getItems());
+                assertSame(TITLE, inner.getListView().getConverter());
+                assertEquals(books.get(i - 1), inner.getItem());
+            }
+
+            popup.highlight(2);
+            assertTrue(innerCell(rowCells().get(2)).isSelected(), "the row's highlight reaches the cell");
+            popup.highlight(3);
+            assertFalse(innerCell(rowCells().get(2)).isSelected());
+            assertTrue(innerCell(rowCells().get(3)).isSelected());
+
+            List<Book> others = books(3).stream().map(book -> new Book(book.title() + "!", book.isbn()))
+                    .collect(Collectors.toList());
+            popup.setRows(SearchRows.rows("java", List.of("java 17"), null, others, 3, true, popup::displayText),
+                    others);
+        });
+        pulses(3);
+        runOnFx(() -> {
+            assertEquals("Java book 0!", innerCell(rowCells().get(1)).getItem().title(),
+                    "a reused cell shows the new suggestion");
+            assertEquals(afterShow[0], created.get(), "new suggestions reuse the cells");
+        });
+        List<BookCell> old = onFx(() -> rowCells().stream().map(SearchPopupTest::innerCell)
+                .filter(cell -> cell != null).collect(Collectors.toList()));
+        runOnFx(() -> popup.setSuggestionCellFactory(view -> new BookCell()));
+        pulses(3);
+        runOnFx(() -> {
+            List<BookCell> current = rowCells().stream().map(SearchPopupTest::innerCell)
+                    .filter(cell -> cell != null).collect(Collectors.toList());
+            assertEquals(3, current.size());
+            for (BookCell cell : current) {
+                assertFalse(old.contains(cell), "cells of the previous factory are no longer shown");
+            }
+            popup.dispose();
+        });
+    }
+
+    // ==================== Height ====================
+
+    @Test
+    public void popupHeightIsTheSumOfTheVisibleRows() throws InterruptedException {
+        List<String> words = numbered("java word", 20);
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> result = new SearchPopup<>();
+            result.setRows(SearchRows.rows("java", numbered("java history", 5), null, words, 3, true,
+                    result::displayText), words);
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            RXListView<?> list = popupList();
+            assertEquals(sumOfFirstRows(8) + insets(list), list.getHeight(), TOLERANCE,
+                    "3 recent searches and 5 suggestions");
+            popup.setVisibleRowCount(4);
+        });
+        pulses(3);
+        runOnFx(() -> {
+            assertEquals(sumOfFirstRows(4) + insets(popupList()), popupList().getHeight(), TOLERANCE);
+            popup.dispose();
+        });
+    }
+
+    @Test
+    public void mixedRowHeightsAndTheStatusRowAddUp() throws InterruptedException {
+        List<Book> books = books(10);
+        SearchPopup<Book> popup = onFx(() -> {
+            SearchPopup<Book> result = new SearchPopup<>();
+            result.setConverter(TITLE);
+            result.setSuggestionCellFactory(view -> new BookCell());
+            result.setRows(SearchRows.rows("java", numbered("java history", 2), null, books, 3, true,
+                    result::displayText), books);
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            List<RXListCell<?>> rows = rowCells();
+            double history = rows.get(0).getHeight();
+            double book = rows.get(2).getHeight();
+            assertTrue(book > history + 5.0, "precondition: a book row is taller: " + history + " / " + book);
+            RXListView<?> list = popupList();
+            assertEquals(2 * history + 6 * book + insets(list), list.getHeight(), TOLERANCE);
+            assertEquals(book, list.getEstimatedCellSize(), TOLERANCE, "estimated from the first suggestion");
+
+            List<Row<Book>> withStatus = SearchRows.withStatus(SearchRows.rows("java",
+                    numbered("java history", 2), null, books, 3, true, popup::displayText), "failed");
+            popup.setRows(withStatus, books);
+        });
+        pulses(3);
+        runOnFx(() -> {
+            List<RXListCell<?>> rows = rowCells();
+            assertInstanceOfStatus(rows.get(2));
+            double status = rows.get(2).getHeight();
+            RXListView<?> list = popupList();
+            assertEquals(2 * rows.get(0).getHeight() + status + 6 * rows.get(3).getHeight() + insets(list),
+                    list.getHeight(), TOLERANCE, "the status row is added on top of the eight rows");
+            popup.dispose();
+        });
+    }
+
+    @Test
+    public void sixTwoLineBooksShowTheirSecondLine() throws InterruptedException {
+        List<Book> books = books(6);
+        SearchPopup<Book> popup = onFx(() -> {
+            SearchPopup<Book> result = new SearchPopup<>();
+            result.setConverter(TITLE);
+            result.setSuggestionCellFactory(view -> new BookCell());
+            result.setRows(SearchRows.rows("java", List.of(), null, books, 3, true, result::displayText), books);
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            RXListView<?> list = popupList();
+            List<RXListCell<?>> rows = rowCells();
+            assertEquals(6, rows.size());
+            double bottom = list.getHeight() - list.snappedBottomInset();
+            for (RXListCell<?> row : rows) {
+                Node isbn = row.lookup(".isbn");
+                Bounds bounds = list.sceneToLocal(isbn.localToScene(isbn.getLayoutBounds()));
+                assertTrue(bounds.getMaxY() <= bottom + TOLERANCE,
+                        "the ISBN of " + row.getIndex() + " ends at " + bounds.getMaxY() + ", list at " + bottom);
+            }
+            popup.dispose();
+        });
+    }
+
+    @Test
+    public void aLargerFontGrowsThePopupWithItsRows() throws InterruptedException {
+        List<Book> books = books(10);
+        SearchPopup<Book> popup = onFx(() -> {
+            SearchPopup<Book> result = new SearchPopup<>();
+            result.setConverter(TITLE);
+            result.setSuggestionCellFactory(view -> new BookCell());
+            result.setRows(SearchRows.rows("java", numbered("java history", 2), null, books, 3, true,
+                    result::displayText), books);
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        double before = onFx(() -> popupList().getHeight());
+        runOnFx(() -> popupList().getParent().setStyle("-fx-font-size: 24px;"));
+        pulses(4);
+        runOnFx(() -> {
+            RXListView<?> list = popupList();
+            assertTrue(list.getHeight() > before + 20.0, before + " -> " + list.getHeight());
+            assertEquals(sumOfFirstRows(8) + insets(list), list.getHeight(), TOLERANCE);
+            popup.dispose();
+        });
+    }
+
+    // ==================== Virtualization ====================
+
+    @Test
+    public void tenThousandBooksScrollInOneList() throws InterruptedException {
+        List<Book> books = books(10_000);
+        SearchPopup<Book> popup = onFx(() -> {
+            SearchPopup<Book> result = new SearchPopup<>();
+            result.setConverter(TITLE);
+            result.setSuggestionCellFactory(view -> new BookCell());
+            result.setRows(SearchRows.rows("java", numbered("java history", 2), null, books, 3, true,
+                    result::displayText), books);
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            RXListView<?> list = popupList();
+            assertEquals(10_002, list.getItems().size());
+            assertEquals(1, popupRoot().lookupAll(".rx-list-view").size(), "one scrollable list");
+            List<RXListCell<?>> first = fullyVisibleRows(list);
+            assertEquals(8, first.size());
+            assertTrue(first.get(0).getItem() instanceof HistoryRow);
+            assertTrue(first.get(1).getItem() instanceof HistoryRow);
+            assertTrue(first.get(7).getItem() instanceof SuggestionRow);
+            list.scrollTo(10_001);
+        });
+        pulses(4);
+        runOnFx(() -> {
+            RXListView<?> list = popupList();
+            assertTrue(fullyVisibleRows(list).stream().anyMatch(cell -> cell.getIndex() == 10_001),
+                    "the last book can be reached");
+            popup.scrollToTop();
+        });
+        pulses(4);
+        runOnFx(() -> {
+            assertTrue(fullyVisibleRows(popupList()).get(0).getItem() instanceof HistoryRow,
+                    "back at the top the recent searches show");
+            popup.dispose();
+        });
+    }
+
+    @Test
+    public void cellCountDoesNotGrowWithTheNumberOfSuggestions() throws InterruptedException {
+        assertEquals(createdCells(100), createdCells(10_000));
+    }
+
+    private List<Integer> createdCells(int count) throws InterruptedException {
+        AtomicInteger created = new AtomicInteger();
+        List<Book> books = books(count);
+        List<Integer> counts = new ArrayList<>();
+        SearchPopup<Book> popup = onFx(() -> {
+            SearchPopup<Book> result = new SearchPopup<>();
+            result.setConverter(TITLE);
+            result.setSuggestionCellFactory(view -> {
+                created.incrementAndGet();
+                return new BookCell();
+            });
+            result.setRows(SearchRows.rows("java", List.of(), null, books, 3, true, result::displayText), books);
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        counts.add(onFx(created::get));
+        runOnFx(() -> popupList().scrollTo(count - 1));
+        pulses(4);
+        counts.add(onFx(created::get));
+        runOnFx(popup::scrollToTop);
+        pulses(4);
+        counts.add(onFx(created::get));
+        runOnFx(() -> {
+            popup.dispose();
+            stage.hide();
+        });
+        return counts;
+    }
+
+    // ==================== Mouse ====================
+
+    @Test
+    public void wrappingRowsAreMeasuredAtTheWidthTheyGet() throws InterruptedException {
+        SearchPopup<Book> popup = onFx(() -> {
+            SearchPopup<Book> result = new SearchPopup<>();
+            result.setConverter(TITLE);
+            result.setSuggestionCellFactory(view -> new BookCell(true));
+            List<Book> books = longTitles(90, 3);
+            result.setRows(SearchRows.rows("java", List.of(), null, books, 3, true, result::displayText), books);
+            TextField anchor = showField();
+            // Its preferred width, not the window's, so the test can change it.
+            anchor.setMaxWidth(Region.USE_PREF_SIZE);
+            anchor.getScene().getRoot().layout();
+            result.show(anchor);
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            BookCell book = innerCell(rowCells().get(0));
+            assertTrue(book.title.getHeight() > 1.5 * book.isbn.getHeight(), "precondition: the title wraps");
+            assertListFitsRows(3, "first open");
+            field.setPrefWidth(240.0);
+        });
+        pulses(4);
+        runOnFx(() -> {
+            assertListFitsRows(3, "a narrower field");
+            field.setPrefWidth(400.0);
+        });
+        pulses(4);
+        runOnFx(() -> assertListFitsRows(3, "a wider field"));
+
+        for (int length = 40; length <= 100; length += 2) {
+            int titleLength = length;
+            runOnFx(() -> {
+                List<Book> books = longTitles(titleLength, 12);
+                popup.setRows(SearchRows.rows("java", List.of(), null, books, 3, true, popup::displayText), books);
+            });
+            pulses(3);
+            runOnFx(() -> assertListFitsRows(8, "twelve books of " + titleLength + " characters"));
+        }
+        runOnFx(popup::dispose);
+    }
+
+    @Test
+    public void aClickSubmitsTheRowOnce() throws InterruptedException {
+        List<Row<String>> submitted = new ArrayList<>();
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> result = new SearchPopup<>();
+            result.setOnSubmit(submitted::add);
+            result.setRows(SearchRows.rows("java", List.of("java 17"), null, List.of("javafx", "javadoc"), 3,
+                    true, result::displayText), List.of("javafx", "javadoc"));
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            RXListCell<?> row = rowCells().get(2);
+            fire(row, MouseEvent.MOUSE_PRESSED);
+            assertEquals(-1, popup.highlightedIndex(), "a press does not move the highlight");
+            fire(row, MouseEvent.MOUSE_RELEASED);
+            fire(row, MouseEvent.MOUSE_CLICKED);
+            assertEquals(List.of(new SuggestionRow<>("javadoc", 1)), submitted);
+            fire(rowCells().get(0), MouseEvent.MOUSE_CLICKED);
+            assertEquals(new HistoryRow<String>("java 17"), submitted.get(1));
+            popup.dispose();
+        });
+    }
+
+    @Test
+    public void theRemoveButtonRemovesWithoutSubmitting() throws InterruptedException {
+        List<Row<String>> submitted = new ArrayList<>();
+        List<String> history = new ArrayList<>(List.of("java 17", "java 8", "java 11"));
+        AtomicReference<SearchPopup<String>> ref = new AtomicReference<>();
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> result = new SearchPopup<>();
+            ref.set(result);
+            result.setOnSubmit(submitted::add);
+            result.setOnRemove(text -> {
+                history.remove(text);
+                result.setRows(SearchRows.rows("", history, null, List.of(), 3, true, result::displayText),
+                        List.of());
+            });
+            result.setRows(SearchRows.rows("", history, null, List.of(), 3, true, result::displayText), List.of());
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            popup.highlight(2);
+            Node remove = rowCells().get(0).lookup(".remove-button");
+            fire(remove, MouseEvent.MOUSE_PRESSED);
+            assertEquals(2, popup.highlightedIndex(), "a press on the remove button keeps the highlight");
+            fire(remove, MouseEvent.MOUSE_RELEASED);
+            fire(remove, MouseEvent.MOUSE_CLICKED);
+            assertEquals(List.of("java 8", "java 11"), history);
+            assertTrue(submitted.isEmpty(), "neither the removed row nor the next one is submitted");
+            popup.dispose();
+        });
+    }
+
+    @Test
+    public void removingTheHighlightedRowKeepsTheIndex() throws InterruptedException {
+        List<String> history = new ArrayList<>(List.of("a", "b", "c"));
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> result = new SearchPopup<>();
+            result.setRows(SearchRows.rows("", history, null, List.of(), 3, true, result::displayText), List.of());
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            popup.highlight(1);
+            assertEquals(1, removeHighlighted(popup, history), "the next row moves up into the highlight");
+            assertEquals("c", popup.rowText(popup.highlightedRow()));
+            assertEquals(0, removeHighlighted(popup, List.of("a"), history), "the last row: the new last row");
+            assertEquals(-1, removeHighlighted(popup, history), "no row left");
+            assertTrue(popup.rows().isEmpty());
+            popup.dispose();
+        });
+    }
+
+    private static int removeHighlighted(SearchPopup<String> popup, List<String> history) {
+        int index = popup.highlightedIndex();
+        history.remove(popup.rowText(popup.highlightedRow()));
+        popup.setRows(SearchRows.rows("", history, null, List.of(), 3, true, popup::displayText), List.of());
+        return popup.highlightNear(index);
+    }
+
+    private static int removeHighlighted(SearchPopup<String> popup, List<String> expectedBefore,
+            List<String> history) {
+        popup.highlight(history.size() - 1);
+        int result = removeHighlighted(popup, history);
+        assertEquals(expectedBefore, history);
+        return result;
+    }
+
+    // ==================== Paging ====================
+
+    @Test
+    public void pageMovesToTheEdgeThenByAPage() throws InterruptedException {
+        List<String> words = numbered("java word", 40);
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> result = new SearchPopup<>();
+            result.setRows(SearchRows.rows("java", List.of(), null, words, 3, true, result::displayText), words);
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        int[] bottom = new int[1];
+        runOnFx(() -> {
+            assertEquals(0, popup.page(1), "from no highlight to the first row");
+            RXListView.VisibleRange range = popupList().getVisibleRange();
+            bottom[0] = range.lastIndex();
+            assertEquals(bottom[0], popup.page(1), "first to the last visible row");
+        });
+        pulses(3);
+        runOnFx(() -> {
+            RXListView.VisibleRange range = popupList().getVisibleRange();
+            int step = Math.max(1, range.lastIndex() - range.firstIndex());
+            assertEquals(Math.min(39, bottom[0] + step), popup.page(1), "then a page further");
+        });
+        pulses(3);
+        runOnFx(() -> {
+            for (int i = 0; i < 10; i++) {
+                popup.page(1);
+            }
+            assertEquals(39, popup.highlightedIndex(), "stops at the end");
+            assertEquals(39, popup.page(1));
+        });
+        pulses(3);
+        runOnFx(() -> {
+            int top = popupList().getVisibleRange().firstIndex();
+            assertEquals(top, popup.page(-1), "Page Up first to the first visible row");
+            for (int i = 0; i < 10; i++) {
+                popup.page(-1);
+            }
+            assertEquals(0, popup.highlightedIndex(), "stops at the top");
+            popup.dispose();
+        });
+    }
+
+    // ==================== Helpers ====================
+
+    private TextField showField() {
+        field = new TextField("java");
+        field.setPrefWidth(360.0);
+        stage = new Stage();
+        Scene scene = new Scene(new StackPane(field), 420, 120);
+        scene.getStylesheets().add("data:text/css;base64,"
+                + Base64.getEncoder().encodeToString(CSS.getBytes(StandardCharsets.UTF_8)));
+        stage.setScene(scene);
+        stage.show();
+        return field;
+    }
+
+    private static Parent popupRoot() {
+        for (Window window : Window.getWindows()) {
+            if (window instanceof PopupControl popup && window.isShowing()
+                    && popup.getStyleClass().contains("rx-search-field-popup")) {
+                return window.getScene().getRoot();
+            }
+        }
+        throw new AssertionError("search popup window not found");
+    }
+
+    private static RXListView<?> popupList() {
+        return (RXListView<?>) popupRoot().lookup(".rx-list-view");
+    }
+
+    // The rows the list shows, top to bottom: not the measuring cells, not parked cells.
+    private static List<RXListCell<?>> rowCells() {
+        RXListView<?> list = popupList();
+        return list.lookupAll(".rx-list-cell").stream()
+                .filter(node -> node instanceof RXListCell<?> cell && cell.getListView() == list
+                        && cell.isVisible() && !cell.isEmpty())
+                .map(node -> (RXListCell<?>) node)
+                .sorted(Comparator.comparingInt(RXListCell::getIndex))
+                .collect(Collectors.toList());
+    }
+
+    private static List<RXListCell<?>> fullyVisibleRows(RXListView<?> list) {
+        double top = list.snappedTopInset();
+        double bottom = list.getHeight() - list.snappedBottomInset();
+        return rowCells().stream().filter(cell -> {
+            Bounds bounds = list.sceneToLocal(cell.localToScene(cell.getLayoutBounds()));
+            return bounds.getMinY() >= top - TOLERANCE && bounds.getMaxY() <= bottom + TOLERANCE;
+        }).collect(Collectors.toList());
+    }
+
+    private static double sumOfFirstRows(int count) {
+        return rowCells().stream().limit(count).mapToDouble(RXListCell::getHeight).sum();
+    }
+
+    private static void assertListFitsRows(int visibleRows, String message) {
+        RXListView<?> list = popupList();
+        List<RXListCell<?>> rows = rowCells();
+        assertEquals(0, rows.get(0).getIndex(), message + ": the list is at the top");
+        assertEquals(sumOfFirstRows(visibleRows) + insets(list), list.getHeight(), TOLERANCE, message);
+    }
+
+    // Titles of words, so they wrap between words.
+    private static List<Book> longTitles(int length, int count) {
+        String words = "Effective Java programming patterns for modern applications ".repeat(4);
+        return IntStream.range(0, count)
+                .mapToObj(i -> new Book((i + " " + words).substring(0, length).strip(), "978-" + i))
+                .collect(Collectors.toList());
+    }
+
+    private static double insets(RXListView<?> list) {
+        return list.snappedTopInset() + list.snappedBottomInset();
+    }
+
+    private static BookCell innerCell(RXListCell<?> row) {
+        return row.getGraphic() instanceof BookCell cell ? cell : null;
+    }
+
+    private static void assertInstanceOfStatus(RXListCell<?> cell) {
+        assertTrue(cell.getItem() instanceof StatusRow, "status row expected, got " + cell.getItem());
+    }
+
+    private static List<String> numbered(String prefix, int count) {
+        return IntStream.range(0, count).mapToObj(i -> prefix + " " + i).collect(Collectors.toList());
+    }
+
+    private static List<Book> books(int count) {
+        return IntStream.range(0, count).mapToObj(i -> new Book("Java book " + i, "978-" + i))
+                .collect(Collectors.toList());
+    }
+
+    private static void fire(Node node, EventType<MouseEvent> type) {
+        node.fireEvent(new MouseEvent(type, 0, 0, 0, 0, MouseButton.PRIMARY, 1,
+                false, false, false, false, type != MouseEvent.MOUSE_RELEASED && type != MouseEvent.MOUSE_CLICKED,
+                false, false, true, false, true, null));
+    }
+
+    private static void pulses(int count) throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        Platform.runLater(() -> new AnimationTimer() {
+            private int frames;
+
+            @Override
+            public void handle(long now) {
+                frames++;
+                if (frames >= count) {
+                    stop();
+                    latch.countDown();
+                }
+            }
+        }.start());
+        if (!latch.await(10, TimeUnit.SECONDS)) {
+            throw new AssertionError("pulses did not arrive");
+        }
+    }
+
+    private static <R> R onFx(Callable<R> action) throws InterruptedException {
+        AtomicReference<R> result = new AtomicReference<>();
+        runOnFx(() -> {
+            try {
+                result.set(action.call());
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        return result.get();
+    }
+
+    private static void runOnFx(Runnable action) throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<Throwable> error = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                action.run();
+            } catch (Throwable t) {
+                error.set(t);
+            } finally {
+                latch.countDown();
+            }
+        });
+        if (!latch.await(20, TimeUnit.SECONDS)) {
+            throw new AssertionError("FX task did not complete");
+        }
+        Throwable t = error.get();
+        if (t instanceof AssertionError) {
+            throw (AssertionError) t;
+        }
+        if (t != null) {
+            throw new AssertionError("FX task failed", t);
+        }
+    }
+}
