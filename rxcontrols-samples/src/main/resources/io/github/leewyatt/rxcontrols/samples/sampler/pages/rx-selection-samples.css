@@ -653,10 +653,10 @@
 
 /*******************************************************************************
  *                                                                             *
- * RXSelectionBox                                                              *
+ * RXSelectBox                                                                 *
  *                                                                             *
  ******************************************************************************/
-.example-card .rx-selection-box .symbol {
+.example-card .rx-select-box .symbol {
     -fx-pref-width: 16px;
     -fx-pref-height: 16px;
 }

@@ -411,7 +411,7 @@ public class RXColorPickerPopupTest {
     // ==================== Ripple ====================
 
     @Test
-    public void rippleStyleablesAreExposedAndStyledAsTheSelectionBox() throws InterruptedException {
+    public void rippleStyleablesAreExposedAndStyledAsTheSelectBox() throws InterruptedException {
         runOnFx(() -> {
             List<String> names = RXColorPicker.getClassCssMetaData().stream().map(CssMetaData::getProperty).toList();
             assertTrue(names.containsAll(List.of("-rx-ripple-fill", "-rx-ripple-opacity", "-rx-ripple-enabled",

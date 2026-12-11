@@ -3,7 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler;
 import atlantafx.base.theme.PrimerDark;
 import io.github.leewyatt.rxcontrols.RXBreadcrumbBar;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
-import io.github.leewyatt.rxcontrols.RXSelectionBox;
+import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXTaskButton;
 import io.github.leewyatt.rxcontrols.RXTransitionPane;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
@@ -148,7 +148,7 @@ public class RXSampler extends Application {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        RXSelectionBox<Transition> transitionPicker = buildTransitionPicker();
+        RXSelectBox<Transition> transitionPicker = buildTransitionPicker();
         Label transitionLabel = new Label("Transition");
         transitionLabel.getStyleClass().add("theme-label");
         transitionLabel.setLabelFor(transitionPicker);
@@ -172,12 +172,12 @@ public class RXSampler extends Application {
     }
 
     /** Picks the page transition from every preset, grouped and searchable. */
-    private RXSelectionBox<Transition> buildTransitionPicker() {
+    private RXSelectBox<Transition> buildTransitionPicker() {
         List<Transition> transitions = new ArrayList<>();
         PageAnimationPresets.byCategory().forEach((category, presets) ->
                 presets.forEach((name, factory) -> transitions.add(new Transition(category, name, factory))));
 
-        RXSelectionBox<Transition> picker = new RXSelectionBox<>();
+        RXSelectBox<Transition> picker = new RXSelectBox<>();
         picker.getStyleClass().add("transition-picker");
         picker.getItems().setAll(transitions);
         picker.setSectionKeyFactory(Transition::category);

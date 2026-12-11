@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXPlaceholder;
-import io.github.leewyatt.rxcontrols.RXSelectionBox;
+import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.binding.Bindings;
@@ -20,14 +20,14 @@ import javafx.scene.layout.VBox;
 import java.util.List;
 
 /**
- * Showcase application for {@link RXSelectionBox}.
+ * Showcase application for {@link RXSelectBox}.
  *
  * <p>Exposes the selection mode (single / multiple), the searchable popup and its
  * no-match placeholder (none, a single row, or a taller {@code RXPlaceholder}), the
  * built-in Clear / Select All actions, {@code visibleRowCount}, and the {@code readOnly} / {@code disabled} states over a
  * virtualized list of items.</p>
  */
-public class RXSelectionBoxShowcase extends RXShowcaseApplication {
+public class RXSelectBoxShowcase extends RXShowcaseApplication {
 
     private static final List<String> LANGUAGES = List.of(
             "Java", "Kotlin", "Scala", "Groovy", "Clojure", "JavaScript", "TypeScript",
@@ -35,13 +35,13 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
             "PHP", "Perl", "Haskell", "Elixir", "Erlang", "Dart", "Lua", "R",
             "Julia", "F#", "OCaml", "Zig", "Nim", "Crystal");
 
-    private RXSelectionBox<String> selectionBox;
+    private RXSelectBox<String> selectBox;
 
     // ==================== Showcase wiring ====================
 
     @Override
     protected String title() {
-        return "RXSelectionBox";
+        return "RXSelectBox";
     }
 
     @Override
@@ -51,35 +51,35 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
 
     @Override
     protected String windowTitle() {
-        return "RXSelectionBox Showcase";
+        return "RXSelectBox Showcase";
     }
 
     @Override
     protected String stylesheetPath() {
-        return getClass().getResource("rx-selection-box-showcase.css").toExternalForm();
+        return getClass().getResource("rx-select-box-showcase.css").toExternalForm();
     }
 
     @Override
     protected Node createPreview() {
-        selectionBox = new RXSelectionBox<>(FXCollections.observableArrayList(LANGUAGES));
-        selectionBox.setPromptText("Choose a language");
-        selectionBox.setSearchPromptText("Search languages");
-        selectionBox.setPrefWidth(200.0);
+        selectBox = new RXSelectBox<>(FXCollections.observableArrayList(LANGUAGES));
+        selectBox.setPromptText("Choose a language");
+        selectBox.setSearchPromptText("Search languages");
+        selectBox.setPrefWidth(200.0);
 
         Label stateLabel = new Label();
         stateLabel.getStyleClass().add("state-label");
         stateLabel.setWrapText(true);
         stateLabel.textProperty().bind(Bindings.createStringBinding(
-                this::describeSelection, selectionBox.getSelectionModel().getSelectedItems()));
+                this::describeSelection, selectBox.getSelectionModel().getSelectedItems()));
 
-        VBox box = new VBox(20.0, selectionBox, stateLabel);
-        box.getStyleClass().add("selection-box-preview");
+        VBox box = new VBox(20.0, selectBox, stateLabel);
+        box.getStyleClass().add("select-box-preview");
         box.setAlignment(Pos.TOP_CENTER);
         return box;
     }
 
     private String describeSelection() {
-        List<String> selected = selectionBox.getSelectedItems();
+        List<String> selected = selectBox.getSelectedItems();
         if (selected.isEmpty()) {
             return "Nothing selected";
         }
@@ -102,10 +102,10 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
         ComboBox<SelectionMode> mode = new ComboBox<>();
         mode.getItems().setAll(SelectionMode.SINGLE, SelectionMode.MULTIPLE);
         mode.setMaxWidth(Double.MAX_VALUE);
-        mode.valueProperty().bindBidirectional(selectionBox.selectionModeProperty());
+        mode.valueProperty().bindBidirectional(selectBox.selectionModeProperty());
 
         CheckBox autoHide = new CheckBox("hideOnSelect");
-        autoHide.selectedProperty().bindBidirectional(selectionBox.hideOnSelectProperty());
+        autoHide.selectedProperty().bindBidirectional(selectBox.hideOnSelectProperty());
 
         return createGrid(
                 row("Mode", mode),
@@ -114,10 +114,10 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
 
     private Node buildSearchGrid() {
         CheckBox searchable = new CheckBox("searchable");
-        searchable.selectedProperty().bindBidirectional(selectionBox.searchableProperty());
+        searchable.selectedProperty().bindBidirectional(selectBox.searchableProperty());
 
         CheckBox clearOnHide = new CheckBox("clearSearchOnHide");
-        clearOnHide.selectedProperty().bindBidirectional(selectionBox.clearSearchOnHideProperty());
+        clearOnHide.selectedProperty().bindBidirectional(selectBox.clearSearchOnHideProperty());
 
         // Built once; the choice swaps them in and out.
         Node singleRow = singleRowPlaceholder();
@@ -125,7 +125,7 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
         ComboBox<PlaceholderKind> placeholder = new ComboBox<>();
         placeholder.getItems().setAll(PlaceholderKind.values());
         placeholder.setMaxWidth(Double.MAX_VALUE);
-        placeholder.valueProperty().addListener((obs, old, kind) -> selectionBox.setPlaceholder(
+        placeholder.valueProperty().addListener((obs, old, kind) -> selectBox.setPlaceholder(
                 kind == PlaceholderKind.SINGLE_ROW ? singleRow : kind == PlaceholderKind.FULL ? full : null));
         placeholder.setValue(PlaceholderKind.SINGLE_ROW);
 
@@ -176,10 +176,10 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
 
     private Node buildActionsGrid() {
         CheckBox showClear = new CheckBox("clearButtonVisible");
-        showClear.selectedProperty().bindBidirectional(selectionBox.clearButtonVisibleProperty());
+        showClear.selectedProperty().bindBidirectional(selectBox.clearButtonVisibleProperty());
 
         CheckBox showSelectAll = new CheckBox("selectAllButtonVisible (multiple only)");
-        showSelectAll.selectedProperty().bindBidirectional(selectionBox.selectAllButtonVisibleProperty());
+        showSelectAll.selectedProperty().bindBidirectional(selectBox.selectAllButtonVisibleProperty());
 
         return createGrid(
                 row(showClear),
@@ -187,8 +187,8 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
     }
 
     private Node buildPopupGrid() {
-        Slider rows = createSlider(2.0, 15.0, selectionBox.getVisibleRowCount());
-        selectionBox.visibleRowCountProperty().bind(Bindings.createIntegerBinding(
+        Slider rows = createSlider(2.0, 15.0, selectBox.getVisibleRowCount());
+        selectBox.visibleRowCountProperty().bind(Bindings.createIntegerBinding(
                 () -> (int) Math.round(rows.getValue()), rows.valueProperty()));
         Label rowsValue = createValueLabel(rows, "%.0f");
 
@@ -198,10 +198,10 @@ public class RXSelectionBoxShowcase extends RXShowcaseApplication {
 
     private Node buildStateGrid() {
         CheckBox readOnly = new CheckBox("readOnly");
-        readOnly.selectedProperty().bindBidirectional(selectionBox.readOnlyProperty());
+        readOnly.selectedProperty().bindBidirectional(selectBox.readOnlyProperty());
 
         CheckBox disabled = new CheckBox("disabled");
-        selectionBox.disableProperty().bind(disabled.selectedProperty());
+        selectBox.disableProperty().bind(disabled.selectedProperty());
 
         return createGrid(
                 row(readOnly),

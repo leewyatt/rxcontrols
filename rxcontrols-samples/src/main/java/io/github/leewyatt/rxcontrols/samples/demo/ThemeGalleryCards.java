@@ -95,7 +95,7 @@ import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.RXSegmentedProgressBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedStepIndicator;
-import io.github.leewyatt.rxcontrols.RXSelectionBox;
+import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXSidebar;
 import io.github.leewyatt.rxcontrols.RXSidebarCaption;
 import io.github.leewyatt.rxcontrols.RXSidebarItem;
@@ -303,7 +303,7 @@ final class ThemeGalleryCards {
         list.add(card("RXSegmentedControl", "One-of-many switcher with a sliding indicator.", buildRXSegmentedControl()));
         list.add(card("RXSegmentedProgressBar", "Progress split into segments.", buildRXSegmentedProgressBar()));
         list.add(card("RXSegmentedStepIndicator", "Step progress across segments.", buildRXSegmentedStepIndicator()));
-        list.add(card("RXSelectionBox", "Searchable drop-down for one or many items.", buildRXSelectionBox()));
+        list.add(card("RXSelectBox", "Searchable drop-down for one or many items.", buildRXSelectBox()));
         list.add(wide("RXSidebar", "Navigation sidebar, expanded or icon-only.", buildRXSidebar()));
         list.add(card("RXSkeleton", "Loading placeholder shapes with shimmer.", buildRXSkeleton()));
         list.add(card("RXSkeletonPane", "Swaps a skeleton for the content once loaded.", buildRXSkeletonPane()));
@@ -1615,8 +1615,8 @@ final class ThemeGalleryCards {
         return slider;
     }
 
-    private static Node buildRXSelectionBox() {
-        RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList(
+    private static Node buildRXSelectBox() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList(
                 "Java", "Kotlin", "Scala", "Groovy", "Clojure", "Python", "Rust", "Go"));
         box.setPromptText("Choose languages");
         box.setSelectionMode(SelectionMode.MULTIPLE);

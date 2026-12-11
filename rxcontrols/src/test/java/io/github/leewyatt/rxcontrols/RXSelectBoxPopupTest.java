@@ -45,7 +45,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Window-dependent popup behavior for {@link RXSelectionBox}: the display-click
+ * Window-dependent popup behavior for {@link RXSelectBox}: the display-click
  * toggle, keyboard cursor navigation and activation, the source-index bridge
  * (including duplicate items), single vs multiple activation semantics, search
  * filtering of the popup list, and a close when the focus of the window moves
@@ -57,7 +57,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * ({@code -DexcludedGroups=ui}); it runs by default locally.
  */
 @Tag("ui")
-public class RXSelectionBoxPopupTest {
+public class RXSelectBoxPopupTest {
 
     private Stage stage;
 
@@ -92,7 +92,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void displayClickTogglesPopup() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b", "c");
+            RXSelectBox<String> box = newShownBox("a", "b", "c");
             Node display = box.lookup(".display");
             assertNotNull(display, "display should exist");
 
@@ -107,7 +107,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void readOnlyBlocksDisplayClick() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b");
+            RXSelectBox<String> box = newShownBox("a", "b");
             box.setReadOnly(true);
             fireClick(box.lookup(".display"));
             assertFalse(box.isShowing(), "read-only display click must not open the popup");
@@ -117,7 +117,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void turningReadOnlyWhileOpenClosesThePopup() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b", "c");
+            RXSelectBox<String> box = newShownBox("a", "b", "c");
             box.show();
             assertTrue(box.isShowing(), "precondition: popup is open");
             box.setReadOnly(true);
@@ -128,7 +128,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void escapeClosesThePopup() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b");
+            RXSelectBox<String> box = newShownBox("a", "b");
             box.show();
             assertTrue(box.isShowing());
             fireKey(box, KeyCode.ESCAPE);
@@ -139,7 +139,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void escapeInANonSearchablePopupDoesNotReachTheCancelButton() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b");
+            RXSelectBox<String> box = newShownBox("a", "b");
             box.setSearchable(false);
             AtomicBoolean cancelled = new AtomicBoolean();
             Button cancel = new Button("Cancel");
@@ -162,7 +162,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void keyboardActivationSelectsAndClosesInSingleMode() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b", "c");
+            RXSelectBox<String> box = newShownBox("a", "b", "c");
             box.show();
             fireKey(box, KeyCode.DOWN); // cursor -> row 0
             fireKey(box, KeyCode.DOWN); // cursor -> row 1
@@ -175,7 +175,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void keyboardActivationMapsToSourceIndexForDuplicates() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b", "a");
+            RXSelectBox<String> box = newShownBox("a", "b", "a");
             box.show();
             fireKey(box, KeyCode.DOWN); // row 0
             fireKey(box, KeyCode.DOWN); // row 1
@@ -189,7 +189,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void multipleActivationTogglesAndKeepsPopupOpen() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b", "c");
+            RXSelectBox<String> box = newShownBox("a", "b", "c");
             box.setSelectionMode(SelectionMode.MULTIPLE);
             box.show();
             fireKey(box, KeyCode.DOWN); // cursor -> row 0
@@ -206,7 +206,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void searchFieldIsEditableAndFocusableWhenSearchable() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("apple", "banana", "avocado");
+            RXSelectBox<String> box = newShownBox("apple", "banana", "avocado");
             box.show();
             TextInputControl field = popupSearchField();
             assertNotNull(field, "a searchable popup exposes a real search field");
@@ -220,7 +220,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void popupContentReceivesCardChromeFromStylesheet() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("apple", "banana", "avocado");
+            RXSelectBox<String> box = newShownBox("apple", "banana", "avocado");
             box.show();
             PopupControl popup = findPopup();
             assertNotNull(popup, "popup should exist");
@@ -239,7 +239,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void editingTheSearchFieldFiltersTheListAndSyncsSearchText() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("apple", "banana", "avocado");
+            RXSelectBox<String> box = newShownBox("apple", "banana", "avocado");
             box.show();
             TextInputControl field = popupSearchField();
             assertNotNull(field);
@@ -259,7 +259,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void activationMapsAFilteredViewRowToTheCorrectSourceIndex() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("xa", "xb", "ya", "yb");
+            RXSelectBox<String> box = newShownBox("xa", "xb", "ya", "yb");
             box.show();
             // Filter so view rows no longer line up with source indices: the filtered
             // view is [ya (src 2), yb (src 3)]. This is the core scheme-B invariant —
@@ -280,7 +280,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void navigationKeysOnTheSearchFieldDriveTheCursor() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("apple", "banana", "avocado");
+            RXSelectBox<String> box = newShownBox("apple", "banana", "avocado");
             box.show();
             Node field = popupSearchField();
             assertNotNull(field);
@@ -297,7 +297,7 @@ public class RXSelectionBoxPopupTest {
         runOnFx(() -> {
             // A sibling focusable node in the MAIN scene makes the control's own
             // requestFocus() observable via the (deterministic) main-scene focus owner.
-            RXSelectionBox<String> box = new RXSelectionBox<>(
+            RXSelectBox<String> box = new RXSelectBox<>(
                     FXCollections.observableArrayList("apple", "apricot", "banana"));
             box.setSelectionMode(SelectionMode.MULTIPLE);
             Button sibling = new Button("sibling");
@@ -327,7 +327,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void turningSearchableOffWhileOpenReclaimsFocusToTheControl() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(
+            RXSelectBox<String> box = new RXSelectBox<>(
                     FXCollections.observableArrayList("apple", "banana"));
             Button sibling = new Button("sibling");
             stage = new Stage();
@@ -351,10 +351,10 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void movingTheFocusOfTheWindowElsewhereClosesThePopupAndLeavesTheFocusThere()
             throws InterruptedException {
-        AtomicReference<RXSelectionBox<String>> boxRef = new AtomicReference<>();
+        AtomicReference<RXSelectBox<String>> boxRef = new AtomicReference<>();
         AtomicReference<Button> siblingRef = new AtomicReference<>();
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("apple", "banana"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("apple", "banana"));
             Button sibling = new Button("sibling");
             stage = new Stage();
             stage.setScene(new Scene(new StackPane(box, sibling), 320, 240));
@@ -368,7 +368,7 @@ public class RXSelectionBoxPopupTest {
         });
         // The search field takes the focus on the next turn of the event loop.
         runOnFx(() -> {
-            RXSelectionBox<String> box = boxRef.get();
+            RXSelectBox<String> box = boxRef.get();
             assertSame(popupSearchField(), popupSearchField().getScene().getFocusOwner(), "precondition");
             siblingRef.get().requestFocus();
             assertFalse(box.isShowing());
@@ -380,7 +380,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void escapeOnTheSearchFieldClosesThePopup() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("apple", "avocado");
+            RXSelectBox<String> box = newShownBox("apple", "avocado");
             box.show();
             Node field = popupSearchField();
             assertNotNull(field);
@@ -392,7 +392,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void searchIsClearedWhenPopupHides() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("apple", "avocado");
+            RXSelectBox<String> box = newShownBox("apple", "avocado");
             box.show();
             box.setSearchText("a");
             assertEquals("a", box.getSearchText());
@@ -404,7 +404,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void f4TogglesThePopup() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b");
+            RXSelectBox<String> box = newShownBox("a", "b");
             box.setSearchable(false);
             fireKey(box, KeyCode.F4);
             assertTrue(box.isShowing(), "F4 opens the popup");
@@ -416,7 +416,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void filterFactoryReceivesTheTrimmedQuery() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("apple", "banana", "cherry");
+            RXSelectBox<String> box = newShownBox("apple", "banana", "cherry");
             List<String> queries = new ArrayList<>();
             box.setFilterFactory(query -> {
                 queries.add(query);
@@ -434,7 +434,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void filterFactoryReturningNullFallsBackToTheDefaultMatch() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("apple", "banana");
+            RXSelectBox<String> box = newShownBox("apple", "banana");
             box.setFilterFactory(query -> null);
             box.show();
             box.setSearchText("NAN");
@@ -447,7 +447,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void selectAllAddsOnlyTheRowsTheSearchShows() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("apple", "apricot", "banana", "cherry");
+            RXSelectBox<String> box = newShownBox("apple", "apricot", "banana", "cherry");
             box.setSelectionMode(SelectionMode.MULTIPLE);
             box.setSelectAllButtonVisible(true);
             box.getSelectionModel().select(3);
@@ -469,7 +469,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void itemEditsKeepThePopupListInSync() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("d", "b", "a");
+            RXSelectBox<String> box = newShownBox("d", "b", "a");
             box.show();
             RXListView<?> list = popupList();
             assertNotNull(list);
@@ -493,7 +493,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void addingOneItemReachesThePopupListAsOneAddition() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b", "c");
+            RXSelectBox<String> box = newShownBox("a", "b", "c");
             box.show();
             RXListView<?> list = popupList();
             assertNotNull(list);
@@ -514,7 +514,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void changingTheConverterRefiltersTheList() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("apple", "banana");
+            RXSelectBox<String> box = newShownBox("apple", "banana");
             box.show();
             box.setSearchText("fruit-b");
             RXListView<?> list = popupList();
@@ -544,7 +544,7 @@ public class RXSelectionBoxPopupTest {
         Locale.setDefault(Locale.forLanguageTag("tr-TR"));
         try {
             runOnFx(() -> {
-                RXSelectionBox<String> box = newShownBox("ITEM", "OTHER");
+                RXSelectBox<String> box = newShownBox("ITEM", "OTHER");
                 box.show();
                 box.setSearchText("item");
                 RXListView<?> list = popupList();
@@ -560,7 +560,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void settingASectionKeyFactoryResizesTheOpenPopup() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a1", "a2", "b1");
+            RXSelectBox<String> box = newShownBox("a1", "a2", "b1");
             box.show();
             RXListView<?> list = popupList();
             assertNotNull(list);
@@ -581,7 +581,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void codeSetColorInsideThePopupIsKept() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b");
+            RXSelectBox<String> box = newShownBox("a", "b");
             box.setClearButtonVisible(true);
             box.show();
 
@@ -606,7 +606,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void firstOpenSizesTheListForItsPadding() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b", "c");
+            RXSelectBox<String> box = newShownBox("a", "b", "c");
             box.show();
             RXListView<?> list = popupList();
             assertNotNull(list, "popup list should exist");
@@ -620,8 +620,8 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void popupListFollowsARowHeightSetInCss() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b", "c");
-            addStylesheet(box, ".rx-selection-box-popup .rx-list-view { -fx-fixed-cell-size: 40; }");
+            RXSelectBox<String> box = newShownBox("a", "b", "c");
+            addStylesheet(box, ".rx-select-box-popup .rx-list-view { -fx-fixed-cell-size: 40; }");
             for (int open = 0; open < 2; open++) {
                 box.show();
                 RXListView<?> list = popupList();
@@ -636,8 +636,8 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void popupListKeepsAHeightSetInCssWhileFiltering() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("apple", "banana", "cherry");
-            addStylesheet(box, ".rx-selection-box-popup .rx-list-view { -fx-pref-height: 150; }");
+            RXSelectBox<String> box = newShownBox("apple", "banana", "cherry");
+            addStylesheet(box, ".rx-select-box-popup .rx-list-view { -fx-pref-height: 150; }");
             box.show();
             assertEquals(150.0, popupList().getHeight(), 1e-6, "the stylesheet height applies on open");
             box.setSearchText("an");
@@ -648,7 +648,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void sectionHeadersCountAsVisibleRows() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a1", "a2", "a3", "b1", "b2");
+            RXSelectBox<String> box = newShownBox("a1", "a2", "a3", "b1", "b2");
             box.setVisibleRowCount(3);
             box.setSectionKeyFactory(item -> item.substring(0, 1));
             box.show();
@@ -662,7 +662,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void displayKeepsTheDefaultCursorAsTheNativeComboBoxDoes() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("a", "b");
+            RXSelectBox<String> box = newShownBox("a", "b");
             Node display = box.lookup(".display");
             assertNull(display.getCursor(), "an editable box sets no cursor");
             box.setReadOnly(true);
@@ -677,7 +677,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void onlyTheFixedPartsOfThePopupWidenItPastTheTrigger() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("Java", "Kotlin");
+            RXSelectBox<String> box = newShownBox("Java", "Kotlin");
             box.show();
             Region content = popupContent();
             assertTrue(content.prefWidth(-1) <= box.getWidth(),
@@ -696,9 +696,9 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void aPopupWidthFromCssIsKept() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("Java", "Kotlin");
+            RXSelectBox<String> box = newShownBox("Java", "Kotlin");
             box.setPrefWidth(100.0);
-            addStylesheet(box, ".rx-selection-box-popup .rx-list-view { -fx-pref-width: 500px; }");
+            addStylesheet(box, ".rx-select-box-popup .rx-list-view { -fx-pref-width: 500px; }");
             box.show();
             assertEquals(500.0, popupContent().prefWidth(-1), 0.5);
         });
@@ -709,7 +709,7 @@ public class RXSelectionBoxPopupTest {
     @Test
     public void anEmptyListLeavesTheRoomItsPlaceholderNeeds() throws InterruptedException {
         runOnFx(() -> {
-            RXSelectionBox<String> box = newShownBox("Java", "Kotlin");
+            RXSelectBox<String> box = newShownBox("Java", "Kotlin");
             box.setSearchText("zzz");
             box.show();
             RXListView<?> list = popupList();
@@ -741,8 +741,8 @@ public class RXSelectionBoxPopupTest {
         });
     }
 
-    private RXSelectionBox<String> newShownBox(String... items) {
-        RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList(items));
+    private RXSelectBox<String> newShownBox(String... items) {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList(items));
         stage = new Stage();
         stage.setScene(new Scene(new StackPane(box), 320, 220));
         stage.show();
@@ -752,7 +752,7 @@ public class RXSelectionBoxPopupTest {
         return box;
     }
 
-    private static void addStylesheet(RXSelectionBox<?> box, String css) {
+    private static void addStylesheet(RXSelectBox<?> box, String css) {
         box.getScene().getStylesheets().add("data:text/css;base64,"
                 + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8)));
         box.getScene().getRoot().applyCss();
@@ -790,7 +790,7 @@ public class RXSelectionBoxPopupTest {
         for (Window window : Window.getWindows()) {
             if (window instanceof PopupControl) {
                 PopupControl popup = (PopupControl) window;
-                if (popup.getStyleClass().contains("rx-selection-box-popup")) {
+                if (popup.getStyleClass().contains("rx-select-box-popup")) {
                     return popup;
                 }
             }

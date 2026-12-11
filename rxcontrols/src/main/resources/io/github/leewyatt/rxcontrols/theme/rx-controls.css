@@ -27,7 +27,7 @@
 .rx-navigation-menu, .rx-overlay-pane, .rx-paged-pane, .rx-pagination, .rx-password-field, .rx-placeholder, .popup-card, .rx-quarter-picker, .rx-quarter-range-picker, .rx-quarter-range-view, .rx-quarter-view,
 .rx-radio-button, .rx-radio-toggle-button, .rx-rating,
 .rx-reaction-button, .rx-ribbon-badge, .rx-ripple-pane, .rx-row, .rx-search-field, .rx-seek-bar, .rx-segmented-control,
-.rx-segmented-progress-bar, .rx-segmented-step-indicator, .rx-selection-box, .rx-sidebar, .rx-snackbar-host, .rx-speed-dial, .rx-stepper,
+.rx-segmented-progress-bar, .rx-segmented-step-indicator, .rx-select-box, .rx-sidebar, .rx-snackbar-host, .rx-speed-dial, .rx-stepper,
 .rx-slider, .rx-range-slider,
 .rx-skeleton, .rx-skeleton-pane, .rx-state-pane, .rx-switch-button, .rx-task-button, .rx-text-field, .rx-text-view,
 .rx-kanban-view, .rx-list-view, .rx-menu-button, .rx-menu-list,
@@ -274,8 +274,8 @@
 .rx-theme-atlantafx.rx-segmented-progress-bar,
 .rx-theme-atlantafx .rx-segmented-step-indicator,
 .rx-theme-atlantafx.rx-segmented-step-indicator,
-.rx-theme-atlantafx .rx-selection-box,
-.rx-theme-atlantafx.rx-selection-box,
+.rx-theme-atlantafx .rx-select-box,
+.rx-theme-atlantafx.rx-select-box,
 .rx-theme-atlantafx .rx-sidebar,
 .rx-theme-atlantafx.rx-sidebar,
 .rx-theme-atlantafx .rx-snackbar-host,
@@ -5139,10 +5139,10 @@
 
 /*******************************************************************************
  *                                                                             *
- * RXSelectionBox                                                              *
+ * RXSelectBox                                                                 *
  *                                                                             *
  ******************************************************************************/
-.rx-selection-box {
+.rx-select-box {
     -rx-ripple-fill: -rx-state-overlay-color;
     -rx-ripple-opacity: 0.12;
     -rx-state-overlay-enabled: false;
@@ -5151,15 +5151,15 @@
 /* Modena's combo box frame (.combo-box-base), layer for layer, on the display,
    padded as a text field so the box is as tall as one. The body already answers
    hover, so the ripple runs without its overlay. */
-.rx-selection-box:hover {
+.rx-select-box:hover {
     -fx-color: -fx-hover-base;
 }
 
-.rx-selection-box:showing {
+.rx-select-box:showing {
     -fx-color: -fx-pressed-base;
 }
 
-.rx-selection-box > .display {
+.rx-select-box > .display {
     -fx-alignment: center-left;
     -fx-background-color: -fx-shadow-highlight-color, -fx-outer-border, -fx-inner-border, -fx-body-color;
     -fx-background-insets: 0 0 -1 0, 0, 1, 2;
@@ -5168,35 +5168,35 @@
     -fx-spacing: 0.5em; /* 6 */
 }
 
-.rx-selection-box:readonly > .display {
+.rx-select-box:readonly > .display {
     -fx-opacity: 0.75;
 }
 
-.rx-selection-box:disabled {
+.rx-select-box:disabled {
     -fx-opacity: 0.4;
 }
 
 /* The box already fades as a whole; Modena's disabled label must not fade it twice. */
-.rx-selection-box:disabled > .display > .label {
+.rx-select-box:disabled > .display > .label {
     -fx-opacity: 1;
 }
 
-.rx-selection-box > .display > .label {
+.rx-select-box > .display > .label {
     -fx-text-fill: -fx-text-base-color;
     -fx-text-overrun: ellipsis;
 }
 
-.rx-selection-box:empty > .display > .label {
+.rx-select-box:empty > .display > .label {
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
-.rx-selection-box > .display > .arrow-button {
+.rx-select-box > .display > .arrow-button {
     -fx-alignment: center;
     -fx-padding: 0.333333em; /* 4 */
     -fx-background-color: transparent;
 }
 
-.rx-selection-box > .display > .arrow-button > .arrow {
+.rx-select-box > .display > .arrow-button > .arrow {
     -fx-background-color: -fx-mark-highlight-color, -fx-mark-color;
     -fx-background-insets: 0 0 -1 0, 0;
     -fx-pref-width: 0.666667em; /* 8 */
@@ -5206,8 +5206,8 @@
 
 /* AtlantaFX: the field of its own combo box, padded as its text field so the box is
    as tall as one. */
-.rx-theme-atlantafx .rx-selection-box > .display,
-.rx-theme-atlantafx.rx-selection-box > .display {
+.rx-theme-atlantafx .rx-select-box > .display,
+.rx-theme-atlantafx.rx-select-box > .display {
     -fx-background-color: -rx-outline, -rx-surface;
     -fx-background-insets: 0, 1px;
     -fx-background-radius: 3px, 2px;
@@ -5217,28 +5217,28 @@
 
 /* Open, it keeps the accent edge of its focus (the focused look is with the focus
    rings at the end of the file). */
-.rx-theme-atlantafx .rx-selection-box:showing > .display,
-.rx-theme-atlantafx.rx-selection-box:showing > .display {
+.rx-theme-atlantafx .rx-select-box:showing > .display,
+.rx-theme-atlantafx.rx-select-box:showing > .display {
     -fx-background-color: -rx-focus, -rx-surface;
 }
 
-.rx-theme-atlantafx .rx-selection-box > .display > .label,
-.rx-theme-atlantafx.rx-selection-box > .display > .label {
+.rx-theme-atlantafx .rx-select-box > .display > .label,
+.rx-theme-atlantafx.rx-select-box > .display > .label {
     -fx-text-fill: -rx-on-surface;
 }
 
-.rx-theme-atlantafx .rx-selection-box:empty > .display > .label,
-.rx-theme-atlantafx.rx-selection-box:empty > .display > .label {
+.rx-theme-atlantafx .rx-select-box:empty > .display > .label,
+.rx-theme-atlantafx.rx-select-box:empty > .display > .label {
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
-.rx-theme-atlantafx .rx-selection-box > .display > .arrow-button,
-.rx-theme-atlantafx.rx-selection-box > .display > .arrow-button {
+.rx-theme-atlantafx .rx-select-box > .display > .arrow-button,
+.rx-theme-atlantafx.rx-select-box > .display > .arrow-button {
     -fx-padding: 0 0 0 12px;
 }
 
-.rx-theme-atlantafx .rx-selection-box > .display > .arrow-button > .arrow,
-.rx-theme-atlantafx.rx-selection-box > .display > .arrow-button > .arrow {
+.rx-theme-atlantafx .rx-select-box > .display > .arrow-button > .arrow,
+.rx-theme-atlantafx.rx-select-box > .display > .arrow-button > .arrow {
     -fx-background-color: -color-fg-muted;
     -fx-background-insets: 0;
     -fx-pref-width: 0.833333em; /* 10 */
@@ -5246,11 +5246,11 @@
     -fx-shape: "M7 10l5 5 5-5z";
 }
 
-.rx-selection-box-popup > .popup-card > .container {
+.rx-select-box-popup > .popup-card > .container {
     -fx-spacing: 0;
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-text-field {
+.rx-select-box-popup > .popup-card > .container > .rx-text-field {
     -rx-text-padding: 0 0 0 0.75em;
     -fx-background-color: transparent;
     -fx-background-insets: 0;
@@ -5259,56 +5259,56 @@
     -fx-padding: 0.416667em 0.666667em; /* 5 8 */
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-text-field,
-.rx-selection-box-popup > .popup-card > .container > .actions {
+.rx-select-box-popup > .popup-card > .container > .rx-text-field,
+.rx-select-box-popup > .popup-card > .container > .actions {
     -fx-border-color: ladder(-fx-control-inner-background,
     derive(-fx-control-inner-background, 25%) 45%,
     derive(-fx-control-inner-background, -16%) 46%);
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-text-field:focused {
+.rx-select-box-popup > .popup-card > .container > .rx-text-field:focused {
     -fx-background-color: transparent;
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-text-field > .leading-slot {
+.rx-select-box-popup > .popup-card > .container > .rx-text-field > .leading-slot {
     -fx-padding: 0 0 0 0.583333em; /* 7 */
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-text-field > .leading-slot > .search-icon {
+.rx-select-box-popup > .popup-card > .container > .rx-text-field > .leading-slot > .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
     -fx-pref-width: 1.166667em; /* 14 */
     -fx-pref-height: 1.166667em; /* 14 */
     -fx-shape: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z";
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-list-view,
-.rx-selection-box-popup > .popup-card > .container > .rx-list-view > .viewport {
+.rx-select-box-popup > .popup-card > .container > .rx-list-view,
+.rx-select-box-popup > .popup-card > .container > .rx-list-view > .viewport {
     -fx-background-color: transparent;
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-list-view {
+.rx-select-box-popup > .popup-card > .container > .rx-list-view {
     -fx-padding: 0.25em 0 0.333333em 0; /* 3 0 4 0 */
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell {
+.rx-select-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell {
     -fx-background-insets: 0;
     -fx-background-radius: 0;
     -fx-graphic-text-gap: 0.583em; /* 7 */
     -fx-label-padding: 0.416667em 0.666667em; /* 5 8 */
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell:selected {
+.rx-select-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell:selected {
     -fx-background-color: -rx-primary-bg;
     -fx-text-fill: -rx-on-surface;
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box {
+.rx-select-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box {
     -fx-alignment: center;
     -fx-pref-width: 1.166667em; /* 14 */
     -fx-pref-height: 1.166667em; /* 14 */
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box > .mark {
+.rx-select-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box > .mark {
     -fx-background-color: -rx-primary;
     -fx-pref-width: 1em; /* 12 */
     -fx-pref-height: 1em; /* 12 */
@@ -5316,11 +5316,11 @@
     -fx-opacity: 0;
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box:checked > .mark {
+.rx-select-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box:checked > .mark {
     -fx-opacity: 1;
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box:multiple {
+.rx-select-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box:multiple {
     /* The popup card's fill, so the empty box reads as a hole in the card. */
     -fx-background-color: ladder(-rx-surface, -rx-surface-variant 45%, -fx-control-inner-background 46%);
     -fx-border-color: -rx-outline;
@@ -5329,17 +5329,17 @@
     -fx-background-radius: 3;
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box:multiple:checked {
+.rx-select-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box:multiple:checked {
     -fx-background-color: -rx-primary;
     -fx-border-color: -rx-primary;
 }
 
-.rx-selection-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box:multiple:checked > .mark {
+.rx-select-box-popup > .popup-card > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .box:multiple:checked > .mark {
     -fx-background-color: -rx-on-primary;
 }
 
 /* Inset from the card edges as the rows' text is. */
-.rx-selection-box-popup > .popup-card > .container > .actions {
+.rx-select-box-popup > .popup-card > .container > .actions {
     -fx-alignment: center-right;
     -fx-spacing: 0.5em; /* 6 */
     -fx-border-width: 1px 0 0 0;
@@ -6639,7 +6639,7 @@
 
 /*******************************************************************************
  *                                                                             *
- * Popup card (every anchored popup: pickers, cascader, selection box,         *
+ * Popup card (every anchored popup: pickers, cascader, select box,            *
  * suggestions, menus, sidebar flyout, color picker)                           *
  *                                                                             *
  * The popup card draws the surface; what it hosts is transparent. It comes   *
@@ -7083,7 +7083,7 @@
    a popup is open its owner's window has lost the focus, so, as Modena's own
    controls, they show only the pressed body. */
 .rx-color-picker:focused,
-.rx-selection-box:focused > .display {
+.rx-select-box:focused > .display {
     -fx-background-color: -fx-focus-color, -fx-inner-border, -fx-body-color, -fx-faint-focus-color, -fx-body-color;
     -fx-background-insets: -0.2, 1, 2, -1.4, 2.6;
     -fx-background-radius: 3, 2, 1, 4, 1;
@@ -7204,8 +7204,8 @@
     -fx-background-color: -rx-danger, -fx-control-inner-background;
 }
 
-.rx-theme-atlantafx .rx-selection-box:focused > .display,
-.rx-theme-atlantafx.rx-selection-box:focused > .display {
+.rx-theme-atlantafx .rx-select-box:focused > .display,
+.rx-theme-atlantafx.rx-select-box:focused > .display {
     -fx-background-color: -rx-focus, -rx-surface;
     -fx-background-insets: 0, 1px;
     -fx-background-radius: 3px, 2px;
@@ -7429,12 +7429,12 @@
         linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
 }
 
-.rx-selection-box:rx-invalid > .display,
+.rx-select-box:rx-invalid > .display,
 .rx-color-picker:rx-invalid {
     -fx-background-color: -fx-shadow-highlight-color, -rx-danger, -fx-inner-border, -fx-body-color;
 }
 
-.rx-selection-box:rx-invalid:focused > .display,
+.rx-select-box:rx-invalid:focused > .display,
 .rx-color-picker:rx-invalid:focused {
     -fx-background-color: -rx-danger, -fx-inner-border, -fx-body-color, #f56c6c22, -fx-body-color;
 }
@@ -7453,12 +7453,12 @@
         linear-gradient(from 0px 0px to 0px 5px, derive(-fx-control-inner-background, -9%), -fx-control-inner-background);
 }
 
-.rx-selection-box:rx-warning > .display,
+.rx-select-box:rx-warning > .display,
 .rx-color-picker:rx-warning {
     -fx-background-color: -fx-shadow-highlight-color, -rx-warning, -fx-inner-border, -fx-body-color;
 }
 
-.rx-selection-box:rx-warning:focused > .display,
+.rx-select-box:rx-warning:focused > .display,
 .rx-color-picker:rx-warning:focused {
     -fx-background-color: -rx-warning, -fx-inner-border, -fx-body-color, #e6a23c22, -fx-body-color;
 }
@@ -7686,7 +7686,7 @@
 .rx-theme-atlantafx .rx-cascader:rx-invalid, .rx-theme-atlantafx.rx-cascader:rx-invalid,
 .rx-theme-atlantafx .rx-chip-input:rx-invalid, .rx-theme-atlantafx.rx-chip-input:rx-invalid,
 .rx-theme-atlantafx .rx-color-picker:rx-invalid, .rx-theme-atlantafx.rx-color-picker:rx-invalid,
-.rx-theme-atlantafx .rx-selection-box:rx-invalid, .rx-theme-atlantafx.rx-selection-box:rx-invalid,
+.rx-theme-atlantafx .rx-select-box:rx-invalid, .rx-theme-atlantafx.rx-select-box:rx-invalid,
 .rx-theme-atlantafx .rx-check-box:rx-invalid, .rx-theme-atlantafx.rx-check-box:rx-invalid,
 .rx-theme-atlantafx .rx-radio-button:rx-invalid, .rx-theme-atlantafx.rx-radio-button:rx-invalid {
     -fx-text-box-border: -rx-danger;
@@ -7701,7 +7701,7 @@
 .rx-theme-atlantafx .rx-cascader:rx-warning, .rx-theme-atlantafx.rx-cascader:rx-warning,
 .rx-theme-atlantafx .rx-chip-input:rx-warning, .rx-theme-atlantafx.rx-chip-input:rx-warning,
 .rx-theme-atlantafx .rx-color-picker:rx-warning, .rx-theme-atlantafx.rx-color-picker:rx-warning,
-.rx-theme-atlantafx .rx-selection-box:rx-warning, .rx-theme-atlantafx.rx-selection-box:rx-warning,
+.rx-theme-atlantafx .rx-select-box:rx-warning, .rx-theme-atlantafx.rx-select-box:rx-warning,
 .rx-theme-atlantafx .rx-check-box:rx-warning, .rx-theme-atlantafx.rx-check-box:rx-warning,
 .rx-theme-atlantafx .rx-radio-button:rx-warning, .rx-theme-atlantafx.rx-radio-button:rx-warning {
     -fx-text-box-border: -rx-warning;

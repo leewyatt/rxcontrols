@@ -84,7 +84,7 @@ import io.github.leewyatt.rxcontrols.RXSeekBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedProgressBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedStepIndicator;
-import io.github.leewyatt.rxcontrols.RXSelectionBox;
+import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXNavigationMenu;
 import io.github.leewyatt.rxcontrols.RXSidebar;
 import io.github.leewyatt.rxcontrols.RXSkeleton;
@@ -340,7 +340,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSeekBarSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSegmentedControlSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSegmentedProgressBarSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSegmentedStepIndicatorSamples;
-import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSelectionBoxSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSelectBoxSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXNavigationMenuSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSidebarSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXSkeletonSamples;
@@ -463,7 +463,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXSeekBarShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSegmentedControlShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSegmentedProgressBarShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSegmentedStepIndicatorShowcase;
-import io.github.leewyatt.rxcontrols.samples.showcase.RXSelectionBoxShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXSelectBoxShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXNavigationMenuShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSidebarShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXSkeletonShowcase;
@@ -576,8 +576,8 @@ final class SamplerCatalog {
                 .withSamples(RXChipSamples::create));
         list.add(single(c, RXChipSet.class, RXChipSetShowcase::new, null)
                 .withSamples(RXChipSetSamples::create));
-        list.add(single(c, RXSelectionBox.class, RXSelectionBoxShowcase::new, null)
-                .withSamples(RXSelectionBoxSamples::create));
+        list.add(single(c, RXSelectBox.class, RXSelectBoxShowcase::new, null)
+                .withSamples(RXSelectBoxSamples::create));
 
         c = SamplerCategory.INPUT;
         list.add(single(c, RXTextField.class, null, RXTextFieldDemo.class).withSamples(RXTextFieldSamples::create));

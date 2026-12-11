@@ -3,7 +3,7 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.RXSelectionBox;
+import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
@@ -48,12 +48,12 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * Default skin for {@link RXSelectionBox}.
+ * Default skin for {@link RXSelectBox}.
  *
  * <p>Renders the collapsed display area (graphic, selection summary, drop
  * arrow), a display-area press ripple, and an anchored popup hosting a
  * virtualized {@link RXListView}. The authoritative selection lives in the
- * control's {@link RXSelectionBox#getSelectionModel() model} over the source
+ * control's {@link RXSelectBox#getSelectionModel() model} over the source
  * {@code items}; the popup list carries its own single-selection cursor for
  * keyboard navigation, and a {@link FilteredList} bridges the filtered view back
  * to source indices. Because the cursor never writes the authoritative model and
@@ -69,7 +69,7 @@ import java.util.function.Predicate;
  *
  * @param <T> the item type
  */
-public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
+public class RXSelectBoxSkin<T> extends RXSkinBase<RXSelectBox<T>> {
 
     private static final double DEFAULT_PREF_WIDTH = 150.0;
     private static final double POPUP_CELL_SIZE = 34.0;
@@ -156,9 +156,9 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     /**
      * Creates the skin.
      *
-     * @param control the selection box
+     * @param control the select box
      */
-    public RXSelectionBoxSkin(RXSelectionBox<T> control) {
+    public RXSelectBoxSkin(RXSelectBox<T> control) {
         super(control);
 
         buildDisplay(control);
@@ -171,7 +171,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         display.getChildren().add(0, ripple.getLayer());
 
         popupSupport = new PopupSupport(container);
-        popupSupport.setPopupStyleClass("rx-selection-box-popup");
+        popupSupport.setPopupStyleClass("rx-select-box-popup");
         popupSupport.setOffset(0.0, POPUP_VERTICAL_GAP);
         // The popup's own Escape auto-hide leaves the key event unconsumed, so it would go
         // on to fire a dialog's cancel button; the control closes and consumes it instead.
@@ -194,7 +194,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         syncPopupShowing();
     }
 
-    private void buildDisplay(RXSelectionBox<T> control) {
+    private void buildDisplay(RXSelectBox<T> control) {
         display.getStyleClass().add("display");
         display.setAlignment(Pos.CENTER_LEFT);
 
@@ -213,7 +213,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         display.getChildren().addAll(graphicSlot, summaryLabel, arrowButton);
     }
 
-    private void buildPopup(RXSelectionBox<T> control) {
+    private void buildPopup(RXSelectBox<T> control) {
         container.getStyleClass().add("container");
 
         Region searchIcon = new Region();
@@ -248,7 +248,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
 
     // ==================== Listener wiring ====================
 
-    private void registerListeners(RXSelectionBox<T> control) {
+    private void registerListeners(RXSelectBox<T> control) {
         disposer.registerListener(control.showingProperty(), this::syncPopupShowing);
         disposer.registerListener(control.itemsProperty(), this::rebindItems);
         disposer.registerListener(control.selectionModelProperty(), this::rebindModel);
@@ -408,7 +408,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     }
 
     private void onSearchableChanged() {
-        RXSelectionBox<T> control = getSkinnable();
+        RXSelectBox<T> control = getSkinnable();
         if (!control.isSearchable()) {
             // Turning search off must not leave a stale filter that the user can no
             // longer reach (the search field is hidden): clear the query.
@@ -477,7 +477,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     }
 
     private void updateActions() {
-        RXSelectionBox<T> control = getSkinnable();
+        RXSelectBox<T> control = getSkinnable();
         boolean multiple = control.getSelectionMode() == SelectionMode.MULTIPLE;
         boolean showClear = control.isClearButtonVisible();
         boolean showSelectAll = control.isSelectAllButtonVisible() && multiple;
@@ -509,7 +509,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     }
 
     private void updateDisplay() {
-        RXSelectionBox<T> control = getSkinnable();
+        RXSelectBox<T> control = getSkinnable();
         List<T> selected = control.getSelectedItems();
         int count = selected.size();
         String text;
@@ -521,7 +521,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         } else {
             StringConverter<List<T>> converter = control.getSelectedItemsConverter();
             text = converter == null
-                    ? Translations.format("RXSelectionBox.selectedCount", String.valueOf(count))
+                    ? Translations.format("RXSelectBox.selectedCount", String.valueOf(count))
                     : nullToEmpty(converter.toString(selected));
         }
         // The summary is the box's accessible TEXT unless the application set its own;
@@ -535,7 +535,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     }
 
     private void updatePseudoClasses() {
-        RXSelectionBox<T> control = getSkinnable();
+        RXSelectBox<T> control = getSkinnable();
         boolean multiple = control.getSelectionMode() == SelectionMode.MULTIPLE;
         control.pseudoClassStateChanged(SHOWING, control.isShowing());
         control.pseudoClassStateChanged(SINGLE, !multiple);
@@ -549,7 +549,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     // ==================== Filtering ====================
 
     private void updateFilter() {
-        RXSelectionBox<T> control = getSkinnable();
+        RXSelectBox<T> control = getSkinnable();
         String query = control.getSearchText();
         if (query == null || query.isBlank()) {
             filtered.setPredicate(null);
@@ -585,7 +585,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
 
     private double popupListPrefHeight(double width) {
         double insets = popupList.snappedTopInset() + popupList.snappedBottomInset();
-        RXSelectionBox<T> control = getSkinnable();
+        RXSelectBox<T> control = getSkinnable();
         if (control == null) {
             return insets;
         }
@@ -606,7 +606,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     // content's preferred width, which is narrower because the list asks for none.
     private double placeholderHeight(double listWidth) {
         Node placeholder = popupList.getPlaceholder();
-        RXSelectionBox<T> control = getSkinnable();
+        RXSelectBox<T> control = getSkinnable();
         if (placeholder == null || control == null) {
             return 0.0;
         }
@@ -623,7 +623,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
      * a row, as the native combo box counts every row it shows, so headers never
      * make the popup taller than the row count.
      */
-    private double visibleRowsExtent(RXSelectionBox<T> control, double cellSize) {
+    private double visibleRowsExtent(RXSelectBox<T> control, double cellSize) {
         int maxRows = Math.max(1, control.getVisibleRowCount());
         Callback<T, Object> keyFactory = popupList.isSectionHeadersVisible() ? control.getSectionKeyFactory() : null;
         double extent = 0.0;
@@ -651,7 +651,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     // ==================== Popup show / hide ====================
 
     private void syncPopupShowing() {
-        RXSelectionBox<T> control = getSkinnable();
+        RXSelectBox<T> control = getSkinnable();
         boolean showing = control.isShowing();
         if (showing) {
             prepareForShow();
@@ -721,7 +721,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     // ==================== Mouse ====================
 
     private void onDisplayClicked(MouseEvent event) {
-        RXSelectionBox<T> control = getSkinnable();
+        RXSelectBox<T> control = getSkinnable();
         if (event.getButton() != MouseButton.PRIMARY) {
             return;
         }
@@ -739,7 +739,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     }
 
     private void onDisplayPressed(MouseEvent event) {
-        RXSelectionBox<T> control = getSkinnable();
+        RXSelectBox<T> control = getSkinnable();
         if (event.getButton() != MouseButton.PRIMARY
                 || !control.isRippleEnabled() || control.isDisabled() || control.isReadOnly()) {
             return;
@@ -795,7 +795,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
      * focusable content, so focus stays on the control).
      */
     private void onKeyPressed(KeyEvent event) {
-        RXSelectionBox<T> control = getSkinnable();
+        RXSelectBox<T> control = getSkinnable();
         if (control.isDisabled() || control.isReadOnly()) {
             return;
         }
@@ -883,7 +883,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         if (viewIndex < 0 || viewIndex >= filtered.size()) {
             return;
         }
-        RXSelectionBox<T> control = getSkinnable();
+        RXSelectBox<T> control = getSkinnable();
         MultipleSelectionModel<T> model = control.getSelectionModel();
         if (model == null) {
             return;
@@ -907,7 +907,7 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
     }
 
     private void pressRippleCentered() {
-        RXSelectionBox<T> control = getSkinnable();
+        RXSelectBox<T> control = getSkinnable();
         if (!control.isRippleEnabled() || control.isDisabled() || control.isReadOnly()) {
             return;
         }
@@ -1026,14 +1026,14 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         private static final PseudoClass CELL_CHECKED = PseudoClass.getPseudoClass("checked");
         private static final PseudoClass CELL_MULTIPLE = PseudoClass.getPseudoClass("multiple");
 
-        private final RXSelectionBox<T> selectionBox;
+        private final RXSelectBox<T> selectBox;
         private final FilteredList<T> filtered;
         private final StackPane box = new StackPane();
         private final Region mark = new Region();
         private final InvalidationListener refresher = obs -> refreshIndicator();
 
-        SelectionCell(RXSelectionBox<T> selectionBox, FilteredList<T> filtered) {
-            this.selectionBox = selectionBox;
+        SelectionCell(RXSelectBox<T> selectBox, FilteredList<T> filtered) {
+            this.selectBox = selectBox;
             this.filtered = filtered;
 
             mark.getStyleClass().add("mark");
@@ -1044,11 +1044,11 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
             box.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
             box.getChildren().add(mark);
 
-            MultipleSelectionModel<T> model = selectionBox.getSelectionModel();
+            MultipleSelectionModel<T> model = selectBox.getSelectionModel();
             if (model != null) {
                 model.getSelectedIndices().addListener(new WeakInvalidationListener(refresher));
             }
-            selectionBox.selectionModeProperty().addListener(new WeakInvalidationListener(refresher));
+            selectBox.selectionModeProperty().addListener(new WeakInvalidationListener(refresher));
         }
 
         @Override
@@ -1065,10 +1065,10 @@ public class RXSelectionBoxSkin<T> extends RXSkinBase<RXSelectionBox<T>> {
         }
 
         private void refreshIndicator() {
-            boolean multiple = selectionBox.getSelectionMode() == SelectionMode.MULTIPLE;
+            boolean multiple = selectBox.getSelectionMode() == SelectionMode.MULTIPLE;
             box.pseudoClassStateChanged(CELL_MULTIPLE, multiple);
             boolean checked = false;
-            MultipleSelectionModel<T> model = selectionBox.getSelectionModel();
+            MultipleSelectionModel<T> model = selectBox.getSelectionModel();
             int viewIndex = getIndex();
             if (model != null && viewIndex >= 0 && viewIndex < filtered.size()) {
                 int sourceIndex = filtered.getSourceIndex(viewIndex);

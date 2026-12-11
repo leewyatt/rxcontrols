@@ -39,7 +39,7 @@ public final class RXSegmentedControlSamples {
         return new SampleContent(
                 "A strip of segments with a sliding indicator that marks the one selected value.",
                 List.of("Switching between two to five views or ranges of the same content, like a chart period.",
-                        "For pages of different content use a tab pane; for a longer list of options use RXSelectionBox."),
+                        "For pages of different content use a tab pane; for a longer list of options use RXSelectBox."),
                 List.of(
                         SampleCard.medium("Time range",
                                 "The value drives what the card shows; the indicator slides to the picked segment.",

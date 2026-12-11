@@ -87,7 +87,7 @@ public class ControlIconSizingTest {
         cases.put(".thumb > .icon", RXSwitchButton::new);
         cases.put(".item > .empty", RXRating::new);
         cases.put(".copy-face > .indicator", RXCopyButton::new);
-        cases.put(".arrow-button > .arrow", RXSelectionBox::new);
+        cases.put(".arrow-button > .arrow", RXSelectBox::new);
         cases.put(".arrow", RXMenuButton::new);
         cases.put(".reaction-icon", RXReactionButton::new);
         cases.put(".default-icon", RXAvatar::new);
@@ -254,9 +254,9 @@ public class ControlIconSizingTest {
     }
 
     @Test
-    public void selectionBoxPopupChecksAreLocked() throws Exception {
+    public void selectBoxPopupChecksAreLocked() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(
+            RXSelectBox<String> box = new RXSelectBox<>(
                     FXCollections.observableArrayList("apple", "banana"));
             box.setSelectionMode(SelectionMode.MULTIPLE);
             Stage stage = new Stage();
@@ -271,7 +271,7 @@ public class ControlIconSizingTest {
                 root.layout();
                 Set<Node> checks = root.lookupAll(".rx-list-cell > .box > .mark");
                 assertFalse(checks.isEmpty(), "popup checks not found");
-                checks.forEach(check -> assertLocked(check, "RXSelectionBox popup check"));
+                checks.forEach(check -> assertLocked(check, "RXSelectBox popup check"));
             } finally {
                 box.hide();
                 stage.hide();
@@ -450,7 +450,7 @@ public class ControlIconSizingTest {
     private static PopupControl findPopup() {
         for (Window window : Window.getWindows()) {
             if (window instanceof PopupControl popup
-                    && popup.getStyleClass().contains("rx-selection-box-popup")) {
+                    && popup.getStyleClass().contains("rx-select-box-popup")) {
                 return popup;
             }
         }

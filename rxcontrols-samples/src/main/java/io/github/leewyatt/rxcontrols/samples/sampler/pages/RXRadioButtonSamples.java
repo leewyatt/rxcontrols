@@ -38,7 +38,7 @@ public final class RXRadioButtonSamples {
         return new SampleContent(
                 "A radio button with a Material ring and an animated dot, for picking one option of a group.",
                 List.of("A short list of options that are all worth seeing at once, of which exactly one applies.",
-                        "For two to five short options in a row try RXSegmentedControl; for long lists use RXSelectionBox."),
+                        "For two to five short options in a row try RXSegmentedControl; for long lists use RXSelectBox."),
                 List.of(
                         SampleCard.wide("Plan cards",
                                 "Each card holds a radio in one ToggleGroup; the card of the selected radio is highlighted.",

@@ -2,7 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
-import io.github.leewyatt.rxcontrols.skins.RXSelectionBoxSkin;
+import io.github.leewyatt.rxcontrols.skins.RXSelectBoxSkin;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.IntegerProperty;
@@ -63,7 +63,7 @@ import java.util.function.Predicate;
  * (default {@code "N selected"}, overridable via
  * {@link #selectedItemsConverterProperty()}).</p>
  *
- * <p>This is a selection box, not an editable combo box: the optional search
+ * <p>This is a select box, not an editable combo box: the optional search
  * field filters the visible items, it never commits free text as a value.</p>
  *
  * <p><b>Size.</b> As with a {@code ComboBox}, the box keeps to its preferred width: a
@@ -75,9 +75,9 @@ import java.util.function.Predicate;
  *
  * @param <T> the item type
  */
-public class RXSelectionBox<T> extends Control {
+public class RXSelectBox<T> extends Control {
 
-    private static final String DEFAULT_STYLE_CLASS = "rx-selection-box";
+    private static final String DEFAULT_STYLE_CLASS = "rx-select-box";
 
     /** Default {@link #visibleRowCountProperty() visible row count} of the popup. */
     public static final int DEFAULT_VISIBLE_ROW_COUNT = 8;
@@ -85,9 +85,9 @@ public class RXSelectionBox<T> extends Control {
     // ==================== Constructors ====================
 
     /**
-     * Creates an empty selection box in single-selection mode.
+     * Creates an empty select box in single-selection mode.
      */
-    public RXSelectionBox() {
+    public RXSelectBox() {
         getStyleClass().add(DEFAULT_STYLE_CLASS);
         setFocusTraversable(true);
         setAccessibleRole(AccessibleRole.COMBO_BOX);
@@ -97,11 +97,11 @@ public class RXSelectionBox<T> extends Control {
     }
 
     /**
-     * Creates a selection box over the given items in single-selection mode.
+     * Creates a select box over the given items in single-selection mode.
      *
      * @param items the items, or {@code null} for none
      */
-    public RXSelectionBox(ObservableList<T> items) {
+    public RXSelectBox(ObservableList<T> items) {
         this();
         setItems(items);
     }
@@ -109,7 +109,7 @@ public class RXSelectionBox<T> extends Control {
     /** {@inheritDoc} */
     @Override
     protected Skin<?> createDefaultSkin() {
-        return new RXSelectionBoxSkin<>(this);
+        return new RXSelectBoxSkin<>(this);
     }
 
     /** {@inheritDoc} */
@@ -841,7 +841,7 @@ public class RXSelectionBox<T> extends Control {
     // ==================== Clear Button Text ====================
 
     private final StringProperty clearButtonText =
-            new SimpleStringProperty(this, "clearButtonText", Translations.text("RXSelectionBox.clearButton"));
+            new SimpleStringProperty(this, "clearButtonText", Translations.text("RXSelectBox.clearButton"));
 
     /**
      * The caption of the Clear button. The initial value is {@code "Clear"}, translated for the
@@ -874,7 +874,7 @@ public class RXSelectionBox<T> extends Control {
     // ==================== Select All Button Text ====================
 
     private final StringProperty selectAllButtonText =
-            new SimpleStringProperty(this, "selectAllButtonText", Translations.text("RXSelectionBox.selectAllButton"));
+            new SimpleStringProperty(this, "selectAllButtonText", Translations.text("RXSelectBox.selectAllButton"));
 
     /**
      * The caption of the Select All button. The initial value is {@code "Select All"}, translated
@@ -1038,7 +1038,7 @@ public class RXSelectionBox<T> extends Control {
 
                 @Override
                 public Object getBean() {
-                    return RXSelectionBox.this;
+                    return RXSelectBox.this;
                 }
 
                 @Override
@@ -1087,7 +1087,7 @@ public class RXSelectionBox<T> extends Control {
 
                 @Override
                 public Object getBean() {
-                    return RXSelectionBox.this;
+                    return RXSelectBox.this;
                 }
 
                 @Override
@@ -1135,7 +1135,7 @@ public class RXSelectionBox<T> extends Control {
 
                 @Override
                 public Object getBean() {
-                    return RXSelectionBox.this;
+                    return RXSelectBox.this;
                 }
 
                 @Override
@@ -1183,7 +1183,7 @@ public class RXSelectionBox<T> extends Control {
 
                 @Override
                 public Object getBean() {
-                    return RXSelectionBox.this;
+                    return RXSelectBox.this;
                 }
 
                 @Override
@@ -1223,62 +1223,62 @@ public class RXSelectionBox<T> extends Control {
 
     private static class StyleableProperties {
 
-        private static final CssMetaData<RXSelectionBox<?>, Paint> RIPPLE_FILL =
+        private static final CssMetaData<RXSelectBox<?>, Paint> RIPPLE_FILL =
                 new CssMetaData<>("-rx-ripple-fill",
                         PaintConverter.getInstance(), RXRipplePane.DEFAULT_RIPPLE_FILL) {
                     @Override
-                    public boolean isSettable(RXSelectionBox<?> box) {
+                    public boolean isSettable(RXSelectBox<?> box) {
                         return !box.rippleFill.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Paint> getStyleableProperty(RXSelectionBox<?> box) {
+                    public StyleableProperty<Paint> getStyleableProperty(RXSelectBox<?> box) {
                         return (StyleableProperty<Paint>) box.rippleFillProperty();
                     }
                 };
 
-        private static final CssMetaData<RXSelectionBox<?>, Number> RIPPLE_OPACITY =
+        private static final CssMetaData<RXSelectBox<?>, Number> RIPPLE_OPACITY =
                 new CssMetaData<>("-rx-ripple-opacity",
                         SizeConverter.getInstance(), RXRipplePane.DEFAULT_RIPPLE_OPACITY) {
                     @Override
-                    public boolean isSettable(RXSelectionBox<?> box) {
+                    public boolean isSettable(RXSelectBox<?> box) {
                         return !box.rippleOpacity.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Number> getStyleableProperty(RXSelectionBox<?> box) {
+                    public StyleableProperty<Number> getStyleableProperty(RXSelectBox<?> box) {
                         return (StyleableProperty<Number>) box.rippleOpacityProperty();
                     }
                 };
 
-        private static final CssMetaData<RXSelectionBox<?>, Boolean> RIPPLE_ENABLED =
+        private static final CssMetaData<RXSelectBox<?>, Boolean> RIPPLE_ENABLED =
                 new CssMetaData<>("-rx-ripple-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_RIPPLE_ENABLED) {
                     @Override
-                    public boolean isSettable(RXSelectionBox<?> box) {
+                    public boolean isSettable(RXSelectBox<?> box) {
                         return !box.rippleEnabled.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Boolean> getStyleableProperty(RXSelectionBox<?> box) {
+                    public StyleableProperty<Boolean> getStyleableProperty(RXSelectBox<?> box) {
                         return (StyleableProperty<Boolean>) box.rippleEnabledProperty();
                     }
                 };
 
-        private static final CssMetaData<RXSelectionBox<?>, Boolean> STATE_OVERLAY_ENABLED =
+        private static final CssMetaData<RXSelectBox<?>, Boolean> STATE_OVERLAY_ENABLED =
                 new CssMetaData<>("-rx-state-overlay-enabled",
                         BooleanConverter.getInstance(), RXRipplePane.DEFAULT_STATE_OVERLAY_ENABLED) {
                     @Override
-                    public boolean isSettable(RXSelectionBox<?> box) {
+                    public boolean isSettable(RXSelectBox<?> box) {
                         return !box.stateOverlayEnabled.isBound();
                     }
 
                     @Override
                     @SuppressWarnings("unchecked")
-                    public StyleableProperty<Boolean> getStyleableProperty(RXSelectionBox<?> box) {
+                    public StyleableProperty<Boolean> getStyleableProperty(RXSelectBox<?> box) {
                         return (StyleableProperty<Boolean>) box.stateOverlayEnabledProperty();
                     }
                 };

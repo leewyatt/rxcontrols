@@ -44,7 +44,7 @@ public final class RXCascaderSamples {
         return new SampleContent(
                 "A field that picks a value from a tree by opening one column per level in a popup.",
                 List.of("Nested choices with a few levels: country, state and city; category and subcategory.",
-                        "For a flat list use RXSelectionBox; to keep the columns on the page use RXCascaderView."),
+                        "For a flat list use RXSelectBox; to keep the columns on the page use RXCascaderView."),
                 List.of(
                         SampleCard.medium("Shipping address",
                                 "Country, state and city in one field; clearable adds a button that empties it.",

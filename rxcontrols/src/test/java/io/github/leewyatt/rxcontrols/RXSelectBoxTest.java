@@ -1,6 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.skins.RXSelectionBoxSkin;
+import io.github.leewyatt.rxcontrols.skins.RXSelectBoxSkin;
 import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
@@ -37,13 +37,13 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Headless (window-independent) tests for {@link RXSelectionBox}: the control's
+ * Headless (window-independent) tests for {@link RXSelectBox}: the control's
  * selection model, popup lifecycle state and gating, property defaults, and the
  * skin's display summary and pseudo-class rendering. Window-dependent popup
  * behavior (keyboard navigation, source-index bridge, click toggle) is covered in
- * {@code RXSelectionBoxPopupTest}.
+ * {@code RXSelectBoxPopupTest}.
  */
-public class RXSelectionBoxTest {
+public class RXSelectBoxTest {
 
     private static final PseudoClass EMPTY = PseudoClass.getPseudoClass("empty");
     private static final PseudoClass SINGLE = PseudoClass.getPseudoClass("single");
@@ -69,15 +69,15 @@ public class RXSelectionBoxTest {
 
     @Test
     public void defaultsAreSingleSelectableSearchableAndClosed() {
-        RXSelectionBox<String> box = new RXSelectionBox<>();
-        assertTrue(box.getStyleClass().contains("rx-selection-box"));
+        RXSelectBox<String> box = new RXSelectBox<>();
+        assertTrue(box.getStyleClass().contains("rx-select-box"));
         assertEquals(SelectionMode.SINGLE, box.getSelectionMode());
         assertFalse(box.isShowing());
         assertTrue(box.isSearchable());
         assertTrue(box.isHideOnSelect());
         assertTrue(box.isClearSearchOnHide());
         assertFalse(box.isReadOnly());
-        assertEquals(RXSelectionBox.DEFAULT_VISIBLE_ROW_COUNT, box.getVisibleRowCount());
+        assertEquals(RXSelectBox.DEFAULT_VISIBLE_ROW_COUNT, box.getVisibleRowCount());
         assertNotNull(box.getSelectionModel());
         assertEquals("", box.getSearchText());
     }
@@ -86,7 +86,7 @@ public class RXSelectionBoxTest {
 
     @Test
     public void showAndHideUpdateShowingState() {
-        RXSelectionBox<String> box = new RXSelectionBox<>();
+        RXSelectBox<String> box = new RXSelectBox<>();
         assertFalse(box.isShowing());
         box.show();
         assertTrue(box.isShowing());
@@ -96,7 +96,7 @@ public class RXSelectionBoxTest {
 
     @Test
     public void showIsIgnoredWhenDisabled() {
-        RXSelectionBox<String> box = new RXSelectionBox<>();
+        RXSelectBox<String> box = new RXSelectBox<>();
         box.setDisable(true);
         box.show();
         assertFalse(box.isShowing());
@@ -104,7 +104,7 @@ public class RXSelectionBoxTest {
 
     @Test
     public void showIsIgnoredWhenReadOnly() {
-        RXSelectionBox<String> box = new RXSelectionBox<>();
+        RXSelectBox<String> box = new RXSelectBox<>();
         box.setReadOnly(true);
         box.show();
         assertFalse(box.isShowing());
@@ -114,7 +114,7 @@ public class RXSelectionBoxTest {
 
     @Test
     public void singleSelectionReplaces() {
-        RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b", "c"));
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "c"));
         box.getSelectionModel().select(0);
         assertEquals("a", box.getSelectedItem());
         box.getSelectionModel().select(2);
@@ -124,7 +124,7 @@ public class RXSelectionBoxTest {
 
     @Test
     public void multipleSelectionAccumulates() {
-        RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b", "c"));
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "c"));
         box.setSelectionMode(SelectionMode.MULTIPLE);
         box.getSelectionModel().select(0);
         box.getSelectionModel().select(2);
@@ -134,14 +134,14 @@ public class RXSelectionBoxTest {
 
     @Test
     public void selectionModeIsPushedToTheModel() {
-        RXSelectionBox<String> box = new RXSelectionBox<>();
+        RXSelectBox<String> box = new RXSelectBox<>();
         box.setSelectionMode(SelectionMode.MULTIPLE);
         assertEquals(SelectionMode.MULTIPLE, box.getSelectionModel().getSelectionMode());
     }
 
     @Test
     public void selectionModeIsPushedToASwappedModel() {
-        RXSelectionBox<String> box = new RXSelectionBox<>();
+        RXSelectBox<String> box = new RXSelectBox<>();
         box.setSelectionMode(SelectionMode.MULTIPLE);
         RXIndexedSelectionModel<String> replacement = new RXIndexedSelectionModel<>(box.itemsProperty());
         box.setSelectionModel(replacement);
@@ -151,7 +151,7 @@ public class RXSelectionBoxTest {
 
     @Test
     public void nullSelectionModeCoercesToSingleOnModelSwap() {
-        RXSelectionBox<String> box = new RXSelectionBox<>();
+        RXSelectBox<String> box = new RXSelectBox<>();
         box.setSelectionMode(null);
         assertEquals(SelectionMode.SINGLE, box.getSelectionModel().getSelectionMode(),
                 "null mode is coerced to SINGLE on the current model");
@@ -165,7 +165,7 @@ public class RXSelectionBoxTest {
     @Test
     public void nullSelectionModeCoercesToSingleOnModelSwapWithSkinAttached() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = attach(new RXSelectionBox<>());
+            RXSelectBox<String> box = attach(new RXSelectBox<>());
             box.setSelectionMode(null);
 
             RXIndexedSelectionModel<String> replacement = new RXIndexedSelectionModel<>(box.itemsProperty());
@@ -179,7 +179,7 @@ public class RXSelectionBoxTest {
 
     @Test
     public void clearSelectionEmptiesTheModel() {
-        RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b"));
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b"));
         box.getSelectionModel().select(0);
         box.clearSelection();
         assertTrue(box.getSelectedItems().isEmpty());
@@ -188,7 +188,7 @@ public class RXSelectionBoxTest {
 
     @Test
     public void selectAllOnlyAppliesInMultipleMode() {
-        RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b", "c"));
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "c"));
         box.selectAll();
         assertTrue(box.getSelectedItems().isEmpty(), "selectAll is a no-op in single mode");
 
@@ -199,7 +199,7 @@ public class RXSelectionBoxTest {
 
     @Test
     public void duplicateItemsAreSelectableByIndex() {
-        RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b", "a"));
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "a"));
         box.setSelectionMode(SelectionMode.MULTIPLE);
         box.getSelectionModel().select(0);
         box.getSelectionModel().select(2);
@@ -211,7 +211,7 @@ public class RXSelectionBoxTest {
 
     @Test
     public void rippleStyleablesAreExposed() {
-        List<String> names = RXSelectionBox.getClassCssMetaData().stream()
+        List<String> names = RXSelectBox.getClassCssMetaData().stream()
                 .map(CssMetaData::getProperty)
                 .collect(Collectors.toList());
         assertTrue(names.contains("-rx-ripple-fill"));
@@ -225,7 +225,7 @@ public class RXSelectionBoxTest {
     @Test
     public void summaryShowsPromptWhenEmpty() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b"));
             box.setPromptText("Pick one");
             attach(box);
             assertEquals("Pick one", summaryText(box));
@@ -236,7 +236,7 @@ public class RXSelectionBoxTest {
     @Test
     public void summaryShowsSingleItemText() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("apple", "pear"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("apple", "pear"));
             box.getSelectionModel().select(0);
             attach(box);
             assertEquals("apple", summaryText(box));
@@ -247,7 +247,7 @@ public class RXSelectionBoxTest {
     @Test
     public void summaryShowsCountForMultipleSelection() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b", "c"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "c"));
             box.setSelectionMode(SelectionMode.MULTIPLE);
             box.getSelectionModel().select(0);
             box.getSelectionModel().select(1);
@@ -259,7 +259,7 @@ public class RXSelectionBoxTest {
     @Test
     public void summaryUsesSelectedItemsConverterForMultiple() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b", "c"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "c"));
             box.setSelectionMode(SelectionMode.MULTIPLE);
             box.setSelectedItemsConverter(new StringConverter<>() {
                 @Override
@@ -282,7 +282,7 @@ public class RXSelectionBoxTest {
     @Test
     public void summaryUsesConverterForSingleItemText() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b"));
             box.setConverter(new StringConverter<>() {
                 @Override
                 public String toString(String item) {
@@ -303,7 +303,7 @@ public class RXSelectionBoxTest {
     @Test
     public void summaryUpdatesWhenSelectionChangesAfterAttach() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b"));
             attach(box);
             assertEquals("", summaryText(box));
             box.getSelectionModel().select(1);
@@ -316,7 +316,7 @@ public class RXSelectionBoxTest {
     @Test
     public void pseudoClassesReflectModeReadOnlyAndSearchable() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a"));
             attach(box);
             assertTrue(box.getPseudoClassStates().contains(SINGLE));
             assertFalse(box.getPseudoClassStates().contains(MULTIPLE));
@@ -338,7 +338,7 @@ public class RXSelectionBoxTest {
     @Test
     public void filteredPseudoClassTracksSearchText() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b"));
             attach(box);
             assertFalse(box.getPseudoClassStates().contains(FILTERED));
             box.setSearchText("a");
@@ -351,11 +351,11 @@ public class RXSelectionBoxTest {
     @Test
     public void graphicAppearsInDisplay() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a"));
             Label graphic = new Label("g");
             box.setGraphic(graphic);
             attach(box);
-            StackPane holder = (StackPane) box.lookup(".rx-selection-box > .display > .graphic-slot");
+            StackPane holder = (StackPane) box.lookup(".rx-select-box > .display > .graphic-slot");
             assertNotNull(holder, "graphic holder should exist");
             assertTrue(holder.isVisible());
             assertSame(graphic, holder.getChildren().get(0));
@@ -365,7 +365,7 @@ public class RXSelectionBoxTest {
     @Test
     public void presetSearchTextSurvivesSkinInstallation() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("ab", "cd"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("ab", "cd"));
             box.setSearchText("ab");
             attach(box);
             assertEquals("ab", box.getSearchText(),
@@ -375,7 +375,7 @@ public class RXSelectionBoxTest {
 
     @Test
     public void accessibleExpandedStateFollowsShowing() {
-        RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a"));
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a"));
         assertEquals(false, box.queryAccessibleAttribute(AccessibleAttribute.EXPANDED));
 
         box.executeAccessibleAction(AccessibleAction.EXPAND);
@@ -393,7 +393,7 @@ public class RXSelectionBoxTest {
     @Test
     public void applicationAccessibleTextSurvivesSelectionChanges() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b"));
             box.setAccessibleText("Country");
             attach(box);
             box.getSelectionModel().select(1);
@@ -409,7 +409,7 @@ public class RXSelectionBoxTest {
     @Test
     public void boundAccessibleTextDoesNotBreakTheSkin() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b"));
             StringProperty label = new SimpleStringProperty("Country");
             box.accessibleTextProperty().bind(label);
             attach(box);
@@ -426,7 +426,7 @@ public class RXSelectionBoxTest {
     @Test
     public void accessibleTextFallsBackToTheSummary() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", "b"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b"));
             box.setPromptText("Pick one");
             attach(box);
             assertEquals("Pick one", box.queryAccessibleAttribute(AccessibleAttribute.TEXT));
@@ -439,8 +439,8 @@ public class RXSelectionBoxTest {
     @Test
     public void longSummaryDoesNotSqueezeTheArrow() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList(
-                    "A very long item that will never fit in a narrow selection box"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList(
+                    "A very long item that will never fit in a narrow select box"));
             box.getSelectionModel().select(0);
             box.setPrefWidth(90.0);
             attach(box);
@@ -457,7 +457,7 @@ public class RXSelectionBoxTest {
     @Test
     public void aPreferredHeightSetOnTheBoxSizesIt() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = attach(new RXSelectionBox<>(FXCollections.observableArrayList("a")));
+            RXSelectBox<String> box = attach(new RXSelectBox<>(FXCollections.observableArrayList("a")));
             assertEquals(box.prefHeight(-1), box.getHeight(), 0.0, "it does not fill its parent");
             assertTrue(box.getHeight() < 48.0);
 
@@ -481,7 +481,7 @@ public class RXSelectionBoxTest {
     @Test
     public void theBoxFillsItsParentOnlyWhenItsMaxWidthIsRaised() throws Exception {
         runOnFx(() -> {
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a"));
             VBox column = new VBox(box);
             new Scene(column, 600.0, 200.0);
             column.applyCss();
@@ -503,8 +503,8 @@ public class RXSelectionBoxTest {
     @Test
     public void theWidthStaysWhileTheSelectionChanges() throws Exception {
         runOnFx(() -> {
-            String longItem = "A very long item that will never fit in a selection box of the default width";
-            RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("a", longItem));
+            String longItem = "A very long item that will never fit in a select box of the default width";
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", longItem));
             HBox row = new HBox(box);
             new Scene(row, 1200.0, 200.0);
             row.applyCss();
@@ -515,7 +515,7 @@ public class RXSelectionBoxTest {
             row.applyCss();
             row.layout();
             assertEquals(width, box.getWidth(), 0.0, "a long selection keeps the width");
-            Label summary = (Label) box.lookup(".rx-selection-box > .display > .label");
+            Label summary = (Label) box.lookup(".rx-select-box > .display > .label");
             Text shown = (Text) summary.lookup(".text");
             assertTrue(shown.getText().endsWith(summary.getEllipsisString()), "the summary is cut short");
 
@@ -543,26 +543,26 @@ public class RXSelectionBoxTest {
             Region icon = new Region();
             icon.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
             icon.setPrefSize(24.0, 24.0);
-            RXSelectionBox<String> withGraphic = selectedBox();
+            RXSelectBox<String> withGraphic = selectedBox();
             withGraphic.setGraphic(icon);
             assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(withGraphic), 0.5, "with a tall graphic");
 
-            RXSelectionBox<String> tall = selectedBox();
+            RXSelectBox<String> tall = selectedBox();
             tall.setPrefHeight(48.0);
             assertEquals(0.0, BaselineTestSupport.textOffsetFromLabel(tall), 0.5, "with a height set");
         });
     }
 
-    private static RXSelectionBox<String> selectedBox() {
-        RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("Agy", "b"));
+    private static RXSelectBox<String> selectedBox() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("Agy", "b"));
         box.getSelectionModel().select(0);
         return box;
     }
 
     // ==================== Helpers ====================
 
-    private static RXSelectionBox<String> attach(RXSelectionBox<String> box) {
-        box.setSkin(new RXSelectionBoxSkin<>(box));
+    private static RXSelectBox<String> attach(RXSelectBox<String> box) {
+        box.setSkin(new RXSelectBoxSkin<>(box));
         StackPane root = new StackPane(box);
         new Scene(root, 260.0, 60.0);
         root.applyCss();
@@ -570,8 +570,8 @@ public class RXSelectionBoxTest {
         return box;
     }
 
-    private static String summaryText(RXSelectionBox<String> box) {
-        Label summary = (Label) box.lookup(".rx-selection-box > .display > .label");
+    private static String summaryText(RXSelectBox<String> box) {
+        Label summary = (Label) box.lookup(".rx-select-box > .display > .label");
         assertNotNull(summary, "summary label should exist");
         return summary.getText();
     }

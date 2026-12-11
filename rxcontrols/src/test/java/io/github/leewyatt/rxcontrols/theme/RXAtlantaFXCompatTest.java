@@ -82,7 +82,7 @@ public class RXAtlantaFXCompatTest {
     private static final Pattern DEFAULT_STYLE_CLASS =
             Pattern.compile("DEFAULT_STYLE_CLASS\\s*=\\s*\"(rx-[a-z0-9-]+)\"");
 
-    // The color picker frame, the menu button and selection box bodies, and the popup menu
+    // The color picker frame, the menu button and select box bodies, and the popup menu
     // rows copy Modena's own controls; under the bridge every rule reading these is
     // overridden, and supplying them in the compat block would recolor plain JavaFX controls
     // placed inside RX containers.

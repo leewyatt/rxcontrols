@@ -12,7 +12,7 @@ import io.github.leewyatt.rxcontrols.RXColorPicker;
 import io.github.leewyatt.rxcontrols.RXDatePicker;
 import io.github.leewyatt.rxcontrols.RXMaterialTextField;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
-import io.github.leewyatt.rxcontrols.RXSelectionBox;
+import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.internal.popup.SuggestionPopup;
 import javafx.application.Application;
@@ -206,11 +206,11 @@ class RXValidationStatesThemeTest {
     @Test
     void theRxControlsWithAPopupTakeTheMarkOnTheirFrame() throws Exception {
         List<Color> edges = onFx(() -> {
-            RXSelectionBox<String> box = marked(new RXSelectionBox<>(), INVALID);
+            RXSelectBox<String> box = marked(new RXSelectBox<>(), INVALID);
             RXCascader<String> cascader = marked(new RXCascader<>(), INVALID);
             RXColorPicker colors = marked(new RXColorPicker(), WARNING);
             RXDatePicker date = marked(new RXDatePicker(), WARNING);
-            RXSelectionBox<String> focusedBox = marked(marked(new RXSelectionBox<>(), INVALID), FOCUSED);
+            RXSelectBox<String> focusedBox = marked(marked(new RXSelectBox<>(), INVALID), FOCUSED);
             RXCascader<String> focusedCascader = marked(marked(new RXCascader<>(), INVALID), FOCUSED);
             RXColorPicker focusedColors = marked(marked(new RXColorPicker(), WARNING), FOCUSED);
             RXDatePicker focusedDate = marked(marked(new RXDatePicker(), WARNING), FOCUSED);
@@ -422,7 +422,7 @@ class RXValidationStatesThemeTest {
         stage.show();
         try {
             for (Callable<Control> factory : List.<Callable<Control>>of(
-                    RXValidationStatesThemeTest::multipleSelectionBox,
+                    RXValidationStatesThemeTest::multipleSelectBox,
                     RXValidationStatesThemeTest::multipleCascader,
                     RXColorPicker::new,
                     RXDatePicker::new)) {
@@ -446,8 +446,8 @@ class RXValidationStatesThemeTest {
         return (Region) control.lookup(".display");
     }
 
-    private static RXSelectionBox<String> multipleSelectionBox() {
-        RXSelectionBox<String> box = new RXSelectionBox<>(FXCollections.observableArrayList("Red", "Green", "Blue"));
+    private static RXSelectBox<String> multipleSelectBox() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("Red", "Green", "Blue"));
         box.setSelectionMode(SelectionMode.MULTIPLE);
         box.setSearchable(true);
         return box;

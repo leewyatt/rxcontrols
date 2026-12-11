@@ -40,7 +40,7 @@ import io.github.leewyatt.rxcontrols.RXRating;
 import io.github.leewyatt.rxcontrols.RXSeekBar;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
-import io.github.leewyatt.rxcontrols.RXSelectionBox;
+import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXSlider;
 import io.github.leewyatt.rxcontrols.RXSpeedDial;
 import io.github.leewyatt.rxcontrols.RXSpeedDialAction;
@@ -859,8 +859,8 @@ public class RXControlColorsTest {
                 new PopupContent("picker", () -> styled(new StackPane(), "container"), "rx-date-picker",
                         "rx-picker-popup"),
                 new PopupContent("cascader", RXCascaderView::new, "rx-cascader", "rx-cascader-popup"),
-                new PopupContent("selection box", () -> styled(new VBox(), "container"), "rx-selection-box",
-                        "rx-selection-box-popup"),
+                new PopupContent("select box", () -> styled(new VBox(), "container"), "rx-select-box",
+                        "rx-select-box-popup"),
                 new PopupContent("suggestions", RXListView::new, "rx-auto-complete-field", "rx-suggestion-popup"),
                 new PopupContent("search", () -> styled(new StackPane(new RXListView<>()), "container"), "rx-search-field",
                         "rx-search-field-popup"),
@@ -1084,15 +1084,15 @@ public class RXControlColorsTest {
         runOnFx(() -> {
             Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
             RXCascader cascader = new RXCascader();
-            RXSelectionBox<String> selectionBox = new RXSelectionBox<>(FXCollections.observableArrayList("Apple"));
+            RXSelectBox<String> selectBox = new RXSelectBox<>(FXCollections.observableArrayList("Apple"));
             RXMenuButton menuButton = new RXMenuButton("Menu");
             RXColorPicker colorPicker = new RXColorPicker();
-            VBox root = new VBox(cascader, selectionBox, menuButton, colorPicker);
+            VBox root = new VBox(cascader, selectBox, menuButton, colorPicker);
             new Scene(root, 600, 400);
             root.applyCss();
             Map<String, Node> arrows = new LinkedHashMap<>();
             arrows.put("cascader", cascader.lookup(".arrow-button").lookup(".arrow"));
-            arrows.put("selection box", selectionBox.lookup(".arrow-button").lookup(".arrow"));
+            arrows.put("select box", selectBox.lookup(".arrow-button").lookup(".arrow"));
             arrows.put("menu button", menuButton.lookup(".arrow"));
             arrows.put("color picker", colorPicker.lookup(".arrow-button").lookup(".arrow"));
             PseudoClass showing = PseudoClass.getPseudoClass("showing");
@@ -1122,9 +1122,9 @@ public class RXControlColorsTest {
             Map<String, Region> controls = new LinkedHashMap<>();
             controls.put("text field", new TextField("Text"));
             controls.put("native menu button", new MenuButton("Menu"));
-            RXSelectionBox<String> selectionBox = new RXSelectionBox<>(FXCollections.observableArrayList("Apple"));
-            selectionBox.getSelectionModel().select(0);
-            controls.put("selection box", selectionBox);
+            RXSelectBox<String> selectBox = new RXSelectBox<>(FXCollections.observableArrayList("Apple"));
+            selectBox.getSelectionModel().select(0);
+            controls.put("select box", selectBox);
             controls.put("cascader", new RXCascader());
             controls.put("date picker", new RXDatePicker());
             controls.put("date range picker", new RXDateRangePicker());
@@ -1140,7 +1140,7 @@ public class RXControlColorsTest {
             root.applyCss();
             controls.forEach((name, control) -> heights.put(name, control.prefHeight(-1)));
         });
-        for (String field : List.of("selection box", "cascader", "date picker", "date range picker")) {
+        for (String field : List.of("select box", "cascader", "date picker", "date range picker")) {
             assertEquals(heights.get("text field"), heights.get(field), 0.0, field + " height under " + host);
         }
         assertEquals(heights.get("native menu button"), heights.get("menu button"), 0.0,
@@ -1193,16 +1193,16 @@ public class RXControlColorsTest {
     private static final List<String> PICKER_STATES = List.of("idle", "hover", "showing", "focused");
 
     @Test
-    public void selectionBoxFrameMatchesModenasComboBox() throws Exception {
+    public void selectBoxFrameMatchesModenasComboBox() throws Exception {
         for (Consumer<Scene> themer : List.<Consumer<Scene>>of(scene -> { }, RXControlColorsTest::darkPalette)) {
             Map<String, String> ours = new LinkedHashMap<>();
             Map<String, String> theirs = new LinkedHashMap<>();
             runOnFx(() -> {
                 Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
-                ours.putAll(frameStates(new RXSelectionBox<String>(), ".display", PICKER_STATES, themer));
+                ours.putAll(frameStates(new RXSelectBox<String>(), ".display", PICKER_STATES, themer));
                 theirs.putAll(frameStates(new ComboBox<String>(), null, PICKER_STATES, themer));
             });
-            theirs.forEach((state, frame) -> assertEquals(frame, ours.get(state), state + " selection box frame"));
+            theirs.forEach((state, frame) -> assertEquals(frame, ours.get(state), state + " select box frame"));
         }
     }
 
@@ -1330,7 +1330,7 @@ public class RXControlColorsTest {
         return List.of(
                 new FocusMember("date picker", RXDatePicker::new, null, "field"),
                 new FocusMember("cascader", RXCascader::new, ".display", "field"),
-                new FocusMember("selection box", RXSelectionBox::new, ".display", "button"),
+                new FocusMember("select box", RXSelectBox::new, ".display", "button"),
                 new FocusMember("chip input", RXChipInput::new, null, "field"),
                 new FocusMember("menu button", () -> new RXMenuButton("Menu"), null, "button"),
                 new FocusMember("color picker", RXColorPicker::new, null, "button"),
