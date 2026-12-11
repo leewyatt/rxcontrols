@@ -30,9 +30,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -58,10 +56,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 public class SearchPopupTest {
 
-    // The theme's rules for the popup: rows get vertical padding, and no row keeps a
-    // selection-indicator slot, the measuring cells included.
-    private static final String CSS = ".rx-search-field-popup .rx-list-cell { -fx-padding: 4 0; }"
-            + ".rx-search-field-popup .rx-list-cell > .selection-indicator { -fx-min-width: 0; -fx-pref-width: 0; }";
     private static final PseudoClass HISTORY = PseudoClass.getPseudoClass("history");
     private static final PseudoClass SUGGESTION = PseudoClass.getPseudoClass("suggestion");
     private static final PseudoClass STATUS = PseudoClass.getPseudoClass("status");
@@ -96,6 +90,8 @@ public class SearchPopupTest {
         BookCell(boolean wrapTitle) {
             title.setWrapText(wrapTitle);
             isbn.getStyleClass().add("isbn");
+            // Named as the library names its own boxes: the popup's rules leave it alone.
+            lines.getStyleClass().add("container");
             setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         }
 
@@ -405,6 +401,31 @@ public class SearchPopupTest {
                 assertTrue(bounds.getMaxY() <= bottom + TOLERANCE,
                         "the ISBN of " + row.getIndex() + " ends at " + bounds.getMaxY() + ", list at " + bottom);
             }
+            popup.dispose();
+        });
+    }
+
+    @Test
+    public void anApplicationCellLinesUpWithTheRecentSearches() throws InterruptedException {
+        List<Book> books = books(2);
+        SearchPopup<Book> popup = onFx(() -> {
+            SearchPopup<Book> result = new SearchPopup<>();
+            result.setConverter(TITLE);
+            result.setSuggestionCellFactory(view -> new BookCell());
+            result.setRows(SearchRows.rows("java", List.of("java 17"), null, books, 3, true, result::displayText),
+                    books);
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            List<RXListCell<?>> rows = rowCells();
+            Node icon = rows.get(0).lookup(".history-icon");
+            Node title = rows.get(1).lookup(".container > .label");
+            double iconX = icon.localToScene(icon.getLayoutBounds()).getMinX();
+            double titleX = title.localToScene(title.getLayoutBounds()).getMinX();
+            assertEquals(iconX, titleX, TOLERANCE, "the book starts where the history icon does");
+            assertEquals(0.0, ((VBox) title.getParent()).getSpacing(), "the book's own box keeps its spacing");
             popup.dispose();
         });
     }
@@ -778,8 +799,6 @@ public class SearchPopupTest {
         field.setPrefWidth(360.0);
         stage = new Stage();
         Scene scene = new Scene(new StackPane(field), 420, 120);
-        scene.getStylesheets().add("data:text/css;base64,"
-                + Base64.getEncoder().encodeToString(CSS.getBytes(StandardCharsets.UTF_8)));
         stage.setScene(scene);
         stage.show();
         return field;

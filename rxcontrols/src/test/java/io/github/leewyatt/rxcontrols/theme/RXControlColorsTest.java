@@ -862,6 +862,8 @@ public class RXControlColorsTest {
                 new PopupContent("selection box", () -> styled(new VBox(), "container"), "rx-selection-box",
                         "rx-selection-box-popup"),
                 new PopupContent("suggestions", RXListView::new, "rx-auto-complete-field", "rx-suggestion-popup"),
+                new PopupContent("search", () -> styled(new StackPane(new RXListView<>()), "container"), "rx-search-field",
+                        "rx-search-field-popup"),
                 new PopupContent("menu", RXMenuList::new, "rx-menu-button", "rx-menu-popup"),
                 new PopupContent("sidebar flyout", () -> styled(new StackPane(), "flyout"), "rx-sidebar",
                         "rx-sidebar-popup"));
@@ -894,6 +896,7 @@ public class RXControlColorsTest {
                 card.put("shadow", shadow.getRadius() + " " + shadow.getOffsetY() + " "
                         + ThemeColorSamples.hex(shadow.getColor()));
                 card.put("content", content.getBackground() + " " + content.getBorder() + " " + content.getEffect());
+                card.put("nested", paintedNestedLists(content));
             });
             String name = popup.name() + " popup under " + host;
             assertEquals("2", card.get("layers"), name + " card layers");
@@ -905,12 +908,35 @@ public class RXControlColorsTest {
             assertEquals("12.0 4.0 " + expected.get("-rx-elevation-umbra-color"), card.get("shadow"),
                     name + " card shadow");
             assertEquals("null null null", card.get("content"), name + " content draws no frame of its own");
+            assertEquals("", card.get("nested"), name + " lists inside the content draw no frame or fill");
             if (dark) {
                 // A shadow barely shows on a dark host: the card is lighter than the window.
                 assertTrue(relativeLuminance(Color.web(card.get("fill")))
                         > relativeLuminance(Color.web(expected.get("-rx-surface"))), name + " is lighter than the window");
             }
         }
+    }
+
+    // The lists a popup keeps inside its content, and their viewports, that paint
+    // anything: the card's rule reaches only its own child.
+    private static String paintedNestedLists(Region content) {
+        List<String> painted = new ArrayList<>();
+        for (Node list : content.lookupAll(".rx-list-view")) {
+            if (list == content) {
+                continue;
+            }
+            List<Node> regions = new ArrayList<>(List.of(list));
+            regions.addAll(list.lookupAll(".viewport"));
+            for (Node node : regions) {
+                Region region = (Region) node;
+                boolean filled = region.getBackground() != null && region.getBackground().getFills().stream()
+                        .anyMatch(fill -> !Color.TRANSPARENT.equals(fill.getFill()));
+                if (filled || region.getBorder() != null) {
+                    painted.add(region.getStyleClass() + " " + region.getBackground() + " " + region.getBorder());
+                }
+            }
+        }
+        return String.join("; ", painted);
     }
 
     @Test
