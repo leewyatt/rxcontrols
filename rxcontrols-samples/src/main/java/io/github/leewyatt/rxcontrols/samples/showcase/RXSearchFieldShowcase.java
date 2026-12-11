@@ -50,7 +50,7 @@ import java.util.function.Predicate;
  * show {@code loading}, {@code error} and {@code popupShowing}, and a log lists each request the service received,
  * how it ended, and each submitted search with its query and item.
  *
- * <p>For a book search with covers and saved recent searches see {@link RXSearchFieldDemo}.
+ * <p>For a sample file search with thumbnail previews and saved recent searches see {@link RXSearchFieldDemo}.
  */
 public class RXSearchFieldShowcase extends RXShowcaseApplication {
 

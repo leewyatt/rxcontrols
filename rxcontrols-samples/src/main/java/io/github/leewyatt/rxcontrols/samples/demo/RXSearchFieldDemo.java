@@ -2,6 +2,8 @@ package io.github.leewyatt.rxcontrols.samples.demo;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXSearchField;
+import io.github.leewyatt.rxcontrols.samples.support.FileCatalog;
+import io.github.leewyatt.rxcontrols.samples.support.FileCatalog.SampleFile;
 import io.github.leewyatt.rxcontrols.utils.RXPreferences;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.application.Application;
@@ -20,75 +22,23 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.stage.Stage;
-import javafx.util.StringConverter;
 
 import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.prefs.Preferences;
 
 /**
- * Demo for {@link RXSearchField}: a book search. Typing asks a slow catalog service (it answers after 400 ms and
- * filters on a background executor); each suggestion shows the book's cover, its title, and its author and ISBN.
- * Covers arrive later, as downloads would, and a reused row never shows the cover of the book it showed before.
- * Choosing a book shows it in the panel beside the field, including the right one of two editions with the same
- * title; pressing Enter on typed text shows a text search there. Recent searches are saved to the user's
- * preferences and come back the next time the demo starts.
+ * Searches a sample file catalog with asynchronous suggestions and thumbnails. Choosing a file previews it.
+ * Submitting typed text shows the query. Recent searches persist between runs.
  */
 public class RXSearchFieldDemo extends Application {
 
-    private record Book(String title, String author, String isbn) {
-    }
-
-    // Two editions of Effective Java share their title and author; only the ISBN tells them apart.
-    private static final List<Book> CATALOG = List.of(
-            new Book("Effective Java", "Joshua Bloch", "978-0134685991"),
-            new Book("Effective Java", "Joshua Bloch", "978-0321356680"),
-            new Book("Java Concurrency in Practice", "Brian Goetz", "978-0321349606"),
-            new Book("Modern Java in Action", "Raoul-Gabriel Urma", "978-1617293566"),
-            new Book("Java Performance", "Scott Oaks", "978-1492056119"),
-            new Book("Head First Java", "Kathy Sierra", "978-1491910771"),
-            new Book("Core Java, Volume I", "Cay S. Horstmann", "978-0137673629"),
-            new Book("Thinking in Java", "Bruce Eckel", "978-0131872486"),
-            new Book("Clean Code", "Robert C. Martin", "978-0132350884"),
-            new Book("Refactoring", "Martin Fowler", "978-0134757599"),
-            new Book("Patterns of Enterprise Application Architecture", "Martin Fowler", "978-0321127426"),
-            new Book("Design Patterns", "Erich Gamma", "978-0201633610"),
-            new Book("The Pragmatic Programmer", "Andrew Hunt", "978-0135957059"),
-            new Book("Domain-Driven Design", "Eric Evans", "978-0321125217"),
-            new Book("Working Effectively with Legacy Code", "Michael Feathers", "978-0131177055"),
-            new Book("Test Driven Development: By Example", "Kent Beck", "978-0321146533"),
-            new Book("Release It!", "Michael T. Nygard", "978-1680502398"),
-            new Book("Designing Data-Intensive Applications", "Martin Kleppmann", "978-1449373320"),
-            new Book("Code Complete", "Steve McConnell", "978-0735619678"),
-            new Book("The Mythical Man-Month", "Frederick P. Brooks Jr.", "978-0201835953"),
-            new Book("Programming Pearls", "Jon Bentley", "978-0201657883"),
-            new Book("Introduction to Algorithms", "Thomas H. Cormen", "978-0262046305"),
-            new Book("Structure and Interpretation of Computer Programs", "Harold Abelson", "978-0262510875"),
-            new Book("The Art of Computer Programming, Volume 1", "Donald E. Knuth", "978-0201896831"));
-
-    private static final StringConverter<Book> TITLE = new StringConverter<>() {
-        @Override
-        public String toString(Book book) {
-            return book == null ? "" : book.title();
-        }
-
-        @Override
-        public Book fromString(String text) {
-            return null;
-        }
-    };
-
-    private static final long SERVICE_LATENCY_MILLIS = 400;
-
-    // Covers keep a book's proportions; a row shows a small one, the panel a large one.
-    private static final double COVER_WIDTH = 28.0;
-    private static final double COVER_HEIGHT = 40.0;
-    private static final double LARGE_COVER_WIDTH = 96.0;
-    private static final double LARGE_COVER_HEIGHT = 136.0;
+    private static final double THUMBNAIL_WIDTH = 28.0;
+    private static final double THUMBNAIL_HEIGHT = 40.0;
+    private static final int PREVIEW_WIDTH = 96;
+    private static final int PREVIEW_HEIGHT = 136;
 
     private static final double FIELD_WIDTH = 380.0;
 
@@ -101,28 +51,26 @@ public class RXSearchFieldDemo extends Application {
 
     // The recent searches are kept in a list saved under the given node.
     static Scene createScene(Preferences preferences) {
-        Covers covers = new Covers();
-        Details details = new Details(covers);
+        Thumbnails thumbnails = new Thumbnails();
+        Details details = new Details(thumbnails);
 
-        RXSearchField<Book> search = new RXSearchField<>();
-        search.setPromptText("Title, author or ISBN");
+        RXSearchField<SampleFile> search = new RXSearchField<>();
+        search.setPromptText("Search sample files, e.g. \"check\"");
         search.setPrefWidth(FIELD_WIDTH);
-        search.setHistory(RXPreferences.observableList(preferences, "search-field-demo-history"));
-        search.setConverter(TITLE);
-        search.setSuggestionCellFactory(view -> new BookCell(covers));
-        // The service filters on its own executor and answers on that thread; the field shows only the latest answer.
-        search.setSuggestionFactory(query -> CompletableFuture.supplyAsync(() -> find(query),
-                CompletableFuture.delayedExecutor(SERVICE_LATENCY_MILLIS, TimeUnit.MILLISECONDS)));
+        search.setHistory(RXPreferences.observableList(preferences, "search-field-demo-file-history"));
+        search.setConverter(FileCatalog.FILE_NAME);
+        search.setSuggestionCellFactory(view -> new FileCell(thumbnails));
+        search.setSuggestionFactory(FileCatalog::search);
         search.setOnSubmitted(event -> {
-            Book book = event.getItem();
-            if (book != null) {
-                details.showBook(book);
+            SampleFile file = event.getItem();
+            if (file != null) {
+                details.showFile(file);
             } else {
                 details.showSearch(event.getQuery());
             }
         });
 
-        Label hint = new Label("Recent searches are saved and come back the next time the demo starts.");
+        Label hint = new Label("Search by file name or folder. Recent searches are saved between visits.");
         hint.getStyleClass().add("hint");
         hint.setWrapText(true);
         VBox searchColumn = new VBox(10.0, search, hint);
@@ -139,105 +87,107 @@ public class RXSearchFieldDemo extends Application {
         return scene;
     }
 
-    private static List<Book> find(String query) {
-        String needle = query.toLowerCase(Locale.ROOT);
-        String digits = needle.replace("-", "");
-        return CATALOG.stream()
-                .filter(book -> book.title().toLowerCase(Locale.ROOT).contains(needle)
-                        || book.author().toLowerCase(Locale.ROOT).contains(needle)
-                        || (!digits.isEmpty() && book.isbn().replace("-", "").contains(digits)))
-                .toList();
-    }
+    // ==================== Thumbnails ====================
 
-    // ==================== Covers ====================
+    private static final class Thumbnails {
 
-    // Covers load in the background, as downloads would, one load per book. Used on the JavaFX thread only.
-    private static final class Covers {
+        private final Map<SampleFile, CompletableFuture<Image>> loads = new HashMap<>();
 
-        private final Map<String, CompletableFuture<Image>> loads = new HashMap<>();
-
-        CompletableFuture<Image> load(Book book) {
-            return loads.computeIfAbsent(book.isbn(), isbn -> CompletableFuture.supplyAsync(() -> paint(book),
-                    CompletableFuture.delayedExecutor(downloadMillis(book), TimeUnit.MILLISECONDS)));
+        CompletableFuture<Image> load(SampleFile file) {
+            return loads.computeIfAbsent(file, item -> CompletableFuture.supplyAsync(() -> render(item),
+                    CompletableFuture.delayedExecutor(loadMillis(item), TimeUnit.MILLISECONDS)));
         }
 
-        // Between 150 and 750 ms, so covers arrive in a different order than their rows appear.
-        private static long downloadMillis(Book book) {
-            return 150 + Math.floorMod(book.isbn().hashCode(), 600);
+        // Vary the latency so thumbnails can arrive after a row has been reused.
+        private static long loadMillis(SampleFile file) {
+            return 150 + Math.floorMod(file.hashCode(), 600);
         }
 
-        private static Image paint(Book book) {
-            double hue = Math.floorMod(book.isbn().hashCode(), 360);
-            Color color = Color.hsb(hue, 0.45, 0.80);
-            int width = (int) LARGE_COVER_WIDTH;
-            int height = (int) LARGE_COVER_HEIGHT;
-            WritableImage image = new WritableImage(width, height);
-            PixelWriter writer = image.getPixelWriter();
-            for (int y = 0; y < height; y++) {
-                for (int x = 0; x < width; x++) {
-                    writer.setColor(x, y, color);
+        private static Image render(SampleFile file) {
+            WritableImage page = new WritableImage(PREVIEW_WIDTH, PREVIEW_HEIGHT);
+            PixelWriter pixels = page.getPixelWriter();
+            final int margin = 10;
+            final int bodyWidth = PREVIEW_WIDTH - 2 * margin;
+            final int bodyTop = 40;
+            final int bodyBottom = PREVIEW_HEIGHT - margin;
+            Color accent = Color.hsb(Math.floorMod(file.hashCode(), 360), 0.55, 0.65);
+            fill(pixels, 0, 0, PREVIEW_WIDTH, PREVIEW_HEIGHT, Color.WHITE);
+            fill(pixels, 0, 0, PREVIEW_WIDTH, bodyTop - margin, accent);
+            for (int y = bodyTop; y < bodyBottom; y += 12) {
+                fill(pixels, margin, y, bodyWidth, 2, Color.LIGHTGRAY);
+            }
+            if (file.name().endsWith(".csv")) {
+                final int columns = 3;
+                for (int column = 1; column < columns; column++) {
+                    fill(pixels, margin + column * bodyWidth / columns, bodyTop, 1,
+                            bodyBottom - bodyTop, Color.LIGHTGRAY);
                 }
             }
-            return image;
+            return page;
+        }
+
+        private static void fill(PixelWriter pixels, int left, int top, int width, int height, Color color) {
+            for (int y = top; y < top + height; y++) {
+                for (int x = left; x < left + width; x++) {
+                    pixels.setColor(x, y, color);
+                }
+            }
         }
     }
 
-    private static StackPane coverFrame(ImageView cover, double width, double height) {
-        cover.setFitWidth(width);
-        cover.setFitHeight(height);
-        StackPane frame = new StackPane(cover);
-        frame.getStyleClass().add("cover-frame");
+    private static StackPane thumbnailFrame(ImageView thumbnail, double width, double height) {
+        thumbnail.setFitWidth(width);
+        thumbnail.setFitHeight(height);
+        StackPane frame = new StackPane(thumbnail);
+        frame.getStyleClass().add("thumbnail-frame");
         frame.setPrefSize(width, height);
         return RXSizing.lockToPrefSize(frame);
     }
 
     // ==================== Suggestion cell ====================
 
-    // Cover, title, and author with ISBN. The nodes are fields: updateItem runs each time the cell shows another book.
-    private static final class BookCell extends RXListCell<Book> {
+    private static final class FileCell extends RXListCell<SampleFile> {
 
-        private final Covers covers;
-        private final ImageView cover = new ImageView();
+        private final Thumbnails thumbnails;
+        private final ImageView thumbnail = new ImageView();
         private final Label title = new Label();
         private final Label description = new Label();
-        private final HBox bookRow;
+        private final HBox fileRow;
 
-        BookCell(Covers covers) {
-            this.covers = covers;
+        FileCell(Thumbnails thumbnails) {
+            this.thumbnails = thumbnails;
             description.getStyleClass().add("description");
             VBox lines = new VBox(2.0, title, description);
-            bookRow = new HBox(10.0, coverFrame(cover, COVER_WIDTH, COVER_HEIGHT), lines);
-            bookRow.getStyleClass().add("book-row");
-            bookRow.setAlignment(Pos.CENTER_LEFT);
+            fileRow = new HBox(10.0, thumbnailFrame(thumbnail, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT), lines);
+            fileRow.getStyleClass().add("file-row");
+            fileRow.setAlignment(Pos.CENTER_LEFT);
             setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         }
 
         @Override
-        protected void updateItem(Book book, boolean empty) {
-            super.updateItem(book, empty);
-            if (empty || book == null) {
-                cover.setImage(null);
-                setText(null);
+        protected void updateItem(SampleFile file, boolean empty) {
+            super.updateItem(file, empty);
+            setText(null);
+            if (empty || file == null) {
+                thumbnail.setImage(null);
                 setGraphic(null);
             } else {
-                title.setText(primaryText(book));
-                description.setText(book.author() + " · ISBN " + book.isbn());
-                showCover(book);
-                setText(null);
-                setGraphic(bookRow);
+                title.setText(primaryText(file));
+                description.setText(file.folder());
+                showThumbnail(file);
+                setGraphic(fileRow);
             }
         }
 
-        private void showCover(Book book) {
-            CompletableFuture<Image> load = covers.load(book);
-            // Swapped while the cell is bound to the book, so a reused cell never keeps the previous book's cover.
+        private void showThumbnail(SampleFile file) {
+            CompletableFuture<Image> load = thumbnails.load(file);
             Image ready = load.getNow(null);
-            cover.setImage(ready);
+            thumbnail.setImage(ready);
             if (ready == null) {
-                // A cover that arrives later is shown only if the cell still shows the book it was loaded for.
+                // Return to the FX thread and check whether the row still shows the requested file.
                 load.thenAcceptAsync(image -> {
-                    if (getItem() == book) {
-                        cover.setImage(image);
+                    if (getItem() == file) {
+                        thumbnail.setImage(image);
                     }
                 }, Platform::runLater);
             }
@@ -246,51 +196,45 @@ public class RXSearchFieldDemo extends Application {
 
     // ==================== Details panel ====================
 
-    // Shows the chosen book, or the text of a search the user submitted as typed.
     private static final class Details extends HBox {
 
-        private final Covers covers;
-        private final ImageView cover = new ImageView();
-        private final StackPane coverFrame = coverFrame(cover, LARGE_COVER_WIDTH, LARGE_COVER_HEIGHT);
-        private final Label title = new Label("Choose a book, or press Enter to search for the text");
-        private final Label authorDescription = new Label();
-        private final Label isbnDescription = new Label();
-        private Book shown;
+        private final Thumbnails thumbnails;
+        private final ImageView thumbnail = new ImageView();
+        private final StackPane thumbnailFrame = thumbnailFrame(thumbnail, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+        private final Label title = new Label("Choose a file to preview, or press Enter to search");
+        private final Label description = new Label();
+        private SampleFile shown;
 
-        Details(Covers covers) {
+        Details(Thumbnails thumbnails) {
             super(16.0);
-            this.covers = covers;
+            this.thumbnails = thumbnails;
             getStyleClass().add("details");
             title.getStyleClass().add("title");
             title.setWrapText(true);
-            authorDescription.getStyleClass().add("description");
-            isbnDescription.getStyleClass().add("description");
-            authorDescription.managedProperty().bind(authorDescription.visibleProperty());
-            isbnDescription.managedProperty().bind(isbnDescription.visibleProperty());
-            coverFrame.managedProperty().bind(coverFrame.visibleProperty());
-            authorDescription.setVisible(false);
-            isbnDescription.setVisible(false);
-            coverFrame.setVisible(false);
-            VBox text = new VBox(6.0, title, authorDescription, isbnDescription);
+            description.getStyleClass().add("description");
+            description.managedProperty().bind(description.visibleProperty());
+            thumbnailFrame.managedProperty().bind(thumbnailFrame.visibleProperty());
+            description.setVisible(false);
+            thumbnailFrame.setVisible(false);
+            VBox text = new VBox(6.0, title, description);
             HBox.setHgrow(text, Priority.ALWAYS);
-            getChildren().setAll(coverFrame, text);
+            getChildren().setAll(thumbnailFrame, text);
         }
 
-        void showBook(Book book) {
-            shown = book;
-            title.setText(book.title());
-            authorDescription.setText(book.author());
-            isbnDescription.setText("ISBN " + book.isbn());
-            authorDescription.setVisible(true);
-            isbnDescription.setVisible(true);
-            coverFrame.setVisible(true);
-            CompletableFuture<Image> load = covers.load(book);
+        void showFile(SampleFile file) {
+            shown = file;
+            title.setText(file.name());
+            description.setText(file.folder());
+            description.setVisible(true);
+            thumbnailFrame.setVisible(true);
+            CompletableFuture<Image> load = thumbnails.load(file);
             Image ready = load.getNow(null);
-            cover.setImage(ready);
+            thumbnail.setImage(ready);
             if (ready == null) {
+                // Return to the FX thread and check whether the preview still belongs to this file.
                 load.thenAcceptAsync(image -> {
-                    if (shown == book) {
-                        cover.setImage(image);
+                    if (shown == file) {
+                        thumbnail.setImage(image);
                     }
                 }, Platform::runLater);
             }
@@ -298,11 +242,10 @@ public class RXSearchFieldDemo extends Application {
 
         void showSearch(String query) {
             shown = null;
-            cover.setImage(null);
-            coverFrame.setVisible(false);
+            thumbnail.setImage(null);
+            thumbnailFrame.setVisible(false);
             title.setText("Search: " + query);
-            authorDescription.setVisible(false);
-            isbnDescription.setVisible(false);
+            description.setVisible(false);
         }
     }
 

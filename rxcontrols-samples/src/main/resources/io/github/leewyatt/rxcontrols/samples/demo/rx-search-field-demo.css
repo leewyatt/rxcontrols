@@ -7,14 +7,14 @@
     -fx-opacity: 0.7;
 }
 
-.book-row > .cover-frame {
+.file-row > .thumbnail-frame {
     -fx-background-color: rgba(127, 127, 127, 0.25);
     -fx-background-radius: 2px;
 }
 
 /* Dimmed rather than recolored: the text keeps the row's own color, which turns light on
    the highlighted row. */
-.book-row .description {
+.file-row .description {
     -fx-font-size: 0.916667em; /* 11 */
     -fx-opacity: 0.7;
 }
@@ -27,7 +27,7 @@
     -fx-border-radius: 8px;
 }
 
-.details > .cover-frame {
+.details > .thumbnail-frame {
     -fx-background-color: rgba(127, 127, 127, 0.25);
     -fx-background-radius: 3px;
 }

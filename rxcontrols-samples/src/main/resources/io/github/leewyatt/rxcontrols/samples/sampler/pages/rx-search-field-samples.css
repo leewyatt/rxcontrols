@@ -5,7 +5,7 @@
 
 /* Dimmed rather than recolored: the text keeps the row's own color, which turns light on
    the highlighted row. */
-.book-cell .description {
+.file-cell .description {
     -fx-font-size: 0.916667em; /* 11 */
     -fx-opacity: 0.7;
 }
