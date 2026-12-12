@@ -31,6 +31,7 @@ import javafx.util.Callback;
 import javafx.util.StringConverter;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -113,9 +114,18 @@ public final class SearchPopup<T> {
     // ==================== Constructor ====================
 
     /**
-     * Creates an empty popup.
+     * Creates an empty popup of a search field.
      */
     public SearchPopup() {
+        this(POPUP_STYLE_CLASS);
+    }
+
+    /**
+     * Creates an empty popup with a style class of its own on the popup window.
+     *
+     * @param popupStyleClass the style class of the popup window
+     */
+    public SearchPopup(String popupStyleClass) {
         list.setFocusTraversable(false);
         list.setFixedCellSize(-1.0);
         list.setCellFactory(rowCellFactory());
@@ -128,7 +138,7 @@ public final class SearchPopup<T> {
         container.getStyleClass().add("container");
 
         support = new PopupSupport(container);
-        support.setPopupStyleClass(POPUP_STYLE_CLASS);
+        support.setPopupStyleClass(Objects.requireNonNull(popupStyleClass, "popupStyleClass"));
         support.setOffset(0.0, POPUP_GAP);
         // Escape is the field's: its key filter closes the popup and consumes the key,
         // so the key does not go on to a dialog's cancel button.

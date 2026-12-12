@@ -792,6 +792,28 @@ public class SearchPopupTest {
         });
     }
 
+    // ==================== Popup style class ====================
+
+    @Test
+    public void theGivenStyleClassIsOnThePopupWindow() throws InterruptedException {
+        runOnFx(() -> {
+            SearchPopup<String> popup = new SearchPopup<>("rx-filter-field-popup");
+            popup.setRows(List.of(new HistoryRow<>("java")), List.of());
+            TextField anchor = showField();
+            popup.show(anchor);
+            List<PopupControl> windows = Window.getWindows().stream()
+                    .filter(window -> window instanceof PopupControl control && control.isShowing()
+                            && control.getOwnerNode() == anchor)
+                    .map(window -> (PopupControl) window)
+                    .collect(Collectors.toList());
+            assertEquals(1, windows.size());
+            assertTrue(windows.get(0).getStyleClass().contains("rx-filter-field-popup"));
+            assertFalse(windows.get(0).getStyleClass().contains("rx-search-field-popup"),
+                    "the search field's class is the default only");
+            popup.dispose();
+        });
+    }
+
     // ==================== Helpers ====================
 
     private TextField showField() {
