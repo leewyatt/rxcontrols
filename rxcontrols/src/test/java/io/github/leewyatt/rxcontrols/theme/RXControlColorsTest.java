@@ -864,6 +864,8 @@ public class RXControlColorsTest {
                 new PopupContent("suggestions", RXListView::new, "rx-auto-complete-field", "rx-suggestion-popup"),
                 new PopupContent("search", () -> styled(new StackPane(new RXListView<>()), "container"), "rx-search-field",
                         "rx-search-field-popup"),
+                new PopupContent("filter history", () -> styled(new StackPane(new RXListView<>()), "container"),
+                        "rx-filter-field", "rx-filter-field-popup"),
                 new PopupContent("menu", RXMenuList::new, "rx-menu-button", "rx-menu-popup"),
                 new PopupContent("sidebar flyout", () -> styled(new StackPane(), "flyout"), "rx-sidebar",
                         "rx-sidebar-popup"));

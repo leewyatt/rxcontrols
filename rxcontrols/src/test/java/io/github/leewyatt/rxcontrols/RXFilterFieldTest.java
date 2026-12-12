@@ -154,6 +154,7 @@ public class RXFilterFieldTest {
             layout(field);
             assertTrue(arrow.isVisible());
             assertFalse(button.isMouseTransparent());
+            assertTrue(((Region) arrow).getWidth() > 0.0, "the theme gives the arrow a size");
             assertEquals(width, ((Region) field.lookup(".leading-slot")).getWidth(), 1e-6,
                     "the text does not move when the arrow appears");
 
