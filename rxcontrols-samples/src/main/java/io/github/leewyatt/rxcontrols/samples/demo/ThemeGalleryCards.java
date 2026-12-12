@@ -44,6 +44,7 @@ import io.github.leewyatt.rxcontrols.RXDrawerPane;
 import io.github.leewyatt.rxcontrols.RXDualPane;
 import io.github.leewyatt.rxcontrols.RXFillButton;
 import io.github.leewyatt.rxcontrols.RXFillLabel;
+import io.github.leewyatt.rxcontrols.RXFilterField;
 import io.github.leewyatt.rxcontrols.RXFloatingActionButton;
 import io.github.leewyatt.rxcontrols.RXHighlightTextView;
 import io.github.leewyatt.rxcontrols.RXHoldButton;
@@ -258,6 +259,7 @@ final class ThemeGalleryCards {
         list.add(card("RXDualPane", "Two slots that flip with a page transition.", buildRXDualPane()));
         list.add(card("RXFillButton", "Button with an animated fill sweep.", buildRXFillButton()));
         list.add(card("RXFillLabel", "Label with a hover fill sweep.", buildRXFillLabel()));
+        list.add(card("RXFilterField", "Filter box that lists earlier filters only on request.", buildRXFilterField()));
         list.add(card("RXFloatingActionButton", "Circular button for the primary action.", buildRXFloatingActionButton()));
         list.add(card("RXHighlightTextView", "Selectable text with highlighted keywords.", buildRXHighlightTextView()));
         list.add(card("RXHoldButton", "Fires only after being held down.", buildRXHoldButton()));
@@ -1557,6 +1559,14 @@ final class ThemeGalleryCards {
         field.getHistory().setAll("javafx css", "gradle");
         field.setSuggestionFactory(query -> CompletableFuture.completedFuture(
                 words.stream().filter(word -> word.contains(query.toLowerCase(Locale.ROOT))).toList()));
+        field.setMaxWidth(Double.MAX_VALUE);
+        return field;
+    }
+
+    private static Node buildRXFilterField() {
+        RXFilterField field = new RXFilterField();
+        field.setPromptText("Filter, then press Down for earlier filters");
+        field.getHistory().setAll("javafx css", "gradle", "virtual threads");
         field.setMaxWidth(Double.MAX_VALUE);
         return field;
     }
