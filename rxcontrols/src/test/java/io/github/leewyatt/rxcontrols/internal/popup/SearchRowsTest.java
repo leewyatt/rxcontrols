@@ -2,7 +2,6 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 
 import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.HistoryRow;
 import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.Row;
-import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.StatusRow;
 import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.SuggestionRow;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -180,19 +179,6 @@ public class SearchRowsTest {
                 "the previous or new suggestions follow");
     }
 
-    @Test
-    public void aStatusRowGoesAfterTheRecentSearches() {
-        List<Row<String>> rows = SearchRows.withStatus(stringRows("java", javaHistory(12), List.of(), true),
-                "failed");
-        assertEquals(4, rows.size());
-        assertEquals(new StatusRow<String>("failed"), rows.get(3));
-        List<Row<String>> mixed = SearchRows.withStatus(stringRows("java", javaHistory(1), words(2), true), "x");
-        assertInstanceOf(HistoryRow.class, mixed.get(0));
-        assertInstanceOf(StatusRow.class, mixed.get(1));
-        assertInstanceOf(SuggestionRow.class, mixed.get(2));
-        assertInstanceOf(StatusRow.class, SearchRows.withStatus(List.<Row<String>>of(), "x").get(0));
-    }
-
     // ==================== Rows: duplicates ====================
 
     @Test
@@ -297,7 +283,6 @@ public class SearchRowsTest {
         assertFalse(SearchRows.sameRow(new HistoryRow<Book>("java"), new HistoryRow<Book>("Java")),
                 "a recent search follows its exact text");
         assertFalse(SearchRows.sameRow(new HistoryRow<String>("java"), new SuggestionRow<>("java", 0)));
-        assertFalse(SearchRows.sameRow(new StatusRow<String>("x"), new StatusRow<String>("x")));
         assertFalse(SearchRows.sameRow(null, new HistoryRow<String>("java")));
     }
 

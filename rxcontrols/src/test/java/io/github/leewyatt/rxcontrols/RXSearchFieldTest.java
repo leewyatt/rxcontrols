@@ -81,6 +81,8 @@ public class RXSearchFieldTest {
             assertNull(field.getOnSubmitted());
             assertFalse(field.isLoading());
             assertNull(field.getError());
+            assertNull(field.getHistoryCellFactory(), "built-in history text");
+            assertNull(field.getErrorContent(), "built-in failure message");
             assertFalse(field.isPopupShowing());
             assertTrue(field.getStyleClass().contains("rx-text-field"));
             assertTrue(field.getStyleClass().contains("rx-search-field"));

@@ -2437,7 +2437,8 @@
 
 /* The application's cell draws on the row: the row's background shows through, and
    the row's label padding is not added a second time. */
-.rx-search-field-popup .rx-list-cell .rx-list-cell {
+.rx-search-field-popup .rx-list-cell .rx-list-cell,
+.rx-filter-field-popup .rx-list-cell .rx-list-cell {
     -fx-background-color: transparent;
     -fx-padding: 0;
     -fx-label-padding: 0;
@@ -2510,11 +2511,15 @@
     -fx-background-color: -fx-text-background-color;
 }
 
-/* The status row is text only: nothing to press. */
-.rx-search-field-popup .rx-list-cell:status {
+/* The status area under the rows is as tall as a text row, and its content starts where
+   the rows' text starts: the rows' label padding plus the list's 1px inset. */
+.rx-search-field-popup > .popup-card > .container > .status-slot {
+    -fx-alignment: center-left;
+    -fx-padding: 0.333333em 0.833333em 0.333333em 0.333333em; /* 4 10 4 4 */
+}
+
+.rx-search-field-popup > .popup-card > .container > .status-slot > .message {
     -fx-text-fill: -rx-on-surface-secondary;
-    -rx-ripple-enabled: false;
-    -rx-state-overlay-enabled: false;
 }
 
 /*******************************************************************************

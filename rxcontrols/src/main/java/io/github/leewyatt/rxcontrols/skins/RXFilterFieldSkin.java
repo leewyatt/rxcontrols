@@ -151,6 +151,7 @@ public class RXFilterFieldSkin extends RXFieldBaseSkin {
 
     private void attachSupport() {
         support = new FilterFieldSupport(control, new ControlConfig());
+        support.setHistoryCellFactory(control.getHistoryCellFactory());
         support.setVisibleRowCount(control.getVisibleRowCount());
         // Focus stays in the field, so a screen reader learns of the highlighted row from it.
         support.popup().setOnHighlightChanged(
@@ -160,6 +161,8 @@ public class RXFilterFieldSkin extends RXFieldBaseSkin {
         // misses a new list that holds the same entries. historyReplaced() reads the new
         // list, so the property is valid again for the next replacement.
         disposer.registerListener(control.historyProperty(), support::historyReplaced);
+        disposer.registerListener(control.historyCellFactoryProperty(),
+                (obs, oldValue, newValue) -> support.setHistoryCellFactory(newValue));
         disposer.registerListener(control.visibleRowCountProperty(),
                 (obs, oldValue, newValue) -> support.setVisibleRowCount(newValue.intValue()));
         disposer.registerListener(support.historyAvailableProperty(), this::updateHistoryButton);

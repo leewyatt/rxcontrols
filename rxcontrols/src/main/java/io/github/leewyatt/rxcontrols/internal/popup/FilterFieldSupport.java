@@ -1,5 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.popup;
 
+import io.github.leewyatt.rxcontrols.RXListCell;
+import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.HistoryRow;
 import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.Row;
 import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
@@ -14,6 +16,8 @@ import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.InputMethodTextRun;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+
+import javafx.util.Callback;
 
 import java.util.List;
 import java.util.Objects;
@@ -145,6 +149,17 @@ public final class FilterFieldSupport {
     }
 
     // ==================== Configuration changes ====================
+
+    /**
+     * Sets the factory of the application's history cells.
+     *
+     * @param value the factory, or {@code null}
+     */
+    public void setHistoryCellFactory(Callback<RXListView<String>, RXListCell<String>> value) {
+        if (!disposed) {
+            popup.setHistoryCellFactory(value);
+        }
+    }
 
     /**
      * Sets how many rows the popup shows before it scrolls.

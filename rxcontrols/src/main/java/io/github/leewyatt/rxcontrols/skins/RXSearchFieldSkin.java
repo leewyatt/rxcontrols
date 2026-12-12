@@ -160,6 +160,8 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
         support = new SearchSupport<>(control, new ControlConfig(), RXSearchField.DEFAULT_REQUEST_DELAY);
         support.setConverter(control.getConverter());
         support.setSuggestionCellFactory(control.getSuggestionCellFactory());
+        support.setHistoryCellFactory(control.getHistoryCellFactory());
+        support.setErrorContent(control.getErrorContent());
         support.setVisibleRowCount(control.getVisibleRowCount());
         // Focus stays in the field, so a screen reader learns of the highlighted row from it.
         support.popup().setOnHighlightChanged(
@@ -178,6 +180,10 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
                 (obs, oldValue, newValue) -> support.setConverter(newValue));
         disposer.registerListener(control.suggestionCellFactoryProperty(),
                 (obs, oldValue, newValue) -> support.setSuggestionCellFactory(newValue));
+        disposer.registerListener(control.historyCellFactoryProperty(),
+                (obs, oldValue, newValue) -> support.setHistoryCellFactory(newValue));
+        disposer.registerListener(control.errorContentProperty(),
+                (obs, oldValue, newValue) -> support.setErrorContent(newValue));
         disposer.registerListener(control.visibleRowCountProperty(),
                 (obs, oldValue, newValue) -> support.setVisibleRowCount(newValue.intValue()));
 

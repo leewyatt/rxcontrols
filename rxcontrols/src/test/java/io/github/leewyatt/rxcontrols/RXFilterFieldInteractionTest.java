@@ -10,6 +10,7 @@ import javafx.collections.ObservableList;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.control.Skin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -666,6 +667,37 @@ public class RXFilterFieldInteractionTest {
                 h.field.setText("");
                 h.ok.requestFocus();
                 assertEquals(List.of("kotlin", "java"), h.field.getHistory(), "an empty field records nothing");
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void historyCellFactoryDrawsTheEarlierTexts() throws InterruptedException {
+        runOnFx(() -> {
+            FilterFieldHarness h = new FilterFieldHarness();
+            try {
+                h.field.setHistoryCellFactory(view -> new RXListCell<>() {
+                    @Override
+                    protected void updateItem(String item, boolean empty) {
+                        super.updateItem(item, empty);
+                        setText(empty || item == null ? null : "earlier " + item);
+                    }
+                });
+                h.field.getHistory().setAll("java", "kotlin");
+                h.key(KeyCode.DOWN);
+                assertTrue(h.popupOpen());
+                RXListCell<?> inner = (RXListCell<?>) h.cell(1).lookup(".container > .rx-list-cell");
+                assertEquals("earlier kotlin", inner.getText());
+
+                click(h.cell(1));
+                assertEquals("kotlin", h.field.getText(), "a click on the row still picks its text");
+
+                h.key(KeyCode.DOWN);
+                h.field.setHistoryCellFactory(null);
+                assertEquals("kotlin", ((Label) h.cell(0).lookup(".container > .label")).getText(),
+                        "without a factory the built-in text is back");
             } finally {
                 h.close();
             }

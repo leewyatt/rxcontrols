@@ -17,6 +17,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
+import javafx.scene.Node;
 import javafx.scene.control.TextField;
 import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.InputMethodTextRun;
@@ -243,6 +244,28 @@ public final class SearchSupport<T> {
     public void setSuggestionCellFactory(Callback<RXListView<T>, RXListCell<T>> value) {
         if (!disposed) {
             popup.setSuggestionCellFactory(value);
+        }
+    }
+
+    /**
+     * Sets the factory of the application's history cells.
+     *
+     * @param value the factory, or {@code null}
+     */
+    public void setHistoryCellFactory(Callback<RXListView<String>, RXListCell<String>> value) {
+        if (!disposed) {
+            popup.setHistoryCellFactory(value);
+        }
+    }
+
+    /**
+     * Sets the node shown under the rows after a failed request.
+     *
+     * @param value the node, or {@code null} for the built-in message
+     */
+    public void setErrorContent(Node value) {
+        if (!disposed) {
+            popup.setStatusContent(value);
         }
     }
 
@@ -519,7 +542,7 @@ public final class SearchSupport<T> {
     }
 
     private void showOrHide() {
-        if (popup.rows().isEmpty() || !field.isFocused() || !field.isEditable()) {
+        if (popup.isEmpty() || !field.isFocused() || !field.isEditable()) {
             hideOnly();
             return;
         }
@@ -540,6 +563,7 @@ public final class SearchSupport<T> {
         endPreview(restorePreview);
         advance(true);
         popup.setRows(List.of(), List.of());
+        popup.setStatus(null);
         if (open) {
             open = false;
             popup.hide();
@@ -559,10 +583,8 @@ public final class SearchSupport<T> {
     private void refreshRows() {
         List<Row<T>> rows = SearchRows.rows(typedText(), config.history(), config.historyFilterFactory(),
                 pool, config.historyRowLimit(), config.suggestionFactory() != null, popup::displayText);
-        if (error.get() != null) {
-            rows = SearchRows.withStatus(rows, Translations.text("RXSearchField.suggestionsFailed"));
-        }
         popup.setRows(rows, pool);
+        popup.setStatus(error.get() == null ? null : Translations.text("RXSearchField.suggestionsFailed"));
     }
 
     // Rows rebuilt while the popup is open: the highlight follows its row, or goes

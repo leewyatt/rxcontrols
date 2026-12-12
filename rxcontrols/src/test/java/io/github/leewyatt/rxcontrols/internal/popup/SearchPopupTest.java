@@ -4,7 +4,6 @@ import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.HistoryRow;
 import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.Row;
-import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.StatusRow;
 import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.SuggestionRow;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
@@ -58,7 +57,6 @@ public class SearchPopupTest {
 
     private static final PseudoClass HISTORY = PseudoClass.getPseudoClass("history");
     private static final PseudoClass SUGGESTION = PseudoClass.getPseudoClass("suggestion");
-    private static final PseudoClass STATUS = PseudoClass.getPseudoClass("status");
     private static final double TOLERANCE = 1.0;
 
     private record Book(String title, String isbn) {
@@ -148,19 +146,20 @@ public class SearchPopupTest {
     // ==================== Rows ====================
 
     @Test
-    public void threeKindsOfRows() throws InterruptedException {
+    public void twoKindsOfRowsAndTheStatusUnderThem() throws InterruptedException {
         SearchPopup<String> popup = onFx(() -> {
             SearchPopup<String> created = new SearchPopup<>();
-            List<Row<String>> rows = SearchRows.withStatus(SearchRows.rows("java", List.of("java 17"), null,
-                    List.of("javafx"), 3, true, created::displayText), "Couldn't load suggestions");
+            List<Row<String>> rows = SearchRows.rows("java", List.of("java 17"), null,
+                    List.of("javafx"), 3, true, created::displayText);
             created.setRows(rows, List.of("javafx"));
+            created.setStatus("Couldn't load suggestions");
             created.show(showField());
             return created;
         });
         pulses(3);
         runOnFx(() -> {
             List<RXListCell<?>> cells = rowCells();
-            assertEquals(3, cells.size());
+            assertEquals(2, cells.size(), "the status is not a row");
             RXListCell<?> history = cells.get(0);
             assertTrue(history.getPseudoClassStates().contains(HISTORY));
             assertNotNull(history.lookup(".history-icon"));
@@ -168,55 +167,122 @@ public class SearchPopupTest {
             assertNotNull(history.lookup(".remove-button > .icon"));
             assertEquals("Remove java 17", history.lookup(".remove-button").getAccessibleText());
 
-            RXListCell<?> status = cells.get(1);
-            assertTrue(status.getPseudoClassStates().contains(STATUS), "the status row follows the recent searches");
-            assertFalse(status.getPseudoClassStates().contains(HISTORY));
-            assertEquals("Couldn't load suggestions", status.getText());
-            assertEquals(new StatusRow<String>("Couldn't load suggestions"), status.getItem());
-
-            RXListCell<?> suggestion = cells.get(2);
+            RXListCell<?> suggestion = cells.get(1);
             assertTrue(suggestion.getPseudoClassStates().contains(SUGGESTION));
             assertFalse(suggestion.getPseudoClassStates().contains(HISTORY));
             assertEquals("javafx", suggestion.getText());
             assertNull(suggestion.lookup(".history-icon"), "no history icon on a suggestion row");
+
+            Region status = statusSlot();
+            RXListView<?> list = popupList();
+            assertTrue(status.isVisible());
+            assertSame(list.getParent(), status.getParent(), "beside the list, not in it");
+            assertEquals("Couldn't load suggestions", ((Label) status.lookup(".message")).getText());
+            assertTrue(status.getHeight() > 0.0);
+            assertEquals(list.getBoundsInParent().getMaxY(), status.getBoundsInParent().getMinY(), TOLERANCE,
+                    "right under the rows");
+
+            popup.setStatus(null);
+            assertFalse(status.isVisible());
+            assertFalse(status.isManaged(), "a hidden status takes no room");
+            assertFalse(popup.isEmpty());
         });
         runOnFx(popup::dispose);
     }
 
     @Test
-    public void theStatusRowCannotBeHighlightedOrSubmitted() throws InterruptedException {
+    public void theStatusIsNotARowToHighlightOrSubmit() throws InterruptedException {
         AtomicInteger submitted = new AtomicInteger();
         SearchPopup<String> popup = onFx(() -> {
             SearchPopup<String> created = new SearchPopup<>();
             created.setOnSubmit(row -> submitted.incrementAndGet());
-            List<Row<String>> rows = SearchRows.withStatus(SearchRows.rows("java", List.of("java 17"), null,
-                    List.of("javafx"), 3, true, created::displayText), "failed");
+            List<Row<String>> rows = SearchRows.rows("java", List.of("java 17"), null,
+                    List.of("javafx"), 3, true, created::displayText);
             created.setRows(rows, List.of("javafx"));
+            created.setStatus("failed");
             created.show(showField());
             return created;
         });
         pulses(3);
         runOnFx(() -> {
-            popup.highlight(1);
-            assertEquals(-1, popup.highlightedIndex(), "the status row is not highlighted");
             assertEquals(0, popup.moveDown());
-            assertEquals(2, popup.moveDown(), "Down steps over the status row");
-            assertEquals(0, popup.moveUp(), "and so does Up");
+            assertEquals(1, popup.moveDown());
+            assertEquals(-1, popup.moveDown(), "Down from the last row leaves the rows, not onto the status");
+            assertEquals(1, popup.moveUp());
+            assertEquals(1, popup.page(1), "Page Down stops at the last row");
 
-            RXListCell<?> status = rowCells().get(1);
+            Region status = statusSlot();
             fire(status, MouseEvent.MOUSE_PRESSED);
-            assertEquals(0, popup.highlightedIndex(), "a press on the status row does not move the highlight");
             fire(status, MouseEvent.MOUSE_RELEASED);
             fire(status, MouseEvent.MOUSE_CLICKED);
-            assertEquals(0, submitted.get(), "a click on the status row submits nothing");
+            assertEquals(1, popup.highlightedIndex(), "a click on the status does not move the highlight");
+            assertEquals(0, submitted.get(), "and submits nothing");
 
-            fire(rowCells().get(2), MouseEvent.MOUSE_CLICKED);
+            fire(rowCells().get(1), MouseEvent.MOUSE_CLICKED);
             assertEquals(1, submitted.get());
             popup.dispose();
         });
     }
 
-    // ==================== Embedded application cell ====================
+    @Test
+    public void aStatusAloneShowsWithoutTheList() throws InterruptedException {
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> created = new SearchPopup<>();
+            assertTrue(created.isEmpty(), "no rows and no status");
+            created.setStatus("failed");
+            assertFalse(created.isEmpty(), "a status is something to show");
+            created.show(showField());
+            return created;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            Region status = statusSlot();
+            RXListView<?> list = popupList();
+            assertFalse(list.isManaged(), "the empty list takes no room");
+            assertFalse(list.isVisible());
+            assertEquals(status.getHeight(), ((Region) status.getParent()).getHeight(), TOLERANCE,
+                    "the popup is as tall as the status");
+            assertEquals(-1, popup.moveDown(), "nothing to highlight");
+
+            popup.setRows(SearchRows.rows("java", List.of("java 17"), null, List.of(), 3, true,
+                    popup::displayText), List.of());
+        });
+        pulses(3);
+        runOnFx(() -> {
+            RXListView<?> list = popupList();
+            assertTrue(list.isManaged());
+            assertTrue(list.isVisible());
+            assertEquals(1, rowCells().size(), "the list is back with its row");
+            popup.dispose();
+        });
+    }
+
+    @Test
+    public void theApplicationNodeTakesThePlaceOfTheMessage() throws InterruptedException {
+        Label custom = new Label("Offline");
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> created = new SearchPopup<>();
+            created.setStatusContent(custom);
+            created.setStatus("failed");
+            created.show(showField());
+            return created;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            Region status = statusSlot();
+            assertSame(status, custom.getParent());
+            assertNull(status.lookup(".message"), "the message is not shown beside the node");
+            assertTrue(custom.getHeight() > 0.0, "the node is laid out");
+
+            popup.setStatusContent(null);
+            assertNull(custom.getParent(), "the node goes back to the application");
+            assertEquals("failed", ((Label) status.lookup(".message")).getText(), "the message is back");
+
+            popup.setStatusContent(custom);
+            popup.dispose();
+            assertNull(custom.getParent(), "a disposed popup keeps no node of the application");
+        });
+    }
 
     @Test
     public void theApplicationCellIsCreatedOncePerRowAndMirrorsTheRow() throws InterruptedException {
@@ -283,6 +349,105 @@ public class SearchPopupTest {
         });
     }
 
+    /** A history cell written as an application would: one label, kept in a field. */
+    private static final class RecentCell extends RXListCell<String> {
+        private final Label recent = new Label();
+
+        RecentCell() {
+            recent.getStyleClass().add("recent");
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        }
+
+        @Override
+        protected void updateItem(String item, boolean empty) {
+            super.updateItem(item, empty);
+            if (empty || item == null) {
+                setText(null);
+                setGraphic(null);
+            } else {
+                recent.setText("\u00bb " + item);
+                setGraphic(recent);
+            }
+        }
+    }
+
+    private static RecentCell recentCell(RXListCell<?> row) {
+        return row.lookup(".container") instanceof Parent container
+                ? container.getChildrenUnmodifiable().stream().filter(RecentCell.class::isInstance)
+                        .map(RecentCell.class::cast).findFirst().orElse(null)
+                : null;
+    }
+
+    @Test
+    public void theApplicationHistoryCellDrawsBetweenTheIconAndTheRemoveButton() throws InterruptedException {
+        AtomicInteger created = new AtomicInteger();
+        int[] afterShow = new int[1];
+        List<String> history = new ArrayList<>(List.of("java 17", "java 8", "java 11"));
+        List<String> removed = new ArrayList<>();
+        SearchPopup<String> popup = onFx(() -> {
+            SearchPopup<String> result = new SearchPopup<>();
+            result.setOnRemove(removed::add);
+            result.setHistoryCellFactory(view -> {
+                created.incrementAndGet();
+                return new RecentCell();
+            });
+            result.setRows(SearchRows.rows("java", history, null, List.of("javafx"), 3, true, result::displayText),
+                    List.of("javafx"));
+            result.show(showField());
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            afterShow[0] = created.get();
+            assertTrue(afterShow[0] <= 5, "one cell per history row and the measuring ones: " + afterShow[0]);
+            List<RXListCell<?>> rows = rowCells();
+            assertEquals(4, rows.size());
+            for (int i = 0; i < 3; i++) {
+                RXListCell<?> row = rows.get(i);
+                RecentCell inner = recentCell(row);
+                assertNotNull(inner, "row " + i);
+                assertEquals(history.get(i), inner.getItem());
+                assertEquals(i, inner.getIndex(), "the index among the recent searches");
+                assertEquals(history, inner.getListView().getItems());
+                assertNull(row.lookup(".container > .label"), "the built-in text gives way");
+                List<Node> parts = ((Parent) row.lookup(".container")).getChildrenUnmodifiable();
+                assertEquals(3, parts.size());
+                assertTrue(parts.get(0).getStyleClass().contains("history-icon"), "the icon stays the popup's");
+                assertSame(inner, parts.get(1));
+                assertTrue(parts.get(2).getStyleClass().contains("remove-button"), "and so does the remove button");
+                assertTrue(inner.getWidth() > 0.0 && inner.getHeight() > 0.0, "the cell is laid out");
+                assertTrue(inner.isMouseTransparent(), "the row takes the clicks");
+            }
+            assertNull(recentCell(rows.get(3)), "no history cell on a suggestion row");
+            assertEquals("javafx", rows.get(3).getText());
+
+            popup.highlight(1);
+            assertTrue(recentCell(rowCells().get(1)).isSelected(), "the row's highlight reaches the cell");
+            popup.highlight(2);
+            assertFalse(recentCell(rowCells().get(1)).isSelected());
+
+            fire(rowCells().get(0).lookup(".remove-button"), MouseEvent.MOUSE_CLICKED);
+            assertEquals(List.of("java 17"), removed, "the remove button still removes");
+
+            popup.setRows(SearchRows.rows("", List.of("kotlin", "scala", "groovy"), null, List.of(), 3,
+                    true, popup::displayText), List.of());
+        });
+        pulses(3);
+        runOnFx(() -> {
+            assertEquals("kotlin", recentCell(rowCells().get(0)).getItem(), "a reused cell shows the new entry");
+            assertEquals(afterShow[0], created.get(), "new rows reuse the cells");
+            popup.setHistoryCellFactory(null);
+        });
+        pulses(3);
+        runOnFx(() -> {
+            RXListCell<?> row = rowCells().get(0);
+            assertNull(recentCell(row));
+            assertEquals("kotlin", ((Label) row.lookup(".container > .label")).getText(),
+                    "without a factory the built-in text is back");
+            popup.dispose();
+        });
+    }
+
     // ==================== Height ====================
 
     @Test
@@ -341,8 +506,9 @@ public class SearchPopupTest {
     }
 
     @Test
-    public void mixedRowHeightsAndTheStatusRowAddUp() throws InterruptedException {
+    public void mixedRowHeightsAddUpAndTheStatusComesOnTop() throws InterruptedException {
         List<Book> books = books(10);
+        double[] listHeight = new double[1];
         SearchPopup<Book> popup = onFx(() -> {
             SearchPopup<Book> result = new SearchPopup<>();
             result.setConverter(TITLE);
@@ -361,19 +527,20 @@ public class SearchPopupTest {
             RXListView<?> list = popupList();
             assertEquals(2 * history + 6 * book + insets(list), list.getHeight(), TOLERANCE);
             assertEquals(book, list.getEstimatedCellSize(), TOLERANCE, "estimated from the first suggestion");
+            listHeight[0] = list.getHeight();
+            assertEquals(listHeight[0], ((Region) list.getParent()).getHeight(), TOLERANCE,
+                    "without a status the popup is as tall as the list");
 
-            List<Row<Book>> withStatus = SearchRows.withStatus(SearchRows.rows("java",
-                    numbered("java history", 2), null, books, 3, true, popup::displayText), "failed");
-            popup.setRows(withStatus, books);
+            popup.setStatus("failed");
         });
         pulses(3);
         runOnFx(() -> {
-            List<RXListCell<?>> rows = rowCells();
-            assertInstanceOfStatus(rows.get(2));
-            double status = rows.get(2).getHeight();
             RXListView<?> list = popupList();
-            assertEquals(2 * rows.get(0).getHeight() + status + 6 * rows.get(3).getHeight() + insets(list),
-                    list.getHeight(), TOLERANCE, "the status row is added on top of the eight rows");
+            Region status = statusSlot();
+            assertEquals(listHeight[0], list.getHeight(), TOLERANCE, "the eight rows keep their room");
+            assertTrue(status.getHeight() > 0.0);
+            assertEquals(listHeight[0] + status.getHeight(), ((Region) list.getParent()).getHeight(), TOLERANCE,
+                    "the status is added under the eight rows");
             popup.dispose();
         });
     }
@@ -887,8 +1054,8 @@ public class SearchPopupTest {
         return row.getGraphic() instanceof BookCell cell ? cell : null;
     }
 
-    private static void assertInstanceOfStatus(RXListCell<?> cell) {
-        assertTrue(cell.getItem() instanceof StatusRow, "status row expected, got " + cell.getItem());
+    private static Region statusSlot() {
+        return (Region) popupRoot().lookup(".status-slot");
     }
 
     private static List<String> numbered(String prefix, int count) {

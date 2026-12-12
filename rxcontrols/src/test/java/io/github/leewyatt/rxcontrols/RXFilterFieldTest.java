@@ -70,6 +70,7 @@ public class RXFilterFieldTest {
             assertTrue(field.isClearable());
             assertTrue(field.isSearchIconVisible());
             assertTrue(field.isRecordOnFocusLost());
+            assertNull(field.getHistoryCellFactory(), "built-in history text");
             assertFalse(field.isPopupShowing());
             assertTrue(field.getStyleClass().contains("rx-text-field"));
             assertTrue(field.getStyleClass().contains("rx-filter-field"));

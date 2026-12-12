@@ -6,7 +6,6 @@ import io.github.leewyatt.rxcontrols.RXScrollAlignment;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.HistoryRow;
 import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.Row;
-import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.StatusRow;
 import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.SuggestionRow;
 import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -27,20 +26,24 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.util.Callback;
 import javafx.util.StringConverter;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
  * The popup of the search field: one variable-height {@link RXListView} of recent
- * searches, suggestions and a status row, anchored under the field by
- * {@link PopupSupport}. Focus stays in the field; the list's selection model is the
- * highlight, and the caller drives it with the keyboard methods. The popup reports
- * a chosen row, a removed recent search, every highlight change and every hide to
- * the caller; it does not write the field or the history itself. Use on the JavaFX Application Thread.
+ * searches and suggestions with a status area under it, anchored under the field
+ * by {@link PopupSupport}. Focus stays in the field; the list's selection model is
+ * the highlight, and the caller drives it with the keyboard methods. The status
+ * area is not a row: it is never highlighted or chosen and does not scroll with the
+ * list. The popup reports a chosen row, a removed recent search, every highlight
+ * change and every hide to the caller; it does not write the field or the history
+ * itself. Use on the JavaFX Application Thread.
  *
  * @param <T> the suggestion type
  */
@@ -54,7 +57,6 @@ public final class SearchPopup<T> {
 
     private static final PseudoClass HISTORY_PSEUDO_CLASS = PseudoClass.getPseudoClass("history");
     private static final PseudoClass SUGGESTION_PSEUDO_CLASS = PseudoClass.getPseudoClass("suggestion");
-    private static final PseudoClass STATUS_PSEUDO_CLASS = PseudoClass.getPseudoClass("status");
 
     // ==================== Fields ====================
 
@@ -90,19 +92,26 @@ public final class SearchPopup<T> {
     // suggestions and the converter, never in a scene.
     private final RXListView<T> shadowList = new RXListView<>();
 
+    // The same for the application's history cells: the recent searches the popup shows.
+    private final RXListView<String> historyShadowList = new RXListView<>();
+
     // Measure rows with the popup's styles; unmanaged and invisible beside the list.
     private final RowCell historyMeasureCell = new RowCell();
     private final RowCell suggestionMeasureCell = new RowCell();
 
-    private final StackPane container = new StackPane(list, historyMeasureCell, suggestionMeasureCell);
+    // Under the list: the message, or the application's node in its place.
+    private final Label message = new Label();
+    private final StackPane statusSlot = new StackPane(message);
+
+    private final VBox container = new VBox(list, statusSlot, historyMeasureCell, suggestionMeasureCell);
     private final PopupSupport support;
     private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private StringConverter<T> converter;
     private Callback<RXListView<T>, RXListCell<T>> suggestionCellFactory;
+    private Callback<RXListView<String>, RXListCell<String>> historyCellFactory;
     private int visibleRowCount = DEFAULT_VISIBLE_ROW_COUNT;
     private Node anchor;
-    private int statusRowCount;
     // The list skin's vertical scroll bar, found on first use.
     private ScrollBar verticalBar;
 
@@ -129,12 +138,18 @@ public final class SearchPopup<T> {
         list.setFocusTraversable(false);
         list.setFixedCellSize(-1.0);
         list.setCellFactory(rowCellFactory());
+        // Without rows the list takes no room, so a status alone is as tall as itself.
+        showList(false);
 
         for (RowCell cell : List.of(historyMeasureCell, suggestionMeasureCell)) {
             cell.updateListView(list);
             cell.setManaged(false);
             cell.setVisible(false);
         }
+        message.getStyleClass().add("message");
+        statusSlot.getStyleClass().add("status-slot");
+        statusSlot.setManaged(false);
+        statusSlot.setVisible(false);
         container.getStyleClass().add("container");
 
         support = new PopupSupport(container);
@@ -189,10 +204,13 @@ public final class SearchPopup<T> {
         support.dispose();
         list.getItems().clear();
         shadowList.getItems().clear();
+        historyShadowList.getItems().clear();
         historyMeasureCell.updateIndex(-1);
         suggestionMeasureCell.updateIndex(-1);
-        historyMeasureCell.dropInnerCell();
-        suggestionMeasureCell.dropInnerCell();
+        historyMeasureCell.dropInnerCells();
+        suggestionMeasureCell.dropInnerCells();
+        // The application's status node goes back to the application.
+        statusSlot.getChildren().clear();
         anchor = null;
         onSubmit = null;
         onRemove = null;
@@ -249,10 +267,22 @@ public final class SearchPopup<T> {
      */
     public void setRows(List<Row<T>> rows, List<T> suggestions) {
         shadowList.getItems().setAll(suggestions);
+        List<String> recent = new ArrayList<>();
+        for (Row<T> row : rows) {
+            if (row instanceof HistoryRow<T> history) {
+                recent.add(history.text());
+            }
+        }
+        historyShadowList.getItems().setAll(recent);
         clearHighlight();
-        statusRowCount = (int) rows.stream().filter(row -> row instanceof StatusRow).count();
         list.getItems().setAll(rows);
         clearHighlight();
+        showList(!rows.isEmpty());
+    }
+
+    private void showList(boolean shown) {
+        list.setManaged(shown);
+        list.setVisible(shown);
     }
 
     /**
@@ -262,6 +292,35 @@ public final class SearchPopup<T> {
      */
     public List<Row<T>> rows() {
         return list.getItems();
+    }
+
+    /**
+     * Shows a message under the rows, or hides the status area.
+     *
+     * @param text the message, or {@code null} for no status
+     */
+    public void setStatus(String text) {
+        message.setText(text);
+        statusSlot.setManaged(text != null);
+        statusSlot.setVisible(text != null);
+    }
+
+    /**
+     * Sets the node the status area shows in place of the message.
+     *
+     * @param content the node, or {@code null} for the message
+     */
+    public void setStatusContent(Node content) {
+        statusSlot.getChildren().setAll(content == null ? message : content);
+    }
+
+    /**
+     * Returns whether the popup has nothing to show: no rows and no status.
+     *
+     * @return whether the popup is empty
+     */
+    public boolean isEmpty() {
+        return list.getItems().isEmpty() && !statusSlot.isManaged();
     }
 
     /**
@@ -287,7 +346,19 @@ public final class SearchPopup<T> {
     }
 
     /**
-     * Sets how many data rows the popup shows before it scrolls; values below 1 count
+     * Sets the factory of the application's history cells. A cell draws the recent
+     * search between the history icon and the remove button, which stay the popup's.
+     * Cells from the previous factory are dropped.
+     *
+     * @param value the factory, or {@code null} for the built-in text
+     */
+    public void setHistoryCellFactory(Callback<RXListView<String>, RXListCell<String>> value) {
+        historyCellFactory = value;
+        refreshCells();
+    }
+
+    /**
+     * Sets how many rows the popup shows before it scrolls; values below 1 count
      * as 1.
      *
      * @param value the visible row count
@@ -312,7 +383,7 @@ public final class SearchPopup<T> {
      * Returns the text of a row: a recent search's text or a suggestion's text.
      *
      * @param row the row
-     * @return the text; {@code ""} for a status row
+     * @return the text; {@code ""} for {@code null}
      */
     public String rowText(Row<T> row) {
         if (row instanceof HistoryRow<T> history) {
@@ -365,8 +436,8 @@ public final class SearchPopup<T> {
     }
 
     /**
-     * Highlights a row and scrolls it into view; a negative index, an index out of
-     * range or a status row clears the highlight.
+     * Highlights a row and scrolls it into view; an index out of range clears the
+     * highlight.
      *
      * @param index the row index
      */
@@ -375,7 +446,7 @@ public final class SearchPopup<T> {
         if (model == null) {
             return;
         }
-        if (!isSelectable(index)) {
+        if (index < 0 || index >= list.getItems().size()) {
             model.clearSelection();
             return;
         }
@@ -394,28 +465,26 @@ public final class SearchPopup<T> {
     }
 
     /**
-     * Moves the highlight one selectable row down; from no highlight to the first
-     * row, from the last row to no highlight.
+     * Moves the highlight one row down; from no highlight to the first row, from the
+     * last row to no highlight.
      *
      * @return the new index, or {@code -1} for no highlight
      */
     public int moveDown() {
         int current = highlightedIndex();
-        int next = nextSelectable(current < 0 ? 0 : current + 1, 1);
-        highlight(next);
+        highlight(current < 0 ? 0 : current + 1);
         return highlightedIndex();
     }
 
     /**
-     * Moves the highlight one selectable row up; from no highlight to the last row,
-     * from the first row to no highlight.
+     * Moves the highlight one row up; from no highlight to the last row, from the
+     * first row to no highlight.
      *
      * @return the new index, or {@code -1} for no highlight
      */
     public int moveUp() {
         int current = highlightedIndex();
-        int next = nextSelectable(current < 0 ? list.getItems().size() - 1 : current - 1, -1);
-        highlight(next);
+        highlight(current < 0 ? list.getItems().size() - 1 : current - 1);
         return highlightedIndex();
     }
 
@@ -448,31 +517,19 @@ public final class SearchPopup<T> {
                 target = current > top ? top : Math.max(0, current - step);
             }
         }
-        int selectable = nextSelectable(target, direction > 0 ? 1 : -1);
-        if (selectable < 0) {
-            selectable = nextSelectable(target, direction > 0 ? -1 : 1);
-        }
-        if (selectable >= 0) {
-            highlight(selectable);
-        }
+        highlight(target);
         return highlightedIndex();
     }
 
     /**
-     * Highlights the selectable row at the index, or the nearest one after it, or
-     * before it: where the highlight lands after the highlighted row was removed.
+     * Highlights the row at the index, or the last row when the index is past the
+     * end: where the highlight lands after the highlighted row was removed.
      *
      * @param index the index the removed row had
-     * @return the new index, or {@code -1} when no row can be highlighted
+     * @return the new index, or {@code -1} when there is no row
      */
     public int highlightNear(int index) {
-        int count = list.getItems().size();
-        int from = Math.max(0, Math.min(index, count - 1));
-        int target = nextSelectable(from, 1);
-        if (target < 0) {
-            target = nextSelectable(from, -1);
-        }
-        highlight(target);
+        highlight(Math.max(0, Math.min(index, list.getItems().size() - 1)));
         return highlightedIndex();
     }
 
@@ -502,19 +559,6 @@ public final class SearchPopup<T> {
         }
     }
 
-    private boolean isSelectable(int index) {
-        return index >= 0 && index < list.getItems().size() && !(list.getItems().get(index) instanceof StatusRow);
-    }
-
-    private int nextSelectable(int from, int step) {
-        for (int i = from; i >= 0 && i < list.getItems().size(); i += step) {
-            if (isSelectable(i)) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     // ==================== Mouse ====================
 
     private void onListClicked(MouseEvent event) {
@@ -522,7 +566,7 @@ public final class SearchPopup<T> {
             return;
         }
         RowCell cell = enclosingRowCell(event.getTarget());
-        if (cell == null || cell.isEmpty() || cell.getItem() == null || cell.getItem() instanceof StatusRow) {
+        if (cell == null || cell.isEmpty() || cell.getItem() == null) {
             return;
         }
         event.consume();
@@ -547,32 +591,28 @@ public final class SearchPopup<T> {
     // ==================== Height ====================
 
     // The rows have different heights (a one-line recent search, a two-line book), so
-    // the popup is as tall as the first visible rows measure, plus the status row.
+    // the list is as tall as the first visible rows measure.
     private double listPrefHeight(double width) {
         double rowWidth = measureWidth(width);
         List<Row<T>> rows = list.getItems();
         int limit = Math.max(1, visibleRowCount);
-        if (rowWidth > 0.0 && rows.size() - statusRowCount > limit) {
+        if (rowWidth > 0.0 && rows.size() > limit) {
             // The list will scroll, and its rows are narrower by the scroll bar.
             rowWidth = Math.max(0.0, rowWidth - scrollBarBreadth());
         }
-        int dataRows = 0;
         boolean firstSuggestionMeasured = false;
         double height = 0.0;
         for (int i = 0; i < rows.size(); i++) {
             Row<T> row = rows.get(i);
-            if (row instanceof StatusRow) {
-                height += list.snapSizeY(measure(i, rowWidth));
-            } else if (dataRows < limit) {
+            if (i < limit) {
                 double rowHeight = measure(i, rowWidth);
                 height += list.snapSizeY(rowHeight);
-                dataRows++;
                 if (!firstSuggestionMeasured && row instanceof SuggestionRow) {
                     firstSuggestionMeasured = true;
                     updateEstimatedCellSize(rowHeight);
                 }
             } else if (row instanceof SuggestionRow) {
-                // The status row sits before the suggestions; nothing further adds height.
+                // Nothing further adds height; the first suggestion still sets the estimate.
                 if (!firstSuggestionMeasured) {
                     updateEstimatedCellSize(measure(i, rowWidth));
                 }
@@ -627,8 +667,8 @@ public final class SearchPopup<T> {
     // application's cells of the previous factory and re-renders the text rows.
     private void refreshCells() {
         list.setCellFactory(rowCellFactory());
-        historyMeasureCell.dropInnerCell();
-        suggestionMeasureCell.dropInnerCell();
+        historyMeasureCell.dropInnerCells();
+        suggestionMeasureCell.dropInnerCells();
         list.requestLayout();
     }
 
@@ -637,7 +677,66 @@ public final class SearchPopup<T> {
     }
 
     /**
-     * One row of the popup. The same cell shows any kind of row as it is reused;
+     * The application's cell inside one row: created once per row cell and per
+     * factory, never per item.
+     *
+     * @param <E> the item type of the application's cell
+     */
+    private static final class EmbeddedCell<E> {
+
+        private RXListCell<E> cell;
+        private Callback<RXListView<E>, RXListCell<E>> factory;
+
+        // The cell of the factory, created on first use; null without a factory, or
+        // when the factory returns none.
+        RXListCell<E> resolve(Callback<RXListView<E>, RXListCell<E>> current, RXListView<E> shadow) {
+            if (current == null) {
+                drop();
+                return null;
+            }
+            if (cell == null || factory != current) {
+                drop();
+                RXListCell<E> created = current.call(shadow);
+                if (created == null) {
+                    return null;
+                }
+                created.updateListView(shadow);
+                // The row is the list item: it takes the clicks, hover and the
+                // screen reader's focus; the application's cell only draws.
+                created.setMouseTransparent(true);
+                created.setFocusTraversable(false);
+                created.setAccessibleRole(AccessibleRole.NODE);
+                if (created.getMaxHeight() == Region.USE_COMPUTED_SIZE) {
+                    // The row fills its graphic up to the graphic's maximum height. A
+                    // cell's computed maximum is its height for an unlimited width, so
+                    // content that wraps at the row's width would be cut to one line.
+                    created.setMaxHeight(Double.MAX_VALUE);
+                }
+                cell = created;
+                factory = current;
+            }
+            return cell;
+        }
+
+        RXListCell<E> cell() {
+            return cell;
+        }
+
+        void release() {
+            if (cell != null && cell.getIndex() >= 0) {
+                cell.updateIndex(-1);
+            }
+        }
+
+        void drop() {
+            release();
+            cell = null;
+            factory = null;
+        }
+    }
+
+    /**
+     * One row of the popup. The same cell shows either kind of row as it is reused;
      * every sub-node is a field, created once.
      */
     private final class RowCell extends RXListCell<Row<T>> {
@@ -648,9 +747,10 @@ public final class SearchPopup<T> {
         private final StackPane removeButton = new StackPane(removeIcon);
         private final HBox historyContainer = new HBox(historyIcon, historyLabel, removeButton);
 
-        // The application's cell, created the first time this row shows a suggestion.
-        private RXListCell<T> innerCell;
-        private Callback<RXListView<T>, RXListCell<T>> innerFactory;
+        // The application's cells, each created the first time this row shows a row
+        // of its kind.
+        private final EmbeddedCell<T> suggestionInner = new EmbeddedCell<>();
+        private final EmbeddedCell<String> historyInner = new EmbeddedCell<>();
 
         RowCell() {
             historyIcon.getStyleClass().add("history-icon");
@@ -676,8 +776,10 @@ public final class SearchPopup<T> {
             // submits without it.
             addEventHandler(MouseEvent.MOUSE_PRESSED, MouseEvent::consume);
             selectedProperty().addListener((obs, wasSelected, selected) -> {
-                if (innerCell != null && getItem() instanceof SuggestionRow) {
-                    innerCell.updateSelected(selected);
+                RXListCell<?> inner = getItem() instanceof SuggestionRow ? suggestionInner.cell()
+                        : getItem() instanceof HistoryRow ? historyInner.cell() : null;
+                if (inner != null) {
+                    inner.updateSelected(selected);
                 }
             });
         }
@@ -686,8 +788,8 @@ public final class SearchPopup<T> {
             return SearchPopup.this;
         }
 
-        // A recent search is read as one, and a suggestion by its converter text whatever
-        // the application's cell draws. A status row is read from its own text.
+        // A recent search is read as one, and a suggestion by its converter text, whatever
+        // the application's cell draws.
         @Override
         public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
             if (attribute == AccessibleAttribute.TEXT && !isEmpty()) {
@@ -708,9 +810,11 @@ public final class SearchPopup<T> {
             boolean shown = !empty && row != null;
             pseudoClassStateChanged(HISTORY_PSEUDO_CLASS, shown && row instanceof HistoryRow);
             pseudoClassStateChanged(SUGGESTION_PSEUDO_CLASS, shown && row instanceof SuggestionRow);
-            pseudoClassStateChanged(STATUS_PSEUDO_CLASS, shown && row instanceof StatusRow);
             if (!(shown && row instanceof SuggestionRow)) {
-                releaseInnerCell();
+                suggestionInner.release();
+            }
+            if (!(shown && row instanceof HistoryRow)) {
+                historyInner.release();
             }
             if (!shown) {
                 setText(null);
@@ -718,11 +822,20 @@ public final class SearchPopup<T> {
                 return;
             }
             if (row instanceof HistoryRow<T> history) {
-                historyLabel.setText(history.text());
                 removeButton.setAccessibleText(Translations.format("RXSearchField.removeHistory", history.text()));
+                RXListCell<String> inner = historyInner.resolve(historyCellFactory, historyShadowList);
+                if (inner == null) {
+                    historyLabel.setText(history.text());
+                    showHistoryContent(historyLabel);
+                } else {
+                    // Recent searches come first, so the row's index is its index among them.
+                    inner.updateIndex(getIndex());
+                    inner.updateSelected(isSelected());
+                    showHistoryContent(inner);
+                }
                 showGraphic(historyContainer);
             } else if (row instanceof SuggestionRow<T> suggestion) {
-                RXListCell<T> inner = innerCell();
+                RXListCell<T> inner = suggestionInner.resolve(suggestionCellFactory, shadowList);
                 if (inner == null) {
                     showText(displayText(suggestion.item()));
                 } else {
@@ -730,8 +843,6 @@ public final class SearchPopup<T> {
                     inner.updateSelected(isSelected());
                     showGraphic(inner);
                 }
-            } else if (row instanceof StatusRow<T> status) {
-                showText(status.message());
             }
         }
 
@@ -747,52 +858,26 @@ public final class SearchPopup<T> {
             setGraphic(graphic);
         }
 
-        // The application's cell is created once per row cell and per factory, never
-        // per suggestion.
-        private RXListCell<T> innerCell() {
-            if (suggestionCellFactory == null) {
-                dropInnerCell();
-                return null;
-            }
-            if (innerCell == null || innerFactory != suggestionCellFactory) {
-                dropInnerCell();
-                RXListCell<T> created = suggestionCellFactory.call(shadowList);
-                if (created == null) {
-                    return null;
+        // Between the history icon and the remove button: the built-in label, or the
+        // application's cell in its place, taking the width the two leave.
+        private void showHistoryContent(Region content) {
+            final int contentIndex = 1;
+            if (historyContainer.getChildren().get(contentIndex) != content) {
+                if (content.getMaxWidth() == Region.USE_COMPUTED_SIZE) {
+                    content.setMaxWidth(Double.MAX_VALUE);
                 }
-                created.updateListView(shadowList);
-                // The row is the list item: it takes the clicks, hover and the
-                // screen reader's focus; the application's cell only draws.
-                created.setMouseTransparent(true);
-                created.setFocusTraversable(false);
-                created.setAccessibleRole(AccessibleRole.NODE);
-                if (created.getMaxHeight() == Region.USE_COMPUTED_SIZE) {
-                    // The row fills its graphic up to the graphic's maximum height. A
-                    // cell's computed maximum is its height for an unlimited width, so
-                    // content that wraps at the row's width would be cut to one line.
-                    created.setMaxHeight(Double.MAX_VALUE);
-                }
-                innerCell = created;
-                innerFactory = suggestionCellFactory;
-            }
-            return innerCell;
-        }
-
-        private void releaseInnerCell() {
-            if (innerCell != null && innerCell.getIndex() >= 0) {
-                innerCell.updateIndex(-1);
+                HBox.setHgrow(content, Priority.ALWAYS);
+                historyContainer.getChildren().set(contentIndex, content);
             }
         }
 
-        void dropInnerCell() {
-            if (innerCell != null) {
-                releaseInnerCell();
-                if (getGraphic() == innerCell) {
-                    setGraphic(null);
-                }
-                innerCell = null;
-                innerFactory = null;
+        void dropInnerCells() {
+            if (suggestionInner.cell() != null && getGraphic() == suggestionInner.cell()) {
+                setGraphic(null);
             }
+            showHistoryContent(historyLabel);
+            suggestionInner.drop();
+            historyInner.drop();
         }
 
         private void onRemoveClicked(MouseEvent event) {
