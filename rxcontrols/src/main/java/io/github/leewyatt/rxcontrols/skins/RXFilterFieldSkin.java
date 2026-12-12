@@ -358,6 +358,11 @@ public class RXFilterFieldSkin extends RXFieldBaseSkin {
         }
 
         @Override
+        public boolean recordOnFocusLost() {
+            return control.isRecordOnFocusLost();
+        }
+
+        @Override
         public boolean clearable() {
             return control.isClearable();
         }

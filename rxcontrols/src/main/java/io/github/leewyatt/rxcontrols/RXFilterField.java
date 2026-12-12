@@ -40,7 +40,10 @@ import javafx.scene.control.Skin;
  * The text is recorded at the front of {@link #historyProperty() history} when
  * the user presses Enter, picks a history row, or moves focus to another node of
  * the same scene. Switching to another window records nothing, and neither does a
- * read-only field. An older entry equal to the text apart from case, character
+ * read-only field. Recording when focus moves on is there for users who type and
+ * go straight to the results without pressing Enter; it also records a word typed
+ * halfway, and {@link #recordOnFocusLostProperty() recordOnFocusLost} switches it
+ * off. An older entry equal to the text apart from case, character
  * width and surrounding white space is removed, and the list is trimmed to
  * {@link #historyCapacityProperty() historyCapacity}. To keep the history between
  * runs, give the field a list saved in the user's preferences:
@@ -201,6 +204,39 @@ public class RXFilterField extends RXTextField {
      */
     public final void setHistoryCapacity(int value) {
         historyCapacity.set(value);
+    }
+
+    // ==================== Record On Focus Lost ====================
+
+    private final BooleanProperty recordOnFocusLost = new SimpleBooleanProperty(this, "recordOnFocusLost", true);
+
+    /**
+     * Whether the text is recorded in the history when focus moves from the field
+     * to another node of the same scene. When {@code false}, only Enter and a picked
+     * history row record. Switching to another window never records.
+     *
+     * @return the record-on-focus-lost property
+     */
+    public final BooleanProperty recordOnFocusLostProperty() {
+        return recordOnFocusLost;
+    }
+
+    /**
+     * Returns whether the text is recorded when focus moves on.
+     *
+     * @return whether focus moving to another node records the text
+     */
+    public final boolean isRecordOnFocusLost() {
+        return recordOnFocusLost.get();
+    }
+
+    /**
+     * Sets whether the text is recorded when focus moves on.
+     *
+     * @param value whether focus moving to another node records the text
+     */
+    public final void setRecordOnFocusLost(boolean value) {
+        recordOnFocusLost.set(value);
     }
 
     // ==================== Visible Row Count ====================

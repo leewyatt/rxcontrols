@@ -673,6 +673,45 @@ public class RXFilterFieldInteractionTest {
     }
 
     @Test
+    public void withRecordOnFocusLostOffOnlyEnterAndAPickedRowRecord() throws InterruptedException {
+        runOnFx(() -> {
+            FilterFieldHarness h = new FilterFieldHarness();
+            try {
+                h.field.setRecordOnFocusLost(false);
+                h.field.getHistory().setAll("java");
+                h.field.setText("kot");
+                h.key(KeyCode.DOWN);
+                h.ok.requestFocus();
+                assertSame(h.ok, h.stage.getScene().getFocusOwner());
+                assertFalse(h.popupOpen(), "the popup still closes");
+                assertEquals(List.of("java"), h.field.getHistory(), "focus moving on records nothing");
+
+                h.field.focusInPlace();
+                h.key(KeyCode.TAB);
+                assertSame(h.ok, h.stage.getScene().getFocusOwner());
+                assertEquals(List.of("java"), h.field.getHistory(), "nor does Tab");
+
+                h.field.focusInPlace();
+                h.key(KeyCode.ENTER);
+                assertEquals(List.of("kot", "java"), h.field.getHistory(), "Enter records");
+                h.key(KeyCode.DOWN);
+                h.key(KeyCode.DOWN);
+                h.key(KeyCode.DOWN);
+                h.key(KeyCode.ENTER);
+                assertEquals(List.of("java", "kot"), h.field.getHistory(), "and so does a picked row");
+
+                h.field.setRecordOnFocusLost(true);
+                h.field.setText("gradle");
+                h.ok.requestFocus();
+                assertEquals(List.of("gradle", "java", "kot"), h.field.getHistory(),
+                        "switched back on, it applies to the next focus change");
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
     public void aWindowLosingFocusRecordsNothing() throws InterruptedException {
         runOnFx(() -> {
             FilterFieldHarness h = new FilterFieldHarness();

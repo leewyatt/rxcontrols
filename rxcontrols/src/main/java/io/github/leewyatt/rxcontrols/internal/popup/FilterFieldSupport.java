@@ -48,6 +48,13 @@ public final class FilterFieldSupport {
         int historyCapacity();
 
         /**
+         * Returns whether focus moving to another node of the scene records the text.
+         *
+         * @return whether to record when focus moves on
+         */
+        boolean recordOnFocusLost();
+
+        /**
          * Returns whether Escape on a closed popup may clear the field.
          *
          * @return whether the field is clearable
@@ -218,7 +225,7 @@ public final class FilterFieldSupport {
         // node. When the window loses focus the owner is still the field, and a
         // field that left its scene has none.
         Scene scene = field.getScene();
-        if (scene != null && scene.getFocusOwner() != field) {
+        if (config.recordOnFocusLost() && scene != null && scene.getFocusOwner() != field) {
             record(field.getText());
         }
     }

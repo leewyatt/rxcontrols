@@ -33,10 +33,11 @@ import java.util.function.Predicate;
  * <p>The preview filters a list of 160 entries on every keystroke. Under the field, readouts show
  * {@code popupShowing}, how many entries match and how many filters the history holds, and a log lists each action
  * event the field fires and each change of the history, so Enter, a picked entry and moving the focus to the list
- * can be told apart. The right pane drives the history ({@code historyCapacity}, showing it and clearing it), the
- * popup ({@code visibleRowCount}) and the field itself ({@code clearable}, {@code searchIconVisible},
- * {@code editable}, a match count in the trailing slot, right-to-left, font size). Two more filter fields open in
- * an {@code RXDialog} and an {@code RXPopover}, to try Escape and Enter inside an overlay.
+ * can be told apart. The right pane drives the history ({@code historyCapacity}, {@code recordOnFocusLost}, showing
+ * it and clearing it), the popup ({@code visibleRowCount}) and the field itself ({@code clearable},
+ * {@code searchIconVisible}, {@code editable}, a match count in the trailing slot, right-to-left, font size). Two
+ * more filter fields open in an {@code RXDialog} and an {@code RXPopover}, to try Escape and Enter inside an
+ * overlay.
  *
  * <p>For a table of books filtered by title and description, with saved filters, see {@link RXFilterFieldDemo}.
  */
@@ -142,6 +143,9 @@ public class RXFilterFieldShowcase extends RXShowcaseApplication {
         capacity.valueProperty().addListener((obs, old, value) ->
                 field.setHistoryCapacity((int) Math.round(value.doubleValue())));
 
+        CheckBox onFocusLost = new CheckBox("Record when focus moves on");
+        onFocusLost.selectedProperty().bindBidirectional(field.recordOnFocusLostProperty());
+
         // The history opens only while the field has the focus, so the button hands it back first.
         Button show = new Button("Show history");
         show.setMaxWidth(Double.MAX_VALUE);
@@ -154,15 +158,17 @@ public class RXFilterFieldShowcase extends RXShowcaseApplication {
         clear.setMaxWidth(Double.MAX_VALUE);
         clear.setOnAction(event -> field.getHistory().clear());
 
-        Label hint = new Label("Typing never opens the history: click the search icon or press Down. Enter, a "
-                + "picked entry, and moving the focus to another control (click the list) record the text; "
-                + "switching to another window does not. Capacity 0 keeps the entries but records no new ones. "
-                + "With an empty history the arrow beside the icon disappears.");
+        Label hint = new Label("Typing never opens the history: click the search icon or press Down. Enter and a "
+                + "picked entry record the text. So does moving the focus to another control (click the list, "
+                + "press Tab) unless that is switched off; switching to another window never does. Capacity 0 "
+                + "keeps the entries but records no new ones. With an empty history the arrow beside the icon "
+                + "disappears.");
         hint.getStyleClass().add("hint");
         hint.setWrapText(true);
 
         return createGrid(
                 row("Capacity", capacity, createValueLabel(capacity, "%.0f")),
+                row(onFocusLost),
                 row(show),
                 row(clear),
                 row(hint));

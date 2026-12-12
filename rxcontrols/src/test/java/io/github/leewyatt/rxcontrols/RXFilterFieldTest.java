@@ -69,6 +69,7 @@ public class RXFilterFieldTest {
             assertEquals(RXFilterField.DEFAULT_VISIBLE_ROW_COUNT, field.getVisibleRowCount());
             assertTrue(field.isClearable());
             assertTrue(field.isSearchIconVisible());
+            assertTrue(field.isRecordOnFocusLost());
             assertFalse(field.isPopupShowing());
             assertTrue(field.getStyleClass().contains("rx-text-field"));
             assertTrue(field.getStyleClass().contains("rx-filter-field"));
