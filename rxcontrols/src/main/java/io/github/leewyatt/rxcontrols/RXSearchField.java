@@ -36,6 +36,11 @@ import java.util.function.Predicate;
  * searches scroll away with the suggestions, and suggestions are never cut off,
  * even tens of thousands of them. Focus stays in the field while the popup is open.
  *
+ * <p>Use this field for a popup of suggestions under the field, or when the user
+ * picks an application object from them. Use {@link RXFilterField} when the
+ * results are on the page and must stay visible while the user types, or when
+ * Enter should behave as in a plain text field.
+ *
  * <p>A search over plain strings:
  * <pre>{@code
  * RXSearchField<String> search = new RXSearchField<>();
@@ -139,6 +144,7 @@ import java.util.function.Predicate;
  *
  * @param <T> the suggestion type
  * @see RXSearchEvent
+ * @see RXFilterField
  */
 public class RXSearchField<T> extends RXTextField {
 
