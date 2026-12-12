@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXDialog;
 import io.github.leewyatt.rxcontrols.RXFilterField;
+import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXPopover;
 import io.github.leewyatt.rxcontrols.samples.demo.RXFilterFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
@@ -15,10 +16,12 @@ import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
@@ -34,7 +37,7 @@ import java.util.function.Predicate;
  * {@code popupShowing}, how many entries match and how many filters the history holds, and a log lists each action
  * event the field fires and each change of the history, so Enter, a picked entry and moving the focus to the list
  * can be told apart. The right pane drives the history ({@code historyCapacity}, {@code recordOnFocusLost}, showing
- * it and clearing it), the popup ({@code visibleRowCount}) and the field itself ({@code clearable},
+ * it and clearing it), the popup ({@code visibleRowCount}, {@code historyCellFactory}) and the field itself ({@code clearable},
  * {@code searchIconVisible}, {@code editable}, a match count in the trailing slot, right-to-left, font size). Two
  * more filter fields open in an {@code RXDialog} and an {@code RXPopover}, to try Escape and Enter inside an
  * overlay.
@@ -179,12 +182,17 @@ public class RXFilterFieldShowcase extends RXShowcaseApplication {
         rows.valueProperty().addListener((obs, old, value) ->
                 field.setVisibleRowCount((int) Math.round(value.doubleValue())));
 
+        CheckBox counts = new CheckBox("Entries each filter matches (history cell factory)");
+        counts.selectedProperty().addListener((obs, old, value) ->
+                field.setHistoryCellFactory(value ? view -> new CountCell() : null));
+
         Button fill = new Button("Fill the history with 12 filters");
         fill.setMaxWidth(Double.MAX_VALUE);
         fill.setOnAction(event -> field.getHistory().setAll(TOPICS.subList(0, 12)));
 
         return createGrid(
                 row("Visible rows", rows, createValueLabel(rows, "%.0f")),
+                row(counts),
                 row(fill));
     }
 
@@ -279,6 +287,40 @@ public class RXFilterFieldShowcase extends RXShowcaseApplication {
             log.getItems().remove(0);
         }
         log.scrollTo(log.getItems().size() - 1);
+    }
+
+    // ==================== History cell ====================
+
+    // Draws the text part of a history row, with how many entries of the list the filter matches; the history
+    // icon and the remove button stay the popup's. The nodes are fields: updateItem runs each time the cell is
+    // re-bound.
+    private final class CountCell extends RXListCell<String> {
+
+        private final Label text = new Label();
+        private final Label count = new Label();
+        private final HBox line = new HBox(8.0, text, count);
+
+        CountCell() {
+            count.getStyleClass().add("match-count");
+            text.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(text, Priority.ALWAYS);
+            count.setMinWidth(Region.USE_PREF_SIZE);
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        }
+
+        @Override
+        protected void updateItem(String item, boolean empty) {
+            super.updateItem(item, empty);
+            if (empty || item == null) {
+                setText(null);
+                setGraphic(null);
+            } else {
+                text.setText(item);
+                count.setText(String.valueOf(shown.getSource().stream().filter(matching(item)).count()));
+                setText(null);
+                setGraphic(line);
+            }
+        }
     }
 
     /**

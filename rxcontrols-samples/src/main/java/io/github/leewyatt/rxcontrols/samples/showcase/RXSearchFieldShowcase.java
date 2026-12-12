@@ -20,6 +20,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.Slider;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.Callback;
@@ -43,8 +44,8 @@ import java.util.function.Predicate;
  * <p>The preview searches a generated catalog of 20, 10,000 or 100,000 entries through a simulated service that
  * filters on a background executor. The right pane drives the service (latency, failures, empty answers, and answers
  * that arrive out of order), the request delay, the rows of the popup ({@code visibleRowCount},
- * {@code historyRowLimit}, {@code historyCapacity}, {@code historyFilterFactory}), the converter and the suggestion
- * cells, and the field itself ({@code clearable}, {@code searchIconVisible}, {@code editable}, right-to-left, font
+ * {@code historyRowLimit}, {@code historyCapacity}, {@code historyFilterFactory}), the converter, the suggestion
+ * and history cells and the content shown after a failure ({@code errorContent}), and the field itself ({@code clearable}, {@code searchIconVisible}, {@code editable}, right-to-left, font
  * size). Two more search fields open in an {@code RXDialog} and an {@code RXPopover}, to try Escape and Enter
  * inside an overlay. Under the field, readouts
  * show {@code loading}, {@code error} and {@code popupShowing}, and a log lists each request the service received,
@@ -83,6 +84,8 @@ public class RXSearchFieldShowcase extends RXShowcaseApplication {
     };
 
     private static final Callback<RXListView<String>, RXListCell<String>> POSITION_CELLS = view -> new PositionCell();
+
+    private static final Callback<RXListView<String>, RXListCell<String>> RECENT_CELLS = view -> new RecentCell();
 
     private static final Function<String, Predicate<String>> PREFIX_MATCH = query -> {
         String prefix = query.toLowerCase(Locale.ROOT);
@@ -257,6 +260,12 @@ public class RXSearchFieldShowcase extends RXShowcaseApplication {
         CheckBox positions = new CheckBox("Two-line cells (suggestion cell factory)");
         positions.selectedProperty().addListener((obs, old, value) ->
                 field.setSuggestionCellFactory(value ? POSITION_CELLS : null));
+        CheckBox recent = new CheckBox("Numbered recent searches (history cell factory)");
+        recent.selectedProperty().addListener((obs, old, value) ->
+                field.setHistoryCellFactory(value ? RECENT_CELLS : null));
+        Node retryContent = buildRetryContent();
+        CheckBox retry = new CheckBox("Reason and Retry after a failure (error content)");
+        retry.selectedProperty().addListener((obs, old, value) -> field.setErrorContent(value ? retryContent : null));
 
         // The popup opens only while the field has the focus, so the button hands it back first.
         Button show = new Button("Show suggestions");
@@ -270,7 +279,32 @@ public class RXSearchFieldShowcase extends RXShowcaseApplication {
                 row("Visible rows", rows, createValueLabel(rows, "%.0f")),
                 row(upperCase),
                 row(positions),
+                row(recent),
+                row(retry),
                 row(show));
+    }
+
+    // Shown under the rows in place of the built-in message while the field's error is set.
+    private Node buildRetryContent() {
+        Label reason = new Label();
+        reason.textProperty().bind(Bindings.createStringBinding(
+                () -> field.getError() == null ? "" : "Failed: " + field.getError().getMessage(),
+                field.errorProperty()));
+        reason.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(reason, Priority.ALWAYS);
+
+        Button again = new Button("Retry");
+        // The focus stays in the field: a button that took it would also take the field's keys.
+        again.setFocusTraversable(false);
+        // Closing ends the failed round, and opening again asks the service at once.
+        again.setOnAction(event -> {
+            field.hideSuggestions();
+            field.showSuggestions();
+        });
+
+        HBox content = new HBox(8.0, reason, again);
+        content.getStyleClass().add("retry-content");
+        return content;
     }
 
     private Node buildFieldGrid() {
@@ -445,6 +479,41 @@ public class RXSearchFieldShowcase extends RXShowcaseApplication {
                         getIndex() + 1, getListView().getItems().size()));
                 setText(null);
                 setGraphic(lines);
+            }
+        }
+    }
+
+    // ==================== History cell ====================
+
+    // Draws the text part of a history row; the history icon and the remove button stay the popup's. The
+    // cell's index and list view are those of the recent searches the popup shows.
+    private static final class RecentCell extends RXListCell<String> {
+
+        private final Label text = new Label();
+        private final Label position = new Label();
+        private final HBox line = new HBox(8.0, text, position);
+
+        RecentCell() {
+            getStyleClass().add("recent-cell");
+            position.getStyleClass().add("position");
+            text.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(text, Priority.ALWAYS);
+            position.setMinWidth(Region.USE_PREF_SIZE);
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        }
+
+        @Override
+        protected void updateItem(String item, boolean empty) {
+            super.updateItem(item, empty);
+            if (empty || item == null) {
+                setText(null);
+                setGraphic(null);
+            } else {
+                text.setText(item);
+                position.setText(String.format(Locale.ROOT, "recent %d of %d",
+                        getIndex() + 1, getListView().getItems().size()));
+                setText(null);
+                setGraphic(line);
             }
         }
     }
