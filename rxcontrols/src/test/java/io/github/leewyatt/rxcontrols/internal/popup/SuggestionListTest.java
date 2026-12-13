@@ -216,7 +216,7 @@ public class SuggestionListTest {
     public void autoHighlightFirstHighlightsTopOnEachFilter() throws InterruptedException {
         runOnFx(() -> {
             SuggestionList<String> list = new SuggestionList<>();
-            list.setAutoHighlightFirst(true);
+            list.setAutoHighlightFirst(true, false);
             list.setSuggestions(FXCollections.observableArrayList("apple", "banana", "berry"));
             assertEquals("apple", list.highlightedItem(), "first selectable row is highlighted on load");
             list.setFilterPredicate(s -> s.startsWith("b"));
@@ -228,10 +228,23 @@ public class SuggestionListTest {
     public void autoHighlightFirstSkipsDisabledTop() throws InterruptedException {
         runOnFx(() -> {
             SuggestionList<String> list = new SuggestionList<>();
-            list.setAutoHighlightFirst(true);
+            list.setAutoHighlightFirst(true, false);
             list.setDisabledPredicate(s -> s.equals("a"));
             list.setSuggestions(FXCollections.observableArrayList("a", "b", "c"));
             assertEquals("b", list.highlightedItem(), "auto-highlight lands on the first selectable row");
+        });
+    }
+
+    @Test
+    public void enablingAutoHighlightFirstHighlightsAtOnceOnlyWhenAsked() throws InterruptedException {
+        runOnFx(() -> {
+            SuggestionList<String> list = new SuggestionList<>();
+            list.setSuggestions(FXCollections.observableArrayList("apple", "banana"));
+            list.setAutoHighlightFirst(true, false);
+            assertNull(list.highlightedItem(), "nothing is highlighted until the next refilter");
+            list.setAutoHighlightFirst(false, false);
+            list.setAutoHighlightFirst(true, true);
+            assertEquals("apple", list.highlightedItem(), "the first row is highlighted at once");
         });
     }
 

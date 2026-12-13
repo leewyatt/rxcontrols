@@ -146,7 +146,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         // Already-chosen options are shown greyed and non-selectable when they cannot be
         // added again (duplicates off); allowDuplicates on leaves them selectable.
         suggestionList.setDisabledPredicate(item -> !control.isAllowDuplicates() && control.getChips().contains(item));
-        suggestionList.setAutoHighlightFirst(control.isAutoSelectFirstSuggestion());
+        suggestionList.setAutoHighlightFirst(control.isAutoSelectFirstSuggestion(), false);
         suggestionList.setOnSuggestionSelected(this::commitSuggestion);
         popup.setOnHidden(filterDebounce::stop);
         filterDebounce.setOnFinished(event -> applyFilterAndMaybeShow(false));
@@ -160,7 +160,8 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         disposer.registerListener(control.filterSelectedOptionsProperty(), this::refilterOpenPopup);
         disposer.registerListener(control.allowDuplicatesProperty(), this::refilterOpenPopup);
         disposer.registerListener(control.autoSelectFirstSuggestionProperty(),
-                () -> suggestionList.setAutoHighlightFirst(control.isAutoSelectFirstSuggestion()));
+                () -> suggestionList.setAutoHighlightFirst(
+                        control.isAutoSelectFirstSuggestion(), popup.isShowing()));
         disposer.registerListener(control.converterProperty(), () -> {
             suggestionList.setConverter(control.getConverter());
             rebuildChipNodesKeepingFocus();

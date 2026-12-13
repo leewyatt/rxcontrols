@@ -127,14 +127,17 @@ public final class SuggestionList<T> extends RXListView<T> {
 
     /**
      * Sets whether the first selectable row is auto-highlighted on each refilter
-     * (default {@code false}). Enabling it highlights the first selectable row
-     * immediately if none is highlighted yet.
+     * (default {@code false}). The owner passes whether the list is on screen: a
+     * highlight made while it is not would still be there the next time it is
+     * shown, even with the option off again, when showing it does not refilter.
      *
-     * @param value the auto-highlight-first flag
+     * @param value        the auto-highlight-first flag
+     * @param highlightNow whether enabling it also highlights the first selectable
+     *                     row at once, if none is highlighted yet
      */
-    public void setAutoHighlightFirst(boolean value) {
+    public void setAutoHighlightFirst(boolean value, boolean highlightNow) {
         autoHighlightFirst = value;
-        if (value && highlightedItem() == null) {
+        if (value && highlightNow && highlightedItem() == null) {
             highlightFirstSelectable();
         }
     }
