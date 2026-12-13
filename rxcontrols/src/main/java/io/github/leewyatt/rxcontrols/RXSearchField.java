@@ -19,6 +19,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.event.EventHandler;
+import javafx.scene.Node;
 import javafx.scene.control.Skin;
 import javafx.util.Callback;
 import javafx.util.Duration;
@@ -35,6 +36,11 @@ import java.util.function.Predicate;
  * the suggestions the application returns, in one scrollable list: the recent
  * searches scroll away with the suggestions, and suggestions are never cut off,
  * even tens of thousands of them. Focus stays in the field while the popup is open.
+ *
+ * <p>Use this field for a popup of suggestions under the field, or when the user
+ * picks an application object from them. Use {@link RXFilterField} when the
+ * results are on the page and must stay visible while the user types, or when
+ * Enter should behave as in a plain text field.
  *
  * <p>A search over plain strings:
  * <pre>{@code
@@ -100,8 +106,9 @@ import java.util.function.Predicate;
  * to the latest request is shown; an answer that arrives after the user went on
  * typing, closed the popup or submitted is dropped. While a request is in flight,
  * {@link #loadingProperty() loading} is {@code true} and an indicator replaces the
- * search icon; a failed request is kept in {@link #errorProperty() error} and shown
- * as a status row under the recent searches.
+ * search icon; a failed request is kept in {@link #errorProperty() error}, and the
+ * popup shows a message under its rows, or {@link #errorContentProperty() errorContent}
+ * in its place.
  *
  * <p>Every suggestion is a row of its own, equal ones too, and the submitted event
  * hands over the very object the user chose. The one exception is a {@code String}
@@ -139,6 +146,7 @@ import java.util.function.Predicate;
  *
  * @param <T> the suggestion type
  * @see RXSearchEvent
+ * @see RXFilterField
  */
 public class RXSearchField<T> extends RXTextField {
 
@@ -397,6 +405,53 @@ public class RXSearchField<T> extends RXTextField {
         suggestionCellFactory.set(value);
     }
 
+    // ==================== History Cell Factory ====================
+
+    private final ObjectProperty<Callback<RXListView<String>, RXListCell<String>>> historyCellFactory =
+            new SimpleObjectProperty<>(this, "historyCellFactory");
+
+    /**
+     * Creates the cells that show recent searches. {@code null} (the default) shows
+     * each one as plain text. A cell from this factory draws the text part of a
+     * history row: the history icon before it and the remove button after it stay
+     * the popup's, so removing an entry works as before. The cell is embedded in
+     * a row of the popup's list rather than being a row itself:
+     * <ul>
+     *   <li>its {@code getListView()} returns a list view that is not in a scene: it
+     *       holds the entries the popup shows, but has no size and no skin;</li>
+     *   <li>its {@code getIndex()} is the index among those entries;</li>
+     *   <li>{@code :hover} rules written for the cell do not apply, as the row shows
+     *       the hover state; {@code :selected} rules apply while the row is
+     *       highlighted.</li>
+     * </ul>
+     * Write the cell as for any list: override {@code updateItem}, and keep its
+     * sub-nodes in fields instead of creating them in {@code updateItem}, which runs
+     * each time the cell shows another entry.
+     *
+     * @return the history-cell-factory property
+     */
+    public final ObjectProperty<Callback<RXListView<String>, RXListCell<String>>> historyCellFactoryProperty() {
+        return historyCellFactory;
+    }
+
+    /**
+     * Returns the history cell factory.
+     *
+     * @return the history cell factory, or {@code null}
+     */
+    public final Callback<RXListView<String>, RXListCell<String>> getHistoryCellFactory() {
+        return historyCellFactory.get();
+    }
+
+    /**
+     * Sets the history cell factory.
+     *
+     * @param value the history cell factory, or {@code null} for the built-in text
+     */
+    public final void setHistoryCellFactory(Callback<RXListView<String>, RXListCell<String>> value) {
+        historyCellFactory.set(value);
+    }
+
     // ==================== History ====================
 
     private final ObjectProperty<ObservableList<String>> history =
@@ -555,7 +610,7 @@ public class RXSearchField<T> extends RXTextField {
     /**
      * Number of rows the popup shows before it scrolls. The popup is as tall as
      * these rows measure, so rows of different heights (a one-line recent search,
-     * a two-line book) fit without clipping. The status row of a failed request is
+     * a two-line book) fit without clipping. The message of a failed request is
      * added below them. Values below {@code 1} count as {@code 1}.
      *
      * @return the visible-row-count property
@@ -741,8 +796,8 @@ public class RXSearchField<T> extends RXTextField {
 
     /**
      * The failure of the current suggestion request, or {@code null}. Set when the
-     * request fails (the popup then shows a status row under the recent searches)
-     * and cleared as soon as that request is no longer current: when the user edits
+     * request fails (the popup then shows a message under its rows, or
+     * {@link #errorContentProperty() errorContent}) and cleared as soon as that request is no longer current: when the user edits
      * the text, closes the popup or submits a search, or the factory or history is
      * replaced. A failure wrapped in a {@code CompletionException} is unwrapped.
      *
@@ -763,6 +818,46 @@ public class RXSearchField<T> extends RXTextField {
 
     private void setError(Throwable value) {
         error.set(value);
+    }
+
+    // ==================== Error Content ====================
+
+    private final ObjectProperty<Node> errorContent = new SimpleObjectProperty<>(this, "errorContent");
+
+    /**
+     * The node the popup shows under its rows while {@link #errorProperty() error}
+     * is set. {@code null} (the default) shows a built-in message, translated for
+     * the default locale; the getter still returns {@code null}. The field decides
+     * when the node shows; a node that reports the failure itself reads
+     * {@link #errorProperty() error}.
+     *
+     * <p>The keyboard focus stays in the field while the popup is open. Controls in
+     * the node are used with the mouse: make them not focus traversable
+     * ({@code setFocusTraversable(false)}), so that a click on one does not take
+     * the keys from the field.
+     *
+     * @return the error-content property
+     */
+    public final ObjectProperty<Node> errorContentProperty() {
+        return errorContent;
+    }
+
+    /**
+     * Returns the error content.
+     *
+     * @return the error content, or {@code null}
+     */
+    public final Node getErrorContent() {
+        return errorContent.get();
+    }
+
+    /**
+     * Sets the error content.
+     *
+     * @param value the error content, or {@code null} for the built-in message
+     */
+    public final void setErrorContent(Node value) {
+        errorContent.set(value);
     }
 
     // ==================== Popup Showing ====================

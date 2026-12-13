@@ -1,0 +1,9 @@
+.filter-demo {
+    -fx-padding: 24px;
+}
+
+.filter-demo .count,
+.filter-demo > .hint {
+    -fx-font-size: 12px;
+    -fx-opacity: 0.7;
+}

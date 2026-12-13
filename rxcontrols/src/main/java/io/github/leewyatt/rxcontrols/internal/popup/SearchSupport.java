@@ -17,6 +17,7 @@ import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
+import javafx.scene.Node;
 import javafx.scene.control.TextField;
 import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.InputMethodTextRun;
@@ -108,10 +109,14 @@ public final class SearchSupport<T> {
 
     // ==================== Fields ====================
 
+    private static final String POPUP_STYLE_CLASS = "rx-search-field-popup";
+    private static final double POPUP_GAP = 4.0;
+
     private final TextField field;
     private final Config<T> config;
     private final Duration defaultRequestDelay;
-    private final SearchPopup<T> popup = new SearchPopup<>();
+    private final SearchPopupContent<T> content;
+    private final PopupSupport popup;
     private final PauseTransition timer = new PauseTransition();
     private final RXSkinDisposer disposer = new RXSkinDisposer();
 
@@ -167,8 +172,15 @@ public final class SearchSupport<T> {
         this.defaultRequestDelay = Objects.requireNonNull(defaultRequestDelay, "defaultRequestDelay");
 
         timer.setOnFinished(event -> onTimerFinished());
-        popup.setOnSubmit(this::submitRow);
-        popup.setOnRemove(this::removeHistory);
+        content = new SearchPopupContent<>(field);
+        content.setOnSubmit(this::submitRow);
+        content.setOnRemove(this::removeHistory);
+        popup = new PopupSupport(content);
+        popup.setPopupStyleClass(POPUP_STYLE_CLASS);
+        popup.setOffset(0.0, POPUP_GAP);
+        // Escape is the field's: the key filter closes the popup and consumes the key,
+        // so the key does not go on to a dialog's cancel button.
+        popup.setHideOnEscape(false);
         popup.setOnHidden(this::onPopupHidden);
 
         // Change listeners: an early return must not leave the property invalid, which
@@ -212,12 +224,12 @@ public final class SearchSupport<T> {
     }
 
     /**
-     * Returns the popup, for the owner's accessibility answers.
+     * Returns the content of the popup, for the owner's accessibility answers.
      *
-     * @return the popup
+     * @return the content of the popup
      */
-    public SearchPopup<T> popup() {
-        return popup;
+    public SearchPopupContent<T> popupContent() {
+        return content;
     }
 
     // ==================== Configuration changes ====================
@@ -231,7 +243,7 @@ public final class SearchSupport<T> {
         if (disposed) {
             return;
         }
-        popup.setConverter(value);
+        content.setConverter(value);
         rowsChanged();
     }
 
@@ -242,7 +254,29 @@ public final class SearchSupport<T> {
      */
     public void setSuggestionCellFactory(Callback<RXListView<T>, RXListCell<T>> value) {
         if (!disposed) {
-            popup.setSuggestionCellFactory(value);
+            content.setSuggestionCellFactory(value);
+        }
+    }
+
+    /**
+     * Sets the factory of the application's history cells.
+     *
+     * @param value the factory, or {@code null}
+     */
+    public void setHistoryCellFactory(Callback<RXListView<String>, RXListCell<String>> value) {
+        if (!disposed) {
+            content.setHistoryCellFactory(value);
+        }
+    }
+
+    /**
+     * Sets the node shown under the rows after a failed request.
+     *
+     * @param value the node, or {@code null} for the built-in message
+     */
+    public void setErrorContent(Node value) {
+        if (!disposed) {
+            content.setStatusContent(value);
         }
     }
 
@@ -253,7 +287,7 @@ public final class SearchSupport<T> {
      */
     public void setVisibleRowCount(int value) {
         if (!disposed) {
-            popup.setVisibleRowCount(value);
+            content.setVisibleRowCount(value);
         }
     }
 
@@ -348,6 +382,7 @@ public final class SearchSupport<T> {
         }
         disposer.dispose();
         popup.dispose();
+        content.dispose();
     }
 
     // ==================== Field events ====================
@@ -427,7 +462,7 @@ public final class SearchSupport<T> {
         switch (event.getCode()) {
             case DOWN -> {
                 if (open) {
-                    popup.moveDown();
+                    content.moveDown();
                     preview();
                 } else {
                     openPopup();
@@ -436,14 +471,14 @@ public final class SearchSupport<T> {
             }
             case UP -> {
                 if (open) {
-                    popup.moveUp();
+                    content.moveUp();
                     preview();
                     event.consume();
                 }
             }
             case PAGE_DOWN, PAGE_UP -> {
                 if (open) {
-                    popup.page(event.getCode() == KeyCode.PAGE_DOWN ? 1 : -1);
+                    content.page(event.getCode() == KeyCode.PAGE_DOWN ? 1 : -1);
                     preview();
                     event.consume();
                 }
@@ -451,7 +486,7 @@ public final class SearchSupport<T> {
             case ENTER -> onEnter(event);
             case ESCAPE -> onEscape(event);
             case DELETE -> {
-                if (open && event.isShiftDown() && popup.highlightedRow() instanceof HistoryRow<?>) {
+                if (open && event.isShiftDown() && content.highlightedRow() instanceof HistoryRow<?>) {
                     removeHighlightedHistory();
                     event.consume();
                 }
@@ -468,7 +503,7 @@ public final class SearchSupport<T> {
     }
 
     private void onEnter(KeyEvent event) {
-        Row<T> row = open ? popup.highlightedRow() : null;
+        Row<T> row = open ? content.highlightedRow() : null;
         if (row != null) {
             event.consume();
             submitRow(row);
@@ -519,7 +554,7 @@ public final class SearchSupport<T> {
     }
 
     private void showOrHide() {
-        if (popup.rows().isEmpty() || !field.isFocused() || !field.isEditable()) {
+        if (content.isEmpty() || !field.isFocused() || !field.isEditable()) {
             hideOnly();
             return;
         }
@@ -539,7 +574,8 @@ public final class SearchSupport<T> {
     private void endSearch(boolean restorePreview) {
         endPreview(restorePreview);
         advance(true);
-        popup.setRows(List.of(), List.of());
+        content.setRows(List.of(), List.of());
+        content.setStatus(null);
         if (open) {
             open = false;
             popup.hide();
@@ -558,11 +594,9 @@ public final class SearchSupport<T> {
 
     private void refreshRows() {
         List<Row<T>> rows = SearchRows.rows(typedText(), config.history(), config.historyFilterFactory(),
-                pool, config.historyRowLimit(), config.suggestionFactory() != null, popup::displayText);
-        if (error.get() != null) {
-            rows = SearchRows.withStatus(rows, Translations.text("RXSearchField.suggestionsFailed"));
-        }
-        popup.setRows(rows, pool);
+                pool, config.historyRowLimit(), config.suggestionFactory() != null, content::displayText);
+        content.setRows(rows, pool);
+        content.setStatus(error.get() == null ? null : Translations.text("RXSearchField.suggestionsFailed"));
     }
 
     // Rows rebuilt while the popup is open: the highlight follows its row, or goes
@@ -571,7 +605,7 @@ public final class SearchSupport<T> {
         if (composing) {
             return;
         }
-        Row<T> highlighted = popup.highlightedRow();
+        Row<T> highlighted = content.highlightedRow();
         refreshRows();
         followHighlight(highlighted);
         showOrHide();
@@ -581,14 +615,14 @@ public final class SearchSupport<T> {
         if (highlighted == null) {
             return false;
         }
-        int index = popup.indexOfSameRow(highlighted);
+        int index = content.indexOfSameRow(highlighted);
         if (index < 0) {
             endPreview(true);
             return false;
         }
-        popup.highlight(index);
+        content.highlight(index);
         if (previewing) {
-            String text = popup.rowText(popup.rows().get(index));
+            String text = content.rowText(content.rows().get(index));
             if (!Objects.equals(field.getText(), text)) {
                 write(text);
             }
@@ -621,7 +655,7 @@ public final class SearchSupport<T> {
     // The highlighted row's text goes into the field; no highlight puts the typed
     // text back.
     private void preview() {
-        Row<T> row = popup.highlightedRow();
+        Row<T> row = content.highlightedRow();
         if (row == null) {
             endPreview(true);
             return;
@@ -630,11 +664,11 @@ public final class SearchSupport<T> {
             previewing = true;
             originalText = field.getText();
         }
-        write(popup.rowText(row));
+        write(content.rowText(row));
     }
 
     private void endPreview(boolean restore) {
-        popup.clearHighlight();
+        content.clearHighlight();
         boolean wasPreviewing = previewing;
         String original = originalText;
         previewing = false;
@@ -659,7 +693,7 @@ public final class SearchSupport<T> {
     // ==================== History removal ====================
 
     private void removeHighlightedHistory() {
-        if (popup.highlightedRow() instanceof HistoryRow<T> history) {
+        if (content.highlightedRow() instanceof HistoryRow<T> history) {
             removeHistory(history.text());
         }
     }
@@ -671,14 +705,14 @@ public final class SearchSupport<T> {
         if (history == null) {
             return;
         }
-        int index = popup.highlightedIndex();
-        boolean highlighted = popup.highlightedRow() instanceof HistoryRow<T> row && row.text().equals(text);
+        int index = content.highlightedIndex();
+        boolean highlighted = content.highlightedRow() instanceof HistoryRow<T> row && row.text().equals(text);
         // The history listener rebuilds the rows.
         history.remove(text);
         if (disposed || !open || !highlighted) {
             return;
         }
-        if (popup.highlightNear(index) >= 0) {
+        if (content.highlightNear(index) >= 0) {
             preview();
         }
     }
@@ -692,7 +726,7 @@ public final class SearchSupport<T> {
         if (row instanceof HistoryRow<T> history) {
             submit(history.text().strip(), null, true);
         } else if (row instanceof SuggestionRow<T> suggestion) {
-            submit(popup.rowText(row).strip(), suggestion.item(), true);
+            submit(content.rowText(row).strip(), suggestion.item(), true);
         }
     }
 
@@ -848,7 +882,7 @@ public final class SearchSupport<T> {
             receiver = null;
         }
         pendingStage = null;
-        Row<T> highlighted = popup.highlightedRow();
+        Row<T> highlighted = content.highlightedRow();
         pool = failure == null ? withoutNulls(result) : List.of();
         poolQuery = query;
         loading.set(false);
@@ -859,7 +893,7 @@ public final class SearchSupport<T> {
         }
         refreshRows();
         if (!followHighlight(highlighted) || highlighted instanceof HistoryRow) {
-            popup.scrollToTop();
+            content.scrollToTop();
         }
         showOrHide();
     }

@@ -16,7 +16,12 @@
 
 /* Dimmed rather than recolored: the text keeps the row's own color, which turns light on
    the highlighted row. */
-.position-cell .position {
+.position-cell .position,
+.recent-cell .position {
     -fx-font-size: 0.916667em; /* 11 */
     -fx-opacity: 0.7;
+}
+
+.retry-content {
+    -fx-alignment: center-left;
 }

@@ -20,6 +20,7 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
@@ -189,6 +190,13 @@ final class SearchFieldHarness<T> {
         return null;
     }
 
+    /** The distance on screen from the bottom of the field to the top of the popup's content. */
+    double popupGap() {
+        Node content = list().getParent();
+        return content.localToScreen(content.getBoundsInLocal()).getMinY()
+                - field.localToScreen(field.getBoundsInLocal()).getMaxY();
+    }
+
     boolean popupOpen() {
         return popupWindow() != null;
     }
@@ -205,9 +213,22 @@ final class SearchFieldHarness<T> {
         return (RXListView<Row<T>>) root.lookup(".rx-list-view");
     }
 
-    /** The rows: {@code h:} a recent search, {@code s:} a suggestion, {@code !} the status row. */
+    /**
+     * The rows: {@code h:} a recent search, {@code s:} a suggestion; then {@code !}
+     * when the status area under the rows shows.
+     */
     List<String> rows() {
-        return list().getItems().stream().map(SearchFieldHarness::describe).collect(Collectors.toList());
+        List<String> rows = list().getItems().stream().map(SearchFieldHarness::describe)
+                .collect(Collectors.toCollection(ArrayList::new));
+        if (statusSlot().isVisible()) {
+            rows.add("!");
+        }
+        return rows;
+    }
+
+    /** The area under the rows that shows the failure message or the application's node. */
+    Region statusSlot() {
+        return (Region) list().getParent().lookup(".status-slot");
     }
 
     int highlight() {
@@ -233,7 +254,7 @@ final class SearchFieldHarness<T> {
         if (row instanceof SuggestionRow<?> suggestion) {
             return "s:" + suggestion.item();
         }
-        return "!";
+        throw new AssertionError("unknown row " + row);
     }
 
     // ==================== FX thread ====================

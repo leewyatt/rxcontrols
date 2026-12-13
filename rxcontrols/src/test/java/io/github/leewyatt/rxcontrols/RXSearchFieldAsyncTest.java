@@ -6,6 +6,7 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
@@ -29,6 +30,7 @@ import java.util.stream.IntStream;
 import static io.github.leewyatt.rxcontrols.SearchFieldHarness.runOnFx;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -99,6 +101,71 @@ public class RXSearchFieldAsyncTest {
     }
 
     @Test
+    public void errorContentShowsInPlaceOfTheFailureMessage() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<String> h = new SearchFieldHarness<>();
+            try {
+                h.useFutures();
+                h.field.setText("java");
+                h.lastFuture().completeExceptionally(new IOException("offline"));
+                assertEquals(List.of("!"), h.rows(), "without rows the popup shows the status alone");
+                assertEquals("Couldn't load suggestions", ((Label) h.statusSlot().lookup(".message")).getText());
+
+                Label custom = new Label("Offline");
+                h.field.setErrorContent(custom);
+                assertSame(h.statusSlot(), custom.getParent(), "set while the failure shows");
+                assertNull(h.statusSlot().lookup(".message"));
+                assertTrue(h.popupOpen());
+
+                h.field.appendText("f");
+                assertNull(h.field.getError(), "typing starts a new round");
+                assertFalse(h.popupOpen(), "and nothing is left to show");
+                h.lastFuture().complete(List.of("javafx"));
+                assertEquals(List.of("s:javafx"), h.rows(), "an answer shows no status");
+
+                h.field.setErrorContent(null);
+                assertNull(custom.getParent(), "the node goes back to the application");
+
+                h.field.setErrorContent(custom);
+                h.field.setSkin(null);
+                assertNull(custom.getParent(), "a removed skin keeps no node of the application");
+                assertFalse(h.popupOpen(), "and closes its popup");
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void historyCellFactoryDrawsTheRecentSearches() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<String> h = new SearchFieldHarness<>();
+            try {
+                h.field.setHistoryCellFactory(view -> new RXListCell<>() {
+                    @Override
+                    protected void updateItem(String item, boolean empty) {
+                        super.updateItem(item, empty);
+                        setText(empty || item == null ? null : "recent " + item);
+                    }
+                });
+                h.field.getHistory().setAll("javafx", "java 17");
+                h.pressInField();
+                assertEquals(List.of("h:javafx", "h:java 17"), h.rows());
+                RXListCell<?> inner = (RXListCell<?>) h.cell(1).lookup(".container > .rx-list-cell");
+                assertNotNull(inner, "the application's cell is in the history row");
+                assertEquals("recent java 17", inner.getText());
+                assertNotNull(h.cell(1).lookup(".container > .remove-button"), "the remove button stays");
+
+                h.field.setHistoryCellFactory(null);
+                assertEquals("java 17", ((Label) h.cell(1).lookup(".container > .label")).getText(),
+                        "without a factory the built-in text is back");
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
     public void aFailureLeavesTheRecentSearchesUsable() throws InterruptedException {
         runOnFx(() -> {
             SearchFieldHarness<String> h = new SearchFieldHarness<>();
@@ -110,11 +177,11 @@ public class RXSearchFieldAsyncTest {
                 h.lastFuture().completeExceptionally(failure);
                 assertSame(failure, h.field.getError());
                 assertFalse(h.field.isLoading());
-                assertEquals(List.of("h:javafx", "!"), h.rows(), "a status row follows the recent searches");
+                assertEquals(List.of("h:javafx", "!"), h.rows(), "the status shows under the recent searches");
 
                 assertTrue(h.key(KeyCode.DOWN));
                 assertTrue(h.key(KeyCode.DOWN));
-                assertEquals(-1, h.highlight(), "the status row cannot be highlighted");
+                assertEquals(-1, h.highlight(), "the status is not a row to highlight");
                 assertTrue(h.key(KeyCode.ENTER));
                 assertEquals("java", h.submitted.get(0).getQuery(), "Enter still submits the text");
                 assertNull(h.field.getError(), "submitting starts a new round");

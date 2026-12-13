@@ -28,7 +28,7 @@ public final class SearchRows {
      *
      * @param <T> the suggestion type
      */
-    public sealed interface Row<T> permits HistoryRow, SuggestionRow, StatusRow {
+    public sealed interface Row<T> permits HistoryRow, SuggestionRow {
     }
 
     /**
@@ -50,15 +50,6 @@ public final class SearchRows {
      * @param <T>   the suggestion type
      */
     public record SuggestionRow<T>(T item, int index) implements Row<T> {
-    }
-
-    /**
-     * A message row that cannot be highlighted or chosen, such as a failed request.
-     *
-     * @param message the message
-     * @param <T>     the suggestion type
-     */
-    public record StatusRow<T>(String message) implements Row<T> {
     }
 
     // ==================== Comparison key ====================
@@ -176,26 +167,6 @@ public final class SearchRows {
         return rows;
     }
 
-    /**
-     * Returns the rows with a status row inserted after the recent searches.
-     *
-     * @param rows    the rows
-     * @param message the status message
-     * @param <T>     the suggestion type
-     * @return a new list with the status row
-     */
-    public static <T> List<Row<T>> withStatus(List<Row<T>> rows, String message) {
-        int at = 0;
-        while (at < rows.size() && rows.get(at) instanceof HistoryRow) {
-            at++;
-        }
-        List<Row<T>> result = new ArrayList<>(rows.size() + 1);
-        result.addAll(rows.subList(0, at));
-        result.add(new StatusRow<>(message));
-        result.addAll(rows.subList(at, rows.size()));
-        return result;
-    }
-
     private static Predicate<String> matcher(Function<String, Predicate<String>> filterFactory, String query) {
         Predicate<String> matcher = filterFactory == null ? null : filterFactory.apply(query);
         return matcher == null ? containsMatcher(query) : matcher;
@@ -210,8 +181,7 @@ public final class SearchRows {
     /**
      * Returns whether two rows show the same thing, so a highlight can follow its row
      * into new rows: recent searches with the same text, or suggestions that are
-     * {@code equals}, wherever the answer puts them. A status row is never the same
-     * as another row.
+     * {@code equals}, wherever the answer puts them.
      *
      * @param a   a row, or {@code null}
      * @param b   another row, or {@code null}
