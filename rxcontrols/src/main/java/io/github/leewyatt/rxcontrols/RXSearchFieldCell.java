@@ -45,9 +45,10 @@ import javafx.scene.layout.StackPane;
  * }</pre>
  * A hook is written as {@code updateItem} is for any cell: it sets the cell's text
  * and graphic, and keeps its nodes in fields instead of creating them in the hook,
- * which runs each time the cell shows another row. Before either hook runs, the
- * content display is back at its default, {@link ContentDisplay#LEFT}, so a hook
- * that needs another sets it itself. An empty cell is cleared without a hook.
+ * which runs each time the cell shows another row. When the cell turns from one
+ * kind of row to the other, the content display is back at its default,
+ * {@link ContentDisplay#LEFT}, before the hook runs; a hook that needs another
+ * sets it itself. An empty cell is cleared without a hook.
  *
  * <p>A recent search keeps its history icon and its remove button when
  * {@link #updateHistory(String)} hands the node for the part between them to
@@ -85,6 +86,10 @@ public class RXSearchFieldCell<T> extends RXListCell<Row<T>> {
     private final StackPane removeButton = new StackPane(removeIcon);
     private final HBox historyContainer = new HBox(historyIcon, contentSlot, removeButton);
 
+    // The kind of row shown by the last update.
+    private boolean historyShown;
+    private boolean suggestionShown;
+
     // ==================== Constructor ====================
 
     /**
@@ -119,9 +124,10 @@ public class RXSearchFieldCell<T> extends RXListCell<Row<T>> {
 
     /**
      * Shows a row: sets the {@code :history} and {@code :suggestion} pseudo-classes,
-     * resets the content display to {@link ContentDisplay#LEFT}, and hands a recent
-     * search to {@link #updateHistory(String)} and a suggestion to
-     * {@link #updateSuggestion(Object)}. An empty cell gets no text and no graphic.
+     * sets the content display back to {@link ContentDisplay#LEFT} when the kind of
+     * row changes, and hands a recent search to {@link #updateHistory(String)} and a
+     * suggestion to {@link #updateSuggestion(Object)}. An empty cell gets no text
+     * and no graphic.
      * Override one of the two hooks to change one kind of row.
      *
      * @param row   the row, or {@code null}
@@ -131,10 +137,18 @@ public class RXSearchFieldCell<T> extends RXListCell<Row<T>> {
     protected void updateItem(Row<T> row, boolean empty) {
         super.updateItem(row, empty);
         boolean shown = !empty && row != null;
-        pseudoClassStateChanged(HISTORY_PSEUDO_CLASS, shown && row instanceof HistoryRow);
-        pseudoClassStateChanged(SUGGESTION_PSEUDO_CLASS, shown && row instanceof SuggestionRow);
-        // The cell shows either kind of row in turn: each hook starts from the same state.
-        setContentDisplay(ContentDisplay.LEFT);
+        boolean showsHistory = shown && row instanceof HistoryRow;
+        boolean showsSuggestion = shown && row instanceof SuggestionRow;
+        if (showsHistory != historyShown || showsSuggestion != suggestionShown) {
+            historyShown = showsHistory;
+            suggestionShown = showsSuggestion;
+            pseudoClassStateChanged(HISTORY_PSEUDO_CLASS, showsHistory);
+            pseudoClassStateChanged(SUGGESTION_PSEUDO_CLASS, showsSuggestion);
+            // The cell shows either kind of row in turn: a hook starts from the default.
+            // Only on a change of kind: the list updates its cells on every layout, and
+            // a changed content display makes the skin take the graphic out and put it back.
+            setContentDisplay(ContentDisplay.LEFT);
+        }
         if (!shown) {
             setText(null);
             setGraphic(null);
@@ -214,11 +228,11 @@ public class RXSearchFieldCell<T> extends RXListCell<Row<T>> {
     /**
      * Removes the recent search this cell shows from the field's
      * {@link RXSearchField#historyProperty() history}, as the built-in remove
-     * button does: the popup stays open and nothing is submitted. When the row is
-     * highlighted, the highlight stays in its place and the field previews the row
-     * that moves up. Does nothing while the cell shows no recent search, or outside
-     * a search field's popup. For a remove button of the application's own; call it
-     * from the button's click or action handler.
+     * button does: nothing is submitted, and the popup stays open while a row is
+     * left. When the row is highlighted, the highlight stays in its place and the
+     * field previews the row that moves up. Does nothing while the cell shows no
+     * recent search, or outside a search field's popup. For a remove button of the
+     * application's own; call it from the button's click or action handler.
      */
     protected final void removeHistory() {
         if (!isEmpty() && getItem() instanceof HistoryRow<T> history

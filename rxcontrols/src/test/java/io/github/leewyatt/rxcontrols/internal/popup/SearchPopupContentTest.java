@@ -8,6 +8,7 @@ import io.github.leewyatt.rxcontrols.RXSearchField.SuggestionRow;
 import io.github.leewyatt.rxcontrols.RXSearchFieldCell;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
+import javafx.collections.ListChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
@@ -476,7 +477,6 @@ public class SearchPopupContentTest {
 
         OwnHistoryCell() {
             container.getStyleClass().add("container");
-            container.setSpacing(2.0);
             remove.getStyleClass().add("remove-button");
             remove.setFocusTraversable(false);
             remove.setOnAction(event -> removeHistory());
@@ -514,7 +514,7 @@ public class SearchPopupContentTest {
             OwnHistoryCell row = (OwnHistoryCell) rowCells().get(1);
             assertTrue(row.getPseudoClassStates().contains(HISTORY), "still a history row");
             assertNull(row.lookup(".history-container"), "the built-in row is not shown");
-            assertEquals(2.0, row.container.getSpacing(), "its own box keeps its spacing");
+            assertEquals(0.0, row.container.getSpacing(), "its own box gets no spacing from the built-in row's rule");
             assertTrue(row.remove.isVisible(), "its own remove button is not hidden");
 
             fire(row.remove, MouseEvent.MOUSE_PRESSED);
@@ -635,6 +635,36 @@ public class SearchPopupContentTest {
             first.updateIndex(-1);
             assertNull(first.getText());
             assertNull(first.getGraphic(), "an empty cell shows nothing");
+            dispose(content);
+        });
+    }
+
+    @Test
+    public void aLayoutPassLeavesTheShownRowsAsTheyAre() throws InterruptedException {
+        int[] changes = new int[1];
+        SearchPopupContent<Book> content = onFx(() -> {
+            SearchPopupContent<Book> result = new SearchPopupContent<>(showField());
+            result.setConverter(TITLE);
+            result.setCellFactory(view -> new BookCell());
+            result.setRows(SearchRows.rows("java", List.of("java 17", "java 8"), null, books(3), 3, true,
+                    result::displayText));
+            show(result);
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            List<RXListCell<?>> rows = rowCells();
+            assertEquals(5, rows.size());
+            for (RXListCell<?> row : rows) {
+                row.getChildrenUnmodifiable().addListener((ListChangeListener<Node>) change -> changes[0]++);
+            }
+            // The list lays its rows out again, and binds each of them again, for the highlight.
+            content.highlight(1);
+        });
+        pulses(3);
+        runOnFx(() -> {
+            assertTrue(rowCells().get(1).isSelected(), "precondition: the rows were laid out again");
+            assertEquals(0, changes[0], "a row that shows the same kind of row keeps its nodes in place");
             dispose(content);
         });
     }
