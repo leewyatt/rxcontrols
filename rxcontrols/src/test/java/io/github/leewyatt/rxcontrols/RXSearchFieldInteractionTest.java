@@ -9,11 +9,13 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
+import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
@@ -23,7 +25,6 @@ import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -327,6 +328,121 @@ public class RXSearchFieldInteractionTest {
                 assertEquals(0, h.highlight(), "removing another row keeps the highlight on its row");
                 assertEquals("java 11", h.field.getText());
                 assertTrue(h.submitted.isEmpty());
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    /** A history row drawn by the application, with a remove button and a pin button of its own. */
+    private static final class PinCell extends RXSearchFieldCell<String> {
+        private final Label text = new Label();
+        private final Button pin = new Button("pin");
+        private final Button remove = new Button("x");
+        private final HBox line = new HBox(text, pin, remove);
+        private final int[] pins;
+
+        PinCell(int[] pins, boolean focusTraversable) {
+            this.pins = pins;
+            pin.getStyleClass().add("pin");
+            pin.setFocusTraversable(focusTraversable);
+            pin.setOnAction(event -> pins[0]++);
+            remove.getStyleClass().add("own-remove");
+            remove.setFocusTraversable(focusTraversable);
+            remove.setOnAction(event -> removeHistory());
+        }
+
+        @Override
+        protected void updateHistory(String entry) {
+            text.setText(entry);
+            setText(null);
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            setGraphic(line);
+        }
+    }
+
+    @Test
+    public void aRemoveButtonOfTheApplicationsOwnRemovesAsTheBuiltInOneDoes() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<String> h = new SearchFieldHarness<>();
+            try {
+                h.field.setCellFactory(view -> new PinCell(new int[1], false));
+                h.field.getHistory().setAll("java 8", "java 11", "java 17");
+                h.field.setText("java");
+                h.key(KeyCode.DOWN);
+                ((Button) h.cell(0).lookup(".own-remove")).fire();
+                assertEquals(List.of("java 11", "java 17"), h.field.getHistory());
+                assertTrue(h.submitted.isEmpty(), "neither the row nor the next one is submitted");
+                assertTrue(h.popupOpen());
+                assertEquals(0, h.highlight(), "a removed highlighted row hands the highlight to the next one");
+                assertEquals("java 11", h.field.getText());
+
+                ((Button) h.cell(1).lookup(".own-remove")).fire();
+                assertEquals(List.of("java 11"), h.field.getHistory());
+                assertEquals(0, h.highlight(), "removing another row keeps the highlight on its row");
+                assertEquals("java 11", h.field.getText());
+                assertTrue(h.submitted.isEmpty());
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void rowButtonsThatAreNotFocusTraversableLeaveTheKeysToTheField() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<String> h = new SearchFieldHarness<>();
+            try {
+                int[] pins = new int[1];
+                h.field.setCellFactory(view -> new PinCell(pins, false));
+                h.field.getHistory().setAll("java 8", "java 11", "java 17");
+                h.pressInField();
+                assertTrue(h.popupOpen());
+                assertNull(h.popupWindow().getScene().getFocusOwner(), "no node of the popup takes the keys");
+                assertTrue(h.key(KeyCode.DOWN), "Down right after the popup opened");
+                assertEquals(0, h.highlight());
+                assertEquals("java 8", h.field.getText());
+
+                click(h.cell(1).lookup(".pin"));
+                assertEquals(1, pins[0], "precondition: the button took the click");
+                assertTrue(h.popupOpen(), "a click on a button in the row does not submit the row");
+                assertTrue(h.submitted.isEmpty());
+                assertNull(h.popupWindow().getScene().getFocusOwner());
+                assertTrue(h.key(KeyCode.DOWN), "Down after a click on a row's button");
+                assertEquals(1, h.highlight());
+                assertEquals("java 11", h.field.getText());
+                h.key(KeyCode.SPACE);
+                assertEquals(1, pins[0], "Space goes to the field, not to the button");
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void equalSuggestionsSubmitTheInstanceTheUserChose() throws InterruptedException {
+        runOnFx(() -> {
+            SearchFieldHarness<Book> h = new SearchFieldHarness<>();
+            try {
+                Book first = new Book("Java", "978-0-01");
+                Book second = new Book("Java, second printing", "978-0-01");
+                assertEquals(first, second, "precondition: equal by ISBN");
+                // No recent searches, so the submitted query adds no row above the suggestions.
+                h.field.setHistory(null);
+                h.useAnswers(query -> List.of(first, second));
+                h.field.setText("java");
+                h.key(KeyCode.DOWN);
+                h.key(KeyCode.DOWN);
+                assertEquals(1, h.highlight());
+                assertEquals(second.toString(), h.field.getText(), "the preview of the second row");
+                assertSame(h.cell(1), h.field.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM),
+                        "a screen reader is sent to the second row");
+                h.key(KeyCode.ENTER);
+                assertSame(second, h.submitted.get(0).getItem(), "Enter hands over the highlighted instance");
+
+                h.field.setText("jav");
+                click(h.cell(1));
+                assertSame(second, h.submitted.get(1).getItem(), "a click hands over the clicked instance");
             } finally {
                 h.close();
             }
@@ -874,25 +990,17 @@ public class RXSearchFieldInteractionTest {
     }
 
     @Test
-    public void endingASearchEmptiesBothPopupLists() throws InterruptedException {
+    public void endingASearchEmptiesThePopupList() throws InterruptedException {
         runOnFx(() -> {
             SearchFieldHarness<String> h = new SearchFieldHarness<>();
             try {
-                AtomicReference<RXListView<String>> suggestions = new AtomicReference<>();
-                h.field.setSuggestionCellFactory(view -> {
-                    suggestions.set(view);
-                    return new RXListCell<>();
-                });
                 h.useAnswers(query -> List.of(query + " result"));
                 for (String action : List.of("hide", "submit", "external")) {
                     h.field.setText(action);
                     RXListView<?> rows = h.list();
-                    assertEquals(List.of(action + " result"), suggestions.get().getItems());
+                    assertEquals(List.of("s:" + action + " result"), h.rows());
                     if (action.equals("submit")) {
-                        h.field.setOnSubmitted(event -> {
-                            assertTrue(rows.getItems().isEmpty());
-                            assertTrue(suggestions.get().getItems().isEmpty());
-                        });
+                        h.field.setOnSubmitted(event -> assertTrue(rows.getItems().isEmpty()));
                         h.key(KeyCode.ENTER);
                     } else if (action.equals("external")) {
                         h.popupWindow().hide();
@@ -900,7 +1008,6 @@ public class RXSearchFieldInteractionTest {
                         h.field.hideSuggestions();
                     }
                     assertTrue(rows.getItems().isEmpty(), action);
-                    assertTrue(suggestions.get().getItems().isEmpty(), action);
                 }
             } finally {
                 h.close();
@@ -956,25 +1063,18 @@ public class RXSearchFieldInteractionTest {
     // ==================== Screen reader ====================
 
     /** A two-line book row; it draws the title and the ISBN, and sets no text. */
-    private static final class BookCell extends RXListCell<Book> {
+    private static final class BookCell extends RXSearchFieldCell<Book> {
         private final Label title = new Label();
         private final Label isbn = new Label();
         private final VBox lines = new VBox(title, isbn);
 
-        BookCell() {
-            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
-        }
-
         @Override
-        protected void updateItem(Book item, boolean empty) {
-            super.updateItem(item, empty);
-            if (empty || item == null) {
-                setGraphic(null);
-            } else {
-                title.setText(item.title());
-                isbn.setText(item.isbn());
-                setGraphic(lines);
-            }
+        protected void updateSuggestion(Book item) {
+            title.setText(item.title());
+            isbn.setText(item.isbn());
+            setText(null);
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            setGraphic(lines);
         }
     }
 
@@ -994,7 +1094,7 @@ public class RXSearchFieldInteractionTest {
                         throw new UnsupportedOperationException();
                     }
                 });
-                h.field.setSuggestionCellFactory(view -> new BookCell());
+                h.field.setCellFactory(view -> new BookCell());
                 h.field.getHistory().setAll("java 17");
                 h.useAnswers(query -> List.of(new Book("Effective Java", "978-0-13")));
                 h.field.setText("java");
@@ -1006,9 +1106,9 @@ public class RXSearchFieldInteractionTest {
                 RXListCell<?> suggestion = h.cell(1);
                 assertEquals("Effective Java", suggestion.queryAccessibleAttribute(AccessibleAttribute.TEXT),
                         "the converter text, whatever the application's cell draws");
-                assertTrue(suggestion.getGraphic() instanceof BookCell);
-                assertEquals(AccessibleRole.NODE, suggestion.getGraphic().getAccessibleRole(),
-                        "the application's cell is not a second list item");
+                assertTrue(suggestion instanceof BookCell);
+                assertEquals(AccessibleRole.LIST_ITEM, suggestion.getAccessibleRole(),
+                        "the application's cell is the list item");
 
                 h.key(KeyCode.DOWN);
                 assertSame(h.cell(0), h.field.queryAccessibleAttribute(AccessibleAttribute.FOCUS_ITEM));

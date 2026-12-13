@@ -1,9 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
+import io.github.leewyatt.rxcontrols.RXSearchField.HistoryRow;
+import io.github.leewyatt.rxcontrols.RXSearchField.Row;
+import io.github.leewyatt.rxcontrols.RXSearchField.SuggestionRow;
 import io.github.leewyatt.rxcontrols.event.RXSearchEvent;
-import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.HistoryRow;
-import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.Row;
-import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.SuggestionRow;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.EventType;

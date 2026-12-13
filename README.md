@@ -280,7 +280,7 @@ Inline views can be embedded directly; the matching pickers add text fields, par
 | `RXCascaderView<T>` | Inline multi-column hierarchy browser with selection, checks, disabled inheritance, and lazy loading. |
 | `RXCascader<T>` | Field and popup shell around `RXCascaderView<T>`. |
 
-Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>`, `RXTileSectionHeaderCell`, `RXMasonryCell<T>`, `RXKanbanCardCell<T>`, and `RXCascaderCell<T>`.
+Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>`, `RXTileSectionHeaderCell`, `RXMasonryCell<T>`, `RXKanbanCardCell<T>`, `RXCascaderCell<T>`, and `RXSearchFieldCell<T>`.
 
 ### Content, images, and text presentation
 

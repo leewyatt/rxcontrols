@@ -58,7 +58,7 @@ import java.util.function.Predicate;
  * search.setConverter(BOOK_TITLE);   // StringConverter<Book>, only toString is used
  * search.setSuggestionFactory(query ->
  *         CompletableFuture.supplyAsync(() -> catalog.search(query), executor));
- * search.setSuggestionCellFactory(view -> new BookCell());
+ * search.setCellFactory(view -> new BookCell());   // an RXSearchFieldCell<Book>
  * search.setOnSubmitted(event -> {
  *     Book book = event.getItem();
  *     if (book != null) {
@@ -194,6 +194,35 @@ public class RXSearchField<T> extends RXTextField {
                 field.setError(error);
             }
         });
+    }
+
+    // ==================== Rows ====================
+
+    /**
+     * One row of the popup's list: a recent search or a suggestion. The item type
+     * of the popup's cells; see {@link #cellFactoryProperty() cellFactory}.
+     *
+     * @param <T> the suggestion type
+     */
+    public sealed interface Row<T> permits HistoryRow, SuggestionRow {
+    }
+
+    /**
+     * A recent search.
+     *
+     * @param text the stored query
+     * @param <T>  the suggestion type
+     */
+    public record HistoryRow<T>(String text) implements Row<T> {
+    }
+
+    /**
+     * A suggestion.
+     *
+     * @param item the suggestion
+     * @param <T>  the suggestion type
+     */
+    public record SuggestionRow<T>(T item) implements Row<T> {
     }
 
     // ==================== Constructors ====================
@@ -353,103 +382,83 @@ public class RXSearchField<T> extends RXTextField {
         converter.set(value);
     }
 
-    // ==================== Suggestion Cell Factory ====================
+    // ==================== Cell Factory ====================
 
-    private final ObjectProperty<Callback<RXListView<T>, RXListCell<T>>> suggestionCellFactory =
-            new SimpleObjectProperty<>(this, "suggestionCellFactory");
+    private final ObjectProperty<Callback<RXListView<Row<T>>, RXListCell<Row<T>>>> cellFactory =
+            new SimpleObjectProperty<>(this, "cellFactory");
 
     /**
-     * Creates the cells that show suggestions. {@code null} (the default) shows each
-     * suggestion's {@link #converterProperty() converter} text. The popup's rows hold
-     * recent searches as well as suggestions, so a cell from this factory is
-     * embedded in a row of the popup's list rather than being a row itself:
+     * Creates the cells of the popup's list. The list holds recent searches and
+     * suggestions, so the item of a cell is a {@link Row}, either a
+     * {@link HistoryRow} or a {@link SuggestionRow}, and one cell shows either kind
+     * as the list reuses it. {@code null} (the default) uses
+     * {@link RXSearchFieldCell}, and so does a factory that returns {@code null}.
+     *
+     * <p>To change one kind of row and keep the other, return a subclass of
+     * {@link RXSearchFieldCell} that overrides {@code updateSuggestion} or
+     * {@code updateHistory}; its class description shows how. For a cell entirely
+     * of the application's own, extend {@code RXListCell<RXSearchField.Row<T>>}
+     * and tell the two kinds apart in {@code updateItem}; {@code primaryText(row)}
+     * is the row's text there: the recent search, or the suggestion's
+     * {@link #converterProperty() converter} text. The history icon, the remove
+     * button, the {@code :history} and {@code :suggestion} pseudo-classes and the
+     * text a screen reader reads come from {@link RXSearchFieldCell}; a cell that
+     * does not extend it provides what it needs of them.
+     *
+     * <p>The cells are the rows of the list: {@code getListView()} is the popup's
+     * list, and {@code getIndex()} counts recent searches and suggestions alike.
+     * The list's items, selection model and cell factory belong to the field; do
+     * not change them. For every cell:
      * <ul>
-     *   <li>its {@code getListView()} returns a list view that is not in a scene: it
-     *       holds the suggestions and the converter, but has no size and no skin;</li>
-     *   <li>its {@code getIndex()} is the index among the suggestions, not the
-     *       visible row;</li>
-     *   <li>{@code :hover} rules written for the cell do not apply, as the row shows
-     *       the hover state; {@code :selected} rules apply while the row is
-     *       highlighted.</li>
+     *   <li>A press does not highlight a row; only the keys move the highlight. A
+     *       click that no node in the row consumes submits the row. Most
+     *       controls consume the mouse events on them, a {@code Label} does
+     *       not: a {@code Button} in a row keeps its clicks to itself. A node
+     *       that only displays something can be made mouse transparent
+     *       ({@code setMouseTransparent(true)}), so that a click on it submits
+     *       the row; a node that acts on a click makes sure the click is
+     *       consumed.</li>
+     *   <li>The keyboard focus stays in the field. Controls in a row are used with
+     *       the mouse: make them not focus traversable
+     *       ({@code setFocusTraversable(false)}), so that they do not take the
+     *       keys from the field.</li>
+     *   <li>The popup measures the height of its rows with cells from this factory
+     *       that are beside the list, not in it. Write style rules that change a
+     *       row's height (font size, padding) from the cell's own style class, or
+     *       below {@code .rx-search-field-popup}; a rule that starts at
+     *       {@code .rx-list-view} does not reach those cells.</li>
      * </ul>
-     * Write the cell as for any list: override {@code updateItem}, and keep its
-     * sub-nodes in fields instead of creating them in {@code updateItem}, which runs
-     * each time the cell shows another suggestion. A cover loaded asynchronously
-     * needs an {@code ImageView} with a fixed size, so the row does not grow when
-     * the image arrives. Set the image for the new suggestion in
-     * {@code updateItem} itself, or, when the image comes from a callback, check
-     * that {@code getItem()} is still the suggestion it was loaded for; otherwise a
-     * reused cell shows the cover of the suggestion it showed before.
+     * Keep a cell's nodes in fields instead of creating them in {@code updateItem}
+     * or a hook, which run each time the cell shows another row. A cover loaded
+     * asynchronously needs an {@code ImageView} with a fixed size, so the row does
+     * not grow when the image arrives. Set the image for the new suggestion in the
+     * hook itself, or, when the image comes from a callback, check that the cell
+     * still shows the suggestion it was loaded for
+     * ({@code getItem() instanceof SuggestionRow<Book> row && row.item() == book});
+     * otherwise a reused cell shows the cover of the suggestion it showed before.
      *
-     * @return the suggestion-cell-factory property
+     * @return the cell-factory property
      */
-    public final ObjectProperty<Callback<RXListView<T>, RXListCell<T>>> suggestionCellFactoryProperty() {
-        return suggestionCellFactory;
+    public final ObjectProperty<Callback<RXListView<Row<T>>, RXListCell<Row<T>>>> cellFactoryProperty() {
+        return cellFactory;
     }
 
     /**
-     * Returns the suggestion cell factory.
+     * Returns the cell factory.
      *
-     * @return the suggestion cell factory, or {@code null}
+     * @return the cell factory, or {@code null}
      */
-    public final Callback<RXListView<T>, RXListCell<T>> getSuggestionCellFactory() {
-        return suggestionCellFactory.get();
+    public final Callback<RXListView<Row<T>>, RXListCell<Row<T>>> getCellFactory() {
+        return cellFactory.get();
     }
 
     /**
-     * Sets the suggestion cell factory.
+     * Sets the cell factory.
      *
-     * @param value the suggestion cell factory, or {@code null} for the built-in rows
+     * @param value the cell factory, or {@code null} for the built-in cells
      */
-    public final void setSuggestionCellFactory(Callback<RXListView<T>, RXListCell<T>> value) {
-        suggestionCellFactory.set(value);
-    }
-
-    // ==================== History Cell Factory ====================
-
-    private final ObjectProperty<Callback<RXListView<String>, RXListCell<String>>> historyCellFactory =
-            new SimpleObjectProperty<>(this, "historyCellFactory");
-
-    /**
-     * Creates the cells that show recent searches. {@code null} (the default) shows
-     * each one as plain text. A cell from this factory draws the text part of a
-     * history row: the history icon before it and the remove button after it stay
-     * the popup's, so removing an entry works as before. The cell is embedded in
-     * a row of the popup's list rather than being a row itself:
-     * <ul>
-     *   <li>its {@code getListView()} returns a list view that is not in a scene: it
-     *       holds the entries the popup shows, but has no size and no skin;</li>
-     *   <li>its {@code getIndex()} is the index among those entries;</li>
-     *   <li>{@code :hover} rules written for the cell do not apply, as the row shows
-     *       the hover state; {@code :selected} rules apply while the row is
-     *       highlighted.</li>
-     * </ul>
-     * Write the cell as for any list: override {@code updateItem}, and keep its
-     * sub-nodes in fields instead of creating them in {@code updateItem}, which runs
-     * each time the cell shows another entry.
-     *
-     * @return the history-cell-factory property
-     */
-    public final ObjectProperty<Callback<RXListView<String>, RXListCell<String>>> historyCellFactoryProperty() {
-        return historyCellFactory;
-    }
-
-    /**
-     * Returns the history cell factory.
-     *
-     * @return the history cell factory, or {@code null}
-     */
-    public final Callback<RXListView<String>, RXListCell<String>> getHistoryCellFactory() {
-        return historyCellFactory.get();
-    }
-
-    /**
-     * Sets the history cell factory.
-     *
-     * @param value the history cell factory, or {@code null} for the built-in text
-     */
-    public final void setHistoryCellFactory(Callback<RXListView<String>, RXListCell<String>> value) {
-        historyCellFactory.set(value);
+    public final void setCellFactory(Callback<RXListView<Row<T>>, RXListCell<Row<T>>> value) {
+        cellFactory.set(value);
     }
 
     // ==================== History ====================

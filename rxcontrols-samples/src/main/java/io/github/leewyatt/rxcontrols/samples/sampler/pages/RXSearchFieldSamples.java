@@ -1,7 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXSearchField;
+import io.github.leewyatt.rxcontrols.RXSearchFieldCell;
 import io.github.leewyatt.rxcontrols.samples.support.FileCatalog;
 import io.github.leewyatt.rxcontrols.samples.support.FileCatalog.SampleFile;
 import javafx.scene.Node;
@@ -72,7 +72,7 @@ public final class RXSearchFieldSamples {
         search.setPromptText("Search sample files, e.g. \"check\"");
         search.getHistory().setAll("packing", "meeting notes");
         search.setConverter(FileCatalog.FILE_NAME);
-        search.setSuggestionCellFactory(view -> new FileCell());
+        search.setCellFactory(view -> new FileCell());
         search.setSuggestionFactory(FileCatalog::search);
         Label result = picked("Choose a file to see its full path");
         search.setOnSubmitted(event -> {
@@ -110,7 +110,8 @@ public final class RXSearchFieldSamples {
         return field;
     }
 
-    private static final class FileCell extends RXListCell<SampleFile> {
+    // Only the suggestion rows are drawn here; the recent searches stay the built-in rows.
+    private static final class FileCell extends RXSearchFieldCell<SampleFile> {
 
         private final Label title = new Label();
         private final Label description = new Label();
@@ -119,20 +120,15 @@ public final class RXSearchFieldSamples {
         FileCell() {
             getStyleClass().add("file-cell");
             description.getStyleClass().add("description");
-            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         }
 
         @Override
-        protected void updateItem(SampleFile file, boolean empty) {
-            super.updateItem(file, empty);
+        protected void updateSuggestion(SampleFile file) {
+            title.setText(suggestionText(file));
+            description.setText(file.folder());
             setText(null);
-            if (empty || file == null) {
-                setGraphic(null);
-            } else {
-                title.setText(primaryText(file));
-                description.setText(file.folder());
-                setGraphic(lines);
-            }
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            setGraphic(lines);
         }
     }
 }

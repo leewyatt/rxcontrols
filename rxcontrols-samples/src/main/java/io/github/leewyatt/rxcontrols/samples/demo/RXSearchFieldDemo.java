@@ -1,7 +1,8 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
-import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXSearchField;
+import io.github.leewyatt.rxcontrols.RXSearchField.SuggestionRow;
+import io.github.leewyatt.rxcontrols.RXSearchFieldCell;
 import io.github.leewyatt.rxcontrols.samples.support.FileCatalog;
 import io.github.leewyatt.rxcontrols.samples.support.FileCatalog.SampleFile;
 import io.github.leewyatt.rxcontrols.utils.RXPreferences;
@@ -59,7 +60,7 @@ public class RXSearchFieldDemo extends Application {
         search.setPrefWidth(FIELD_WIDTH);
         search.setHistory(RXPreferences.observableList(preferences, "search-field-demo-file-history"));
         search.setConverter(FileCatalog.FILE_NAME);
-        search.setSuggestionCellFactory(view -> new FileCell(thumbnails));
+        search.setCellFactory(view -> new FileCell(thumbnails));
         search.setSuggestionFactory(FileCatalog::search);
         search.setOnSubmitted(event -> {
             SampleFile file = event.getItem();
@@ -146,7 +147,8 @@ public class RXSearchFieldDemo extends Application {
 
     // ==================== Suggestion cell ====================
 
-    private static final class FileCell extends RXListCell<SampleFile> {
+    // Only the suggestion rows are drawn here; the recent searches stay the built-in rows.
+    private static final class FileCell extends RXSearchFieldCell<SampleFile> {
 
         private final Thumbnails thumbnails;
         private final ImageView thumbnail = new ImageView();
@@ -161,22 +163,16 @@ public class RXSearchFieldDemo extends Application {
             fileRow = new HBox(10.0, thumbnailFrame(thumbnail, THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT), lines);
             fileRow.getStyleClass().add("file-row");
             fileRow.setAlignment(Pos.CENTER_LEFT);
-            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         }
 
         @Override
-        protected void updateItem(SampleFile file, boolean empty) {
-            super.updateItem(file, empty);
+        protected void updateSuggestion(SampleFile file) {
+            title.setText(suggestionText(file));
+            description.setText(file.folder());
+            showThumbnail(file);
             setText(null);
-            if (empty || file == null) {
-                thumbnail.setImage(null);
-                setGraphic(null);
-            } else {
-                title.setText(primaryText(file));
-                description.setText(file.folder());
-                showThumbnail(file);
-                setGraphic(fileRow);
-            }
+            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            setGraphic(fileRow);
         }
 
         private void showThumbnail(SampleFile file) {
@@ -186,7 +182,7 @@ public class RXSearchFieldDemo extends Application {
             if (ready == null) {
                 // Return to the FX thread and check whether the row still shows the requested file.
                 load.thenAcceptAsync(image -> {
-                    if (getItem() == file) {
+                    if (getItem() instanceof SuggestionRow<SampleFile> row && row.item() == file) {
                         thumbnail.setImage(image);
                     }
                 }, Platform::runLater);
