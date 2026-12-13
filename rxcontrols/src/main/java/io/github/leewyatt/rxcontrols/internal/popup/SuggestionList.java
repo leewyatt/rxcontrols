@@ -4,7 +4,6 @@ import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -16,80 +15,62 @@ import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.util.Callback;
-import javafx.util.StringConverter;
 
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * Anchored suggestion / autocomplete popup, built on {@link PopupSupport} and
- * an {@link RXListView} content body. Owns the suggestion data model (a swappable
- * source mirrored into a stable {@link FilteredList}), a keyboard-navigation
- * bridge driven by the host editor, and mouse selection. Content-selection semantics (how a chosen item is written back) stay
- * with the consumer via {@link #setOnSuggestionSelected}.
+ * The list of a suggestion / autocomplete popup. Owns the suggestion data model
+ * (a swappable source mirrored into a stable {@link FilteredList}), the highlight
+ * the owner moves with the keyboard methods, and mouse selection. The owner shows
+ * the list in a popup window and decides what a chosen item does, including
+ * whether the window closes, through {@link #setOnSuggestionSelected}.
  *
- * <p>Focus stays on
- * the host editor — the list is not focus-traversable and is never asked to take
- * focus; navigation is expressed through the list's public selection model as a
- * highlight cursor. Use on the JavaFX Application Thread.
+ * <p>Focus stays on the host editor — the list is not focus-traversable and is
+ * never asked to take focus; navigation is expressed through the list's selection
+ * model as a highlight cursor. Use on the JavaFX Application Thread.
  *
  * @param <T> suggestion item type
  */
-public final class SuggestionPopup<T> {
+public final class SuggestionList<T> extends RXListView<T> {
 
     // ==================== Constants ====================
 
-    private static final String POPUP_STYLE_CLASS = "rx-suggestion-popup";
+    /**
+     * The style class of the popup window an owner shows the list in.
+     */
+    public static final String POPUP_STYLE_CLASS = "rx-suggestion-popup";
     private static final int DEFAULT_VISIBLE_ROW_COUNT = 8;
 
-    // ==================== Content + support ====================
+    // ==================== Fields ====================
 
-    // Sized when layout asks, as the native combo box list is, so the CSS padding,
-    // border and row height in effect at that moment are what count.
-    private final RXListView<T> listView = new RXListView<>() {
-        @Override
-        protected double computePrefHeight(double width) {
-            return listPrefHeight();
-        }
-    };
-    private final PopupSupport support;
     private final RXSkinDisposer disposer = new RXSkinDisposer();
 
-    // ==================== Config ====================
-
     private int visibleRowCount = DEFAULT_VISIBLE_ROW_COUNT;
-    private boolean hideOnSelect = true;
     private Consumer<T> onSuggestionSelected;
     // Marks items that are shown but not selectable (e.g. already-chosen chips when
     // duplicates are off). null = nothing disabled — the RXAutoCompleteField default.
     private Predicate<T> disabledPredicate;
     private boolean usingDefaultCellFactory = true;
-    // When true, the first selectable row is highlighted on every refilter (and on
-    // show), so Enter commits the top suggestion. Default false: the highlight starts
-    // empty and only the arrow keys set it.
+    // When true, the first selectable row is highlighted on every refilter, so Enter
+    // commits the top suggestion. Default false: the highlight starts empty and only
+    // the arrow keys set it.
     private boolean autoHighlightFirst;
 
     // ==================== Constructor ====================
 
     /**
-     * Creates an empty suggestion popup.
+     * Creates an empty suggestion list.
      */
-    public SuggestionPopup() {
+    public SuggestionList() {
         // Focus stays on the host editor; the list is a passive highlight surface.
-        listView.setFocusTraversable(false);
-        listView.setItems(filtered);
-        listView.setCellFactory(disabledAwareCellFactory());
-
-        support = new PopupSupport(listView);
-        support.setPopupStyleClass(POPUP_STYLE_CLASS);
-        // The popup's own Escape close does not consume the key, so it would go on
-        // to a dialog's cancel button. Escape is left to the host editor's key
-        // filter, which closes the popup and consumes the event.
-        support.setHideOnEscape(false);
+        setFocusTraversable(false);
+        setItems(filtered);
+        setCellFactory(disabledAwareCellFactory());
 
         disposer.registerListener(filtered, this::onFilteredChanged);
-        disposer.registerListener(listView.fixedCellSizeProperty(), this::invalidatePopupHeight);
-        disposer.registerEventHandler(listView, MouseEvent.MOUSE_CLICKED, this::handleListClicked);
+        disposer.registerListener(fixedCellSizeProperty(), this::requestLayout);
+        disposer.registerEventHandler(this, MouseEvent.MOUSE_CLICKED, this::handleListClicked);
 
         // Observe the initial suggestions list too (mirrors RXListView's constructor):
         // a SimpleObjectProperty does not fire invalidated() for its initial value, so
@@ -98,44 +79,10 @@ public final class SuggestionPopup<T> {
         rebindSuggestions();
     }
 
-    // ==================== Lifecycle ====================
+    // ==================== Dispose ====================
 
     /**
-     * Shows the popup anchored to the given node.
-     *
-     * @param anchor the node to anchor to
-     */
-    public void show(Node anchor) {
-        support.show(anchor);
-    }
-
-    /**
-     * Hides the popup.
-     */
-    public void hide() {
-        support.hide();
-    }
-
-    /**
-     * Returns whether the popup is showing.
-     *
-     * @return {@code true} if showing
-     */
-    public boolean isShowing() {
-        return support.isShowing();
-    }
-
-    /**
-     * Returns the logical showing state as a read-only property.
-     *
-     * @return the showing property
-     */
-    public ReadOnlyBooleanProperty showingProperty() {
-        return support.showingProperty();
-    }
-
-    /**
-     * Releases all resources (listeners, the underlying popup support).
+     * Removes the listeners, including the one on the suggestion source.
      */
     public void dispose() {
         if (observedSuggestions != null) {
@@ -143,7 +90,6 @@ public final class SuggestionPopup<T> {
             observedSuggestions = null;
         }
         disposer.dispose();
-        support.dispose();
     }
 
     // ==================== Keyboard bridge ====================
@@ -151,13 +97,13 @@ public final class SuggestionPopup<T> {
     /**
      * Moves the highlight cursor by {@code delta} rows (clamped to the filtered
      * range) and scrolls it into view. From no highlight, a positive delta lands on
-     * the first row and a negative delta on the last. Drives the list's public
-     * selection model — focus stays on the editor.
+     * the first row and a negative delta on the last. Drives the list's selection
+     * model — focus stays on the editor.
      *
      * @param delta signed number of rows to move
      */
     public void moveHighlight(int delta) {
-        MultipleSelectionModel<T> model = listView.getSelectionModel();
+        MultipleSelectionModel<T> model = getSelectionModel();
         int count = filtered.size();
         if (model == null || count == 0) {
             return;
@@ -176,26 +122,26 @@ public final class SuggestionPopup<T> {
             return;
         }
         model.select(next);
-        listView.scrollTo(next);
+        scrollTo(next);
     }
 
     /**
-     * Sets whether the first selectable row is auto-highlighted on each refilter and
-     * on show (default {@code false}). Enabling it while the popup is already showing
-     * highlights the first selectable row immediately if none is highlighted yet.
+     * Sets whether the first selectable row is auto-highlighted on each refilter
+     * (default {@code false}). Enabling it highlights the first selectable row
+     * immediately if none is highlighted yet.
      *
      * @param value the auto-highlight-first flag
      */
     public void setAutoHighlightFirst(boolean value) {
         autoHighlightFirst = value;
-        if (value && isShowing() && highlightedItem() == null) {
+        if (value && highlightedItem() == null) {
             highlightFirstSelectable();
         }
     }
 
     /** Highlights the first selectable (non-disabled) row, if any. */
     private void highlightFirstSelectable() {
-        MultipleSelectionModel<T> model = listView.getSelectionModel();
+        MultipleSelectionModel<T> model = getSelectionModel();
         int count = filtered.size();
         if (model == null || count == 0) {
             return;
@@ -203,7 +149,7 @@ public final class SuggestionPopup<T> {
         int first = nextSelectableIndex(0, 1, count);
         if (first >= 0) {
             model.select(first);
-            listView.scrollTo(first);
+            scrollTo(first);
         }
     }
 
@@ -224,13 +170,12 @@ public final class SuggestionPopup<T> {
      * @return the highlighted item
      */
     public T highlightedItem() {
-        MultipleSelectionModel<T> model = listView.getSelectionModel();
+        MultipleSelectionModel<T> model = getSelectionModel();
         return model == null ? null : model.getSelectedItem();
     }
 
     /**
-     * Commits the currently highlighted item (fires the selection callback and, if
-     * {@link #isHideOnSelect() hideOnSelect}, hides the popup).
+     * Commits the currently highlighted item: runs the selection callback.
      *
      * @return the committed item, or {@code null} if nothing was highlighted
      */
@@ -344,32 +289,23 @@ public final class SuggestionPopup<T> {
     // ==================== Content config ====================
 
     /**
-     * Sets the converter supplying the default cell text.
+     * Sets the application's cell factory. A custom factory renders its own content
+     * and is responsible for reflecting {@link #setDisabledPredicate disabled} items
+     * visually; non-selectability is still enforced by the list regardless.
+     * {@code null} restores the built-in cell, which greys disabled items.
      *
-     * @param converter the converter, or {@code null} for {@code toString()}
+     * @param value the cell factory, or {@code null} for the built-in cell
      */
-    public void setConverter(StringConverter<T> converter) {
-        listView.setConverter(converter);
-    }
-
-    /**
-     * Sets a custom cell factory. A custom factory renders its own content and is
-     * responsible for reflecting {@link #setDisabledPredicate disabled} items visually;
-     * non-selectability is still enforced by the popup regardless. Passing {@code null}
-     * restores the built-in default cell (which greys disabled items).
-     *
-     * @param cellFactory the cell factory, or {@code null} for the default
-     */
-    public void setCellFactory(Callback<RXListView<T>, RXListCell<T>> cellFactory) {
-        usingDefaultCellFactory = cellFactory == null;
-        listView.setCellFactory(cellFactory != null ? cellFactory : disabledAwareCellFactory());
+    public void setApplicationCellFactory(Callback<RXListView<T>, RXListCell<T>> value) {
+        usingDefaultCellFactory = value == null;
+        setCellFactory(value != null ? value : disabledAwareCellFactory());
     }
 
     /**
      * Sets the predicate marking items that are shown but not selectable (greyed,
      * skipped by keyboard, ignored by mouse). {@code null} (the default) disables
      * nothing. Call {@link #refreshDisabledState()} after the predicate's inputs change
-     * while the popup is open.
+     * while the list is on screen.
      *
      * @param predicate the disabled predicate, or {@code null} for none
      */
@@ -387,7 +323,7 @@ public final class SuggestionPopup<T> {
             // A fresh factory instance forces the list skin to recreate its cells, which
             // re-runs updateItem and thus re-reads the predicate; RXListView has no
             // lighter refresh hook.
-            listView.setCellFactory(disabledAwareCellFactory());
+            setCellFactory(disabledAwareCellFactory());
         }
     }
 
@@ -413,24 +349,6 @@ public final class SuggestionPopup<T> {
     }
 
     /**
-     * Sets the placeholder shown when there are no filtered suggestions.
-     *
-     * @param placeholder the placeholder node, or {@code null}
-     */
-    public void setPlaceholder(Node placeholder) {
-        listView.setPlaceholder(placeholder);
-    }
-
-    /**
-     * Sets the fixed row height (drives the popup height).
-     *
-     * @param value the fixed row height
-     */
-    public void setFixedCellSize(double value) {
-        listView.setFixedCellSize(value);
-    }
-
-    /**
      * Sets the maximum number of rows shown before the list scrolls. Values below 1
      * are rendered as 1.
      *
@@ -438,84 +356,43 @@ public final class SuggestionPopup<T> {
      */
     public void setVisibleRowCount(int value) {
         visibleRowCount = value;
-        invalidatePopupHeight();
+        requestLayout();
     }
 
-    /**
-     * Returns the maximum number of visible rows.
-     *
-     * @return the visible row count
-     */
-    public int getVisibleRowCount() {
-        return visibleRowCount;
-    }
-
-    // ==================== Behavior config ====================
+    // ==================== Callback ====================
 
     /**
-     * Sets whether committing a suggestion hides the popup (default {@code true};
-     * set {@code false} for multi-select scenarios).
+     * Sets the callback for a committed suggestion: a clicked row, or the
+     * highlighted one through {@link #selectHighlighted()}. A disabled item is
+     * never committed.
      *
-     * @param value hide-on-select flag
-     */
-    public void setHideOnSelect(boolean value) {
-        hideOnSelect = value;
-    }
-
-    /**
-     * Returns whether committing hides the popup.
-     *
-     * @return the hide-on-select flag
-     */
-    public boolean isHideOnSelect() {
-        return hideOnSelect;
-    }
-
-    /**
-     * Sets the selection callback invoked when a suggestion is committed.
-     *
-     * @param callback the callback, or {@code null}
+     * @param callback receives the item, or {@code null}
      */
     public void setOnSuggestionSelected(Consumer<T> callback) {
         onSuggestionSelected = callback;
     }
 
-    /**
-     * Returns the selection callback.
-     *
-     * @return the callback, or {@code null}
-     */
-    public Consumer<T> getOnSuggestionSelected() {
-        return onSuggestionSelected;
-    }
+    // ==================== Size ====================
 
     /**
-     * Sets a callback invoked whenever the popup hides (any path). Forwarded to the
-     * underlying support so the host can pull its own state back.
+     * Returns the height of the visible rows: the filtered suggestions, up to the
+     * visible row count, at the fixed cell size. Computed when layout asks, so the
+     * CSS padding, border and row height in effect at that moment are what count.
      *
-     * @param callback the hidden callback, or {@code null}
+     * @param width the width, or {@code -1}
+     * @return the preferred height
      */
-    public void setOnHidden(Runnable callback) {
-        support.setOnHidden(callback);
-    }
-
-    /**
-     * Sets the popup width strategy.
-     *
-     * @param mode the width mode
-     */
-    public void setWidthMode(PopupWidthMode mode) {
-        support.setWidthMode(mode);
-    }
-
-    /**
-     * Sets the gap from the anchor.
-     *
-     * @param offsetX horizontal offset
-     * @param offsetY vertical offset
-     */
-    public void setOffset(double offsetX, double offsetY) {
-        support.setOffset(offsetX, offsetY);
+    @Override
+    protected double computePrefHeight(double width) {
+        int count = filtered.size();
+        // Empty reserves one row of height so the placeholder-when-empty node has
+        // vertical room to render.
+        int rows = (count == 0) ? 1 : Math.min(count, Math.max(1, visibleRowCount));
+        double cell = getFixedCellSize();
+        if (!(cell > 0.0)) {
+            cell = DEFAULT_FIXED_CELL_SIZE;
+        }
+        return rows * cell + snappedTopInset() + snappedBottomInset();
     }
 
     // ==================== Internal ====================
@@ -547,11 +424,11 @@ public final class SuggestionPopup<T> {
     }
 
     private void onFilteredChanged() {
-        MultipleSelectionModel<T> model = listView.getSelectionModel();
+        MultipleSelectionModel<T> model = getSelectionModel();
         if (model != null) {
             model.clearSelection();
         }
-        invalidatePopupHeight();
+        requestLayout();
     }
 
     /**
@@ -566,29 +443,10 @@ public final class SuggestionPopup<T> {
         }
     }
 
-    private void invalidatePopupHeight() {
-        listView.requestLayout();
-    }
-
-    private double listPrefHeight() {
-        int count = filtered.size();
-        // Empty reserves one row of height so the placeholder-when-empty node has
-        // vertical room to render.
-        int rows = (count == 0) ? 1 : Math.min(count, Math.max(1, visibleRowCount));
-        double cell = listView.getFixedCellSize();
-        if (!(cell > 0.0)) {
-            cell = RXListView.DEFAULT_FIXED_CELL_SIZE;
-        }
-        return rows * cell + listView.snappedTopInset() + listView.snappedBottomInset();
-    }
-
     private void commit(T item) {
         if (isItemDisabled(item)) {
             // Single funnel for keyboard and mouse: a disabled item is never committed.
             return;
-        }
-        if (hideOnSelect) {
-            hide();
         }
         if (onSuggestionSelected != null) {
             onSuggestionSelected.accept(item);
@@ -602,7 +460,7 @@ public final class SuggestionPopup<T> {
         RXListCell<T> cell = enclosingCell(event.getTarget());
         if (cell != null && !cell.isEmpty() && !isItemDisabled(cell.getItem())) {
             T item = cell.getItem();
-            MultipleSelectionModel<T> model = listView.getSelectionModel();
+            MultipleSelectionModel<T> model = getSelectionModel();
             if (model != null) {
                 model.select(item);
             }

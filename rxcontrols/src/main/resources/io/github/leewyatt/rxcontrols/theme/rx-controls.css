@@ -2292,7 +2292,7 @@
 
 /*******************************************************************************
  *                                                                             *
- * SuggestionPopup (RXAutoCompleteField, RXAutoCompletion, RXChipInput)        *
+ * Suggestion popup (RXAutoCompleteField, RXAutoCompletion, RXChipInput)       *
  *                                                                             *
  * The content is a plain .rx-list-view inside the shared popup card (see      *
  * "Popup card" further down); these rules style its cells.                    *

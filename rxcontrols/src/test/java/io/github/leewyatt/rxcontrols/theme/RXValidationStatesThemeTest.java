@@ -14,7 +14,8 @@ import io.github.leewyatt.rxcontrols.RXMaterialTextField;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXSelectBox;
 import io.github.leewyatt.rxcontrols.RXTextField;
-import io.github.leewyatt.rxcontrols.internal.popup.SuggestionPopup;
+import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
+import io.github.leewyatt.rxcontrols.internal.popup.SuggestionList;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -469,12 +470,14 @@ class RXValidationStatesThemeTest {
 
     /** The popup the auto-completion of a field opens, anchored to it as the field's own is. */
     private static List<Paint> suggestionFills(TextField field) throws Exception {
-        SuggestionPopup<String> popup = new SuggestionPopup<>();
+        SuggestionList<String> suggestions = new SuggestionList<>();
+        PopupSupport popup = new PopupSupport(suggestions);
+        popup.setPopupStyleClass(SuggestionList.POPUP_STYLE_CLASS);
         List<String> items = new ArrayList<>();
         for (int i = 0; i < 20; i++) {
             items.add("Item " + i);
         }
-        popup.setSuggestions(FXCollections.observableArrayList(items));
+        suggestions.setSuggestions(FXCollections.observableArrayList(items));
         try {
             return popupFills(() -> {
                 popup.show(field);
@@ -484,6 +487,7 @@ class RXValidationStatesThemeTest {
                 return null;
             });
         } finally {
+            suggestions.dispose();
             popup.dispose();
         }
     }

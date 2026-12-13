@@ -696,6 +696,57 @@ public class RXChipInputTest {
     }
 
     /**
+     * Verifies committing a suggestion closes the popup, and leaves it open when
+     * {@code hideOnSelect} is off. Needs a shown window that receives focus.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void committingASuggestionClosesThePopupUnlessHideOnSelectIsOff() throws Exception {
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        AtomicReference<RXChipInput<String>> inputRef = new AtomicReference<>();
+        try {
+            runOnFx(() -> {
+                // Hiding the last window must not shut the toolkit down for later tests.
+                Platform.setImplicitExit(false);
+                RXChipInput<String> input = new RXChipInput<>();
+                input.getSuggestions().addAll("a", "b", "c");
+                input.setAutoSelectFirstSuggestion(true);
+                Stage stage = new Stage();
+                stage.setScene(new Scene(new VBox(input), 220, 200));
+                stage.show();
+                input.lookup(".editor").requestFocus();
+                stageRef.set(stage);
+                inputRef.set(input);
+            });
+            runOnFx(() -> {
+                RXChipInput<String> input = inputRef.get();
+                Node editor = input.lookup(".editor");
+                // Node.focused needs a focused window, which a test run cannot always get.
+                assumeTrue(editor.isFocused(), "the test window did not receive focus");
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown is open");
+                editor.fireEvent(key(KeyCode.ENTER));
+                assertEquals(1, input.getChips().size(), "the highlighted suggestion becomes a chip");
+                assertFalse(input.isPopupShowing(), "committing closes the dropdown");
+
+                input.setHideOnSelect(false);
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown is open again");
+                editor.fireEvent(key(KeyCode.ENTER));
+                assertEquals(2, input.getChips().size(), "the next suggestion becomes a chip");
+                assertTrue(input.isPopupShowing(), "with hideOnSelect off the dropdown stays open");
+            });
+        } finally {
+            runOnFx(() -> {
+                if (stageRef.get() != null) {
+                    stageRef.get().hide();
+                }
+            });
+        }
+    }
+
+    /**
      * Verifies adding a chip does not detach the pre-existing chip nodes: the flow layout
      * applies the change as an in-place delta, so unchanged chips are never removed from the
      * scene. (Detaching a chip drops the bounded clip its skin installed for the ripple /

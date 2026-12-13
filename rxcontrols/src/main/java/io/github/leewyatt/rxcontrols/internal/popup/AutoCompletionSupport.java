@@ -20,12 +20,12 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * Shared autocomplete wiring between a host {@link TextField} and an
- * {@link SuggestionPopup}: debounced filtering on text changes, popup show / hide
- * driven by focus and matches, keyboard navigation (Down / Up / Enter / Escape) via
- * a key filter on the field, and the commit pipeline (completion handler or default
- * write-back, then the {@link RXAutoCompleteEvent#COMPLETED} notification fired on
- * the field).
+ * Shared autocomplete wiring between a host {@link TextField} and a
+ * {@link SuggestionList} it shows in a popup window: debounced filtering on text
+ * changes, popup show / hide driven by focus and matches, keyboard navigation
+ * (Down / Up / Enter / Escape) via a key filter on the field, and the commit
+ * pipeline (completion handler or default write-back, then the
+ * {@link RXAutoCompleteEvent#COMPLETED} notification fired on the field).
  *
  * <p>Consumers parameterize the strategy seams: where the current filter factory
  * and completion handler are read from, the fallback filter used when that source
@@ -51,7 +51,8 @@ public final class AutoCompletionSupport<T> {
     private final Supplier<Consumer<T>> completionHandler;
     private final Function<T, String> defaultCompletionText;
 
-    private final SuggestionPopup<T> popup = new SuggestionPopup<>();
+    private final SuggestionList<T> suggestionList = new SuggestionList<>();
+    private final PopupSupport popup = new PopupSupport(suggestionList);
     private final PauseTransition filterDebounce = new PauseTransition(FILTER_DEBOUNCE);
     private final RXSkinDisposer disposer = new RXSkinDisposer();
 
@@ -94,8 +95,13 @@ public final class AutoCompletionSupport<T> {
         this.completionHandler = Objects.requireNonNull(completionHandler, "completionHandler");
         this.defaultCompletionText = Objects.requireNonNull(defaultCompletionText, "defaultCompletionText");
 
+        popup.setPopupStyleClass(SuggestionList.POPUP_STYLE_CLASS);
+        // The popup's own Escape close does not consume the key, so it would go on
+        // to a dialog's cancel button. Escape is left to the field's key filter,
+        // which closes the popup and consumes the event.
+        popup.setHideOnEscape(false);
         popup.setOffset(0, POPUP_GAP);
-        popup.setOnSuggestionSelected(this::handleCommit);
+        suggestionList.setOnSuggestionSelected(this::handleCommit);
         // Any hide (including PopupControl's native outside-click auto-hide, which does
         // not route through hidePopup()) must cancel a pending debounce, else a queued
         // re-filter re-opens the just-dismissed dropdown ~150ms later.
@@ -105,10 +111,13 @@ public final class AutoCompletionSupport<T> {
 
         disposer.registerListener(field.textProperty(), this::onTextChanged);
         disposer.registerListener(field.focusedProperty(), this::onFocusChanged);
-        disposer.registerListener(popup.getFilteredSuggestions(), this::onFilteredSuggestionsChanged);
+        disposer.registerListener(suggestionList.getFilteredSuggestions(), this::onFilteredSuggestionsChanged);
         disposer.registerEventFilter(field, KeyEvent.KEY_PRESSED, this::handleKeyPressed);
         disposer.registerDisposeTask(filterDebounce::stop);
-        disposer.registerDisposeTask(popup::dispose);
+        disposer.registerDisposeTask(() -> {
+            suggestionList.dispose();
+            popup.dispose();
+        });
     }
 
     // ==================== Config passthrough ====================
@@ -122,7 +131,7 @@ public final class AutoCompletionSupport<T> {
         if (disposed) {
             return;
         }
-        popup.setSuggestions(value);
+        suggestionList.setSuggestions(value);
     }
 
     /**
@@ -136,7 +145,7 @@ public final class AutoCompletionSupport<T> {
             return;
         }
         converter = value;
-        popup.setConverter(value);
+        suggestionList.setConverter(value);
     }
 
     /**
@@ -148,7 +157,7 @@ public final class AutoCompletionSupport<T> {
         if (disposed) {
             return;
         }
-        popup.setCellFactory(value);
+        suggestionList.setApplicationCellFactory(value);
     }
 
     /**
@@ -160,7 +169,7 @@ public final class AutoCompletionSupport<T> {
         if (disposed) {
             return;
         }
-        popup.setVisibleRowCount(value);
+        suggestionList.setVisibleRowCount(value);
     }
 
     // ==================== State + entry points ====================
@@ -259,7 +268,7 @@ public final class AutoCompletionSupport<T> {
     // suggestions mutation) hides; re-opening stays typing / Down driven, so an
     // empty popup never lingers and data arrival never pops the dropdown open.
     private void onFilteredSuggestionsChanged() {
-        if (popup.isShowing() && popup.getFilteredSuggestions().isEmpty()) {
+        if (popup.isShowing() && suggestionList.getFilteredSuggestions().isEmpty()) {
             hidePopup();
         }
     }
@@ -281,9 +290,9 @@ public final class AutoCompletionSupport<T> {
         if (factory == null) {
             factory = defaultFilterFactory;
         }
-        popup.setFilterPredicate(factory.apply(query));
+        suggestionList.setFilterPredicate(factory.apply(query));
         boolean shouldShow = field.isFocused()
-                && !popup.getFilteredSuggestions().isEmpty()
+                && !suggestionList.getFilteredSuggestions().isEmpty()
                 && (openOnEmptyText || !query.isEmpty());
         if (shouldShow) {
             popup.show(field);
@@ -299,11 +308,11 @@ public final class AutoCompletionSupport<T> {
                 // otherwise fire and clear the highlight just established below.
                 filterDebounce.stop();
                 if (popup.isShowing()) {
-                    popup.moveHighlight(1);
+                    suggestionList.moveHighlight(1);
                 } else {
                     applyFilterAndMaybeShow(true);
                     if (popup.isShowing()) {
-                        popup.moveHighlight(1);
+                        suggestionList.moveHighlight(1);
                     }
                 }
                 event.consume();
@@ -311,13 +320,13 @@ public final class AutoCompletionSupport<T> {
             case UP -> {
                 if (popup.isShowing()) {
                     filterDebounce.stop();
-                    popup.moveHighlight(-1);
+                    suggestionList.moveHighlight(-1);
                     event.consume();
                 }
             }
             case ENTER -> {
-                if (popup.isShowing() && popup.highlightedItem() != null) {
-                    popup.selectHighlighted();
+                if (popup.isShowing() && suggestionList.highlightedItem() != null) {
+                    suggestionList.selectHighlighted();
                     event.consume();
                 } else {
                     // No highlight: ENTER commits the typed text as-is, so the dropdown's
@@ -345,9 +354,9 @@ public final class AutoCompletionSupport<T> {
     // ==================== Commit pipeline ====================
 
     private void handleCommit(T item) {
-        // The popup already hid itself (hideOnSelect); cancel any pending debounce so
-        // it cannot re-open right after the value is written back.
-        filterDebounce.stop();
+        // Close before the write-back, and cancel any pending debounce so it cannot
+        // re-open the dropdown right after the value is written back.
+        hidePopup();
         suppressAutoShow = true;
         try {
             String completionText = defaultCompletionText.apply(item);
