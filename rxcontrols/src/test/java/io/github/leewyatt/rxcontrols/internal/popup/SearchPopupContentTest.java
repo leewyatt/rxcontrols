@@ -27,6 +27,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.StringConverter;
@@ -637,6 +638,77 @@ public class SearchPopupContentTest {
             assertNull(first.getGraphic(), "an empty cell shows nothing");
             dispose(content);
         });
+    }
+
+    /**
+     * Draws some rows itself and hands the others to the built-in row: a suggestion with
+     * a cover gets a graphic, and a pinned recent search is plain text.
+     */
+    private static final class MixedCell extends RXSearchFieldCell<String> {
+        private final Label cover = new Label();
+
+        @Override
+        protected void updateSuggestion(String item) {
+            if (item.startsWith("cover")) {
+                cover.setText("[" + item + "]");
+                setText(null);
+                setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+                setGraphic(cover);
+            } else {
+                super.updateSuggestion(item);
+            }
+        }
+
+        @Override
+        protected void updateHistory(String text) {
+            if (text.startsWith("pinned")) {
+                // The built-in row of the entry before was graphic-only.
+                setContentDisplay(ContentDisplay.LEFT);
+                setGraphic(null);
+                setText(text);
+            } else {
+                super.updateHistory(text);
+            }
+        }
+    }
+
+    @Test
+    public void aReusedCellShowsARowTheHookHandsToTheBuiltInOne() throws InterruptedException {
+        SearchPopupContent<String> content = onFx(() -> {
+            SearchPopupContent<String> result = new SearchPopupContent<>(showField());
+            result.setCellFactory(view -> new MixedCell());
+            result.setRows(SearchRows.rows("book", List.of("book recent"), null, List.of("cover book"), 3, true,
+                    result::displayText));
+            show(result);
+            return result;
+        });
+        pulses(3);
+        List<RXListCell<?>> cells = onFx(() -> {
+            List<RXListCell<?>> rows = rowCells();
+            assertEquals(2, rows.size());
+            assertNotNull(rows.get(0).lookup(".history-container"), "precondition: the built-in history row");
+            assertSame(((MixedCell) rows.get(1)).cover, rows.get(1).getGraphic(), "precondition: a graphic-only row");
+            content.setRows(SearchRows.rows("book", List.of("pinned book"), null, List.of("plain book"), 3, true,
+                    content::displayText));
+            return rows;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            assertEquals(cells, rowCells(), "precondition: the cells are reused");
+            assertEquals("pinned book", shownText(cells.get(0)), "a recent search as text after the built-in row");
+            assertEquals("plain book", shownText(cells.get(1)), "the built-in text after a graphic-only suggestion");
+            dispose(content);
+        });
+    }
+
+    // The text the cell's own text node shows, or null when the skin left the node out.
+    private static String shownText(RXListCell<?> cell) {
+        for (Node child : cell.getChildrenUnmodifiable()) {
+            if (child instanceof Text text && child.isVisible()) {
+                return text.getText();
+            }
+        }
+        return null;
     }
 
     @Test

@@ -411,13 +411,13 @@ public class RXSearchField<T> extends RXTextField {
      * not change them. For every cell:
      * <ul>
      *   <li>A press does not highlight a row; only the keys move the highlight. A
-     *       click that no node in the row consumes submits the row. Every
-     *       control except a {@code Label} consumes the mouse events on it: a
-     *       {@code Button} in a row keeps its clicks to itself, and a control
-     *       that only displays something is made mouse transparent
+     *       click that no node in the row consumes submits the row. Most
+     *       controls consume the mouse events on them, a {@code Label} does
+     *       not: a {@code Button} in a row keeps its clicks to itself. A node
+     *       that only displays something can be made mouse transparent
      *       ({@code setMouseTransparent(true)}), so that a click on it submits
-     *       the row. A node that is not a control and acts on a click consumes
-     *       the click itself.</li>
+     *       the row; a node that acts on a click makes sure the click is
+     *       consumed.</li>
      *   <li>The keyboard focus stays in the field. Controls in a row are used with
      *       the mouse: make them not focus traversable
      *       ({@code setFocusTraversable(false)}), so that they do not take the

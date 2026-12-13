@@ -47,8 +47,12 @@ import javafx.scene.layout.StackPane;
  * and graphic, and keeps its nodes in fields instead of creating them in the hook,
  * which runs each time the cell shows another row. When the cell turns from one
  * kind of row to the other, the content display is back at its default,
- * {@link ContentDisplay#LEFT}, before the hook runs; a hook that needs another
- * sets it itself. An empty cell is cleared without a hook.
+ * {@link ContentDisplay#LEFT}, before the hook runs. From one row to the next of
+ * the same kind it stays as the hook left it: as in any cell, a hook that sets
+ * the content display for some rows sets it for the others too. The built-in rows
+ * set theirs, {@code LEFT} in {@link #updateSuggestion(Object)} and
+ * {@code GRAPHIC_ONLY} in {@link #showHistoryContent(Node)}, so a hook can hand
+ * any row on to them. An empty cell is cleared without a hook.
  *
  * <p>A recent search keeps its history icon and its remove button when
  * {@link #updateHistory(String)} hands the node for the part between them to
@@ -146,7 +150,8 @@ public class RXSearchFieldCell<T> extends RXListCell<Row<T>> {
             pseudoClassStateChanged(SUGGESTION_PSEUDO_CLASS, showsSuggestion);
             // The cell shows either kind of row in turn: a hook starts from the default.
             // Only on a change of kind: the list updates its cells on every layout, and
-            // a changed content display makes the skin take the graphic out and put it back.
+            // a content display that is set back and chosen again makes the skin take
+            // the graphic out and put it back.
             setContentDisplay(ContentDisplay.LEFT);
         }
         if (!shown) {
@@ -176,12 +181,15 @@ public class RXSearchFieldCell<T> extends RXListCell<Row<T>> {
     }
 
     /**
-     * Shows a suggestion. The built-in row is the suggestion's converter text. An
-     * override sets the text and the graphic.
+     * Shows a suggestion. The built-in row is the suggestion's converter text, with
+     * no graphic and the content display at {@link ContentDisplay#LEFT}. An override
+     * sets the text and the graphic.
      *
      * @param item the suggestion
      */
     protected void updateSuggestion(T item) {
+        // Set here too: the suggestion before may have been drawn graphic-only.
+        setContentDisplay(ContentDisplay.LEFT);
         setGraphic(null);
         setText(suggestionText(item));
     }
@@ -229,10 +237,11 @@ public class RXSearchFieldCell<T> extends RXListCell<Row<T>> {
      * Removes the recent search this cell shows from the field's
      * {@link RXSearchField#historyProperty() history}, as the built-in remove
      * button does: nothing is submitted, and the popup stays open while a row is
-     * left. When the row is highlighted, the highlight stays in its place and the
-     * field previews the row that moves up. Does nothing while the cell shows no
-     * recent search, or outside a search field's popup. For a remove button of the
-     * application's own; call it from the button's click or action handler.
+     * left. When the row is highlighted, the highlight stays at its position and
+     * the field previews the row that moves up into it, or the last row when the
+     * removed one was the last. Does nothing while the cell shows no recent search,
+     * or outside a search field's popup. For a remove button of the application's
+     * own; call it from the button's click or action handler.
      */
     protected final void removeHistory() {
         if (!isEmpty() && getItem() instanceof HistoryRow<T> history
