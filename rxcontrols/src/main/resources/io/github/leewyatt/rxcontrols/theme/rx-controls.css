@@ -2410,35 +2410,32 @@
     -fx-background-color: -rx-on-surface;
 }
 
-/* The card draws the frame and the fill; the list sits in the popup's container, below
-   the card's rule for its own child. */
+/* The card draws the frame and the fill. The search popup's list sits in the popup's
+   content, below the card's rule for its own child; the filter field's list is that
+   child, and only its viewport still paints. */
 .rx-search-field-popup > .popup-card > .search-popup-content > .rx-list-view,
-.rx-filter-field-popup > .popup-card > .search-popup-content > .rx-list-view,
 .rx-search-field-popup > .popup-card > .search-popup-content > .rx-list-view > .viewport,
-.rx-filter-field-popup > .popup-card > .search-popup-content > .rx-list-view > .viewport {
+.rx-filter-field-popup > .popup-card > .rx-list-view > .viewport {
     -fx-background-color: transparent;
 }
 
 /* The popup's rules start at .rx-search-field-popup with descendant selectors, so the
    cells the popup measures rows with match them too. Rows have different heights, and
    the list's cells have no vertical padding of their own. */
-.rx-search-field-popup .rx-list-cell,
-.rx-filter-field-popup .rx-list-cell {
+.rx-search-field-popup .rx-list-cell {
     -fx-padding: 0.333333em 0; /* 4 0 */
 }
 
 /* Rows are highlighted, never checked: no row keeps a selection indicator slot, the
    application's cells inside the rows included. */
-.rx-search-field-popup .rx-list-cell > .selection-indicator,
-.rx-filter-field-popup .rx-list-cell > .selection-indicator {
+.rx-search-field-popup .rx-list-cell > .selection-indicator {
     -fx-min-width: 0;
     -fx-pref-width: 0;
 }
 
 /* The application's cell draws on the row: the row's background shows through, and
    the row's label padding is not added a second time. */
-.rx-search-field-popup .rx-list-cell .rx-list-cell,
-.rx-filter-field-popup .rx-list-cell .rx-list-cell {
+.rx-search-field-popup .rx-list-cell .rx-list-cell {
     -fx-background-color: transparent;
     -fx-padding: 0;
     -fx-label-padding: 0;
@@ -2446,15 +2443,16 @@
     -rx-state-overlay-enabled: false;
 }
 
-/* :history keeps these rules off the application's cells, which may have a
-   .container of their own. */
+/* A history row of the search popup, and the built-in row of the filter field's
+   history list. :history and .filter-history-cell keep these rules off the
+   application's cells, which may have a .container of their own. */
 .rx-search-field-popup .rx-list-cell:history > .container,
-.rx-filter-field-popup .rx-list-cell:history > .container {
+.rx-filter-field-popup .filter-history-cell > .container {
     -fx-spacing: 0.5em; /* 6 */
 }
 
 .rx-search-field-popup .rx-list-cell:history > .container > .history-icon,
-.rx-filter-field-popup .rx-list-cell:history > .container > .history-icon {
+.rx-filter-field-popup .filter-history-cell > .container > .history-icon {
     -fx-background-color: -rx-on-surface-secondary;
     -fx-pref-width: 1.166667em; /* 14 */
     -fx-pref-height: 1em; /* 12 */
@@ -2462,24 +2460,24 @@
 }
 
 .rx-search-field-popup .rx-list-cell:history > .container > .label,
-.rx-filter-field-popup .rx-list-cell:history > .container > .label {
+.rx-filter-field-popup .filter-history-cell > .container > .label {
     -fx-text-fill: -rx-on-surface;
 }
 
 .rx-search-field-popup .rx-list-cell:history:selected > .container > .history-icon,
-.rx-filter-field-popup .rx-list-cell:history:selected > .container > .history-icon {
+.rx-filter-field-popup .filter-history-cell:selected > .container > .history-icon {
     -fx-background-color: -fx-text-background-color;
 }
 
 .rx-search-field-popup .rx-list-cell:history:selected > .container > .label,
-.rx-filter-field-popup .rx-list-cell:history:selected > .container > .label {
+.rx-filter-field-popup .filter-history-cell:selected > .container > .label {
     -fx-text-fill: -fx-text-background-color;
 }
 
 /* Transparent, not empty: the whole button takes the click. Shown on the hovered or
    highlighted row only. */
 .rx-search-field-popup .rx-list-cell:history > .container > .remove-button,
-.rx-filter-field-popup .rx-list-cell:history > .container > .remove-button {
+.rx-filter-field-popup .filter-history-cell > .container > .remove-button {
     -fx-background-color: transparent;
     -fx-padding: 0.25em; /* 3 */
     -fx-cursor: hand;
@@ -2487,14 +2485,14 @@
 }
 
 .rx-search-field-popup .rx-list-cell:history:hover > .container > .remove-button,
-.rx-filter-field-popup .rx-list-cell:history:hover > .container > .remove-button,
+.rx-filter-field-popup .filter-history-cell:hover > .container > .remove-button,
 .rx-search-field-popup .rx-list-cell:history:selected > .container > .remove-button,
-.rx-filter-field-popup .rx-list-cell:history:selected > .container > .remove-button {
+.rx-filter-field-popup .filter-history-cell:selected > .container > .remove-button {
     visibility: visible;
 }
 
 .rx-search-field-popup .rx-list-cell:history > .container > .remove-button > .icon,
-.rx-filter-field-popup .rx-list-cell:history > .container > .remove-button > .icon {
+.rx-filter-field-popup .filter-history-cell > .container > .remove-button > .icon {
     -fx-background-color: -rx-on-surface-secondary;
     -fx-pref-width: 0.666667em; /* 8 */
     -fx-pref-height: 0.666667em; /* 8 */
@@ -2502,12 +2500,12 @@
 }
 
 .rx-search-field-popup .rx-list-cell:history > .container > .remove-button:hover > .icon,
-.rx-filter-field-popup .rx-list-cell:history > .container > .remove-button:hover > .icon {
+.rx-filter-field-popup .filter-history-cell > .container > .remove-button:hover > .icon {
     -fx-background-color: -rx-on-surface;
 }
 
 .rx-search-field-popup .rx-list-cell:history:selected > .container > .remove-button > .icon,
-.rx-filter-field-popup .rx-list-cell:history:selected > .container > .remove-button > .icon {
+.rx-filter-field-popup .filter-history-cell:selected > .container > .remove-button > .icon {
     -fx-background-color: -fx-text-background-color;
 }
 

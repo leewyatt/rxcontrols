@@ -12,6 +12,7 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.transformation.FilteredList;
 import javafx.event.ActionEvent;
 import javafx.geometry.NodeOrientation;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -37,7 +38,7 @@ import java.util.function.Predicate;
  * {@code popupShowing}, how many entries match and how many filters the history holds, and a log lists each action
  * event the field fires and each change of the history, so Enter, a picked entry and moving the focus to the list
  * can be told apart. The right pane drives the history ({@code historyCapacity}, {@code recordOnFocusLost}, showing
- * it and clearing it), the popup ({@code visibleRowCount}, {@code historyCellFactory}) and the field itself ({@code clearable},
+ * it and clearing it), the popup ({@code visibleRowCount}, {@code cellFactory}) and the field itself ({@code clearable},
  * {@code searchIconVisible}, {@code editable}, a match count in the trailing slot, right-to-left, font size). Two
  * more filter fields open in an {@code RXDialog} and an {@code RXPopover}, to try Escape and Enter inside an
  * overlay.
@@ -182,9 +183,9 @@ public class RXFilterFieldShowcase extends RXShowcaseApplication {
         rows.valueProperty().addListener((obs, old, value) ->
                 field.setVisibleRowCount((int) Math.round(value.doubleValue())));
 
-        CheckBox counts = new CheckBox("Entries each filter matches (history cell factory)");
+        CheckBox counts = new CheckBox("Entries each filter matches (cell factory)");
         counts.selectedProperty().addListener((obs, old, value) ->
-                field.setHistoryCellFactory(value ? view -> new CountCell() : null));
+                field.setCellFactory(value ? view -> new CountCell() : null));
 
         Button fill = new Button("Fill the history with 12 filters");
         fill.setMaxWidth(Double.MAX_VALUE);
@@ -291,9 +292,9 @@ public class RXFilterFieldShowcase extends RXShowcaseApplication {
 
     // ==================== History cell ====================
 
-    // Draws the text part of a history row, with how many entries of the list the filter matches; the history
-    // icon and the remove button stay the popup's. The nodes are fields: updateItem runs each time the cell is
-    // re-bound.
+    // A whole row of the history popup: the filter and how many entries of the list it matches. It replaces the
+    // built-in row, so it has no remove button; Shift+Delete still removes the highlighted filter. The nodes are
+    // fields: updateItem runs each time the cell is re-bound.
     private final class CountCell extends RXListCell<String> {
 
         private final Label text = new Label();
@@ -305,6 +306,7 @@ public class RXFilterFieldShowcase extends RXShowcaseApplication {
             text.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(text, Priority.ALWAYS);
             count.setMinWidth(Region.USE_PREF_SIZE);
+            line.setAlignment(Pos.CENTER_LEFT);
             setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
         }
 

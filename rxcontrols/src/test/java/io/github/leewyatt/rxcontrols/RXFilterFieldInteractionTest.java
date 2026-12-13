@@ -9,6 +9,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Skin;
@@ -16,6 +17,8 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.Region;
+import javafx.scene.paint.Color;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -646,6 +649,31 @@ public class RXFilterFieldInteractionTest {
         });
     }
 
+    @Test
+    public void onlyThePrimaryButtonPicksOrRemovesAndTheRemoveButtonKeepsTheHighlight()
+            throws InterruptedException {
+        runOnFx(() -> {
+            FilterFieldHarness h = new FilterFieldHarness();
+            try {
+                h.field.getHistory().setAll("java 8", "java 11", "java 17", "java 21");
+                h.key(KeyCode.DOWN);
+                h.key(KeyCode.DOWN);
+                click(h.cell(3).lookup(".remove-button"));
+                assertEquals(List.of("java 8", "java 11", "java 17"), h.field.getHistory());
+                assertEquals(0, h.highlight(), "a press on the remove button does not highlight its row");
+
+                click(h.cell(2).lookup(".remove-button"), MouseButton.SECONDARY);
+                assertEquals(List.of("java 8", "java 11", "java 17"), h.field.getHistory(),
+                        "the secondary button removes nothing");
+                click(h.cell(2), MouseButton.SECONDARY);
+                assertTrue(h.popupOpen(), "and picks nothing");
+                assertEquals("", h.field.getText());
+            } finally {
+                h.close();
+            }
+        });
+    }
+
     // ==================== Recording on focus loss ====================
 
     @Test
@@ -674,30 +702,116 @@ public class RXFilterFieldInteractionTest {
     }
 
     @Test
-    public void historyCellFactoryDrawsTheEarlierTexts() throws InterruptedException {
+    public void theBuiltInRowShowsTheEntryBetweenTheIconAndTheRemoveButton() throws InterruptedException {
         runOnFx(() -> {
             FilterFieldHarness h = new FilterFieldHarness();
             try {
-                h.field.setHistoryCellFactory(view -> new RXListCell<>() {
+                h.field.getHistory().setAll("java", "kotlin");
+                h.key(KeyCode.DOWN);
+                RXListCell<?> row = h.cell(1);
+                assertSame(h.list(), row.getListView(), "the row is a cell of the popup's list");
+                assertTrue(row.getStyleClass().contains("filter-history-cell"));
+                List<Node> parts = ((Parent) row.lookup(".container")).getChildrenUnmodifiable();
+                assertEquals(3, parts.size());
+                assertTrue(parts.get(0).getStyleClass().contains("history-icon"));
+                assertTrue(((Region) parts.get(0)).getWidth() > 0.0, "the theme draws the icon");
+                assertEquals("kotlin", ((Label) parts.get(1)).getText());
+                assertTrue(parts.get(2).getStyleClass().contains("remove-button"));
+                assertEquals("Remove kotlin", parts.get(2).getAccessibleText());
+                assertEquals("Recent search: kotlin", row.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+                Region viewport = (Region) h.list().lookup(".viewport");
+                assertTrue(viewport.getBackground() == null || viewport.getBackground().getFills().stream()
+                        .allMatch(fill -> Color.TRANSPARENT.equals(fill.getFill())),
+                        "the popup card's fill shows through the list");
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void cellFactoryCreatesTheRowsOfThePopupList() throws InterruptedException {
+        runOnFx(() -> {
+            FilterFieldHarness h = new FilterFieldHarness();
+            try {
+                h.field.setCellFactory(view -> new RXListCell<>() {
                     @Override
                     protected void updateItem(String item, boolean empty) {
                         super.updateItem(item, empty);
                         setText(empty || item == null ? null : "earlier " + item);
                     }
                 });
-                h.field.getHistory().setAll("java", "kotlin");
+                h.field.getHistory().setAll("java", "kotlin", "scala");
                 h.key(KeyCode.DOWN);
                 assertTrue(h.popupOpen());
-                RXListCell<?> inner = (RXListCell<?>) h.cell(1).lookup(".container > .rx-list-cell");
-                assertEquals("earlier kotlin", inner.getText());
-
-                click(h.cell(1));
-                assertEquals("kotlin", h.field.getText(), "a click on the row still picks its text");
+                RXListCell<?> row = h.cell(1);
+                assertEquals("earlier kotlin", row.getText(), "the application's cell is the row");
+                assertSame(h.list(), row.getListView());
+                assertNull(row.lookup(".remove-button"), "it replaces the built-in row, the remove button included");
 
                 h.key(KeyCode.DOWN);
-                h.field.setHistoryCellFactory(null);
-                assertEquals("kotlin", ((Label) h.cell(0).lookup(".container > .label")).getText(),
-                        "without a factory the built-in text is back");
+                assertTrue(h.cell(0).isSelected(), "the highlight is the cell's selected state");
+                assertTrue(h.key(KeyCode.DELETE, true));
+                assertEquals(List.of("kotlin", "scala"), h.field.getHistory(), "Shift+Delete still removes");
+
+                click(h.cell(1));
+                assertEquals("scala", h.field.getText(), "a click on the row picks its entry");
+
+                h.key(KeyCode.DOWN);
+                h.field.setCellFactory(null);
+                assertEquals("scala", ((Label) h.cell(0).lookup(".container > .label")).getText(),
+                        "without a factory the built-in row is back");
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void aButtonInAnApplicationCellActsWithoutPickingTheRow() throws InterruptedException {
+        runOnFx(() -> {
+            FilterFieldHarness h = new FilterFieldHarness();
+            try {
+                h.field.setCellFactory(view -> new RemovableCell(h.field));
+                h.field.getHistory().setAll("java", "kotlin", "scala");
+                h.key(KeyCode.DOWN);
+                h.key(KeyCode.DOWN);
+                click(h.cell(1).lookup(".button"));
+                assertEquals(List.of("java", "scala"), h.field.getHistory(), "the cell's button removed its entry");
+                assertTrue(h.popupOpen(), "the row under the button is not picked");
+                assertEquals("", h.field.getText());
+                assertEquals(0, h.highlight(), "nor highlighted");
+
+                click(h.cell(1));
+                assertEquals("scala", h.field.getText(), "a click beside the button picks the row");
+            } finally {
+                h.close();
+            }
+        });
+    }
+
+    @Test
+    public void rowsShareTheFixedHeightAndTheListStopsAtTheVisibleRowCount() throws InterruptedException {
+        runOnFx(() -> {
+            FilterFieldHarness h = new FilterFieldHarness();
+            try {
+                h.field.getHistory().setAll(IntStream.range(0, 12).mapToObj(i -> "java " + i)
+                        .collect(Collectors.toList()));
+                h.field.setVisibleRowCount(5);
+                h.key(KeyCode.DOWN);
+                RXListView<String> list = h.list();
+                double rowHeight = list.getFixedCellSize();
+                double insets = list.snappedTopInset() + list.snappedBottomInset();
+                assertEquals(rowHeight, h.cell(0).getHeight(), 1.0);
+                assertEquals(5 * rowHeight + insets, list.getHeight(), 1.0, "five rows, then the list scrolls");
+                assertTrue(list.lookup(".scroll-bar").isVisible());
+
+                h.field.hideHistory();
+                h.field.setVisibleRowCount(20);
+                h.field.showHistory();
+                list = h.list();
+                assertEquals(12 * rowHeight + insets, list.getHeight(), 1.0, "every entry fits");
+                assertFalse(list.lookup(".scroll-bar").isVisible());
             } finally {
                 h.close();
             }
@@ -1019,5 +1133,28 @@ public class RXFilterFieldInteractionTest {
                 h.close();
             }
         });
+    }
+
+    // A whole row with a button of its own that removes the entry.
+    private static final class RemovableCell extends RXListCell<String> {
+
+        private final Button remove = new Button("x");
+
+        RemovableCell(RXFilterField field) {
+            remove.setFocusTraversable(false);
+            remove.setOnAction(event -> field.getHistory().remove(getItem()));
+        }
+
+        @Override
+        protected void updateItem(String item, boolean empty) {
+            super.updateItem(item, empty);
+            if (empty || item == null) {
+                setText(null);
+                setGraphic(null);
+            } else {
+                setText(item);
+                setGraphic(remove);
+            }
+        }
     }
 }

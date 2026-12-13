@@ -74,8 +74,8 @@ import javafx.util.Callback;
  *       {@link #clearableProperty() clearable} field; when there is nothing to
  *       clear it is left alone and reaches, for example, the cancel button of a
  *       dialog.</li>
- *   <li>Shift+Delete on a highlighted row, or the button at the end of a row,
- *       removes that entry from the history.</li>
+ *   <li>Shift+Delete on a highlighted row, or the button at the end of a built-in
+ *       row, removes that entry from the history.</li>
  *   <li>While an input method is composing text, the arrow keys, Enter and Escape
  *       go to the input method.</li>
  *   <li>Keys pressed with Control, Alt or Meta are left to the field and the
@@ -172,51 +172,47 @@ public class RXFilterField extends RXTextField {
         history.set(value);
     }
 
-    // ==================== History Cell Factory ====================
+    // ==================== Cell Factory ====================
 
-    private final ObjectProperty<Callback<RXListView<String>, RXListCell<String>>> historyCellFactory =
-            new SimpleObjectProperty<>(this, "historyCellFactory");
+    private final ObjectProperty<Callback<RXListView<String>, RXListCell<String>>> cellFactory =
+            new SimpleObjectProperty<>(this, "cellFactory");
 
     /**
-     * Creates the cells that show the earlier filter texts. {@code null} (the default) shows
-     * each one as plain text. A cell from this factory draws the text part of a
-     * history row: the history icon before it and the remove button after it stay
-     * the popup's, so removing an entry works as before. The cell is embedded in
-     * a row of the popup's list rather than being a row itself:
-     * <ul>
-     *   <li>its {@code getListView()} returns a list view that is not in a scene: it
-     *       holds the entries the popup shows, but has no size and no skin;</li>
-     *   <li>its {@code getIndex()} is the index among those entries;</li>
-     *   <li>{@code :hover} rules written for the cell do not apply, as the row shows
-     *       the hover state; {@code :selected} rules apply while the row is
-     *       highlighted.</li>
-     * </ul>
-     * Write the cell as for any list: override {@code updateItem}, and keep its
-     * sub-nodes in fields instead of creating them in {@code updateItem}, which runs
-     * each time the cell shows another entry.
+     * Creates the rows of the history popup, as the cell factory of a list view does:
+     * the popup is a list of the history entries, and this is its cell factory.
+     * {@code null} (the default) uses the built-in row: a history icon, the entry,
+     * and a button that removes the entry from the history.
      *
-     * @return the history-cell-factory property
+     * <p>A cell from this factory is the whole row and replaces the built-in one,
+     * its remove button included. Shift+Delete still removes the highlighted entry,
+     * and a cell can remove its entry itself with
+     * {@code getHistory().remove(getItem())}. Every row has the same height, the
+     * list's fixed cell size. Write the cell as for any list: override
+     * {@code updateItem}, and keep its sub-nodes in fields instead of creating them
+     * in {@code updateItem}, which runs each time the cell shows another entry.
+     *
+     * @return the cell-factory property
      */
-    public final ObjectProperty<Callback<RXListView<String>, RXListCell<String>>> historyCellFactoryProperty() {
-        return historyCellFactory;
+    public final ObjectProperty<Callback<RXListView<String>, RXListCell<String>>> cellFactoryProperty() {
+        return cellFactory;
     }
 
     /**
-     * Returns the history cell factory.
+     * Returns the cell factory.
      *
-     * @return the history cell factory, or {@code null}
+     * @return the cell factory, or {@code null} for the built-in rows
      */
-    public final Callback<RXListView<String>, RXListCell<String>> getHistoryCellFactory() {
-        return historyCellFactory.get();
+    public final Callback<RXListView<String>, RXListCell<String>> getCellFactory() {
+        return cellFactory.get();
     }
 
     /**
-     * Sets the history cell factory.
+     * Sets the cell factory.
      *
-     * @param value the history cell factory, or {@code null} for the built-in text
+     * @param value the cell factory, or {@code null} for the built-in rows
      */
-    public final void setHistoryCellFactory(Callback<RXListView<String>, RXListCell<String>> value) {
-        historyCellFactory.set(value);
+    public final void setCellFactory(Callback<RXListView<String>, RXListCell<String>> value) {
+        cellFactory.set(value);
     }
 
     // ==================== History Capacity ====================

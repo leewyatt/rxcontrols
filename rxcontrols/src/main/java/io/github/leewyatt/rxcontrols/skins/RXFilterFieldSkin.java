@@ -151,18 +151,18 @@ public class RXFilterFieldSkin extends RXFieldBaseSkin {
 
     private void attachSupport() {
         support = new FilterFieldSupport(control, new ControlConfig());
-        support.setHistoryCellFactory(control.getHistoryCellFactory());
+        support.setCellFactory(control.getCellFactory());
         support.setVisibleRowCount(control.getVisibleRowCount());
         // Focus stays in the field, so a screen reader learns of the highlighted row from it.
-        support.popupContent().setOnHighlightChanged(
+        support.historyList().setOnHighlightChanged(
                 () -> control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM));
 
         // An invalidation listener: a change listener compares the lists by content and
         // misses a new list that holds the same entries. historyReplaced() reads the new
         // list, so the property is valid again for the next replacement.
         disposer.registerListener(control.historyProperty(), support::historyReplaced);
-        disposer.registerListener(control.historyCellFactoryProperty(),
-                (obs, oldValue, newValue) -> support.setHistoryCellFactory(newValue));
+        disposer.registerListener(control.cellFactoryProperty(),
+                (obs, oldValue, newValue) -> support.setCellFactory(newValue));
         disposer.registerListener(control.visibleRowCountProperty(),
                 (obs, oldValue, newValue) -> support.setVisibleRowCount(newValue.intValue()));
         disposer.registerListener(support.historyAvailableProperty(), this::updateHistoryButton);
@@ -337,7 +337,7 @@ public class RXFilterFieldSkin extends RXFieldBaseSkin {
     @Override
     protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.FOCUS_ITEM && support != null && support.popupShowingProperty().get()) {
-            Node cell = support.popupContent().highlightedCell();
+            Node cell = support.historyList().highlightedCell();
             if (cell != null) {
                 return cell;
             }

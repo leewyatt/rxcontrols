@@ -1,7 +1,5 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.HistoryRow;
-import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.Row;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.EventType;
@@ -28,7 +26,6 @@ import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.stream.Collectors;
 
 /**
  * Test helper for the RXFilterField behavior tests: a field whose focus the test sets
@@ -164,9 +161,9 @@ final class FilterFieldHarness {
         return popups.isEmpty() ? null : popups.get(0);
     }
 
-    /** The distance on screen from the bottom of the field to the top of the popup's content. */
+    /** The distance on screen from the bottom of the field to the top of the popup's list. */
     double popupGap() {
-        Node content = list().getParent();
+        Node content = list();
         return content.localToScreen(content.getBoundsInLocal()).getMinY()
                 - field.localToScreen(field.getBoundsInLocal()).getMaxY();
     }
@@ -176,7 +173,7 @@ final class FilterFieldHarness {
     }
 
     @SuppressWarnings("unchecked")
-    RXListView<Row<String>> list() {
+    RXListView<String> list() {
         PopupControl popup = popupWindow();
         if (popup == null) {
             throw new AssertionError("the popup is not showing");
@@ -184,14 +181,12 @@ final class FilterFieldHarness {
         Parent popupRoot = popup.getScene().getRoot();
         popupRoot.applyCss();
         popupRoot.layout();
-        return (RXListView<Row<String>>) popupRoot.lookup(".rx-list-view");
+        return (RXListView<String>) popupRoot.lookup(".rx-list-view");
     }
 
-    /** The texts of the rows; every row of this popup is a history entry. */
+    /** The entries the popup's list shows. */
     List<String> rows() {
-        return list().getItems().stream()
-                .map(row -> row instanceof HistoryRow<String> history ? history.text() : "?" + row)
-                .collect(Collectors.toList());
+        return List.copyOf(list().getItems());
     }
 
     int highlight() {
@@ -199,7 +194,7 @@ final class FilterFieldHarness {
     }
 
     RXListCell<?> cell(int index) {
-        RXListView<Row<String>> list = list();
+        RXListView<String> list = list();
         list.scrollTo(index);
         list.layout();
         return list.lookupAll(".rx-list-cell").stream()

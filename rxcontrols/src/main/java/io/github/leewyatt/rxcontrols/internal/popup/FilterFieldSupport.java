@@ -2,8 +2,6 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.HistoryRow;
-import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.Row;
 import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
@@ -18,14 +16,14 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.util.Callback;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
-import java.util.function.Function;
 
 /**
- * The behavior of a filter field: a popup of the field's history that opens only
- * on request, the keys, picking a history entry, and recording the text. Typing
- * never opens the popup and closes an open one. Depends only on a
+ * The behavior of a filter field: a popup list of the field's history that opens
+ * only on request, the keys, picking a history entry, and recording the text.
+ * Typing never opens the popup and closes an open one. Depends only on a
  * {@link TextField}; the configuration is read through {@link Config}, and the
  * owner reports a replaced history list. Use on the JavaFX Application Thread.
  */
@@ -72,8 +70,8 @@ public final class FilterFieldSupport {
 
     private final TextField field;
     private final Config config;
-    private final SearchPopupContent<String> content;
-    private final PopupSupport popup;
+    private final FilterHistoryList list = new FilterHistoryList();
+    private final PopupSupport popup = new PopupSupport(list);
     private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private final ReadOnlyBooleanWrapper historyAvailable = new ReadOnlyBooleanWrapper(this, "historyAvailable");
@@ -104,10 +102,8 @@ public final class FilterFieldSupport {
         this.field = Objects.requireNonNull(field, "field");
         this.config = Objects.requireNonNull(config, "config");
 
-        content = new SearchPopupContent<>(field);
-        content.setOnSubmit(this::pickRow);
-        content.setOnRemove(this::removeHistory);
-        popup = new PopupSupport(content);
+        list.setOnPick(this::pickEntry);
+        list.setOnRemove(this::removeHistory);
         popup.setPopupStyleClass(POPUP_STYLE_CLASS);
         popup.setOffset(0.0, POPUP_GAP);
         // Escape is the field's: the key filter closes the popup and consumes the key,
@@ -123,7 +119,7 @@ public final class FilterFieldSupport {
         disposer.registerEventFilter(field, KeyEvent.KEY_PRESSED, this::onKeyPressed);
         disposer.registerEventFilter(field, InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, this::onInputMethod);
         observeHistory();
-        refreshRows();
+        refreshEntries();
     }
 
     // ==================== State ====================
@@ -148,24 +144,24 @@ public final class FilterFieldSupport {
     }
 
     /**
-     * Returns the content of the popup, for the owner's accessibility answers.
+     * Returns the list of the popup, for the owner's accessibility answers.
      *
-     * @return the content of the popup
+     * @return the list of the popup
      */
-    public SearchPopupContent<String> popupContent() {
-        return content;
+    public FilterHistoryList historyList() {
+        return list;
     }
 
     // ==================== Configuration changes ====================
 
     /**
-     * Sets the factory of the application's history cells.
+     * Sets the cell factory of the popup's list.
      *
-     * @param value the factory, or {@code null}
+     * @param value the factory, or {@code null} for the built-in rows
      */
-    public void setHistoryCellFactory(Callback<RXListView<String>, RXListCell<String>> value) {
+    public void setCellFactory(Callback<RXListView<String>, RXListCell<String>> value) {
         if (!disposed) {
-            content.setHistoryCellFactory(value);
+            list.setApplicationCellFactory(value);
         }
     }
 
@@ -176,7 +172,7 @@ public final class FilterFieldSupport {
      */
     public void setVisibleRowCount(int value) {
         if (!disposed) {
-            content.setVisibleRowCount(value);
+            list.setVisibleRowCount(value);
         }
     }
 
@@ -186,7 +182,7 @@ public final class FilterFieldSupport {
     public void historyReplaced() {
         if (!disposed) {
             observeHistory();
-            refreshRows();
+            refreshEntries();
         }
     }
 
@@ -227,7 +223,7 @@ public final class FilterFieldSupport {
         }
         disposer.dispose();
         popup.dispose();
-        content.dispose();
+        list.dispose();
     }
 
     // ==================== Field events ====================
@@ -289,7 +285,7 @@ public final class FilterFieldSupport {
         switch (event.getCode()) {
             case DOWN -> {
                 if (open) {
-                    content.moveDown();
+                    list.moveDown();
                     event.consume();
                 } else if (openPopup()) {
                     // A popup that cannot open leaves the key to the field.
@@ -298,21 +294,22 @@ public final class FilterFieldSupport {
             }
             case UP -> {
                 if (open) {
-                    content.moveUp();
+                    list.moveUp();
                     event.consume();
                 }
             }
             case PAGE_DOWN, PAGE_UP -> {
                 if (open) {
-                    content.page(event.getCode() == KeyCode.PAGE_DOWN ? 1 : -1);
+                    list.page(event.getCode() == KeyCode.PAGE_DOWN ? 1 : -1);
                     event.consume();
                 }
             }
             case ENTER -> onEnter(event);
             case ESCAPE -> onEscape(event);
             case DELETE -> {
-                if (open && event.isShiftDown() && content.highlightedRow() instanceof HistoryRow<String> row) {
-                    removeHistory(row.text());
+                String entry = open && event.isShiftDown() ? list.highlightedEntry() : null;
+                if (entry != null) {
+                    removeHistory(entry);
                     event.consume();
                 }
             }
@@ -326,10 +323,10 @@ public final class FilterFieldSupport {
     }
 
     private void onEnter(KeyEvent event) {
-        Row<String> row = open ? content.highlightedRow() : null;
-        if (row != null) {
+        String entry = open ? list.highlightedEntry() : null;
+        if (entry != null) {
             event.consume();
-            pickRow(row);
+            pickEntry(entry);
             return;
         }
         // Not consumed: the key goes on to onAction and a dialog's default button.
@@ -357,11 +354,11 @@ public final class FilterFieldSupport {
         if (composing || !field.isFocused() || !field.isEditable() || field.textProperty().isBound()) {
             return false;
         }
-        List<Row<String>> rows = historyRows();
-        if (rows.isEmpty()) {
+        List<String> entries = shownEntries();
+        if (entries.isEmpty()) {
             return false;
         }
-        content.setRows(rows, List.of());
+        list.setEntries(entries);
         open = true;
         popup.show(field);
         // A show that failed, or a showing listener, has closed it again by now.
@@ -380,35 +377,43 @@ public final class FilterFieldSupport {
         open = false;
     }
 
-    // ==================== Rows ====================
+    // ==================== Entries ====================
 
     // Every entry that is neither null nor blank, whatever the field's text is.
-    private List<Row<String>> historyRows() {
-        return SearchRows.rows(null, config.history(), null, null, 0, false, Function.identity());
+    private List<String> shownEntries() {
+        List<String> entries = new ArrayList<>();
+        ObservableList<String> history = config.history();
+        if (history != null) {
+            for (String entry : history) {
+                if (entry != null && !entry.isBlank()) {
+                    entries.add(entry);
+                }
+            }
+        }
+        return entries;
     }
 
-    // Rows rebuilt while the popup is open: the highlight follows its entry.
-    private void refreshRows() {
-        List<Row<String>> rows = historyRows();
-        historyAvailable.set(!rows.isEmpty());
+    // Entries read again while the popup is open: the highlight follows its entry.
+    private void refreshEntries() {
+        List<String> entries = shownEntries();
+        historyAvailable.set(!entries.isEmpty());
         if (disposed || !open) {
             return;
         }
-        if (rows.isEmpty()) {
+        if (entries.isEmpty()) {
             close();
             return;
         }
-        Row<String> highlighted = content.highlightedRow();
-        content.setRows(rows, List.of());
-        int index = content.indexOfSameRow(highlighted);
-        if (index >= 0) {
-            content.highlight(index);
+        String highlighted = list.highlightedEntry();
+        list.setEntries(entries);
+        if (highlighted != null) {
+            list.highlight(entries.indexOf(highlighted));
         }
     }
 
     private void onHistoryChanged() {
         if (!disposed) {
-            refreshRows();
+            refreshEntries();
         }
     }
 
@@ -429,15 +434,12 @@ public final class FilterFieldSupport {
 
     // Enter on the highlighted row and a click on a row: the field's text changes
     // once, to the entry.
-    private void pickRow(Row<String> row) {
-        if (!(row instanceof HistoryRow<String> history)) {
-            return;
-        }
+    private void pickEntry(String entry) {
         close();
         if (!field.isEditable() || field.textProperty().isBound()) {
             return;
         }
-        String text = history.text().strip();
+        String text = entry.strip();
         if (!Objects.equals(field.getText(), text)) {
             field.setText(text);
         }
@@ -455,12 +457,12 @@ public final class FilterFieldSupport {
         if (history == null) {
             return;
         }
-        int index = content.highlightedIndex();
-        boolean highlighted = content.highlightedRow() instanceof HistoryRow<String> row && row.text().equals(text);
-        // The history listener rebuilds the rows.
+        int index = list.highlightedIndex();
+        boolean highlighted = text.equals(list.highlightedEntry());
+        // The history listener reads the entries again.
         history.remove(text);
         if (!disposed && open && highlighted) {
-            content.highlightNear(index);
+            list.highlightNear(index);
         }
     }
 
