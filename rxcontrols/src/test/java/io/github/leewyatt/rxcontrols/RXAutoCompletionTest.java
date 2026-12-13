@@ -376,6 +376,9 @@ public class RXAutoCompletionTest {
         runOnFx(() -> {
             FocusableField field = new FocusableField();
             RXAutoCompletion<String> completion = RXAutoCompletion.bind(field, List.of("apple", "apricot"));
+            AtomicReference<Boolean> showingWhenWritten = new AtomicReference<>();
+            field.textProperty().addListener(
+                    (obs, oldText, newText) -> showingWhenWritten.set(completion.isPopupShowing()));
             AtomicReference<Boolean> showingWhenCompleted = new AtomicReference<>();
             completion.setOnAutoCompleted(event -> showingWhenCompleted.set(completion.isPopupShowing()));
             Stage stage = new Stage();
@@ -395,6 +398,8 @@ public class RXAutoCompletionTest {
                         false, false, false, false));
                 assertEquals("apple", field.getText(), "the highlighted suggestion is written back");
                 assertFalse(completion.isPopupShowing(), "committing closes the dropdown");
+                assertEquals(Boolean.FALSE, showingWhenWritten.get(),
+                        "the dropdown is already closed when the text is written back");
                 assertEquals(Boolean.FALSE, showingWhenCompleted.get(),
                         "the dropdown is already closed when the completion is reported");
             } finally {

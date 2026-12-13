@@ -145,6 +145,21 @@ public class PopupGeometryTest {
     }
 
     @Test
+    public void offsetXMovesThePopupSideways() {
+        PopupGeometry.Result r = resolve(100, 100, 200, 30, 150, 120,
+                RXPlacement.BOTTOM_START, PopupWidthMode.PREF_CONTENT, -10, 0, false, 1, 1);
+        assertEquals(90, r.anchorX, EPS, "the offset moves the popup left of the anchor's edge");
+    }
+
+    @Test
+    public void openingAboveCapsTheHeightToTheRoomAbove() {
+        // An over-tall menu that opens above an anchor 700 below the screen top.
+        PopupGeometry.Result r = resolve(100, 700, 200, 30, 150, 900,
+                RXPlacement.TOP_START, PopupWidthMode.PREF_CONTENT, 0, 0, false, 1, 1);
+        assertEquals(700, r.height, EPS, "capped to the room above");
+    }
+
+    @Test
     public void snapsAnchorToDevicePixelGrid() {
         // Fractional anchor X at 2x scale snaps to the half-logical-pixel grid;
         // anchorBottom (100 + 30) is already on the grid and stays put.
