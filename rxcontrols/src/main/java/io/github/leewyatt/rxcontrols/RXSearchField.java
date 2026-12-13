@@ -196,6 +196,36 @@ public class RXSearchField<T> extends RXTextField {
         });
     }
 
+    // ==================== Rows ====================
+
+    /**
+     * One row of the popup's list: a recent search or a suggestion.
+     *
+     * @param <T> the suggestion type
+     */
+    public sealed interface Row<T> permits HistoryRow, SuggestionRow {
+    }
+
+    /**
+     * A recent search.
+     *
+     * @param text the stored query
+     * @param <T>  the suggestion type
+     */
+    public record HistoryRow<T>(String text) implements Row<T> {
+    }
+
+    /**
+     * A suggestion and its index in the suggestion list it came from. Record
+     * equality includes the index.
+     *
+     * @param item  the suggestion
+     * @param index its index among the suggestions
+     * @param <T>   the suggestion type
+     */
+    public record SuggestionRow<T>(T item, int index) implements Row<T> {
+    }
+
     // ==================== Constructors ====================
 
     /**

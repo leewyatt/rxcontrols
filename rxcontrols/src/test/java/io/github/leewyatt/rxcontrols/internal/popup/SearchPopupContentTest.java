@@ -2,9 +2,9 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.HistoryRow;
-import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.Row;
-import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.SuggestionRow;
+import io.github.leewyatt.rxcontrols.RXSearchField.HistoryRow;
+import io.github.leewyatt.rxcontrols.RXSearchField.Row;
+import io.github.leewyatt.rxcontrols.RXSearchField.SuggestionRow;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
