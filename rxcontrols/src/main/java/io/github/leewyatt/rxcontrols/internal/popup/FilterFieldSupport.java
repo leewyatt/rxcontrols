@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.popup;
 
+import io.github.leewyatt.rxcontrols.RXFilterField;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
@@ -9,7 +10,6 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
 import javafx.scene.Scene;
-import javafx.scene.control.TextField;
 import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.InputMethodTextRun;
 import javafx.scene.input.KeyCode;
@@ -23,53 +23,18 @@ import java.util.Objects;
 /**
  * The behavior of a filter field: a popup list of the field's history that opens
  * only on request, the keys, picking a history entry, and recording the text.
- * Typing never opens the popup and closes an open one. Depends only on a
- * {@link TextField}; the configuration is read through {@link Config}, and the
- * owner reports a replaced history list. Use on the JavaFX Application Thread.
+ * Typing never opens the popup and closes an open one. The configuration is read
+ * from the field when it is needed; the owner reports a replaced history list. Use
+ * on the JavaFX Application Thread.
  */
 public final class FilterFieldSupport {
-
-    /**
-     * The configuration the support reads when it needs it.
-     */
-    public interface Config {
-
-        /**
-         * Returns the history.
-         *
-         * @return the list, most recent first, or {@code null} for none
-         */
-        ObservableList<String> history();
-
-        /**
-         * Returns how many history entries are kept.
-         *
-         * @return the capacity
-         */
-        int historyCapacity();
-
-        /**
-         * Returns whether focus moving to another node of the scene records the text.
-         *
-         * @return whether to record when focus moves on
-         */
-        boolean recordOnFocusLost();
-
-        /**
-         * Returns whether Escape on a closed popup may clear the field.
-         *
-         * @return whether the field is clearable
-         */
-        boolean clearable();
-    }
 
     // ==================== Fields ====================
 
     private static final String POPUP_STYLE_CLASS = "rx-filter-field-popup";
     private static final double POPUP_GAP = 4.0;
 
-    private final TextField field;
-    private final Config config;
+    private final RXFilterField field;
     private final FilterHistoryList list = new FilterHistoryList();
     private final PopupSupport popup = new PopupSupport(list);
     private final RXSkinDisposer disposer = new RXSkinDisposer();
@@ -95,12 +60,10 @@ public final class FilterFieldSupport {
     /**
      * Creates the behavior for a field.
      *
-     * @param field  the field
-     * @param config reads the configuration
+     * @param field the field
      */
-    public FilterFieldSupport(TextField field, Config config) {
+    public FilterFieldSupport(RXFilterField field) {
         this.field = Objects.requireNonNull(field, "field");
-        this.config = Objects.requireNonNull(config, "config");
 
         list.setOnPick(this::pickEntry);
         list.setOnRemove(this::removeHistory);
@@ -245,7 +208,7 @@ public final class FilterFieldSupport {
         // node. When the window loses focus the owner is still the field, and a
         // field that left its scene has none.
         Scene scene = field.getScene();
-        if (config.recordOnFocusLost() && scene != null && scene.getFocusOwner() != field) {
+        if (field.isRecordOnFocusLost() && scene != null && scene.getFocusOwner() != field) {
             record(field.getText());
         }
     }
@@ -341,7 +304,7 @@ public final class FilterFieldSupport {
             return;
         }
         String text = field.getText();
-        if (config.clearable() && !field.textProperty().isBound() && text != null && !text.isEmpty()) {
+        if (field.isClearable() && !field.textProperty().isBound() && text != null && !text.isEmpty()) {
             field.clear();
             event.consume();
         }
@@ -382,7 +345,7 @@ public final class FilterFieldSupport {
     // Every entry that is neither null nor blank, whatever the field's text is.
     private List<String> shownEntries() {
         List<String> entries = new ArrayList<>();
-        ObservableList<String> history = config.history();
+        ObservableList<String> history = field.getHistory();
         if (history != null) {
             for (String entry : history) {
                 if (entry != null && !entry.isBlank()) {
@@ -418,7 +381,7 @@ public final class FilterFieldSupport {
     }
 
     private void observeHistory() {
-        ObservableList<String> history = config.history();
+        ObservableList<String> history = field.getHistory();
         if (history != observedHistory) {
             if (observedHistory != null) {
                 observedHistory.removeListener(weakHistoryListener);
@@ -453,7 +416,7 @@ public final class FilterFieldSupport {
     // Shift+Delete and the remove button: a highlighted row's highlight stays where
     // the row was.
     private void removeHistory(String text) {
-        ObservableList<String> history = config.history();
+        ObservableList<String> history = field.getHistory();
         if (history == null) {
             return;
         }
@@ -467,11 +430,11 @@ public final class FilterFieldSupport {
     }
 
     private void record(String text) {
-        ObservableList<String> history = config.history();
+        ObservableList<String> history = field.getHistory();
         if (history == null || !field.isEditable()) {
             return;
         }
-        List<String> recorded = SearchRows.record(history, text, config.historyCapacity());
+        List<String> recorded = SearchRows.record(history, text, field.getHistoryCapacity());
         if (recorded != null) {
             history.setAll(recorded);
         }

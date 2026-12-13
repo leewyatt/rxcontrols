@@ -31,6 +31,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -38,6 +39,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Tests for {@link RXChipInput}: defaults, chip-node mirroring (add / remove /
@@ -650,23 +652,161 @@ public class RXChipInputTest {
     }
 
     /**
-     * Verifies disposing the skin tears down the popup / listeners cleanly and clears
-     * the mirrored popupShowing state, so it cannot stay stuck at true.
+     * Verifies disposing the skin while the suggestion popup is open tears down the
+     * popup / listeners cleanly and clears the mirrored popupShowing state, so it
+     * cannot stay stuck at true. Needs a shown window that receives focus.
      *
      * @throws Exception if the FX-thread assertion fails
      */
     @Test
-    public void skinDisposeResetsPopupShowingAndDoesNotThrow() throws Exception {
-        runOnFx(() -> {
-            RXChipInput<String> input = attach(new RXChipInput<>());
-            input.getSuggestions().addAll("a", "b");
-            input.getChips().add("a");
-            // Simulate the dropdown being open, then dispose the skin directly: a
-            // same-class setSkin is a no-op in JavaFX 17, so it would not dispose.
-            ChipInputAccess.setPopupShowing(input, true);
-            input.getSkin().dispose();
-            assertFalse(input.isPopupShowing(), "disposing the skin clears the popup-showing mirror");
-        });
+    public void skinDisposeClosesTheOpenPopupAndResetsPopupShowing() throws Exception {
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        AtomicReference<RXChipInput<String>> inputRef = new AtomicReference<>();
+        try {
+            runOnFx(() -> {
+                // Hiding the last window must not shut the toolkit down for later tests.
+                Platform.setImplicitExit(false);
+                RXChipInput<String> input = new RXChipInput<>();
+                input.getSuggestions().addAll("a", "b");
+                input.getChips().add("a");
+                Stage stage = new Stage();
+                stage.setScene(new Scene(new VBox(input), 220, 200));
+                stage.show();
+                input.lookup(".editor").requestFocus();
+                stageRef.set(stage);
+                inputRef.set(input);
+            });
+            runOnFx(() -> {
+                RXChipInput<String> input = inputRef.get();
+                // Node.focused needs a focused window, which a test run cannot always get.
+                assumeTrue(input.lookup(".editor").isFocused(), "the test window did not receive focus");
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown is open");
+                input.setSkin(null);
+                assertFalse(input.isPopupShowing(), "disposing the skin clears the popup-showing mirror");
+            });
+        } finally {
+            runOnFx(() -> {
+                if (stageRef.get() != null) {
+                    stageRef.get().hide();
+                }
+            });
+        }
+    }
+
+    /**
+     * Verifies committing a suggestion closes the popup, and leaves it open when
+     * {@code hideOnSelect} is off. Needs a shown window that receives focus.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void committingASuggestionClosesThePopupUnlessHideOnSelectIsOff() throws Exception {
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        AtomicReference<RXChipInput<String>> inputRef = new AtomicReference<>();
+        try {
+            runOnFx(() -> {
+                // Hiding the last window must not shut the toolkit down for later tests.
+                Platform.setImplicitExit(false);
+                RXChipInput<String> input = new RXChipInput<>();
+                input.getSuggestions().addAll("a", "b", "c");
+                input.setAutoSelectFirstSuggestion(true);
+                Stage stage = new Stage();
+                stage.setScene(new Scene(new VBox(input), 220, 200));
+                stage.show();
+                input.lookup(".editor").requestFocus();
+                stageRef.set(stage);
+                inputRef.set(input);
+            });
+            runOnFx(() -> {
+                RXChipInput<String> input = inputRef.get();
+                Node editor = input.lookup(".editor");
+                // Node.focused needs a focused window, which a test run cannot always get.
+                assumeTrue(editor.isFocused(), "the test window did not receive focus");
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown is open");
+                editor.fireEvent(key(KeyCode.ENTER));
+                assertEquals(1, input.getChips().size(), "the highlighted suggestion becomes a chip");
+                assertFalse(input.isPopupShowing(), "committing closes the dropdown");
+
+                input.setHideOnSelect(false);
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown is open again");
+                editor.fireEvent(key(KeyCode.ENTER));
+                assertEquals(2, input.getChips().size(), "the next suggestion becomes a chip");
+                assertTrue(input.isPopupShowing(), "with hideOnSelect off the dropdown stays open");
+            });
+        } finally {
+            runOnFx(() -> {
+                if (stageRef.get() != null) {
+                    stageRef.get().hide();
+                }
+            });
+        }
+    }
+
+    /**
+     * Verifies turning {@code autoSelectFirstSuggestion} on while the dropdown is
+     * closed highlights nothing. The filter reuses one predicate, so re-opening does
+     * not refilter and a highlight made while closed would still be there: with the
+     * option off again, Enter must commit the typed text, not the first suggestion.
+     * Turned on while the dropdown is open, the option highlights at once. Needs a
+     * shown window that receives focus.
+     *
+     * @throws Exception if the FX-thread assertion fails
+     */
+    @Test
+    public void autoSelectFirstTurnedOnWhileClosedLeavesNoHighlightBehind() throws Exception {
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        AtomicReference<RXChipInput<String>> inputRef = new AtomicReference<>();
+        try {
+            runOnFx(() -> {
+                // Hiding the last window must not shut the toolkit down for later tests.
+                Platform.setImplicitExit(false);
+                RXChipInput<String> input = new RXChipInput<>();
+                input.getSuggestions().addAll("alice", "alex", "amy");
+                input.setCustomInputPolicy(RXChipInput.CustomInputPolicy.FREE);
+                Predicate<String> acceptAll = item -> true;
+                input.setFilterFactory(query -> acceptAll);
+                Stage stage = new Stage();
+                stage.setScene(new Scene(new VBox(input), 220, 200));
+                stage.show();
+                input.lookup(".editor").requestFocus();
+                stageRef.set(stage);
+                inputRef.set(input);
+            });
+            runOnFx(() -> {
+                RXChipInput<String> input = inputRef.get();
+                Node editor = input.lookup(".editor");
+                // Node.focused needs a focused window, which a test run cannot always get.
+                assumeTrue(editor.isFocused(), "the test window did not receive focus");
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown opened once");
+                editor.fireEvent(key(KeyCode.ESCAPE));
+                assertFalse(input.isPopupShowing(), "precondition: Escape closed it");
+
+                input.setAutoSelectFirstSuggestion(true);
+                input.setAutoSelectFirstSuggestion(false);
+                input.setEditorText("a");
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown is open again");
+                editor.fireEvent(key(KeyCode.ENTER));
+                assertEquals(List.of("a"), input.getChips(), "Enter commits the typed text");
+
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown is open");
+                input.setAutoSelectFirstSuggestion(true);
+                editor.fireEvent(key(KeyCode.ENTER));
+                assertEquals(List.of("a", "alice"), input.getChips(),
+                        "turned on while open, the option highlights the first suggestion at once");
+            });
+        } finally {
+            runOnFx(() -> {
+                if (stageRef.get() != null) {
+                    stageRef.get().hide();
+                }
+            });
+        }
     }
 
     /**

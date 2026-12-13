@@ -41,9 +41,8 @@ public final class PopupGeometry {
         public final double maxHeight;
         /**
          * Whether the popup resolved to the "after" side of the anchor along its
-         * primary axis (below for the vertical family, right for the side family) —
-         * i.e. the flip decision, which consumers need for direction-aware visuals
-         * such as the entrance-animation pivot.
+         * primary axis (below for the vertical family, right for the side family):
+         * the flip decision.
          */
         public final boolean after;
         /**
@@ -51,19 +50,8 @@ public final class PopupGeometry {
          * not mirror it). The popup edge facing the anchor is the opposite side.
          */
         public final Side side;
-        /**
-         * Transform origin for a grow entrance, in the popup's own local
-         * coordinates: the anchor reference point projected onto the popup and
-         * clamped into {@code [0, width]} / {@code [0, height]}. With a zero offset
-         * and no screen clamping this lands exactly on the corner nearest the
-         * trigger; when the popup is clamped or point-anchored it degrades to the
-         * closest legal point, which may sit inside the popup rather than on an edge.
-         */
-        public final double pivotX;
-        public final double pivotY;
-
         Result(double anchorX, double anchorY, double width, double height, double maxHeight,
-               boolean after, Side side, double pivotX, double pivotY) {
+               boolean after, Side side) {
             this.anchorX = anchorX;
             this.anchorY = anchorY;
             this.width = width;
@@ -71,8 +59,6 @@ public final class PopupGeometry {
             this.maxHeight = maxHeight;
             this.after = after;
             this.side = side;
-            this.pivotX = pivotX;
-            this.pivotY = pivotY;
         }
     }
 
@@ -234,9 +220,7 @@ public final class PopupGeometry {
         double cap = (height < naturalH) ? height : USE_COMPUTED_SIZE;
         double popupX = snap(x, scaleX);
         double popupY = snap(y, scaleY);
-        return new Result(popupX, popupY, width, height, cap, below, below ? Side.BOTTOM : Side.TOP,
-                pivot(crossAxisRef(sign, anchorX, anchorW), popupX, width),
-                pivot(below ? anchorBottom : anchorY, popupY, height));
+        return new Result(popupX, popupY, width, height, cap, below, below ? Side.BOTTOM : Side.TOP);
     }
 
     private static Result resolveSide(double anchorX, double anchorY, double anchorW, double anchorH,
@@ -260,9 +244,7 @@ public final class PopupGeometry {
         double cap = (height < naturalH) ? height : USE_COMPUTED_SIZE;
         double popupX = snap(x, scaleX);
         double popupY = snap(y, scaleY);
-        return new Result(popupX, popupY, width, height, cap, right, right ? Side.RIGHT : Side.LEFT,
-                pivot(right ? anchorRight : anchorX, popupX, width),
-                pivot(crossAxisRef(sign, anchorY, anchorH), popupY, height));
+        return new Result(popupX, popupY, width, height, cap, right, right ? Side.RIGHT : Side.LEFT);
     }
 
     /**
@@ -315,32 +297,6 @@ public final class PopupGeometry {
             return start + extent - size;
         }
         return start + (extent - size) / 2.0;
-    }
-
-    /**
-     * The anchor's secondary-axis reference point for the entrance pivot: the edge
-     * the alignment pins to, or the anchor center under center alignment. Shares
-     * {@link #resolveSign} with {@link #alignSecondary} so the pivot can never
-     * disagree with the alignment it belongs to.
-     */
-    private static double crossAxisRef(int sign, double start, double extent) {
-        if (sign < 0) {
-            return start;
-        }
-        if (sign > 0) {
-            return start + extent;
-        }
-        return start + extent / 2.0;
-    }
-
-    /**
-     * Projects an anchor reference point onto the popup's local axis. Both axes use
-     * this one formula: writing the primary axis as a fixed 0 / extent would put the
-     * growth origin at a screen edge instead of the trigger whenever the popup is
-     * clamped (an over-wide side-family popup pinned to screen-min-x, say).
-     */
-    private static double pivot(double anchorRef, double popupStart, double extent) {
-        return RXMath.clamp(anchorRef - popupStart, 0.0, extent);
     }
 
     private static double snap(double value, double scale) {

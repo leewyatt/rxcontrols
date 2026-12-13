@@ -8,7 +8,6 @@ import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
-import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -19,12 +18,6 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
-import javafx.util.Duration;
-
-import java.util.List;
-import java.util.concurrent.CompletionStage;
-import java.util.function.Function;
-import java.util.function.Predicate;
 
 /**
  * Default skin for {@link RXSearchField}. Builds on {@link RXFieldBaseSkin} and
@@ -157,7 +150,7 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
     }
 
     private void attachSupport() {
-        support = new SearchSupport<>(control, new ControlConfig(), RXSearchField.DEFAULT_REQUEST_DELAY);
+        support = new SearchSupport<>(control);
         support.setConverter(control.getConverter());
         support.setSuggestionCellFactory(control.getSuggestionCellFactory());
         support.setHistoryCellFactory(control.getHistoryCellFactory());
@@ -201,8 +194,6 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
         // Registered last, so it runs first on dispose, while the mirrors still listen.
         disposer.registerDisposeTask(() -> {
             support.dispose();
-            // Disposing the popup keeps its showing state; the control's must not stay on.
-            SearchFieldAccess.setPopupShowing(control, false);
             SearchFieldAccess.setLoading(control, false);
             SearchFieldAccess.setError(control, null);
         });
@@ -341,46 +332,5 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
             }
         }
         return super.queryAccessibleAttribute(attribute, parameters);
-    }
-
-    // ==================== Configuration ====================
-
-    // Read when the behavior needs a value, so these need no listener.
-    private final class ControlConfig implements SearchSupport.Config<T> {
-
-        @Override
-        public Function<String, CompletionStage<List<T>>> suggestionFactory() {
-            return control.getSuggestionFactory();
-        }
-
-        @Override
-        public Duration requestDelay() {
-            return control.getRequestDelay();
-        }
-
-        @Override
-        public ObservableList<String> history() {
-            return control.getHistory();
-        }
-
-        @Override
-        public int historyCapacity() {
-            return control.getHistoryCapacity();
-        }
-
-        @Override
-        public int historyRowLimit() {
-            return control.getHistoryRowLimit();
-        }
-
-        @Override
-        public Function<String, Predicate<String>> historyFilterFactory() {
-            return control.getHistoryFilterFactory();
-        }
-
-        @Override
-        public boolean clearable() {
-            return control.isClearable();
-        }
     }
 }

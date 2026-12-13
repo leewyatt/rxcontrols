@@ -7,7 +7,6 @@ import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
-import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -150,7 +149,7 @@ public class RXFilterFieldSkin extends RXFieldBaseSkin {
     }
 
     private void attachSupport() {
-        support = new FilterFieldSupport(control, new ControlConfig());
+        support = new FilterFieldSupport(control);
         support.setCellFactory(control.getCellFactory());
         support.setVisibleRowCount(control.getVisibleRowCount());
         // Focus stays in the field, so a screen reader learns of the highlighted row from it.
@@ -174,11 +173,7 @@ public class RXFilterFieldSkin extends RXFieldBaseSkin {
             }
         });
         // Registered last, so it runs first on dispose, while the mirror still listens.
-        disposer.registerDisposeTask(() -> {
-            support.dispose();
-            // Disposing the popup keeps its showing state; the control's must not stay on.
-            FilterFieldAccess.setPopupShowing(control, false);
-        });
+        disposer.registerDisposeTask(support::dispose);
     }
 
     // ==================== Leading: history button ====================
@@ -343,31 +338,5 @@ public class RXFilterFieldSkin extends RXFieldBaseSkin {
             }
         }
         return super.queryAccessibleAttribute(attribute, parameters);
-    }
-
-    // ==================== Configuration ====================
-
-    // Read when the behavior needs a value, so these need no listener.
-    private final class ControlConfig implements FilterFieldSupport.Config {
-
-        @Override
-        public ObservableList<String> history() {
-            return control.getHistory();
-        }
-
-        @Override
-        public int historyCapacity() {
-            return control.getHistoryCapacity();
-        }
-
-        @Override
-        public boolean recordOnFocusLost() {
-            return control.isRecordOnFocusLost();
-        }
-
-        @Override
-        public boolean clearable() {
-            return control.isClearable();
-        }
     }
 }

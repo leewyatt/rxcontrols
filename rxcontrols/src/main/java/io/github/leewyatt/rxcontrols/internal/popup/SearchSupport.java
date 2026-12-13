@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
+import io.github.leewyatt.rxcontrols.RXSearchField;
 import io.github.leewyatt.rxcontrols.event.RXSearchEvent;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.HistoryRow;
@@ -18,7 +19,6 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.WeakListChangeListener;
 import javafx.scene.Node;
-import javafx.scene.control.TextField;
 import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.InputMethodTextRun;
 import javafx.scene.input.KeyCode;
@@ -37,84 +37,24 @@ import java.util.concurrent.CompletionStage;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
-import java.util.function.Predicate;
 
 /**
  * The behavior of a search field: when its popup opens and closes, the keys, the
  * preview of the highlighted row, submission and recording, and the asynchronous
- * suggestion requests. Depends only on a {@link TextField}; the configuration is
- * read through {@link Config}, and the owner reports configuration changes through
- * the matching methods. Use on the JavaFX Application Thread.
+ * suggestion requests. The configuration is read from the field when it is needed;
+ * the owner reports configuration changes through the matching methods. Use on the
+ * JavaFX Application Thread.
  *
  * @param <T> the suggestion type
  */
 public final class SearchSupport<T> {
-
-    /**
-     * The configuration the support reads when it needs it.
-     *
-     * @param <T> the suggestion type
-     */
-    public interface Config<T> {
-
-        /**
-         * Returns the suggestion factory.
-         *
-         * @return the factory, or {@code null} for no suggestions
-         */
-        Function<String, CompletionStage<List<T>>> suggestionFactory();
-
-        /**
-         * Returns the request delay.
-         *
-         * @return the delay, or {@code null} for the default
-         */
-        Duration requestDelay();
-
-        /**
-         * Returns the recent searches.
-         *
-         * @return the list, or {@code null} for none
-         */
-        ObservableList<String> history();
-
-        /**
-         * Returns how many recent searches are kept.
-         *
-         * @return the capacity
-         */
-        int historyCapacity();
-
-        /**
-         * Returns the most recent searches shown above suggestions.
-         *
-         * @return the row limit
-         */
-        int historyRowLimit();
-
-        /**
-         * Returns the history filter factory.
-         *
-         * @return the factory, or {@code null} for the default
-         */
-        Function<String, Predicate<String>> historyFilterFactory();
-
-        /**
-         * Returns whether Escape on a closed popup may clear the field.
-         *
-         * @return whether the field is clearable
-         */
-        boolean clearable();
-    }
 
     // ==================== Fields ====================
 
     private static final String POPUP_STYLE_CLASS = "rx-search-field-popup";
     private static final double POPUP_GAP = 4.0;
 
-    private final TextField field;
-    private final Config<T> config;
-    private final Duration defaultRequestDelay;
+    private final RXSearchField<T> field;
     private final SearchPopupContent<T> content;
     private final PopupSupport popup;
     private final PauseTransition timer = new PauseTransition();
@@ -162,14 +102,10 @@ public final class SearchSupport<T> {
     /**
      * Creates the behavior for a field.
      *
-     * @param field               the field
-     * @param config              reads the configuration
-     * @param defaultRequestDelay the delay used for a {@code null} or not finite one
+     * @param field the field
      */
-    public SearchSupport(TextField field, Config<T> config, Duration defaultRequestDelay) {
+    public SearchSupport(RXSearchField<T> field) {
         this.field = Objects.requireNonNull(field, "field");
-        this.config = Objects.requireNonNull(config, "config");
-        this.defaultRequestDelay = Objects.requireNonNull(defaultRequestDelay, "defaultRequestDelay");
 
         timer.setOnFinished(event -> onTimerFinished());
         content = new SearchPopupContent<>(field);
@@ -337,7 +273,7 @@ public final class SearchSupport<T> {
         if (open) {
             recompute();
         }
-        if (searching && field.isFocused() && !query().isEmpty() && config.suggestionFactory() != null) {
+        if (searching && field.isFocused() && !query().isEmpty() && field.getSuggestionFactory() != null) {
             request();
         }
     }
@@ -406,7 +342,7 @@ public final class SearchSupport<T> {
         }
         // Rows first: an answer that completes at once then is not overwritten. A
         // showing listener may have edited the text again, which made its own request.
-        if (!blank && !disposed && generation == editGeneration && config.suggestionFactory() != null) {
+        if (!blank && !disposed && generation == editGeneration && field.getSuggestionFactory() != null) {
             schedule();
         }
     }
@@ -526,7 +462,7 @@ public final class SearchSupport<T> {
             return;
         }
         String text = field.getText();
-        if (config.clearable() && field.isEditable() && !field.textProperty().isBound()
+        if (field.isClearable() && field.isEditable() && !field.textProperty().isBound()
                 && text != null && !text.isEmpty()) {
             field.clear();
             event.consume();
@@ -541,7 +477,7 @@ public final class SearchSupport<T> {
             return;
         }
         String query = query();
-        if (!query.isEmpty() && config.suggestionFactory() != null && receiver == null
+        if (!query.isEmpty() && field.getSuggestionFactory() != null && receiver == null
                 && !query.equals(poolQuery)) {
             // No answer for this text yet and none on the way: ask now, not after the delay.
             request();
@@ -593,8 +529,8 @@ public final class SearchSupport<T> {
     // ==================== Rows ====================
 
     private void refreshRows() {
-        List<Row<T>> rows = SearchRows.rows(typedText(), config.history(), config.historyFilterFactory(),
-                pool, config.historyRowLimit(), config.suggestionFactory() != null, content::displayText);
+        List<Row<T>> rows = SearchRows.rows(typedText(), field.getHistory(), field.getHistoryFilterFactory(),
+                pool, field.getHistoryRowLimit(), field.getSuggestionFactory() != null, content::displayText);
         content.setRows(rows, pool);
         content.setStatus(error.get() == null ? null : Translations.text("RXSearchField.suggestionsFailed"));
     }
@@ -637,7 +573,7 @@ public final class SearchSupport<T> {
     }
 
     private void observeHistory() {
-        ObservableList<String> history = config.history();
+        ObservableList<String> history = field.getHistory();
         if (history == observedHistory) {
             return;
         }
@@ -701,7 +637,7 @@ public final class SearchSupport<T> {
     // Shift+Delete and the remove button: a highlighted row's highlight stays where
     // the row was, and the field previews the row that took its place.
     private void removeHistory(String text) {
-        ObservableList<String> history = config.history();
+        ObservableList<String> history = field.getHistory();
         if (history == null) {
             return;
         }
@@ -735,9 +671,9 @@ public final class SearchSupport<T> {
         if (writeQuery) {
             write(query);
         }
-        ObservableList<String> history = config.history();
+        ObservableList<String> history = field.getHistory();
         if (history != null) {
-            List<String> recorded = SearchRows.record(history, query, config.historyCapacity());
+            List<String> recorded = SearchRows.record(history, query, field.getHistoryCapacity());
             if (recorded != null) {
                 history.setAll(recorded);
             }
@@ -784,9 +720,9 @@ public final class SearchSupport<T> {
     }
 
     private void schedule() {
-        Duration delay = config.requestDelay();
+        Duration delay = field.getRequestDelay();
         if (delay == null || delay.isUnknown() || delay.isIndefinite() || !Double.isFinite(delay.toMillis())) {
-            delay = defaultRequestDelay;
+            delay = RXSearchField.DEFAULT_REQUEST_DELAY;
         }
         if (delay.toMillis() <= 0.0) {
             request();
@@ -815,7 +751,7 @@ public final class SearchSupport<T> {
         if (disposed || composing || !field.isEditable()) {
             return;
         }
-        Function<String, CompletionStage<List<T>>> factory = config.suggestionFactory();
+        Function<String, CompletionStage<List<T>>> factory = field.getSuggestionFactory();
         String query = query();
         if (factory == null || query.isEmpty()) {
             return;
