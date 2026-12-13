@@ -2,7 +2,6 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyBooleanProperty;
@@ -111,16 +110,6 @@ public final class SuggestionPopup<T> {
     }
 
     /**
-     * Rebinds the anchor without changing showing state (see
-     * {@link PopupSupport#setAnchor(Node)}).
-     *
-     * @param anchor the new anchor node
-     */
-    public void setAnchor(Node anchor) {
-        support.setAnchor(anchor);
-    }
-
-    /**
      * Hides the popup.
      */
     public void hide() {
@@ -143,13 +132,6 @@ public final class SuggestionPopup<T> {
      */
     public ReadOnlyBooleanProperty showingProperty() {
         return support.showingProperty();
-    }
-
-    /**
-     * Recomputes the popup position for the current anchor.
-     */
-    public void requestReposition() {
-        support.requestReposition();
     }
 
     /**
@@ -524,15 +506,6 @@ public final class SuggestionPopup<T> {
      */
     public void setWidthMode(PopupWidthMode mode) {
         support.setWidthMode(mode);
-    }
-
-    /**
-     * Sets the preferred placement.
-     *
-     * @param placement the placement
-     */
-    public void setPlacement(RXPlacement placement) {
-        support.setPlacement(placement);
     }
 
     /**
