@@ -152,8 +152,7 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
     private void attachSupport() {
         support = new SearchSupport<>(control);
         support.setConverter(control.getConverter());
-        support.setSuggestionCellFactory(control.getSuggestionCellFactory());
-        support.setHistoryCellFactory(control.getHistoryCellFactory());
+        support.setCellFactory(control.getCellFactory());
         support.setErrorContent(control.getErrorContent());
         support.setVisibleRowCount(control.getVisibleRowCount());
         // Focus stays in the field, so a screen reader learns of the highlighted row from it.
@@ -171,10 +170,8 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
         disposer.registerListener(control.historyRowLimitProperty(), (obs, oldValue, newValue) -> support.rowsChanged());
         disposer.registerListener(control.converterProperty(),
                 (obs, oldValue, newValue) -> support.setConverter(newValue));
-        disposer.registerListener(control.suggestionCellFactoryProperty(),
-                (obs, oldValue, newValue) -> support.setSuggestionCellFactory(newValue));
-        disposer.registerListener(control.historyCellFactoryProperty(),
-                (obs, oldValue, newValue) -> support.setHistoryCellFactory(newValue));
+        disposer.registerListener(control.cellFactoryProperty(),
+                (obs, oldValue, newValue) -> support.setCellFactory(newValue));
         disposer.registerListener(control.errorContentProperty(),
                 (obs, oldValue, newValue) -> support.setErrorContent(newValue));
         disposer.registerListener(control.visibleRowCountProperty(),

@@ -68,7 +68,7 @@ public class RXSearchFieldTest {
             assertEquals(RXSearchField.DEFAULT_REQUEST_DELAY, field.getRequestDelay());
             assertEquals(200.0, RXSearchField.DEFAULT_REQUEST_DELAY.toMillis());
             assertNull(field.getConverter());
-            assertNull(field.getSuggestionCellFactory());
+            assertNull(field.getCellFactory(), "the built-in cells");
             assertEquals(30, RXSearchField.DEFAULT_HISTORY_CAPACITY);
             assertEquals(RXSearchField.DEFAULT_HISTORY_CAPACITY, field.getHistoryCapacity());
             assertEquals(3, RXSearchField.DEFAULT_HISTORY_ROW_LIMIT);
@@ -81,7 +81,6 @@ public class RXSearchFieldTest {
             assertNull(field.getOnSubmitted());
             assertFalse(field.isLoading());
             assertNull(field.getError());
-            assertNull(field.getHistoryCellFactory(), "built-in history text");
             assertNull(field.getErrorContent(), "built-in failure message");
             assertFalse(field.isPopupShowing());
             assertTrue(field.getStyleClass().contains("rx-text-field"));

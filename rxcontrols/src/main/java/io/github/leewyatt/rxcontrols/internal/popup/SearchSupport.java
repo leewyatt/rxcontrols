@@ -184,24 +184,13 @@ public final class SearchSupport<T> {
     }
 
     /**
-     * Sets the factory of the application's suggestion cells.
+     * Sets the factory of the popup's cells.
      *
-     * @param value the factory, or {@code null}
+     * @param value the factory, or {@code null} for the built-in cells
      */
-    public void setSuggestionCellFactory(Callback<RXListView<T>, RXListCell<T>> value) {
+    public void setCellFactory(Callback<RXListView<Row<T>>, RXListCell<Row<T>>> value) {
         if (!disposed) {
-            content.setSuggestionCellFactory(value);
-        }
-    }
-
-    /**
-     * Sets the factory of the application's history cells.
-     *
-     * @param value the factory, or {@code null}
-     */
-    public void setHistoryCellFactory(Callback<RXListView<String>, RXListCell<String>> value) {
-        if (!disposed) {
-            content.setHistoryCellFactory(value);
+            content.setCellFactory(value);
         }
     }
 
@@ -510,7 +499,7 @@ public final class SearchSupport<T> {
     private void endSearch(boolean restorePreview) {
         endPreview(restorePreview);
         advance(true);
-        content.setRows(List.of(), List.of());
+        content.setRows(List.of());
         content.setStatus(null);
         if (open) {
             open = false;
@@ -531,7 +520,7 @@ public final class SearchSupport<T> {
     private void refreshRows() {
         List<Row<T>> rows = SearchRows.rows(typedText(), field.getHistory(), field.getHistoryFilterFactory(),
                 pool, field.getHistoryRowLimit(), field.getSuggestionFactory() != null, content::displayText);
-        content.setRows(rows, pool);
+        content.setRows(rows);
         content.setStatus(error.get() == null ? null : Translations.text("RXSearchField.suggestionsFailed"));
     }
 

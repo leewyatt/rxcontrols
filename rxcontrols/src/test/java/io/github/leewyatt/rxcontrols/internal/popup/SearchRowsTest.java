@@ -241,8 +241,6 @@ public class SearchRowsTest {
         List<Row<String>> rows = stringRows("java", javaHistory(2), answer, true);
         assertEquals(10_002, rows.size());
         assertEquals(answer, suggestionItems(rows), "order kept");
-        SuggestionRow<?> last = (SuggestionRow<?>) rows.get(rows.size() - 1);
-        assertEquals(9_999, last.index(), "a suggestion row knows its index among the suggestions");
     }
 
     @Test
@@ -253,7 +251,6 @@ public class SearchRowsTest {
         List<String> answer = Arrays.asList("javafx", null, "javadoc");
         List<Row<String>> rows = stringRows("java", List.of(), answer, true);
         assertEquals(List.of("javafx", "javadoc"), suggestionItems(rows));
-        assertEquals(2, ((SuggestionRow<?>) rows.get(1)).index(), "the index skips nothing");
     }
 
     @Test
@@ -275,14 +272,14 @@ public class SearchRowsTest {
     @Test
     public void aSuggestionIsTheSameRowWhereverTheAnswerPutsIt() {
         Book book = new Book("Java", "978-0-01");
-        assertTrue(SearchRows.sameRow(new SuggestionRow<>(book, 0),
-                new SuggestionRow<>(new Book("Java", "978-0-01"), 7)), "an equal book at another index");
-        assertFalse(SearchRows.sameRow(new SuggestionRow<>(book, 0),
-                new SuggestionRow<>(new Book("Java", "978-0-02"), 0)), "another edition is another row");
+        assertTrue(SearchRows.sameRow(new SuggestionRow<>(book),
+                new SuggestionRow<>(new Book("Java", "978-0-01"))), "an equal book");
+        assertFalse(SearchRows.sameRow(new SuggestionRow<>(book),
+                new SuggestionRow<>(new Book("Java", "978-0-02"))), "another edition is another row");
         assertTrue(SearchRows.sameRow(new HistoryRow<Book>("java"), new HistoryRow<Book>("java")));
         assertFalse(SearchRows.sameRow(new HistoryRow<Book>("java"), new HistoryRow<Book>("Java")),
                 "a recent search follows its exact text");
-        assertFalse(SearchRows.sameRow(new HistoryRow<String>("java"), new SuggestionRow<>("java", 0)));
+        assertFalse(SearchRows.sameRow(new HistoryRow<String>("java"), new SuggestionRow<>("java")));
         assertFalse(SearchRows.sameRow(null, new HistoryRow<String>("java")));
     }
 

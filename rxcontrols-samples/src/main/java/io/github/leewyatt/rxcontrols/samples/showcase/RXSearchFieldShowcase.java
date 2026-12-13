@@ -1,10 +1,9 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXDialog;
-import io.github.leewyatt.rxcontrols.RXListCell;
-import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXPopover;
 import io.github.leewyatt.rxcontrols.RXSearchField;
+import io.github.leewyatt.rxcontrols.RXSearchFieldCell;
 import io.github.leewyatt.rxcontrols.samples.demo.RXSearchFieldDemo;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import javafx.application.Platform;
@@ -23,7 +22,6 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.util.Callback;
 import javafx.util.Duration;
 import javafx.util.StringConverter;
 
@@ -44,8 +42,9 @@ import java.util.function.Predicate;
  * <p>The preview searches a generated catalog of 20, 10,000 or 100,000 entries through a simulated service that
  * filters on a background executor. The right pane drives the service (latency, failures, empty answers, and answers
  * that arrive out of order), the request delay, the rows of the popup ({@code visibleRowCount},
- * {@code historyRowLimit}, {@code historyCapacity}, {@code historyFilterFactory}), the converter, the suggestion
- * and history cells and the content shown after a failure ({@code errorContent}), and the field itself ({@code clearable}, {@code searchIconVisible}, {@code editable}, right-to-left, font
+ * {@code historyRowLimit}, {@code historyCapacity}, {@code historyFilterFactory}), the converter, the cells of
+ * the suggestions and the recent searches ({@code cellFactory}) and the content shown after a failure
+ * ({@code errorContent}), and the field itself ({@code clearable}, {@code searchIconVisible}, {@code editable}, right-to-left, font
  * size). Two more search fields open in an {@code RXDialog} and an {@code RXPopover}, to try Escape and Enter
  * inside an overlay. Under the field, readouts
  * show {@code loading}, {@code error} and {@code popupShowing}, and a log lists each request the service received,
@@ -82,10 +81,6 @@ public class RXSearchFieldShowcase extends RXShowcaseApplication {
             return text;
         }
     };
-
-    private static final Callback<RXListView<String>, RXListCell<String>> POSITION_CELLS = view -> new PositionCell();
-
-    private static final Callback<RXListView<String>, RXListCell<String>> RECENT_CELLS = view -> new RecentCell();
 
     private static final Function<String, Predicate<String>> PREFIX_MATCH = query -> {
         String prefix = query.toLowerCase(Locale.ROOT);
@@ -257,12 +252,16 @@ public class RXSearchFieldShowcase extends RXShowcaseApplication {
 
         CheckBox upperCase = new CheckBox("Upper-case text (converter)");
         upperCase.selectedProperty().addListener((obs, old, value) -> field.setConverter(value ? UPPER_CASE : null));
-        CheckBox positions = new CheckBox("Two-line cells (suggestion cell factory)");
-        positions.selectedProperty().addListener((obs, old, value) ->
-                field.setSuggestionCellFactory(value ? POSITION_CELLS : null));
-        CheckBox recent = new CheckBox("Numbered recent searches (history cell factory)");
-        recent.selectedProperty().addListener((obs, old, value) ->
-                field.setHistoryCellFactory(value ? RECENT_CELLS : null));
+        // One factory draws both kinds of rows; with neither option on, the built-in cells are back.
+        CheckBox positions = new CheckBox("Two-line suggestions (cell factory)");
+        CheckBox recent = new CheckBox("Numbered recent searches (cell factory)");
+        Runnable applyCells = () -> {
+            boolean twoLine = positions.isSelected();
+            boolean numbered = recent.isSelected();
+            field.setCellFactory(twoLine || numbered ? view -> new PopupCell(twoLine, numbered) : null);
+        };
+        positions.selectedProperty().addListener((obs, old, value) -> applyCells.run());
+        recent.selectedProperty().addListener((obs, old, value) -> applyCells.run());
         Node retryContent = buildRetryContent();
         CheckBox retry = new CheckBox("Reason and Retry after a failure (error content)");
         retry.selectedProperty().addListener((obs, old, value) -> field.setErrorContent(value ? retryContent : null));
@@ -451,70 +450,57 @@ public class RXSearchFieldShowcase extends RXShowcaseApplication {
         }
     }
 
-    // ==================== Suggestion cell ====================
+    // ==================== Popup cell ====================
 
-    // Shows where the suggestion sits among all of them: the cell's index and list view are those of the
-    // suggestions, not of the popup's rows. The nodes are fields: updateItem runs each time the cell is re-bound.
-    private static final class PositionCell extends RXListCell<String> {
+    // One cell class draws every row of the popup. A hook draws its kind of row only while its option is
+    // on; otherwise that kind stays the built-in row. The cell's index is its row in the popup, recent
+    // searches included. The nodes are fields: the hooks run each time the cell is re-bound.
+    private static final class PopupCell extends RXSearchFieldCell<String> {
 
-        private final Label text = new Label();
-        private final Label position = new Label();
-        private final VBox lines = new VBox(2.0, text, position);
+        private final boolean twoLineSuggestions;
+        private final boolean numberedHistory;
+        private final Label suggestion = new Label();
+        private final Label suggestionRow = new Label();
+        private final VBox lines = new VBox(2.0, suggestion, suggestionRow);
+        private final Label recent = new Label();
+        private final Label recentRow = new Label();
+        private final HBox line = new HBox(8.0, recent, recentRow);
 
-        PositionCell() {
-            getStyleClass().add("position-cell");
-            position.getStyleClass().add("position");
-            setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        PopupCell(boolean twoLineSuggestions, boolean numberedHistory) {
+            this.twoLineSuggestions = twoLineSuggestions;
+            this.numberedHistory = numberedHistory;
+            getStyleClass().add("popup-cell");
+            suggestionRow.getStyleClass().add("position");
+            recentRow.getStyleClass().add("position");
+            recent.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(recent, Priority.ALWAYS);
+            recentRow.setMinWidth(Region.USE_PREF_SIZE);
         }
 
         @Override
-        protected void updateItem(String item, boolean empty) {
-            super.updateItem(item, empty);
-            if (empty || item == null) {
-                setText(null);
-                setGraphic(null);
-            } else {
-                text.setText(primaryText(item));
-                position.setText(String.format(Locale.ROOT, "Suggestion %,d of %,d",
-                        getIndex() + 1, getListView().getItems().size()));
-                setText(null);
-                setGraphic(lines);
+        protected void updateSuggestion(String item) {
+            if (!twoLineSuggestions) {
+                super.updateSuggestion(item);
+                return;
             }
-        }
-    }
-
-    // ==================== History cell ====================
-
-    // Draws the text part of a history row; the history icon and the remove button stay the popup's. The
-    // cell's index and list view are those of the recent searches the popup shows.
-    private static final class RecentCell extends RXListCell<String> {
-
-        private final Label text = new Label();
-        private final Label position = new Label();
-        private final HBox line = new HBox(8.0, text, position);
-
-        RecentCell() {
-            getStyleClass().add("recent-cell");
-            position.getStyleClass().add("position");
-            text.setMaxWidth(Double.MAX_VALUE);
-            HBox.setHgrow(text, Priority.ALWAYS);
-            position.setMinWidth(Region.USE_PREF_SIZE);
+            suggestion.setText(suggestionText(item));
+            suggestionRow.setText(String.format(Locale.ROOT, "Row %,d of %,d",
+                    getIndex() + 1, getListView().getItems().size()));
+            setText(null);
             setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+            setGraphic(lines);
         }
 
         @Override
-        protected void updateItem(String item, boolean empty) {
-            super.updateItem(item, empty);
-            if (empty || item == null) {
-                setText(null);
-                setGraphic(null);
-            } else {
-                text.setText(item);
-                position.setText(String.format(Locale.ROOT, "recent %d of %d",
-                        getIndex() + 1, getListView().getItems().size()));
-                setText(null);
-                setGraphic(line);
+        protected void updateHistory(String text) {
+            if (!numberedHistory) {
+                super.updateHistory(text);
+                return;
             }
+            recent.setText(text);
+            recentRow.setText(String.format(Locale.ROOT, "row %d", getIndex() + 1));
+            // Between the built-in history icon and remove button.
+            showHistoryContent(line);
         }
     }
 

@@ -126,15 +126,14 @@ public final class SearchRows {
             }
         }
         if (suggestions != null) {
-            for (int i = 0; i < suggestions.size(); i++) {
-                T item = suggestions.get(i);
+            for (T item : suggestions) {
                 if (item == null) {
                     continue;
                 }
                 if (!shown.isEmpty() && item instanceof String && shown.contains(key(displayText.apply(item)))) {
                     continue;
                 }
-                rows.add(new SuggestionRow<>(item, i));
+                rows.add(new SuggestionRow<>(item));
             }
         }
         return rows;

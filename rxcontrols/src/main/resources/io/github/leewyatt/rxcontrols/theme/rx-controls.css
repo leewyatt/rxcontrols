@@ -2426,32 +2426,21 @@
     -fx-padding: 0.333333em 0; /* 4 0 */
 }
 
-/* Rows are highlighted, never checked: no row keeps a selection indicator slot, the
-   application's cells inside the rows included. */
+/* Rows are highlighted, never checked: no row keeps a selection indicator slot. */
 .rx-search-field-popup .rx-list-cell > .selection-indicator {
     -fx-min-width: 0;
     -fx-pref-width: 0;
 }
 
-/* The application's cell draws on the row: the row's background shows through, and
-   the row's label padding is not added a second time. */
-.rx-search-field-popup .rx-list-cell .rx-list-cell {
-    -fx-background-color: transparent;
-    -fx-padding: 0;
-    -fx-label-padding: 0;
-    -rx-ripple-enabled: false;
-    -rx-state-overlay-enabled: false;
-}
-
-/* A history row of the search popup, and the built-in row of the filter field's
-   history list. :history and .filter-history-cell keep these rules off the
-   application's cells, which may have a .container of their own. */
-.rx-search-field-popup .rx-list-cell:history > .container,
+/* The built-in history row of the search popup's cell, and the built-in row of the
+   filter field's history list. .history-container and .filter-history-cell keep these
+   rules off the application's own nodes, which may be named .container. */
+.rx-search-field-cell > .history-container,
 .rx-filter-field-popup .filter-history-cell > .container {
     -fx-spacing: 0.5em; /* 6 */
 }
 
-.rx-search-field-popup .rx-list-cell:history > .container > .history-icon,
+.rx-search-field-cell > .history-container > .history-icon,
 .rx-filter-field-popup .filter-history-cell > .container > .history-icon {
     -fx-background-color: -rx-on-surface-secondary;
     -fx-pref-width: 1.166667em; /* 14 */
@@ -2459,24 +2448,24 @@
     -fx-shape: "M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z";
 }
 
-.rx-search-field-popup .rx-list-cell:history > .container > .label,
+.rx-search-field-cell > .history-container > .content-slot > .history-label,
 .rx-filter-field-popup .filter-history-cell > .container > .label {
     -fx-text-fill: -rx-on-surface;
 }
 
-.rx-search-field-popup .rx-list-cell:history:selected > .container > .history-icon,
+.rx-search-field-cell:selected > .history-container > .history-icon,
 .rx-filter-field-popup .filter-history-cell:selected > .container > .history-icon {
     -fx-background-color: -fx-text-background-color;
 }
 
-.rx-search-field-popup .rx-list-cell:history:selected > .container > .label,
+.rx-search-field-cell:selected > .history-container > .content-slot > .history-label,
 .rx-filter-field-popup .filter-history-cell:selected > .container > .label {
     -fx-text-fill: -fx-text-background-color;
 }
 
 /* Transparent, not empty: the whole button takes the click. Shown on the hovered or
    highlighted row only. */
-.rx-search-field-popup .rx-list-cell:history > .container > .remove-button,
+.rx-search-field-cell > .history-container > .remove-button,
 .rx-filter-field-popup .filter-history-cell > .container > .remove-button {
     -fx-background-color: transparent;
     -fx-padding: 0.25em; /* 3 */
@@ -2484,14 +2473,14 @@
     visibility: hidden;
 }
 
-.rx-search-field-popup .rx-list-cell:history:hover > .container > .remove-button,
+.rx-search-field-cell:hover > .history-container > .remove-button,
 .rx-filter-field-popup .filter-history-cell:hover > .container > .remove-button,
-.rx-search-field-popup .rx-list-cell:history:selected > .container > .remove-button,
+.rx-search-field-cell:selected > .history-container > .remove-button,
 .rx-filter-field-popup .filter-history-cell:selected > .container > .remove-button {
     visibility: visible;
 }
 
-.rx-search-field-popup .rx-list-cell:history > .container > .remove-button > .icon,
+.rx-search-field-cell > .history-container > .remove-button > .icon,
 .rx-filter-field-popup .filter-history-cell > .container > .remove-button > .icon {
     -fx-background-color: -rx-on-surface-secondary;
     -fx-pref-width: 0.666667em; /* 8 */
@@ -2499,12 +2488,12 @@
     -fx-shape: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
 }
 
-.rx-search-field-popup .rx-list-cell:history > .container > .remove-button:hover > .icon,
+.rx-search-field-cell > .history-container > .remove-button:hover > .icon,
 .rx-filter-field-popup .filter-history-cell > .container > .remove-button:hover > .icon {
     -fx-background-color: -rx-on-surface;
 }
 
-.rx-search-field-popup .rx-list-cell:history:selected > .container > .remove-button > .icon,
+.rx-search-field-cell:selected > .history-container > .remove-button > .icon,
 .rx-filter-field-popup .filter-history-cell:selected > .container > .remove-button > .icon {
     -fx-background-color: -fx-text-background-color;
 }

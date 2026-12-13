@@ -137,27 +137,29 @@ public class RXSearchFieldAsyncTest {
     }
 
     @Test
-    public void historyCellFactoryDrawsTheRecentSearches() throws InterruptedException {
+    public void cellFactoryDrawsTheRowsOfThePopup() throws InterruptedException {
         runOnFx(() -> {
             SearchFieldHarness<String> h = new SearchFieldHarness<>();
             try {
-                h.field.setHistoryCellFactory(view -> new RXListCell<>() {
+                h.field.setCellFactory(view -> new RXSearchFieldCell<>() {
+                    private final Label recent = new Label();
+
                     @Override
-                    protected void updateItem(String item, boolean empty) {
-                        super.updateItem(item, empty);
-                        setText(empty || item == null ? null : "recent " + item);
+                    protected void updateHistory(String text) {
+                        recent.setText("recent " + text);
+                        showHistoryContent(recent);
                     }
                 });
                 h.field.getHistory().setAll("javafx", "java 17");
                 h.pressInField();
                 assertEquals(List.of("h:javafx", "h:java 17"), h.rows());
-                RXListCell<?> inner = (RXListCell<?>) h.cell(1).lookup(".container > .rx-list-cell");
-                assertNotNull(inner, "the application's cell is in the history row");
+                Label inner = (Label) h.cell(1).lookup(".history-container > .content-slot > .label");
+                assertNotNull(inner, "the application's node is in the history row");
                 assertEquals("recent java 17", inner.getText());
-                assertNotNull(h.cell(1).lookup(".container > .remove-button"), "the remove button stays");
+                assertNotNull(h.cell(1).lookup(".history-container > .remove-button"), "the remove button stays");
 
-                h.field.setHistoryCellFactory(null);
-                assertEquals("java 17", ((Label) h.cell(1).lookup(".container > .label")).getText(),
+                h.field.setCellFactory(null);
+                assertEquals("java 17", ((Label) h.cell(1).lookup(".history-label")).getText(),
                         "without a factory the built-in text is back");
             } finally {
                 h.close();
