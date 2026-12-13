@@ -37,7 +37,7 @@ import java.util.function.Consumer;
  * the list cell's own; its content is {@code .container}, holding
  * {@code .history-icon}, the {@code .label} and {@code .remove-button > .icon}.
  */
-public final class FilterHistoryList extends RXListView<String> {
+public final class FilterHistoryListView extends RXListView<String> {
 
     // ==================== Fields ====================
 
@@ -56,7 +56,7 @@ public final class FilterHistoryList extends RXListView<String> {
     /**
      * Creates the list without entries, with the built-in rows.
      */
-    public FilterHistoryList() {
+    public FilterHistoryListView() {
         setFocusTraversable(false);
         setCellFactory(builtInCellFactory);
 

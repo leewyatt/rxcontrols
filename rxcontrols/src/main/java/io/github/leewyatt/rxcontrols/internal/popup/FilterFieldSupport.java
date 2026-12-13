@@ -35,8 +35,8 @@ public final class FilterFieldSupport {
     private static final double POPUP_GAP = 4.0;
 
     private final RXFilterField field;
-    private final FilterHistoryList list = new FilterHistoryList();
-    private final PopupSupport popup = new PopupSupport(list);
+    private final FilterHistoryListView historyListView = new FilterHistoryListView();
+    private final PopupSupport popup = new PopupSupport(historyListView);
     private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private final ReadOnlyBooleanWrapper historyAvailable = new ReadOnlyBooleanWrapper(this, "historyAvailable");
@@ -65,8 +65,8 @@ public final class FilterFieldSupport {
     public FilterFieldSupport(RXFilterField field) {
         this.field = Objects.requireNonNull(field, "field");
 
-        list.setOnPick(this::pickEntry);
-        list.setOnRemove(this::removeHistory);
+        historyListView.setOnPick(this::pickEntry);
+        historyListView.setOnRemove(this::removeHistory);
         popup.setPopupStyleClass(POPUP_STYLE_CLASS);
         popup.setOffset(0.0, POPUP_GAP);
         // Escape is the field's: the key filter closes the popup and consumes the key,
@@ -111,8 +111,8 @@ public final class FilterFieldSupport {
      *
      * @return the list of the popup
      */
-    public FilterHistoryList historyList() {
-        return list;
+    public FilterHistoryListView historyListView() {
+        return historyListView;
     }
 
     // ==================== Configuration changes ====================
@@ -124,7 +124,7 @@ public final class FilterFieldSupport {
      */
     public void setCellFactory(Callback<RXListView<String>, RXListCell<String>> value) {
         if (!disposed) {
-            list.setApplicationCellFactory(value);
+            historyListView.setApplicationCellFactory(value);
         }
     }
 
@@ -135,7 +135,7 @@ public final class FilterFieldSupport {
      */
     public void setVisibleRowCount(int value) {
         if (!disposed) {
-            list.setVisibleRowCount(value);
+            historyListView.setVisibleRowCount(value);
         }
     }
 
@@ -186,7 +186,7 @@ public final class FilterFieldSupport {
         }
         disposer.dispose();
         popup.dispose();
-        list.dispose();
+        historyListView.dispose();
     }
 
     // ==================== Field events ====================
@@ -248,7 +248,7 @@ public final class FilterFieldSupport {
         switch (event.getCode()) {
             case DOWN -> {
                 if (open) {
-                    list.moveDown();
+                    historyListView.moveDown();
                     event.consume();
                 } else if (openPopup()) {
                     // A popup that cannot open leaves the key to the field.
@@ -257,20 +257,20 @@ public final class FilterFieldSupport {
             }
             case UP -> {
                 if (open) {
-                    list.moveUp();
+                    historyListView.moveUp();
                     event.consume();
                 }
             }
             case PAGE_DOWN, PAGE_UP -> {
                 if (open) {
-                    list.page(event.getCode() == KeyCode.PAGE_DOWN ? 1 : -1);
+                    historyListView.page(event.getCode() == KeyCode.PAGE_DOWN ? 1 : -1);
                     event.consume();
                 }
             }
             case ENTER -> onEnter(event);
             case ESCAPE -> onEscape(event);
             case DELETE -> {
-                String entry = open && event.isShiftDown() ? list.highlightedEntry() : null;
+                String entry = open && event.isShiftDown() ? historyListView.highlightedEntry() : null;
                 if (entry != null) {
                     removeHistory(entry);
                     event.consume();
@@ -286,7 +286,7 @@ public final class FilterFieldSupport {
     }
 
     private void onEnter(KeyEvent event) {
-        String entry = open ? list.highlightedEntry() : null;
+        String entry = open ? historyListView.highlightedEntry() : null;
         if (entry != null) {
             event.consume();
             pickEntry(entry);
@@ -321,7 +321,7 @@ public final class FilterFieldSupport {
         if (entries.isEmpty()) {
             return false;
         }
-        list.setEntries(entries);
+        historyListView.setEntries(entries);
         open = true;
         popup.show(field);
         // A show that failed, or a showing listener, has closed it again by now.
@@ -367,10 +367,10 @@ public final class FilterFieldSupport {
             close();
             return;
         }
-        String highlighted = list.highlightedEntry();
-        list.setEntries(entries);
+        String highlighted = historyListView.highlightedEntry();
+        historyListView.setEntries(entries);
         if (highlighted != null) {
-            list.highlight(entries.indexOf(highlighted));
+            historyListView.highlight(entries.indexOf(highlighted));
         }
     }
 
@@ -420,12 +420,12 @@ public final class FilterFieldSupport {
         if (history == null) {
             return;
         }
-        int index = list.highlightedIndex();
-        boolean highlighted = text.equals(list.highlightedEntry());
+        int index = historyListView.highlightedIndex();
+        boolean highlighted = text.equals(historyListView.highlightedEntry());
         // The history listener reads the entries again.
         history.remove(text);
         if (!disposed && open && highlighted) {
-            list.highlightNear(index);
+            historyListView.highlightNear(index);
         }
     }
 

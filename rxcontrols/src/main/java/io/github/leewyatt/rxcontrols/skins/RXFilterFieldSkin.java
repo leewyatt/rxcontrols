@@ -153,7 +153,7 @@ public class RXFilterFieldSkin extends RXFieldBaseSkin {
         support.setCellFactory(control.getCellFactory());
         support.setVisibleRowCount(control.getVisibleRowCount());
         // Focus stays in the field, so a screen reader learns of the highlighted row from it.
-        support.historyList().setOnHighlightChanged(
+        support.historyListView().setOnHighlightChanged(
                 () -> control.notifyAccessibleAttributeChanged(AccessibleAttribute.FOCUS_ITEM));
 
         // An invalidation listener: a change listener compares the lists by content and
@@ -332,7 +332,7 @@ public class RXFilterFieldSkin extends RXFieldBaseSkin {
     @Override
     protected Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
         if (attribute == AccessibleAttribute.FOCUS_ITEM && support != null && support.popupShowingProperty().get()) {
-            Node cell = support.historyList().highlightedCell();
+            Node cell = support.historyListView().highlightedCell();
             if (cell != null) {
                 return cell;
             }

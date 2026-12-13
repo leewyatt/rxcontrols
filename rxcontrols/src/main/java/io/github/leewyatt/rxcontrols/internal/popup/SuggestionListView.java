@@ -32,7 +32,7 @@ import java.util.function.Predicate;
  *
  * @param <T> suggestion item type
  */
-public final class SuggestionList<T> extends RXListView<T> {
+public final class SuggestionListView<T> extends RXListView<T> {
 
     // ==================== Constants ====================
 
@@ -62,7 +62,7 @@ public final class SuggestionList<T> extends RXListView<T> {
     /**
      * Creates an empty suggestion list.
      */
-    public SuggestionList() {
+    public SuggestionListView() {
         // Focus stays on the host editor; the list is a passive highlight surface.
         setFocusTraversable(false);
         setItems(filtered);

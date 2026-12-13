@@ -22,11 +22,11 @@ import java.util.stream.IntStream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Tests of {@link FilterHistoryList} that need real layout pulses: the highlight is reported to its
+ * Tests of {@link FilterHistoryListView} that need real layout pulses: the highlight is reported to its
  * listener again once the highlighted row has a cell. Everything else of the list is tested through
  * the filter field.
  */
-public class FilterHistoryListTest {
+public class FilterHistoryListViewTest {
 
     /**
      * Starts the JavaFX toolkit.
@@ -50,7 +50,7 @@ public class FilterHistoryListTest {
     @Test
     public void aHighlightWithoutACellYetIsReportedAgainOnceItHasOne() throws InterruptedException {
         List<String> reported = new ArrayList<>();
-        AtomicReference<FilterHistoryList> list = new AtomicReference<>();
+        AtomicReference<FilterHistoryListView> list = new AtomicReference<>();
         AtomicReference<PopupSupport> popup = new AtomicReference<>();
         AtomicReference<Stage> stage = new AtomicReference<>();
         runOnFx(() -> {
@@ -59,7 +59,7 @@ public class FilterHistoryListTest {
             window.setScene(new Scene(new VBox(field), 320, 120));
             window.show();
             stage.set(window);
-            FilterHistoryList result = new FilterHistoryList();
+            FilterHistoryListView result = new FilterHistoryListView();
             list.set(result);
             result.setOnHighlightChanged(() -> {
                 Node cell = result.highlightedCell();

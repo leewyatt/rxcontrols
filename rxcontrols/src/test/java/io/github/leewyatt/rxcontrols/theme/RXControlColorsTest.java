@@ -49,7 +49,7 @@ import io.github.leewyatt.rxcontrols.RXTileView;
 import io.github.leewyatt.rxcontrols.RXTimeView;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXYearRangeView;
-import io.github.leewyatt.rxcontrols.internal.popup.FilterHistoryList;
+import io.github.leewyatt.rxcontrols.internal.popup.FilterHistoryListView;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.SearchPopupContent;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
@@ -866,7 +866,7 @@ public class RXControlColorsTest {
                 new PopupContent("suggestions", RXListView::new, "rx-auto-complete-field", "rx-suggestion-popup"),
                 new PopupContent("search", () -> new SearchPopupContent<String>(new TextField()), "rx-search-field",
                         "rx-search-field-popup"),
-                new PopupContent("filter history", FilterHistoryList::new, "rx-filter-field",
+                new PopupContent("filter history", FilterHistoryListView::new, "rx-filter-field",
                         "rx-filter-field-popup"),
                 new PopupContent("menu", RXMenuList::new, "rx-menu-button", "rx-menu-popup"),
                 new PopupContent("sidebar flyout", () -> styled(new StackPane(), "flyout"), "rx-sidebar",

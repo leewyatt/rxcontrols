@@ -8,7 +8,7 @@ import io.github.leewyatt.rxcontrols.internal.chip.ChipEditor;
 import io.github.leewyatt.rxcontrols.internal.chip.ChipFlowLayout;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupWidthMode;
-import io.github.leewyatt.rxcontrols.internal.popup.SuggestionList;
+import io.github.leewyatt.rxcontrols.internal.popup.SuggestionListView;
 import javafx.animation.PauseTransition;
 import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
@@ -61,8 +61,8 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     private final ChipEditor editor;
     private final ChipFlowLayout content;
     private final List<RXChip> chipNodes = new ArrayList<>();
-    private final SuggestionList<T> suggestionList = new SuggestionList<>();
-    private final PopupSupport popup = new PopupSupport(suggestionList);
+    private final SuggestionListView<T> suggestionListView = new SuggestionListView<>();
+    private final PopupSupport popup = new PopupSupport(suggestionListView);
     private final PauseTransition filterDebounce = new PauseTransition(FILTER_DEBOUNCE);
 
     // Direction hint for the refocus after a keyboard chip removal: +1 (Delete) focuses
@@ -130,11 +130,11 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         disposer.registerListener(control.vgapProperty(), content::requestLayout);
 
         // Suggestion popup wiring.
-        suggestionList.setSuggestions(control.getSuggestions());
-        suggestionList.setConverter(control.getConverter());
-        suggestionList.setApplicationCellFactory(control.getSuggestionCellFactory());
-        suggestionList.setVisibleRowCount(control.getVisibleRowCount());
-        popup.setPopupStyleClass(SuggestionList.POPUP_STYLE_CLASS);
+        suggestionListView.setSuggestions(control.getSuggestions());
+        suggestionListView.setConverter(control.getConverter());
+        suggestionListView.setApplicationCellFactory(control.getSuggestionCellFactory());
+        suggestionListView.setVisibleRowCount(control.getVisibleRowCount());
+        popup.setPopupStyleClass(SuggestionListView.POPUP_STYLE_CLASS);
         // The popup's own Escape close does not consume the key, so it would go on
         // to a dialog's cancel button. Escape is left to the editor's key handling,
         // which closes the popup and consumes the event.
@@ -145,9 +145,10 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         popup.setWidthMode(PopupWidthMode.PREF_CONTENT);
         // Already-chosen options are shown greyed and non-selectable when they cannot be
         // added again (duplicates off); allowDuplicates on leaves them selectable.
-        suggestionList.setDisabledPredicate(item -> !control.isAllowDuplicates() && control.getChips().contains(item));
-        suggestionList.setAutoHighlightFirst(control.isAutoSelectFirstSuggestion(), false);
-        suggestionList.setOnSuggestionSelected(this::commitSuggestion);
+        suggestionListView.setDisabledPredicate(
+                item -> !control.isAllowDuplicates() && control.getChips().contains(item));
+        suggestionListView.setAutoHighlightFirst(control.isAutoSelectFirstSuggestion(), false);
+        suggestionListView.setOnSuggestionSelected(this::commitSuggestion);
         popup.setOnHidden(filterDebounce::stop);
         filterDebounce.setOnFinished(event -> applyFilterAndMaybeShow(false));
 
@@ -160,25 +161,25 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         disposer.registerListener(control.filterSelectedOptionsProperty(), this::refilterOpenPopup);
         disposer.registerListener(control.allowDuplicatesProperty(), this::refilterOpenPopup);
         disposer.registerListener(control.autoSelectFirstSuggestionProperty(),
-                () -> suggestionList.setAutoHighlightFirst(
+                () -> suggestionListView.setAutoHighlightFirst(
                         control.isAutoSelectFirstSuggestion(), popup.isShowing()));
         disposer.registerListener(control.converterProperty(), () -> {
-            suggestionList.setConverter(control.getConverter());
+            suggestionListView.setConverter(control.getConverter());
             rebuildChipNodesKeepingFocus();
         });
         disposer.registerListener(control.chipFactoryProperty(), this::rebuildChipNodesKeepingFocus);
         disposer.registerListener(control.suggestionCellFactoryProperty(),
-                () -> suggestionList.setApplicationCellFactory(control.getSuggestionCellFactory()));
+                () -> suggestionListView.setApplicationCellFactory(control.getSuggestionCellFactory()));
         disposer.registerListener(control.visibleRowCountProperty(),
-                () -> suggestionList.setVisibleRowCount(control.getVisibleRowCount()));
+                () -> suggestionListView.setVisibleRowCount(control.getVisibleRowCount()));
         disposer.registerListener(popup.showingProperty(),
                 () -> ChipInputAccess.setPopupShowing(control, popup.isShowing()));
-        disposer.registerListener(suggestionList.getFilteredSuggestions(), this::onFilteredSuggestionsChanged);
+        disposer.registerListener(suggestionListView.getFilteredSuggestions(), this::onFilteredSuggestionsChanged);
         disposer.registerDisposeTask(filterDebounce::stop);
         // Registered after the showing listener, so it runs before that listener is
         // removed: closing the popup still reaches the control's popupShowing.
         disposer.registerDisposeTask(() -> {
-            suggestionList.dispose();
+            suggestionListView.dispose();
             popup.dispose();
         });
 
@@ -491,8 +492,8 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
 
     private void handleEnter(KeyEvent event) {
         // A highlighted suggestion commits first, regardless of policy.
-        if (popup.isShowing() && suggestionList.highlightedItem() != null) {
-            suggestionList.selectHighlighted();
+        if (popup.isShowing() && suggestionListView.highlightedItem() != null) {
+            suggestionListView.selectHighlighted();
             event.consume();
             return;
         }
@@ -514,14 +515,14 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         // Navigating now: cancel any pending re-filter that would clear the highlight.
         filterDebounce.stop();
         if (popup.isShowing()) {
-            suggestionList.moveHighlight(1);
+            suggestionListView.moveHighlight(1);
         } else {
             applyFilterAndMaybeShow(true);
             // DOWN-to-open lands on the first row. With autoSelectFirstSuggestion the
             // popup already opens with row 0 highlighted, so only advance when nothing is
             // highlighted yet — otherwise DOWN would skip the auto-highlighted first row.
-            if (popup.isShowing() && suggestionList.highlightedItem() == null) {
-                suggestionList.moveHighlight(1);
+            if (popup.isShowing() && suggestionListView.highlightedItem() == null) {
+                suggestionListView.moveHighlight(1);
             }
         }
         event.consume();
@@ -530,7 +531,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     private void handleUp(KeyEvent event) {
         if (popup.isShowing()) {
             filterDebounce.stop();
-            suggestionList.moveHighlight(-1);
+            suggestionListView.moveHighlight(-1);
             event.consume();
         }
     }
@@ -643,7 +644,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
     // suggestions mutation) hides; re-opening stays typing / Down / showSuggestions
     // driven, so an empty popup never lingers and data arrival never pops it open.
     private void onFilteredSuggestionsChanged() {
-        if (popup.isShowing() && suggestionList.getFilteredSuggestions().isEmpty()) {
+        if (popup.isShowing() && suggestionListView.getFilteredSuggestions().isEmpty()) {
             hidePopup();
         }
     }
@@ -655,9 +656,9 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
 
     private void applyFilterAndMaybeShow(boolean openOnEmptyText) {
         String query = editor.getText() == null ? "" : editor.getText();
-        suggestionList.setFilterPredicate(buildPredicate(query));
+        suggestionListView.setFilterPredicate(buildPredicate(query));
         boolean shouldShow = editor.isFocused()
-                && !suggestionList.getFilteredSuggestions().isEmpty()
+                && !suggestionListView.getFilteredSuggestions().isEmpty()
                 && (openOnEmptyText || !query.isEmpty());
         if (shouldShow) {
             popup.show(editor);
@@ -687,9 +688,9 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
             return;
         }
         String query = editor.getText() == null ? "" : editor.getText();
-        suggestionList.setFilterPredicate(buildPredicate(query));
+        suggestionListView.setFilterPredicate(buildPredicate(query));
         // Chip set / allowDuplicates changed, so an item's selectable state may have too.
-        suggestionList.refreshDisabledState();
+        suggestionListView.refreshDisabledState();
     }
 
     private Predicate<T> defaultPredicate(String query) {
