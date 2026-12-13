@@ -38,6 +38,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * Tests for {@link RXChipInput}: defaults, chip-node mirroring (add / remove /
@@ -650,23 +651,48 @@ public class RXChipInputTest {
     }
 
     /**
-     * Verifies disposing the skin tears down the popup / listeners cleanly and clears
-     * the mirrored popupShowing state, so it cannot stay stuck at true.
+     * Verifies disposing the skin while the suggestion popup is open tears down the
+     * popup / listeners cleanly and clears the mirrored popupShowing state, so it
+     * cannot stay stuck at true. Needs a shown window that receives focus.
      *
      * @throws Exception if the FX-thread assertion fails
      */
     @Test
-    public void skinDisposeResetsPopupShowingAndDoesNotThrow() throws Exception {
-        runOnFx(() -> {
-            RXChipInput<String> input = attach(new RXChipInput<>());
-            input.getSuggestions().addAll("a", "b");
-            input.getChips().add("a");
-            // Simulate the dropdown being open, then dispose the skin directly: a
-            // same-class setSkin is a no-op in JavaFX 17, so it would not dispose.
-            ChipInputAccess.setPopupShowing(input, true);
-            input.getSkin().dispose();
-            assertFalse(input.isPopupShowing(), "disposing the skin clears the popup-showing mirror");
-        });
+    public void skinDisposeClosesTheOpenPopupAndResetsPopupShowing() throws Exception {
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        AtomicReference<RXChipInput<String>> inputRef = new AtomicReference<>();
+        try {
+            runOnFx(() -> {
+                // Hiding the last window must not shut the toolkit down for later tests.
+                Platform.setImplicitExit(false);
+                RXChipInput<String> input = new RXChipInput<>();
+                input.getSuggestions().addAll("a", "b");
+                input.getChips().add("a");
+                Stage stage = new Stage();
+                stage.setScene(new Scene(new VBox(input), 220, 200));
+                stage.show();
+                input.lookup(".editor").requestFocus();
+                stageRef.set(stage);
+                inputRef.set(input);
+            });
+            runOnFx(() -> {
+                RXChipInput<String> input = inputRef.get();
+                // Node.focused needs a focused window, which a test run cannot always get.
+                assumeTrue(input.lookup(".editor").isFocused(), "the test window did not receive focus");
+                input.showSuggestions();
+                assertTrue(input.isPopupShowing(), "precondition: the dropdown is open");
+                // Dispose the skin directly: a same-class setSkin is a no-op in
+                // JavaFX 17, so it would not dispose.
+                input.getSkin().dispose();
+                assertFalse(input.isPopupShowing(), "disposing the skin clears the popup-showing mirror");
+            });
+        } finally {
+            runOnFx(() -> {
+                if (stageRef.get() != null) {
+                    stageRef.get().hide();
+                }
+            });
+        }
     }
 
     /**

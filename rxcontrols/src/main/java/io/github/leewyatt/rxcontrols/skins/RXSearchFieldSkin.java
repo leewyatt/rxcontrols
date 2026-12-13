@@ -201,8 +201,6 @@ public class RXSearchFieldSkin<T> extends RXFieldBaseSkin {
         // Registered last, so it runs first on dispose, while the mirrors still listen.
         disposer.registerDisposeTask(() -> {
             support.dispose();
-            // Disposing the popup keeps its showing state; the control's must not stay on.
-            SearchFieldAccess.setPopupShowing(control, false);
             SearchFieldAccess.setLoading(control, false);
             SearchFieldAccess.setError(control, null);
         });

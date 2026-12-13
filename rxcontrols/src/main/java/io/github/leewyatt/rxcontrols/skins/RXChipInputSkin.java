@@ -170,10 +170,9 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
                 () -> ChipInputAccess.setPopupShowing(control, popup.isShowing()));
         disposer.registerListener(popup.getFilteredSuggestions(), this::onFilteredSuggestionsChanged);
         disposer.registerDisposeTask(filterDebounce::stop);
+        // Registered after the showing listener, so it runs before that listener is
+        // removed: closing the popup still reaches the control's popupShowing.
         disposer.registerDisposeTask(popup::dispose);
-        // PopupSupport.dispose() hides without flipping its logical showing state, so
-        // clear the mirrored control state explicitly, else :popup-showing stays stuck.
-        disposer.registerDisposeTask(() -> ChipInputAccess.setPopupShowing(control, false));
 
         updateContentStructure();
 

@@ -396,12 +396,11 @@ public final class PopupSupport {
      * window does not call back into the host, then hides the popup, then disposes
      * the anchor and lifecycle registrations (the latter clears the popup skin).
      *
-     * <p>The logical {@link #showingProperty() showing} state is deliberately
-     * <em>not</em> flipped to {@code false}: a disposed support fires no further
-     * callbacks, and a host being replaced (skin swap) keeps its control-level
-     * showing state so the next skin can re-open the popup from it. A host that
-     * mirrors this property into its own state must reset that mirror itself
-     * (see {@code RXChipInputSkin}).
+     * <p>{@link #showingProperty() showing} turns {@code false}, so a host that
+     * mirrors the property follows as long as its listener is still attached.
+     * The hidden callback does not run: a host that drives the popup from a
+     * control-level showing state keeps that state across a skin swap, so the
+     * next skin can re-open the popup from it.
      */
     public void dispose() {
         if (disposed) {
@@ -410,6 +409,8 @@ public final class PopupSupport {
         disposed = true;
         onHidden = null;
         suppressOnHidden = true;
+        // As in hide(): the state turns false before the window closes.
+        showing.set(false);
         if (popup.isShowing()) {
             popup.hide();
         }

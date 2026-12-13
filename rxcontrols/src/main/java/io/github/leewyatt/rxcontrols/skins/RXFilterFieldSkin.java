@@ -174,11 +174,7 @@ public class RXFilterFieldSkin extends RXFieldBaseSkin {
             }
         });
         // Registered last, so it runs first on dispose, while the mirror still listens.
-        disposer.registerDisposeTask(() -> {
-            support.dispose();
-            // Disposing the popup keeps its showing state; the control's must not stay on.
-            FilterFieldAccess.setPopupShowing(control, false);
-        });
+        disposer.registerDisposeTask(support::dispose);
     }
 
     // ==================== Leading: history button ====================
