@@ -50,6 +50,7 @@ import io.github.leewyatt.rxcontrols.RXTimeView;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXYearRangeView;
 import io.github.leewyatt.rxcontrols.internal.popup.PopupSupport;
+import io.github.leewyatt.rxcontrols.internal.popup.SearchPopupContent;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -862,9 +863,9 @@ public class RXControlColorsTest {
                 new PopupContent("select box", () -> styled(new VBox(), "container"), "rx-select-box",
                         "rx-select-box-popup"),
                 new PopupContent("suggestions", RXListView::new, "rx-auto-complete-field", "rx-suggestion-popup"),
-                new PopupContent("search", () -> styled(new StackPane(new RXListView<>()), "container"), "rx-search-field",
+                new PopupContent("search", () -> new SearchPopupContent<String>(new TextField()), "rx-search-field",
                         "rx-search-field-popup"),
-                new PopupContent("filter history", () -> styled(new StackPane(new RXListView<>()), "container"),
+                new PopupContent("filter history", () -> new SearchPopupContent<String>(new TextField()),
                         "rx-filter-field", "rx-filter-field-popup"),
                 new PopupContent("menu", RXMenuList::new, "rx-menu-button", "rx-menu-popup"),
                 new PopupContent("sidebar flyout", () -> styled(new StackPane(), "flyout"), "rx-sidebar",

@@ -2412,10 +2412,10 @@
 
 /* The card draws the frame and the fill; the list sits in the popup's container, below
    the card's rule for its own child. */
-.rx-search-field-popup > .popup-card > .container > .rx-list-view,
-.rx-filter-field-popup > .popup-card > .container > .rx-list-view,
-.rx-search-field-popup > .popup-card > .container > .rx-list-view > .viewport,
-.rx-filter-field-popup > .popup-card > .container > .rx-list-view > .viewport {
+.rx-search-field-popup > .popup-card > .search-popup-content > .rx-list-view,
+.rx-filter-field-popup > .popup-card > .search-popup-content > .rx-list-view,
+.rx-search-field-popup > .popup-card > .search-popup-content > .rx-list-view > .viewport,
+.rx-filter-field-popup > .popup-card > .search-popup-content > .rx-list-view > .viewport {
     -fx-background-color: transparent;
 }
 
@@ -2513,12 +2513,12 @@
 
 /* The status area under the rows is as tall as a text row, and its content starts where
    the rows' text starts: the rows' label padding plus the list's 1px inset. */
-.rx-search-field-popup > .popup-card > .container > .status-slot {
+.rx-search-field-popup > .popup-card > .search-popup-content > .status-slot {
     -fx-alignment: center-left;
     -fx-padding: 0.333333em 0.833333em 0.333333em 0.333333em; /* 4 10 4 4 */
 }
 
-.rx-search-field-popup > .popup-card > .container > .status-slot > .message {
+.rx-search-field-popup > .popup-card > .search-popup-content > .status-slot > .message {
     -fx-text-fill: -rx-on-surface-secondary;
 }
 

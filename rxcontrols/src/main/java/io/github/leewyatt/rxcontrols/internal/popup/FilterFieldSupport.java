@@ -16,7 +16,6 @@ import javafx.scene.input.InputMethodEvent;
 import javafx.scene.input.InputMethodTextRun;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
-
 import javafx.util.Callback;
 
 import java.util.List;
@@ -69,10 +68,12 @@ public final class FilterFieldSupport {
     // ==================== Fields ====================
 
     private static final String POPUP_STYLE_CLASS = "rx-filter-field-popup";
+    private static final double POPUP_GAP = 4.0;
 
     private final TextField field;
     private final Config config;
-    private final SearchPopup<String> popup = new SearchPopup<>(POPUP_STYLE_CLASS);
+    private final SearchPopupContent<String> content;
+    private final PopupSupport popup;
     private final RXSkinDisposer disposer = new RXSkinDisposer();
 
     private final ReadOnlyBooleanWrapper historyAvailable = new ReadOnlyBooleanWrapper(this, "historyAvailable");
@@ -103,8 +104,15 @@ public final class FilterFieldSupport {
         this.field = Objects.requireNonNull(field, "field");
         this.config = Objects.requireNonNull(config, "config");
 
-        popup.setOnSubmit(this::pickRow);
-        popup.setOnRemove(this::removeHistory);
+        content = new SearchPopupContent<>(field);
+        content.setOnSubmit(this::pickRow);
+        content.setOnRemove(this::removeHistory);
+        popup = new PopupSupport(content);
+        popup.setPopupStyleClass(POPUP_STYLE_CLASS);
+        popup.setOffset(0.0, POPUP_GAP);
+        // Escape is the field's: the key filter closes the popup and consumes the key,
+        // so the key does not go on to a dialog's cancel button.
+        popup.setHideOnEscape(false);
         popup.setOnHidden(this::onPopupHidden);
 
         // Change listeners: an early return must not leave the property invalid, which
@@ -140,12 +148,12 @@ public final class FilterFieldSupport {
     }
 
     /**
-     * Returns the popup, for the owner's accessibility answers.
+     * Returns the content of the popup, for the owner's accessibility answers.
      *
-     * @return the popup
+     * @return the content of the popup
      */
-    public SearchPopup<String> popup() {
-        return popup;
+    public SearchPopupContent<String> popupContent() {
+        return content;
     }
 
     // ==================== Configuration changes ====================
@@ -157,7 +165,7 @@ public final class FilterFieldSupport {
      */
     public void setHistoryCellFactory(Callback<RXListView<String>, RXListCell<String>> value) {
         if (!disposed) {
-            popup.setHistoryCellFactory(value);
+            content.setHistoryCellFactory(value);
         }
     }
 
@@ -168,7 +176,7 @@ public final class FilterFieldSupport {
      */
     public void setVisibleRowCount(int value) {
         if (!disposed) {
-            popup.setVisibleRowCount(value);
+            content.setVisibleRowCount(value);
         }
     }
 
@@ -219,6 +227,7 @@ public final class FilterFieldSupport {
         }
         disposer.dispose();
         popup.dispose();
+        content.dispose();
     }
 
     // ==================== Field events ====================
@@ -280,7 +289,7 @@ public final class FilterFieldSupport {
         switch (event.getCode()) {
             case DOWN -> {
                 if (open) {
-                    popup.moveDown();
+                    content.moveDown();
                     event.consume();
                 } else if (openPopup()) {
                     // A popup that cannot open leaves the key to the field.
@@ -289,20 +298,20 @@ public final class FilterFieldSupport {
             }
             case UP -> {
                 if (open) {
-                    popup.moveUp();
+                    content.moveUp();
                     event.consume();
                 }
             }
             case PAGE_DOWN, PAGE_UP -> {
                 if (open) {
-                    popup.page(event.getCode() == KeyCode.PAGE_DOWN ? 1 : -1);
+                    content.page(event.getCode() == KeyCode.PAGE_DOWN ? 1 : -1);
                     event.consume();
                 }
             }
             case ENTER -> onEnter(event);
             case ESCAPE -> onEscape(event);
             case DELETE -> {
-                if (open && event.isShiftDown() && popup.highlightedRow() instanceof HistoryRow<String> row) {
+                if (open && event.isShiftDown() && content.highlightedRow() instanceof HistoryRow<String> row) {
                     removeHistory(row.text());
                     event.consume();
                 }
@@ -317,7 +326,7 @@ public final class FilterFieldSupport {
     }
 
     private void onEnter(KeyEvent event) {
-        Row<String> row = open ? popup.highlightedRow() : null;
+        Row<String> row = open ? content.highlightedRow() : null;
         if (row != null) {
             event.consume();
             pickRow(row);
@@ -352,7 +361,7 @@ public final class FilterFieldSupport {
         if (rows.isEmpty()) {
             return false;
         }
-        popup.setRows(rows, List.of());
+        content.setRows(rows, List.of());
         open = true;
         popup.show(field);
         // A show that failed, or a showing listener, has closed it again by now.
@@ -389,11 +398,11 @@ public final class FilterFieldSupport {
             close();
             return;
         }
-        Row<String> highlighted = popup.highlightedRow();
-        popup.setRows(rows, List.of());
-        int index = popup.indexOfSameRow(highlighted);
+        Row<String> highlighted = content.highlightedRow();
+        content.setRows(rows, List.of());
+        int index = content.indexOfSameRow(highlighted);
         if (index >= 0) {
-            popup.highlight(index);
+            content.highlight(index);
         }
     }
 
@@ -446,12 +455,12 @@ public final class FilterFieldSupport {
         if (history == null) {
             return;
         }
-        int index = popup.highlightedIndex();
-        boolean highlighted = popup.highlightedRow() instanceof HistoryRow<String> row && row.text().equals(text);
+        int index = content.highlightedIndex();
+        boolean highlighted = content.highlightedRow() instanceof HistoryRow<String> row && row.text().equals(text);
         // The history listener rebuilds the rows.
         history.remove(text);
         if (!disposed && open && highlighted) {
-            popup.highlightNear(index);
+            content.highlightNear(index);
         }
     }
 

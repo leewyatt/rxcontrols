@@ -164,6 +164,13 @@ final class FilterFieldHarness {
         return popups.isEmpty() ? null : popups.get(0);
     }
 
+    /** The distance on screen from the bottom of the field to the top of the popup's content. */
+    double popupGap() {
+        Node content = list().getParent();
+        return content.localToScreen(content.getBoundsInLocal()).getMinY()
+                - field.localToScreen(field.getBoundsInLocal()).getMaxY();
+    }
+
     boolean popupOpen() {
         return popupWindow() != null;
     }

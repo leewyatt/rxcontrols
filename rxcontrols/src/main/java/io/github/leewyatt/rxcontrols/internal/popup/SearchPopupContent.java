@@ -9,7 +9,6 @@ import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.Row;
 import io.github.leewyatt.rxcontrols.internal.popup.SearchRows.SuggestionRow;
 import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
-import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
@@ -36,23 +35,25 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * The popup of the search field: one variable-height {@link RXListView} of recent
- * searches and suggestions with a status area under it, anchored under the field
- * by {@link PopupSupport}. Focus stays in the field; the list's selection model is
- * the highlight, and the caller drives it with the keyboard methods. The status
- * area is not a row: it is never highlighted or chosen and does not scroll with the
- * list. The popup reports a chosen row, a removed recent search, every highlight
- * change and every hide to the caller; it does not write the field or the history
- * itself. Use on the JavaFX Application Thread.
+ * The content of the search field's popup: one variable-height {@link RXListView} of
+ * recent searches and suggestions with a status area under it. The owner shows it in
+ * a popup window under the field. Focus stays in the field; the list's selection
+ * model is the highlight, and the owner drives it with the keyboard methods. The
+ * status area is not a row: it is never highlighted or chosen and does not scroll
+ * with the list. The content reports a chosen row, a removed recent search and every
+ * highlight change to the owner; it does not write the field or the history itself.
+ * Use on the JavaFX Application Thread.
+ *
+ * <p>CSS: style class {@code search-popup-content}; the rows are the cells of the
+ * {@code .rx-list-view}, with the pseudo-classes {@code :history} and
+ * {@code :suggestion}; the status area is {@code .status-slot}.
  *
  * @param <T> the suggestion type
  */
-public final class SearchPopup<T> {
+public final class SearchPopupContent<T> extends VBox {
 
     // ==================== Constants ====================
 
-    private static final String POPUP_STYLE_CLASS = "rx-search-field-popup";
-    private static final double POPUP_GAP = 4.0;
     private static final int DEFAULT_VISIBLE_ROW_COUNT = 8;
 
     private static final PseudoClass HISTORY_PSEUDO_CLASS = PseudoClass.getPseudoClass("history");
@@ -103,15 +104,14 @@ public final class SearchPopup<T> {
     private final Label message = new Label();
     private final StackPane statusSlot = new StackPane(message);
 
-    private final VBox container = new VBox(list, statusSlot, historyMeasureCell, suggestionMeasureCell);
-    private final PopupSupport support;
     private final RXSkinDisposer disposer = new RXSkinDisposer();
+    // The field the popup opens under.
+    private final Region anchor;
 
     private StringConverter<T> converter;
     private Callback<RXListView<T>, RXListCell<T>> suggestionCellFactory;
     private Callback<RXListView<String>, RXListCell<String>> historyCellFactory;
     private int visibleRowCount = DEFAULT_VISIBLE_ROW_COUNT;
-    private Node anchor;
     // The list skin's vertical scroll bar, found on first use.
     private ScrollBar verticalBar;
 
@@ -123,18 +123,16 @@ public final class SearchPopup<T> {
     // ==================== Constructor ====================
 
     /**
-     * Creates an empty popup of a search field.
-     */
-    public SearchPopup() {
-        this(POPUP_STYLE_CLASS);
-    }
-
-    /**
-     * Creates an empty popup with a style class of its own on the popup window.
+     * Creates the content without rows.
      *
-     * @param popupStyleClass the style class of the popup window
+     * @param anchor the field the popup opens under; the rows are measured at its
+     *               width until the content has a width of its own
      */
-    public SearchPopup(String popupStyleClass) {
+    public SearchPopupContent(Region anchor) {
+        this.anchor = Objects.requireNonNull(anchor, "anchor");
+        getStyleClass().add("search-popup-content");
+        getChildren().addAll(list, statusSlot, historyMeasureCell, suggestionMeasureCell);
+
         list.setFocusTraversable(false);
         list.setFixedCellSize(-1.0);
         list.setCellFactory(rowCellFactory());
@@ -150,14 +148,6 @@ public final class SearchPopup<T> {
         statusSlot.getStyleClass().add("status-slot");
         statusSlot.setManaged(false);
         statusSlot.setVisible(false);
-        container.getStyleClass().add("container");
-
-        support = new PopupSupport(container);
-        support.setPopupStyleClass(Objects.requireNonNull(popupStyleClass, "popupStyleClass"));
-        support.setOffset(0.0, POPUP_GAP);
-        // Escape is the field's: its key filter closes the popup and consumes the key,
-        // so the key does not go on to a dialog's cancel button.
-        support.setHideOnEscape(false);
 
         disposer.registerEventHandler(list, MouseEvent.MOUSE_CLICKED, this::onListClicked);
         disposer.registerListener(list.getSelectionModel().selectedIndexProperty(), (obs, oldIndex, newIndex) -> {
@@ -168,40 +158,14 @@ public final class SearchPopup<T> {
         });
     }
 
-    // ==================== Lifecycle ====================
+    // ==================== Dispose ====================
 
     /**
-     * Shows the popup under the anchor.
-     *
-     * @param anchor the field
-     */
-    public void show(Node anchor) {
-        this.anchor = anchor;
-        support.show(anchor);
-    }
-
-    /**
-     * Hides the popup. The hidden callback runs.
-     */
-    public void hide() {
-        support.hide();
-    }
-
-    /**
-     * Returns the showing state.
-     *
-     * @return the read-only showing property
-     */
-    public ReadOnlyBooleanProperty showingProperty() {
-        return support.showingProperty();
-    }
-
-    /**
-     * Releases the popup window and drops the cells, the application's included.
+     * Removes the listeners and drops the rows and the cells, the application's
+     * included.
      */
     public void dispose() {
         disposer.dispose();
-        support.dispose();
         list.getItems().clear();
         shadowList.getItems().clear();
         historyShadowList.getItems().clear();
@@ -211,7 +175,6 @@ public final class SearchPopup<T> {
         suggestionMeasureCell.dropInnerCells();
         // The application's status node goes back to the application.
         statusSlot.getChildren().clear();
-        anchor = null;
         onSubmit = null;
         onRemove = null;
         onHighlightChanged = null;
@@ -247,16 +210,7 @@ public final class SearchPopup<T> {
         onHighlightChanged = callback;
     }
 
-    /**
-     * Sets the callback run on every hide, including the popup's own auto-hide.
-     *
-     * @param callback the callback, or {@code null}
-     */
-    public void setOnHidden(Runnable callback) {
-        support.setOnHidden(callback);
-    }
-
-    // ==================== Content ====================
+    // ==================== Rows and status ====================
 
     /**
      * Replaces the rows. The highlight is cleared; restore it with
@@ -315,9 +269,9 @@ public final class SearchPopup<T> {
     }
 
     /**
-     * Returns whether the popup has nothing to show: no rows and no status.
+     * Returns whether there is nothing to show: no rows and no status.
      *
-     * @return whether the popup is empty
+     * @return whether the content is empty
      */
     public boolean isEmpty() {
         return list.getItems().isEmpty() && !statusSlot.isManaged();
@@ -358,7 +312,7 @@ public final class SearchPopup<T> {
     }
 
     /**
-     * Sets how many rows the popup shows before it scrolls; values below 1 count
+     * Sets how many rows the list shows before it scrolls; values below 1 count
      * as 1.
      *
      * @param value the visible row count
@@ -578,7 +532,7 @@ public final class SearchPopup<T> {
     private RowCell enclosingRowCell(Object target) {
         Node node = target instanceof Node n ? n : null;
         while (node != null && node != list) {
-            if (node instanceof SearchPopup<?>.RowCell cell && cell.owner() == this) {
+            if (node instanceof SearchPopupContent<?>.RowCell cell && cell.owner() == this) {
                 @SuppressWarnings("unchecked")
                 RowCell rowCell = (RowCell) cell;
                 return rowCell;
@@ -626,8 +580,8 @@ public final class SearchPopup<T> {
 
     private double measureWidth(double width) {
         double outer = width > 0.0 ? width : list.getWidth();
-        if (!(outer > 0.0) && anchor instanceof Region region) {
-            outer = region.getWidth();
+        if (!(outer > 0.0)) {
+            outer = anchor.getWidth();
         }
         return outer > 0.0 ? Math.max(0.0, outer - list.snappedLeftInset() - list.snappedRightInset()) : -1.0;
     }
@@ -784,8 +738,8 @@ public final class SearchPopup<T> {
             });
         }
 
-        SearchPopup<T> owner() {
-            return SearchPopup.this;
+        SearchPopupContent<T> owner() {
+            return SearchPopupContent.this;
         }
 
         // A recent search is read as one, and a suggestion by its converter text, whatever

@@ -944,8 +944,11 @@ public class RXFilterFieldInteractionTest {
                 ObservableList<String> history = h.field.getHistory();
                 history.setAll("java");
                 h.key(KeyCode.DOWN);
+                assertEquals(4.0, h.popupGap(), 1.0, "the popup opens a little under the field");
+                RXListView<?> list = h.list();
                 h.field.setSkin(null);
                 assertFalse(h.popupOpen());
+                assertTrue(list.getItems().isEmpty(), "a removed skin drops the rows of its popup");
                 assertFalse(h.field.isPopupShowing());
                 assertFalse(h.key(KeyCode.DOWN));
                 assertFalse(h.popupOpen());

@@ -69,6 +69,7 @@ public class RXSearchFieldInteractionTest {
                 h.pressInField();
                 assertTrue(h.popupOpen(), "a press in the field opens it");
                 assertTrue(h.field.isPopupShowing());
+                assertEquals(4.0, h.popupGap(), 1.0, "a little under the field");
                 assertEquals(List.of("h:java", "h:kotlin"), h.rows(), "a blank field shows every recent search");
                 assertEquals(-1, h.highlight());
 

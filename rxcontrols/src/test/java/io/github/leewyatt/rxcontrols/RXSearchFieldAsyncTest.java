@@ -129,6 +129,7 @@ public class RXSearchFieldAsyncTest {
                 h.field.setErrorContent(custom);
                 h.field.setSkin(null);
                 assertNull(custom.getParent(), "a removed skin keeps no node of the application");
+                assertFalse(h.popupOpen(), "and closes its popup");
             } finally {
                 h.close();
             }
