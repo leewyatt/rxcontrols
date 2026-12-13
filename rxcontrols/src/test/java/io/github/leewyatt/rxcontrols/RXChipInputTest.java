@@ -682,9 +682,7 @@ public class RXChipInputTest {
                 assumeTrue(input.lookup(".editor").isFocused(), "the test window did not receive focus");
                 input.showSuggestions();
                 assertTrue(input.isPopupShowing(), "precondition: the dropdown is open");
-                // Dispose the skin directly: a same-class setSkin is a no-op in
-                // JavaFX 17, so it would not dispose.
-                input.getSkin().dispose();
+                input.setSkin(null);
                 assertFalse(input.isPopupShowing(), "disposing the skin clears the popup-showing mirror");
             });
         } finally {

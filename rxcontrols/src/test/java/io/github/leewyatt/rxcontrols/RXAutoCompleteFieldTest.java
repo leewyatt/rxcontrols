@@ -188,9 +188,7 @@ public class RXAutoCompleteFieldTest {
                 field.focusInPlace();
                 field.showSuggestions();
                 assertTrue(field.isPopupShowing(), "precondition: the dropdown is open");
-                // Dispose the skin directly: a same-class setSkin is a no-op in
-                // JavaFX 17, so it would not dispose.
-                field.getSkin().dispose();
+                field.setSkin(null);
                 assertFalse(field.isPopupShowing(), "disposing the skin clears the popup-showing mirror");
             } finally {
                 stage.hide();
