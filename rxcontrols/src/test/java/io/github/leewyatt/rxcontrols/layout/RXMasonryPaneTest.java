@@ -456,11 +456,6 @@ public class RXMasonryPaneTest {
     }
 
     /**
-     * Verifies the enter fade's pane-level contract: an added child starts its
-     * first laid-out frame fully transparent and settles back at the user's own
-     * opacity (not a hard-coded 1.0) once the fade completes.
-     */
-    /**
      * Verifies a child the layout moves by exactly its own offset glides from where it
      * showed and settles back at that offset.
      */
@@ -498,7 +493,7 @@ public class RXMasonryPaneTest {
             Region entering = card(80.0, 50.0);
             entering.setTranslateX(20.0);
             entering.setTranslateY(6.0);
-            pane.getChildren().add(entering);
+            pane.addAnimated(entering);
             layout(pane, 300.0, 300.0);
             // The default 8 px vgap sets the entrance offset.
             assertClose(20.0, entering.getTranslateX(), "first frame x");
@@ -544,6 +539,7 @@ public class RXMasonryPaneTest {
         });
     }
 
+    /** Verifies addAnimated fades from transparent to the original opacity. */
     @Test
     public void enterFadeStartsAtZeroAndRestoresUserOpacity() throws Exception {
         RXMasonryPane pane = new RXMasonryPane();
@@ -561,7 +557,7 @@ public class RXMasonryPaneTest {
                     settled.countDown();
                 }
             });
-            pane.getChildren().add(entering);
+            pane.addAnimated(entering);
             layout(pane, 300.0, 300.0);
             assertClose(0.0, entering.getOpacity(), "the first laid-out frame is fully transparent");
         });
@@ -590,7 +586,7 @@ public class RXMasonryPaneTest {
 
             Region opacityBound = card(80.0, 50.0);
             opacityBound.opacityProperty().bind(new SimpleDoubleProperty(0.6));
-            pane.getChildren().add(opacityBound);
+            pane.addAnimated(opacityBound);
             layout(pane, 500.0, 400.0);
             assertClose(0.6, opacityBound.getOpacity(), "enters without fading");
             assertTrue(Math.abs(opacityBound.getTranslateY()) > EPSILON, "still slides in");
@@ -711,7 +707,7 @@ public class RXMasonryPaneTest {
             assertTrue(Math.abs(gliding) > 0.5, "setup: B glides");
 
             Region entering = card(80.0, 30.0);
-            pane.getChildren().add(entering);
+            pane.addAnimated(entering);
             layout(pane, 600.0, 400.0);
             assertEquals(0.0, entering.getOpacity(), 1.0e-9, "setup: the new child fades in from 0");
 
@@ -988,7 +984,7 @@ public class RXMasonryPaneTest {
             layout(pane, 300.0, 600.0);
 
             Region entering = card(80.0, 50.0);
-            pane.getChildren().add(entering);
+            pane.addAnimated(entering);
             layout(pane, 300.0, 600.0);
             assertTrue(entering.getOpacity() < 1.0 - EPSILON, "entering child fade armed");
 
@@ -2300,7 +2296,7 @@ public class RXMasonryPaneTest {
     // ==================== Entrance membership ====================
 
     /**
-     * Verifies only a child added while the pane shows enters: one added while animation
+     * Verifies explicit entrances respect the pane state. A child added while animation
      * is turned off around the addition, one added while the pane is out of its scene, one
      * managed for the first time and one back after missing a layout all snap in, and a
      * pane put back into its scene glides nothing on its first layout there.
@@ -2311,7 +2307,7 @@ public class RXMasonryPaneTest {
             RXMasonryPane quiet = shownMasonry(2);
             Region whileOff = card(80.0, 50.0);
             quiet.setAnimated(false);
-            quiet.getChildren().add(whileOff);
+            quiet.addAnimated(whileOff);
             quiet.setAnimated(true);
             layout(quiet, 300.0, 600.0);
             assertFalse(entering(whileOff), "added with animation turned off around it");
@@ -2322,7 +2318,7 @@ public class RXMasonryPaneTest {
             layout(root, 300.0, 600.0);
             root.getChildren().clear();
             Region whileAway = card(80.0, 50.0);
-            away.getChildren().add(whileAway);
+            away.addAnimated(whileAway);
             away.setHgap(40.0);
             root.getChildren().add(away);
             layout(root, 300.0, 600.0);
@@ -2352,8 +2348,8 @@ public class RXMasonryPaneTest {
     /**
      * Verifies a child keeps what it was when the children list reorders it, whether
      * setAll keeps it or it is removed and added back before the next layout: one that was
-     * in the list but unmanaged on the last layout snaps once managed, and one added since
-     * still enters, even with animation turned off around the reorder.
+     * in the list but unmanaged on the last layout snaps once managed, and a requested
+     * entrance survives, even with animation turned off around the reorder.
      */
     @Test
     public void reorderedChildrenKeepWhetherTheyAreNew() throws Exception {
@@ -2371,7 +2367,7 @@ public class RXMasonryPaneTest {
                 assertFalse(entering(unmanaged), how + ": a child that was in the list snaps once managed");
 
                 Region added = card(80.0, 50.0);
-                pane.getChildren().add(added);
+                pane.addAnimated(added);
                 pane.setAnimated(false);
                 moveToFront(pane, added, viaSetAll);
                 pane.setAnimated(true);
@@ -2392,7 +2388,7 @@ public class RXMasonryPaneTest {
             RXMasonryPane pane = shownMasonry(3);
             Region entering = card(80.0, 50.0);
             entering.setOpacity(0.7);
-            pane.getChildren().add(entering);
+            pane.addAnimated(entering);
             layout(pane, 300.0, 600.0);
             assertNear(0.0, entering.getOpacity(), "setup: it fades in from 0");
             pane.getChildren().remove(entering);
@@ -2426,7 +2422,7 @@ public class RXMasonryPaneTest {
             pane.actualColumnCountProperty().addListener((obs, oldValue, newValue) -> {
                 if (!called[0]) {
                     called[0] = true;
-                    pane.getChildren().add(late);
+                    pane.addAnimated(late);
                 }
             });
             layout(pane, 200.0, 600.0);
@@ -2539,7 +2535,7 @@ public class RXMasonryPaneTest {
         RXMasonryPane pane = shownMasonry(1);
         pane.setAnimated(entering);
         for (int i = 0; i < 800; i++) {
-            pane.getChildren().add(card(80.0, 50.0));
+            pane.addAnimated(card(80.0, 50.0));
         }
         layout(pane, 300.0, 600.0);
         pane.setAnimated(true);
@@ -2568,6 +2564,46 @@ public class RXMasonryPaneTest {
 
     private static boolean translatedNode(Node node) {
         return Math.abs(node.getTranslateX()) > EPSILON || Math.abs(node.getTranslateY()) > EPSILON;
+    }
+
+    @Test
+    public void ordinaryAdditionsAndPageReplacementAppearAtRest() throws Exception {
+        runOnFx(() -> {
+            RXMasonryPane pane = shownMasonry(0);
+            Region first = card(80.0, 50.0);
+            Region second = card(80.0, 50.0);
+            pane.getChildren().addAll(first, second);
+            pane.layout();
+            assertFalse(entering(first));
+            assertFalse(entering(second));
+
+            Region replacement = card(80.0, 50.0);
+            pane.getChildren().setAll(replacement);
+            pane.layout();
+            assertFalse(entering(replacement));
+            assertNull(first.getParent());
+        });
+    }
+
+    @Test
+    public void animatedTransferKeepsTheOrderAndAllTargetsOfALiveList() throws Exception {
+        runOnFx(() -> {
+            RXMasonryPane source = shownMasonry(2);
+            RXMasonryPane target = shownMasonry(0);
+            List<Node> moved = List.copyOf(source.getChildren());
+            assertTrue(target.addAllAnimated(source.getChildren()));
+            assertTrue(source.getChildren().isEmpty());
+            assertEquals(moved, target.getChildren());
+            Region ordinary = card(80, 50);
+            target.getChildren().add(ordinary);
+            target.layout();
+            for (Node child : moved) {
+                assertEquals(0.0, child.getOpacity(), EPSILON);
+                assertTrue(child.getTranslateY() > 0);
+            }
+            assertFalse(entering(ordinary));
+            target.setAnimated(false);
+        });
     }
 
     private static boolean entering(Node node) {
