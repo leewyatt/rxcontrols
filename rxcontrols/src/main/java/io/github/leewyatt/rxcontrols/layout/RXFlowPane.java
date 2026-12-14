@@ -34,6 +34,8 @@ import javafx.scene.layout.Pane;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -133,6 +135,10 @@ import java.util.Objects;
  *     computation only; the live wrap tracks the pane's actual main-axis size.</li>
  * <li>Only managed children take part in layout.</li>
  * </ul>
+ *
+ * <p>Direct changes to {@link #getChildren()} show new children in place and remove
+ * old ones immediately. Use {@link #addAnimated(Node)} or {@link #addAllAnimated(Collection)}
+ * to fade new children in. Children that stay can still glide to their new positions.</p>
  */
 public class RXFlowPane extends Pane {
 
@@ -215,6 +221,7 @@ public class RXFlowPane extends Pane {
     private final ResizeGate resizeGate = new ResizeGate();
     // Who the previous pass laid out: only those children glide.
     private final PassMembership membership = new PassMembership();
+    private final ChildEntrances entrances = new ChildEntrances(this, this::animationsActive);
     // A leaving child drifts up by the entrance offset while it fades.
     private final ChildExits exits = new ChildExits(this, animator, this::animationsActive,
             this::getAnimationDuration, this::interpolatorOrDefault,
@@ -238,7 +245,7 @@ public class RXFlowPane extends Pane {
             }
         });
         for (Node added : children.added()) {
-            membership.added(added, animationsActive());
+            membership.added(added, entrances.requested(added) && animationsActive());
         }
     };
 
@@ -935,24 +942,27 @@ public class RXFlowPane extends Pane {
     };
 
     /**
-     * Whether children animate on relayout: existing children glide to their new positions
-     * when a relayout (a resize that reflows the runs, a gap or alignment change) moves
-     * them, and a child added while the pane shows fades in, rising a few pixels into
-     * place with the same duration and interpolator; {@link #removeAnimated(Node)} and
-     * {@link #clearAnimated()} fade a child out, drifting up, while the others reflow. On
-     * by default; turning it off mid-flight snaps every child to its final position. A
-     * change of the pane's size imposed by the parent that keeps every item in its run
-     * applies immediately, along the wrapping axis or across it, so dragging a window edge
+     * Whether existing children glide on relayout and explicit additions and removals
+     * animate. {@link #addAnimated(Node)} and {@link #addAllAnimated(Collection)} let
+     * new children fade in and rise a few pixels. {@link #removeAnimated(Node)},
+     * {@link #removeAllAnimated(Collection)} and {@link #clearAnimated()} fade children
+     * out as the others reflow. On by default. Turning it off mid-flight snaps every
+     * child to its final position. A parent resize that keeps every item in its run
+     * applies immediately along the wrapping axis or across it, so dragging a window edge
      * never leaves children trailing; a glide already in flight keeps its clock while its
      * target follows the resize. An explicit pref size, even one bound to the parent's
      * size, counts as imposed by the parent; an extent that follows the pane's own
-     * computed preferred size still glides. Only a child the previous layout placed
-     * glides, and only a child added to the list since, with animation on, enters; one
-     * that is newly managed or back after missing a layout snaps into place, and so does
-     * every child on the first layout after the pane enters a scene or is laid out outside
-     * one. A child removed and put back before the next layout goes on as it stood when it
-     * was removed: it glides on from where it showed, even mid-glide, or still enters if
-     * it was added since; one that {@code setAll} keeps in the list goes on as it was.
+     * computed preferred size still glides.
+     *
+     * <p>Only children placed on the previous layout glide. Ordinary additions and
+     * newly managed children appear in place. After a layout without a child, adding
+     * it again counts as a new addition. Entrances require animation to be enabled
+     * when requested, when the children list reports the addition and at layout.
+     * Enabling animation through a binding triggered by the addition takes effect
+     * for subsequent requests. The first layout in a scene and layouts outside a
+     * scene always place children directly.
+     * A child removed and put back before the next layout keeps its previous motion
+     * or pending entrance, just like a child retained by {@code setAll}.</p>
      *
      * <p>While a child animates, the pane drives its {@code translateX} /
      * {@code translateY}, and its {@code opacity} while it fades in or out. Values the
@@ -962,10 +972,9 @@ public class RXFlowPane extends Pane {
      * supported; keep independent effects on a node inside the child. A child with
      * {@code translateX} or {@code translateY} bound snaps instead, whether moving or
      * entering, and one with {@code opacity} bound enters without fading; either
-     * binding, or a bound {@code managed}, makes {@link #removeAnimated(Node)} and
-     * {@link #clearAnimated()} remove the child at once. Binding these while the child
-     * is animating is not supported. Neither is turning animation off from a listener on
-     * the children list while children are fading out; defer that with
+     * binding, or a bound {@code managed}, makes animated removals immediate.
+     * Binding these while the child is animating is not supported. Neither is turning
+     * animation off from a listener on the children list during a fade-out. Defer it with
      * {@code Platform.runLater}.</p>
      *
      * <p>Changing the children, the animation settings or the pane's scene from a
@@ -1084,15 +1093,80 @@ public class RXFlowPane extends Pane {
         animationInterpolator.set(value);
     }
 
+    // ==================== Animated addition ====================
+
+    /**
+     * Appends a child and requests an entrance on its first layout.
+     * If {@link #animatedProperty() animated} is {@code false}, the child is added
+     * without an entrance animation.
+     * Ordinary additions to {@link #getChildren()} appear in place. The usual child
+     * list constraints apply.
+     *
+     * @param child the child to append
+     * @return whether the list changed
+     * @throws NullPointerException if the child is null
+     * @throws IllegalArgumentException if the child violates scene graph constraints
+     */
+    public boolean addAnimated(Node child) {
+        addAnimated(getChildren().size(), child);
+        return true;
+    }
+
+    /**
+     * Inserts a child at the given index with the same entrance as {@link #addAnimated(Node)}.
+     * If {@link #animatedProperty() animated} is {@code false}, the child is added
+     * without an entrance animation.
+     *
+     * @param index the insertion index, from zero through the list size
+     * @param child the child to insert
+     * @throws IndexOutOfBoundsException if the index is outside that range
+     * @throws NullPointerException if the child is null
+     * @throws IllegalArgumentException if the child violates scene graph constraints
+     */
+    public void addAnimated(int index, Node child) {
+        entrances.add(index, child);
+    }
+
+    /**
+     * Appends the children in argument order, requesting an entrance for each new child.
+     * If {@link #animatedProperty() animated} is {@code false}, new children are added
+     * without an entrance animation.
+     *
+     * @param children the children to append
+     * @return whether the list changed
+     * @throws NullPointerException if the array or any child is null
+     * @throws IllegalArgumentException if the children violate scene graph constraints
+     */
+    public boolean addAllAnimated(Node... children) {
+        return addAllAnimated(Arrays.asList(children));
+    }
+
+    /**
+     * Appends the children in iteration order in one list operation, with the same
+     * entrance as {@link #addAnimated(Node)} for each new child.
+     * If {@link #animatedProperty() animated} is {@code false}, new children are added
+     * without an entrance animation.
+     *
+     * @param children the children to append
+     * @return whether the list changed
+     * @throws NullPointerException if the collection or any child is null
+     * @throws IllegalArgumentException if the children violate scene graph constraints
+     */
+    public boolean addAllAnimated(Collection<? extends Node> children) {
+        return entrances.addAll(children);
+    }
+
     // ==================== Animated removal ====================
 
     /**
-     * Removes a child with a fade-out: the child leaves the layout at once, so the other
-     * children reflow into the space it frees while it fades out drifting up, and it
-     * leaves the children list when the fade ends. If animation is off or the pane is not
-     * in a scene, or the child's {@code managed}, {@code translateX}, {@code translateY} or
-     * {@code opacity} is bound, the child is removed at once. Removing it from the
-     * children list directly always removes it at once.
+     * Removes a child with a fade-out. The child leaves the layout immediately so the
+     * others can reflow while it drifts up and fades. It leaves the children list
+     * when the fade ends.
+     *
+     * <p>If {@link #animatedProperty() animated} is {@code false}, the child is removed
+     * immediately. Removal is also immediate if the pane is outside a scene or the
+     * child's {@code managed}, {@code translateX}, {@code translateY} or {@code opacity}
+     * is bound. Removing the child directly from the children list is always immediate.</p>
      *
      * @param child the child to remove
      * @return whether the child was a child of this pane
@@ -1102,8 +1176,37 @@ public class RXFlowPane extends Pane {
     }
 
     /**
-     * Removes every child with a fade-out, as {@link #removeAnimated(Node)} does with one.
-     * If animation is off or the pane is not in a scene, the children are cleared at once.
+     * Requests removal of the specified children as in {@link #removeAllAnimated(Collection)}.
+     * If {@link #animatedProperty() animated} is {@code false}, the selected children
+     * are removed immediately.
+     *
+     * @param children the children to remove
+     * @return whether any target was a child, including one already fading out
+     * @throws NullPointerException if the array is null
+     */
+    public boolean removeAllAnimated(Node... children) {
+        return removeAllAnimated(Arrays.asList(children));
+    }
+
+    /**
+     * Removes the selected children together, using the fade-out of {@link #removeAnimated(Node)}.
+     * Ignores null elements, duplicates and non-children. An exit already in progress
+     * continues without restarting. The selection is captured before any removal.
+     * If {@link #animatedProperty() animated} is {@code false}, the selected children
+     * are removed immediately.
+     *
+     * @param children the children to remove
+     * @return whether any target was a child, including one already fading out
+     * @throws NullPointerException if the collection is null
+     */
+    public boolean removeAllAnimated(Collection<? extends Node> children) {
+        return exits.removeAllAnimated(children);
+    }
+
+    /**
+     * Removes every child with a fade-out as in {@link #removeAnimated(Node)}.
+     * If {@link #animatedProperty() animated} is {@code false} or the pane is outside
+     * a scene, all children are removed immediately.
      */
     public void clearAnimated() {
         exits.clearAnimated();
@@ -1540,7 +1643,7 @@ public class RXFlowPane extends Pane {
     // from the old on-screen position for the relayout animator; a null moves list
     // skips the bookkeeping, and a resize-only pass only keeps in-flight moves running.
     // A child the previous pass did not lay out has no position on screen to glide
-    // from: a new one enters, any other snaps into its slot.
+    // from. Only an explicit entrance moves it into its slot.
     private void layoutItem(Node node, double x, double y, double width, double height,
                             double baselineOffset, HPos hpos, VPos vpos,
                             List<PaneRelayoutAnimator.Move> moves, boolean resizeOnly) {
@@ -1570,9 +1673,7 @@ public class RXFlowPane extends Pane {
             animator.keepInFlight(moves, node);
             return;
         }
-        // Checked before any motion: a child with no shown position to glide from has an
-        // old layout position that belongs to wherever it was before. A new child rises
-        // into its slot from its own translate; any other snaps, its translate untouched.
+        // A new child may still have a layout position from a different parent.
         if (shownWhenRemoved == null && !membership.wasLaidOut(node)) {
             if (membership.isEntering(node)) {
                 animator.addEnterMove(moves, node, 0.0, PaneRelayoutAnimator.enterOffset(snapSpaceY(vgapOrDefault())), true);

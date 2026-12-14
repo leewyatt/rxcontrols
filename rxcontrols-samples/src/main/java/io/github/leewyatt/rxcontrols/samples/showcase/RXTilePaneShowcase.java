@@ -199,7 +199,7 @@ public class RXTilePaneShowcase extends RXShowcaseApplication {
 
     private Node childrenGrid() {
         Button add = new Button("Add card");
-        add.setOnAction(e -> tiles.getChildren().add(card(nextCard++)));
+        add.setOnAction(e -> tiles.addAnimated(card(nextCard++)));
         Button remove = new Button("Remove card");
         remove.setOnAction(e -> {
             Node last = managedChild(tiles.getChildren(), true);

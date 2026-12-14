@@ -4,6 +4,7 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
@@ -1519,7 +1520,7 @@ public class RXFlowPaneTest {
     }
 
     /**
-     * Verifies an added child keeps a translate of its own: it enters from one vgap below
+     * Verifies an entering child keeps its own translate. It enters from one vgap below
      * it and settles back on it.
      */
     @Test
@@ -1533,7 +1534,7 @@ public class RXFlowPaneTest {
             Region added = card(100.0, 40.0);
             added.setTranslateX(20.0);
             added.setTranslateY(6.0);
-            pane.getChildren().add(added);
+            pane.addAnimated(added);
             layout(pane, 400.0, 400.0);
             assertClose(20.0, added.getTranslateX(), "first frame x");
             assertClose(16.0, added.getTranslateY(), "first frame y: one vgap below its own");
@@ -1546,7 +1547,7 @@ public class RXFlowPaneTest {
     }
 
     /**
-     * Verifies a card added while the pane shows enters: on its first frame it is
+     * Verifies addAnimated starts a card on its first frame
      * transparent and one vgap below its own translate, and it settles at its own
      * translate and opacity. Inserted in the middle, it enters while the cards after it
      * glide aside.
@@ -1557,14 +1558,14 @@ public class RXFlowPaneTest {
             RXFlowPane pane = shownFlow(3);
             Region added = card(100.0, 40.0);
             added.setOpacity(0.7);
-            pane.getChildren().add(added);
+            pane.addAnimated(added);
             layout(pane, 400.0, 400.0);
             assertClose(0.0, added.getOpacity(), "first frame: transparent");
             assertClose(10.0, added.getTranslateY(), "first frame: one vgap below");
 
             Region inserted = card(100.0, 40.0);
             Node pushed = child(pane, 1);
-            pane.getChildren().add(1, inserted);
+            pane.addAnimated(1, inserted);
             layout(pane, 400.0, 400.0);
             assertClose(0.0, inserted.getOpacity(), "an inserted card enters");
             assertTrue(translated(pushed), "the cards after it glide aside");
@@ -1577,7 +1578,7 @@ public class RXFlowPaneTest {
     }
 
     /**
-     * Verifies only a card added while the pane shows enters: one added before the first
+     * Verifies explicit entrances respect prior layout. A child added before the first
      * layout, while animation is off, or while the pane is out of its scene, and one
      * managed for the first time, all snap in with their opacity untouched.
      */
@@ -1586,7 +1587,7 @@ public class RXFlowPaneTest {
         onFx(() -> {
             RXFlowPane beforeFirst = flowPane(10.0, 10.0, cards(2, 100.0, 40.0));
             Region early = card(100.0, 40.0);
-            beforeFirst.getChildren().add(early);
+            beforeFirst.addAnimated(early);
             new Scene(beforeFirst, 400.0, 400.0);
             beforeFirst.applyCss();
             layout(beforeFirst, 400.0, 400.0);
@@ -1595,7 +1596,7 @@ public class RXFlowPaneTest {
             RXFlowPane quiet = shownFlow(2);
             quiet.setAnimated(false);
             Region whileOff = card(100.0, 40.0);
-            quiet.getChildren().add(whileOff);
+            quiet.addAnimated(whileOff);
             layout(quiet, 400.0, 400.0);
             quiet.setAnimated(true);
             layout(quiet, 400.0, 400.0);
@@ -1608,7 +1609,7 @@ public class RXFlowPaneTest {
             layout(root, 400.0, 400.0);
             root.getChildren().clear();
             Region whileAway = card(100.0, 40.0);
-            away.getChildren().add(whileAway);
+            away.addAnimated(whileAway);
             root.getChildren().add(away);
             layout(root, 400.0, 400.0);
             assertFalse(entering(whileAway), "added while the pane was out of its scene");
@@ -1629,7 +1630,7 @@ public class RXFlowPaneTest {
      * Verifies a card keeps what it was when the children list reorders it, whether
      * setAll keeps it in the list or it is removed and added back before the next layout:
      * one that was in the list but unmanaged on the last layout snaps once managed, and
-     * one added since still enters.
+     * one explicitly added with animation still enters.
      */
     @Test
     public void reorderedChildrenKeepWhetherTheyAreNew() throws Exception {
@@ -1648,10 +1649,10 @@ public class RXFlowPaneTest {
                 assertFalse(entering(unmanaged), how + ": a card that was in the list snaps once managed");
 
                 Region added = card(100.0, 40.0);
-                pane.getChildren().add(added);
+                pane.addAnimated(added);
                 moveToFront(pane, added, viaSetAll);
                 layout(pane, 400.0, 400.0);
-                assertClose(0.0, added.getOpacity(), how + ": a card added since still enters");
+                assertClose(0.0, added.getOpacity(), how + ": a requested entrance survives the reorder");
             }
         });
     }
@@ -1668,7 +1669,7 @@ public class RXFlowPaneTest {
             boundTranslate.translateYProperty().bind(new SimpleDoubleProperty(5.0));
             Region boundOpacity = card(100.0, 40.0);
             boundOpacity.opacityProperty().bind(new SimpleDoubleProperty(0.8));
-            pane.getChildren().addAll(boundTranslate, boundOpacity);
+            pane.addAllAnimated(boundTranslate, boundOpacity);
             layout(pane, 400.0, 400.0);
             assertClose(5.0, boundTranslate.getTranslateY(), "bound translate: left alone");
             assertClose(1.0, boundTranslate.getOpacity(), "bound translate: snaps without fading");
@@ -1691,7 +1692,7 @@ public class RXFlowPaneTest {
                 RXFlowPane pane = shownFlow(3);
                 Region entering = card(100.0, 40.0);
                 entering.setOpacity(0.7);
-                pane.getChildren().add(entering);
+                pane.addAnimated(entering);
                 layout(pane, 400.0, 400.0);
                 assertClose(0.0, entering.getOpacity(), where + ": setup, it fades in from 0");
 
@@ -1706,7 +1707,7 @@ public class RXFlowPaneTest {
 
             RXFlowPane pane = shownFlow(3);
             Region bound = card(100.0, 40.0);
-            pane.getChildren().add(bound);
+            pane.addAnimated(bound);
             layout(pane, 400.0, 400.0);
             pane.getChildren().remove(bound);
             bound.opacityProperty().bind(new SimpleDoubleProperty(0.5));
@@ -1884,7 +1885,7 @@ public class RXFlowPaneTest {
         RXFlowPane pane = shownFlow(1);
         pane.setAnimated(entering);
         for (int i = 0; i < 800; i++) {
-            pane.getChildren().add(card(100.0, 40.0));
+            pane.addAnimated(card(100.0, 40.0));
         }
         layout(pane, 400.0, 400.0);
         pane.setAnimated(true);
@@ -1916,7 +1917,7 @@ public class RXFlowPaneTest {
                     elsewhere.getChildren().add(moved);
                 }
             });
-            pane.getChildren().add(moved);
+            pane.addAnimated(moved);
             layout(pane, 400.0, 400.0);
             assertSame(elsewhere, moved.getParent(), "setup: the listener moved it");
             assertClose(0.8, moved.getOpacity(), "moved: its opacity is back");
@@ -1930,7 +1931,7 @@ public class RXFlowPaneTest {
                     switching.setAnimated(false);
                 }
             });
-            switching.getChildren().add(added);
+            switching.addAnimated(added);
             layout(switching, 400.0, 400.0);
             assertClose(0.8, added.getOpacity(), "animation off: its opacity is back");
             assertClose(0.0, added.getTranslateY(), "animation off: its translate is back");
@@ -1968,7 +1969,7 @@ public class RXFlowPaneTest {
             RXFlowPane pane = shownFlow(2);
             Region added = card(100.0, 40.0);
             pane.setAnimated(false);
-            pane.getChildren().add(added);
+            pane.addAnimated(added);
             pane.setAnimated(true);
             layout(pane, 400.0, 400.0);
             assertFalse(entering(added), "no entrance");
@@ -1997,7 +1998,7 @@ public class RXFlowPaneTest {
                     elsewhere.getChildren().add(moved);
                 }
             });
-            pane.getChildren().addAll(first, bound, moved);
+            pane.addAllAnimated(first, bound, moved);
             layout(pane, 400.0, 400.0);
             assertClose(0.0, first.getOpacity(), "the first enters");
             assertClose(0.6, bound.getOpacity(), "the bound one keeps its binding");
@@ -2021,7 +2022,7 @@ public class RXFlowPaneTest {
                 String how = viaSetAll ? "setAll" : "remove and add";
                 RXFlowPane pane = shownFlow(2);
                 Region added = card(100.0, 40.0);
-                pane.getChildren().add(added);
+                pane.addAnimated(added);
                 pane.setAnimated(false);
                 moveToFront(pane, added, viaSetAll);
                 pane.setAnimated(true);
@@ -2063,7 +2064,7 @@ public class RXFlowPaneTest {
                         }
                     }
                 });
-                pane.getChildren().addAll(a, b);
+                pane.addAllAnimated(a, b);
                 layout(pane, 400.0, 400.0);
                 assertTrue(called[0], what + ": setup, the listener ran during the layout");
                 assertClose(0.8, a.getOpacity(), what + ": A keeps its opacity");
@@ -2071,7 +2072,7 @@ public class RXFlowPaneTest {
                 if (moveAway) {
                     assertSame(elsewhere, a.getParent(), what + ": A is in its new parent");
                     assertClose(0.0, b.getOpacity(), what + ": B still enters");
-                    pane.getChildren().add(a);
+                    pane.addAnimated(a);
                     layout(pane, 400.0, 400.0);
                     assertClose(0.0, a.getOpacity(), what + ": put back later, A enters as a new child");
                     pane.setAnimated(false);
@@ -2115,7 +2116,7 @@ public class RXFlowPaneTest {
                         b.resizeRelocate(321.0, 123.0, 50.0, 55.0);
                     }
                 });
-                pane.getChildren().addAll(a, b);
+                pane.addAllAnimated(a, b);
                 layout(pane, 400.0, 400.0);
                 assertTrue(called[0], what + ": setup, the listener ran during the layout");
                 assertClose(321.0, b.getLayoutX(), what + ": its x stands");
@@ -2123,7 +2124,7 @@ public class RXFlowPaneTest {
                 assertClose(50.0, b.getWidth(), what + ": its width stands");
                 assertClose(55.0, b.getHeight(), what + ": its height stands");
                 if (moveAway) {
-                    pane.getChildren().add(b);
+                    pane.addAnimated(b);
                     layout(pane, 400.0, 400.0);
                     assertClose(0.0, b.getOpacity(), what + ": put back later, it enters as a new child");
                 }
@@ -2132,7 +2133,7 @@ public class RXFlowPaneTest {
     }
 
     /**
-     * Verifies a card added while a layout runs, which that layout does not reach,
+     * Verifies a card added with animation during layout, too late for that pass,
      * enters on the layout that first places it; a card added and unmanaged before a
      * layout still snaps in once managed.
      */
@@ -2150,7 +2151,7 @@ public class RXFlowPaneTest {
             a.layoutXProperty().addListener((obs, oldValue, newValue) -> {
                 if (!called[0] && newValue.doubleValue() != 0.0) {
                     called[0] = true;
-                    pane.getChildren().add(late);
+                    pane.addAnimated(late);
                 }
             });
             pane.getChildren().add(a);
@@ -2162,7 +2163,7 @@ public class RXFlowPaneTest {
             pane.setAnimated(false);
             pane.setAnimated(true);
             Region parked = card(100.0, 40.0);
-            pane.getChildren().add(parked);
+            pane.addAnimated(parked);
             parked.setManaged(false);
             layout(pane, 400.0, 400.0);
             parked.setManaged(true);
@@ -2178,6 +2179,105 @@ public class RXFlowPaneTest {
         pane.applyCss();
         layout(pane, 400.0, 400.0);
         return pane;
+    }
+
+    @Test
+    public void batchRemovalMatchesOnlyCurrentChildrenAndKeepsExistingExits() throws Exception {
+        onFx(() -> {
+            RXFlowPane pane = shownFlow(4);
+            Node leaving = pane.getChildren().get(0);
+            Node selected = pane.getChildren().get(1);
+            Node bound = pane.getChildren().get(2);
+            Node survivor = pane.getChildren().get(3);
+            bound.opacityProperty().bind(new SimpleDoubleProperty(0.6));
+            Node unrelated = new Region();
+
+            assertFalse(pane.removeAllAnimated());
+            assertFalse(pane.removeAllAnimated(null, unrelated));
+            assertThrows(NullPointerException.class, () -> pane.removeAllAnimated((Node[]) null));
+            assertThrows(NullPointerException.class, () -> pane.removeAllAnimated((List<Node>) null));
+            assertTrue(pane.removeAnimated(leaving));
+            assertTrue(pane.removeAllAnimated(List.of(leaving)));
+            assertTrue(pane.removeAllAnimated(unrelated, selected, bound, null, selected, leaving));
+            assertNull(bound.getParent());
+            assertEquals(List.of(leaving, selected, survivor), pane.getChildren());
+            assertFalse(leaving.isManaged());
+            assertFalse(selected.isManaged());
+            assertTrue(survivor.isManaged());
+
+            pane.setAnimated(false);
+            assertEquals(List.of(survivor), pane.getChildren());
+            assertTrue(leaving.isManaged());
+            assertTrue(selected.isManaged());
+        });
+    }
+
+    @Test
+    public void enablingAnimationOnTheFirstBatchOnlyAffectsLaterAdditions() throws Exception {
+        onFx(() -> {
+            RXFlowPane pane = shownFlow(0);
+            pane.animatedProperty().bind(Bindings.isNotEmpty(pane.getChildren()));
+            Region first = card(100.0, 40.0);
+            Region second = card(100.0, 40.0);
+            Region next = card(100.0, 40.0);
+
+            assertFalse(pane.isAnimated());
+            assertTrue(pane.addAllAnimated(first, second));
+            assertTrue(pane.isAnimated());
+            pane.addAnimated(next);
+            pane.layout();
+
+            assertFalse(entering(first));
+            assertFalse(entering(second));
+            assertEquals(0.0, next.getOpacity(), EPSILON);
+            pane.animatedProperty().unbind();
+            pane.setAnimated(false);
+        });
+    }
+
+    @Test
+    public void ordinaryAdditionsAndPageReplacementAppearAtRest() throws Exception {
+        onFx(() -> {
+            RXFlowPane pane = shownFlow(0);
+            Region first = card(100.0, 40.0);
+            Region second = card(100.0, 40.0);
+            pane.getChildren().addAll(first, second);
+            pane.layout();
+            assertFalse(entering(first));
+            assertFalse(entering(second));
+
+            Region replacement = card(100.0, 40.0);
+            pane.getChildren().setAll(replacement);
+            pane.layout();
+            assertFalse(entering(replacement));
+            assertNull(first.getParent());
+        });
+    }
+
+    @Test
+    public void failedInsertionsLeaveNoEntranceOrPhantomChild() throws Exception {
+        onFx(() -> {
+            RXFlowPane pane = shownFlow(1);
+            Region failed = card(100, 40);
+            Region other = card(100, 40);
+            assertThrows(IndexOutOfBoundsException.class, () -> pane.addAnimated(-1, failed));
+            assertThrows(IndexOutOfBoundsException.class, () -> pane.addAnimated(2, failed));
+            assertThrows(IllegalArgumentException.class, () -> pane.addAllAnimated(failed, failed));
+            assertThrows(NullPointerException.class, () -> pane.addAllAnimated(failed, null));
+            assertThrows(NullPointerException.class, () -> pane.addAllAnimated((Node[]) null));
+            assertFalse(pane.addAllAnimated());
+            assertFalse(pane.addAllAnimated(List.of()));
+            pane.getChildren().add(other);
+            pane.getChildren().add(failed);
+            Region last = card(100, 40);
+            pane.addAnimated(pane.getChildren().size(), last);
+            pane.layout();
+            assertFalse(entering(other));
+            assertFalse(entering(failed));
+            assertEquals(0.0, last.getOpacity(), EPSILON);
+            assertEquals(4, pane.getChildren().size());
+            pane.setAnimated(false);
+        });
     }
 
     private static boolean entering(Node node) {
@@ -2270,8 +2370,7 @@ public class RXFlowPaneTest {
 
     /**
      * Verifies moving the last card to the front glides when the card is put back before
-     * the next layout, whether through setAll or remove and add, and enters as a new card
-     * when a layout ran without it in between.
+     * the next layout. After a layout without it, only an explicit addition enters.
      */
     @Test
     public void reorderGlidesOnlyWithoutALayoutInBetween() throws Exception {
@@ -2298,7 +2397,7 @@ public class RXFlowPaneTest {
             card = child(removedForAPass, 5);
             removedForAPass.getChildren().remove(card);
             layout(removedForAPass, 340.0, 400.0);
-            removedForAPass.getChildren().add(0, card);
+            removedForAPass.addAnimated(0, card);
             layout(removedForAPass, 340.0, 400.0);
             assertClose(0.0, card.getOpacity(), "remove, layout, add: enters as a new card");
             assertClose(0.0, card.getTranslateX(), "remove, layout, add: no glide from its old slot");
@@ -2313,7 +2412,7 @@ public class RXFlowPaneTest {
             withFirst.add(0, card);
             setAllForAPass.getChildren().setAll(withFirst);
             layout(setAllForAPass, 340.0, 400.0);
-            assertClose(0.0, card.getOpacity(), "setAll without it, layout, setAll with it: enters");
+            assertClose(1.0, card.getOpacity(), "ordinary setAll places the new child directly");
             assertClose(0.0, card.getTranslateX(), "setAll without it, layout, setAll with it: no glide");
             assertTrue(translated(child(setAllForAPass, 1)), "the cards it pushed along still glide");
         });
@@ -2522,7 +2621,7 @@ public class RXFlowPaneTest {
                     opacityAtSwitch.set(card.getOpacity());
                     rootRef.get().getChildren().remove(pageRef.get());
                 })).play();
-                ((Pane) pageRef.get().getChildren().get(0)).getChildren().add(card);
+                ((RXFlowPane) pageRef.get().getChildren().get(0)).addAnimated(card);
             });
             Thread.sleep(400);
             onFx(() -> {

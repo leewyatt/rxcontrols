@@ -72,9 +72,8 @@ public final class RXMasonryPaneSamples {
                         "For thousands of items use the virtualized RXMasonryView; for same-size tiles use RXTilePane."),
                 List.of(
                         SampleCard.canvas("Photo wall",
-                                "Drag the frame edge: columnWidth sets how many columns fit and the photos glide to their "
-                                        + "new columns. Featured spans the first photo over two columns; new photos fade in "
-                                        + "and removeAnimated fades one out.",
+                                "Drag the frame edge to change how many columns fit. Featured spans the first photo over "
+                                        + "two columns. The buttons use addAnimated and removeAnimated to fade photos in and out.",
                                 photoWall()),
                         SampleCard.canvas("Fixed-width columns",
                                 "With fillWidth off the columns keep columnWidth, and alignment places them in the wider pane.",
@@ -127,7 +126,7 @@ public final class RXMasonryPaneSamples {
         add.setOnAction(event -> {
             Node photo = photo(next[0]++);
             photos.add(photo);
-            wall.getChildren().add(photo);
+            wall.addAnimated(photo);
         });
         RXButton remove = plain("Remove last");
         remove.setOnAction(event -> wall.removeAnimated(photos.remove(photos.size() - 1)));

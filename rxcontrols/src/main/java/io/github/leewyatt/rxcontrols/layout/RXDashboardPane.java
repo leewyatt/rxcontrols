@@ -44,6 +44,8 @@ import javafx.stage.Window;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -95,6 +97,10 @@ import java.util.logging.Logger;
  * placing them by those bounds moves the pane under the pointer again and again (in a popup, until the stack
  * overflows). To scale the dashboard, scale the pane itself or a {@code Region} around it; to show it in a popup, put
  * it in a {@code Region} clipped to the region's own size.</p>
+ *
+ * <p><b>Animation.</b> New cards added through {@link #getCards()} appear in place. Use
+ * {@link #addAnimated(RXDashboardCard)} or {@link #addAllAnimated(Collection)} for a rising fade-in.
+ * Removing a card is immediate. Existing cards can glide to their new positions in either case.</p>
  *
  * <p><b>Gestures.</b> While the pane is {@link #editableProperty() editable}, the user drags a card by pressing
  * anywhere on it that its content does not take for itself (table rows, scroll bars and buttons do; charts and labels
@@ -229,6 +235,8 @@ public class RXDashboardPane extends Region {
     private final PaneRelayoutAnimator animator = new PaneRelayoutAnimator();
     private final ResizeGate resizeGate = new ResizeGate();
     private final PassMembership membership = new PassMembership();
+    // Cards added during a layout notification join the pane only after the notification ends.
+    private final Set<RXDashboardCard> entrancesOnAttach = Collections.newSetFromMap(new IdentityHashMap<>());
     private DashboardGrid grid;
 
     private final DashboardGesture gesture;
@@ -319,16 +327,90 @@ public class RXDashboardPane extends Region {
      * the policy rejects its request; several cards added at once are placed in list order (and, with
      * {@link #autoCompactProperty() autoCompact}, packed upward together afterwards). Removing a card leaves the
      * others where they are, unless {@code autoCompact} lets the cards below it rise. A card added to another
-     * dashboard leaves this one. {@code null} elements and a card's second occurrence are ignored. The order decides
-     * which of several cards sharing an ID keeps it (the first), and the order cards are placed in whenever the pane
-     * places several by the same rule: cards added together, cards a snapshot or a column-count change leaves to find
-     * their own place, cards placed again by their requests. The cards are shown and focused in reading order
-     * whatever it is.
+     * dashboard leaves this one. List order decides which of several cards sharing an ID keeps it (the first),
+     * and the order in which the pane places cards that follow the same rule. This includes cards added together,
+     * cards left to find their own place after a snapshot or column-count change, and cards placed again by their
+     * requests. Cards are shown and focused in reading order regardless of list order.
+     *
+     * <p>Changes to this list never request entrance or exit animations. Use {@link #addAnimated(RXDashboardCard)}
+     * or {@link #addAllAnimated(Collection)} to request an entrance. Null elements and duplicate references stay in
+     * the list, but only the first occurrence of each non-null instance participates in layout.</p>
      *
      * @return the live list of cards
      */
     public final ObservableList<RXDashboardCard> getCards() {
         return cards;
+    }
+
+    /**
+     * Appends a card to {@link #getCards()} and requests a rising fade-in for a new instance.
+     * If {@link #animatedProperty() animated} is {@code false}, the card is added
+     * without an entrance animation.
+     * The first layout in a scene also places cards directly.
+     * Adding a second reference changes the list without restarting the card's entrance.
+     *
+     * @param card the card to append, possibly null
+     * @return whether the list changed
+     */
+    public boolean addAnimated(RXDashboardCard card) {
+        return insertAnimated(cards.size(), Collections.singletonList(card));
+    }
+
+    /**
+     * Inserts a card with the same entrance as {@link #addAnimated(RXDashboardCard)}.
+     * The index is a position in {@link #getCards()}. Grid placement follows the usual collision rules.
+     * If {@link #animatedProperty() animated} is {@code false}, the card is added
+     * without an entrance animation.
+     *
+     * @param index the insertion index, from zero through the list size
+     * @param card the card to insert, possibly null
+     * @throws IndexOutOfBoundsException if the index is outside that range
+     */
+    public void addAnimated(int index, RXDashboardCard card) {
+        insertAnimated(index, Collections.singletonList(card));
+    }
+
+    /**
+     * Appends cards in argument order as in {@link #addAllAnimated(Collection)}.
+     * If {@link #animatedProperty() animated} is {@code false}, new cards are added
+     * without an entrance animation.
+     *
+     * @param cards the cards to append, including any null elements or duplicate references
+     * @return whether the list changed
+     * @throws NullPointerException if the array is null
+     */
+    public boolean addAllAnimated(RXDashboardCard... cards) {
+        return addAllAnimated(Arrays.asList(cards));
+    }
+
+    /**
+     * Appends cards in iteration order in one list operation, requesting the entrance of
+     * {@link #addAnimated(RXDashboardCard)} for each new instance. Placement follows {@link #getCards()}.
+     * If {@link #animatedProperty() animated} is {@code false}, new cards are added
+     * without an entrance animation.
+     *
+     * @param cards the cards to append, including any null elements or duplicate references
+     * @return whether the list changed
+     * @throws NullPointerException if the collection is null
+     */
+    public boolean addAllAnimated(Collection<? extends RXDashboardCard> cards) {
+        return insertAnimated(this.cards.size(), new ArrayList<>(cards));
+    }
+
+    private boolean insertAnimated(int index, List<? extends RXDashboardCard> additions) {
+        Objects.checkIndex(index, cards.size() + 1);
+        if (additions.isEmpty()) {
+            return false;
+        }
+        if (animationsActive()) {
+            Set<RXDashboardCard> present = identitySet(cards);
+            for (RXDashboardCard card : additions) {
+                if (card != null && !present.contains(card)) {
+                    entrancesOnAttach.add(card);
+                }
+            }
+        }
+        return cards.addAll(index, additions);
     }
 
     // ==================== Column Count ====================
@@ -863,10 +945,12 @@ public class RXDashboardPane extends Region {
     };
 
     /**
-     * Whether cards glide to their new positions when the layout changes, and fade in, rising a few pixels, when
-     * added while the pane shows. On by default; settable from CSS as {@code -fx-animated}. Turning it off mid-flight
-     * snaps every card into place. A width change imposed by the parent (a window edge dragged) applies at once, so
-     * cards never trail it. A removed card disappears at once.
+     * Whether cards glide on relayout and new cards added with {@link #addAnimated(RXDashboardCard)} or
+     * {@link #addAllAnimated(Collection)} rise and fade in. On by default, settable from CSS as {@code -fx-animated}.
+     * An entrance requires animation to be enabled when requested, when the card joins the pane and at layout.
+     * Ordinary additions and the first layout in a scene place new cards directly. A removed card disappears at once.
+     * Turning animation off mid-flight snaps every card into place. A width change imposed by the parent (a window
+     * edge dragged) applies at once, so cards never trail it.
      *
      * <p>While a card glides, the pane drives its {@code translateX} and {@code translateY}, and its {@code opacity}
      * while it fades in; values the card had before are restored when the motion ends.</p>
@@ -1429,6 +1513,10 @@ public class RXDashboardPane extends Region {
     // notifies runs it once the notification is over.
     private void reconcile() {
         if (notifying > 0 || reconciling) {
+            // Dropping the last reference cancels a deferred request even if the card is added back later.
+            if (!entrancesOnAttach.isEmpty()) {
+                entrancesOnAttach.retainAll(identitySet(cards));
+            }
             reconcilePending = true;
             return;
         }
@@ -1449,6 +1537,7 @@ public class RXDashboardPane extends Region {
                 // merged into that notification and never reach the pane.
             } while (reconcilePending || !distinctCards().equals(members));
         } finally {
+            entrancesOnAttach.clear();
             reconciling = false;
         }
     }
@@ -1794,7 +1883,7 @@ public class RXDashboardPane extends Region {
         if (card.getParent() != this) {
             getChildren().add(card);
         }
-        membership.added(card, animationsActive());
+        membership.added(card, entrancesOnAttach.remove(card) && animationsActive());
     }
 
     private void detach(RXDashboardCard card) {

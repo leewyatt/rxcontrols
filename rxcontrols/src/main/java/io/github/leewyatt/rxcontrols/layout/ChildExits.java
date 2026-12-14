@@ -6,9 +6,13 @@ import javafx.scene.layout.Pane;
 import javafx.util.Duration;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
@@ -76,6 +80,26 @@ final class ChildExits {
         return true;
     }
 
+    boolean removeAllAnimated(Collection<? extends Node> children) {
+        Set<Node> requested = Collections.newSetFromMap(new IdentityHashMap<>());
+        requested.addAll(children);
+        List<Node> targets = new ArrayList<>();
+        for (Node child : pane.getChildren()) {
+            if (requested.contains(child)) {
+                targets.add(child);
+            }
+        }
+        if (targets.isEmpty()) {
+            return false;
+        }
+        if (animationsActive.getAsBoolean()) {
+            animator.inBatch(() -> startRemoving(targets));
+        } else {
+            pane.getChildren().removeAll(targets);
+        }
+        return true;
+    }
+
     /**
      * Removes every child with a fade-out, or at once when the pane does not animate now.
      */
@@ -84,19 +108,18 @@ final class ChildExits {
             pane.getChildren().clear();
             return;
         }
-        // Every exit takes its child out of the shared glide; done one by one, the glide
-        // of the children left would be rebuilt once per child.
-        animator.inBatch(this::startClearing);
+        animator.inBatch(() -> startRemoving(new ArrayList<>(pane.getChildren())));
     }
 
-    private void startClearing() {
+    // Batch the exits so the surviving children's shared glide is rebuilt only once.
+    private void startRemoving(List<Node> targets) {
         // Removing a child notifies listeners synchronously, and one that turns animation
         // off finishes the running exits, which removes children inside that very
         // notification; JavaFX forbids that. So the children that cannot fade out go
         // first, before this call starts any exit.
         List<Node> immediate = new ArrayList<>();
-        for (Node child : pane.getChildren()) {
-            if (!canLeaveAnimated(child)) {
+        for (Node child : targets) {
+            if (!isLeaving(child) && !canLeaveAnimated(child)) {
                 immediate.add(child);
             }
         }
@@ -104,7 +127,7 @@ final class ChildExits {
         // Listeners may have moved, bound or removed children or turned animation off,
         // so each remaining child is checked again when it is reached.
         List<Node> late = new ArrayList<>();
-        for (Node child : new ArrayList<>(pane.getChildren())) {
+        for (Node child : targets) {
             if (child.getParent() != pane || isLeaving(child)) {
                 continue;
             }

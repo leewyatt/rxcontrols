@@ -1115,6 +1115,188 @@ public class RXDashboardPaneTest {
     }
 
     @Test
+    public void ordinaryAdditionsAndPageReplacementAppearAtRest() throws Exception {
+        fx(() -> {
+            RXDashboardPane pane = pane(4);
+            stageFor(pane);
+            layout(pane, 400.0, 400.0);
+            RXDashboardCard first = card("A", 1, 1);
+            pane.getCards().addAll(first, card("B", 1, 1));
+            pane.layout();
+            assertEquals(1.0, first.getOpacity(), EPSILON);
+            assertEquals(0.0, first.getTranslateY(), EPSILON);
+
+            RXDashboardCard replacement = card("A", 1, 1);
+            pane.getCards().setAll(replacement);
+            pane.layout();
+            assertNull(first.getParent());
+            assertEquals(1.0, replacement.getOpacity(), EPSILON);
+            assertEquals(0.0, replacement.getTranslateY(), EPSILON);
+        });
+    }
+
+    @Test
+    public void onlyNewExplicitInstancesEnterRegardlessOfIdOrListPosition() throws Exception {
+        fx(() -> {
+            RXDashboardPane pane = pane(4);
+            stageFor(pane);
+            layout(pane, 400.0, 400.0);
+            RXDashboardCard plain = card("A", 1, 1);
+            RXDashboardCard sameId = card("A", 1, 1);
+            RXDashboardCard first = card("first", 1, 1);
+            pane.getCards().add(plain);
+            pane.addAnimated(0, first);
+            assertTrue(pane.addAllAnimated(plain, null, sameId, sameId));
+            assertEquals(Arrays.asList(first, plain, plain, null, sameId, sameId), pane.getCards());
+            assertEquals(3, cardChildren(pane).size());
+            assertEquals(placement(plain), pane.getLayout().getPlacement("A"));
+
+            pane.layout();
+            assertEquals(1.0, plain.getOpacity(), EPSILON);
+            assertEquals(0.0, first.getOpacity(), EPSILON);
+            assertTrue(first.getTranslateY() > 0);
+            assertEquals(0.0, sameId.getOpacity(), EPSILON);
+            pane.getCards().remove(sameId);
+            assertSame(pane, sameId.getParent());
+            pane.getCards().remove(sameId);
+            assertNull(sameId.getParent());
+            assertEquals(1.0, sameId.getOpacity(), EPSILON);
+            assertEquals(0.0, sameId.getTranslateY(), EPSILON);
+            pane.setAnimated(false);
+        });
+    }
+
+    @Test
+    public void deferredEntrancesFollowReferencesUntilCardsJoinThePane() throws Exception {
+        fx(() -> {
+            RXDashboardPane pane = caseOne();
+            stageFor(pane);
+            layout(pane, 400.0, 400.0);
+            RXDashboardCard kept = card("kept", 1, 1);
+            RXDashboardCard cancelled = card("cancelled", 1, 1);
+            RXDashboardCard plain = card("plain", 1, 1);
+            List<RXDashboardLayout> seen = new ArrayList<>();
+            pane.layoutProperty().addListener((obs, old, value) -> {
+                seen.add(value);
+                if (seen.size() == 1) {
+                    pane.addAllAnimated(kept, kept, cancelled);
+                    pane.getCards().remove(kept);
+                    pane.getCards().remove(cancelled);
+                    pane.getCards().addAll(cancelled, plain);
+                    pane.addAnimated(plain);
+                    pane.getCards().setAll(new ArrayList<>(pane.getCards()));
+                    assertTrue(pane.getCards().contains(kept));
+                    assertNull(kept.getParent());
+                    assertNull(pane.getLayout().getPlacement("kept"));
+                }
+            });
+
+            assertTrue(pane.moveCard(find(pane, "A"), 1, 0));
+            assertEquals(2, seen.size());
+            assertSame(pane, kept.getParent());
+            assertEquals(placement(kept), pane.getLayout().getPlacement("kept"));
+            pane.layout();
+            assertEquals(0.0, kept.getOpacity(), EPSILON);
+            assertEquals(1.0, cancelled.getOpacity(), EPSILON);
+            assertEquals(1.0, plain.getOpacity(), EPSILON);
+            pane.setAnimated(false);
+        });
+    }
+
+    @Test
+    public void animatedTransferCopiesTheSourceListAndReleasesTheOldEntrance() throws Exception {
+        fx(() -> {
+            RXDashboardPane from = pane(4);
+            RXDashboardPane to = pane(4);
+            for (RXDashboardPane pane : List.of(from, to)) {
+                stageFor(pane);
+                layout(pane, 400.0, 400.0);
+            }
+            RXDashboardCard a = card("A", 1, 1);
+            RXDashboardCard b = card("B", 1, 1);
+            a.setOpacity(0.6);
+            from.addAllAnimated(a, b);
+            from.layout();
+            assertEquals(0.0, a.getOpacity(), EPSILON);
+            assertTrue(to.addAllAnimated(from.getCards()));
+            assertTrue(from.getCards().isEmpty());
+            assertEquals(List.of(a, b), to.getCards());
+            assertEquals(0.6, a.getOpacity(), EPSILON);
+            to.layout();
+            from.setAnimated(false);
+            assertEquals(0.0, a.getOpacity(), EPSILON);
+            assertEquals(0.0, b.getOpacity(), EPSILON);
+            to.setAnimationDuration(Duration.ZERO);
+            assertEquals(0.6, a.getOpacity(), EPSILON);
+            assertEquals(1.0, b.getOpacity(), EPSILON);
+            assertSame(to, a.getParent());
+        });
+    }
+
+    @Test
+    public void failedOrDisabledAdditionsDoNotLeaveAnEntranceRequest() throws Exception {
+        fx(() -> {
+            RXDashboardPane pane = pane(4);
+            RXDashboardCard initial = card("initial", 1, 1);
+            pane.addAnimated(0, initial);
+            stageFor(pane);
+            layout(pane, 400.0, 400.0);
+            assertEquals(1.0, initial.getOpacity(), EPSILON);
+
+            RXDashboardCard retry = card("retry", 1, 1);
+            assertThrows(IndexOutOfBoundsException.class, () -> pane.addAnimated(-1, retry));
+            assertThrows(IndexOutOfBoundsException.class, () -> pane.addAnimated(2, retry));
+            assertThrows(NullPointerException.class, () -> pane.addAllAnimated((RXDashboardCard[]) null));
+            assertThrows(NullPointerException.class, () -> pane.addAllAnimated((List<RXDashboardCard>) null));
+            assertFalse(pane.addAllAnimated());
+            assertFalse(pane.addAllAnimated(List.of()));
+            assertEquals(List.of(initial), pane.getCards());
+            pane.getCards().add(retry);
+            RXDashboardCard disabled = card("disabled", 1, 1);
+            pane.setAnimated(false);
+            assertTrue(pane.addAnimated(disabled));
+            pane.setAnimated(true);
+            pane.layout();
+            assertEquals(1.0, retry.getOpacity(), EPSILON);
+            assertEquals(1.0, disabled.getOpacity(), EPSILON);
+            assertTrue(pane.addAnimated(null));
+            assertEquals(3, cardChildren(pane).size());
+        });
+    }
+
+    @Test
+    public void animatedBatchUsesTheSamePlacementAndColumnHistoryAsAnOrdinaryBatch() throws Exception {
+        fx(() -> {
+            RXDashboardPane plain = pane(4);
+            RXDashboardPane animated = pane(4);
+            for (RXDashboardPane pane : List.of(plain, animated)) {
+                pane.setAutoCompact(true);
+                RXDashboardCard locked = new RXDashboardCard("L", null, 1, 0, 1, 1);
+                locked.setLocked(true);
+                pane.getCards().add(locked);
+                stageFor(pane);
+                layout(pane, 400.0, 400.0);
+                List<RXDashboardCard> cards = List.of(new RXDashboardCard("A", null, 0, 0, 1, 1),
+                        new RXDashboardCard("B", null, 0, 0, 1, 1), card("C", 2, 1));
+                if (pane == plain) {
+                    pane.getCards().addAll(cards);
+                } else {
+                    pane.addAllAnimated(cards);
+                }
+                pane.layout();
+            }
+            assertEquals(plain.getLayout(), animated.getLayout());
+            assertEquals(0.0, find(animated, "A").getOpacity(), EPSILON);
+            for (int columns : List.of(3, 4)) {
+                plain.setColumnCount(columns);
+                animated.setColumnCount(columns);
+                assertEquals(plain.getLayout(), animated.getLayout());
+            }
+            animated.setAnimated(false);
+        });
+    }
+
+    @Test
     public void aMovedCardGlidesAndAResizeDoesNot() throws Exception {
         fx(() -> {
             RXDashboardPane pane = caseOne();

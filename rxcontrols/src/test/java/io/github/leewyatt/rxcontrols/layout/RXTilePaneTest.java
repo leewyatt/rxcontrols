@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.layout;
 
 import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
@@ -1737,8 +1738,7 @@ public class RXTilePaneTest {
 
     /**
      * Verifies moving the last tile to the front glides when the tile is put back before
-     * the next layout, whether through setAll or remove and add, and enters as a new tile
-     * when a layout ran without it in between.
+     * the next layout. After a layout without it, only an explicit addition enters.
      */
     @Test
     public void reorderGlidesOnlyWithoutALayoutInBetween() throws Exception {
@@ -1764,7 +1764,7 @@ public class RXTilePaneTest {
             tile = removedForAPass.getChildren().get(5);
             removedForAPass.getChildren().remove(tile);
             layout(removedForAPass, 340, 400);
-            removedForAPass.getChildren().add(0, tile);
+            removedForAPass.addAnimated(0, tile);
             layout(removedForAPass, 340, 400);
             assertEquals(0.0, tile.getOpacity(), 1.0e-9, "remove, layout, add: enters as a new tile");
             assertEquals(0.0, tile.getTranslateX(), 1.0e-9, "remove, layout, add: no glide from its old slot");
@@ -1779,7 +1779,7 @@ public class RXTilePaneTest {
             withFirst.add(0, tile);
             setAllForAPass.getChildren().setAll(withFirst);
             layout(setAllForAPass, 340, 400);
-            assertEquals(0.0, tile.getOpacity(), 1.0e-9, "setAll without it, layout, setAll with it: enters");
+            assertEquals(1.0, tile.getOpacity(), 1.0e-9, "ordinary setAll places the new child directly");
             assertEquals(0.0, tile.getTranslateX(), 1.0e-9, "setAll without it, layout, setAll with it: no glide");
             assertTrue(translated(setAllForAPass.getChildren().get(1)), "the tiles it pushed along still glide");
         });
@@ -1949,7 +1949,7 @@ public class RXTilePaneTest {
     }
 
     /**
-     * Verifies a tile added while the pane shows enters: on its first frame it is
+     * Verifies addAnimated starts a tile on its first frame
      * transparent and one vgap below its own translate, and it settles at its own
      * translate and opacity. Inserted in the middle, it enters while the tiles after it
      * glide aside.
@@ -1962,7 +1962,7 @@ public class RXTilePaneTest {
             added.setTranslateX(3.0);
             added.setTranslateY(-4.0);
             added.setOpacity(0.7);
-            pane.getChildren().add(added);
+            pane.addAnimated(added);
             layout(pane, 700, 400);
             assertEquals(0.0, added.getOpacity(), 1.0e-9, "first frame: transparent");
             assertEquals(3.0, added.getTranslateX(), 1.0e-9, "first frame: at its own x");
@@ -1970,7 +1970,7 @@ public class RXTilePaneTest {
 
             Region inserted = card();
             Node pushed = pane.getChildren().get(1);
-            pane.getChildren().add(1, inserted);
+            pane.addAnimated(1, inserted);
             layout(pane, 700, 400);
             assertEquals(0.0, inserted.getOpacity(), 1.0e-9, "an inserted tile enters");
             assertTrue(translated(pushed), "the tiles after it glide aside");
@@ -1984,7 +1984,7 @@ public class RXTilePaneTest {
     }
 
     /**
-     * Verifies only a tile added while the pane shows enters: one added before the first
+     * Verifies explicit entrances respect prior layout. A child added before the first
      * layout, while animation is off, or while the pane is out of its scene, and one
      * managed for the first time, all snap in with their opacity untouched.
      */
@@ -1993,7 +1993,7 @@ public class RXTilePaneTest {
         onFx(() -> {
             RXTilePane beforeFirst = filledPane(2);
             Region early = card();
-            beforeFirst.getChildren().add(early);
+            beforeFirst.addAnimated(early);
             new Scene(beforeFirst, 700, 400);
             beforeFirst.applyCss();
             layout(beforeFirst, 700, 400);
@@ -2002,7 +2002,7 @@ public class RXTilePaneTest {
             RXTilePane quiet = shownPane(2);
             quiet.setAnimated(false);
             Region whileOff = card();
-            quiet.getChildren().add(whileOff);
+            quiet.addAnimated(whileOff);
             layout(quiet, 700, 400);
             quiet.setAnimated(true);
             layout(quiet, 700, 400);
@@ -2015,7 +2015,7 @@ public class RXTilePaneTest {
             layout(root, 700, 400);
             root.getChildren().clear();
             Region whileAway = card();
-            away.getChildren().add(whileAway);
+            away.addAnimated(whileAway);
             root.getChildren().add(away);
             layout(root, 700, 400);
             assertFalse(entering(whileAway), "added while the pane was out of its scene");
@@ -2036,7 +2036,7 @@ public class RXTilePaneTest {
      * Verifies a tile keeps what it was when the children list reorders it, whether
      * setAll keeps it in the list or it is removed and added back before the next layout:
      * one that was in the list but unmanaged on the last layout snaps once managed, and
-     * one added since still enters.
+     * one explicitly added with animation still enters.
      */
     @Test
     public void reorderedTilesKeepWhetherTheyAreNew() throws Exception {
@@ -2056,10 +2056,10 @@ public class RXTilePaneTest {
                 assertFalse(entering(unmanaged), how + ": a tile that was in the list snaps once managed");
 
                 Region added = card();
-                pane.getChildren().add(added);
+                pane.addAnimated(added);
                 moveToFront(pane, added, viaSetAll);
                 layout(pane, 700, 400);
-                assertEquals(0.0, added.getOpacity(), 1.0e-9, how + ": a tile added since still enters");
+                assertEquals(0.0, added.getOpacity(), 1.0e-9, how + ": a requested entrance survives the reorder");
             }
         });
     }
@@ -2076,7 +2076,7 @@ public class RXTilePaneTest {
             boundTranslate.translateYProperty().bind(new SimpleDoubleProperty(5.0));
             Region boundOpacity = card();
             boundOpacity.opacityProperty().bind(new SimpleDoubleProperty(0.8));
-            pane.getChildren().addAll(boundTranslate, boundOpacity);
+            pane.addAllAnimated(boundTranslate, boundOpacity);
             layout(pane, 700, 400);
             assertEquals(5.0, boundTranslate.getTranslateY(), 1.0e-9, "bound translate: left alone");
             assertEquals(1.0, boundTranslate.getOpacity(), 1.0e-9, "bound translate: snaps without fading");
@@ -2099,7 +2099,7 @@ public class RXTilePaneTest {
                 RXTilePane pane = shownPane(3);
                 Region entering = card();
                 entering.setOpacity(0.7);
-                pane.getChildren().add(entering);
+                pane.addAnimated(entering);
                 layout(pane, 700, 400);
                 assertEquals(0.0, entering.getOpacity(), 1.0e-9, where + ": setup, it fades in from 0");
 
@@ -2114,7 +2114,7 @@ public class RXTilePaneTest {
 
             RXTilePane pane = shownPane(3);
             Region bound = card();
-            pane.getChildren().add(bound);
+            pane.addAnimated(bound);
             layout(pane, 700, 400);
             pane.getChildren().remove(bound);
             bound.opacityProperty().bind(new SimpleDoubleProperty(0.5));
@@ -2297,7 +2297,7 @@ public class RXTilePaneTest {
         RXTilePane pane = shownPane(1);
         pane.setAnimated(entering);
         for (int i = 0; i < 800; i++) {
-            pane.getChildren().add(card());
+            pane.addAnimated(card());
         }
         layout(pane, 700, 400);
         pane.setAnimated(true);
@@ -2329,7 +2329,7 @@ public class RXTilePaneTest {
                     elsewhere.getChildren().add(moved);
                 }
             });
-            pane.getChildren().add(moved);
+            pane.addAnimated(moved);
             layout(pane, 700, 400);
             assertSame(elsewhere, moved.getParent(), "setup: the listener moved it");
             assertTileClose(0.8, moved.getOpacity(), "moved: its opacity is back");
@@ -2343,7 +2343,7 @@ public class RXTilePaneTest {
                     switching.setAnimated(false);
                 }
             });
-            switching.getChildren().add(added);
+            switching.addAnimated(added);
             layout(switching, 700, 400);
             assertTileClose(0.8, added.getOpacity(), "animation off: its opacity is back");
             assertTileClose(0.0, added.getTranslateY(), "animation off: its translate is back");
@@ -2381,7 +2381,7 @@ public class RXTilePaneTest {
             RXTilePane pane = shownPane(2);
             Region added = card();
             pane.setAnimated(false);
-            pane.getChildren().add(added);
+            pane.addAnimated(added);
             pane.setAnimated(true);
             layout(pane, 700, 400);
             assertFalse(entering(added), "no entrance");
@@ -2410,7 +2410,7 @@ public class RXTilePaneTest {
                     elsewhere.getChildren().add(moved);
                 }
             });
-            pane.getChildren().addAll(first, bound, moved);
+            pane.addAllAnimated(first, bound, moved);
             layout(pane, 700, 400);
             assertTileClose(0.0, first.getOpacity(), "the first enters");
             assertTileClose(0.6, bound.getOpacity(), "the bound one keeps its binding");
@@ -2434,7 +2434,7 @@ public class RXTilePaneTest {
                 String how = viaSetAll ? "setAll" : "remove and add";
                 RXTilePane pane = shownPane(2);
                 Region added = card();
-                pane.getChildren().add(added);
+                pane.addAnimated(added);
                 pane.setAnimated(false);
                 moveToFront(pane, added, viaSetAll);
                 pane.setAnimated(true);
@@ -2479,7 +2479,7 @@ public class RXTilePaneTest {
                         }
                     }
                 });
-                pane.getChildren().addAll(a, b);
+                pane.addAllAnimated(a, b);
                 layout(pane, 700, 400);
                 assertTrue(called[0], what + ": setup, the listener ran during the layout");
                 assertTileClose(0.8, a.getOpacity(), what + ": A keeps its opacity");
@@ -2487,7 +2487,7 @@ public class RXTilePaneTest {
                 if (moveAway) {
                     assertSame(elsewhere, a.getParent(), what + ": A is in its new parent");
                     assertTileClose(0.0, b.getOpacity(), what + ": B still enters");
-                    pane.getChildren().add(a);
+                    pane.addAnimated(a);
                     layout(pane, 700, 400);
                     assertTileClose(0.0, a.getOpacity(), what + ": put back later, A enters as a new child");
                     pane.setAnimated(false);
@@ -2534,7 +2534,7 @@ public class RXTilePaneTest {
                         b.resizeRelocate(321.0, 123.0, 50.0, 55.0);
                     }
                 });
-                pane.getChildren().addAll(a, b);
+                pane.addAllAnimated(a, b);
                 layout(pane, 700, 400);
                 assertTrue(called[0], what + ": setup, the listener ran during the layout");
                 assertTileClose(321.0, b.getLayoutX(), what + ": its x stands");
@@ -2542,7 +2542,7 @@ public class RXTilePaneTest {
                 assertTileClose(50.0, b.getWidth(), what + ": its width stands");
                 assertTileClose(55.0, b.getHeight(), what + ": its height stands");
                 if (moveAway) {
-                    pane.getChildren().add(b);
+                    pane.addAnimated(b);
                     layout(pane, 700, 400);
                     assertTileClose(0.0, b.getOpacity(), what + ": put back later, it enters as a new child");
                 }
@@ -2551,7 +2551,7 @@ public class RXTilePaneTest {
     }
 
     /**
-     * Verifies a tile added while a layout runs, which that layout does not reach,
+     * Verifies a tile added with animation during layout, too late for that pass,
      * enters on the layout that first places it; a tile added and unmanaged before a
      * layout still snaps in once managed.
      */
@@ -2572,7 +2572,7 @@ public class RXTilePaneTest {
             a.layoutXProperty().addListener((obs, oldValue, newValue) -> {
                 if (!called[0] && newValue.doubleValue() != 0.0) {
                     called[0] = true;
-                    pane.getChildren().add(late);
+                    pane.addAnimated(late);
                 }
             });
             pane.getChildren().add(a);
@@ -2584,7 +2584,7 @@ public class RXTilePaneTest {
             pane.setAnimated(false);
             pane.setAnimated(true);
             Region parked = card();
-            pane.getChildren().add(parked);
+            pane.addAnimated(parked);
             parked.setManaged(false);
             layout(pane, 700, 400);
             parked.setManaged(true);
@@ -2713,7 +2713,7 @@ public class RXTilePaneTest {
             shown.applyCss();
             layout(shown, 300, 400);
             Region added = card(100, 60);
-            shown.getChildren().add(added);
+            shown.addAnimated(added);
             layout(shown, 300, 400);
             assertEquals(4.0, added.getTranslateY(), 1.0e-9, "an entrance rises at least 4 px");
         });
@@ -2781,6 +2781,93 @@ public class RXTilePaneTest {
         pane.applyCss();
         layout(pane, 700, 400);
         return pane;
+    }
+
+    @Test
+    public void batchRemovalCapturesLiveSelectionBeforeItChanges() throws Exception {
+        onFx(() -> {
+            RXTilePane pane = shownPane(3);
+            Node bound = pane.getChildren().get(0);
+            Node selected = pane.getChildren().get(1);
+            Node survivor = pane.getChildren().get(2);
+            bound.translateYProperty().bind(new SimpleDoubleProperty(3.0));
+
+            assertTrue(pane.removeAllAnimated(pane.getChildren().subList(0, 2)));
+            assertNull(bound.getParent());
+            assertFalse(selected.isManaged());
+            assertTrue(survivor.isManaged());
+            pane.getChildren().remove(selected);
+            assertTrue(selected.isManaged());
+            pane.setAnimated(false);
+            assertEquals(List.of(survivor), pane.getChildren());
+
+            assertTrue(pane.removeAllAnimated(pane.getChildren()));
+            assertTrue(pane.getChildren().isEmpty());
+            assertFalse(pane.removeAllAnimated(List.of(survivor)));
+        });
+    }
+
+    @Test
+    public void aDurationEnabledByInsertionOnlyAppliesToLaterTiles() throws Exception {
+        onFx(() -> {
+            RXTilePane pane = shownPane(0);
+            Duration duration = pane.getAnimationDuration();
+            pane.animationDurationProperty().bind(Bindings.when(Bindings.isEmpty(pane.getChildren()))
+                    .then(Duration.ZERO).otherwise(duration));
+            Region first = card();
+            Region next = card();
+
+            assertEquals(Duration.ZERO, pane.getAnimationDuration());
+            pane.addAnimated(0, first);
+            assertEquals(duration, pane.getAnimationDuration());
+            pane.layout();
+            assertFalse(entering(first));
+
+            pane.addAnimated(next);
+            pane.layout();
+            assertTrue(entering(next));
+            pane.setAnimated(false);
+        });
+    }
+
+    @Test
+    public void ordinaryAdditionsAndPageReplacementAppearAtRest() throws Exception {
+        onFx(() -> {
+            RXTilePane pane = shownPane(0);
+            Region first = card();
+            Region second = card();
+            pane.getChildren().addAll(first, second);
+            pane.layout();
+            assertFalse(entering(first));
+            assertFalse(entering(second));
+
+            Region replacement = card();
+            pane.getChildren().setAll(replacement);
+            pane.layout();
+            assertFalse(entering(replacement));
+            assertNull(first.getParent());
+        });
+    }
+
+    @Test
+    public void onlyExplicitAdditionsEnterAndKeepTheirChoiceAcrossReinsertion() throws Exception {
+        onFx(() -> {
+            RXTilePane pane = shownPane(0);
+            Region plain = card();
+            Region animated = card();
+            Region last = card();
+            pane.getChildren().add(plain);
+            assertTrue(pane.addAnimated(animated));
+            pane.getChildren().remove(plain);
+            pane.addAnimated(0, plain);
+            pane.getChildren().remove(animated);
+            pane.getChildren().addAll(animated, last);
+            pane.layout();
+            assertFalse(entering(plain));
+            assertEquals(0.0, animated.getOpacity(), EPSILON);
+            assertFalse(entering(last));
+            pane.setAnimated(false);
+        });
     }
 
     private static boolean entering(Node node) {
