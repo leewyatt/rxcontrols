@@ -241,10 +241,14 @@ public final class RXStreamsSamples {
                 setGraphic(null);
             } else {
                 name.setText(item.name());
-                if (query.get().isEmpty()) {
-                    name.getKeywords().clear();
-                } else {
-                    name.getKeywords().setAll(query.get());
+                String keyword = query.get();
+                var keywords = name.getKeywords();
+                if (keyword.isEmpty()) {
+                    if (!keywords.isEmpty()) {
+                        keywords.clear();
+                    }
+                } else if (keywords.size() != 1 || !keyword.equals(keywords.get(0))) {
+                    keywords.setAll(keyword);
                 }
                 year.setText(String.valueOf(item.year()));
                 setGraphic(row);

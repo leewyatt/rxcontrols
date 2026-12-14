@@ -1254,7 +1254,7 @@ public class RXMasonryViewSkin<T> extends RXSkinBase<RXMasonryView<T>> {
             // The column choice ignores the item's own height, so each height is asked
             // once its columns are known, at the width it is laid out at; the placement
             // below re-runs the same deterministic fold over these heights.
-            MasonryLayoutEngine.place(new double[Math.max(1, columns)], snappedVgap, spans,
+            MasonryLayoutEngine.place(columns, snappedVgap, spans,
                     (index, startColumn, span) -> {
                         double cellWidth = resolution.spanWidth(startX, startColumn, span);
                         double provided = provider.computeHeight(new RXMasonryView.CellHeightContext<>(

@@ -21,6 +21,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.util.converter.DefaultStringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -323,6 +324,69 @@ public class RXCascaderViewSkinTest {
             Label content = (Label) column.lookup(".rx-cascader-cell .label");
             assertNotNull(content, "custom content label should be present");
             assertEquals("X-a", content.getText(), "createContent override should render");
+        });
+    }
+
+    @Test
+    void renamedItemsUpdateTheLabelWithoutReplacingIt() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderView<String> view = new RXCascaderView<>();
+            RXCascaderItem<String> entry = item("a");
+            view.getRootItems().add(entry);
+            Scene scene = new Scene(new StackPane(view), 260, 220);
+            relayout(scene);
+            ListView<?> column = (ListView<?>) view.lookup(".column0");
+            Label label = (Label) filledCell(column, entry).lookup(".text-label");
+            AtomicInteger changes = new AtomicInteger();
+            label.getParent().getChildrenUnmodifiable().addListener(
+                    (ListChangeListener<Node>) change -> changes.incrementAndGet());
+
+            entry.setValue("b");
+            assertEquals("b", label.getText());
+            assertEquals(0, changes.get());
+
+            view.setConverter(new DefaultStringConverter() {
+                @Override
+                public String toString(String value) {
+                    return "item-" + value;
+                }
+            });
+            relayout(scene);
+            Label refreshed = (Label) filledCell(column, entry).lookup(".text-label");
+            assertEquals("item-b", refreshed.getText());
+        });
+    }
+
+    @Test
+    void customContentCanChangeOrDisappearForTheSameItem() throws InterruptedException {
+        runOnFx(() -> {
+            RXCascaderView<String> view = new RXCascaderView<>();
+            view.setCellFactory(owner -> new RXCascaderCell<>(owner) {
+                private final Label alternate = new Label("alternate");
+
+                @Override
+                protected Node createContent(RXCascaderItem<String> item) {
+                    return switch (item.getValue()) {
+                        case "alternate" -> alternate;
+                        case "blank" -> null;
+                        default -> super.createContent(item);
+                    };
+                }
+            });
+            RXCascaderItem<String> entry = item("a");
+            view.getRootItems().add(entry);
+            Scene scene = new Scene(new StackPane(view), 260, 220);
+            relayout(scene);
+            ListView<?> column = (ListView<?>) view.lookup(".column0");
+            Node original = filledCell(column, entry).lookup(".text-label");
+            var children = original.getParent().getChildrenUnmodifiable();
+            entry.setValue("alternate");
+            assertEquals(1, children.size());
+            assertEquals("alternate", ((Label) children.get(0)).getText());
+            entry.setValue("blank");
+            assertTrue(children.isEmpty());
+            entry.setValue("a");
+            assertEquals(List.of(original), children);
         });
     }
 

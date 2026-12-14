@@ -3,8 +3,6 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -71,12 +69,6 @@ public final class SuggestionListView<T> extends RXListView<T> {
         disposer.registerListener(filtered, this::onFilteredChanged);
         disposer.registerListener(fixedCellSizeProperty(), this::requestLayout);
         disposer.registerEventHandler(this, MouseEvent.MOUSE_CLICKED, this::handleListClicked);
-
-        // Observe the initial suggestions list too (mirrors RXListView's constructor):
-        // a SimpleObjectProperty does not fire invalidated() for its initial value, so
-        // without this a getSuggestions() mutation before the first setSuggestions()
-        // would not reach the backing/filtered view.
-        rebindSuggestions();
     }
 
     // ==================== Dispose ====================
@@ -142,17 +134,18 @@ public final class SuggestionListView<T> extends RXListView<T> {
         }
     }
 
-    /** Highlights the first selectable (non-disabled) row, if any. */
-    private void highlightFirstSelectable() {
+    /** Highlights the first selectable row and scrolls it into view, or clears the highlight if none is selectable. */
+    public void highlightFirstSelectable() {
         MultipleSelectionModel<T> model = getSelectionModel();
-        int count = filtered.size();
-        if (model == null || count == 0) {
+        if (model == null) {
             return;
         }
-        int first = nextSelectableIndex(0, 1, count);
+        int first = nextSelectableIndex(0, 1, filtered.size());
         if (first >= 0) {
             model.select(first);
             scrollTo(first);
+        } else {
+            model.clearSelection();
         }
     }
 
@@ -192,10 +185,8 @@ public final class SuggestionListView<T> extends RXListView<T> {
 
     // ==================== Suggestions ====================
 
-    // FilteredList's source is fixed at construction, so a stable backing list
-    // always mirrors the current `suggestions` source; the FilteredList (and thus
-    // filteredSuggestions) is never rebuilt, keeping its reference stable across
-    // source swaps.
+    // FilteredList has a fixed source. Mirroring keeps the view and its listeners
+    // intact when the owner switches to a different suggestion list.
     private final ObservableList<T> backing = FXCollections.observableArrayList();
     private final FilteredList<T> filtered = new FilteredList<>(backing);
     private final ObservableList<T> filteredView = FXCollections.unmodifiableObservableList(filtered);
@@ -205,42 +196,23 @@ public final class SuggestionListView<T> extends RXListView<T> {
     private final WeakListChangeListener<T> weakSuggestionsListener =
             new WeakListChangeListener<>(suggestionsListener);
 
-    private final ObjectProperty<ObservableList<T>> suggestions =
-            new SimpleObjectProperty<>(this, "suggestions", FXCollections.observableArrayList()) {
-                @Override
-                protected void invalidated() {
-                    rebindSuggestions();
-                }
-            };
-
     /**
-     * The full suggestion source. The list may be replaced wholesale; a
-     * {@code null} source is treated as empty. The read-only
-     * {@link #getFilteredSuggestions() filtered view} stays reference-stable across
-     * swaps.
+     * Switches to a new suggestion source. Passing the current source keeps the highlight.
      *
-     * @return the suggestions property
+     * @param source the source list, or {@code null} for empty
      */
-    public ObjectProperty<ObservableList<T>> suggestionsProperty() {
-        return suggestions;
-    }
-
-    /**
-     * Returns the suggestion source.
-     *
-     * @return the source list, or {@code null}
-     */
-    public ObservableList<T> getSuggestions() {
-        return suggestions.get();
-    }
-
-    /**
-     * Sets the suggestion source.
-     *
-     * @param value the source list, or {@code null} for empty
-     */
-    public void setSuggestions(ObservableList<T> value) {
-        suggestions.set(value);
+    public void observeSuggestions(ObservableList<T> source) {
+        if (observedSuggestions == source) {
+            return;
+        }
+        if (observedSuggestions != null) {
+            observedSuggestions.removeListener(weakSuggestionsListener);
+        }
+        observedSuggestions = source;
+        if (source != null) {
+            source.addListener(weakSuggestionsListener);
+        }
+        syncBacking();
     }
 
     /**
@@ -254,39 +226,17 @@ public final class SuggestionListView<T> extends RXListView<T> {
 
     // ==================== Filter ====================
 
-    private final ObjectProperty<Predicate<T>> filterPredicate =
-            new SimpleObjectProperty<>(this, "filterPredicate") {
-                @Override
-                protected void invalidated() {
-                    applyFilter();
-                }
-            };
-
     /**
-     * The predicate selecting which suggestions are visible. {@code null} shows all.
+     * Filters the suggestions. Reusing the current predicate keeps the highlight.
      *
-     * @return the filter-predicate property
+     * @param predicate the filter, or {@code null} to show all suggestions
      */
-    public ObjectProperty<Predicate<T>> filterPredicateProperty() {
-        return filterPredicate;
-    }
-
-    /**
-     * Returns the filter predicate.
-     *
-     * @return the predicate, or {@code null}
-     */
-    public Predicate<T> getFilterPredicate() {
-        return filterPredicate.get();
-    }
-
-    /**
-     * Sets the filter predicate.
-     *
-     * @param value the predicate, or {@code null} to show all
-     */
-    public void setFilterPredicate(Predicate<T> value) {
-        filterPredicate.set(value);
+    public void applyFilter(Predicate<T> predicate) {
+        if (filtered.getPredicate() == predicate) {
+            return;
+        }
+        filtered.setPredicate(predicate);
+        afterFilteredSettled();
     }
 
     // ==================== Content config ====================
@@ -400,29 +350,12 @@ public final class SuggestionListView<T> extends RXListView<T> {
 
     // ==================== Internal ====================
 
-    private void rebindSuggestions() {
-        if (observedSuggestions != null) {
-            observedSuggestions.removeListener(weakSuggestionsListener);
-        }
-        observedSuggestions = suggestions.get();
-        if (observedSuggestions != null) {
-            observedSuggestions.addListener(weakSuggestionsListener);
-        }
-        syncBacking();
-    }
-
     private void syncBacking() {
-        ObservableList<T> source = suggestions.get();
-        if (source == null) {
+        if (observedSuggestions == null) {
             backing.clear();
         } else {
-            backing.setAll(source);
+            backing.setAll(observedSuggestions);
         }
-        afterFilteredSettled();
-    }
-
-    private void applyFilter() {
-        filtered.setPredicate(filterPredicate.get());
         afterFilteredSettled();
     }
 

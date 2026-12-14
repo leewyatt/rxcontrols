@@ -162,7 +162,7 @@ public class RXSelectBoxSkin<T> extends RXSkinBase<RXSelectBox<T>> {
         super(control);
 
         buildDisplay(control);
-        buildPopup(control);
+        buildPopup();
 
         ripple = new RippleDecoration(display, control.rippleEnabledProperty(),
                 control.stateOverlayEnabledProperty(), control.rippleFillProperty(),
@@ -213,7 +213,7 @@ public class RXSelectBoxSkin<T> extends RXSkinBase<RXSelectBox<T>> {
         display.getChildren().addAll(graphicSlot, summaryLabel, arrowButton);
     }
 
-    private void buildPopup(RXSelectBox<T> control) {
+    private void buildPopup() {
         container.getStyleClass().add("container");
 
         Region searchIcon = new Region();
@@ -233,7 +233,6 @@ public class RXSelectBoxSkin<T> extends RXSkinBase<RXSelectBox<T>> {
         popupList.setItems(filtered);
         popupList.setSelectionMode(SelectionMode.SINGLE);
         popupList.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
-        popupList.setCellFactory(view -> new SelectionCell<>(control, filtered));
         VBox.setVgrow(popupList, Priority.ALWAYS);
 
         clearButton.getStyleClass().add("clear-button");

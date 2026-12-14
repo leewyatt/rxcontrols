@@ -1,7 +1,6 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollable;
-import javafx.scene.Node;
 
 /**
  * Smooth-scroll adapter for the vertical-only Rx virtual viewport shell.
@@ -12,12 +11,6 @@ final class VirtualViewportSmoothScrollable implements SmoothScrollable {
 
     VirtualViewportSmoothScrollable(VirtualViewportBase<?, ?> viewport) {
         this.viewport = viewport;
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public Node eventNode() {
-        return viewport;
     }
 
     /** {@inheritDoc} */
@@ -53,12 +46,6 @@ final class VirtualViewportSmoothScrollable implements SmoothScrollable {
     @Override
     public double getMaxOffsetY() {
         return viewport.maxVerticalScrollOffset();
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public double getViewportWidth() {
-        return viewport.getWidth();
     }
 
     /** {@inheritDoc} */

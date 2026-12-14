@@ -1,19 +1,10 @@
 package io.github.leewyatt.rxcontrols.internal.smooth;
 
-import javafx.scene.Node;
-
 /**
  * Pixel-offset adapter used by {@link SmoothScrollEngine}. Implementations
  * translate the engine's offset writes to a concrete scroll surface.
  */
 public interface SmoothScrollable {
-
-    /**
-     * Returns the node that receives wheel events, if any.
-     *
-     * @return the event node, or {@code null}
-     */
-    Node eventNode();
 
     /**
      * Returns the current horizontal pixel offset.
@@ -58,13 +49,6 @@ public interface SmoothScrollable {
      * @return the vertical maximum
      */
     double getMaxOffsetY();
-
-    /**
-     * Returns the viewport width.
-     *
-     * @return the viewport width
-     */
-    double getViewportWidth();
 
     /**
      * Returns the viewport height.
