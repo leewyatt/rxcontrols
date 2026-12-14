@@ -432,10 +432,8 @@ public final class RXPagedPaneSamples {
                 setGraphic(null);
             } else {
                 avatar.setText(DataViewKit.initials(contact.name()));
-                // The cell is reused for other contacts: swap the color it added last time.
-                avatar.getStyleClass().removeAll(AVATAR_COLORS);
-                avatar.getStyleClass().add(AVATAR_COLORS[Math.floorMod(contact.name().hashCode(),
-                        AVATAR_COLORS.length)]);
+                String color = AVATAR_COLORS[Math.floorMod(contact.name().hashCode(), AVATAR_COLORS.length)];
+                DataViewKit.paint(avatar, color);
                 name.setText(contact.name());
                 detail.setText(contact.detail());
                 setGraphic(row);
