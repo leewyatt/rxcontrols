@@ -1297,7 +1297,7 @@ public class RXMasonryPane extends Pane {
     // measured at, so measure and layout never disagree on a child's slot.
     private record LayoutMetrics(Resolution resolution, List<Node> managed,
                                  double[] areaWidths, double[] blockHeights,
-                                 MasonryLayoutEngine.OutlineResult result) {
+                                 MasonryLayoutEngine.Result result) {
 
         int columns() {
             return resolution.columns();
@@ -1547,7 +1547,7 @@ public class RXMasonryPane extends Pane {
         }
         // The column choice ignores a child's own height, so each child is measured once
         // its columns are known, at the width it is laid out at.
-        MasonryLayoutEngine.OutlineResult result = MasonryLayoutEngine.place(new double[Math.max(1, columns)],
+        MasonryLayoutEngine.Result result = MasonryLayoutEngine.place(columns,
                 snapSpaceY(sanitizedVgap()), spans, (index, startColumn, span) -> {
                     Node child = managed.get(index);
                     areaWidths[index] = areaWidth(resolution, startColumn, span);
