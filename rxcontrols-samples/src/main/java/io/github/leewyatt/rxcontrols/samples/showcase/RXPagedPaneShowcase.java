@@ -1,8 +1,10 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
+import io.github.leewyatt.rxcontrols.RXCopyButton;
 import io.github.leewyatt.rxcontrols.RXPageLoader.Request;
 import io.github.leewyatt.rxcontrols.RXPageLoader.Result;
 import io.github.leewyatt.rxcontrols.RXPagedPane;
+import io.github.leewyatt.rxcontrols.RXPagedPane.PaginationSide;
 import io.github.leewyatt.rxcontrols.RXPagination;
 import io.github.leewyatt.rxcontrols.RXPagination.DisplayMode;
 import io.github.leewyatt.rxcontrols.RXPaginationModel;
@@ -35,6 +37,7 @@ import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 /**
@@ -82,7 +85,7 @@ public class RXPagedPaneShowcase extends RXShowcaseApplication {
 
     @Override
     protected String subtitle() {
-        return "A content node over a pagination bar that loads one page at a time";
+        return "Load one page at a time with a pagination row above or below the content";
     }
 
     @Override
@@ -285,11 +288,37 @@ public class RXPagedPaneShowcase extends RXShowcaseApplication {
 
     private Node buildBarGrid() {
         RXPagination bar = paged.getPagination();
+        ComboBox<PaginationSide> side = new ComboBox<>();
+        side.getItems().setAll(PaginationSide.values());
+        side.setValue(paged.getPaginationSide());
+        side.setMaxWidth(Double.MAX_VALUE);
+        paged.paginationSideProperty().bind(side.valueProperty());
+
         ComboBox<HPos> halignment = new ComboBox<>();
         halignment.getItems().setAll(HPos.values());
         halignment.setValue(paged.getPaginationHalignment());
         halignment.setMaxWidth(Double.MAX_VALUE);
         paged.paginationHalignmentProperty().bind(halignment.valueProperty());
+
+        Button refresh = new Button("Refresh");
+        refresh.setOnAction(event -> paged.reload());
+        refresh.disableProperty().bind(paged.loadingProperty().or(paged.pageFactoryProperty().isNull()));
+        CheckBox leading = new CheckBox("Refresh");
+        leading.setSelected(true);
+        paged.paginationLeadingProperty().bind(Bindings.createObjectBinding(
+                () -> leading.isSelected() ? refresh : null, leading.selectedProperty()));
+
+        RXCopyButton copy = new RXCopyButton("Copy page");
+        copy.setContentFactory(() -> RXCopyButton.textContent(paged.getItems().stream()
+                .map(item -> item.number() + "\t" + item.title() + "\t" + item.group())
+                .collect(Collectors.joining("\n"))));
+        copy.disableProperty().bind(paged.loadingProperty().or(paged.errorProperty().isNotNull())
+                .or(paged.pageFactoryProperty().isNull()).or(Bindings.isEmpty(paged.getItems())));
+        paged.getItems().addListener((ListChangeListener<Row>) change -> copy.resetFeedback());
+        CheckBox trailing = new CheckBox("Copy page");
+        trailing.setSelected(true);
+        paged.paginationTrailingProperty().bind(Bindings.createObjectBinding(
+                () -> trailing.isSelected() ? copy : null, trailing.selectedProperty()));
 
         ComboBox<DisplayMode> mode = new ComboBox<>();
         mode.getItems().setAll(DisplayMode.values());
@@ -306,7 +335,10 @@ public class RXPagedPaneShowcase extends RXShowcaseApplication {
         bar.pageJumperVisibleProperty().bind(jumper.selectedProperty());
 
         return createGrid(
+                row("paginationSide", side),
                 row("paginationHalignment", halignment),
+                row("paginationLeading", leading),
+                row("paginationTrailing", trailing),
                 row("Display mode", mode),
                 row(total),
                 row(selector),

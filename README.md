@@ -340,7 +340,7 @@ Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>
 | Component | Purpose |
 |---|---|
 | `RXBreadcrumbBar<T>` | Root-to-current path with navigation requests, branch menus, and middle-item overflow. |
-| `RXPagedPane<T>` | A content node over a pagination bar for a remote result: given the node and a function that loads a page, it loads the first page, follows the bar, covers the content while a page loads, and shows an empty view or an error view with retry. |
+| `RXPagedPane<T>` | Loads remote results one page at a time and handles loading, empty and error views with retry. Place the pagination row above or below the content and add controls at either end. |
 | `RXPagination` | Page buttons between previous and next, with compact and editable compact modes, a total, a page size selector, and a page jumper. |
 | `RXSidebar` | Permanent hierarchical sidebar with expanded and mini modes. |
 | `RXStepper` | Steps of a long task, horizontal or vertical: headers that show the current, completed, and failed steps, and the content of the current step. Going forward validates each step through `RXStep.Validation`. |
@@ -361,6 +361,15 @@ Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>
 Non-Node types in this family are `RXPopupMenu`, `RXPopover` (a floating card anchored to a node; opening it moves the focus into its content, while opening it on hover leaves the focus where it was), `RXDialogs`, and `RXSnackbars`.
 
 `RXPaginationModel` holds the paging state (total, page size, page count, current page); every `RXPagination` given the same model shows the same page. `RXPageLoader<T>` loads the page a model asks for from a remote source and publishes the rows, the loading state, and the last error as properties; replaced requests are cancelled and their answers never shown. `RXPagedPane<T>` wires a model, a bar, a loader, and an `RXStatePane` for the common case; build from the parts when a view needs a model of its own or another layout.
+
+By default the pagination bar sits at the bottom right. To put it above the content and center it in the space between two actions, configure the row on the pane.
+
+```java
+paged.setPaginationSide(RXPagedPane.PaginationSide.TOP);
+paged.setPaginationLeading(refreshButton);
+paged.setPaginationTrailing(exportButton);
+paged.setPaginationHalignment(HPos.CENTER);
+```
 
 Dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards and icons are shown in the nearest `RXOverlayPane` above the node they are requested from, so an application wraps its scene root in one:
 

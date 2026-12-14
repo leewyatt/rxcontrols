@@ -7,6 +7,7 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableColumn.SortType;
 import javafx.scene.control.TableView;
@@ -22,7 +23,8 @@ import java.util.stream.IntStream;
 /**
  * Minimal {@link RXPagedPane} demo: a table of orders loaded one page at a time from a pretend
  * server. The pane is given the table and the call that loads a page; it loads the first page,
- * follows its pagination bar and covers the table while a page loads.
+ * follows its pagination bar and covers the table while a page loads. A refresh button
+ * shares the row with the bar.
  *
  * <p>Clicking a column header sorts on the server. The table would sort only the rows of the
  * page it shows, so its sort policy stores the sort order for the page factory and reloads the
@@ -52,6 +54,11 @@ public class RXPagedPaneDemo extends Application {
         paged.getPagination().setTotalVisible(true);
         paged.getPagination().setPageSizeSelectorVisible(true);
         paged.getStatePane().setLoadingText("Loading orders");
+
+        Button refresh = new Button("Refresh");
+        refresh.setOnAction(event -> paged.reload());
+        refresh.disableProperty().bind(paged.loadingProperty());
+        paged.setPaginationLeading(refresh);
 
         TableView<Order> table = new TableView<>(paged.getItems());
         TableColumn<Order, String> id = column("Order", order -> "#" + order.id());

@@ -340,7 +340,7 @@ View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、�
 | 组件 | 用途 |
 |---|---|
 | `RXBreadcrumbBar<T>` | 带导航请求、分支菜单和中段折叠的 root-to-current 路径。 |
-| `RXPagedPane<T>` | 远程结果的分页视图：内容节点在上，分页栏在下。应用提供内容节点和加载一页的函数，组件负责首次加载、跟随分页栏翻页、加载时遮住内容，并显示空视图和带重试的错误视图。 |
+| `RXPagedPane<T>` | 按页加载远程数据，处理加载遮罩、空视图和带重试的错误视图。分页栏可以放在内容上方或下方，两端都能放操作按钮等节点。 |
 | `RXPagination` | 上一页、下一页之间的页码按钮，另有简洁和可编辑简洁两种模式，可显示总数、每页条数选择和快速跳转。 |
 | `RXSidebar` | 支持 expanded/mini 模式的永久分层侧边栏。 |
 | `RXStepper` | 把一项长任务分成几步，横向或纵向：步骤头显示当前、已完成和出错的步骤，下面是当前步骤的内容。向前走时通过 `RXStep.Validation` 校验每一步。 |
@@ -361,6 +361,15 @@ View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、�
 这个家族中的非 Node 类型包括 `RXPopupMenu`、`RXPopover`（锚定在节点上的浮动卡片；打开时焦点移入卡片内容，悬停打开时焦点留在原处）、`RXDialogs` 和 `RXSnackbars`。
 
 `RXPaginationModel` 保存分页状态（总数、每页条数、总页数、当前页），使用同一个状态对象的多个 `RXPagination` 显示同一页。`RXPageLoader<T>` 按状态对象要求的页从远程数据源加载，把行、加载状态和最近一次错误作为属性发布；被替换的请求会被取消，它们的结果不会显示。`RXPagedPane<T>` 为常见场景把状态对象、分页栏、加载器和 `RXStatePane` 接在一起；视图需要自己的状态对象或别的布局时，用这些零件自己接。
+
+分页器默认靠右显示在内容下方。下面把分页栏移到顶部，让分页器在刷新和导出按钮之间的剩余空间内居中。
+
+```java
+paged.setPaginationSide(RXPagedPane.PaginationSide.TOP);
+paged.setPaginationLeading(refreshButton);
+paged.setPaginationTrailing(exportButton);
+paged.setPaginationHalignment(HPos.CENTER);
+```
 
 Dialog、Snackbar、粒子爆发、引导、导航菜单面板以及验证提示卡和图标都显示在发起请求的节点上方最近的 `RXOverlayPane` 里，所以应用需要把场景根包进一个：
 
