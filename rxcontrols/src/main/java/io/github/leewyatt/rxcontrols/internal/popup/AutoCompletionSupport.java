@@ -131,7 +131,7 @@ public final class AutoCompletionSupport<T> {
         if (disposed) {
             return;
         }
-        suggestionListView.setSuggestions(value);
+        suggestionListView.observeSuggestions(value);
     }
 
     /**
@@ -290,7 +290,7 @@ public final class AutoCompletionSupport<T> {
         if (factory == null) {
             factory = defaultFilterFactory;
         }
-        suggestionListView.setFilterPredicate(factory.apply(query));
+        suggestionListView.applyFilter(factory.apply(query));
         boolean shouldShow = field.isFocused()
                 && !suggestionListView.getFilteredSuggestions().isEmpty()
                 && (openOnEmptyText || !query.isEmpty());

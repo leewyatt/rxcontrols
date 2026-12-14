@@ -130,7 +130,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         disposer.registerListener(control.vgapProperty(), content::requestLayout);
 
         // Suggestion popup wiring.
-        suggestionListView.setSuggestions(control.getSuggestions());
+        suggestionListView.observeSuggestions(control.getSuggestions());
         suggestionListView.setConverter(control.getConverter());
         suggestionListView.setApplicationCellFactory(control.getSuggestionCellFactory());
         suggestionListView.setVisibleRowCount(control.getVisibleRowCount());
@@ -659,7 +659,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
 
     private void applyFilterAndMaybeShow(boolean openOnEmptyText) {
         String query = editor.getText() == null ? "" : editor.getText();
-        suggestionListView.setFilterPredicate(buildPredicate(query));
+        suggestionListView.applyFilter(buildPredicate(query));
         boolean shouldShow = editor.isFocused()
                 && !suggestionListView.getFilteredSuggestions().isEmpty()
                 && (openOnEmptyText || !query.isEmpty());
@@ -691,7 +691,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
             return;
         }
         String query = editor.getText() == null ? "" : editor.getText();
-        suggestionListView.setFilterPredicate(buildPredicate(query));
+        suggestionListView.applyFilter(buildPredicate(query));
         // Chip set / allowDuplicates changed, so an item's selectable state may have too.
         suggestionListView.refreshDisabledState();
     }

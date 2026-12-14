@@ -477,7 +477,7 @@ class RXValidationStatesThemeTest {
         for (int i = 0; i < 20; i++) {
             items.add("Item " + i);
         }
-        suggestions.setSuggestions(FXCollections.observableArrayList(items));
+        suggestions.observeSuggestions(FXCollections.observableArrayList(items));
         try {
             return popupFills(() -> {
                 popup.show(field);
