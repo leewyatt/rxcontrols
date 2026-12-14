@@ -697,7 +697,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         return !control.isAllowDuplicates() && control.getChips().contains(item);
     }
 
-    // Reusing a filter leaves the cursor in place even when its row becomes disabled.
+    // The same predicate preserves the old highlight even when row availability changes.
     private void updateSuggestionHighlight(boolean visibilityChanged) {
         if (!popup.isShowing()) {
             return;
@@ -705,7 +705,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         RXChipInput<T> control = getSkinnable();
         T highlighted = suggestionListView.highlightedItem();
         boolean disabled = highlighted != null && isSuggestionDisabled(control, highlighted);
-        if (control.isAutoSelectFirstSuggestion() && (visibilityChanged || disabled)) {
+        if (control.isAutoSelectFirstSuggestion() && (visibilityChanged || highlighted == null || disabled)) {
             suggestionListView.highlightFirstSelectable();
         } else if (disabled) {
             suggestionListView.getSelectionModel().clearSelection();
