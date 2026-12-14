@@ -142,17 +142,18 @@ public final class SuggestionListView<T> extends RXListView<T> {
         }
     }
 
-    /** Highlights the first selectable (non-disabled) row, if any. */
-    private void highlightFirstSelectable() {
+    /** Highlights the first selectable row and scrolls it into view, or clears the highlight if none is selectable. */
+    public void highlightFirstSelectable() {
         MultipleSelectionModel<T> model = getSelectionModel();
-        int count = filtered.size();
-        if (model == null || count == 0) {
+        if (model == null) {
             return;
         }
-        int first = nextSelectableIndex(0, 1, count);
+        int first = nextSelectableIndex(0, 1, filtered.size());
         if (first >= 0) {
             model.select(first);
             scrollTo(first);
+        } else {
+            model.clearSelection();
         }
     }
 

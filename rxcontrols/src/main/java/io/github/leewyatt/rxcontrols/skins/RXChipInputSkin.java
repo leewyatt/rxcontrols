@@ -172,8 +172,13 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
                 () -> suggestionListView.setApplicationCellFactory(control.getSuggestionCellFactory()));
         disposer.registerListener(control.visibleRowCountProperty(),
                 () -> suggestionListView.setVisibleRowCount(control.getVisibleRowCount()));
-        disposer.registerListener(popup.showingProperty(),
-                () -> ChipInputAccess.setPopupShowing(control, popup.isShowing()));
+        disposer.registerListener(popup.showingProperty(), () -> {
+            // Reopening with the same predicate does not trigger a refilter.
+            if (popup.isShowing() && control.isAutoSelectFirstSuggestion()) {
+                suggestionListView.highlightFirstSelectable();
+            }
+            ChipInputAccess.setPopupShowing(control, popup.isShowing());
+        });
         disposer.registerListener(suggestionListView.getFilteredSuggestions(), this::onFilteredSuggestionsChanged);
         disposer.registerDisposeTask(filterDebounce::stop);
         // Registered after the showing listener, so it runs before that listener is
@@ -518,9 +523,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
             suggestionListView.moveHighlight(1);
         } else {
             applyFilterAndMaybeShow(true);
-            // DOWN-to-open lands on the first row. With autoSelectFirstSuggestion the
-            // popup already opens with row 0 highlighted, so only advance when nothing is
-            // highlighted yet — otherwise DOWN would skip the auto-highlighted first row.
+            // Do not advance past the first selectable row if opening already highlighted it.
             if (popup.isShowing() && suggestionListView.highlightedItem() == null) {
                 suggestionListView.moveHighlight(1);
             }
