@@ -281,7 +281,7 @@ public class RXMasonryPaneShowcase extends RXShowcaseApplication {
         masonry.alignmentProperty().bind(alignmentBox.valueProperty());
 
         Button addButton = new Button("Add card");
-        addButton.setOnAction(e -> masonry.getChildren().add(createCard(nextCardIndex++)));
+        addButton.setOnAction(e -> masonry.addAnimated(createCard(nextCardIndex++)));
 
         Button removeButton = new Button("Remove last");
         removeButton.setOnAction(e -> {

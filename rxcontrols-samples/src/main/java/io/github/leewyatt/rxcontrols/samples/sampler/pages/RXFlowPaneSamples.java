@@ -11,6 +11,8 @@ import javafx.beans.binding.Bindings;
 import javafx.beans.binding.DoubleBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.geometry.HPos;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
@@ -91,10 +93,13 @@ public final class RXFlowPaneSamples {
         flow.setAlignment(Pos.TOP_CENTER);
         // Matches the Items: Center choice; columns otherwise default to the left.
         flow.setColumnHalignment(HPos.CENTER);
+        // A fading item is still a child but no longer a target for Remove last.
+        ObservableList<Node> blocks = FXCollections.observableArrayList();
         int[] next = {0};
         for (; next[0] < START_COUNT; next[0]++) {
-            flow.getChildren().add(block(next[0]));
+            blocks.add(block(next[0]));
         }
+        flow.getChildren().setAll(blocks);
 
         ScrollPane scroll = new ScrollPane(flow);
         scroll.getStyleClass().add("flow-board");
@@ -108,17 +113,21 @@ public final class RXFlowPaneSamples {
         stage.setMinWidth(0.0);
 
         RXButton add = plain("Add");
-        add.setOnAction(event -> flow.getChildren().add(block(next[0]++)));
+        add.setOnAction(event -> {
+            Node block = block(next[0]++);
+            blocks.add(block);
+            flow.addAnimated(block);
+        });
         RXButton remove = plain("Remove last");
-        remove.setOnAction(event -> flow.getChildren().remove(flow.getChildren().size() - 1));
-        remove.disableProperty().bind(Bindings.isEmpty(flow.getChildren()));
+        remove.setOnAction(event -> flow.removeAnimated(blocks.remove(blocks.size() - 1)));
+        remove.disableProperty().bind(Bindings.isEmpty(blocks));
         FocusHandOff.onDisable(remove, add);
 
         BooleanProperty rows = new SimpleBooleanProperty(true);
         HBox sizeBar = sizeBar(flow, scroll, stage, rows, add, remove);
         Label count = text("", "muted");
         count.textProperty().bind(Bindings.createStringBinding(
-                () -> flow.getChildren().size() + " blocks", flow.getChildren()));
+                () -> blocks.size() + " blocks", blocks));
 
         VBox box = new VBox(12.0, sizeBar, layoutBar(flow, rows), stage, count);
         // As wide as the page's widest content, so the board fills whatever width the card gives.

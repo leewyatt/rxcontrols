@@ -169,6 +169,10 @@ Sampler 适合比较职责相近的组件、交互式验证属性、切换主题
 | `RXRow` | 根据断点解析列规格的响应式栅格行。 |
 | `RXCol` | 与 `RXRow` 配套使用的栅格列和内容宿主。 |
 
+**布局动画变更。** 在 `RXFlowPane`、`RXTilePane`、`RXMasonryPane` 和 `RXDashboardPane` 中，通过列表的 `add`、`addAll` 或 `setAll` 加入的新项现在直接显示。需要淡入时，改用容器的 `addAnimated` 或 `addAllAnimated`。开启 `animated` 时，存留项仍可滑动到新位置。
+
+Flow、Tile、Masonry 还提供 `removeAnimated`、`removeAllAnimated` 和 `clearAnimated`。淡出节点立即让出布局空间，动画结束后才离开 `getChildren()`。直接操作列表会立即移除节点，Dashboard 仍通过 `getCards()` 直接删除卡片。
+
 ### 按钮、切换与紧凑选择
 
 | 组件 | 用途 |

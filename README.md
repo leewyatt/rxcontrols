@@ -169,6 +169,10 @@ The following sections list the directly usable public UI components. Companion 
 | `RXRow` | Responsive grid row that resolves breakpoint-specific column specifications. |
 | `RXCol` | Grid column/content host used with `RXRow`. |
 
+**Layout animation change.** In `RXFlowPane`, `RXTilePane`, `RXMasonryPane` and `RXDashboardPane`, new items added with `add`, `addAll` or `setAll` on the live list now appear in place. Use `addAnimated` or `addAllAnimated` on the pane to request a fade-in. With `animated` enabled, existing items can still glide when their positions change.
+
+Flow, tile and masonry panes also offer `removeAnimated`, `removeAllAnimated` and `clearAnimated`. Fading children leave the layout immediately and leave `getChildren()` when the fade ends. Direct list removals are immediate, including removals from a dashboard's `getCards()`.
+
 ### Buttons, toggles, and compact choices
 
 | Component | Purpose |

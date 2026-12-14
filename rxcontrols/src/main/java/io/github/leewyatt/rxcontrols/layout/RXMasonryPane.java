@@ -808,10 +808,11 @@ public class RXMasonryPane extends Pane {
      * gap change in an {@code HBox}) still glides. Other changes, such as a child growing,
      * still glide, unless they land in the same layout pass as such a resize.
      *
-     * <p>Only children placed on the previous layout glide. Ordinary additions, newly
-     * managed children and children back after missing a layout appear in place.
-     * Entrances require animation to be enabled when added and at layout. The first
-     * layout in a scene and layouts outside a scene always place children directly.
+     * <p>Only children placed on the previous layout glide. Ordinary additions and
+     * newly managed children appear in place. After a layout without a child, adding
+     * it again counts as a new addition. Entrances require animation to be enabled
+     * both when added and at layout. The first layout in a scene and layouts outside
+     * a scene always place children directly.
      * A child removed and put back before the next layout keeps its previous motion
      * or pending entrance, just like a child retained by {@code setAll}.</p>
      *
@@ -1006,9 +1007,11 @@ public class RXMasonryPane extends Pane {
     // ==================== Animated removal ====================
 
     /**
-     * Removes a child with a fade-out animation, letting the surviving children
-     * reflow into the freed space at the same time. If animation is disabled (or
-     * the pane is not in a scene) the child is removed immediately.
+     * Removes a child with a fade-out. It leaves the layout at once, so the other
+     * children can reflow, and leaves the children list when the fade ends. If
+     * animation is off, the pane is outside a scene, or the child's {@code managed},
+     * {@code translateX}, {@code translateY} or {@code opacity} is bound, removal
+     * is immediate. Removing it directly from the children list is always immediate.
      *
      * @param child the child to remove
      * @return {@code true} if the child was a member of this pane

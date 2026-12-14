@@ -178,7 +178,7 @@ public final class RXDashboardPaneSamples {
                 new Choice<>("Push", CollisionPolicy.PUSH), new Choice<>("Block", CollisionPolicy.BLOCK));
 
         RXButton add = plain("Add card");
-        add.setOnAction(event -> board.getCards().add(numberCard(next[0]++)));
+        add.setOnAction(event -> board.addAnimated(numberCard(next[0]++)));
         RXButton remove = plain("Remove last");
         remove.setOnAction(event -> {
             board.getCards().remove(board.getCards().size() - 1);

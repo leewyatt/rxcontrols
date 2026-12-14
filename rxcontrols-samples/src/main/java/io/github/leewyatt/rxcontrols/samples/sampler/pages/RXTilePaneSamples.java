@@ -9,6 +9,8 @@ import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import io.github.leewyatt.rxcontrols.layout.RXTilePane;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.Choice;
 import javafx.beans.binding.Bindings;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -78,10 +80,13 @@ public final class RXTilePaneSamples {
         tiles.setPrefTileHeight(TILE_SIZE);
         tiles.setHgap(8.0);
         tiles.setVgap(8.0);
+        // A fading item is still a child but no longer a target for Remove last.
+        ObservableList<Node> apps = FXCollections.observableArrayList();
         int[] next = {0};
         for (; next[0] < APPS.length; next[0]++) {
-            tiles.getChildren().add(app(APPS[next[0]]));
+            apps.add(app(APPS[next[0]]));
         }
+        tiles.getChildren().setAll(apps);
         Label columns = text("", "frame-size");
         columns.textProperty().bind(Bindings.createStringBinding(
                 () -> tiles.getActualColumnCount() + " columns", tiles.actualColumnCountProperty()));
@@ -105,10 +110,14 @@ public final class RXTilePaneSamples {
         animate.selectedProperty().bindBidirectional(tiles.animatedProperty());
 
         RXButton add = plain("Add app");
-        add.setOnAction(event -> tiles.getChildren().add(app(APPS[next[0]++ % APPS.length])));
+        add.setOnAction(event -> {
+            Node app = app(APPS[next[0]++ % APPS.length]);
+            apps.add(app);
+            tiles.addAnimated(app);
+        });
         RXButton remove = plain("Remove last");
-        remove.setOnAction(event -> tiles.getChildren().remove(tiles.getChildren().size() - 1));
-        remove.disableProperty().bind(Bindings.isEmpty(tiles.getChildren()));
+        remove.setOnAction(event -> tiles.removeAnimated(apps.remove(apps.size() - 1)));
+        remove.disableProperty().bind(Bindings.isEmpty(apps));
         FocusHandOff.onDisable(remove, add);
         for (Region region : List.of(add, remove)) {
             region.setMinWidth(Region.USE_PREF_SIZE);

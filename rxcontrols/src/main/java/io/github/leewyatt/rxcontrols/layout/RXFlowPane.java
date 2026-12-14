@@ -954,10 +954,11 @@ public class RXFlowPane extends Pane {
      * size, counts as imposed by the parent; an extent that follows the pane's own
      * computed preferred size still glides.
      *
-     * <p>Only children placed on the previous layout glide. Ordinary additions, newly
-     * managed children and children back after missing a layout appear in place.
-     * Entrances require animation to be enabled when added and at layout. The first
-     * layout in a scene and layouts outside a scene always place children directly.
+     * <p>Only children placed on the previous layout glide. Ordinary additions and
+     * newly managed children appear in place. After a layout without a child, adding
+     * it again counts as a new addition. Entrances require animation to be enabled
+     * both when added and at layout. The first layout in a scene and layouts outside
+     * a scene always place children directly.
      * A child removed and put back before the next layout keeps its previous motion
      * or pending entrance, just like a child retained by {@code setAll}.</p>
      *
