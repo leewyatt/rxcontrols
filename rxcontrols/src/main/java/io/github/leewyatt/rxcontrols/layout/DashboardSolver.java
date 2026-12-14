@@ -56,19 +56,6 @@ final class DashboardSolver {
                    int minColumnSpan, int maxColumnSpan, int minRowSpan, int maxRowSpan) {
 
         /**
-         * Returns an item that accepts any span.
-         *
-         * @param key       the card
-         * @param placement where the card is now
-         * @param locked    whether the card is locked
-         * @param <K>       the key type
-         * @return the item
-         */
-        static <K> Item<K> of(K key, Placement placement, boolean locked) {
-            return new Item<>(key, placement, locked, 1, Integer.MAX_VALUE, 1, Integer.MAX_VALUE);
-        }
-
-        /**
          * Returns this item at another placement.
          *
          * @param other the new placement

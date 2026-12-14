@@ -153,8 +153,7 @@ public class DashboardSolverTest {
      */
     @Test
     public void lockedCardItselfCanBeMovedByCode() {
-        List<Item<String>> start = List.of(new Item<>("A", p(0, 0, 2, 1), true, 1, Integer.MAX_VALUE, 1,
-                Integer.MAX_VALUE), item("B", 2, 0, 1, 1), item("C", 2, 1, 1, 1));
+        List<Item<String>> start = List.of(locked("A", 0, 0, 2, 1), item("B", 2, 0, 1, 1), item("C", 2, 1, 1, 1));
         assertLayout(DashboardSolver.solve(start, "A", p(1, 0, 2, 1), false, FOUR),
                 "A", p(1, 0, 2, 1), "B", p(2, 1, 1, 1), "C", p(2, 2, 1, 1));
         List<Item<String>> twoLocked = List.of(start.get(0), locked("B", 2, 0, 1, 1), start.get(2));
@@ -366,8 +365,7 @@ public class DashboardSolverTest {
             for (int step = 0; step < 250; step++) {
                 int operation = random.nextInt(10);
                 if (items.isEmpty() || operation == 0) {
-                    Item<String> added = new Item<>("c" + nextId++, randomPlacement(random, columns), random.nextInt(5) == 0,
-                            1, Integer.MAX_VALUE, 1, Integer.MAX_VALUE);
+                    Item<String> added = item("c" + nextId++, randomPlacement(random, columns), random.nextInt(5) == 0);
                     Map<String, Placement> result = random.nextBoolean()
                             ? DashboardSolver.add(items, added, added.placement(), random.nextBoolean(), columns)
                             : DashboardSolver.addAtFirstFit(items, added, columns);
@@ -411,11 +409,15 @@ public class DashboardSolverTest {
     }
 
     private static Item<String> item(String key, int column, int row, int columnSpan, int rowSpan) {
-        return Item.of(key, p(column, row, columnSpan, rowSpan), false);
+        return item(key, p(column, row, columnSpan, rowSpan), false);
     }
 
     private static Item<String> locked(String key, int column, int row, int columnSpan, int rowSpan) {
-        return Item.of(key, p(column, row, columnSpan, rowSpan), true);
+        return item(key, p(column, row, columnSpan, rowSpan), true);
+    }
+
+    private static Item<String> item(String key, Placement placement, boolean locked) {
+        return new Item<>(key, placement, locked, 1, Integer.MAX_VALUE, 1, Integer.MAX_VALUE);
     }
 
     private static Placement p(int column, int row, int columnSpan, int rowSpan) {
@@ -445,7 +447,7 @@ public class DashboardSolverTest {
 
     private static List<Item<String>> items(Map<String, Placement> layout) {
         List<Item<String>> items = new ArrayList<>();
-        layout.forEach((key, placement) -> items.add(Item.of(key, placement, false)));
+        layout.forEach((key, placement) -> items.add(item(key, placement, false)));
         return items;
     }
 
