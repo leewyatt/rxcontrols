@@ -8,6 +8,7 @@ import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXPageLoader.Request;
 import io.github.leewyatt.rxcontrols.RXPageLoader.Result;
 import io.github.leewyatt.rxcontrols.RXPagedPane;
+import io.github.leewyatt.rxcontrols.RXPagedPane.PaginationSide;
 import io.github.leewyatt.rxcontrols.RXPagination;
 import io.github.leewyatt.rxcontrols.RXPagination.DisplayMode;
 import io.github.leewyatt.rxcontrols.RXPaginationModel;
@@ -114,8 +115,8 @@ public final class RXPagedPaneSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "A content node over a pagination bar that loads a remote result one page at a time, "
-                        + "with loading, empty and error views.",
+                "Load a remote result one page at a time, with the pagination row above or below the content "
+                        + "and optional actions at either end.",
                 List.of("Show a remote result page by page in any view: a table, a list, a grid of tiles or "
                                 + "a photo wall.",
                         "For a list in memory, or a bar placed away from the view, use RXPagination with its "
@@ -139,10 +140,9 @@ public final class RXPagedPaneSamples {
                                         + "checks that no page is loading and the last load did not fail.",
                                 orderTable()),
                         SampleCard.canvas("Contacts",
-                                "An RXListView with two sources. Another page factory is another source, so "
-                                        + "switching goes back to the first page. Stop loading cancels the stage "
-                                        + "the application returned; the pane shows that as a failure, here in "
-                                        + "an error view of the application's own.",
+                                "The top row centers the bar between the source picker and Stop loading. "
+                                        + "Switching sources returns to the first page. Stopping a request "
+                                        + "shows a custom error view with a retry button.",
                                 contacts()),
                         SampleCard.canvas("Time zone search",
                                 "A ListView. Every letter typed calls reloadFirstPage, and the request it "
@@ -349,6 +349,9 @@ public final class RXPagedPaneSamples {
         PretendServer<Contact> supplierServer = new PretendServer<>(companies, 1500);
 
         RXPagedPane<Contact> paged = new RXPagedPane<>();
+        paged.setPaginationSide(PaginationSide.TOP);
+        paged.setPaginationHalignment(HPos.CENTER);
+        paged.getPagination().setDisplayMode(DisplayMode.COMPACT);
         paged.getPagination().setTotalVisible(true);
         paged.getModel().setPageSize(5);
         paged.setPadding(new Insets(12.0));
@@ -397,12 +400,9 @@ public final class RXPagedPaneSamples {
         stop.disableProperty().bind(paged.loadingProperty().not());
         FocusHandOff.onDisable(stop, source);
 
-        HBox header = new HBox(8.0, source, spacer(), stop);
-        header.setAlignment(Pos.CENTER_LEFT);
-        header.getStyleClass().add("frame-bar");
-        BorderPane window = new BorderPane(paged);
-        window.setTop(header);
-        return wideFrame(440.0, window);
+        paged.setPaginationLeading(source);
+        paged.setPaginationTrailing(stop);
+        return wideFrame(440.0, paged);
     }
 
     private static final class ContactCell extends RXListCell<Contact> {

@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.RXPageLoader.Request;
 import io.github.leewyatt.rxcontrols.RXPageLoader.Result;
 import io.github.leewyatt.rxcontrols.internal.Resources;
+import io.github.leewyatt.rxcontrols.internal.transition.ContentBias;
 import io.github.leewyatt.rxcontrols.skins.RXPagedPaneSkin;
 import javafx.beans.DefaultProperty;
 import javafx.beans.binding.Bindings;
@@ -37,15 +38,18 @@ import java.util.concurrent.ExecutionException;
 import java.util.function.Function;
 
 /**
- * Shows one page of a remote result at a time: a content node, with a pagination bar under
- * it. The application gives the node that shows the rows and a function that loads a page;
- * the pane loads the first page, follows the bar, covers the content while a page loads,
+ * Shows one page of a remote result at a time, with a pagination row above or below the
+ * content. The application gives the node that shows the rows and a function that loads a page.
+ * The pane loads the first page, follows the bar, covers the content while a page loads,
  * and shows an empty or an error view in its place.
  *
  * <pre>{@code
  * RXPagedPane<Order> paged = new RXPagedPane<>();
  * TableView<Order> table = new TableView<>(paged.getItems());
  * paged.setContent(table);
+ * Button refresh = new Button("Refresh");
+ * refresh.setOnAction(event -> paged.reload());
+ * paged.setPaginationLeading(refresh);
  * paged.setPageFactory(request ->
  *         orderService.find(filter, request.offset(), request.pageSize())   // a CompletableFuture
  *                 .thenApply(page -> new RXPageLoader.Result<>(page.rows(), page.total())));
@@ -62,6 +66,17 @@ import java.util.function.Function;
  * {@code new RXPagination(paged.getModel())}, and it should live and go with the pane. A
  * view that has to show a model of the application's own is built from the parts
  * instead.</p>
+ *
+ * <p><b>Pagination row.</b> The row sits below the content by default. Move it with
+ * {@link #paginationSideProperty() paginationSide}. The optional
+ * {@link #paginationLeadingProperty() leading} and {@link #paginationTrailingProperty() trailing}
+ * nodes sit at opposite ends of the row, mirrored in right-to-left layouts. They stay
+ * available while the content loads. The row centers its parts vertically and keeps them
+ * on one line. The row reserves the preferred height of each slot with
+ * {@link Orientation#VERTICAL vertical content bias}. This keeps a vertical
+ * {@code FlowPane} from adding columns as the pane gets shorter. Missing or unmanaged
+ * parts take no space. If none are managed the entire row collapses. For narrow views,
+ * choose a compact {@link RXPagination.DisplayMode}.</p>
  *
  * <p><b>Loading.</b> Setting the {@link #pageFactoryProperty() page factory} loads the
  * current page, so configure the model first: its page size, and its total and page when a
@@ -86,7 +101,7 @@ import java.util.function.Function;
  * </ul>
  * <p>So with a page factory set, once a load has ended, {@link #getItems()} holds the rows of
  * the current page when {@link #isLoading()} is {@code false} and {@link #getError()} is
- * {@code null}; a button outside the pane that acts on the rows checks both. This does not
+ * {@code null}. A button that acts on the rows checks both. This does not
  * hold yet inside the pane's notifications: {@code loading} becomes {@code false} before the
  * rows or the error arrive. To act on the rows of each page that arrives, listen to
  * {@link #loadedRequestProperty() loadedRequest} with an invalidation listener that reads
@@ -97,9 +112,11 @@ import java.util.function.Function;
  * the page factory and calls {@link #reloadFirstPage()}, or make the columns not
  * sortable.</p>
  *
- * <p><b>CSS.</b> The root style class is {@code rx-paged-pane}; its children are the
- * {@code .rx-state-pane} and the {@code .rx-pagination}. The gap between them is the top
- * padding of the bar.</p>
+ * <p><b>CSS.</b> The root {@code .rx-paged-pane} contains {@code .rx-state-pane} and
+ * {@code .pagination-row}. The row has the {@code :top} or {@code :bottom} pseudo-class.
+ * Its padding separates it from the content. Its spacing separates the
+ * {@code .leading-slot}, {@code .pagination-wrapper} (containing {@code .rx-pagination})
+ * and {@code .trailing-slot}.</p>
  *
  * <p>Use the pane on the JavaFX Application Thread; the page factory is called there too,
  * and the work it starts belongs in the returned stage.</p>
@@ -109,9 +126,20 @@ import java.util.function.Function;
 @DefaultProperty("content")
 public class RXPagedPane<T> extends Control {
 
+    /** The side of the content on which the pagination row appears. */
+    public enum PaginationSide {
+        /** Above the content. */
+        TOP,
+        /** Below the content. */
+        BOTTOM
+    }
+
     // ==================== Constants ====================
 
     private static final String DEFAULT_STYLE_CLASS = "rx-paged-pane";
+
+    /** The initial side of the pagination row, also used when the side is null. */
+    public static final PaginationSide DEFAULT_PAGINATION_SIDE = PaginationSide.BOTTOM;
 
     /**
      * The initial {@link #paginationHalignmentProperty() paginationHalignment}, and the value
@@ -192,13 +220,18 @@ public class RXPagedPane<T> extends Control {
     /**
      * {@inheritDoc}
      *
-     * <p>Forwards the bias of the state pane, which is that of the view it shows, so that a
-     * container measures content whose height depends on its width, such as a flow of cards,
-     * at the width it gives the pane.</p>
+     * <p>Combines the current view's bias with that of the managed nodes in the pagination
+     * row. Horizontal bias takes precedence so wrapping content is measured at its given width.</p>
      */
     @Override
     public Orientation getContentBias() {
-        return statePane.getContentBias();
+        Orientation slots = ContentBias.merge(managedBias(getPaginationLeading()),
+                managedBias(getPaginationTrailing()));
+        return ContentBias.merge(statePane.getContentBias(), slots);
+    }
+
+    private static Orientation managedBias(Node node) {
+        return node != null && node.isManaged() ? node.getContentBias() : null;
     }
 
     // ==================== Content ====================
@@ -292,6 +325,55 @@ public class RXPagedPane<T> extends Control {
         pageFactory.set(value);
     }
 
+    // ==================== Pagination side ====================
+
+    private final ObjectProperty<PaginationSide> paginationSide =
+            new StyleableObjectProperty<>(DEFAULT_PAGINATION_SIDE) {
+                @Override
+                public CssMetaData<? extends Styleable, PaginationSide> getCssMetaData() {
+                    return StyleableProperties.PAGINATION_SIDE;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXPagedPane.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "paginationSide";
+                }
+            };
+
+    /**
+     * Where the pagination row appears relative to the content. The initial value is
+     * {@link #DEFAULT_PAGINATION_SIDE}. A null value displays the row on that side.
+     * Settable in CSS as {@code -rx-pagination-side} ({@code top} or {@code bottom}).
+     *
+     * @return the pagination side property
+     */
+    public final ObjectProperty<PaginationSide> paginationSideProperty() {
+        return paginationSide;
+    }
+
+    /**
+     * Returns the configured side of the pagination row.
+     *
+     * @return the side, or {@code null}
+     */
+    public final PaginationSide getPaginationSide() {
+        return paginationSide.get();
+    }
+
+    /**
+     * Sets the side of the pagination row.
+     *
+     * @param value the side, or {@code null} for the default
+     */
+    public final void setPaginationSide(PaginationSide value) {
+        paginationSide.set(value);
+    }
+
     // ==================== Pagination halignment ====================
 
     private final ObjectProperty<HPos> paginationHalignment =
@@ -313,9 +395,10 @@ public class RXPagedPane<T> extends Control {
             };
 
     /**
-     * Where the pagination bar sits under the content. The bar keeps its preferred width. The
-     * initial value is {@link #DEFAULT_PAGINATION_HALIGNMENT}, and {@code null} counts as that
-     * default. Settable in CSS as {@code -rx-pagination-halignment}.
+     * Aligns the pagination bar in the space remaining between the leading and trailing
+     * nodes. The bar keeps its preferred width when it fits. The initial value is
+     * {@link #DEFAULT_PAGINATION_HALIGNMENT}, also used for {@code null}.
+     * Settable in CSS as {@code -rx-pagination-halignment}.
      *
      * @return the pagination halignment property
      */
@@ -324,7 +407,7 @@ public class RXPagedPane<T> extends Control {
     }
 
     /**
-     * Returns where the pagination bar sits under the content.
+     * Returns the horizontal alignment of the pagination bar within the row.
      *
      * @return the horizontal position, or {@code null}
      */
@@ -333,12 +416,76 @@ public class RXPagedPane<T> extends Control {
     }
 
     /**
-     * Sets where the pagination bar sits under the content.
+     * Sets the horizontal alignment of the pagination bar within the row.
      *
      * @param value the horizontal position, or {@code null} for the default
      */
     public final void setPaginationHalignment(HPos value) {
         paginationHalignment.set(value);
+    }
+
+    // ==================== Pagination leading ====================
+
+    private final ObjectProperty<Node> paginationLeading = new SimpleObjectProperty<>(this, "paginationLeading");
+
+    /**
+     * The node at the start of the pagination row, on the left in a left-to-right layout.
+     * Use an {@code HBox} for several actions. Initially {@code null}.
+     *
+     * @return the leading node property
+     */
+    public final ObjectProperty<Node> paginationLeadingProperty() {
+        return paginationLeading;
+    }
+
+    /**
+     * Returns the node at the start of the pagination row.
+     *
+     * @return the leading node, or {@code null}
+     */
+    public final Node getPaginationLeading() {
+        return paginationLeading.get();
+    }
+
+    /**
+     * Sets the node at the start of the pagination row.
+     *
+     * @param value the leading node, or {@code null} to clear the slot
+     */
+    public final void setPaginationLeading(Node value) {
+        paginationLeading.set(value);
+    }
+
+    // ==================== Pagination trailing ====================
+
+    private final ObjectProperty<Node> paginationTrailing = new SimpleObjectProperty<>(this, "paginationTrailing");
+
+    /**
+     * The node at the end of the pagination row, on the right in a left-to-right layout.
+     * Use an {@code HBox} for several actions. Initially {@code null}.
+     *
+     * @return the trailing node property
+     */
+    public final ObjectProperty<Node> paginationTrailingProperty() {
+        return paginationTrailing;
+    }
+
+    /**
+     * Returns the node at the end of the pagination row.
+     *
+     * @return the trailing node, or {@code null}
+     */
+    public final Node getPaginationTrailing() {
+        return paginationTrailing.get();
+    }
+
+    /**
+     * Sets the node at the end of the pagination row.
+     *
+     * @param value the trailing node, or {@code null} to clear the slot
+     */
+    public final void setPaginationTrailing(Node value) {
+        paginationTrailing.set(value);
     }
 
     // ==================== Parts handed out ====================
@@ -354,7 +501,7 @@ public class RXPagedPane<T> extends Control {
     }
 
     /**
-     * Returns the pagination bar under the content, to set its display mode, parts and texts.
+     * Returns the pagination bar, to set its display mode, parts and texts.
      * Its {@code model} property is bound to {@link #getModel()}: setting it throws.
      *
      * @return the pagination bar
@@ -539,6 +686,21 @@ public class RXPagedPane<T> extends Control {
 
     private static class StyleableProperties {
 
+        private static final CssMetaData<RXPagedPane<?>, PaginationSide> PAGINATION_SIDE =
+                new CssMetaData<>("-rx-pagination-side",
+                        new EnumConverter<>(PaginationSide.class), DEFAULT_PAGINATION_SIDE) {
+                    @Override
+                    public boolean isSettable(RXPagedPane<?> pane) {
+                        return pane.paginationSide == null || !pane.paginationSide.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<PaginationSide> getStyleableProperty(RXPagedPane<?> pane) {
+                        return (StyleableProperty<PaginationSide>) pane.paginationSideProperty();
+                    }
+                };
+
         private static final CssMetaData<RXPagedPane<?>, HPos> PAGINATION_HALIGNMENT =
                 new CssMetaData<>("-rx-pagination-halignment",
                         new EnumConverter<>(HPos.class), DEFAULT_PAGINATION_HALIGNMENT) {
@@ -558,6 +720,7 @@ public class RXPagedPane<T> extends Control {
 
         static {
             List<CssMetaData<? extends Styleable, ?>> styleables = new ArrayList<>(Control.getClassCssMetaData());
+            styleables.add(PAGINATION_SIDE);
             styleables.add(PAGINATION_HALIGNMENT);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
@@ -565,7 +728,7 @@ public class RXPagedPane<T> extends Control {
 
     /**
      * Returns the CSS metadata of this class: the inherited {@link Control} metadata plus the
-     * pane's own property.
+     * pane's own properties.
      *
      * @return the CSS metadata list
      */

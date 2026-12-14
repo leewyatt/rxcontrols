@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXPageLoader.Request;
 import io.github.leewyatt.rxcontrols.RXPageLoader.Result;
+import io.github.leewyatt.rxcontrols.RXPagedPane.PaginationSide;
 import io.github.leewyatt.rxcontrols.RXPagination.DisplayMode;
 import io.github.leewyatt.rxcontrols.RXStatePane.State;
 import javafx.application.Platform;
@@ -467,9 +468,12 @@ public class RXPagedPaneTest {
         String fxml = """
                 <?xml version="1.0" encoding="UTF-8"?>
                 <?import io.github.leewyatt.rxcontrols.RXPagedPane?>
+                <?import javafx.scene.control.Button?>
                 <?import javafx.scene.control.TableView?>
-                <RXPagedPane fx:id="orders" xmlns:fx="http://javafx.com/fxml">
+                <RXPagedPane fx:id="orders" paginationSide="TOP" xmlns:fx="http://javafx.com/fxml">
                     <TableView fx:id="table" items="$orders.items"/>
+                    <paginationLeading><Button fx:id="refresh" text="Refresh"/></paginationLeading>
+                    <paginationTrailing><Button fx:id="export" text="Export"/></paginationTrailing>
                     <pagination displayMode="COMPACT" totalVisible="true"/>
                     <statePane loadingText="Loading orders"/>
                     <model pageSize="25"/>
@@ -481,6 +485,9 @@ public class RXPagedPaneTest {
             TableView<?> table = (TableView<?>) loader.getNamespace().get("table");
             assertSame(table, pane.getContent(), "the default property is the content");
             assertSame(pane.getItems(), table.getItems(), "the table shows the pane's rows");
+            assertEquals(PaginationSide.TOP, pane.getPaginationSide());
+            assertSame(loader.getNamespace().get("refresh"), pane.getPaginationLeading());
+            assertSame(loader.getNamespace().get("export"), pane.getPaginationTrailing());
             assertEquals(DisplayMode.COMPACT, pane.getPagination().getDisplayMode());
             assertTrue(pane.getPagination().isTotalVisible());
             assertEquals("Loading orders", pane.getStatePane().getLoadingText());
