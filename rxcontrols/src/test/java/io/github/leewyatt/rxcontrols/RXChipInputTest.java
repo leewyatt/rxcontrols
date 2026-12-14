@@ -27,6 +27,7 @@ import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
@@ -897,6 +898,109 @@ public class RXChipInputTest {
         withFocusedSuggestions(true, (input, editor) -> {
             editor.fireEvent(key(KeyCode.DOWN));
             assertEnterCommits(input, editor, 0, List.of("alice"));
+        });
+    }
+
+    @Test
+    void consecutiveEntersAdvanceToTheNextSelectableSuggestion() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setHideOnSelect(false);
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+            assertEnterCommits(input, editor, 1, List.of("alice", "alex"));
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aDisabledManualHighlightDoesNotBlockTextCommit(boolean hideOnSelect) throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setHideOnSelect(hideOnSelect);
+            editor.fireEvent(key(KeyCode.DOWN));
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+            assertEquals(!hideOnSelect, input.isPopupShowing());
+
+            input.setEditorText("al");
+            input.showSuggestions();
+            assertEnterCommits(input, editor, -1, List.of("alice", "al"));
+            assertEquals("", input.getEditorText());
+        });
+    }
+
+    @Test
+    void choosingTheLastSelectableSuggestionLeavesEnterFreeForText() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.getSuggestions().setAll("alice");
+            input.setHideOnSelect(false);
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+
+            input.setEditorText("al");
+            assertEnterCommits(input, editor, -1, List.of("alice", "al"));
+        });
+    }
+
+    @ParameterizedTest
+    @EnumSource(RXChipInput.CustomInputPolicy.class)
+    void backspaceRestoresTheOnlySelectableSuggestion(RXChipInput.CustomInputPolicy policy) throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.getSuggestions().setAll("alice");
+            input.setCustomInputPolicy(policy);
+            input.setHideOnSelect(false);
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+
+            editor.fireEvent(key(KeyCode.BACK_SPACE));
+            assertTrue(input.getChips().isEmpty());
+            assertTrue(input.isPopupShowing());
+            input.setEditorText("al");
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+            assertEquals(List.of("alice"), input.getSuggestions());
+            assertEquals("", input.getEditorText());
+            assertFalse(hasError(input));
+        });
+    }
+
+    @Test
+    void allowingDuplicatesRestoresTheHighlightWithoutTyping() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.getSuggestions().setAll("alice");
+            input.setHideOnSelect(false);
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+
+            input.setAllowDuplicates(true);
+            assertEnterCommits(input, editor, 0, List.of("alice", "alice"));
+        });
+    }
+
+    @Test
+    void changingOtherChipsPreservesASelectableManualHighlight() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            editor.fireEvent(key(KeyCode.DOWN));
+            input.getChips().add("amy");
+            assertEnterCommits(input, editor, 1, List.of("amy", "alex"));
+        });
+    }
+
+    @Test
+    void disallowingDuplicatesReplacesOnlyANowDisabledHighlight() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setAllowDuplicates(true);
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            editor.fireEvent(key(KeyCode.DOWN));
+            input.getChips().add("alex");
+            assertEquals(1, highlightedIndex(editor));
+
+            input.setAllowDuplicates(false);
+            assertEnterCommits(input, editor, 0, List.of("alex", "alice"));
         });
     }
 

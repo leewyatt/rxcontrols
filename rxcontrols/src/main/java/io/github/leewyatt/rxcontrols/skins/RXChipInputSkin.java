@@ -145,8 +145,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         popup.setWidthMode(PopupWidthMode.PREF_CONTENT);
         // Already-chosen options are shown greyed and non-selectable when they cannot be
         // added again (duplicates off); allowDuplicates on leaves them selectable.
-        suggestionListView.setDisabledPredicate(
-                item -> !control.isAllowDuplicates() && control.getChips().contains(item));
+        suggestionListView.setDisabledPredicate(item -> isSuggestionDisabled(control, item));
         suggestionListView.setAutoHighlightFirst(control.isAutoSelectFirstSuggestion(), false);
         suggestionListView.setOnSuggestionSelected(this::commitSuggestion);
         popup.setOnHidden(filterDebounce::stop);
@@ -173,10 +172,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         disposer.registerListener(control.visibleRowCountProperty(),
                 () -> suggestionListView.setVisibleRowCount(control.getVisibleRowCount()));
         disposer.registerListener(popup.showingProperty(), () -> {
-            // Reopening with the same predicate does not trigger a refilter.
-            if (popup.isShowing() && control.isAutoSelectFirstSuggestion()) {
-                suggestionListView.highlightFirstSelectable();
-            }
+            updateSuggestionHighlight(true);
             ChipInputAccess.setPopupShowing(control, popup.isShowing());
         });
         disposer.registerListener(suggestionListView.getFilteredSuggestions(), this::onFilteredSuggestionsChanged);
@@ -694,6 +690,26 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         suggestionListView.applyFilter(buildPredicate(query));
         // Chip set / allowDuplicates changed, so an item's selectable state may have too.
         suggestionListView.refreshDisabledState();
+        updateSuggestionHighlight(false);
+    }
+
+    private static <T> boolean isSuggestionDisabled(RXChipInput<T> control, T item) {
+        return !control.isAllowDuplicates() && control.getChips().contains(item);
+    }
+
+    // The same predicate preserves the old highlight even when row availability changes.
+    private void updateSuggestionHighlight(boolean visibilityChanged) {
+        if (!popup.isShowing()) {
+            return;
+        }
+        RXChipInput<T> control = getSkinnable();
+        T highlighted = suggestionListView.highlightedItem();
+        boolean disabled = highlighted != null && isSuggestionDisabled(control, highlighted);
+        if (control.isAutoSelectFirstSuggestion() && (visibilityChanged || highlighted == null || disabled)) {
+            suggestionListView.highlightFirstSelectable();
+        } else if (disabled) {
+            suggestionListView.getSelectionModel().clearSelection();
+        }
     }
 
     private Predicate<T> defaultPredicate(String query) {
@@ -713,7 +729,7 @@ public class RXChipInputSkin<T> extends RXSkinBase<RXChipInput<T>> {
         }
         suppressAutoShow = true;
         try {
-            if (control.isAllowDuplicates() || !control.getChips().contains(item)) {
+            if (!isSuggestionDisabled(control, item)) {
                 control.getChips().add(item);
             }
             control.clearInput();
