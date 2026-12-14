@@ -934,11 +934,6 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
     /** Primary-axis pixel-offset adapter over {@link #scrollOffset} for {@link #scrollEngine}. */
     private final class StripScrollable implements SmoothScrollable {
         @Override
-        public Node eventNode() {
-            return header;
-        }
-
-        @Override
         public double getOffsetX() {
             return scrollOffset;
         }
@@ -965,11 +960,6 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         @Override
         public double getMaxOffsetY() {
             return 0.0;
-        }
-
-        @Override
-        public double getViewportWidth() {
-            return lastViewportPrimary;
         }
 
         @Override
