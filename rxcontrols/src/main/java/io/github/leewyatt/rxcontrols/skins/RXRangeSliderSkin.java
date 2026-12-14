@@ -13,10 +13,10 @@ import io.github.leewyatt.rxcontrols.internal.slider.SliderAxis;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderGeometry;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderMetrics;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderSnapper;
-import io.github.leewyatt.rxcontrols.internal.slider.SliderThumb;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderTickLayout;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderValueIndicator;
 import io.github.leewyatt.rxcontrols.internal.slider.SliderValueText;
+import io.github.leewyatt.rxcontrols.internal.slider.Thumb;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.css.PseudoClass;
 import javafx.geometry.NodeOrientation;
@@ -32,7 +32,6 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.util.StringConverter;
 
 import java.util.ArrayList;
@@ -81,8 +80,8 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
     private final Region hitArea = new Region();
     private final Region track = new Region();
     private final Region fill = new Region();
-    private final SliderThumb low;
-    private final SliderThumb high;
+    private final Thumb low;
+    private final Thumb high;
     private final SliderValueIndicator lowIndicator = new SliderValueIndicator();
     private final SliderValueIndicator highIndicator = new SliderValueIndicator();
     private final IndicatorAnimator lowAnimator;
@@ -129,10 +128,10 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
      */
     public RXRangeSliderSkin(RXRangeSlider control) {
         super(control);
-        low = new SliderThumb(control::getLowValue, control::getRippleFill,
+        low = new Thumb(control::getLowValue, control::getRippleFill,
                 () -> RXRipplePane.DEFAULT_RIPPLE_OPACITY, LOWER_PSEUDO,
                 (action, parameters) -> executeThumbAction(true, action, parameters));
-        high = new SliderThumb(control::getHighValue, control::getRippleFill,
+        high = new Thumb(control::getHighValue, control::getRippleFill,
                 () -> RXRipplePane.DEFAULT_RIPPLE_OPACITY, UPPER_PSEUDO,
                 (action, parameters) -> executeThumbAction(false, action, parameters));
         lowAnimator = new IndicatorAnimator(lowIndicator, control::getIndicatorDisplay, control::isAnimated);
@@ -171,11 +170,11 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
 
     private void registerListeners(RXRangeSlider control) {
         disposer.registerListener(control.lowValueProperty(), () -> {
-            low.getThumb().notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE);
+            low.notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE);
             onValueChanged();
         });
         disposer.registerListener(control.highValueProperty(), () -> {
-            high.getThumb().notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE);
+            high.notifyAccessibleAttributeChanged(AccessibleAttribute.VALUE);
             onValueChanged();
         });
         disposer.registerListener(control.minProperty(), this::onTickModelChanged);
@@ -192,33 +191,33 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
     }
 
     private void registerFeedbackListeners(RXRangeSlider control) {
-        disposer.registerEventHandler(low.getThumb(), MouseEvent.MOUSE_ENTERED, event -> {
+        disposer.registerEventHandler(low, MouseEvent.MOUSE_ENTERED, event -> {
             pointerInLow = true;
             updateLowFeedback();
         });
-        disposer.registerEventHandler(low.getThumb(), MouseEvent.MOUSE_EXITED, event -> {
+        disposer.registerEventHandler(low, MouseEvent.MOUSE_EXITED, event -> {
             pointerInLow = false;
             updateLowFeedback();
         });
-        disposer.registerEventHandler(high.getThumb(), MouseEvent.MOUSE_ENTERED, event -> {
+        disposer.registerEventHandler(high, MouseEvent.MOUSE_ENTERED, event -> {
             pointerInHigh = true;
             updateHighFeedback();
         });
-        disposer.registerEventHandler(high.getThumb(), MouseEvent.MOUSE_EXITED, event -> {
+        disposer.registerEventHandler(high, MouseEvent.MOUSE_EXITED, event -> {
             pointerInHigh = false;
             updateHighFeedback();
         });
-        disposer.registerListener(low.getThumb().pressedProperty(), this::updateLowFeedback);
-        disposer.registerListener(high.getThumb().pressedProperty(), this::updateHighFeedback);
-        disposer.registerListener(low.getThumb().focusedProperty(), () -> {
-            if (low.getThumb().isFocused() && !activeThumbIsLow) {
+        disposer.registerListener(low.pressedProperty(), this::updateLowFeedback);
+        disposer.registerListener(high.pressedProperty(), this::updateHighFeedback);
+        disposer.registerListener(low.focusedProperty(), () -> {
+            if (low.isFocused() && !activeThumbIsLow) {
                 activeThumbIsLow = true;
                 applyLayering();
             }
             onThumbFocusChanged();
         });
-        disposer.registerListener(high.getThumb().focusedProperty(), () -> {
-            if (high.getThumb().isFocused() && activeThumbIsLow) {
+        disposer.registerListener(high.focusedProperty(), () -> {
+            if (high.isFocused() && activeThumbIsLow) {
                 activeThumbIsLow = false;
                 applyLayering();
             }
@@ -230,7 +229,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         // focus to the active thumb, which the keys move and the focus cue marks.
         disposer.registerListener(control.focusedProperty(), () -> {
             if (control.isFocused()) {
-                unit(activeThumbIsLow).getThumb().requestFocus();
+                thumbFor(activeThumbIsLow).requestFocus();
             }
         });
         disposer.registerEventFilter(control, MouseEvent.MOUSE_PRESSED, event -> setKeyboardFocus(false));
@@ -275,12 +274,12 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         disposer.registerEventHandler(fill, MouseEvent.MOUSE_DRAGGED, this::onBandDragged);
         disposer.registerEventHandler(fill, MouseEvent.MOUSE_RELEASED, this::onBandReleased);
 
-        disposer.registerEventHandler(low.getThumb(), MouseEvent.MOUSE_PRESSED, event -> onThumbPressed(true, event));
-        disposer.registerEventHandler(low.getThumb(), MouseEvent.MOUSE_DRAGGED, event -> onThumbDragged(true, event));
-        disposer.registerEventHandler(low.getThumb(), MouseEvent.MOUSE_RELEASED, event -> onThumbReleased(true, event));
-        disposer.registerEventHandler(high.getThumb(), MouseEvent.MOUSE_PRESSED, event -> onThumbPressed(false, event));
-        disposer.registerEventHandler(high.getThumb(), MouseEvent.MOUSE_DRAGGED, event -> onThumbDragged(false, event));
-        disposer.registerEventHandler(high.getThumb(), MouseEvent.MOUSE_RELEASED, event -> onThumbReleased(false, event));
+        disposer.registerEventHandler(low, MouseEvent.MOUSE_PRESSED, event -> onThumbPressed(true, event));
+        disposer.registerEventHandler(low, MouseEvent.MOUSE_DRAGGED, event -> onThumbDragged(true, event));
+        disposer.registerEventHandler(low, MouseEvent.MOUSE_RELEASED, event -> onThumbReleased(true, event));
+        disposer.registerEventHandler(high, MouseEvent.MOUSE_PRESSED, event -> onThumbPressed(false, event));
+        disposer.registerEventHandler(high, MouseEvent.MOUSE_DRAGGED, event -> onThumbDragged(false, event));
+        disposer.registerEventHandler(high, MouseEvent.MOUSE_RELEASED, event -> onThumbReleased(false, event));
     }
 
     private void registerKeyboardHandler(RXRangeSlider control) {
@@ -294,17 +293,17 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
             return;
         }
         RXRangeSlider control = getSkinnable();
-        StackPane thumbNode = unit(isLow).getThumb();
+        Thumb thumb = thumbFor(isLow);
         thumbGesture = true;
         gestureOwnerIsLow = isLow;
         handOffDecided = false;
-        dragStart = thumbNode.localToParent(event.getX(), event.getY());
+        dragStart = thumb.localToParent(event.getX(), event.getY());
         draggedStart = valueOf(isLow);
         otherToken = valueOf(!isLow);
         setChanging(isLow);
         setActiveRole(isLow);
         if (control.isRippleEnabled() && !control.isDisabled()) {
-            unit(isLow).pressInk(thumbNode.getWidth() * HALF, thumbNode.getHeight() * HALF);
+            thumb.pressInk(thumb.getWidth() * HALF, thumb.getHeight() * HALF);
         }
         updateBothFeedback();
         event.consume();
@@ -320,7 +319,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         }
         RXRangeSlider control = getSkinnable();
         // The press target keeps the gesture, wherever its role has moved.
-        Point2D current = unit(isLow).getThumb().localToParent(event.getX(), event.getY());
+        Point2D current = thumbFor(isLow).localToParent(event.getX(), event.getY());
         double mainDelta = vertical()
                 ? -(current.getY() - dragStart.getY())
                 : (current.getX() - dragStart.getX());
@@ -339,7 +338,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
             return;
         }
         if (!thumbGesture || gestureOwnerIsLow != isLow) {
-            unit(isLow).releaseInk();
+            thumbFor(isLow).releaseInk();
             return;
         }
         endPointerGesture();
@@ -348,7 +347,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
 
     private void onTrackPressed(MouseEvent event) {
         if (event.getButton() != MouseButton.PRIMARY
-                || low.getThumb().isPressed() || high.getThumb().isPressed()) {
+                || low.isPressed() || high.isPressed()) {
             return;
         }
         double value = valueFromPointer(event);
@@ -483,7 +482,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
             return false;
         }
         double distance = Math.abs(control.getHighValue() - control.getLowValue()) / span * trackMainLength();
-        return distance < low.getThumb().getWidth();
+        return distance < low.getWidth();
     }
 
     // Ends a thumb or track gesture: snaps the dragged value, sorts it against the other
@@ -532,7 +531,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
             activeThumbIsLow = isLow;
             applyLayering();
         }
-        unit(isLow).getThumb().requestFocus();
+        thumbFor(isLow).requestFocus();
     }
 
     private void setChanging(boolean isLow) {
@@ -547,10 +546,10 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
     // Moves the press ink to the thumb that now holds the dragged value.
     private void moveInk(boolean toLow) {
         RXRangeSlider control = getSkinnable();
-        unit(!toLow).releaseInk();
+        thumbFor(!toLow).releaseInk();
         if (control.isRippleEnabled() && !control.isDisabled()) {
-            StackPane thumbNode = unit(toLow).getThumb();
-            unit(toLow).pressInk(thumbNode.getWidth() * HALF, thumbNode.getHeight() * HALF);
+            Thumb thumb = thumbFor(toLow);
+            thumb.pressInk(thumb.getWidth() * HALF, thumb.getHeight() * HALF);
         }
     }
 
@@ -558,17 +557,17 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
     // active thumb and halo stack above the other ones, and the value bubbles above
     // every thumb. Ticks and bars keep the default order 0.
     private void applyLayering() {
-        SliderThumb top = activeThumbIsLow ? low : high;
-        SliderThumb bottom = activeThumbIsLow ? high : low;
+        Thumb top = activeThumbIsLow ? low : high;
+        Thumb bottom = activeThumbIsLow ? high : low;
         bottom.getStateOverlay().setViewOrder(-1.0);
         top.getStateOverlay().setViewOrder(-2.0);
-        bottom.getThumb().setViewOrder(-3.0);
-        top.getThumb().setViewOrder(-4.0);
+        bottom.setViewOrder(-3.0);
+        top.setViewOrder(-4.0);
         lowIndicator.setViewOrder(-5.0);
         highIndicator.setViewOrder(-5.0);
     }
 
-    private SliderThumb unit(boolean isLow) {
+    private Thumb thumbFor(boolean isLow) {
         return isLow ? low : high;
     }
 
@@ -814,7 +813,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
     private void onThumbFocusChanged() {
         Scene scene = getSkinnable().getScene();
         Node owner = scene == null ? null : scene.getFocusOwner();
-        if (owner != low.getThumb() && owner != high.getThumb()) {
+        if (owner != low && owner != high) {
             keyboardFocus = false;
         }
         updateBothFeedback();
@@ -827,8 +826,8 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         }
     }
 
-    private boolean focusVisible(SliderThumb unit) {
-        return keyboardFocus && unit.getThumb().isFocused();
+    private boolean focusVisible(Thumb thumb) {
+        return keyboardFocus && thumb.isFocused();
     }
 
     private void updateLowFeedback() {
@@ -960,8 +959,8 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         children.addAll(tickLabels);
         children.add(low.getStateOverlay());
         children.add(high.getStateOverlay());
-        children.add(low.getThumb());
-        children.add(high.getThumb());
+        children.add(low);
+        children.add(high);
         children.add(lowIndicator);
         children.add(highIndicator);
         return children;
@@ -972,7 +971,7 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
     /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
-        double thumbSize = snapSizeX(low.getThumb().prefWidth(-1));
+        double thumbSize = snapSizeX(low.prefWidth(-1));
         double thickness = snapSizeY(track.prefHeight(-1));
         double fillThickness = fillThickness(thickness);
         hitArea.resizeRelocate(x, y, Math.max(0.0, w), Math.max(0.0, h));
@@ -1002,8 +1001,8 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         place(axis, track, trackMLo, trackMLo + trackLengthM, trackCLo, trackCHi);
         place(axis, fill, lowM, Math.max(lowM, highM),
                 barCrossCenter - fillThickness * HALF, barCrossCenter + fillThickness * HALF);
-        placeThumb(axis, low.getThumb(), lowM, barCrossCenter, thumbSize);
-        placeThumb(axis, high.getThumb(), highM, barCrossCenter, thumbSize);
+        placeThumb(axis, low, lowM, barCrossCenter, thumbSize);
+        placeThumb(axis, high, highM, barCrossCenter, thumbSize);
 
         layoutThumbFeedback(axis, low, lowM, barCrossCenter, thumbSize);
         layoutThumbFeedback(axis, high, highM, barCrossCenter, thumbSize);
@@ -1025,24 +1024,24 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
                 snapSizeY(axis.rectH(mHi - mLo, cHi - cLo)));
     }
 
-    private void placeThumb(SliderAxis axis, Region thumbNode, double thumbM,
+    private void placeThumb(SliderAxis axis, Thumb thumb, double thumbM,
                             double barCrossCenter, double thumbSize) {
-        place(axis, thumbNode, thumbM - thumbSize * HALF, thumbM + thumbSize * HALF,
+        place(axis, thumb, thumbM - thumbSize * HALF, thumbM + thumbSize * HALF,
                 barCrossCenter - thumbSize * HALF, barCrossCenter + thumbSize * HALF);
     }
 
-    private void layoutThumbFeedback(SliderAxis axis, SliderThumb unit, double thumbM,
+    private void layoutThumbFeedback(SliderAxis axis, Thumb thumb, double thumbM,
                                      double barCrossCenter, double thumbSize) {
-        StateOverlay stateOverlay = unit.getStateOverlay();
+        StateOverlay stateOverlay = thumb.getStateOverlay();
         double diameter = snapSizeX(stateOverlay.prefWidth(-1));
         stateOverlay.resize(diameter, diameter);
         double centerX = axis.pointX(thumbM, barCrossCenter);
         double centerY = axis.pointY(thumbM, barCrossCenter);
         stateOverlay.relocate(snapPositionX(centerX - diameter * HALF), snapPositionY(centerY - diameter * HALF));
 
-        RippleLayer rippleLayer = unit.getRippleLayer();
+        RippleLayer rippleLayer = thumb.getRippleLayer();
         rippleLayer.resizeRelocate(0.0, 0.0, thumbSize, thumbSize);
-        rippleLayer.updateClipFor(unit.getThumb(), thumbSize, thumbSize);
+        rippleLayer.updateClipFor(thumb, thumbSize, thumbSize);
     }
 
     private void layoutIndicators(SliderAxis axis, double lowM, double highM,
@@ -1098,8 +1097,8 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
         double trackMLo = thumbSize * HALF;
         place(axis, track, trackMLo, trackMLo, barCrossCenter, barCrossCenter);
         place(axis, fill, trackMLo, trackMLo, barCrossCenter, barCrossCenter);
-        placeThumb(axis, low.getThumb(), trackMLo, barCrossCenter, thumbSize);
-        placeThumb(axis, high.getThumb(), trackMLo, barCrossCenter, thumbSize);
+        placeThumb(axis, low, trackMLo, barCrossCenter, thumbSize);
+        placeThumb(axis, high, trackMLo, barCrossCenter, thumbSize);
         layoutThumbFeedback(axis, low, trackMLo, barCrossCenter, thumbSize);
         layoutThumbFeedback(axis, high, trackMLo, barCrossCenter, thumbSize);
         layoutIndicators(axis, trackMLo, trackMLo, barCrossCenter, thumbSize);
@@ -1154,12 +1153,12 @@ public class RXRangeSliderSkin extends RXSkinBase<RXRangeSlider> {
 
     private double mainMin() {
         // A track two thumb diameters long, plus half a thumb past each end.
-        return 3.0 * low.getThumb().prefWidth(-1);
+        return 3.0 * low.prefWidth(-1);
     }
 
     private double crossThickness() {
         double bar = Math.max(Math.max(Math.max(track.prefHeight(-1), fill.prefHeight(-1)),
-                low.getThumb().prefHeight(-1)), low.getStateOverlay().prefHeight(-1));
+                low.prefHeight(-1)), low.getStateOverlay().prefHeight(-1));
         return bar + labelBandExtent();
     }
 

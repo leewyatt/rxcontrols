@@ -15,23 +15,20 @@ import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 
 /**
- * Bundles one slider thumb with its Material feedback: a focus-traversable
- * {@code thumb} {@link StackPane} (accessible {@code THUMB} role answering its
- * own value), an unbounded {@link StateOverlay} halo painted below it, and an
- * optional bounded press {@link RippleLayer ink} on its face. The owning skin
- * places the thumb, halo, and ink each layout pass and drives the feedback.
- *
- * <p>Used by the range-slider skin for each of its two thumbs.</p>
+ * A focusable range slider thumb that exposes its own value and actions.
+ * The skin places the {@link StateOverlay} halo below both thumbs and lays out
+ * the bounded {@link RippleLayer} inside this thumb.
  */
-public final class SliderThumb {
+public final class Thumb extends StackPane {
 
-    private final StackPane thumb;
+    private final DoubleSupplier value;
+    private final BiPredicate<AccessibleAction, Object[]> actions;
     private final StateOverlay stateOverlay = new StateOverlay();
     private final RippleLayer rippleLayer = new RippleLayer();
     private final RippleBehavior inkBehavior;
 
     /**
-     * Creates a thumb bundle.
+     * Creates a thumb for one end of the range.
      *
      * @param value   supplies the thumb's value for the accessibility query
      * @param fill    supplies the ink fill
@@ -40,42 +37,40 @@ public final class SliderThumb {
      * @param actions runs an accessibility action on this thumb; returns
      *                {@code false} for an action it does not handle
      */
-    public SliderThumb(DoubleSupplier value, Supplier<Paint> fill, DoubleSupplier opacity, PseudoClass side,
-                       BiPredicate<AccessibleAction, Object[]> actions) {
-        thumb = new StackPane() {
-            @Override
-            public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
-                if (attribute == AccessibleAttribute.VALUE) {
-                    return value.getAsDouble();
-                }
-                return super.queryAccessibleAttribute(attribute, parameters);
-            }
-
-            @Override
-            public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
-                if (!actions.test(action, parameters)) {
-                    super.executeAccessibleAction(action, parameters);
-                }
-            }
-        };
-        thumb.getStyleClass().add("thumb");
-        thumb.setAccessibleRole(AccessibleRole.THUMB);
-        thumb.setFocusTraversable(true);
-        thumb.pseudoClassStateChanged(side, true);
+    public Thumb(DoubleSupplier value, Supplier<Paint> fill, DoubleSupplier opacity, PseudoClass side,
+                 BiPredicate<AccessibleAction, Object[]> actions) {
+        this.value = value;
+        this.actions = actions;
+        getStyleClass().add("thumb");
+        setAccessibleRole(AccessibleRole.THUMB);
+        setFocusTraversable(true);
+        pseudoClassStateChanged(side, true);
 
         stateOverlay.setClipMode(StateOverlay.ClipMode.CIRCLE, null);
-        thumb.getChildren().add(rippleLayer);
+        getChildren().add(rippleLayer);
         inkBehavior = new RippleBehavior(rippleLayer, fill, opacity);
     }
 
-    /**
-     * Returns the thumb node.
-     *
-     * @return the thumb node
-     */
-    public StackPane getThumb() {
-        return thumb;
+    // ==================== Accessibility ====================
+
+    /** {@inheritDoc} */
+    @Override
+    public Object queryAccessibleAttribute(AccessibleAttribute attribute, Object... parameters) {
+        if (attribute == AccessibleAttribute.VALUE) {
+            return value.getAsDouble();
+        }
+        return super.queryAccessibleAttribute(attribute, parameters);
     }
+
+    /** {@inheritDoc} */
+    @Override
+    public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
+        if (!actions.test(action, parameters)) {
+            super.executeAccessibleAction(action, parameters);
+        }
+    }
+
+    // ==================== Feedback ====================
 
     /**
      * Returns the unbounded halo overlay (placed below the thumb by the skin).
