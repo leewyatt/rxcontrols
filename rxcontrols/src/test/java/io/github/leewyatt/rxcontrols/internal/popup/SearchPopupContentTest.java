@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
+import io.github.leewyatt.rxcontrols.RXSearchField;
 import io.github.leewyatt.rxcontrols.RXSearchField.HistoryRow;
 import io.github.leewyatt.rxcontrols.RXSearchField.Row;
 import io.github.leewyatt.rxcontrols.RXSearchField.SuggestionRow;
@@ -996,7 +997,8 @@ public class SearchPopupContentTest {
 
     @Test
     public void aRowHeightStyleBelowThePopupReachesTheMeasuringCells() throws InterruptedException {
-        List<Book> books = books(10);
+        final int visibleRows = RXSearchField.DEFAULT_VISIBLE_ROW_COUNT;
+        List<Book> books = books(visibleRows + 1);
         SearchPopupContent<Book> content = onFx(() -> {
             TextField anchor = showField();
             String css = ".rx-search-field-popup .book-cell { -fx-font-size: 22px; }";
@@ -1013,9 +1015,13 @@ public class SearchPopupContentTest {
         });
         pulses(3);
         runOnFx(() -> {
+            RXListView<?> list = popupList();
             BookCell book = (BookCell) rowCells().get(0);
+            assertEquals(0, book.getIndex(), "the list is at the top");
             assertEquals(22.0, book.title.getFont().getSize(), 0.01, "precondition: the rule applies to the rows");
-            assertListFitsRows(8, "rows with a larger font");
+            // The screen can cap the popup before all the equal-height, non-wrapping rows fit.
+            assertEquals(visibleRows * book.getHeight() + insets(list), list.prefHeight(list.getWidth()),
+                    TOLERANCE, "rows with a larger font");
             dispose(content);
         });
     }
