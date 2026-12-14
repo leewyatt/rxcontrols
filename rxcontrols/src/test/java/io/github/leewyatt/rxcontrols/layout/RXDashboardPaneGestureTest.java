@@ -83,7 +83,7 @@ public class RXDashboardPaneGestureTest {
         fx(() -> {
             Board board = new Board();
             RXDashboardCard added = new RXDashboardCard("D", null, 3, 0, 1, 1);
-            board.pane.getCards().add(added);
+            board.pane.addAnimated(added);
             board.layout();
             assertEquals(0.0, added.getOpacity(), EPSILON, "fading in");
             board.pane.setAnimated(false);
