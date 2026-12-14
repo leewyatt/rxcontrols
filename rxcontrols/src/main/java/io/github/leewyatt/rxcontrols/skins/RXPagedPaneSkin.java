@@ -7,6 +7,7 @@ import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.css.PseudoClass;
 import javafx.geometry.HPos;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.Node;
@@ -27,9 +28,9 @@ public class RXPagedPaneSkin extends RXSkinBase<RXPagedPane<?>> {
 
     // ==================== State ====================
 
-    private final HBox leadingSlot = new HBox();
+    private final Slot leadingSlot = new Slot();
     private final HBox paginationWrapper = new HBox();
-    private final HBox trailingSlot = new HBox();
+    private final Slot trailingSlot = new Slot();
     private final HBox paginationRow = new HBox(leadingSlot, paginationWrapper, trailingSlot);
 
     private boolean activated;
@@ -123,7 +124,15 @@ public class RXPagedPaneSkin extends RXSkinBase<RXPagedPane<?>> {
 
     // ==================== Pagination row ====================
 
-    private static void updateSlot(HBox slot, Node node) {
+    private static final class Slot extends HBox {
+        @Override
+        protected double computeMinHeight(double width) {
+            // A shorter vertical flow can add columns beyond the width reserved by the row.
+            return getContentBias() == Orientation.VERTICAL ? prefHeight(width) : super.computeMinHeight(width);
+        }
+    }
+
+    private static void updateSlot(Slot slot, Node node) {
         slot.managedProperty().unbind();
         if (node == null) {
             slot.setManaged(false);

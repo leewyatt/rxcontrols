@@ -21,6 +21,8 @@ import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -265,6 +267,41 @@ public class RXPagedPaneSkinTest {
             relayout(pane);
             assertNull(pane.getContentBias());
             assertEquals(bar.prefWidth(-1), pane.prefWidth(-1), 1.0);
+        });
+    }
+
+    @ParameterizedTest(name = "Vertical actions at the minimum size, leading={0}")
+    @ValueSource(booleans = {true, false})
+    public void verticalActionsFitBesideTheBarAtTheMinimumSize(boolean leading) throws Exception {
+        runOnFx(() -> {
+            RXPagedPane<String> pane = mounted();
+            pane.getStatePane().setMinHeight(160);
+            final double actionHeight = 36;
+            FlowPane actions = new FlowPane(Orientation.VERTICAL, 4, 4);
+            actions.setPrefWrapLength(2 * actionHeight + actions.getVgap());
+            for (int index = 0; index < 4; index++) {
+                Region action = new Region();
+                action.setPrefSize(80, actionHeight);
+                actions.getChildren().add(action);
+            }
+            Region other = new Region();
+            other.setMinWidth(50);
+            other.setPrefSize(140, 120);
+            pane.setPaginationLeading(leading ? actions : other);
+            pane.setPaginationTrailing(leading ? other : actions);
+
+            for (PaginationSide side : PaginationSide.values()) {
+                pane.setPaginationSide(side);
+                relayout(pane);
+                double height = pane.minHeight(-1);
+                pane.getScene().getRoot().resize(pane.minWidth(height), height);
+                relayout(pane);
+
+                assertFalse(bounds(actions).intersects(bounds(pane.getPagination())));
+                assertTrue(bounds(row(pane)).contains(bounds(actions)));
+                assertEquals(actions.prefHeight(-1), actions.getHeight(), 1.0);
+                assertTrue(other.getHeight() < other.prefHeight(-1));
+            }
         });
     }
 

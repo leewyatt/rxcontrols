@@ -72,8 +72,11 @@ import java.util.function.Function;
  * {@link #paginationLeadingProperty() leading} and {@link #paginationTrailingProperty() trailing}
  * nodes sit at opposite ends of the row, mirrored in right-to-left layouts. They stay
  * available while the content loads. The row centers its parts vertically and keeps them
- * on one line. Missing or unmanaged parts take no space. If none are managed the entire
- * row collapses. For narrow views, choose a compact {@link RXPagination.DisplayMode}.</p>
+ * on one line. The row reserves the preferred height of each slot with
+ * {@link Orientation#VERTICAL vertical content bias}. This keeps a vertical
+ * {@code FlowPane} from adding columns as the pane gets shorter. Missing or unmanaged
+ * parts take no space. If none are managed the entire row collapses. For narrow views,
+ * choose a compact {@link RXPagination.DisplayMode}.</p>
  *
  * <p><b>Loading.</b> Setting the {@link #pageFactoryProperty() page factory} loads the
  * current page, so configure the model first: its page size, and its total and page when a
