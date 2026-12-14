@@ -952,9 +952,11 @@ public class RXMasonryPane extends Pane {
     // ==================== Animated addition ====================
 
     /**
-     * Appends a child and requests an entrance on its first layout, subject to
-     * {@link #animatedProperty() the animation settings}. Ordinary additions to
-     * {@link #getChildren()} appear in place. The usual child list constraints apply.
+     * Appends a child and requests an entrance on its first layout.
+     * If {@link #animatedProperty() animated} is {@code false}, the child is added
+     * without an entrance animation.
+     * Ordinary additions to {@link #getChildren()} appear in place. The usual child
+     * list constraints apply.
      *
      * @param child the child to append
      * @return whether the list changed
@@ -968,6 +970,8 @@ public class RXMasonryPane extends Pane {
 
     /**
      * Inserts a child at the given index with the same entrance as {@link #addAnimated(Node)}.
+     * If {@link #animatedProperty() animated} is {@code false}, the child is added
+     * without an entrance animation.
      *
      * @param index the insertion index, from zero through the list size
      * @param child the child to insert
@@ -981,6 +985,8 @@ public class RXMasonryPane extends Pane {
 
     /**
      * Appends the children in argument order, requesting an entrance for each new child.
+     * If {@link #animatedProperty() animated} is {@code false}, new children are added
+     * without an entrance animation.
      *
      * @param children the children to append
      * @return whether the list changed
@@ -994,6 +1000,8 @@ public class RXMasonryPane extends Pane {
     /**
      * Appends the children in iteration order in one list operation, with the same
      * entrance as {@link #addAnimated(Node)} for each new child.
+     * If {@link #animatedProperty() animated} is {@code false}, new children are added
+     * without an entrance animation.
      *
      * @param children the children to append
      * @return whether the list changed
@@ -1007,11 +1015,14 @@ public class RXMasonryPane extends Pane {
     // ==================== Animated removal ====================
 
     /**
-     * Removes a child with a fade-out. It leaves the layout at once, so the other
-     * children can reflow, and leaves the children list when the fade ends. If
-     * animation is off, the pane is outside a scene, or the child's {@code managed},
-     * {@code translateX}, {@code translateY} or {@code opacity} is bound, removal
-     * is immediate. Removing it directly from the children list is always immediate.
+     * Removes a child with a fade-out. The child leaves the layout immediately so the
+     * others can reflow while it drifts up and fades. It leaves the children list
+     * when the fade ends.
+     *
+     * <p>If {@link #animatedProperty() animated} is {@code false}, the child is removed
+     * immediately. Removal is also immediate if the pane is outside a scene or the
+     * child's {@code managed}, {@code translateX}, {@code translateY} or {@code opacity}
+     * is bound. Removing the child directly from the children list is always immediate.</p>
      *
      * @param child the child to remove
      * @return {@code true} if the child was a member of this pane
@@ -1022,6 +1033,8 @@ public class RXMasonryPane extends Pane {
 
     /**
      * Requests removal of the specified children as in {@link #removeAllAnimated(Collection)}.
+     * If {@link #animatedProperty() animated} is {@code false}, the selected children
+     * are removed immediately.
      *
      * @param children the children to remove
      * @return whether any target was a child, including one already fading out
@@ -1035,6 +1048,8 @@ public class RXMasonryPane extends Pane {
      * Removes the selected children together, using the fade-out of {@link #removeAnimated(Node)}.
      * Ignores null elements, duplicates and non-children. An exit already in progress
      * continues without restarting. The selection is captured before any removal.
+     * If {@link #animatedProperty() animated} is {@code false}, the selected children
+     * are removed immediately.
      *
      * @param children the children to remove
      * @return whether any target was a child, including one already fading out
@@ -1045,8 +1060,9 @@ public class RXMasonryPane extends Pane {
     }
 
     /**
-     * Removes every child with a fade-out animation. If animation is disabled (or
-     * the pane is not in a scene) the children are cleared immediately.
+     * Removes every child with a fade-out as in {@link #removeAnimated(Node)}.
+     * If {@link #animatedProperty() animated} is {@code false} or the pane is outside
+     * a scene, all children are removed immediately.
      */
     public void clearAnimated() {
         exits.clearAnimated();

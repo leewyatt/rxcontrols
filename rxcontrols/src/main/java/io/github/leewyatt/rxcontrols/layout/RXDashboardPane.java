@@ -344,7 +344,9 @@ public class RXDashboardPane extends Region {
 
     /**
      * Appends a card to {@link #getCards()} and requests a rising fade-in for a new instance.
-     * The first layout in a scene and layouts with animation disabled place cards directly.
+     * If {@link #animatedProperty() animated} is {@code false}, the card is added
+     * without an entrance animation.
+     * The first layout in a scene also places cards directly.
      * Adding a second reference changes the list without restarting the card's entrance.
      *
      * @param card the card to append, possibly null
@@ -357,6 +359,8 @@ public class RXDashboardPane extends Region {
     /**
      * Inserts a card with the same entrance as {@link #addAnimated(RXDashboardCard)}.
      * The index is a position in {@link #getCards()}. Grid placement follows the usual collision rules.
+     * If {@link #animatedProperty() animated} is {@code false}, the card is added
+     * without an entrance animation.
      *
      * @param index the insertion index, from zero through the list size
      * @param card the card to insert, possibly null
@@ -368,6 +372,8 @@ public class RXDashboardPane extends Region {
 
     /**
      * Appends cards in argument order as in {@link #addAllAnimated(Collection)}.
+     * If {@link #animatedProperty() animated} is {@code false}, new cards are added
+     * without an entrance animation.
      *
      * @param cards the cards to append, including any null elements or duplicate references
      * @return whether the list changed
@@ -380,6 +386,8 @@ public class RXDashboardPane extends Region {
     /**
      * Appends cards in iteration order in one list operation, requesting the entrance of
      * {@link #addAnimated(RXDashboardCard)} for each new instance. Placement follows {@link #getCards()}.
+     * If {@link #animatedProperty() animated} is {@code false}, new cards are added
+     * without an entrance animation.
      *
      * @param cards the cards to append, including any null elements or duplicate references
      * @return whether the list changed
