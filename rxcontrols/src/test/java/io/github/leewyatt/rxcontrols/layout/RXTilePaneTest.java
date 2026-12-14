@@ -2783,6 +2783,30 @@ public class RXTilePaneTest {
     }
 
     @Test
+    public void batchRemovalCapturesLiveSelectionBeforeItChanges() throws Exception {
+        onFx(() -> {
+            RXTilePane pane = shownPane(3);
+            Node bound = pane.getChildren().get(0);
+            Node selected = pane.getChildren().get(1);
+            Node survivor = pane.getChildren().get(2);
+            bound.translateYProperty().bind(new SimpleDoubleProperty(3.0));
+
+            assertTrue(pane.removeAllAnimated(pane.getChildren().subList(0, 2)));
+            assertNull(bound.getParent());
+            assertFalse(selected.isManaged());
+            assertTrue(survivor.isManaged());
+            pane.getChildren().remove(selected);
+            assertTrue(selected.isManaged());
+            pane.setAnimated(false);
+            assertEquals(List.of(survivor), pane.getChildren());
+
+            assertTrue(pane.removeAllAnimated(pane.getChildren()));
+            assertTrue(pane.getChildren().isEmpty());
+            assertFalse(pane.removeAllAnimated(List.of(survivor)));
+        });
+    }
+
+    @Test
     public void ordinaryAdditionsAndPageReplacementAppearAtRest() throws Exception {
         onFx(() -> {
             RXTilePane pane = shownPane(0);

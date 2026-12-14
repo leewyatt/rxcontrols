@@ -2567,6 +2567,23 @@ public class RXMasonryPaneTest {
     }
 
     @Test
+    public void batchRemovalRechecksAnimationAfterBoundChildLeaves() throws Exception {
+        runOnFx(() -> {
+            RXMasonryPane pane = shownMasonry(3);
+            Node selected = pane.getChildren().get(0);
+            Node bound = pane.getChildren().get(1);
+            Node survivor = pane.getChildren().get(2);
+            bound.managedProperty().bind(new SimpleBooleanProperty(true));
+            pane.animatedProperty().bind(Bindings.size(pane.getChildren()).greaterThan(2));
+
+            assertNoListenerException(() -> assertTrue(pane.removeAllAnimated(selected, bound)));
+            assertFalse(pane.isAnimated());
+            assertEquals(List.of(survivor), pane.getChildren());
+            assertTrue(selected.isManaged());
+        });
+    }
+
+    @Test
     public void ordinaryAdditionsAndPageReplacementAppearAtRest() throws Exception {
         runOnFx(() -> {
             RXMasonryPane pane = shownMasonry(0);

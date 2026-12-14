@@ -2181,6 +2181,37 @@ public class RXFlowPaneTest {
     }
 
     @Test
+    public void batchRemovalMatchesOnlyCurrentChildrenAndKeepsExistingExits() throws Exception {
+        onFx(() -> {
+            RXFlowPane pane = shownFlow(4);
+            Node leaving = pane.getChildren().get(0);
+            Node selected = pane.getChildren().get(1);
+            Node bound = pane.getChildren().get(2);
+            Node survivor = pane.getChildren().get(3);
+            bound.opacityProperty().bind(new SimpleDoubleProperty(0.6));
+            Node unrelated = new Region();
+
+            assertFalse(pane.removeAllAnimated());
+            assertFalse(pane.removeAllAnimated(null, unrelated));
+            assertThrows(NullPointerException.class, () -> pane.removeAllAnimated((Node[]) null));
+            assertThrows(NullPointerException.class, () -> pane.removeAllAnimated((List<Node>) null));
+            assertTrue(pane.removeAnimated(leaving));
+            assertTrue(pane.removeAllAnimated(List.of(leaving)));
+            assertTrue(pane.removeAllAnimated(unrelated, selected, bound, null, selected, leaving));
+            assertNull(bound.getParent());
+            assertEquals(List.of(leaving, selected, survivor), pane.getChildren());
+            assertFalse(leaving.isManaged());
+            assertFalse(selected.isManaged());
+            assertTrue(survivor.isManaged());
+
+            pane.setAnimated(false);
+            assertEquals(List.of(survivor), pane.getChildren());
+            assertTrue(leaving.isManaged());
+            assertTrue(selected.isManaged());
+        });
+    }
+
+    @Test
     public void ordinaryAdditionsAndPageReplacementAppearAtRest() throws Exception {
         onFx(() -> {
             RXFlowPane pane = shownFlow(0);

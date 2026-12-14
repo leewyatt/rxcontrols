@@ -944,11 +944,11 @@ public class RXFlowPane extends Pane {
     /**
      * Whether existing children glide on relayout and explicit additions and removals
      * animate. {@link #addAnimated(Node)} and {@link #addAllAnimated(Collection)} let
-     * new children fade in and rise a few pixels. {@link #removeAnimated(Node)} and
-     * {@link #clearAnimated()} fade children out as the others reflow. On
-     * by default; turning it off mid-flight snaps every child to its final position. A
-     * change of the pane's size imposed by the parent that keeps every item in its run
-     * applies immediately, along the wrapping axis or across it, so dragging a window edge
+     * new children fade in and rise a few pixels. {@link #removeAnimated(Node)},
+     * {@link #removeAllAnimated(Collection)} and {@link #clearAnimated()} fade children
+     * out as the others reflow. On by default. Turning it off mid-flight snaps every
+     * child to its final position. A parent resize that keeps every item in its run
+     * applies immediately along the wrapping axis or across it, so dragging a window edge
      * never leaves children trailing; a glide already in flight keeps its clock while its
      * target follows the resize. An explicit pref size, even one bound to the parent's
      * size, counts as imposed by the parent; an extent that follows the pane's own
@@ -969,10 +969,9 @@ public class RXFlowPane extends Pane {
      * supported; keep independent effects on a node inside the child. A child with
      * {@code translateX} or {@code translateY} bound snaps instead, whether moving or
      * entering, and one with {@code opacity} bound enters without fading; either
-     * binding, or a bound {@code managed}, makes {@link #removeAnimated(Node)} and
-     * {@link #clearAnimated()} remove the child at once. Binding these while the child
-     * is animating is not supported. Neither is turning animation off from a listener on
-     * the children list while children are fading out; defer that with
+     * binding, or a bound {@code managed}, makes animated removals immediate.
+     * Binding these while the child is animating is not supported. Neither is turning
+     * animation off from a listener on the children list during a fade-out. Defer it with
      * {@code Platform.runLater}.</p>
      *
      * <p>Changing the children, the animation settings or the pane's scene from a
@@ -1161,6 +1160,30 @@ public class RXFlowPane extends Pane {
      */
     public boolean removeAnimated(Node child) {
         return exits.removeAnimated(child);
+    }
+
+    /**
+     * Requests removal of the specified children as in {@link #removeAllAnimated(Collection)}.
+     *
+     * @param children the children to remove
+     * @return whether any target was a child, including one already fading out
+     * @throws NullPointerException if the array is null
+     */
+    public boolean removeAllAnimated(Node... children) {
+        return removeAllAnimated(Arrays.asList(children));
+    }
+
+    /**
+     * Removes the selected children together, using the fade-out of {@link #removeAnimated(Node)}.
+     * Ignores null elements, duplicates and non-children. An exit already in progress
+     * continues without restarting. The selection is captured before any removal.
+     *
+     * @param children the children to remove
+     * @return whether any target was a child, including one already fading out
+     * @throws NullPointerException if the collection is null
+     */
+    public boolean removeAllAnimated(Collection<? extends Node> children) {
+        return exits.removeAllAnimated(children);
     }
 
     /**
