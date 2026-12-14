@@ -119,16 +119,6 @@ final class ChildExits {
     }
 
     /**
-     * Returns whether the child is fading out.
-     *
-     * @param child the child
-     * @return whether it is leaving
-     */
-    boolean isLeaving(Node child) {
-        return leavingNodes.containsKey(child);
-    }
-
-    /**
      * Notes that a child really left the pane's children list. A child removed from
      * outside mid-exit never reaches the end of its exit, so its original managed state
      * is restored here.
