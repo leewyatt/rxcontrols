@@ -1,24 +1,36 @@
 package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXPagedPane;
-import io.github.leewyatt.rxcontrols.RXPagination;
+import io.github.leewyatt.rxcontrols.RXPagedPane.PaginationSide;
 import io.github.leewyatt.rxcontrols.RXStatePane;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.css.PseudoClass;
 import javafx.geometry.HPos;
-import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.geometry.VPos;
+import javafx.scene.Node;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
 
 /**
- * Default skin for {@link RXPagedPane}: the pane's state pane on top and its pagination bar
- * under it.
- *
- * <p>The two nodes, what they show and the loading belong to the pane, so another skin of
- * the pane shows the same view; this skin only places them.</p>
+ * Places the pagination row above or below the state pane and aligns the bar in the space
+ * between the two optional slots. The pane owns the nodes and the loading state across
+ * skin changes.
  */
 public class RXPagedPaneSkin extends RXSkinBase<RXPagedPane<?>> {
 
+    // ==================== Constants ====================
+
+    private static final PseudoClass TOP = PseudoClass.getPseudoClass("top");
+    private static final PseudoClass BOTTOM = PseudoClass.getPseudoClass("bottom");
+
     // ==================== State ====================
+
+    private final HBox leadingSlot = new HBox();
+    private final HBox paginationWrapper = new HBox();
+    private final HBox trailingSlot = new HBox();
+    private final HBox paginationRow = new HBox(leadingSlot, paginationWrapper, trailingSlot);
 
     private boolean activated;
     private boolean disposed;
@@ -52,9 +64,48 @@ public class RXPagedPaneSkin extends RXSkinBase<RXPagedPane<?>> {
             return;
         }
         activated = true;
-        disposer.registerListener(control.paginationHalignmentProperty(), control::requestLayout);
-        getChildren().addAll(control.getStatePane(), control.getPagination());
-        control.requestLayout();
+        paginationRow.getStyleClass().add("pagination-row");
+        paginationRow.setAlignment(Pos.CENTER_LEFT);
+        paginationRow.setFillHeight(false);
+        leadingSlot.getStyleClass().add("leading-slot");
+        paginationWrapper.getStyleClass().add("pagination-wrapper");
+        trailingSlot.getStyleClass().add("trailing-slot");
+        trailingSlot.setAlignment(Pos.CENTER_RIGHT);
+        HBox.setHgrow(paginationWrapper, Priority.ALWAYS);
+        // Without a managed bar the trailing slot still needs to reach the far edge.
+        HBox.setHgrow(trailingSlot, Priority.SOMETIMES);
+
+        disposer.registerBinding(leadingSlot.visibleProperty(), leadingSlot.managedProperty());
+        disposer.registerBinding(trailingSlot.visibleProperty(), trailingSlot.managedProperty());
+        disposer.registerBinding(paginationWrapper.managedProperty(), control.getPagination().managedProperty());
+        disposer.registerBinding(paginationWrapper.visibleProperty(), paginationWrapper.managedProperty());
+        disposer.registerBinding(paginationRow.managedProperty(), paginationWrapper.managedProperty()
+                .or(leadingSlot.managedProperty()).or(trailingSlot.managedProperty()));
+        disposer.registerBinding(paginationRow.visibleProperty(), paginationRow.managedProperty());
+        disposer.registerListener(control.paginationLeadingProperty(),
+                live(() -> updateSlot(leadingSlot, control.getPaginationLeading())));
+        disposer.registerListener(control.paginationTrailingProperty(),
+                live(() -> updateSlot(trailingSlot, control.getPaginationTrailing())));
+        disposer.registerListener(control.paginationHalignmentProperty(), live(this::updateHalignment));
+        disposer.registerListener(control.paginationSideProperty(), live(this::updateSide));
+
+        paginationWrapper.getChildren().add(control.getPagination());
+        updateSlot(leadingSlot, control.getPaginationLeading());
+        updateSlot(trailingSlot, control.getPaginationTrailing());
+        updateHalignment();
+        getChildren().addAll(control.getStatePane(), paginationRow);
+        if (!disposed) {
+            updateSide();
+        }
+    }
+
+    // An earlier listener may have replaced the skin during the same notification.
+    private Runnable live(Runnable action) {
+        return () -> {
+            if (!disposed) {
+                action.run();
+            }
+        };
     }
 
     /** {@inheritDoc} */
@@ -64,9 +115,51 @@ public class RXPagedPaneSkin extends RXSkinBase<RXPagedPane<?>> {
         if (!activated) {
             return;
         }
-        // SkinBase leaves its nodes in the control; the next skin adds them itself.
-        RXPagedPane<?> control = getSkinnable();
-        getChildren().removeAll(control.getStatePane(), control.getPagination());
+        getChildren().removeAll(getSkinnable().getStatePane(), paginationRow);
+        paginationWrapper.getChildren().clear();
+        updateSlot(leadingSlot, null);
+        updateSlot(trailingSlot, null);
+    }
+
+    // ==================== Pagination row ====================
+
+    private static void updateSlot(HBox slot, Node node) {
+        slot.managedProperty().unbind();
+        if (node == null) {
+            slot.setManaged(false);
+            slot.getChildren().clear();
+        } else {
+            slot.managedProperty().bind(node.managedProperty());
+            slot.getChildren().setAll(node);
+        }
+    }
+
+    private void updateHalignment() {
+        HPos alignment = getSkinnable().getPaginationHalignment();
+        HPos effective = alignment == null ? RXPagedPane.DEFAULT_PAGINATION_HALIGNMENT : alignment;
+        paginationWrapper.setAlignment(switch (effective) {
+            case LEFT -> Pos.CENTER_LEFT;
+            case CENTER -> Pos.CENTER;
+            case RIGHT -> Pos.CENTER_RIGHT;
+        });
+    }
+
+    private boolean isTop() {
+        PaginationSide side = getSkinnable().getPaginationSide();
+        return (side == null ? RXPagedPane.DEFAULT_PAGINATION_SIDE : side) == PaginationSide.TOP;
+    }
+
+    private void updateSide() {
+        boolean top = isTop();
+        paginationRow.pseudoClassStateChanged(TOP, top);
+        paginationRow.pseudoClassStateChanged(BOTTOM, !top);
+        // Keep keyboard traversal in visual order without detaching the focused node.
+        if (top) {
+            paginationRow.toBack();
+        } else {
+            paginationRow.toFront();
+        }
+        getSkinnable().requestLayout();
     }
 
     // ==================== Layout ====================
@@ -74,54 +167,53 @@ public class RXPagedPaneSkin extends RXSkinBase<RXPagedPane<?>> {
     /** {@inheritDoc} */
     @Override
     protected void layoutChildren(double contentX, double contentY, double contentWidth, double contentHeight) {
-        RXPagedPane<?> control = getSkinnable();
-        RXPagination pagination = control.getPagination();
-        double barHeight = Math.min(contentHeight, snapSizeY(barHeight(control, false)));
-        layoutInArea(control.getStatePane(), contentX, contentY, contentWidth, contentHeight - barHeight,
-                -1.0, HPos.CENTER, VPos.CENTER);
-        if (pagination.isManaged()) {
-            HPos halignment = control.getPaginationHalignment();
-            // The bar keeps its preferred width instead of stretching.
-            layoutInArea(pagination, contentX, contentY + contentHeight - barHeight, contentWidth, barHeight,
-                    -1.0, Insets.EMPTY, false, true,
-                    halignment == null ? RXPagedPane.DEFAULT_PAGINATION_HALIGNMENT : halignment, VPos.CENTER);
+        RXStatePane statePane = getSkinnable().getStatePane();
+        boolean top = isTop();
+        double rowHeight = 0;
+        if (paginationRow.isManaged()) {
+            double available = contentHeight - snapSizeY(statePane.minHeight(contentWidth));
+            rowHeight = Math.max(snapSizeY(paginationRow.minHeight(contentWidth)),
+                    Math.min(available, snapSizeY(paginationRow.prefHeight(contentWidth))));
+            double rowY = top ? contentY : contentY + contentHeight - rowHeight;
+            paginationRow.resizeRelocate(contentX, rowY, contentWidth, rowHeight);
         }
+        layoutInArea(statePane, contentX, top ? contentY + rowHeight : contentY,
+                contentWidth, Math.max(0, contentHeight - rowHeight), -1.0, HPos.CENTER, VPos.CENTER);
     }
 
     /** {@inheritDoc} */
     @Override
     protected double computeMinWidth(double height, double topInset, double rightInset, double bottomInset,
             double leftInset) {
-        RXPagedPane<?> control = getSkinnable();
-        double inner = inner(height, topInset, bottomInset + barHeight(control, false));
-        return leftInset + Math.max(control.getStatePane().minWidth(inner), barWidth(control, true)) + rightInset;
+        double inner = inner(height, topInset, bottomInset + rowPrefHeight(-1));
+        double rowWidth = paginationRow.isManaged() ? paginationRow.minWidth(-1) : 0;
+        return leftInset + Math.max(getSkinnable().getStatePane().minWidth(inner), rowWidth) + rightInset;
     }
 
     /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double topInset, double rightInset, double bottomInset,
             double leftInset) {
-        RXPagedPane<?> control = getSkinnable();
-        double inner = inner(height, topInset, bottomInset + barHeight(control, false));
-        return leftInset + Math.max(control.getStatePane().prefWidth(inner), barWidth(control, false)) + rightInset;
+        double inner = inner(height, topInset, bottomInset + rowPrefHeight(-1));
+        double rowWidth = paginationRow.isManaged() ? paginationRow.prefWidth(-1) : 0;
+        return leftInset + Math.max(getSkinnable().getStatePane().prefWidth(inner), rowWidth) + rightInset;
     }
 
     /** {@inheritDoc} */
     @Override
     protected double computeMinHeight(double width, double topInset, double rightInset, double bottomInset,
             double leftInset) {
-        RXPagedPane<?> control = getSkinnable();
         double inner = inner(width, leftInset, rightInset);
-        return topInset + control.getStatePane().minHeight(inner) + barHeight(control, true) + bottomInset;
+        double rowHeight = paginationRow.isManaged() ? paginationRow.minHeight(inner) : 0;
+        return topInset + getSkinnable().getStatePane().minHeight(inner) + rowHeight + bottomInset;
     }
 
     /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double topInset, double rightInset, double bottomInset,
             double leftInset) {
-        RXPagedPane<?> control = getSkinnable();
         double inner = inner(width, leftInset, rightInset);
-        return topInset + control.getStatePane().prefHeight(inner) + barHeight(control, false) + bottomInset;
+        return topInset + getSkinnable().getStatePane().prefHeight(inner) + rowPrefHeight(inner) + bottomInset;
     }
 
     // The state pane's share of a size the parent gives, which content whose height depends on
@@ -130,27 +222,7 @@ public class RXPagedPaneSkin extends RXSkinBase<RXPagedPane<?>> {
         return size == -1 ? -1 : Math.max(0.0, size - before - after);
     }
 
-    private static double barWidth(RXPagedPane<?> control, boolean minimum) {
-        RXPagination pagination = control.getPagination();
-        if (!pagination.isManaged()) {
-            return 0.0;
-        }
-        double min = pagination.minWidth(-1);
-        return minimum ? min : bounded(min, pagination.prefWidth(-1), pagination.maxWidth(-1));
-    }
-
-    private static double barHeight(RXPagedPane<?> control, boolean minimum) {
-        RXPagination pagination = control.getPagination();
-        if (!pagination.isManaged()) {
-            return 0.0;
-        }
-        double min = pagination.minHeight(-1);
-        return minimum ? min : bounded(min, pagination.prefHeight(-1), pagination.maxHeight(-1));
-    }
-
-    // The size a JavaFX container gives a child that keeps its preferred size: the minimum
-    // wins over the preferred size and over the maximum.
-    private static double bounded(double min, double pref, double max) {
-        return Math.min(Math.max(pref, min), Math.max(min, max));
+    private double rowPrefHeight(double width) {
+        return paginationRow.isManaged() ? paginationRow.prefHeight(width) : 0;
     }
 }

@@ -7074,8 +7074,16 @@
  * RXPagedPane                                                                 *
  *                                                                             *
  ******************************************************************************/
-.rx-paged-pane > .rx-pagination {
+.rx-paged-pane > .pagination-row {
+    -fx-spacing: 0.666667em; /* 8 */
+}
+
+.rx-paged-pane > .pagination-row:bottom {
     -fx-padding: 0.666667em 0 0 0; /* 8 */
+}
+
+.rx-paged-pane > .pagination-row:top {
+    -fx-padding: 0 0 0.666667em 0; /* 8 */
 }
 
 /*******************************************************************************
