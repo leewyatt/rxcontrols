@@ -2584,6 +2584,26 @@ public class RXMasonryPaneTest {
     }
 
     @Test
+    public void disablingAnimationDuringInsertionCancelsTheEntrance() throws Exception {
+        runOnFx(() -> {
+            RXMasonryPane pane = shownMasonry(0);
+            pane.animatedProperty().bind(Bindings.isEmpty(pane.getChildren()));
+            Region first = card(80.0, 50.0);
+            Region second = card(80.0, 50.0);
+
+            assertTrue(pane.isAnimated());
+            pane.addAllAnimated(List.of(first, second));
+            assertFalse(pane.isAnimated());
+            pane.animatedProperty().unbind();
+            pane.setAnimated(true);
+            pane.layout();
+
+            assertFalse(entering(first));
+            assertFalse(entering(second));
+        });
+    }
+
+    @Test
     public void ordinaryAdditionsAndPageReplacementAppearAtRest() throws Exception {
         runOnFx(() -> {
             RXMasonryPane pane = shownMasonry(0);

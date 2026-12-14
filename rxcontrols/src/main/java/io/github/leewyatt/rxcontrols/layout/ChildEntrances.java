@@ -10,18 +10,23 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 /**
  * Identifies the children requested to enter during one synchronous list change.
- * The pane's listener records actual additions, including ones that arrive during layout.
+ * A binding to the children list can switch animation on or off during insertion.
+ * Only request entrances while animation is active, then let the pane's listener
+ * recheck it when recording the actual additions.
  */
 final class ChildEntrances {
 
     private final Pane pane;
+    private final BooleanSupplier animationsActive;
     private Set<Node> requested = Collections.emptySet();
 
-    ChildEntrances(Pane pane) {
+    ChildEntrances(Pane pane, BooleanSupplier animationsActive) {
         this.pane = pane;
+        this.animationsActive = animationsActive;
     }
 
     boolean requested(Node child) {
@@ -32,7 +37,7 @@ final class ChildEntrances {
         // Parent updates its child set before the backing list checks the index.
         Objects.checkIndex(index, pane.getChildren().size() + 1);
         Set<Node> previous = requested;
-        requested = Collections.singleton(child);
+        requested = animationsActive.getAsBoolean() ? Collections.singleton(child) : Collections.emptySet();
         try {
             pane.getChildren().add(index, child);
         } finally {
@@ -46,8 +51,11 @@ final class ChildEntrances {
         if (additions.isEmpty()) {
             return false;
         }
-        Set<Node> targets = Collections.newSetFromMap(new IdentityHashMap<>());
-        targets.addAll(additions);
+        Set<Node> targets = Collections.emptySet();
+        if (animationsActive.getAsBoolean()) {
+            targets = Collections.newSetFromMap(new IdentityHashMap<>());
+            targets.addAll(additions);
+        }
         Set<Node> previous = requested;
         requested = targets;
         try {

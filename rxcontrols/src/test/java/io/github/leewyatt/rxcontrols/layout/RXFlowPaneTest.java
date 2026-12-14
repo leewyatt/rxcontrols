@@ -4,6 +4,7 @@ import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
@@ -2208,6 +2209,29 @@ public class RXFlowPaneTest {
             assertEquals(List.of(survivor), pane.getChildren());
             assertTrue(leaving.isManaged());
             assertTrue(selected.isManaged());
+        });
+    }
+
+    @Test
+    public void enablingAnimationOnTheFirstBatchOnlyAffectsLaterAdditions() throws Exception {
+        onFx(() -> {
+            RXFlowPane pane = shownFlow(0);
+            pane.animatedProperty().bind(Bindings.isNotEmpty(pane.getChildren()));
+            Region first = card(100.0, 40.0);
+            Region second = card(100.0, 40.0);
+            Region next = card(100.0, 40.0);
+
+            assertFalse(pane.isAnimated());
+            assertTrue(pane.addAllAnimated(first, second));
+            assertTrue(pane.isAnimated());
+            pane.addAnimated(next);
+            pane.layout();
+
+            assertFalse(entering(first));
+            assertFalse(entering(second));
+            assertEquals(0.0, next.getOpacity(), EPSILON);
+            pane.animatedProperty().unbind();
+            pane.setAnimated(false);
         });
     }
 

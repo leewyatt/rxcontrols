@@ -221,7 +221,7 @@ public class RXFlowPane extends Pane {
     private final ResizeGate resizeGate = new ResizeGate();
     // Who the previous pass laid out: only those children glide.
     private final PassMembership membership = new PassMembership();
-    private final ChildEntrances entrances = new ChildEntrances(this);
+    private final ChildEntrances entrances = new ChildEntrances(this, this::animationsActive);
     // A leaving child drifts up by the entrance offset while it fades.
     private final ChildExits exits = new ChildExits(this, animator, this::animationsActive,
             this::getAnimationDuration, this::interpolatorOrDefault,
@@ -957,8 +957,10 @@ public class RXFlowPane extends Pane {
      * <p>Only children placed on the previous layout glide. Ordinary additions and
      * newly managed children appear in place. After a layout without a child, adding
      * it again counts as a new addition. Entrances require animation to be enabled
-     * both when added and at layout. The first layout in a scene and layouts outside
-     * a scene always place children directly.
+     * when requested, when the children list reports the addition and at layout.
+     * Enabling animation through a binding triggered by the addition takes effect
+     * for subsequent requests. The first layout in a scene and layouts outside a
+     * scene always place children directly.
      * A child removed and put back before the next layout keeps its previous motion
      * or pending entrance, just like a child retained by {@code setAll}.</p>
      *

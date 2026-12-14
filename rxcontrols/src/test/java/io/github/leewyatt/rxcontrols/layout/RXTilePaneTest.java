@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.layout;
 
 import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.ListChangeListener;
@@ -2803,6 +2804,29 @@ public class RXTilePaneTest {
             assertTrue(pane.removeAllAnimated(pane.getChildren()));
             assertTrue(pane.getChildren().isEmpty());
             assertFalse(pane.removeAllAnimated(List.of(survivor)));
+        });
+    }
+
+    @Test
+    public void aDurationEnabledByInsertionOnlyAppliesToLaterTiles() throws Exception {
+        onFx(() -> {
+            RXTilePane pane = shownPane(0);
+            Duration duration = pane.getAnimationDuration();
+            pane.animationDurationProperty().bind(Bindings.when(Bindings.isEmpty(pane.getChildren()))
+                    .then(Duration.ZERO).otherwise(duration));
+            Region first = card();
+            Region next = card();
+
+            assertEquals(Duration.ZERO, pane.getAnimationDuration());
+            pane.addAnimated(0, first);
+            assertEquals(duration, pane.getAnimationDuration());
+            pane.layout();
+            assertFalse(entering(first));
+
+            pane.addAnimated(next);
+            pane.layout();
+            assertTrue(entering(next));
+            pane.setAnimated(false);
         });
     }
 
