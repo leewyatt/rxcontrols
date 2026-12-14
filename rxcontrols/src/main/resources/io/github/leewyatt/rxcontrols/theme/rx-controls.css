@@ -543,30 +543,27 @@
     -fx-background-color: -fx-text-base-color;
 }
 
-/* A result colors the text through the token Modena's button text reads, not
-   through -fx-text-fill: a theme that sets the text fill state by state keeps
-   doing so. The indicators follow the text. */
+/* Keep Modena's focus layers and its faint focus alpha (0x22). The brighter
+   result colors remain legible on dark buttons. The indicators follow the
+   text, including any -fx-text-fill supplied by the application. */
 .rx-task-button:succeeded {
-    -fx-text-base-color: -rx-success;
+    -fx-text-base-color: ladder(-fx-color, -rx-success 45%, #16643f 46%);
+    -fx-focus-color: ladder(-fx-color, -rx-success 45%, #25835d 46%);
+    -fx-faint-focus-color: ladder(-fx-color, #67c23a22 45%, #25835d22 46%);
 }
 
 .rx-task-button:failed {
-    -fx-text-base-color: -rx-danger;
-}
-
-/* A default button is a filled one: the result colors its body, and the text
-   goes back to Modena's choice of a readable color on that body. */
-.rx-task-button:default:succeeded,
-.rx-task-button:default:failed {
-    -fx-text-base-color: ladder(-fx-color, -fx-light-text-color 45%, -fx-dark-text-color 46%, -fx-dark-text-color 59%, -fx-mid-text-color 60%);
+    -fx-text-base-color: ladder(-fx-color, -rx-danger 45%, #a02832 46%);
+    -fx-focus-color: ladder(-fx-color, -rx-danger 45%, #bd414a 46%);
+    -fx-faint-focus-color: ladder(-fx-color, #f56c6c22 45%, #bd414a22 46%);
 }
 
 .rx-task-button:default:succeeded {
-    -fx-base: -rx-success;
+    -fx-base: #d5eee1;
 }
 
 .rx-task-button:default:failed {
-    -fx-base: -rx-danger;
+    -fx-base: #f8dddd;
 }
 
 

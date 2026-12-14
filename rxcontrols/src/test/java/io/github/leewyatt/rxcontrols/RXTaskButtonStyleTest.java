@@ -5,6 +5,7 @@ import javafx.application.Platform;
 import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
@@ -39,6 +40,8 @@ public class RXTaskButtonStyleTest {
 
     private static final Color SUCCESS = Color.web("#67c23a");
     private static final Color DANGER = Color.web("#f56c6c");
+    private static final Color SUCCESS_TEXT = Color.web("#16643f");
+    private static final Color FAILURE_TEXT = Color.web("#a02832");
     private static final Duration LONG = Duration.seconds(30);
 
     /**
@@ -142,14 +145,11 @@ public class RXTaskButtonStyleTest {
     @Test
     public void resultStatesColorTheTextAndTheIndicators() throws InterruptedException {
         onFx(() -> {
-            RXTaskButton button = styled(new RXTaskButton("Save"));
-            button.setPendingDelay(Duration.ZERO);
-            button.setPendingMinDuration(Duration.ZERO);
-            button.setSucceededDuration(LONG);
-            button.setFailedDuration(LONG);
+            RXTaskButton button = styled(resultButton(false));
             Paint idle = button.getTextFill();
-            assertNotEquals(SUCCESS, idle);
-            assertNotEquals(DANGER, idle);
+            List<Paint> idleBody = fills(button);
+            assertNotEquals(SUCCESS_TEXT, idle);
+            assertNotEquals(FAILURE_TEXT, idle);
 
             Run run = button.start();
             button.getParent().applyCss();
@@ -157,13 +157,15 @@ public class RXTaskButtonStyleTest {
 
             run.succeed();
             button.getParent().applyCss();
-            assertEquals(SUCCESS, button.getTextFill());
-            assertEquals(SUCCESS, fill(indicator(button, ".succeeded-face")));
+            assertEquals(SUCCESS_TEXT, button.getTextFill());
+            assertEquals(SUCCESS_TEXT, fill(indicator(button, ".succeeded-face")));
+            assertEquals(idleBody, fills(button));
 
             button.start().fail();
             button.getParent().applyCss();
-            assertEquals(DANGER, button.getTextFill());
-            assertEquals(DANGER, fill(indicator(button, ".failed-face")));
+            assertEquals(FAILURE_TEXT, button.getTextFill());
+            assertEquals(FAILURE_TEXT, fill(indicator(button, ".failed-face")));
+            assertEquals(idleBody, fills(button));
 
             button.resetFeedback();
             button.getParent().applyCss();
@@ -174,31 +176,76 @@ public class RXTaskButtonStyleTest {
     @Test
     public void defaultButtonCarriesTheResultOnItsBody() throws InterruptedException {
         onFx(() -> {
-            RXTaskButton button = new RXTaskButton("Save");
-            button.setDefaultButton(true);
-            styled(button);
-            button.setPendingDelay(Duration.ZERO);
-            button.setPendingMinDuration(Duration.ZERO);
-            button.setSucceededDuration(LONG);
-            button.setFailedDuration(LONG);
+            RXTaskButton button = styled(resultButton(true));
             List<Paint> idleBody = fills(button);
 
             button.start().succeed();
             button.getParent().applyCss();
             List<Paint> succeededBody = fills(button);
             assertNotEquals(idleBody, succeededBody);
-            // The text is whatever reads on the new body, not the result color.
-            assertNotEquals(SUCCESS, button.getTextFill());
+            assertEquals(SUCCESS_TEXT, button.getTextFill());
 
             button.start().fail();
             button.getParent().applyCss();
             assertNotEquals(idleBody, fills(button));
             assertNotEquals(succeededBody, fills(button));
-            assertNotEquals(DANGER, button.getTextFill());
+            assertEquals(FAILURE_TEXT, button.getTextFill());
 
             button.resetFeedback();
             button.getParent().applyCss();
             assertEquals(idleBody, fills(button));
+        });
+    }
+
+    @Test
+    public void focusedResultsTintBothFocusLayersAndOnlyTheDefaultBody() throws InterruptedException {
+        onFx(() -> {
+            PseudoClass focused = PseudoClass.getPseudoClass("focused");
+            for (boolean defaultButton : new boolean[] {false, true}) {
+                RXTaskButton button = resultButton(defaultButton);
+                Button reference = new Button("Save");
+                StackPane root = new StackPane(button, reference);
+                new Scene(root);
+                button.pseudoClassStateChanged(focused, true);
+                reference.pseudoClassStateChanged(focused, true);
+                root.applyCss();
+                List<Paint> idle = fills(button);
+
+                button.start().succeed();
+                reference.setStyle((defaultButton ? "-fx-base: #d5eee1;" : "")
+                        + "-fx-focus-color: #25835d; -fx-faint-focus-color: #25835d22;");
+                root.applyCss();
+                assertEquals(fills(reference), fills(button));
+
+                Run retry = button.start();
+                root.applyCss();
+                assertEquals(idle, fills(button));
+
+                retry.fail();
+                reference.setStyle((defaultButton ? "-fx-base: #f8dddd;" : "")
+                        + "-fx-focus-color: #bd414a; -fx-faint-focus-color: #bd414a22;");
+                root.applyCss();
+                assertEquals(fills(reference), fills(button));
+
+                button.resetFeedback();
+                root.applyCss();
+                assertEquals(idle, fills(button));
+            }
+        });
+    }
+
+    @Test
+    public void plainResultsKeepLightTextOnADarkModenaBase() throws InterruptedException {
+        onFx(() -> {
+            RXTaskButton button = styled(resultButton(false));
+            button.getParent().setStyle("-fx-base: #2b2c3a;");
+            button.start().succeed();
+            button.getParent().applyCss();
+            assertEquals(SUCCESS, button.getTextFill());
+
+            button.start().fail();
+            button.getParent().applyCss();
+            assertEquals(DANGER, button.getTextFill());
         });
     }
 
@@ -211,14 +258,9 @@ public class RXTaskButtonStyleTest {
         try {
             onFx(() -> {
                 for (boolean defaultButton : new boolean[] {false, true}) {
-                    RXTaskButton button = new RXTaskButton("Save");
-                    button.setDefaultButton(defaultButton);
+                    RXTaskButton button = resultButton(defaultButton);
                     button.setCancellable(true);
                     styled(button);
-                    button.setPendingDelay(Duration.ZERO);
-                    button.setPendingMinDuration(Duration.ZERO);
-                    button.setSucceededDuration(LONG);
-                    button.setFailedDuration(LONG);
                     Run run = button.start();
                     button.getParent().applyCss();
                     run.succeed();
@@ -244,6 +286,16 @@ public class RXTaskButtonStyleTest {
     }
 
     // ==================== Helpers ====================
+
+    private static RXTaskButton resultButton(boolean defaultButton) {
+        RXTaskButton button = new RXTaskButton("Save");
+        button.setDefaultButton(defaultButton);
+        button.setPendingDelay(Duration.ZERO);
+        button.setPendingMinDuration(Duration.ZERO);
+        button.setSucceededDuration(LONG);
+        button.setFailedDuration(LONG);
+        return button;
+    }
 
     private static RXTaskButton styled(RXTaskButton button) {
         StackPane root = new StackPane(button);
