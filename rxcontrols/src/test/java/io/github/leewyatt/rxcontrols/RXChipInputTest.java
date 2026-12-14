@@ -900,6 +900,73 @@ public class RXChipInputTest {
         });
     }
 
+    @Test
+    void consecutiveEntersAdvanceToTheNextSelectableSuggestion() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setHideOnSelect(false);
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+            assertEnterCommits(input, editor, 1, List.of("alice", "alex"));
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void aDisabledManualHighlightDoesNotBlockTextCommit(boolean hideOnSelect) throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setHideOnSelect(hideOnSelect);
+            editor.fireEvent(key(KeyCode.DOWN));
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+            assertEquals(!hideOnSelect, input.isPopupShowing());
+
+            input.setEditorText("al");
+            input.showSuggestions();
+            assertEnterCommits(input, editor, -1, List.of("alice", "al"));
+            assertEquals("", input.getEditorText());
+        });
+    }
+
+    @Test
+    void choosingTheLastSelectableSuggestionLeavesEnterFreeForText() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.getSuggestions().setAll("alice");
+            input.setHideOnSelect(false);
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            assertEnterCommits(input, editor, 0, List.of("alice"));
+
+            input.setEditorText("al");
+            assertEnterCommits(input, editor, -1, List.of("alice", "al"));
+        });
+    }
+
+    @Test
+    void changingOtherChipsPreservesASelectableManualHighlight() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            editor.fireEvent(key(KeyCode.DOWN));
+            input.getChips().add("amy");
+            assertEnterCommits(input, editor, 1, List.of("amy", "alex"));
+        });
+    }
+
+    @Test
+    void disallowingDuplicatesReplacesOnlyANowDisabledHighlight() throws Exception {
+        withFocusedSuggestions(true, (input, editor) -> {
+            input.setAllowDuplicates(true);
+            input.setAutoSelectFirstSuggestion(true);
+            input.showSuggestions();
+            editor.fireEvent(key(KeyCode.DOWN));
+            input.getChips().add("alex");
+            assertEquals(1, highlightedIndex(editor));
+
+            input.setAllowDuplicates(false);
+            assertEnterCommits(input, editor, 0, List.of("alex", "alice"));
+        });
+    }
+
     /**
      * Verifies adding a chip does not detach the pre-existing chip nodes: the flow layout
      * applies the change as an in-place delta, so unchanged chips are never removed from the
