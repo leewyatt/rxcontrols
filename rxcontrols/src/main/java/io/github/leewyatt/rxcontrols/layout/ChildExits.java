@@ -105,7 +105,7 @@ final class ChildExits {
         // so each remaining child is checked again when it is reached.
         List<Node> late = new ArrayList<>();
         for (Node child : new ArrayList<>(pane.getChildren())) {
-            if (child.getParent() != pane || leavingNodes.containsKey(child)) {
+            if (child.getParent() != pane || isLeaving(child)) {
                 continue;
             }
             if (animationsActive.getAsBoolean() && canLeaveAnimated(child)) {
@@ -172,5 +172,15 @@ final class ChildExits {
             child.setManaged(wasManaged);
         }
         pane.getChildren().remove(child);
+    }
+
+    /**
+     * Returns whether the child is fading out.
+     *
+     * @param child the child
+     * @return whether it is leaving
+     */
+    private boolean isLeaving(Node child) {
+        return leavingNodes.containsKey(child);
     }
 }
