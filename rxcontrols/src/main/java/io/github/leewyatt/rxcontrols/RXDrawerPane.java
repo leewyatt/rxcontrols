@@ -738,9 +738,10 @@ public class RXDrawerPane extends Control {
      * may {@link javafx.event.Event#consume() consume} the event to keep it open. A
      * no-op when already closed.
      *
-     * <p>To remove a focused editor when the drawer closes, register an
-     * {@link #onHiddenProperty() onHidden} handler before requesting the close.
-     * The editor can still receive input during the transition.</p>
+     * <p>A focused editor can still receive input while the drawer closes.
+     * Removing the editor or its containing form during the closing transition
+     * is unsupported. Register an {@link #onHiddenProperty() onHidden} handler
+     * before requesting the close and remove the nodes in that handler.</p>
      */
     public final void close() {
         if (!isShowing()) {
