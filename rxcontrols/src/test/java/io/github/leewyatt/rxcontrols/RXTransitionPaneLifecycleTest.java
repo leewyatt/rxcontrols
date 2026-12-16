@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.animation.page.AnimAround;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
+import io.github.leewyatt.rxcontrols.animation.page.AnimFlash;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFlip;
 import io.github.leewyatt.rxcontrols.animation.page.AnimSelector;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
@@ -607,6 +608,56 @@ public class RXTransitionPaneLifecycleTest {
             pane.setOnContentClosed(e -> outside.requestFocus());
             pane.setContent(null);
             assertSame(outside, pane.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void promotingTheFocusedEditorToAPageKeepsFocusOnlyWhenItIsVisible() throws Exception {
+        onFx(() -> {
+            checkPromotedEditor(null, true);
+            checkPromotedEditor(new AnimFade(), true);
+            checkPromotedEditor(new AnimFlip(), false);
+            checkPromotedEditor(new AnimFlash(), false);
+        });
+    }
+
+    private static void checkPromotedEditor(PageAnimation animation, boolean visibleAtStart) {
+        TextField field = new TextField();
+        StackPane detail = new StackPane(field);
+        RXTransitionPane pane = laidOutPane(new VBox(new Label("Orders"), detail));
+        pane.setAnimation(animation);
+        field.requestFocus();
+        assertSame(field, pane.getScene().getFocusOwner());
+
+        pane.setContent(detail);
+        assertSame(visibleAtStart ? field : pane, pane.getScene().getFocusOwner());
+        if (animation != null) {
+            animation.jumpToEnd();
+        }
+    }
+
+    @Test
+    public void aFormMovedToTheSidebarKeepsFocusWhenItsOldPageLeaves() throws Exception {
+        onFx(() -> {
+            for (PageAnimation animation : List.of(new AnimFlip(), new ManualAnimation())) {
+                TextField field = new TextField();
+                VBox form = new VBox(field);
+                StackPane sidebar = new StackPane();
+                RXTransitionPane pane = new RXTransitionPane(form);
+                layOut(new VBox(pane, sidebar));
+                pane.setAnimation(animation);
+                pane.setContent(new Label("Summary"));
+                sidebar.getChildren().add(form);
+                field.requestFocus();
+                assertSame(field, pane.getScene().getFocusOwner());
+
+                if (animation instanceof ManualAnimation manual) {
+                    manual.finishNaturally();
+                } else {
+                    animation.jumpToEnd();
+                }
+                assertSame(field, pane.getScene().getFocusOwner());
+            }
         });
     }
 
