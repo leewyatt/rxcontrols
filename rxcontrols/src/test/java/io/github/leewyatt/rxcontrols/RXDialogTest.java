@@ -586,6 +586,46 @@ public class RXDialogTest {
     }
 
     @Test
+    public void replacingALockedFormHandsFocusToTheNextField() throws Exception {
+        runOnFx(() -> {
+            Button opener = new Button("Open");
+            Scene scene = new Scene(new RXOverlayPane(opener));
+            RXDialog<ButtonType> dialog = newDialog();
+            TextField editor = new TextField();
+            VBox form = new VBox(editor);
+            dialog.setContent(form);
+            opener.requestFocus();
+            dialog.show(opener);
+            form.setDisable(true);
+            assertSame(editor, scene.getFocusOwner());
+            TextField next = new TextField();
+            dialog.setContent(next);
+            assertSame(next, scene.getFocusOwner());
+            dialog.close();
+            assertSame(opener, scene.getFocusOwner());
+        });
+    }
+
+    @Test
+    public void replacingAHiddenPreviewKeepsFocusOnTheCard() throws Exception {
+        runOnFx(() -> {
+            Button opener = new Button("Open");
+            Scene scene = new Scene(new RXOverlayPane(opener));
+            RXDialog<ButtonType> dialog = newDialog();
+            TextField editor = new TextField();
+            VBox form = new VBox(editor);
+            dialog.setContent(new SubScene(new StackPane(form), 200, 100));
+            dialog.show(opener);
+            editor.requestFocus();
+            form.setVisible(false);
+            assertSame(editor, scene.getFocusOwner());
+            dialog.setContent(new Label("Saving"));
+            assertTrue(isInside(scene.getFocusOwner(), dialog));
+            dialog.close();
+        });
+    }
+
+    @Test
     public void clearingTheFormOnHidingKeepsFocusOnTheClosingCard() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = newDialog();

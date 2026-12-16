@@ -285,7 +285,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     // ==================== Slots ====================
 
     private void updateContent() {
-        Node owner = eligibleFocusOwner();
+        Node owner = attachedFocusOwner();
         Node content = getSkinnable().getContent();
         // The close (X) stays on top of the content (last child), so it overlays whatever
         // content node is set and Tab reaches it after the content, before the actions; it
@@ -316,7 +316,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     }
 
     private void rebuildActions() {
-        Node owner = eligibleFocusOwner();
+        Node owner = attachedFocusOwner();
         if (actions != null) {
             panel.getChildren().remove(actions);
             actions = null;
@@ -789,8 +789,14 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         firstFocusTarget().requestFocus();
     }
 
-    // A slot update can detach the focused field inside a SubScene. Its parent chain
-    // stops at the preview root, so check eligibility before and after the update.
+    // A form can be disabled or hidden just before replacement. Its field is still
+    // the scene's focus owner, even inside a SubScene whose parent chain ends early.
+    private Node attachedFocusOwner() {
+        Scene scene = panel.getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        return owner != null && owner.getScene() == scene ? owner : null;
+    }
+
     private Node eligibleFocusOwner() {
         Scene scene = panel.getScene();
         Node owner = scene == null ? null : scene.getFocusOwner();
@@ -799,8 +805,11 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
 
     private void refocusAfterRemoval(Node owner) {
         Scene scene = panel.getScene();
-        if (owner != null && scene != null && owner == scene.getFocusOwner() && !canFocus(owner, scene)
-                && panel.isVisible() && inFrontOfBackdrop(true)) {
+        if (owner == null || scene == null || owner != scene.getFocusOwner()) {
+            return;
+        }
+        boolean removed = owner.getScene() != scene || (owner == closeButton && !closeButton.isVisible());
+        if (removed && panel.isVisible() && inFrontOfBackdrop(true)) {
             firstFocusTarget().requestFocus();
         }
     }
