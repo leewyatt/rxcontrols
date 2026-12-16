@@ -821,8 +821,10 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             }
         }
         Node owner = scene.getFocusOwner();
+        // A SubScene's parent chain stops at its own root, even inside the closing card.
         if (canFocus(owner, scene) && !isInside(owner, getSkinnable())
-                && (isOutsideCoveredPane(owner) || modal == null || isOnOrAboveCard(owner, modal))) {
+                && (modal == null ? isInside(owner, scene.getRoot())
+                                  : isOutsideCoveredPane(owner) || isOnOrAboveCard(owner, modal))) {
             return;
         }
         if (canFocus(target, scene) && !isInside(target, getSkinnable())
