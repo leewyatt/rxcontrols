@@ -1,7 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
 import javafx.application.Platform;
-import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
@@ -255,27 +254,6 @@ public class RXDrawerA11yTest {
             assertFalse(pane.lookup(".rx-backdrop").isMouseTransparent());
             pressAtFocusOwner(pane.getScene(), KeyCode.TAB, true, false);
             assertSame(editor, pane.getScene().getFocusOwner());
-        });
-    }
-
-    @Test
-    public void submittingAndThenClearingTheFormKeepsFocusInTheSlidingDrawer() throws Exception {
-        onScene(pane -> {
-            TextField editor = new TextField();
-            VBox form = new VBox(editor);
-            pane.setContent(new Button("Page"));
-            pane.setDrawerContent(form);
-            relayout(pane);
-            pane.show();
-            pane.setAnimated(true);
-            editor.setOnAction(event -> {
-                pane.close();
-                form.getChildren().clear();
-            });
-            editor.fireEvent(new ActionEvent());
-            assertFalse(pane.isShowing());
-            assertTrue(pane.lookup(".rx-backdrop").isVisible());
-            assertSame(pane.lookup(".drawer-wrapper"), pane.getScene().getFocusOwner());
         });
     }
 

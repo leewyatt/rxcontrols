@@ -234,8 +234,6 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
 
         // Tab stays inside the card for as long as the backdrop blocks the page.
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::handleTabTrap);
-        // A submit handler may call close() and then clear its form before returning.
-        disposer.registerEventHandler(panel, ActionEvent.ACTION, event -> retainClosingFocus());
 
         disposer.registerListener(control.showingProperty(),
                 (obs, wasShowing, isShowing) -> handleShowingChanged(isShowing));
@@ -536,11 +534,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         Timeline timeline = buildTimeline(0.0, this::finalizeClose);
         animation = timeline;
         timeline.play();
-        retainClosingFocus();
-    }
-
-    private void retainClosingFocus() {
-        if (closeInFlight && inFrontOfBackdrop(true) && eligibleFocusOwner() == null) {
+        // HIDING may have cleared the form. Keep initial traversal off the covered page.
+        if (inFrontOfBackdrop(true) && eligibleFocusOwner() == null) {
             panel.requestFocus();
         }
     }
