@@ -204,6 +204,8 @@ public class RXDualPaneSkin extends RXSkinBase<RXDualPane> {
             pages.directCutTo(pages.getPageB());
         }
 
+        watchLeavingFace(pages.getPageA());
+        watchLeavingFace(pages.getPageB());
         disposer.registerListener(control.showingSecondProperty(),
                 (observable, oldValue, newValue) -> sync());
         disposer.registerListener(control.firstContentProperty(),
@@ -343,19 +345,39 @@ public class RXDualPaneSkin extends RXSkinBase<RXDualPane> {
 
     // Both faces are persistent slots: replace the face's node in place, never
     // detach the spare like a value-follow pane would.
-    private static void setPageContent(StackPane page, Node content) {
+    private void setPageContent(StackPane page, Node content) {
+        if (content != null && content.getParent() == page) {
+            return;
+        }
+        Node owner = focusOwner();
+        boolean hadFocus = isInside(owner, page);
+        if (focusHandOff && page == pages.getCurrentPage()) {
+            // A different record must not inherit the original editor's pending focus.
+            focusHandOff = false;
+        }
         if (content == null) {
             page.getChildren().clear();
         } else {
             page.getChildren().setAll(content);
         }
+        if (hadFocus && !disposed && owner == focusOwner() && owner.getScene() == null) {
+            getSkinnable().requestFocus();
+        }
     }
 
     // ==================== Focus ====================
 
-    // Both faces stay in the scene and a visibility change does not move the
-    // focus, so typing would edit a face nobody sees. Focus inside the face
-    // being left moves to the first focusable node of the shown face, or to
+    // Tab can return to the outgoing face before a flip hides it mid-animation.
+    private void watchLeavingFace(StackPane page) {
+        disposer.registerListener(page.visibleProperty(), (obs, was, visible) -> {
+            if (!visible && !disposed && getSkinnable().isTransitioning()
+                    && page != pages.getCurrentPage() && isInside(focusOwner(), page)) {
+                moveFocusOutOf(page);
+            }
+        });
+    }
+
+    // Focus inside the face being left moves to the first focusable node of the shown face, or to
     // the pane while that face is not visible yet (some animations reveal it
     // late, a zero-length one only when it settles); the pane passes it on
     // once the face shows. Focus elsewhere is left alone.
