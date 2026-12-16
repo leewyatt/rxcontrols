@@ -137,6 +137,30 @@ public class RXListViewSkinTest {
     }
 
     @Test
+    public void firstItemsKeepSelectionRestoredOnFocus() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>();
+            Button retry = new Button("Retry");
+            view.setPlaceholder(retry);
+            StackPane root = host(view, 300, 400);
+            pump(root);
+            retry.requestFocus();
+            root.getScene().focusOwnerProperty().addListener((obs, previous, current) -> {
+                if (current == view) {
+                    view.getSelectionModel().select("C");
+                }
+            });
+
+            view.getItems().addAll("A", "B", "C", "D");
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(2, view.getSelectionModel().getSelectedIndex());
+            assertEquals(2, view.getFocusedIndex());
+            key(view, KeyCode.DOWN, false, false);
+            assertEquals("D", view.getSelectionModel().getSelectedItem());
+        });
+    }
+
+    @Test
     public void loadingRespectsFocusRedirectedByTheApplication() throws Exception {
         onFx(() -> {
             RXListView<String> view = new RXListView<>();

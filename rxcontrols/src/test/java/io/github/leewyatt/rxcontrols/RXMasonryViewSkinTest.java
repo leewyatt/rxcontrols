@@ -400,6 +400,33 @@ public class RXMasonryViewSkinTest {
     }
 
     @Test
+    public void boundPlaceholderKeepsSelectionRestoredOnFocus() throws Exception {
+        onFx(() -> {
+            RXMasonryView<String> view = new RXMasonryView<>();
+            view.setColumnCount(1);
+            Button retry = new Button("Retry");
+            view.placeholderProperty().bind(Bindings.when(Bindings.isEmpty(view.getItems()))
+                    .then(retry).otherwise((Button) null));
+            StackPane root = host(view, 340, 400);
+            pump(root);
+            retry.requestFocus();
+            root.getScene().focusOwnerProperty().addListener((obs, previous, current) -> {
+                if (current == view) {
+                    view.getSelectionModel().select("C");
+                }
+            });
+
+            view.getItems().setAll("A", "B", "C", "D");
+            pump(root);
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(2, view.getSelectionModel().getSelectedIndex());
+            assertEquals(2, view.getFocusedIndex());
+            fireKey(view, KeyCode.DOWN, false, false);
+            assertEquals("D", view.getSelectionModel().getSelectedItem());
+        });
+    }
+
+    @Test
     public void firstItemsLeaveOutsideFocusAlone() throws Exception {
         onFx(() -> {
             RXMasonryView<String> view = new RXMasonryView<>();

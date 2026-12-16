@@ -1401,6 +1401,27 @@ public class RXTileViewSkinTest {
     }
 
     @Test
+    public void firstItemsKeepFocusSetByAnItemsListener() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = new RXTileView<>();
+            view.getItems().addListener((ListChangeListener<String>) change -> {
+                if (view.getSelectionModel().isEmpty()) {
+                    view.getSelectionModel().select("C");
+                }
+            });
+            pump(host(view, 400, 300));
+
+            view.getItems().addAll("A", "B", "C", "D");
+            assertEquals(2, view.getSelectionModel().getSelectedIndex());
+            assertEquals(2, view.getFocusedIndex());
+
+            view.getItems().add(0, "Earlier");
+            assertEquals(3, view.getFocusedIndex());
+            assertEquals("C", view.getSelectionModel().getSelectedItem());
+        });
+    }
+
+    @Test
     public void replacingAnEmptyPlaceholderDoesNotFocusTheView() throws Exception {
         onFx(() -> {
             RXTileView<String> view = new RXTileView<>();

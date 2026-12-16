@@ -102,6 +102,8 @@ class IndexedFocusModel<T> extends FocusModel<T> {
         boolean removedFocusWasSelectionLead = focusedSelectionLead;
         int removedFocusedFrom = -1;
         boolean replacedFocused = false;
+        int itemCount = getItemCount();
+        int previousItemCount = itemCount;
         while (change.next()) {
             if (change.wasPermutated()) {
                 if (focusedIndex >= change.getFrom() && focusedIndex < change.getTo()) {
@@ -111,6 +113,7 @@ class IndexedFocusModel<T> extends FocusModel<T> {
                 int from = change.getFrom();
                 int removed = change.getRemovedSize();
                 int delta = change.getAddedSize() - removed;
+                previousItemCount -= delta;
                 if (focusedIndex >= from + removed) {
                     focusedIndex += delta;
                 } else if (focusedIndex >= from) {
@@ -123,7 +126,11 @@ class IndexedFocusModel<T> extends FocusModel<T> {
                 }
             }
         }
-        int itemCount = getItemCount();
+        // If the list was empty, an earlier listener set focus on the new items.
+        if (previousItemCount == 0) {
+            syncSelectionLeadState();
+            return;
+        }
         if (focusedIndex < 0 && replacedFocused && itemCount > 0) {
             // A replace (e.g. items.setAll) may retain the focused item; re-resolve it
             // by item equality — like attachItems — so the focus ring follows the item,
