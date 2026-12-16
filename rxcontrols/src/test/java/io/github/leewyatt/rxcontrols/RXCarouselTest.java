@@ -367,6 +367,31 @@ public class RXCarouselTest {
     }
 
     @Test
+    public void returningToTheOutgoingPageDuringAnAnimationStillHandsOffFocus() throws InterruptedException {
+        TextField old = new TextField();
+        TextField next = new TextField();
+        RXCarousel carousel = createLaidOutCarousel(2, index -> index == 0 ? old : next);
+        carousel.setAnimation(new RecordingAnimation(Duration.millis(60.0)));
+        CountDownLatch settled = new CountDownLatch(1);
+        carousel.transitioningProperty().addListener((obs, was, running) -> {
+            if (!running) {
+                settled.countDown();
+            }
+        });
+        try {
+            runOnFx(() -> {
+                carousel.next();
+                old.requestFocus();
+                assertSame(old, carousel.getScene().getFocusOwner());
+            });
+            assertTrue(settled.await(3, TimeUnit.SECONDS));
+            runOnFx(() -> assertSame(next, carousel.getScene().getFocusOwner()));
+        } finally {
+            runOnFx(() -> carousel.getSkin().dispose());
+        }
+    }
+
+    @Test
     public void focusWaitsInTheCarouselUntilALateShownPageAppears() throws InterruptedException {
         Button nextButton = new Button("Next");
         TextField field = new TextField();

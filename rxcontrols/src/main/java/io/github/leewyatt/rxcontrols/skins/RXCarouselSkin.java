@@ -140,6 +140,14 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
     // The carousel holds the focus taken from a page it left before the
     // shown page became visible.
     private boolean focusHandOff;
+    private final InvalidationListener leavingVisibility = obs -> {
+        if (leaving != null && !leaving.root.isVisible()) {
+            Scene scene = leaving.root.getScene();
+            if (scene != null && isInside(scene.getFocusOwner(), leaving.root)) {
+                moveFocusOutOf(leaving);
+            }
+        }
+    };
 
     // ==================== Auto play state ====================
 
@@ -770,6 +778,9 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         shownIndex = to.index;
         transitioning = true;
         playing = animation;
+        if (from != null && !animation.isMultiPageDisplay()) {
+            from.root.visibleProperty().addListener(leavingVisibility);
+        }
         int id = ++transitionId;
         TransitionContext context = context(from, from.index, to, to.index, direction, true);
         deferCached = true;
@@ -839,6 +850,7 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         boolean multiPage = used != null && used.isMultiPageDisplay();
         if (!multiPage) {
             if (from != null) {
+                from.root.visibleProperty().removeListener(leavingVisibility);
                 from.root.setVisible(false);
             }
             to.root.setVisible(true);
@@ -859,15 +871,14 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         if (!multiPage) {
             detachAllBut(to);
         }
-        if (focusHandOff) {
-            moveFocusOutOf(null);
+        if (!multiPage || focusHandOff) {
+            moveFocusOutOf(multiPage ? null : from);
         }
     }
 
     // ==================== Focus ====================
 
-    // Focus left on a hidden or detached page would be replaced by the
-    // scene's first focusable node at the next pulse. Focus inside the page
+    // Tab can return to the outgoing page before it hides. Focus inside the page
     // being left moves to the first focusable node of the shown page, or to
     // the carousel while that page is not visible yet (some animations reveal
     // it late, a zero-length one only when it settles); the carousel passes
@@ -1723,6 +1734,9 @@ public class RXCarouselSkin extends RXSkinBase<RXCarousel> {
         // open page and evicts the cache; a replacement opens the selected
         // page again. The stop runs the animation's finish action; the
         // transition callbacks see this skin disposed and do nothing.
+        if (leaving != null) {
+            leaving.root.visibleProperty().removeListener(leavingVisibility);
+        }
         engine.interrupt();
         transitioning = false;
         settlePending = false;
