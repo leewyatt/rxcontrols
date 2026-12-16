@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFlash;
+import io.github.leewyatt.rxcontrols.animation.page.AnimFlip;
 import io.github.leewyatt.rxcontrols.animation.page.AnimSlide;
 import io.github.leewyatt.rxcontrols.animation.page.AnimZoom;
 import javafx.application.Platform;
@@ -9,6 +10,7 @@ import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.input.PickResult;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Region;
@@ -377,6 +379,72 @@ public class RXTabPaneContentTest {
             assertFalse(attachedContents(pane).contains(c1));
             assertTrue(c1.isVisible(), "removed preserved content should be visible");
             assertTrue(c1.isManaged(), "removed preserved content should be managed");
+        });
+    }
+
+    @Test
+    public void focusLeavesTheOldBodyWithoutSelectingATabOnClear() throws Exception {
+        runOnFx(() -> {
+            for (boolean preserve : List.of(false, true)) {
+                TextField first = new TextField();
+                TextField second = new TextField();
+                RXTab tab = new RXTab("B", second);
+                RXTabPane pane = new RXTabPane(new RXTab("A", first), tab);
+                pane.setPreserveContent(preserve);
+                pane.setAnimated(false);
+                laidOut(pane);
+                first.requestFocus();
+                pane.getSelectionModel().select(1);
+                assertSame(pane, pane.getScene().getFocusOwner());
+                second.requestFocus();
+                TextField replacement = new TextField();
+                tab.setContent(replacement);
+                assertSame(pane, pane.getScene().getFocusOwner());
+                replacement.requestFocus();
+                pane.getSelectionModel().clearSelection();
+                assertSame(contentRegionOf(pane), pane.getScene().getFocusOwner());
+                assertEquals(-1, pane.getSelectedIndex());
+            }
+        });
+    }
+
+    @Test
+    public void reversingATransitionKeepsFocusOnlyIfTheReturningPageIsVisible() throws Exception {
+        runOnFx(() -> {
+            for (boolean flip : List.of(false, true)) {
+                TextField first = new TextField();
+                RXTabPane pane = new RXTabPane(new RXTab("A", first), new RXTab("B", new Label("Done")));
+                pane.setContentAnimation(flip ? new AnimFlip() : new AnimFade());
+                laidOut(pane);
+                pane.getSelectionModel().select(1);
+                first.requestFocus();
+                assertSame(first, pane.getScene().getFocusOwner());
+                pane.getSelectionModel().select(0);
+                assertSame(flip ? pane : first, pane.getScene().getFocusOwner());
+                pane.getSkin().dispose();
+            }
+        });
+    }
+
+    @Test
+    public void changingTheTabFromALossListenerKeepsTheLatestSelection() throws Exception {
+        runOnFx(() -> {
+            TextField first = new TextField();
+            RXTab last = new RXTab("C", new TextField());
+            RXTabPane pane = new RXTabPane(new RXTab("A", first), new RXTab("B", new TextField()), last);
+            pane.setContentAnimation(new AnimFade());
+            laidOut(pane);
+            first.requestFocus();
+            pane.getScene().focusOwnerProperty().addListener((obs, old, owner) -> {
+                if (old == first) {
+                    pane.getSelectionModel().select(2);
+                }
+            });
+            pane.getSelectionModel().select(1);
+            assertSame(pane, pane.getScene().getFocusOwner());
+            assertSame(last, pane.getSelectedItem());
+            assertTrue(attachedContents(pane).contains(last.getContent()));
+            pane.getSkin().dispose();
         });
     }
 

@@ -24,6 +24,7 @@ import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.value.ChangeListener;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
@@ -33,6 +34,7 @@ import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
+import javafx.scene.Scene;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tooltip;
@@ -104,6 +106,13 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
 
     private Node currentContent;
     private final PageTransitionEngine contentEngine = new PageTransitionEngine();
+    private StackPane leavingPage;
+    private final ChangeListener<Boolean> leavingVisibility = (obs, was, visible) -> {
+        if (!visible) {
+            // A flip can hide a page halfway through, after Tab has returned to it.
+            returnPageFocus(pageFocusOwner());
+        }
+    };
     /**
      * User content node to its skin-owned page wrapper. Every page shown in
      * {@code content} is a wrapper hosting one user content node, so a page
@@ -309,6 +318,8 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         RXTabPane control = getSkinnable();
         RXTab selected = control.getSelectedItem();
         Node newContent = selected == null ? null : selected.getContent();
+        Node owner = pageFocusOwner();
+        stopWatchingLeavingPage();
         // A real page change animates when a contentAnimation is configured and both
         // pages exist; everything else (initial fill, to/from null, preserveContent or
         // alignment toggles that keep the same page) settles instantly.
@@ -317,6 +328,46 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
             animateContentChange(newContent);
         } else {
             setContentImmediate(newContent);
+        }
+        // A focus listener may select another tab. Complete the page change first.
+        returnPageFocus(owner);
+    }
+
+    private Node pageFocusOwner() {
+        Scene scene = content.getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        return pageOf(owner) == null ? null : owner;
+    }
+
+    private Node pageOf(Node node) {
+        for (Node current = node; current != null; current = current.getParent()) {
+            if (current.getParent() == content) {
+                return current;
+            }
+        }
+        return null;
+    }
+
+    private void returnPageFocus(Node owner) {
+        RXTabPane control = getSkinnable();
+        Scene scene = content.getScene();
+        if (owner == null || control == null || scene == null || scene.getFocusOwner() != owner) {
+            return;
+        }
+        Node page = pageOf(owner);
+        // Reversing a flip can temporarily hide the very page we are returning to.
+        boolean removed = owner.getScene() == null;
+        boolean leaving = page != null && (page != pageWrappers.get(currentContent) || !page.isVisible());
+        if (removed || leaving) {
+            // Focusing the tab list with no selection would select the first available tab.
+            (control.getSelectedItem() == null ? content : control).requestFocus();
+        }
+    }
+
+    private void stopWatchingLeavingPage() {
+        if (leavingPage != null) {
+            leavingPage.visibleProperty().removeListener(leavingVisibility);
+            leavingPage = null;
         }
     }
 
@@ -478,8 +529,14 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
                     // re-entrant call reading currentContent as the next old page.
                     currentContent = newContent;
                     lastContentIndex = control.getSelectedIndex();
+                    leavingPage = oldWrapper;
+                    oldWrapper.visibleProperty().addListener(leavingVisibility);
                 },
-                () -> setContentImmediate(newContent),
+                () -> {
+                    if (leavingPage == oldWrapper) {
+                        updateContent();
+                    }
+                },
                 () -> showPage(newWrapper));
         control.requestLayout();
     }
@@ -1481,6 +1538,7 @@ public class RXTabPaneSkin extends RXSkinBase<RXTabPane> {
         stopSlide();
         // Stop the strip's momentum/glide timers so no frame fires after disposal.
         scrollEngine.dispose();
+        stopWatchingLeavingPage();
         // Interrupt first so a mid-flight transition runs its finish action, clearing
         // the transforms it put on the wrappers (dispose() alone stops the timeline
         // without running it). Then dispose the engine.
