@@ -7,6 +7,7 @@ import javafx.animation.Interpolator;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
+import javafx.event.ActionEvent;
 import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.event.EventTarget;
@@ -637,6 +638,29 @@ public class RXDialogTest {
                 dialog.setOnHiding(event -> form.getChildren().clear());
                 dialog.setAnimated(true);
                 dialog.close();
+                assertTrue(backdrop(dialog).isVisible());
+                assertTrue(isInside(stage.getScene().getFocusOwner(), dialog));
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void submittingAndThenClearingTheFormKeepsFocusOnTheClosingCard() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog();
+            TextField editor = new TextField();
+            VBox form = new VBox(editor);
+            Stage stage = showInWindow(dialog, form);
+            try {
+                dialog.setAnimated(true);
+                editor.setOnAction(event -> {
+                    dialog.close();
+                    form.getChildren().clear();
+                });
+                editor.fireEvent(new ActionEvent());
+                assertFalse(dialog.isShowing());
                 assertTrue(backdrop(dialog).isVisible());
                 assertTrue(isInside(stage.getScene().getFocusOwner(), dialog));
             } finally {

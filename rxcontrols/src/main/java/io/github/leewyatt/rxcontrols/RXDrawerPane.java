@@ -737,6 +737,10 @@ public class RXDrawerPane extends Control {
      * Requests the drawer closed through the {@code CLOSE_REQUEST} veto: a handler
      * may {@link javafx.event.Event#consume() consume} the event to keep it open. A
      * no-op when already closed.
+     *
+     * <p>To remove a focused editor when the drawer closes, register an
+     * {@link #onHiddenProperty() onHidden} handler before requesting the close.
+     * The editor can still receive input during the transition.</p>
      */
     public final void close() {
         if (!isShowing()) {

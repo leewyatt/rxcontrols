@@ -1418,6 +1418,10 @@ public class RXDialog<R> extends Control {
     /**
      * Requests a programmatic close with no candidate button type. Flows through the
      * {@code CLOSE_REQUEST} veto. A no-op when already hidden.
+     *
+     * <p>To remove a focused editor when the dialog closes, register an
+     * {@link #onHiddenProperty() onHidden} handler before requesting the close.
+     * The editor can still receive input during the transition.</p>
      */
     public final void close() {
         requestClose(null, CloseReason.PROGRAMMATIC);
@@ -1426,7 +1430,7 @@ public class RXDialog<R> extends Control {
     /**
      * Requests a programmatic close attributing the given button type as the result
      * candidate. Flows through the {@code CLOSE_REQUEST} veto. A no-op when already
-     * hidden.
+     * hidden. See {@link #close()} for when to remove a focused editor.
      *
      * @param buttonType the candidate button type, or {@code null}
      */

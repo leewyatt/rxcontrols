@@ -13,6 +13,7 @@ import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleDoubleProperty;
+import javafx.event.ActionEvent;
 import javafx.event.EventType;
 import javafx.geometry.HPos;
 import javafx.geometry.Side;
@@ -106,6 +107,8 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
 
         // Keep Tab inside the drawer until the backdrop releases the content.
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::handleTabTrap);
+        // A submit handler may call close() and then clear its form before returning.
+        disposer.registerEventHandler(drawerWrapper, ActionEvent.ACTION, event -> retainClosingFocus());
 
         // Clicking the backdrop requests a close (it is pickable only while
         // open and modal, so the guard is belt-and-suspenders).
@@ -371,8 +374,11 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         Timeline timeline = playTimeline(keyValues, this::finalizeClose);
         animation = timeline;
         timeline.play();
-        // The form may already be gone while the backdrop still blocks the page.
-        if (trapsFocus() && eligibleFocusOwner() == null) {
+        retainClosingFocus();
+    }
+
+    private void retainClosingFocus() {
+        if (closeInFlight && trapsFocus() && eligibleFocusOwner() == null) {
             drawerWrapper.requestFocus();
         }
     }
