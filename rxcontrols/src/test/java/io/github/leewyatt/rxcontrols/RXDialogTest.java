@@ -20,6 +20,7 @@ import javafx.scene.Cursor;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.SubScene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
@@ -543,6 +544,63 @@ public class RXDialogTest {
                 assertSame(page, window.scene().getFocusOwner());
             } finally {
                 window.stage().hide();
+            }
+        });
+    }
+
+    @Test
+    public void enablingModalityBeforeInitialTraversalFocusesTheDialog() throws Exception {
+        runOnFx(() -> {
+            Button opener = new Button("Open");
+            Scene scene = new Scene(new RXOverlayPane(opener));
+            RXDialog<ButtonType> dialog = newDialog();
+            TextField editor = new TextField();
+            dialog.setContent(editor);
+            dialog.setModal(false);
+            dialog.show(opener);
+            assertNull(scene.getFocusOwner());
+            dialog.setModal(true);
+            assertSame(editor, scene.getFocusOwner());
+            dialog.close();
+        });
+    }
+
+    @Test
+    public void replacingAnEmbeddedPreviewKeepsFocusInTheDialog() throws Exception {
+        runOnFx(() -> {
+            Button opener = new Button("Open");
+            Scene scene = new Scene(new RXOverlayPane(opener));
+            RXDialog<ButtonType> dialog = newDialog();
+            TextField preview = new TextField();
+            dialog.setContent(new SubScene(new StackPane(preview), 200, 100));
+            opener.requestFocus();
+            dialog.show(opener);
+            preview.requestFocus();
+            assertSame(preview, scene.getFocusOwner());
+            TextField editor = new TextField();
+            dialog.setContent(editor);
+            assertSame(editor, scene.getFocusOwner());
+            dialog.close();
+            assertSame(opener, scene.getFocusOwner());
+        });
+    }
+
+    @Test
+    public void clearingTheFormOnHidingKeepsFocusOnTheClosingCard() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog();
+            TextField editor = new TextField();
+            VBox form = new VBox(editor);
+            Stage stage = showInWindow(dialog, form);
+            try {
+                assertSame(editor, stage.getScene().getFocusOwner());
+                dialog.setOnHiding(event -> form.getChildren().clear());
+                dialog.setAnimated(true);
+                dialog.close();
+                assertTrue(backdrop(dialog).isVisible());
+                assertTrue(isInside(stage.getScene().getFocusOwner(), dialog));
+            } finally {
+                stage.hide();
             }
         });
     }

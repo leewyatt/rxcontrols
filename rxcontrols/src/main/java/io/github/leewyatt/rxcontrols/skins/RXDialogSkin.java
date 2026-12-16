@@ -285,7 +285,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     // ==================== Slots ====================
 
     private void updateContent() {
-        Node owner = focusOwnerIn(contentWrapper);
+        Node owner = eligibleFocusOwner();
         Node content = getSkinnable().getContent();
         // The close (X) stays on top of the content (last child), so it overlays whatever
         // content node is set and Tab reaches it after the content, before the actions; it
@@ -316,7 +316,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     }
 
     private void rebuildActions() {
-        Node owner = focusOwnerIn(actions);
+        Node owner = eligibleFocusOwner();
         if (actions != null) {
             panel.getChildren().remove(actions);
             actions = null;
@@ -534,6 +534,10 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         Timeline timeline = buildTimeline(0.0, this::finalizeClose);
         animation = timeline;
         timeline.play();
+        // HIDING may have cleared the form. Keep initial traversal off the covered page.
+        if (inFrontOfBackdrop(true) && eligibleFocusOwner() == null) {
+            panel.requestFocus();
+        }
     }
 
     private Timeline buildTimeline(double target, Runnable onFinish) {
@@ -673,8 +677,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         }
         Scene scene = panel.getScene();
         if (getSkinnable().isShowing() && backdropActive() && scene != null) {
-            Node owner = scene.getFocusOwner();
-            if (owner != null && !isOutsideCoveredPane(owner) && !isOnOrAboveCard(owner, this)) {
+            Node owner = eligibleFocusOwner();
+            if (!isOutsideCoveredPane(owner) && !isOnOrAboveCard(owner, this)) {
                 moveFocusIntoDialog();
             }
         }
@@ -781,14 +785,16 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if (scene == null) {
             return;
         }
-        prevFocusOwner = scene.getFocusOwner();
+        prevFocusOwner = eligibleFocusOwner();
         firstFocusTarget().requestFocus();
     }
 
-    private Node focusOwnerIn(Node region) {
+    // A slot update can detach the focused field inside a SubScene. Its parent chain
+    // stops at the preview root, so check eligibility before and after the update.
+    private Node eligibleFocusOwner() {
         Scene scene = panel.getScene();
         Node owner = scene == null ? null : scene.getFocusOwner();
-        return isInside(owner, region) ? owner : null;
+        return canFocus(owner, scene) ? owner : null;
     }
 
     private void refocusAfterRemoval(Node owner) {
