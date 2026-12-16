@@ -103,8 +103,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
             }
         });
 
-        // Focus trap: while modal and open, Tab / Shift+Tab cycle within the drawer
-        // subtree and never escape (capturing filter takes over traversal).
+        // Keep Tab inside the drawer until the backdrop releases the content.
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::handleTabTrap);
 
         // Clicking the backdrop requests a close (it is pickable only while
@@ -154,11 +153,17 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
     }
 
     private void updateDrawerContent() {
+        Scene scene = drawerWrapper.getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        boolean hadFocus = isInside(owner, drawerWrapper);
         Node content = getSkinnable().getDrawerContent();
         if (content == null) {
             drawerWrapper.getChildren().clear();
         } else {
             drawerWrapper.getChildren().setAll(content);
+        }
+        if (hadFocus && trapsFocus() && scene.getFocusOwner() == owner && owner.getScene() != scene) {
+            firstFocusTarget().requestFocus();
         }
     }
 
@@ -390,7 +395,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
             drawerWrapper.setTranslateY(0.0);
         }
         applyDrawerWrapperRest(true);
-        applyBackdropRest(true);
+        settleOpenBackdrop();
         if (openInFlight) {
             openInFlight = false;
             fireLifecycle(RXDrawerEvent.SHOWN);
@@ -438,18 +443,30 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         if (scene == null) {
             return;
         }
-        prevFocusOwner = scene.getFocusOwner();
-        Node target = firstFocusTarget();
-        if (target != null) {
-            target.requestFocus();
+        // Reversing a close can leave focus inside the drawer with a return target already saved.
+        if (!isInside(scene.getFocusOwner(), drawerWrapper)) {
+            prevFocusOwner = scene.getFocusOwner();
+            firstFocusTarget().requestFocus();
         }
     }
 
     private void restoreFocus() {
-        if (prevFocusOwner != null && prevFocusOwner.getScene() != null) {
-            prevFocusOwner.requestFocus();
-        }
+        Node target = prevFocusOwner;
         prevFocusOwner = null;
+        Scene scene = drawerWrapper.getScene();
+        if (target != null && scene != null && target.getScene() == scene
+                && (scene.getFocusOwner() == null || isInside(scene.getFocusOwner(), drawerWrapper))) {
+            target.requestFocus();
+        }
+    }
+
+    private static boolean isInside(Node node, Node ancestor) {
+        for (Node current = node; current != null; current = current.getParent()) {
+            if (current == ancestor) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private Node firstFocusTarget() {
@@ -481,7 +498,7 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
     }
 
     private void handleTabTrap(KeyEvent event) {
-        if (event.getCode() != KeyCode.TAB || !backdropActive() || !getSkinnable().isShowing()) {
+        if (event.getCode() != KeyCode.TAB || !trapsFocus()) {
             return;
         }
         Scene scene = getSkinnable().getScene();
@@ -618,11 +635,25 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         backdrop.setFadeOutInterpolator(interpolator);
     }
 
+    private boolean trapsFocus() {
+        return closeInFlight ? backdrop.isVisible() && !backdrop.isMouseTransparent()
+                : getSkinnable().isShowing() && backdropActive();
+    }
+
+    private void settleOpenBackdrop() {
+        boolean wasBlocking = backdrop.isVisible() && !backdrop.isMouseTransparent();
+        applyBackdropRest(true);
+        Scene scene = drawerWrapper.getScene();
+        if (!wasBlocking && backdropActive() && scene != null && isInside(scene.getFocusOwner(), contentPane)) {
+            moveFocusIntoDrawer();
+        }
+    }
+
     private void onBackdropChanged() {
         // A backdropVisible change re-settles the resting pose unless a transition
         // is in flight; finalizeOpen/finalizeClose will settle the latest state.
-        if (!isAnimationRunning()) {
-            applyBackdropRest(getSkinnable().isShowing());
+        if (!isAnimationRunning() && getSkinnable().isShowing()) {
+            settleOpenBackdrop();
         }
     }
 

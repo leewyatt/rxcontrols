@@ -100,6 +100,62 @@ public class RXDrawerA11yTest {
     }
 
     @Test
+    public void replacingTheModalEditorDoesNotChangeTheReturnTarget() throws Exception {
+        onScene(pane -> {
+            Button opener = new Button("open");
+            pane.setContent(opener);
+            pane.setDrawerContent(new TextField());
+            relayout(pane);
+            opener.requestFocus();
+            pane.show();
+            TextField editor = new TextField();
+            pane.setDrawerContent(new VBox(editor));
+            assertSame(editor, pane.getScene().getFocusOwner());
+            pane.setDrawerContent(null);
+            assertSame(pane.lookup(".drawer-wrapper"), pane.getScene().getFocusOwner());
+            pane.close();
+            assertSame(opener, pane.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void enablingTheBackdropProtectsTheContentAndReleasingItRespectsNewFocus() throws Exception {
+        onScene(pane -> {
+            Button opener = new Button("open");
+            Button other = new Button("other");
+            pane.setContent(new VBox(opener, other));
+            pane.setDrawerContent(new TextField());
+            pane.setBackdropVisible(false);
+            relayout(pane);
+            opener.requestFocus();
+            pane.show();
+            pane.setBackdropVisible(true);
+            assertSame(pane.getDrawerContent(), pane.getScene().getFocusOwner());
+            pane.setBackdropVisible(false);
+            other.requestFocus();
+            pane.close();
+            assertSame(other, pane.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void reverseTabCannotLeaveTheDrawerWhileItsBackdropIsClosing() throws Exception {
+        onScene(pane -> {
+            TextField field = new TextField();
+            pane.setContent(new Button("background"));
+            pane.setDrawerContent(field);
+            relayout(pane);
+            pane.show();
+            pane.setAnimated(true);
+            pane.close();
+            assertFalse(pane.isShowing());
+            assertTrue(pane.lookup(".rx-backdrop").isVisible());
+            pressAtFocusOwner(pane.getScene(), KeyCode.TAB, true, false);
+            assertSame(field, pane.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
     public void closedDrawerSubtreeIsHiddenAndCannotTakeFocus() throws Exception {
         onScene(pane -> {
             Button trigger = new Button("open");
