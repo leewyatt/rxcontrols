@@ -215,6 +215,11 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         // a screen reader's press closes through the vetoable gate (reason CLOSE_BUTTON).
         disposer.registerBinding(closeButton.visibleProperty(), control.closeButtonVisibleProperty());
         disposer.registerBinding(closeButton.managedProperty(), control.closeButtonVisibleProperty());
+        disposer.registerListener(closeButton.visibleProperty(), () -> {
+            if (!closeButton.isVisible()) {
+                refocusAfterRemoval(closeButton);
+            }
+        });
         disposer.registerEventHandler(closeButton, ActionEvent.ACTION,
                 event -> getSkinnable().requestClose(null, CloseReason.CLOSE_BUTTON));
 
@@ -227,7 +232,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, escape.getFilter());
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, escape.getHandler());
 
-        // Focus trap: while in front of the backdrop and open, Tab / Shift+Tab cycle within the card.
+        // Tab stays inside the card for as long as the backdrop blocks the page.
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, this::handleTabTrap);
 
         disposer.registerListener(control.showingProperty(),
@@ -280,6 +285,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     // ==================== Slots ====================
 
     private void updateContent() {
+        Node owner = focusOwnerIn(contentWrapper);
         Node content = getSkinnable().getContent();
         // The close (X) stays on top of the content (last child), so it overlays whatever
         // content node is set and Tab reaches it after the content, before the actions; it
@@ -289,6 +295,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         } else {
             contentWrapper.getChildren().setAll(content, closeButton);
         }
+        refocusAfterRemoval(owner);
     }
 
     // The close (X): a Button, so Tab reaches it and a screen reader can press it, aligned to
@@ -309,6 +316,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     }
 
     private void rebuildActions() {
+        Node owner = focusOwnerIn(actions);
         if (actions != null) {
             panel.getChildren().remove(actions);
             actions = null;
@@ -319,12 +327,12 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
                 buttons.add(createActionButton(buttonType));
             }
         }
-        if (buttons.isEmpty()) {
-            return;
+        if (!buttons.isEmpty()) {
+            actions = buildActionsContainer(buttons);
+            actions.getStyleClass().add("actions");
+            panel.getChildren().add(actions);
         }
-        actions = buildActionsContainer(buttons);
-        actions.getStyleClass().add("actions");
-        panel.getChildren().add(actions);
+        refocusAfterRemoval(owner);
     }
 
     // PLATFORM keeps the native ButtonBar (OS order, trailing-aligned). BOX (default) is a
@@ -473,7 +481,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         cancelGestures();
         // A lower modal dialog already paints the backdrop => keep this backdrop steady (full) so
         // the merged backdrop never flashes the scene through during the stacked open / close.
-        backdropSteady = hasModalDialogBelow();
+        backdropSteady = hasModalDialogBelow(false);
         if (showing) {
             openInFlight = true;
             closeInFlight = false;
@@ -663,6 +671,13 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         for (RXDialogSkin sibling : siblingSkins()) {
             sibling.refreshCoverage();
         }
+        Scene scene = panel.getScene();
+        if (getSkinnable().isShowing() && backdropActive() && scene != null) {
+            Node owner = scene.getFocusOwner();
+            if (owner != null && !isOutsideCoveredPane(owner) && !isOnOrAboveCard(owner, this)) {
+                moveFocusIntoDialog();
+            }
+        }
     }
 
     private boolean backdropActive() {
@@ -672,14 +687,14 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     // Whether this dialog sits in front of the backdrop: it paints the backdrop itself, or it is
     // a non-modal dialog above a showing modal one. Such a dialog takes focus on show and keeps
     // Tab inside its card, so focus never reaches the content the backdrop blocks.
-    private boolean inFrontOfBackdrop() {
-        return !coveredByModal && (getSkinnable().isModal() || hasModalDialogBelow());
+    private boolean inFrontOfBackdrop(boolean includeClosing) {
+        return !coveredByModal && (getSkinnable().isModal() || hasModalDialogBelow(includeClosing));
     }
 
     // Whether a lower sibling in the shared layer is a modal dialog that is currently showing —
     // i.e. the merged backdrop already exists below this dialog, so this one's backdrop transitions
     // must be instant (steady) rather than fading, to keep the backdrop continuous.
-    private boolean hasModalDialogBelow() {
+    private boolean hasModalDialogBelow(boolean includeClosing) {
         Parent parent = getSkinnable().getParent();
         if (parent == null) {
             return false;
@@ -687,8 +702,11 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         List<Node> siblings = parent.getChildrenUnmodifiable();
         int index = siblings.indexOf(getSkinnable());
         for (int i = 0; i < index; i++) {
-            if (siblings.get(i) instanceof RXDialog<?> below && below.isModal() && below.isShowing()) {
-                return true;
+            if (siblings.get(i) instanceof RXDialog<?> below && below.isModal()) {
+                if (below.isShowing() || (includeClosing && below.getSkin() instanceof RXDialogSkin skin
+                        && skin.closeInFlight && skin.backdrop.isVisible() && !skin.backdrop.isMouseTransparent())) {
+                    return true;
+                }
             }
         }
         return false;
@@ -756,7 +774,7 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     // ==================== Focus (a11y) ====================
 
     private void moveFocusIntoDialog() {
-        if (!inFrontOfBackdrop()) {
+        if (!inFrontOfBackdrop(false)) {
             return;
         }
         Scene scene = getSkinnable().getScene();
@@ -764,35 +782,82 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
             return;
         }
         prevFocusOwner = scene.getFocusOwner();
-        Node target = firstFocusTarget();
-        if (target != null) {
-            target.requestFocus();
+        firstFocusTarget().requestFocus();
+    }
+
+    private Node focusOwnerIn(Node region) {
+        Scene scene = panel.getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        return isInside(owner, region) ? owner : null;
+    }
+
+    private void refocusAfterRemoval(Node owner) {
+        Scene scene = panel.getScene();
+        if (owner != null && scene != null && owner == scene.getFocusOwner() && !canFocus(owner, scene)
+                && panel.isVisible() && inFrontOfBackdrop(true)) {
+            firstFocusTarget().requestFocus();
         }
     }
 
     private void restoreFocus() {
         Node target = prevFocusOwner;
         prevFocusOwner = null;
-        if (target == null || target.getScene() == null) {
+        Scene scene = panel.getScene();
+        if (scene == null) {
             return;
         }
-        Node focusOwner = target.getScene().getFocusOwner();
-        boolean focusInAnotherDialog = false;
+        // This card is still in the layer. Derive the remaining modal boundary without it.
+        RXDialogSkin modal = null;
+        RXDialogSkin top = null;
         for (RXDialogSkin sibling : siblingSkins()) {
-            // A dialog stacked above took focus from this one: it gives focus back to where this
-            // one took it from, since its own return target leaves the scene with this dialog.
             if (isInside(sibling.prevFocusOwner, getSkinnable())) {
                 sibling.prevFocusOwner = target;
             }
-            if (isInside(focusOwner, sibling.getSkinnable())) {
-                focusInAnotherDialog = true;
+            if (sibling.panel.isVisible()) {
+                top = sibling;
+                if (sibling.getSkinnable().isModal()) {
+                    modal = sibling;
+                }
             }
         }
-        // The dialog took focus for the pane it covers. Focus that has since moved to another
-        // open dialog, or outside that pane, is where the user works now, and stays there.
-        if (!focusInAnotherDialog && !isOutsideCoveredPane(focusOwner)) {
+        Node owner = scene.getFocusOwner();
+        if (canFocus(owner, scene) && !isInside(owner, getSkinnable())
+                && (isOutsideCoveredPane(owner) || modal == null || isOnOrAboveCard(owner, modal))) {
+            return;
+        }
+        if (canFocus(target, scene) && !isInside(target, getSkinnable())
+                && (modal == null || isOutsideCoveredPane(target) || isOnOrAboveCard(target, modal))) {
             target.requestFocus();
         }
+        if (modal != null && scene.getFocusOwner() == owner && top.panel.getScene() == scene) {
+            top.firstFocusTarget().requestFocus();
+        }
+    }
+
+    private static boolean canFocus(Node node, Scene scene) {
+        if (node == null || node.getScene() != scene || node.isDisabled()) {
+            return false;
+        }
+        for (Node n = node; n != null; n = n.getParent()) {
+            if (!n.isVisible()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isOnOrAboveCard(Node node, RXDialogSkin modal) {
+        Parent layer = modal.getSkinnable().getParent();
+        if (layer == null) {
+            return false;
+        }
+        List<Node> cards = layer.getChildrenUnmodifiable();
+        for (Node n = node; n != null; n = n.getParent()) {
+            if (n.getParent() == layer) {
+                return cards.indexOf(n) >= cards.indexOf(modal.getSkinnable());
+            }
+        }
+        return false;
     }
 
     private static boolean isInside(Node node, Node ancestor) {
@@ -853,7 +918,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     }
 
     private void handleTabTrap(KeyEvent event) {
-        if (event.getCode() != KeyCode.TAB || !inFrontOfBackdrop() || !getSkinnable().isShowing()) {
+        if (event.getCode() != KeyCode.TAB || (!getSkinnable().isShowing() && !closeInFlight)
+                || !inFrontOfBackdrop(true)) {
             return;
         }
         Scene scene = getSkinnable().getScene();

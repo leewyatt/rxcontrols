@@ -475,6 +475,99 @@ public class RXDialogTest {
     }
 
     @Test
+    public void changingFocusedSlotsKeepsFocusOnTheModalCard() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog();
+            dialog.setCloseButtonVisible(true);
+            Stage stage = showInWindow(dialog, new TextField());
+            try {
+                Scene scene = stage.getScene();
+                TextField editor = new TextField();
+                dialog.setContent(editor);
+                assertSame(editor, scene.getFocusOwner());
+                dialog.getButtonTypes().add(ButtonType.OK);
+                assertSame(editor, scene.getFocusOwner());
+                Parent actions = (Parent) dialog.lookup(".actions");
+                actions.getChildrenUnmodifiable().get(0).requestFocus();
+                dialog.getButtonTypes().clear();
+                assertSame(editor, scene.getFocusOwner());
+                dialog.lookup(".close-button").requestFocus();
+                dialog.setCloseButtonVisible(false);
+                assertSame(editor, scene.getFocusOwner());
+            } finally {
+                dialog.close();
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void closingAfterALowerCardRefreshesNeverReturnsToTheBlockedPage() throws Exception {
+        runOnFx(() -> {
+            StackWindow window = openStackWindow();
+            try {
+                RXDialog<ButtonType> lower = newDialog();
+                TextField editor = new TextField();
+                lower.setContent(editor);
+                window.show(lower);
+                RXDialog<ButtonType> upper = stackedDialog(true, "confirm");
+                window.show(upper);
+                TextField fresh = new TextField();
+                lower.setContent(fresh);
+                ((VBox) window.owner().getParent()).getChildren().add(editor);
+                assertTrue(isInside(window.scene().getFocusOwner(), upper));
+                upper.close();
+                assertSame(fresh, window.scene().getFocusOwner());
+                lower.close();
+                assertSame(window.owner(), window.scene().getFocusOwner());
+            } finally {
+                window.stage().hide();
+            }
+        });
+    }
+
+    @Test
+    public void enablingModalityTakesFocusButReleasingItRespectsTheNextOwner() throws Exception {
+        runOnFx(() -> {
+            StackWindow window = openStackWindow();
+            try {
+                RXDialog<ButtonType> dialog = stackedDialog(false, "edit");
+                window.show(dialog);
+                assertSame(window.owner(), window.scene().getFocusOwner());
+                dialog.setModal(true);
+                assertTrue(isInside(window.scene().getFocusOwner(), dialog));
+                dialog.setModal(false);
+                Node page = window.owner().getParent().getChildrenUnmodifiable().get(0);
+                page.requestFocus();
+                dialog.close();
+                assertSame(page, window.scene().getFocusOwner());
+            } finally {
+                window.stage().hide();
+            }
+        });
+    }
+
+    @Test
+    public void tabStaysOnTheCardUntilTheClosingBackdropIsGone() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.CANCEL);
+            TextField field = new TextField();
+            Stage stage = showInWindow(dialog, field);
+            try {
+                dialog.setAnimated(true);
+                dialog.setAnimationDuration(Duration.seconds(1));
+                dialog.close();
+                assertFalse(dialog.isShowing());
+                assertTrue(backdrop(dialog).isVisible());
+                pressTab(stage.getScene().getFocusOwner(), false);
+                assertSame(field, stage.getScene().getFocusOwner());
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
     public void aNonModalDialogAboveAModalOneTakesFocusAndTabStaysInTheCards() throws Exception {
         AtomicReference<StackWindow> holder = new AtomicReference<>();
         AtomicReference<Node> focusedBelow = new AtomicReference<>();
