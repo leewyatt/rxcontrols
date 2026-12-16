@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.internal.ListViewAccess;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
@@ -12,6 +13,7 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.MultipleSelectionModel;
@@ -44,6 +46,7 @@ import java.util.function.IntFunction;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -86,6 +89,88 @@ public class RXListViewSkinTest {
             assertTrue(view.getPseudoClassStates().stream()
                     .anyMatch(pc -> pc.getPseudoClassName().equals("empty")));
             assertTrue(placeholder.isVisible(), "placeholder shows when empty");
+        });
+    }
+
+    @Test
+    public void firstItemsUseTheDisplayedPlaceholder() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>();
+            Button retry = new Button("Retry");
+            Node placeholder = new StackPane(retry);
+            view.placeholderProperty().bind(Bindings.when(Bindings.isEmpty(view.getItems()))
+                    .then(placeholder).otherwise((Node) null));
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            retry.requestFocus();
+            assertSame(retry, root.getScene().getFocusOwner());
+
+            view.getItems().add("First");
+            assertNull(view.getPlaceholder());
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(-1, view.getFocusedIndex());
+            assertEquals(-1, view.getSelectionModel().getSelectedIndex());
+        });
+    }
+
+    @Test
+    public void firstItemsTakeFocusFromRetryWithoutSelecting() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>();
+            Button retry = new Button("Retry");
+            view.setPlaceholder(new StackPane(retry));
+            StackPane root = host(view, 300, 400);
+            pump(root);
+            retry.requestFocus();
+            assertSame(retry, root.getScene().getFocusOwner());
+
+            view.getItems().add("First");
+            pump(root);
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(-1, view.getFocusedIndex());
+            assertEquals(-1, view.getSelectionModel().getSelectedIndex());
+
+            key(view, KeyCode.DOWN, false, false);
+            assertEquals(0, view.getFocusedIndex());
+            assertEquals(0, view.getSelectionModel().getSelectedIndex());
+        });
+    }
+
+    @Test
+    public void loadingRespectsFocusRedirectedByTheApplication() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>();
+            Button retry = new Button("Retry");
+            Button next = new Button("Next");
+            view.setPlaceholder(retry);
+            StackPane root = host(view, 300, 400);
+            root.getChildren().add(next);
+            pump(root);
+            retry.requestFocus();
+            retry.sceneProperty().addListener((obs, oldScene, newScene) -> {
+                if (newScene == null) {
+                    next.requestFocus();
+                }
+            });
+
+            view.getItems().add("First");
+            assertSame(next, root.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void nonTraversableListDoesNotTakeFocusFromRetry() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>();
+            view.setFocusTraversable(false);
+            Button retry = new Button("Retry");
+            view.setPlaceholder(retry);
+            pump(host(view, 300, 400));
+            retry.requestFocus();
+            assertSame(retry, view.getScene().getFocusOwner());
+
+            view.getItems().add("First");
+            assertNotSame(view, view.getScene().getFocusOwner());
         });
     }
 

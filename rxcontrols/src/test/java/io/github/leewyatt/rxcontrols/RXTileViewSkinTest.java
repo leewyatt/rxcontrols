@@ -18,6 +18,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.SelectionMode;
@@ -1348,6 +1349,69 @@ public class RXTileViewSkinTest {
             pump(root);
             assertNull(view.lookup(".my-placeholder"), "placeholder is removed once items appear");
             assertNotNull(cellByIndex(view, 0));
+        });
+    }
+
+    @Test
+    public void firstItemsUseTheDisplayedPlaceholder() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = new RXTileView<>();
+            Button retry = new Button("Retry");
+            view.setPlaceholder(new StackPane(retry));
+            Region noMatches = new Region();
+            view.getItems().addListener((ListChangeListener<String>) change -> {
+                if (!change.getList().isEmpty()) {
+                    view.setPlaceholder(noMatches);
+                }
+            });
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            retry.requestFocus();
+            assertSame(retry, root.getScene().getFocusOwner());
+
+            view.getItems().add("First");
+            assertSame(noMatches, view.getPlaceholder());
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(-1, view.getFocusedIndex());
+            assertEquals(-1, view.getSelectionModel().getSelectedIndex());
+        });
+    }
+
+    @Test
+    public void firstItemsTakeFocusFromRetryWithoutSelecting() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = new RXTileView<>();
+            Button retry = new Button("Retry");
+            view.setPlaceholder(new StackPane(retry));
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            retry.requestFocus();
+            assertSame(retry, root.getScene().getFocusOwner());
+
+            view.setItems(FXCollections.observableArrayList("First"));
+            pump(root);
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(-1, view.getFocusedIndex());
+            assertEquals(-1, view.getSelectionModel().getSelectedIndex());
+
+            fireKey(view, KeyCode.DOWN, false, false);
+            assertEquals(0, view.getFocusedIndex());
+            assertEquals(0, view.getSelectionModel().getSelectedIndex());
+        });
+    }
+
+    @Test
+    public void replacingAnEmptyPlaceholderDoesNotFocusTheView() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = new RXTileView<>();
+            Button retry = new Button("Retry");
+            view.setPlaceholder(retry);
+            pump(host(view, 400, 300));
+            retry.requestFocus();
+            assertSame(retry, view.getScene().getFocusOwner());
+
+            view.setPlaceholder(new Button("Reload"));
+            assertNotSame(view, view.getScene().getFocusOwner());
         });
     }
 

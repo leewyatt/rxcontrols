@@ -313,7 +313,10 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     }
 
     private void onPlaceholderChanged() {
-        updatePlaceholder();
+        // A binding may change the placeholder before selection has processed the new items.
+        if (itemCount() == 0) {
+            updatePlaceholder();
+        }
         viewport.requestLayout();
     }
 
@@ -431,6 +434,8 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
 
         Node placeholder = control.getPlaceholder();
         boolean showPlaceholder = empty && placeholder != null;
+        Node oldPlaceholder = !empty && !placeholderRegion.getChildren().isEmpty()
+                ? placeholderRegion.getChildren().get(0) : null;
         if (showPlaceholder) {
             placeholderRegion.getChildren().setAll(placeholder);
         } else {
@@ -438,6 +443,17 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
         }
         placeholderRegion.setVisible(showPlaceholder);
         viewport.setVisible(!showPlaceholder);
+
+        // A detached retry button can still own focus until the next scene pulse.
+        if (oldPlaceholder != null && oldPlaceholder.getScene() == null && control.isFocusTraversable()
+                && control.getScene() != null) {
+            for (Node node = control.getScene().getFocusOwner(); node != null; node = node.getParent()) {
+                if (node == oldPlaceholder) {
+                    control.requestFocus();
+                    break;
+                }
+            }
+        }
     }
 
     // ==================== Scrolling ====================

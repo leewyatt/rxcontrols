@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.skins.RXMasonryViewSkin;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.EventType;
@@ -15,6 +16,7 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Button;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.ScrollBar;
 import javafx.scene.control.SelectionMode;
@@ -350,6 +352,66 @@ public class RXMasonryViewSkinTest {
             List<?> selected = (List<?>) view.queryAccessibleAttribute(AccessibleAttribute.SELECTED_ITEMS);
             assertEquals(Set.of(cellByIndex(view, 2), cellByIndex(view, 4)), new HashSet<>(selected),
                     "the selected items with a realized cell");
+        });
+    }
+
+    @Test
+    public void firstItemsUseTheDisplayedPlaceholder() throws Exception {
+        onFx(() -> {
+            RXMasonryView<String> view = new RXMasonryView<>();
+            Button retry = new Button("Retry");
+            Node placeholder = new StackPane(retry);
+            view.placeholderProperty().bind(Bindings.when(Bindings.isEmpty(view.getItems()))
+                    .then(placeholder).otherwise((Node) null));
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            retry.requestFocus();
+            assertSame(retry, root.getScene().getFocusOwner());
+
+            view.getItems().add("First");
+            assertNull(view.getPlaceholder());
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(-1, view.getFocusedIndex());
+            assertEquals(-1, view.getSelectionModel().getSelectedIndex());
+        });
+    }
+
+    @Test
+    public void firstItemsTakeFocusFromRetryWithoutSelecting() throws Exception {
+        onFx(() -> {
+            RXMasonryView<String> view = new RXMasonryView<>();
+            Button retry = new Button("Retry");
+            view.setPlaceholder(retry);
+            StackPane root = host(view, 340, 400);
+            pump(root);
+            retry.requestFocus();
+            assertSame(retry, root.getScene().getFocusOwner());
+
+            view.getItems().add("First");
+            pump(root);
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(-1, view.getFocusedIndex());
+            assertEquals(-1, view.getSelectionModel().getSelectedIndex());
+
+            fireKey(view, KeyCode.DOWN, false, false);
+            assertEquals(0, view.getFocusedIndex());
+            assertEquals(0, view.getSelectionModel().getSelectedIndex());
+        });
+    }
+
+    @Test
+    public void firstItemsLeaveOutsideFocusAlone() throws Exception {
+        onFx(() -> {
+            RXMasonryView<String> view = new RXMasonryView<>();
+            view.setPlaceholder(new Button("Retry"));
+            Button outside = new Button("Search");
+            StackPane root = host(view, 340, 400);
+            root.getChildren().add(outside);
+            pump(root);
+            outside.requestFocus();
+
+            view.getItems().add("First");
+            assertSame(outside, root.getScene().getFocusOwner());
         });
     }
 
