@@ -637,6 +637,39 @@ public class RXTransitionPaneLifecycleTest {
     }
 
     @Test
+    public void movingTheFocusedEditorDuringClosingHandsFocusToThePaneWhileTheNextPageIsHidden() throws Exception {
+        onFx(() -> {
+            TextField editor = new TextField();
+            RXTransitionPane pane = laidOutPane(new VBox(editor));
+            StackPane next = new StackPane();
+            AnimFlip flip = new AnimFlip();
+            pane.setAnimation(flip);
+            pane.setOnContentClosing(e -> next.getChildren().add(editor));
+            editor.requestFocus();
+            assertSame(editor, pane.getScene().getFocusOwner());
+
+            pane.setContent(next);
+            assertSame(next, editor.getParent());
+            assertSame(pane, pane.getScene().getFocusOwner());
+            flip.jumpToEnd();
+        });
+    }
+
+    @Test
+    public void clearingThePageTracksFocusMovedToAnotherFieldDuringClosing() throws Exception {
+        onFx(() -> {
+            TextField first = new TextField();
+            TextField second = new TextField();
+            RXTransitionPane pane = laidOutPane(new VBox(first, second));
+            first.requestFocus();
+            pane.setOnContentClosing(e -> second.requestFocus());
+
+            pane.setContent(null);
+            assertSame(pane, pane.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
     public void aFormMovedToTheSidebarKeepsFocusWhenItsOldPageLeaves() throws Exception {
         onFx(() -> {
             for (PageAnimation animation : List.of(new AnimFlip(), new ManualAnimation())) {

@@ -245,8 +245,12 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
             return false;
         }
         Node from = shown;
-        if (from != null && !announce(RXTransitionPaneEvent.CLOSING, from)) {
-            return true;
+        if (from != null) {
+            // A closing handler can move the focused editor out of the page.
+            rememberPageFocus(pages.getCurrentPage());
+            if (!announce(RXTransitionPaneEvent.CLOSING, from)) {
+                return true;
+            }
         }
         proceedFrom(from);
         return true;
@@ -272,11 +276,7 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
                     && PageTransitionEngine.canAnimate(animation, control.isAnimated(), 2,
                             duration, false);
             StackPane page = pages.getCurrentPage();
-            Node owner = focusOwnerIn(page);
-            if (owner != null) {
-                previousFocusOwner = owner;
-                previousScene = control.getScene();
-            }
+            rememberPageFocus(page);
             if (!animate) {
                 if (from != null) {
                     page.setVisible(false);
@@ -446,6 +446,14 @@ public class RXTransitionPaneSkin extends RXSkinBase<RXTransitionPane> {
     }
 
     // ==================== Focus ====================
+
+    private void rememberPageFocus(StackPane page) {
+        Node owner = focusOwnerIn(page);
+        if (owner != null) {
+            previousFocusOwner = owner;
+            previousScene = getSkinnable().getScene();
+        }
+    }
 
     // Focus can return to a still visible outgoing page. A flip hides it
     // mid-transition, and an external stop can hide it before deferred cleanup.
