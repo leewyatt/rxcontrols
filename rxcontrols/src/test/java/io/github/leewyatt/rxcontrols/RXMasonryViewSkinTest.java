@@ -33,6 +33,8 @@ import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -399,16 +401,23 @@ public class RXMasonryViewSkinTest {
         });
     }
 
-    @Test
-    public void boundPlaceholderKeepsSelectionRestoredOnFocus() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void boundPlaceholderKeepsSelectionRestoredOnFocus(boolean enableSelectionLater) throws Exception {
         onFx(() -> {
             RXMasonryView<String> view = new RXMasonryView<>();
             view.setColumnCount(1);
+            if (enableSelectionLater) {
+                view.setSelectionModel(null);
+            }
             Button retry = new Button("Retry");
             view.placeholderProperty().bind(Bindings.when(Bindings.isEmpty(view.getItems()))
                     .then(retry).otherwise((Button) null));
             StackPane root = host(view, 340, 400);
             pump(root);
+            if (enableSelectionLater) {
+                view.setSelectionModel(new RXIndexedSelectionModel<>(view.itemsProperty()));
+            }
             retry.requestFocus();
             root.getScene().focusOwnerProperty().addListener((obs, previous, current) -> {
                 if (current == view) {

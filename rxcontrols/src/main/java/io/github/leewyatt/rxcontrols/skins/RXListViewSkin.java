@@ -11,6 +11,7 @@ import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
 import io.github.leewyatt.rxcontrols.internal.ListViewAccess;
 import io.github.leewyatt.rxcontrols.internal.RenderScaleWatch;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
+import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -104,6 +105,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     // now-stale height cache (the cache is dormant — its splice skipped — in fixed mode).
     private boolean lastVariable;
 
+    private final InvalidationListener itemsSwapListener = obs -> onItemsListSwapped();
     // The items list may outlive the view (an application-held list); a strong listener
     // would keep this skin, the control and its scene reachable from it.
     private final ListChangeListener<T> itemsContentListener = this::onItemsContentChanged;
@@ -206,7 +208,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     }
 
     private void registerListeners(RXListView<T> control) {
-        disposer.registerListener(control.itemsProperty(), this::onItemsListSwapped);
+        control.itemsProperty().addListener(itemsSwapListener);
+        disposer.registerDisposeTask(() -> control.itemsProperty().removeListener(itemsSwapListener));
         disposer.registerListener(control.cellFactoryProperty(), this::onCellFactoryChanged);
         disposer.registerListener(control.converterProperty(), this::onConverterChanged);
         disposer.registerListener(control.fixedCellSizeProperty(), this::onFixedCellSizeChanged);
@@ -1066,13 +1069,18 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     private void onSelectionModelSwapped() {
         resetAnchor();
-        attachSelectionModel(getSkinnable().getSelectionModel());
+        RXListView<T> control = getSkinnable();
+        attachSelectionModel(control.getSelectionModel());
+        // Let the new model process additions before the placeholder gives up focus, even after a list swap.
+        control.itemsProperty().removeListener(itemsSwapListener);
+        control.itemsProperty().addListener(itemsSwapListener);
+        attachItems(control.getItems());
         focusModel.moveItemsObserversToEnd();
         focusModel.syncSelectionLeadState();
         refreshSelectionAndFocus();
         // The new model's cardinality may change the AUTO visual mode.
         updateControlPseudoClasses();
-        getSkinnable().requestLayout();
+        control.requestLayout();
     }
 
     private void attachSelectionModel(MultipleSelectionModel<T> model) {

@@ -1422,6 +1422,31 @@ public class RXTileViewSkinTest {
     }
 
     @Test
+    public void selectionRestoredOnFocusSurvivesModelAndItemsSwaps() throws Exception {
+        onFx(() -> {
+            RXTileView<String> view = new RXTileView<>();
+            Button retry = new Button("Retry");
+            view.setPlaceholder(retry);
+            StackPane root = host(view, 400, 300);
+            pump(root);
+            view.setSelectionModel(new RXIndexedSelectionModel<>(view.itemsProperty()));
+            view.setItems(FXCollections.observableArrayList());
+            retry.requestFocus();
+            root.getScene().focusOwnerProperty().addListener((obs, previous, current) -> {
+                if (current == view) {
+                    view.getSelectionModel().select("C");
+                }
+            });
+
+            view.getItems().addAll("A", "B", "C", "D");
+            assertSame(view, root.getScene().getFocusOwner());
+            assertEquals(List.of(2), view.getSelectionModel().getSelectedIndices());
+            assertEquals(List.of("C"), view.getSelectionModel().getSelectedItems());
+            assertEquals(2, view.getFocusedIndex());
+        });
+    }
+
+    @Test
     public void replacingAnEmptyPlaceholderDoesNotFocusTheView() throws Exception {
         onFx(() -> {
             RXTileView<String> view = new RXTileView<>();

@@ -15,6 +15,7 @@ import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
+import javafx.beans.InvalidationListener;
 import javafx.beans.value.ChangeListener;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
@@ -83,6 +84,7 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     private final Rectangle selectionRectangle;
     private final Timeline marqueeAutoScroll;
 
+    private final InvalidationListener itemsSwapListener = obs -> onItemsListSwapped();
     // The items list may outlive the view (an application-held list); a strong listener
     // would keep this skin, the control and its scene reachable from it.
     private final ListChangeListener<T> itemsContentListener = change -> onItemsContentChanged();
@@ -184,7 +186,8 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     }
 
     private void registerListeners(RXTileView<T> control) {
-        disposer.registerListener(control.itemsProperty(), this::onItemsListSwapped);
+        control.itemsProperty().addListener(itemsSwapListener);
+        disposer.registerDisposeTask(() -> control.itemsProperty().removeListener(itemsSwapListener));
         disposer.registerListener(control.cellFactoryProperty(), this::onCellFactoryChanged);
         disposer.registerListener(control.prefTileWidthProperty(), this::requestLayoutPass);
         disposer.registerListener(control.maxTileWidthProperty(), this::requestLayoutPass);
@@ -710,11 +713,16 @@ public class RXTileViewSkin<T> extends RXSkinBase<RXTileView<T>> {
     private void onSelectionModelSwapped() {
         finishMarquee();
         resetAnchor();
-        attachSelectionModel(getSkinnable().getSelectionModel());
+        RXTileView<T> control = getSkinnable();
+        attachSelectionModel(control.getSelectionModel());
+        // Let the new model process additions before the placeholder gives up focus, even after a list swap.
+        control.itemsProperty().removeListener(itemsSwapListener);
+        control.itemsProperty().addListener(itemsSwapListener);
+        attachItems(control.getItems());
         focusModel.moveItemsObserversToEnd();
         focusModel.syncSelectionLeadState();
         refreshSelectionAndFocus();
-        getSkinnable().requestLayout();
+        control.requestLayout();
     }
 
     private void attachSelectionModel(MultipleSelectionModel<T> model) {

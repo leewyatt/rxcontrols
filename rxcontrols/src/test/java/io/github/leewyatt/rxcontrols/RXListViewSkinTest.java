@@ -31,6 +31,8 @@ import javafx.util.Duration;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -136,14 +138,18 @@ public class RXListViewSkinTest {
         });
     }
 
-    @Test
-    public void firstItemsKeepSelectionRestoredOnFocus() throws Exception {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    public void firstItemsKeepSelectionRestoredOnFocus(boolean replaceModel) throws Exception {
         onFx(() -> {
             RXListView<String> view = new RXListView<>();
             Button retry = new Button("Retry");
             view.setPlaceholder(retry);
             StackPane root = host(view, 300, 400);
             pump(root);
+            if (replaceModel) {
+                view.setSelectionModel(new RXIndexedSelectionModel<>(view.itemsProperty()));
+            }
             retry.requestFocus();
             root.getScene().focusOwnerProperty().addListener((obs, previous, current) -> {
                 if (current == view) {
@@ -154,6 +160,7 @@ public class RXListViewSkinTest {
             view.getItems().addAll("A", "B", "C", "D");
             assertSame(view, root.getScene().getFocusOwner());
             assertEquals(2, view.getSelectionModel().getSelectedIndex());
+            assertEquals(List.of("C"), view.getSelectionModel().getSelectedItems());
             assertEquals(2, view.getFocusedIndex());
             key(view, KeyCode.DOWN, false, false);
             assertEquals("D", view.getSelectionModel().getSelectedItem());
