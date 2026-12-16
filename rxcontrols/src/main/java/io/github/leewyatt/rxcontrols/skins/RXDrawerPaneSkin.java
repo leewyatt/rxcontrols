@@ -20,6 +20,7 @@ import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.SubScene;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.TextInputControl;
 import javafx.scene.input.KeyCode;
@@ -370,6 +371,10 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         Timeline timeline = playTimeline(keyValues, this::finalizeClose);
         animation = timeline;
         timeline.play();
+        // The form may already be gone while the backdrop still blocks the page.
+        if (trapsFocus() && eligibleFocusOwner() == null) {
+            drawerWrapper.requestFocus();
+        }
     }
 
     private Timeline playTimeline(List<KeyValue> keyValues, Runnable onFinish) {
@@ -444,8 +449,9 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
             return;
         }
         // Reversing a close can leave focus inside the drawer with a return target already saved.
-        if (!isInside(scene.getFocusOwner(), drawerWrapper)) {
-            prevFocusOwner = scene.getFocusOwner();
+        Node owner = eligibleFocusOwner();
+        if (!isInside(owner, drawerWrapper)) {
+            prevFocusOwner = owner;
             firstFocusTarget().requestFocus();
         }
     }
@@ -454,15 +460,46 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         Node target = prevFocusOwner;
         prevFocusOwner = null;
         Scene scene = drawerWrapper.getScene();
+        Node owner = eligibleFocusOwner();
         if (target != null && scene != null && target.getScene() == scene
-                && (scene.getFocusOwner() == null || isInside(scene.getFocusOwner(), drawerWrapper))) {
+                && (owner == null || isInside(owner, drawerWrapper))) {
             target.requestFocus();
         }
     }
 
-    private static boolean isInside(Node node, Node ancestor) {
-        for (Node current = node; current != null; current = current.getParent()) {
-            if (current == ancestor) {
+    private Node eligibleFocusOwner() {
+        Scene scene = drawerWrapper.getScene();
+        Node owner = scene == null ? null : scene.getFocusOwner();
+        if (owner == null || owner.getScene() != scene || owner.isDisabled()) {
+            return null;
+        }
+        for (Node n = owner; n != null; n = n.getParent()) {
+            if (!n.isVisible()) {
+                return null;
+            }
+        }
+        return owner;
+    }
+
+    private static boolean isInside(Node node, Parent ancestor) {
+        if (node == null || node.getScene() == null || node.getScene() != ancestor.getScene()) {
+            return false;
+        }
+        Node root = node;
+        while (root != ancestor && root.getParent() != null) {
+            root = root.getParent();
+        }
+        // Only a SubScene root lacks a public link to its containing node.
+        return root == ancestor || (root != node.getScene().getRoot() && containsSubScene(ancestor, root));
+    }
+
+    private static boolean containsSubScene(Parent parent, Node root) {
+        for (Node child : parent.getChildrenUnmodifiable()) {
+            if (child instanceof SubScene subScene) {
+                if (subScene.getRoot() == root || containsSubScene(subScene.getRoot(), root)) {
+                    return true;
+                }
+            } else if (child instanceof Parent branch && containsSubScene(branch, root)) {
                 return true;
             }
         }
@@ -636,7 +673,8 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
     }
 
     private boolean trapsFocus() {
-        return closeInFlight ? backdrop.isVisible() && !backdrop.isMouseTransparent()
+        // While sliding in either direction, configuration changes wait for the slide to settle.
+        return closeInFlight || isAnimationRunning() ? backdrop.isVisible() && !backdrop.isMouseTransparent()
                 : getSkinnable().isShowing() && backdropActive();
     }
 
@@ -644,8 +682,11 @@ public class RXDrawerPaneSkin extends RXSkinBase<RXDrawerPane> {
         boolean wasBlocking = backdrop.isVisible() && !backdrop.isMouseTransparent();
         applyBackdropRest(true);
         Scene scene = drawerWrapper.getScene();
-        if (!wasBlocking && backdropActive() && scene != null && isInside(scene.getFocusOwner(), contentPane)) {
-            moveFocusIntoDrawer();
+        if (!wasBlocking && backdropActive() && scene != null) {
+            Node owner = eligibleFocusOwner();
+            if (owner == null || isInside(owner, contentPane)) {
+                moveFocusIntoDrawer();
+            }
         }
     }
 

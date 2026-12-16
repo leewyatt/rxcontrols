@@ -6,6 +6,7 @@ import javafx.scene.AccessibleRole;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.SubScene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
@@ -29,6 +30,7 @@ import java.util.function.Consumer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -135,6 +137,123 @@ public class RXDrawerA11yTest {
             other.requestFocus();
             pane.close();
             assertSame(other, pane.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void clearingTheFormBeforeCloseStillReturnsFocusToTheOpener() throws Exception {
+        onScene(pane -> {
+            Button opener = new Button("Open");
+            VBox form = new VBox(new TextField());
+            pane.setContent(opener);
+            pane.setDrawerContent(form);
+            relayout(pane);
+            opener.requestFocus();
+            pane.show();
+            form.getChildren().clear();
+            pane.close();
+            assertSame(opener, pane.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void clearingTheFormOnHidingKeepsFocusInTheSlidingDrawer() throws Exception {
+        onScene(pane -> {
+            VBox form = new VBox(new TextField());
+            pane.setContent(new Button("Page"));
+            pane.setDrawerContent(form);
+            relayout(pane);
+            pane.show();
+            pane.setOnHiding(event -> form.getChildren().clear());
+            pane.setAnimated(true);
+            pane.close();
+            assertTrue(pane.lookup(".rx-backdrop").isVisible());
+            assertSame(pane.lookup(".drawer-wrapper"), pane.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void enablingTheBackdropBeforeInitialTraversalOrAfterARefreshTakesFocus() throws Exception {
+        onScene(pane -> {
+            Button opener = new Button("Open");
+            VBox page = new VBox(opener);
+            pane.setContent(page);
+            pane.setDrawerContent(new TextField());
+            pane.setBackdropVisible(false);
+            relayout(pane);
+            pane.show();
+            Scene scene = pane.getScene();
+            assertNull(scene.getFocusOwner());
+            pane.setBackdropVisible(true);
+            assertSame(pane.getDrawerContent(), scene.getFocusOwner());
+
+            pane.setBackdropVisible(false);
+            opener.requestFocus();
+            page.getChildren().clear();
+            pane.setBackdropVisible(true);
+            assertSame(pane.getDrawerContent(), scene.getFocusOwner());
+        });
+    }
+
+    @Test
+    public void aPreviewInTheDrawerReturnsFocusButOneOutsideKeepsIt() throws Exception {
+        onScene(pane -> {
+            Button opener = new Button("Open");
+            TextField page = new TextField();
+            TextField editor = new TextField();
+            pane.setContent(new VBox(opener, new SubScene(new VBox(page), 200, 100)));
+            pane.setDrawerContent(new SubScene(new VBox(editor), 200, 100));
+            relayout(pane);
+            opener.requestFocus();
+            pane.show();
+            editor.requestFocus();
+            assertSame(editor, pane.getScene().getFocusOwner());
+            pane.close();
+            assertSame(opener, pane.getScene().getFocusOwner());
+
+            pane.show();
+            pane.setBackdropVisible(false);
+            page.requestFocus();
+            pane.close();
+            assertSame(page, pane.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void enablingTheBackdropAndReplacingAPreviewRespectEmbeddedFocus() throws Exception {
+        onScene(pane -> {
+            TextField page = new TextField();
+            TextField preview = new TextField();
+            pane.setContent(new SubScene(new VBox(page), 200, 100));
+            pane.setDrawerContent(new SubScene(new VBox(preview), 200, 100));
+            pane.setBackdropVisible(false);
+            relayout(pane);
+            pane.show();
+            page.requestFocus();
+            pane.setBackdropVisible(true);
+            assertSame(pane.lookup(".drawer-wrapper"), pane.getScene().getFocusOwner());
+            preview.requestFocus();
+            TextField editor = new TextField();
+            pane.setDrawerContent(editor);
+            assertSame(editor, pane.getScene().getFocusOwner());
+            pane.close();
+            assertSame(page, pane.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void reverseTabWaitsForTheOpeningBackdropToReleaseThePage() throws Exception {
+        onScene(pane -> {
+            TextField editor = new TextField();
+            pane.setContent(new TextField());
+            pane.setDrawerContent(editor);
+            pane.setAnimated(true);
+            relayout(pane);
+            pane.show();
+            pane.setBackdropVisible(false);
+            assertFalse(pane.lookup(".rx-backdrop").isMouseTransparent());
+            pressAtFocusOwner(pane.getScene(), KeyCode.TAB, true, false);
+            assertSame(editor, pane.getScene().getFocusOwner());
         });
     }
 
