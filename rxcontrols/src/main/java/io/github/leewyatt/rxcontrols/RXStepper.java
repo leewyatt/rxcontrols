@@ -1051,6 +1051,8 @@ public class RXStepper extends Control {
     private void onStepsChanged(ListChangeListener.Change<? extends RXStep> change) {
         int oldIndex = getCurrentIndex();
         RXStep oldStep = getCurrentStep();
+        Scene scene = getScene();
+        Node owner = oldStep != null && scene != null && isFocusWithin(this) ? scene.getFocusOwner() : null;
         while (change.next()) {
             for (RXStep step : change.getRemoved()) {
                 // A permutation or a setAll that keeps the step is no removal.
@@ -1079,6 +1081,10 @@ public class RXStepper extends Control {
             }
         } finally {
             updatingFromList = false;
+        }
+        // Removing the current step can leave the index unchanged.
+        if (owner != null && getCurrentStep() != oldStep && getScene() == scene && scene.getFocusOwner() == owner) {
+            focusSelf();
         }
     }
 

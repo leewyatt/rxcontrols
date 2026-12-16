@@ -89,6 +89,26 @@ public class RXStepperFocusTest {
     }
 
     @Test
+    public void removingTheCurrentStepAndClearingTheListKeepFocusInTheStepper() throws Exception {
+        fx(() -> {
+            Form first = form("Ada");
+            Form second = form("Kyoto");
+            RXStepper stepper = new RXStepper(first.step(), second.step());
+            stepper.setAnimated(false);
+            show(stepper);
+            first.field.requestFocus();
+            stepper.getSteps().remove(0);
+            assertEquals(0, stepper.getCurrentIndex());
+            assertSame(stepper, focusOwner());
+            second.field.requestFocus();
+            assertSame(second.field, focusOwner());
+            stepper.getSteps().clear();
+            assertSame(stepper, focusOwner());
+            assertEquals(-1, stepper.getCurrentIndex());
+        });
+    }
+
+    @Test
     public void aPressOnALockedHeaderLeavesTheFocusAlone() throws Exception {
         fx(() -> {
             Form account = form("");
