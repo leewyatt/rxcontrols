@@ -2,6 +2,8 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.animation.page.AnimAround;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
+import io.github.leewyatt.rxcontrols.animation.page.AnimFlash;
+import io.github.leewyatt.rxcontrols.animation.page.AnimFlip;
 import io.github.leewyatt.rxcontrols.animation.page.AnimSelector;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionContext;
@@ -17,6 +19,9 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
@@ -297,15 +302,18 @@ public class RXTransitionPaneLifecycleTest {
     @Test
     public void interruptedTransitionCompletesBeforeTheNextStarts() throws Exception {
         onFx(() -> {
-            RXTransitionPane pane = laidOutPane(new Label("A"));
+            Label a = new Label("A");
+            RXTransitionPane pane = laidOutPane(a);
             ManualAnimation animation = new ManualAnimation();
             pane.setAnimation(animation);
             Recorder recorder = new Recorder(pane);
             Label b = new Label("B");
 
             pane.setContent(b);
+            a.requestFocus();
             pane.setContent(new Label("C"));
 
+            assertSame(pane, pane.getScene().getFocusOwner());
             assertEquals(List.of("CLOSING:A", "OPENING:B", "transitioning=true",
                     "transitioning=false", "CLOSED:A", "OPENED:B",
                     "CLOSING:B", "OPENING:C", "transitioning=true"), recorder.take());
@@ -530,6 +538,235 @@ public class RXTransitionPaneLifecycleTest {
         });
     }
 
+    // ==================== Focus during content changes ====================
+
+    @Test
+    public void directCutAndClearMoveFocusFromTheDepartingContentToThePane() throws Exception {
+        onFx(() -> {
+            TextField field = new TextField();
+            RXTransitionPane pane = laidOutPane(new VBox(field));
+            pane.setAnimated(false);
+            Scene scene = pane.getScene();
+            field.requestFocus();
+            assertSame(field, scene.getFocusOwner());
+
+            TextField next = new TextField();
+            pane.setContent(next);
+            assertSame(pane, scene.getFocusOwner());
+            assertFalse(pane.isFocusTraversable());
+
+            next.requestFocus();
+            assertSame(next, scene.getFocusOwner());
+            pane.setContent(null);
+            assertSame(pane, scene.getFocusOwner());
+        });
+    }
+
+    @Test
+    public void restoringTheOriginalPageDuringADirectCutNeverTakesFocusAway() throws Exception {
+        onFx(() -> {
+            for (EventType<RXTransitionPaneEvent> type : List.of(RXTransitionPaneEvent.CLOSING,
+                    RXTransitionPaneEvent.CLOSED, RXTransitionPaneEvent.OPENING, RXTransitionPaneEvent.OPENED)) {
+                TextField field = new TextField();
+                VBox a = new VBox(field);
+                RXTransitionPane pane = laidOutPane(a);
+                pane.setAnimated(false);
+                Label b = new Label("B");
+                Node source = type == RXTransitionPaneEvent.CLOSING || type == RXTransitionPaneEvent.CLOSED ? a : b;
+                source.addEventHandler(type, e -> pane.setContent(a));
+                field.requestFocus();
+                List<Node> changes = new ArrayList<>();
+                pane.getScene().focusOwnerProperty().addListener((obs, old, owner) -> changes.add(owner));
+
+                pane.setContent(type == RXTransitionPaneEvent.CLOSED ? null : b);
+
+                assertSame(a, pane.getContent(), type.getName());
+                assertSame(field, pane.getScene().getFocusOwner(), type.getName());
+                assertTrue(changes.isEmpty(), type.getName());
+            }
+        });
+    }
+
+    @Test
+    public void directCutsRespectFocusChosenByHandlersAndTrackItsNextDeparture() throws Exception {
+        onFx(() -> {
+            TextField a = new TextField();
+            TextField b = new TextField();
+            TextField outside = new TextField();
+            RXTransitionPane pane = new RXTransitionPane(a);
+            layOut(new VBox(pane, outside));
+            pane.setAnimated(false);
+            a.requestFocus();
+            b.addEventHandler(RXTransitionPaneEvent.OPENED, e -> {
+                b.requestFocus();
+                pane.setContent(a);
+            });
+            pane.setContent(b);
+            assertSame(pane, pane.getScene().getFocusOwner());
+
+            a.requestFocus();
+            pane.setOnContentClosed(e -> outside.requestFocus());
+            pane.setContent(null);
+            assertSame(outside, pane.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void promotingTheFocusedEditorToAPageKeepsFocusOnlyWhenItIsVisible() throws Exception {
+        onFx(() -> {
+            checkPromotedEditor(null, true);
+            checkPromotedEditor(new AnimFade(), true);
+            checkPromotedEditor(new AnimFlip(), false);
+            checkPromotedEditor(new AnimFlash(), false);
+        });
+    }
+
+    private static void checkPromotedEditor(PageAnimation animation, boolean visibleAtStart) {
+        TextField field = new TextField();
+        StackPane detail = new StackPane(field);
+        RXTransitionPane pane = laidOutPane(new VBox(new Label("Orders"), detail));
+        pane.setAnimation(animation);
+        field.requestFocus();
+        assertSame(field, pane.getScene().getFocusOwner());
+
+        pane.setContent(detail);
+        assertSame(visibleAtStart ? field : pane, pane.getScene().getFocusOwner());
+        if (animation != null) {
+            animation.jumpToEnd();
+        }
+    }
+
+    @Test
+    public void movingTheFocusedEditorDuringClosingHandsFocusToThePaneWhileTheNextPageIsHidden() throws Exception {
+        onFx(() -> {
+            TextField editor = new TextField();
+            RXTransitionPane pane = laidOutPane(new VBox(editor));
+            StackPane next = new StackPane();
+            AnimFlip flip = new AnimFlip();
+            pane.setAnimation(flip);
+            pane.setOnContentClosing(e -> next.getChildren().add(editor));
+            editor.requestFocus();
+            assertSame(editor, pane.getScene().getFocusOwner());
+
+            pane.setContent(next);
+            assertSame(next, editor.getParent());
+            assertSame(pane, pane.getScene().getFocusOwner());
+            flip.jumpToEnd();
+        });
+    }
+
+    @Test
+    public void clearingThePageTracksFocusMovedToAnotherFieldDuringClosing() throws Exception {
+        onFx(() -> {
+            TextField first = new TextField();
+            TextField second = new TextField();
+            RXTransitionPane pane = laidOutPane(new VBox(first, second));
+            first.requestFocus();
+            pane.setOnContentClosing(e -> second.requestFocus());
+
+            pane.setContent(null);
+            assertSame(pane, pane.getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void aFormMovedToTheSidebarKeepsFocusWhenItsOldPageLeaves() throws Exception {
+        onFx(() -> {
+            for (PageAnimation animation : List.of(new AnimFlip(), new ManualAnimation())) {
+                TextField field = new TextField();
+                VBox form = new VBox(field);
+                StackPane sidebar = new StackPane();
+                RXTransitionPane pane = new RXTransitionPane(form);
+                layOut(new VBox(pane, sidebar));
+                pane.setAnimation(animation);
+                pane.setContent(new Label("Summary"));
+                sidebar.getChildren().add(form);
+                field.requestFocus();
+                assertSame(field, pane.getScene().getFocusOwner());
+
+                if (animation instanceof ManualAnimation manual) {
+                    manual.finishNaturally();
+                } else {
+                    animation.jumpToEnd();
+                }
+                assertSame(field, pane.getScene().getFocusOwner());
+            }
+        });
+    }
+
+    @Test
+    public void focusListenerCanRedirectTheAnimationBeforeItStarts() throws Exception {
+        onFx(() -> {
+            Label a = new Label("A");
+            Label c = new Label("C");
+            RXTransitionPane pane = laidOutPane(a);
+            ManualAnimation animation = new ManualAnimation();
+            pane.setAnimation(animation);
+            Recorder recorder = new Recorder(pane);
+            a.requestFocus();
+            pane.getScene().focusOwnerProperty().addListener((obs, old, owner) -> {
+                if (old == a) {
+                    pane.setContent(c);
+                }
+            });
+            pane.setContent(new Label("B"));
+
+            assertEquals(List.of("CLOSING:A", "OPENING:B", "OPENED:B", "CLOSING:B", "CLOSED:B",
+                    "OPENING:C", "transitioning=true"), recorder.take());
+            assertEquals(1, animation.contexts.size());
+            assertSame(c, pageContent(animation.contexts.get(0).getNextPage()));
+            animation.finishNaturally();
+            assertEquals(List.of("transitioning=false", "CLOSED:A", "OPENED:C"), recorder.take());
+        });
+    }
+
+    @Test
+    public void typingDuringFadeDoesNotEditEitherPageAndStoppingRespectsNewFocus() throws Exception {
+        onFx(() -> {
+            TextField a = new TextField("old");
+            TextField b = new TextField("new");
+            RXTransitionPane pane = laidOutPane(new VBox(a));
+            Scene scene = pane.getScene();
+            a.requestFocus();
+            pane.setContent(b);
+            assertTrue(pane.isTransitioning());
+            scene.getFocusOwner().fireEvent(new KeyEvent(KeyEvent.KEY_TYPED, "x", "", KeyCode.UNDEFINED,
+                    false, false, false, false));
+            assertEquals("old", a.getText());
+            assertEquals("new", b.getText());
+            assertSame(pane, scene.getFocusOwner());
+
+            b.requestFocus();
+            pane.getAnimation().jumpToEnd();
+            assertSame(b, scene.getFocusOwner());
+        });
+    }
+
+    @Test
+    public void flipReleasesFocusThatReturnedToTheOutgoingPageAtTheSwap() throws Exception {
+        onFx(() -> {
+            TextField a = new TextField();
+            RXTransitionPane pane = laidOutPane(a);
+            var flip = new AnimFlip() {
+                void advanceToSwap() {
+                    Animation animation = getCurrentAnimation();
+                    animation.jumpTo(animation.getTotalDuration().divide(2));
+                }
+            };
+            pane.setAnimation(flip);
+            pane.setContent(new Label("B"));
+            assertNull(pane.getScene().getFocusOwner());
+            a.requestFocus();
+            assertSame(a, pane.getScene().getFocusOwner());
+
+            flip.advanceToSwap();
+            assertFalse(a.getParent().isVisible());
+            assertTrue(pane.isTransitioning());
+            assertSame(pane, pane.getScene().getFocusOwner());
+            flip.jumpToEnd();
+        });
+    }
+
     // ==================== External Stops ====================
 
     @Test
@@ -538,19 +775,55 @@ public class RXTransitionPaneLifecycleTest {
         ManualAnimation animation = new ManualAnimation();
         Recorder[] recorder = new Recorder[1];
         onFx(() -> {
-            pane[0] = laidOutPane(new Label("A"));
+            Label a = new Label("A");
+            pane[0] = laidOutPane(a);
             pane[0].setAnimation(animation);
             recorder[0] = new Recorder(pane[0]);
             pane[0].setContent(new Label("B"));
+            a.requestFocus();
+            assertSame(a, pane[0].getScene().getFocusOwner());
 
             // A resize guard or the application stops the animation directly
             animation.jumpToEnd();
 
+            assertSame(pane[0], pane[0].getScene().getFocusOwner());
             assertEquals(List.of("CLOSING:A", "OPENING:B", "transitioning=true"), recorder[0].take());
         });
         onFx(() -> {
             assertEquals(List.of("transitioning=false", "CLOSED:A", "OPENED:B"), recorder[0].take());
             assertEquals("B", visibleText(pane[0]));
+            assertSame(pane[0], pane[0].getScene().getFocusOwner());
+        });
+    }
+
+    @Test
+    public void focusLossDuringExternalStopWaitsForTheFinishActionBeforeStartingAnotherPage() throws Exception {
+        ManualAnimation animation = new ManualAnimation();
+        Recorder[] recorder = new Recorder[1];
+        onFx(() -> {
+            Label a = new Label("A");
+            Label c = new Label("C");
+            RXTransitionPane pane = laidOutPane(a);
+            pane.setAnimation(animation);
+            recorder[0] = new Recorder(pane);
+            pane.setContent(new Label("B"));
+            a.requestFocus();
+            pane.getScene().focusOwnerProperty().addListener((obs, old, owner) -> {
+                if (old == a) {
+                    pane.setContent(c);
+                }
+            });
+
+            animation.jumpToEnd();
+
+            assertSame(c, pane.getContent());
+            assertEquals(List.of("CLOSING:A", "OPENING:B", "transitioning=true"), recorder[0].take());
+        });
+        onFx(() -> {
+            assertEquals(List.of("transitioning=false", "CLOSED:A", "OPENED:B",
+                    "CLOSING:B", "OPENING:C", "transitioning=true"), recorder[0].take());
+            animation.finishNaturally();
+            assertEquals(List.of("transitioning=false", "CLOSED:B", "OPENED:C"), recorder[0].take());
         });
     }
 
@@ -663,7 +936,9 @@ public class RXTransitionPaneLifecycleTest {
             List<Boolean> closedInPane = new ArrayList<>();
             a.addEventHandler(RXTransitionPaneEvent.CLOSED, e -> closedInPane.add(a.getScene() != null));
             Recorder recorder = new Recorder(pane);
-            pane.setContent(new Label("B"));
+            Label b = new Label("B");
+            pane.setContent(b);
+            b.requestFocus();
             assertEquals(List.of("CLOSING:A", "OPENING:B", "transitioning=true"), recorder.take());
 
             pane.setSkin(new RXTransitionPaneSkin(pane) {
@@ -671,6 +946,7 @@ public class RXTransitionPaneLifecycleTest {
 
             assertEquals(List.of("transitioning=false", "CLOSED:A", "OPENED:B"), recorder.take());
             assertEquals(List.of(true), closedInPane);
+            assertSame(b, pane.getScene().getFocusOwner());
             assertEquals(1, pane.getChildrenUnmodifiable().size());
             assertEquals("B", visibleText(pane));
             assertNull(a.getParent());
