@@ -9,7 +9,6 @@ import io.github.leewyatt.rxcontrols.RXTransitionPane;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
-import io.github.leewyatt.rxcontrols.samples.demo.RXThemeGallery;
 import io.github.leewyatt.rxcontrols.samples.support.PageAnimationPresets;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.samples.support.ShowcaseThemes;
@@ -54,7 +53,7 @@ import java.util.logging.Logger;
  * the selected component's page beside it, with the playground of its showcase, a
  * generated CSS reference and a launcher for its demo. Only the page on display and a
  * few recently visited ones are kept, so the scene stays small however many components
- * the library has. {@link RXThemeGallery} remains the one-screen overview for development.
+ * the library has.
  */
 public class RXSampler extends Application {
 
@@ -335,8 +334,7 @@ public class RXSampler extends Application {
 
     private Node createPage(SamplerEntry entry) {
         if (entry.isHome()) {
-            return new SamplerHome(entries, this::show, RXSampler::openThemeGallery,
-                    getHostServices()::showDocument);
+            return new SamplerHome(entries, this::show, getHostServices()::showDocument);
         }
         return new SamplerPage(entry);
     }
@@ -367,14 +365,6 @@ public class RXSampler extends Application {
             }
         }
         return ShowcaseThemes.getCurrent();
-    }
-
-    private static void openThemeGallery() {
-        try {
-            new RXThemeGallery().start(new Stage());
-        } catch (RuntimeException e) {
-            LOG.log(Level.WARNING, "Could not open the theme gallery", e);
-        }
     }
 
     private record Transition(String category, String name, Supplier<PageAnimation> factory) {

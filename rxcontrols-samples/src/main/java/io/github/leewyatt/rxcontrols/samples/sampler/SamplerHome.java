@@ -94,13 +94,11 @@ final class SamplerHome extends ScrollPane {
     /**
      * Creates the home page.
      *
-     * @param entries     every entry of the sampler, this page's own included
-     * @param open        shows the page of an entry
-     * @param openGallery opens the theme gallery
-     * @param openLink    opens a web address in the browser
+     * @param entries  every entry of the sampler, this page's own included
+     * @param open     shows the page of an entry
+     * @param openLink opens a web address in the browser
      */
-    SamplerHome(List<SamplerEntry> entries, Consumer<SamplerEntry> open, Runnable openGallery,
-                Consumer<String> openLink) {
+    SamplerHome(List<SamplerEntry> entries, Consumer<SamplerEntry> open, Consumer<String> openLink) {
         this.entries = entries;
         this.open = open;
         this.openLink = openLink;
@@ -121,10 +119,10 @@ final class SamplerHome extends ScrollPane {
         Runnable browse = () -> open.accept(byCategory.values().iterator().next().get(0));
 
         VBox column = new VBox(32.0,
-                hero(byCategory, controls, browse, openGallery),
+                hero(byCategory, controls, browse),
                 section("See them working", "A few of the " + controls + " controls, live. Browse them all below.",
-                        galleryLink(openGallery), HomeTiles.create(lifecycle, this::openType)),
-                section("Browse by category", null, null, categories(byCategory)),
+                        HomeTiles.create(lifecycle, this::openType)),
+                section("Browse by category", null, categories(byCategory)),
                 resources(),
                 author());
         column.getStyleClass().add("home-column");
@@ -163,8 +161,7 @@ final class SamplerHome extends ScrollPane {
 
     // ==================== Hero ====================
 
-    private Node hero(Map<SamplerCategory, List<SamplerEntry>> byCategory, int controls, Runnable browse,
-                      Runnable openGallery) {
+    private Node hero(Map<SamplerCategory, List<SamplerEntry>> byCategory, int controls, Runnable browse) {
         RXChipSet facts = new RXChipSet(new RXChip("v" + VERSION), new RXChip("Java 17+ · JavaFX 17+"),
                 new RXChip("Modena and AtlantaFX"));
         facts.getStyleClass().add("facts");
@@ -183,10 +180,7 @@ final class SamplerHome extends ScrollPane {
         browseButton.getStyleClass().add("accent-button");
         browseButton.setContentDisplay(ContentDisplay.RIGHT);
         browseButton.setOnAction(event -> browse.run());
-        RXButton gallery = new RXButton("Theme gallery");
-        gallery.getStyleClass().add("outline-button");
-        gallery.setOnAction(event -> openGallery.run());
-        FlowPane actions = new FlowPane(10.0, 10.0, browseButton, gallery,
+        FlowPane actions = new FlowPane(10.0, 10.0, browseButton,
                 iconButton("github-glyph", "RXControls on GitHub", () -> openLink.accept(REPO_URL)),
                 iconButton("x-glyph", AUTHOR + " on X", () -> openLink.accept(X_URL)));
         actions.setAlignment(Pos.CENTER_LEFT);
@@ -234,27 +228,12 @@ final class SamplerHome extends ScrollPane {
 
     // ==================== Sections ====================
 
-    private static VBox section(String title, String subtitle, Node trailing, Node content) {
-        VBox words = new VBox(6.0, text(title, "home-heading"));
+    private static VBox section(String title, String subtitle, Node content) {
+        VBox head = new VBox(6.0, text(title, "home-heading"));
         if (subtitle != null) {
-            words.getChildren().add(wrapped(subtitle, "caption"));
-        }
-        HBox.setHgrow(words, Priority.ALWAYS);
-        HBox head = new HBox(16.0, words);
-        head.setAlignment(Pos.BOTTOM_LEFT);
-        if (trailing != null) {
-            head.getChildren().add(trailing);
+            head.getChildren().add(wrapped(subtitle, "caption"));
         }
         return new VBox(18.0, head, content);
-    }
-
-    private static Node galleryLink(Runnable openGallery) {
-        RXButton link = new RXButton("Open theme gallery", glyph("arrow-right-glyph"));
-        link.getStyleClass().add("link-button");
-        link.setContentDisplay(ContentDisplay.RIGHT);
-        link.setMinWidth(Region.USE_PREF_SIZE);
-        link.setOnAction(event -> openGallery.run());
-        return link;
     }
 
     // Tiles and news name a component by its type; a merged page lists it as a variant.
