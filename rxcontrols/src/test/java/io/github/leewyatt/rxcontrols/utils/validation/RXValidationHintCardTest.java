@@ -7,9 +7,11 @@ import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.internal.DialogLayer;
 import io.github.leewyatt.rxcontrols.internal.ValidationHintLayer;
 import io.github.leewyatt.rxcontrols.internal.popup.MorphCard;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback.HintCardTrigger;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.css.PseudoClass;
+import javafx.event.EventType;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
@@ -32,6 +34,10 @@ import javafx.scene.control.TabPane;
 import javafx.scene.control.TitledPane;
 import javafx.scene.control.TextField;
 import javafx.scene.effect.DropShadow;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -62,6 +68,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -69,7 +76,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * window with real pulses: an untouched form has no card; typing that pauses
  * brings the card to the field that keeps the focus; after a submit the
  * card stands below the first field that holds the form up and follows the
- * typing and the focus; a waiting check says so; the card stays inside a
+ * typing and the focus. Hover previews share the card and leave focus and
+ * check revelation alone. A waiting check says so. The card stays inside a
  * scroll pane and leaves with a field that scrolls out of sight, and the same
  * in a split pane, an unselected tab and a collapsed titled pane; it works on
  * controls that are not text inputs; it goes above a dialog for a field in
@@ -229,6 +237,135 @@ class RXValidationHintCardTest {
         page.service.request(1).answer(true);
         waitFor("the card is taken out of the layer", () -> card(page.root) == null);
         fx(() -> assertFalse(page.username.getPseudoClassStates().contains(INVALID)));
+    }
+
+    // ==================== Hover ====================
+
+    @Test
+    void hoverShowsOnlyRevealedMessagesAndNeverMovesFocus() {
+        openForHover();
+        fx(() -> {
+            page.feedback.hintCardTrigger(HintCardTrigger.HOVER).hintCardShowDelay(Duration.ZERO);
+            page.username.requestFocus();
+            mouse(page.password, MouseEvent.MOUSE_ENTERED);
+            assertFalse(page.form.passwordCheck.isRevealed());
+            assertNull(card(page.root));
+            page.submit();
+        });
+        settleOn(page.password, List.of(SignUpForm.PASSWORD_REQUIRED));
+        fx(() -> {
+            assertTrue(ownsFocus(page.username));
+            mouse(page.password, MouseEvent.MOUSE_EXITED);
+        });
+        waitFor("focus alone keeps the hover card hidden", () -> card(page.root) == null);
+        fx(() -> page.feedback.hintCardTrigger(HintCardTrigger.FOCUS));
+        settleOn(page.username, List.of(SignUpForm.USERNAME_REQUIRED));
+    }
+
+    @Test
+    void hoverPreviewReturnsToFocusOnExitOrKeyboardInput() {
+        openForHover();
+        fx(() -> {
+            page.feedback.hintCardTrigger(HintCardTrigger.FOCUS_OR_HOVER).hintCardShowDelay(Duration.ZERO);
+            page.submit();
+        });
+        settleOn(page.username, List.of(SignUpForm.USERNAME_REQUIRED));
+        MorphCard original = call(() -> card(page.root));
+        fx(() -> mouse(page.password, MouseEvent.MOUSE_ENTERED));
+        settleOn(page.password, List.of(SignUpForm.PASSWORD_REQUIRED));
+        fx(() -> {
+            assertSame(original, card(page.root));
+            assertTrue(ownsFocus(page.username));
+            page.username.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.LEFT,
+                    false, false, false, false));
+        });
+        settleOn(page.username, List.of(SignUpForm.USERNAME_REQUIRED));
+        fx(() -> mouse(page.password, MouseEvent.MOUSE_MOVED));
+        settleOn(page.password, List.of(SignUpForm.PASSWORD_REQUIRED));
+        fx(() -> mouse(page.password, MouseEvent.MOUSE_EXITED));
+        settleOn(page.username, List.of(SignUpForm.USERNAME_REQUIRED));
+        fx(() -> {
+            mouse(page.password, MouseEvent.MOUSE_ENTERED);
+            page.age.requestFocus();
+        });
+        settleOn(page.age, List.of(SignUpForm.AGE_REQUIRED));
+    }
+
+    @Test
+    void aHoverWaitsForItsDelayAndFollowsTheServerReply() {
+        openForHover();
+        fx(() -> {
+            page.feedback.hintCardTrigger(HintCardTrigger.HOVER);
+            page.validator.validate();
+            page.password.requestFocus();
+            mouse(page.username, MouseEvent.MOUSE_ENTERED);
+            assertNull(card(page.root));
+            mouse(page.username, MouseEvent.MOUSE_EXITED);
+        });
+        sleep(SETTLE_MILLIS);
+        fx(() -> {
+            assertNull(card(page.root));
+            mouse(page.username, MouseEvent.MOUSE_ENTERED);
+        });
+        settleOn(page.username, List.of(SignUpForm.USERNAME_REQUIRED));
+        fx(() -> page.username.setText("bob"));
+        waitFor("the lookup is sent", () -> page.service.requests().size() == 1);
+        settleOn(page.username, List.of(CHECKING));
+        page.service.request(0).answer(false);
+        settleOn(page.username, List.of(SignUpForm.USERNAME_TAKEN));
+        fx(() -> {
+            assertTrue(ownsFocus(page.password));
+            page.validator.reset();
+        });
+        waitFor("reset clears the hovered message", () -> card(page.root) == null);
+    }
+
+    @Test
+    void changingSettingsAndDisposingCancelAPendingHover() {
+        openForHover();
+        fx(() -> {
+            page.feedback.hintCardTrigger(HintCardTrigger.HOVER).hintCardShowDelay(Duration.seconds(30));
+            page.submit();
+            mouse(page.password, MouseEvent.MOUSE_ENTERED);
+            assertNull(card(page.root));
+            page.feedback.hintCardShowDelay(Duration.ZERO);
+        });
+        settleOn(page.password, List.of(SignUpForm.PASSWORD_REQUIRED));
+        fx(() -> page.feedback.hintCardVisible(false));
+        waitFor("turning off the card hides the preview", () -> card(page.root) == null);
+        fx(() -> {
+            mouse(page.password, MouseEvent.MOUSE_EXITED);
+            page.feedback.hintCardShowDelay(Duration.millis(100)).hintCardVisible(true);
+            mouse(page.username, MouseEvent.MOUSE_ENTERED);
+            page.feedback.dispose();
+        });
+        sleep(SETTLE_MILLIS);
+        fx(() -> assertNull(card(page.root)));
+    }
+
+    @Test
+    void hoverSettingsRejectInvalidArguments() {
+        RXValidationFeedback form = new RXValidationFeedback();
+        assertThrows(NullPointerException.class, () -> form.hintCardTrigger(null));
+        assertThrows(NullPointerException.class, () -> form.hintCardShowDelay(null));
+        for (Duration delay : List.of(Duration.millis(-1), Duration.UNKNOWN, Duration.INDEFINITE)) {
+            assertThrows(IllegalArgumentException.class, () -> form.hintCardShowDelay(delay));
+        }
+    }
+
+    private void openForHover() {
+        fx(() -> {
+            page = new Page();
+            // Only the events sent by the test should move the pointer between fields.
+            page.root.setMouseTransparent(true);
+            show(page.root, 440.0, 360.0);
+        });
+        pulses();
+    }
+
+    private static void mouse(Node field, EventType<MouseEvent> type) {
+        field.fireEvent(new MouseEvent(type, 0, 0, 0, 0, MouseButton.NONE, 0, false, false, false, false,
+                false, false, false, false, false, false, null));
     }
 
     // ==================== Scrolling ====================

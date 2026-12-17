@@ -579,7 +579,7 @@ stage.setOnHidden(event -> views.unsubscribe());
 - `RXValidationMessage` —— 一条错误或警告，可以带一个代码。
 - `RXValidationStatus` —— 一项检查的状态，或一组检查的汇总。
 - `RXValidationOutcome` —— 一次 `validate(onDone)` 的结果。
-- `RXValidationFeedback` —— 给字段打 `:rx-invalid`、`:rx-warning`、`:rx-validating`、`:rx-valid` 伪类，并把消息写出来：写在跟随焦点的提示卡和字段图标的 Tooltip 里、一个 Label 里，或交给应用自己的渲染函数。
+- `RXValidationFeedback` —— 给字段打 `:rx-invalid`、`:rx-warning`、`:rx-validating`、`:rx-valid` 伪类。消息可显示在提示卡和字段图标的 Tooltip 里，也可以写入 Label 或交给应用自己的渲染函数。
 
 ```java
 RXValidator validator = new RXValidator();
@@ -593,6 +593,10 @@ submit.setOnAction(event -> {
     }
 });
 ```
+
+提示卡默认跟随键盘焦点（`FOCUS`）。用 `feedback.hintCardTrigger(RXValidationFeedback.HintCardTrigger.HOVER)` 可以改为仅在鼠标悬停字段时显示。选择 `FOCUS_OR_HOVER` 后，可以在编辑一个字段的同时，悬停查看另一个字段的消息。移开鼠标或在原字段按键，提示卡就回到焦点所在的字段。
+
+默认悬停 300 毫秒后显示提示卡。用 `hintCardShowDelay(Duration.ZERO)` 可以改为立即显示。悬停不会提前显示校验结果，例如鼠标经过尚未填写的新表单时，必填字段仍然保持安静。输入停顿多久后显示校验结果仍由 `revealDelay(...)` 控制。
 
 提示卡和图标需要表单位于 `RXOverlayPane` 之内。JavaFX 原生输入控件和显示消息的 Label 位于本库的控件或布局（例如这个 pane 或 `RXFlowPane`）之内时才显示标记：标记由本库的样式表绘制，这份样式表随本库自己的节点提供，节点从最近一个带样式表的祖先取得它。
 

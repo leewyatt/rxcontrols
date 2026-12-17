@@ -579,7 +579,7 @@ Package `io.github.leewyatt.rxcontrols.utils.validation`. Checks for the inputs 
 - `RXValidationMessage` — an error or a warning, with an optional code.
 - `RXValidationStatus` — the state of a check, or the summary of a group.
 - `RXValidationOutcome` — how one `validate(onDone)` attempt ended.
-- `RXValidationFeedback` — marks the fields with the `:rx-invalid`, `:rx-warning`, `:rx-validating`, and `:rx-valid` pseudo-classes and writes the messages: in a hint card that follows the focus and in the tooltips of icons on the fields, in a label, or through a renderer of the application.
+- `RXValidationFeedback` — marks fields with the `:rx-invalid`, `:rx-warning`, `:rx-validating`, and `:rx-valid` pseudo-classes. It displays messages in a hint card and field icon tooltips, in a label, or through a custom renderer.
 
 ```java
 RXValidator validator = new RXValidator();
@@ -593,6 +593,10 @@ submit.setOnAction(event -> {
     }
 });
 ```
+
+The card follows keyboard focus by default (`FOCUS`). Use `feedback.hintCardTrigger(RXValidationFeedback.HintCardTrigger.HOVER)` to show it only while hovering over a field. With `FOCUS_OR_HOVER`, you can preview a second field’s messages without moving focus. Move away or press a key in the focused field to return to its messages.
+
+The hover delay defaults to 300 ms. Use `hintCardShowDelay(Duration.ZERO)` to show the card immediately. Hovering only shows messages already revealed. `revealDelay(...)` controls when a pause in typing reveals checks.
 
 The hint card and the icons need the form to be inside an `RXOverlayPane`. JavaFX input controls and message labels show their marks when they are inside a control or layout of this library, such as that pane or an `RXFlowPane`: the marks are drawn by the library's style sheet, which comes with the library's own nodes, and a node takes it from its nearest ancestor that has one.
 
