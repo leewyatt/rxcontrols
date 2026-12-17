@@ -87,12 +87,17 @@ final class SmoothDouble {
         if (disposed) {
             return;
         }
+        resetTo(value);
+        notifyUpdate(value);
+    }
+
+    // Adopt the offset already on screen without writing it back to the host.
+    void resetTo(double value) {
         stopTimer();
         running = false;
         currentValue = value;
         targetValue = value;
         startValue = value;
-        notifyUpdate(value);
     }
 
     void shiftBy(double delta) {

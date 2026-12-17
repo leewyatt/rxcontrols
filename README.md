@@ -540,6 +540,19 @@ Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so appli
 - `RXTreeShowingProperty` — observes whether a node is effectively showing through its ancestor/Scene/Window chain.
 - `RXAtlantaFXThemeBridge` — optional per-Scene AtlantaFX color-token bridge.
 
+### Smooth scrolling
+
+Install once on a JavaFX `ScrollPane` and keep the returned handle. After layout, use it to move by logical pixels or bring a node into view.
+
+```java
+RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane);
+down.setOnAction(e -> scroller.scrollBy(100));
+chapter.setOnAction(e -> scroller.scrollTo(heading, RXScrollAlignment.START));
+top.setOnAction(e -> scroller.scrollToTop());
+```
+
+`scrollTo(node)` moves only as far as needed. Pixel offsets are absolute in `scrollTo(y)` and relative in `scrollBy(deltaY)`. Both accept horizontal and vertical arguments together. A mouse press stops the animation, and fresh wheel input takes over from the current position. Call `dispose()` to uninstall.
+
 ### Value streams and component communication
 
 Streams in `io.github.leewyatt.rxcontrols.utils.stream` run on the JavaFX Application Thread. Use them to combine property values, debounce or throttle input, track busy state, and discard stale results from background work.

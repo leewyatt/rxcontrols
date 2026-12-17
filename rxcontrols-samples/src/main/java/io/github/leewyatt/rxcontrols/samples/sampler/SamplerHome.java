@@ -9,6 +9,7 @@ import io.github.leewyatt.rxcontrols.RXCopyButton;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.RXSmoothScrollSupport;
+import io.github.leewyatt.rxcontrols.RXSmoothScroller;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
 import io.github.leewyatt.rxcontrols.layout.RXCol;
@@ -17,6 +18,7 @@ import io.github.leewyatt.rxcontrols.layout.RXRow;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleLifecycle;
 import io.github.leewyatt.rxcontrols.samples.support.PageAnimationPresets;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import javafx.animation.Interpolator;
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -26,12 +28,16 @@ import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -85,11 +91,14 @@ final class SamplerHome extends ScrollPane {
 
     private static final int SAMPLE_NAMES = 3;
     private static final double CONTENT_MAX_WIDTH = 1180.0;
+    private static final double SECTION_GAP = 18.0;
 
     private final SampleLifecycle lifecycle = new SampleLifecycle();
+    private final RXSmoothScroller scroller;
     private final List<SamplerEntry> entries;
     private final Consumer<SamplerEntry> open;
     private final Consumer<String> openLink;
+    private boolean jumpingToCategories;
 
     /**
      * Creates the home page.
@@ -105,7 +114,18 @@ final class SamplerHome extends ScrollPane {
         getStyleClass().add("sampler-home");
         getStylesheets().add(SamplerHome.class.getResource("sampler-home.css").toExternalForm());
         setFitToWidth(true);
-        RXSmoothScrollSupport.install(this);
+        scroller = RXSmoothScrollSupport.install(this);
+        scroller.setDuration(Duration.millis(360));
+        scroller.setInterpolator(Interpolator.EASE_BOTH);
+        lifecycle.whenDisposed(scroller::dispose);
+        lifecycle.whenHidden(this::cancelJump);
+        addEventFilter(KeyEvent.KEY_PRESSED, event -> cancelJump());
+        addEventFilter(MouseEvent.MOUSE_PRESSED, event -> jumpingToCategories = false);
+        addEventFilter(ScrollEvent.SCROLL, event -> {
+            if (!event.isInertia()) {
+                cancelJump();
+            }
+        });
 
         Map<SamplerCategory, List<SamplerEntry>> byCategory = new EnumMap<>(SamplerCategory.class);
         int controls = 0;
@@ -118,11 +138,11 @@ final class SamplerHome extends ScrollPane {
         }
         Runnable browse = () -> open.accept(byCategory.values().iterator().next().get(0));
 
+        VBox categorySection = new VBox(SECTION_GAP, text("Browse by category", "home-heading"), categories(byCategory));
         VBox column = new VBox(32.0,
                 hero(byCategory, controls, browse),
-                section("See them working", "A few of the " + controls + " controls, live. Browse them all below.",
-                        HomeTiles.create(lifecycle, this::openType)),
-                section("Browse by category", null, categories(byCategory)),
+                new VBox(SECTION_GAP, examplesHeader(categorySection), HomeTiles.create(lifecycle, this::openType)),
+                categorySection,
                 resources(),
                 author());
         column.getStyleClass().add("home-column");
@@ -228,12 +248,51 @@ final class SamplerHome extends ScrollPane {
 
     // ==================== Sections ====================
 
-    private static VBox section(String title, String subtitle, Node content) {
-        VBox head = new VBox(6.0, text(title, "home-heading"));
-        if (subtitle != null) {
-            head.getChildren().add(wrapped(subtitle, "caption"));
+    private Node examplesHeader(Region categorySection) {
+        VBox words = new VBox(6.0, text("See them working", "home-heading"),
+                wrapped("Drag a card, pick a date, or click the wave.", "caption"));
+        HBox.setHgrow(words, Priority.ALWAYS);
+
+        Region arrow = glyph("arrow-right-glyph");
+        arrow.setRotate(90.0);
+        RXButton jump = new RXButton("Jump to categories", arrow);
+        jump.getStyleClass().add("link-button");
+        jump.setContentDisplay(ContentDisplay.RIGHT);
+        jump.setMinWidth(Region.USE_PREF_SIZE);
+        jump.setOnAction(event -> {
+            // The column starts below the page padding. Keep that space above the heading.
+            jumpingToCategories = true;
+            scroller.scrollTo(categorySection.getLayoutY());
+            // A tall viewport may already be at the destination, with no value change.
+            finishJumpIfReached(jump, categorySection);
+        });
+        vvalueProperty().addListener(obs -> finishJumpIfReached(jump, categorySection));
+
+        HBox header = new HBox(14.0, words, jump);
+        header.setAlignment(Pos.CENTER_LEFT);
+        return header;
+    }
+
+    private void finishJumpIfReached(Node jump, Region categorySection) {
+        if (!jumpingToCategories) {
+            return;
         }
-        return new VBox(18.0, head, content);
+        double travel = getContent().getLayoutBounds().getHeight() - getViewportBounds().getHeight();
+        if (travel > 0.0 && getVvalue() < getVmax()
+                && Math.round(getVvalue() * travel) < categorySection.getLayoutY()) {
+            return;
+        }
+        jumpingToCategories = false;
+        if (getScene() != null && getScene().getFocusOwner() == jump) {
+            categorySection.requestFocus();
+        }
+    }
+
+    private void cancelJump() {
+        if (jumpingToCategories) {
+            jumpingToCategories = false;
+            scroller.stop();
+        }
     }
 
     // Tiles and news name a component by its type; a merged page lists it as a variant.

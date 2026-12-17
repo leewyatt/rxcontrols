@@ -1,7 +1,8 @@
 package io.github.leewyatt.rxcontrols;
 
-import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollEngine;
 import io.github.leewyatt.rxcontrols.internal.smooth.ScrollPaneSmoothScrollable;
+import io.github.leewyatt.rxcontrols.internal.smooth.SmoothScrollEngine;
+import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.animation.Interpolator;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
@@ -11,6 +12,8 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.event.EventHandler;
+import javafx.geometry.Bounds;
+import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
@@ -18,10 +21,32 @@ import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Skin;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
+import javafx.scene.transform.Affine;
+import javafx.scene.transform.Transform;
 import javafx.util.Duration;
 
 /**
- * Lifecycle handle for smooth wheel scrolling installed on a {@link ScrollPane}.
+ * Controls wheel scrolling and programmatic navigation in one {@link ScrollPane}.
+ * Keep the handle returned by {@link RXSmoothScrollSupport#install(ScrollPane)}.
+ *
+ * <pre>{@code
+ * RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane);
+ * next.setOnAction(e -> scroller.scrollBy(100));
+ * chapter.setOnAction(e -> scroller.scrollTo(heading, RXScrollAlignment.START));
+ * }</pre>
+ *
+ * <p>Call the scrolling methods on the JavaFX Application Thread after layout.
+ * They use the current geometry once, in logical pixels, and clamp each target
+ * to the scrollable range. A detached pane, missing content or a disposed
+ * handle ignores requests. Disabled axes, bound scroll values, empty viewports
+ * and non-finite arguments are skipped independently per axis. For accurate
+ * positioning with the JavaFX 17 default skin, keep the scroll minima at zero.
+ *
+ * <p>Commands use the configured duration and interpolator regardless of wheel
+ * mode or multiplier. Disabling animation or enabling reduced motion makes
+ * new requests immediate. A mouse press stops both axes. Fresh wheel input
+ * takes over the axes it scrolls from their current positions. An indirect
+ * inertia event that conflicts with a running command is consumed.
  */
 public final class RXSmoothScroller implements AutoCloseable {
 
@@ -93,8 +118,8 @@ public final class RXSmoothScroller implements AutoCloseable {
     };
 
     /**
-     * Whether wheel input should be animated. When disabled, supported wheel input
-     * is applied immediately through the same boundary policy.
+     * Whether wheel input and scroll commands should be animated. When disabled,
+     * both apply immediately and the wheel boundary policy still applies.
      *
      * @return the enabled property
      */
@@ -114,7 +139,7 @@ public final class RXSmoothScroller implements AutoCloseable {
     /**
      * Sets whether smooth animation is enabled.
      *
-     * @param value {@code true} to animate wheel input
+     * @param value {@code true} to animate wheel input and scroll commands
      */
     public void setEnabled(boolean value) {
         enabled.set(value);
@@ -165,8 +190,8 @@ public final class RXSmoothScroller implements AutoCloseable {
             new SimpleObjectProperty<>(this, "duration", RXSmoothScrollOptions.DEFAULT_DURATION);
 
     /**
-     * Duration of wheel retarget animations. A {@code null}, non-positive,
-     * unknown or indefinite value applies wheel input immediately.
+     * Duration of scroll commands and target-mode wheel animations. A
+     * {@code null}, non-positive, unknown or indefinite duration disables animation.
      *
      * @return the duration property
      */
@@ -198,7 +223,7 @@ public final class RXSmoothScroller implements AutoCloseable {
             new SimpleObjectProperty<>(this, "interpolator", RXSmoothScrollOptions.DEFAULT_INTERPOLATOR);
 
     /**
-     * Interpolator used by wheel retarget animations. A {@code null} value uses
+     * Interpolator for scroll commands and target-mode wheel animations. A {@code null} value uses
      * the default interpolator.
      *
      * @return the interpolator property
@@ -376,8 +401,8 @@ public final class RXSmoothScroller implements AutoCloseable {
     };
 
     /**
-     * Whether reduced-motion mode is active. When active, supported wheel input
-     * is applied immediately through the same boundary policy.
+     * Whether reduced-motion mode is active. When active, commands and supported
+     * wheel input apply immediately and the wheel boundary policy still applies.
      *
      * @return the reduced-motion property
      */
@@ -397,10 +422,163 @@ public final class RXSmoothScroller implements AutoCloseable {
     /**
      * Sets whether reduced-motion mode is active.
      *
-     * @param value {@code true} to apply input immediately
+     * @param value {@code true} to apply input and commands immediately
      */
     public void setReducedMotion(boolean value) {
         reducedMotion.set(value);
+    }
+
+    // ==================== Programmatic scrolling ====================
+
+    /**
+     * Scrolls vertically by a pixel delta. Repeated requests accumulate at the
+     * pending command target until interrupted. During wheel motion, the delta
+     * is measured from the current position.
+     *
+     * @param deltaY signed distance, positive down
+     * @throws IllegalStateException if called off the JavaFX Application Thread
+     */
+    public void scrollBy(double deltaY) {
+        scroll(Orientation.VERTICAL, deltaY, true);
+    }
+
+    /**
+     * Adds pixel deltas to each running command's target or to the current
+     * position on that axis. A zero delta leaves that axis alone.
+     *
+     * @param deltaX signed distance, positive toward the end of the content
+     * @param deltaY signed distance, positive down
+     * @throws IllegalStateException if called off the JavaFX Application Thread
+     */
+    public void scrollBy(double deltaX, double deltaY) {
+        scroll(Orientation.HORIZONTAL, deltaX, true);
+        scrollBy(deltaY);
+    }
+
+    /**
+     * Replaces the vertical target, leaving horizontal scrolling alone.
+     *
+     * @param y pixel offset from the top of the content
+     * @throws IllegalStateException if called off the JavaFX Application Thread
+     */
+    public void scrollTo(double y) {
+        scroll(Orientation.VERTICAL, y, false);
+    }
+
+    /**
+     * Replaces the targets on both axes with absolute pixel offsets.
+     *
+     * @param x offset from the content's leading edge, the right edge for RTL content
+     * @param y offset from the top of the content
+     * @throws IllegalStateException if called off the JavaFX Application Thread
+     */
+    public void scrollTo(double x, double y) {
+        scroll(Orientation.HORIZONTAL, x, false);
+        scrollTo(y);
+    }
+
+    /**
+     * Scrolls to the top without changing the horizontal position.
+     *
+     * @throws IllegalStateException if called off the JavaFX Application Thread
+     */
+    public void scrollToTop() {
+        scrollTo(0.0);
+    }
+
+    /**
+     * Scrolls vertically to the current bottom. Later additions to the content
+     * do not trigger another request.
+     *
+     * @throws IllegalStateException if called off the JavaFX Application Thread
+     */
+    public void scrollToBottom() {
+        if (readyForCommand()) {
+            scrollTo(adapter.getMaxOffsetY());
+        }
+    }
+
+    /**
+     * Brings a node into view with the least movement on each axis.
+     * Equivalent to {@link #scrollTo(Node, RXScrollAlignment)} with
+     * {@link RXScrollAlignment#NEAREST}.
+     *
+     * @param target the content or a descendant, ignored if {@code null}
+     * @throws IllegalStateException if called off the JavaFX Application Thread
+     */
+    public void scrollTo(Node target) {
+        scrollTo(target, RXScrollAlignment.NEAREST);
+    }
+
+    /**
+     * Aligns the node's layout bounds on each enabled axis without moving focus.
+     * The target must be the content or a descendant connected by ordinary 2D
+     * parent transforms. Requests crossing a nested scroll pane or subscene are
+     * ignored. The nested pane itself can be a target.
+     *
+     * <p>The bounds are measured once. Clipping, visibility and later changes
+     * to the node's position are outside this operation.
+     *
+     * @param target the node to reveal, ignored if {@code null} or outside the content
+     * @param alignment placement within the viewport, defaulting to
+     *                  {@link RXScrollAlignment#NEAREST} when {@code null}
+     * @throws IllegalStateException if called off the JavaFX Application Thread
+     */
+    public void scrollTo(Node target, RXScrollAlignment alignment) {
+        if (!readyForCommand() || target == null) {
+            return;
+        }
+        Node content = scrollPane.getContent();
+        // Transform once: converting a bounding box through scene coordinates
+        // can enlarge it when an ancestor of the pane is rotated.
+        Affine path = new Affine();
+        for (Node node = target; node != content; node = node.getParent()) {
+            Transform transform = node.getLocalToParentTransform();
+            if (node.getParent() == null || node.getParent() instanceof ScrollPane || !transform.isType2D()) {
+                return;
+            }
+            path.prepend(transform);
+        }
+        Bounds bounds = path.transform(target.getLayoutBounds());
+        Bounds area = content.getLayoutBounds();
+        RXScrollAlignment resolved = alignment == null ? RXScrollAlignment.NEAREST : alignment;
+        double x = alignedOffset(bounds.getMinX() - area.getMinX(), bounds.getWidth(),
+                adapter.getViewportWidth(), adapter.getOffsetX(), resolved);
+        double y = alignedOffset(bounds.getMinY() - area.getMinY(), bounds.getHeight(),
+                adapter.getViewportHeight(), adapter.getOffsetY(), resolved);
+        scrollTo(x, y);
+    }
+
+    private static double alignedOffset(double start, double size, double viewport, double current,
+                                        RXScrollAlignment alignment) {
+        double end = start + size - viewport;
+        return switch (alignment) {
+            case START -> start;
+            case CENTER -> (start + end) / 2.0;
+            case END -> end;
+            // For oversized nodes the two limits reverse. Keep an already covered viewport still.
+            case NEAREST -> RXMath.clamp(current, Math.min(start, end), Math.max(start, end));
+        };
+    }
+
+    private boolean readyForCommand() {
+        RXSmoothScrollSupport.checkFxThread();
+        return !disposed && scrollPane.getScene() != null && scrollPane.getContent() != null;
+    }
+
+    private void scroll(Orientation axis, double pixels, boolean relative) {
+        if (!readyForCommand()) {
+            return;
+        }
+        boolean horizontal = axis == Orientation.HORIZONTAL;
+        double viewport = horizontal ? adapter.getViewportWidth() : adapter.getViewportHeight();
+        if (viewport <= 0.0 || !Double.isFinite(viewport)
+                || (horizontal && getAxis() == RXScrollAxis.VERTICAL)
+                || (!horizontal && getAxis() == RXScrollAxis.HORIZONTAL)) {
+            return;
+        }
+        Duration time = isEnabled() && !isReducedMotion() ? getDuration() : Duration.ZERO;
+        engine.scroll(axis, pixels, relative, time, getInterpolator());
     }
 
     // ==================== Lifecycle ====================
@@ -502,6 +680,7 @@ public final class RXSmoothScroller implements AutoCloseable {
         if (disposed) {
             return;
         }
+        engine.cancelCommands();
         Node next = adapter.eventNode();
         if (eventNode == next) {
             return;
