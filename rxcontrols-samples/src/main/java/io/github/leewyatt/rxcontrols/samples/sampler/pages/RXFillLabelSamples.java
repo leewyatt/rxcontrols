@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXFillLabel;
+import io.github.leewyatt.rxcontrols.RXImagePane;
 import io.github.leewyatt.rxcontrols.animation.fill.FillAnimation;
 import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import javafx.geometry.Pos;
@@ -13,12 +14,11 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
-import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.fixedWidth;
-import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.icon;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MediaKit.roundClip;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleImages.scenery;
 
 /**
- * The RXFillLabel page: colored topic tags, a side menu, section headings, a choice of
- * sweep directions and a label flashed from code when a value changes.
+ * Shows fill animations on topic tags, a photo caption, section headings and a changing value.
  */
 public final class RXFillLabelSamples {
 
@@ -37,15 +37,15 @@ public final class RXFillLabelSamples {
     public static SampleContent create() {
         return new SampleContent(
                 "A label whose background fills with a color sweep on hover, for text that is not a button.",
-                List.of("Tags, menu entries, list items and headings that should react to the pointer without being actions.",
-                        "For a clickable action with the same sweep use RXFillButton."),
+                List.of("Use the sweep to highlight tags, photo captions and headings on hover.",
+                        "For actions such as opening a folder, use RXFillButton."),
                 List.of(
                         SampleCard.wide("Topic tags",
                                 "Hover a tag: each color class sets -rx-fill, which colors the sweep and, in this stylesheet, the outline and text.",
                                 tags()),
-                        SampleCard.medium("Side menu",
-                                "Full-width menu rows with icons; the text turns white while the fill covers it.",
-                                menu()),
+                        SampleCard.medium("Photo caption",
+                                "Hover the caption to sweep color across the text strip at the bottom of the photo.",
+                                photoCaption()),
                         SampleCard.medium("Section headings",
                                 "A heading underlined in color fills from the bottom up with BOTTOM_TO_TOP.",
                                 headings()),
@@ -74,24 +74,19 @@ public final class RXFillLabelSamples {
         return flow;
     }
 
-    // ==================== Side menu ====================
+    // ==================== Photo caption ====================
 
-    private static Node menu() {
-        VBox menu = new VBox(2.0,
-                menuItem("Inbox", "inbox-icon"),
-                menuItem("Starred", "star-icon"),
-                menuItem("Drafts", "draft-icon"),
-                menuItem("Archive", "archive-icon"));
-        menu.getStyleClass().add("menu-panel");
-        return fixedWidth(menu, 210.0);
-    }
+    private static Node photoCaption() {
+        RXFillLabel caption = new RXFillLabel("Cherry blossom season");
+        caption.getStyleClass().add("photo-caption");
+        caption.setMaxWidth(Double.MAX_VALUE);
+        caption.setAlignment(Pos.CENTER);
+        RXImagePane.setAlignment(caption, Pos.BOTTOM_CENTER);
 
-    private static Node menuItem(String name, String iconClass) {
-        RXFillLabel item = new RXFillLabel(name, icon(iconClass, "menu-icon"));
-        item.getStyleClass().addAll("menu-item", "indigo");
-        item.setGraphicTextGap(12.0);
-        item.setMaxWidth(Double.MAX_VALUE);
-        return item;
+        RXImagePane photo = new RXImagePane(scenery(4));
+        photo.setPrefSize(280.0, 156.0);
+        photo.getOverlayChildren().add(caption);
+        return roundClip(photo, 10.0);
     }
 
     // ==================== Section headings ====================
