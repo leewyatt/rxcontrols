@@ -101,7 +101,7 @@ public final class RXBackdropSamples {
             swatch.getStyleClass().addAll("swatch", colors[i]);
             swatch.setMaxWidth(Double.MAX_VALUE);
             VBox tile = new VBox(6.0, swatch, text(products[i][0], "copy"), text(products[i][1], "muted"));
-            tile.getStyleClass().addAll("panel", "padded-small");
+            tile.getStyleClass().addAll("sample-panel", "padded-small");
             grid.add(tile, i % 3, i / 3);
         }
         RXButton open = solid("Filters", "indigo");
@@ -286,7 +286,7 @@ public final class RXBackdropSamples {
         backdrop.setFadeOutDuration(Duration.millis(400.0));
         Label note = text("Click anywhere to close", "copy");
         VBox card = new VBox(6.0, text("Backdrop on", "headline"), note);
-        card.getStyleClass().addAll("panel", "padded");
+        card.getStyleClass().addAll("sample-panel", "padded");
         card.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         card.setMouseTransparent(true);
         card.visibleProperty().bind(backdrop.showingProperty());

@@ -73,7 +73,7 @@ public final class RXPlaceholderSamples {
 
     private static Node framed(Node content) {
         StackPane frame = new StackPane(content);
-        frame.getStyleClass().add("panel");
+        frame.getStyleClass().add("sample-panel");
         frame.setPrefSize(360.0, 250.0);
         frame.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         return frame;
@@ -188,7 +188,7 @@ public final class RXPlaceholderSamples {
 
     private static Node small(Node content) {
         StackPane frame = new StackPane(content);
-        frame.getStyleClass().add("panel");
+        frame.getStyleClass().add("sample-panel");
         frame.setPrefSize(180.0, 130.0);
         frame.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         return frame;

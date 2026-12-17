@@ -110,7 +110,7 @@ public final class RXDotPulseSamples {
             reply.play();
         });
 
-        messages.getStyleClass().addAll("panel", "chat");
+        messages.getStyleClass().addAll("sample-panel", "chat");
         messages.setPrefSize(340.0, 190.0);
         messages.setMinHeight(190.0);
         messages.setMaxWidth(Region.USE_PREF_SIZE);
@@ -200,7 +200,7 @@ public final class RXDotPulseSamples {
                 status("cloud-icon", "Connecting to the server", AnimationMode.FADE, "sky"),
                 status("upload-icon", "Uploading 3 photos", AnimationMode.BOUNCE, "violet"),
                 status("search-icon", "Searching 1,204 files", AnimationMode.PULSE, "amber"));
-        list.getStyleClass().add("panel");
+        list.getStyleClass().add("sample-panel");
         list.setPrefWidth(320.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
         return list;

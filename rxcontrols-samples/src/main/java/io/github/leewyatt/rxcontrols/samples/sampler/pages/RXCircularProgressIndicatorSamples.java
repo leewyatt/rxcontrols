@@ -79,7 +79,7 @@ public final class RXCircularProgressIndicatorSamples {
                 fileRow("holiday-video.mp4", "84 MB", 1.0, rings),
                 fileRow("site-photos.zip", "36 MB", 0.64, rings),
                 fileRow("contract.pdf", "2 MB", 0.0, rings));
-        list.getStyleClass().add("panel");
+        list.getStyleClass().add("sample-panel");
         list.setPrefWidth(380.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
 
