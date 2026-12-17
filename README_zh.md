@@ -540,6 +540,19 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 - `RXTreeShowingProperty` —— 观察节点通过祖先、Scene 和 Window 链是否实际显示。
 - `RXAtlantaFXThemeBridge` —— 可选的逐 Scene AtlantaFX 颜色 token 桥。
 
+### 平滑滚动
+
+给 JavaFX 的 `ScrollPane` 安装一次平滑滚动，保留返回的滚动器。布局完成后，就可以按逻辑像素移动或滚动到指定节点。
+
+```java
+RXSmoothScroller scroller = RXSmoothScrollSupport.install(pane);
+down.setOnAction(e -> scroller.scrollBy(100));
+chapter.setOnAction(e -> scroller.scrollTo(heading, RXScrollAlignment.START));
+top.setOnAction(e -> scroller.scrollToTop());
+```
+
+`scrollTo(node)` 默认只移动到能看见目标的位置。`scrollTo(y)` 使用从顶部算起的绝对偏移，`scrollBy(deltaY)` 使用相对距离，两者也都支持同时指定水平和垂直两个参数。按下鼠标会停止动画，新滚轮输入会从当前位置接管。调用 `dispose()` 可卸载。
+
 ### 值流与事件通信
 
 `io.github.leewyatt.rxcontrols.utils.stream` 包提供运行在 JavaFX 应用线程上的值流。可以用它组合多个属性的值、对输入做防抖或节流、跟踪忙碌状态，以及丢弃后台任务的过期结果。
