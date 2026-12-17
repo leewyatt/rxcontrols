@@ -317,27 +317,44 @@ class RXValidationHintCardTest {
         fx(() -> assertNull(card(page.root)));
     }
 
-    @Test
-    void hoveringANestedFieldAndReturningToTheGroupSelectsTheNearestCheck() {
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void hoveringANestedFieldAndReturningToTheGroupSelectsTheNearestCheck(boolean leaveRange) {
         openForHover();
         TextField start = new TextField();
         TextField end = new TextField();
+        TextField guests = new TextField();
         HBox range = new HBox(12.0, start, end);
+        VBox trip = new VBox(guests, range);
         fx(() -> {
-            ((VBox) page.scroll.getContent()).getChildren().add(0, range);
+            ((VBox) page.scroll.getContent()).getChildren().add(0, trip);
+            RXCheck tripCheck = page.validator.check(guests.textProperty()).errorIf(String::isBlank, "Trip");
             RXCheck rangeCheck = page.validator.check(end.textProperty()).errorIf(String::isBlank, "Range");
             RXCheck startCheck = page.validator.check(start.textProperty()).errorIf(String::isBlank, "Start");
-            page.feedback.show(rangeCheck, range).show(startCheck, start).hintCardShowDelay(Duration.ZERO);
+            page.feedback.show(tripCheck, trip).show(rangeCheck, range).show(startCheck, start)
+                    .hintCardShowDelay(Duration.ZERO);
             page.validator.validate();
+            mouse(trip, MouseEvent.MOUSE_ENTERED);
             mouse(range, MouseEvent.MOUSE_ENTERED);
             mouse(start, MouseEvent.MOUSE_ENTERED);
             page.feedback.hintCardTrigger(HintCardTrigger.HOVER);
         });
         settleOn(start, List.of("Start"));
-        fx(() -> mouse(start, MouseEvent.MOUSE_EXITED));
+        fx(() -> {
+            // JavaFX sends exits from the outermost node left to the innermost.
+            if (leaveRange) {
+                mouse(range, MouseEvent.MOUSE_EXITED);
+            }
+            mouse(start, MouseEvent.MOUSE_EXITED);
+        });
         sleep(SETTLE_MILLIS);
-        fx(() -> assertEquals(List.of("Range"), lines(page.root)));
-        fx(() -> mouse(range, MouseEvent.MOUSE_EXITED));
+        fx(() -> {
+            assertEquals(List.of(leaveRange ? "Trip" : "Range"), lines(page.root));
+            mouse(trip, MouseEvent.MOUSE_EXITED);
+            if (!leaveRange) {
+                mouse(range, MouseEvent.MOUSE_EXITED);
+            }
+        });
         waitFor("the pointer has left the group", () -> card(page.root) == null);
     }
 

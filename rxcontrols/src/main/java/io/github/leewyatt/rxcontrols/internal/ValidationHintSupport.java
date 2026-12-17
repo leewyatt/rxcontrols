@@ -263,9 +263,13 @@ public final class ValidationHintSupport {
     private void handlePointer(MouseEvent event) {
         if (event.getEventType() == MouseEvent.MOUSE_EXITED) {
             if (event.getTarget() == hovered) {
-                // The group gets no new enter event when only its child was left.
+                // JavaFX sends outer exits first. A group still under the pointer
+                // gets no new enter event when the pointer leaves its children.
                 Node group = source.fieldAt(hovered.getParent());
-                pointAt(group != null && group.isHover() ? group : null);
+                while (group != null && !group.isHover()) {
+                    group = source.fieldAt(group.getParent());
+                }
+                pointAt(group);
             }
         } else if (hovered == null || event.getEventType() == MouseEvent.MOUSE_ENTERED) {
             pointAt(source.fieldAt((Node) event.getTarget()));
