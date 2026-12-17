@@ -253,6 +253,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.carousel.SimpleDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoCompleteDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoRefreshDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.AutoSaveDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.stream.ComponentCommunicationDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.DownloadProgressDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.MessageBusDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.stream.ProductFilterDemo;
@@ -848,6 +849,7 @@ final class SamplerCatalog {
         c = SamplerCategory.UTILITIES;
         list.add(single(c, RXStreams.class, null,
                 demo("Search", SearchDemo.class),
+                demo("Component communication", ComponentCommunicationDemo.class),
                 demo("Auto-complete", AutoCompleteDemo.class),
                 demo("Product filters", ProductFilterDemo.class),
                 demo("Sign-up form", SignUpFormDemo.class),

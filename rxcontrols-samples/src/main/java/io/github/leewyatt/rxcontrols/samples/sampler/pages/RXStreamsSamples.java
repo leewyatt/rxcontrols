@@ -12,6 +12,7 @@ import io.github.leewyatt.rxcontrols.RXMaterialTextField;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.RXSnackbars;
+import io.github.leewyatt.rxcontrols.RXSwitchButton;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -19,6 +20,7 @@ import io.github.leewyatt.rxcontrols.utils.stream.RXObservableStream;
 import io.github.leewyatt.rxcontrols.utils.stream.RXStreams;
 import io.github.leewyatt.rxcontrols.utils.stream.RXSubject;
 import io.github.leewyatt.rxcontrols.utils.stream.RXSubscription;
+import javafx.animation.FadeTransition;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -60,9 +62,9 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.sp
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.text;
 
 /**
- * The RXStreams page: search as you type, a sign-up form that waits for a server check, the timing operators and
- * the async operators on moving lanes, a list that saves itself, polling that pauses with the page and progress
- * posted from a worker thread. Every server here is a timer; nothing is sent anywhere.
+ * The RXStreams page shows component communication, search as you type, a sign-up form with a server check,
+ * timing and async operators on moving lanes, autosave, polling and progress posted from a worker thread.
+ * Timers simulate all server calls.
  */
 public final class RXStreamsSamples {
 
@@ -107,21 +109,13 @@ public final class RXStreamsSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "Value streams on the JavaFX Application Thread: debounce input, combine values and run background"
-                        + " work whose late answers never overwrite newer ones.",
-                List.of("Input that changes faster than the work it starts: search as you type, live validation,"
-                                + " autosave, polling.",
-                        "For a value that only follows other values, with no timing or background work, a binding"
-                                + " is simpler."),
+                "Use streams on the JavaFX Application Thread to share events between components, combine values,"
+                        + " debounce input and discard stale results from background work.",
+                List.of("Use RXStreams.subject() when several views need to react to the same event independently.",
+                        "For search, validation or autosave, use a stream to control when work starts."
+                                + " A binding is enough when one value simply follows another."),
                 List.of(
-                        SampleCard.large("Search as you type",
-                                "debounce waits for a pause in typing, and switchMapAsync cancels the lookup a newer"
-                                        + " query replaces, so a slow answer never lands over a newer one.",
-                                search(life)),
-                        SampleCard.large("Sign-up form",
-                                "combineLatest joins a server check of the username with local checks of the other"
-                                        + " fields; the button turns on once all of them pass.",
-                                signUp(life)),
+                        communication(life),
                         SampleCard.canvas("Debounce and throttle",
                                 "Move the pointer over the pad. debounce waits for 400 ms of quiet, throttle lets the"
                                         + " first move of each 400 ms through, and throttleLatest also delivers the"
@@ -131,6 +125,14 @@ public final class RXStreamsSamples {
                                 "Click Send request a few times in a row: each lane runs the same requests through a"
                                         + " different operator.",
                                 requests(life)),
+                        SampleCard.large("Search as you type",
+                                "debounce waits for a pause in typing, and switchMapAsync cancels the lookup a newer"
+                                        + " query replaces, so a slow answer never lands over a newer one.",
+                                search(life)),
+                        SampleCard.large("Sign-up form",
+                                "combineLatest joins a server check of the username with local checks of the other"
+                                        + " fields; the button turns on once all of them pass.",
+                                signUp(life)),
                         SampleCard.small("Autosave",
                                 "snapshots copies the list on every change; after a pause, exhaustMapLatestAsync"
                                         + " saves one copy at a time and always saves the last.",
@@ -144,6 +146,140 @@ public final class RXStreamsSamples {
                                         + " one to the FX thread, which redraws for a small share of them.",
                                 progress(life))),
                 ReactiveKit.STYLESHEET);
+    }
+
+    // ==================== Component communication ====================
+
+    private static final PseudoClass PAUSED = PseudoClass.getPseudoClass("paused");
+    private static final int HISTORY_LIMIT = 3;
+    private static final double CONNECTOR_OPACITY = 0.45;
+
+    private record FileOpened(String name, String preview) {
+    }
+
+    private static SampleCard communication(SampleLifecycle life) {
+        RXSubject<FileOpened> opened = RXStreams.subject();
+        HBox publisher = new HBox(12.0, new VBox(2.0, text("Publisher", "headline"), text("RXSubject", "muted")));
+        publisher.getStyleClass().addAll("panel", "publisher");
+        publisher.setAlignment(Pos.CENTER);
+        publisher.setMaxWidth(Region.USE_PREF_SIZE);
+        int[] sequence = {0};
+        for (FileOpened file : List.of(new FileOpened("Route.txt", "Follow the blue trail"),
+                new FileOpened("Kit.txt", "Bring a rain jacket"))) {
+            RXButton button = solid("Open " + file.name());
+            button.setOnAction(event -> {
+                // emit is synchronous, so both views can read the display number without changing the payload.
+                sequence[0]++;
+                opened.emit(file);
+            });
+            publisher.getChildren().add(button);
+        }
+
+        DeliveryBranch previewBranch = new DeliveryBranch("preview", life);
+        DeliveryBranch historyBranch = new DeliveryBranch("history", life);
+        HBox fork = new HBox(spacer(), previewBranch, historyBranch, spacer());
+        Region stem = RXSizing.lockToPrefSize(new Region());
+        stem.getStyleClass().add("stem");
+        stem.setOpacity(CONNECTOR_OPACITY);
+
+        Label updates = text("0 updates", "muted");
+        int[] previewCount = {0};
+        FileEntry current = new FileEntry();
+        Label content = text("Open a file to see its contents.", "muted");
+        RXSubscription preview = opened.subscribe(file -> {
+            current.display(sequence[0], file);
+            content.setText(file.preview());
+            updates.setText(count(++previewCount[0], "update"));
+            previewBranch.flash();
+        });
+
+        RXSwitchButton recordHistory = new RXSwitchButton();
+        recordHistory.getStyleClass().add("small");
+        recordHistory.setAccessibleText("Record history");
+        recordHistory.setSelected(true);
+        VBox entries = new VBox(4.0);
+        for (int i = 0; i < HISTORY_LIMIT; i++) {
+            entries.getChildren().add(new FileEntry());
+        }
+        Label empty = text("The last " + HISTORY_LIMIT + " events appear here.", "muted");
+        StackPane recent = new StackPane(entries, empty);
+        recent.setAlignment(Pos.CENTER_LEFT);
+        RXSubscription history = RXStreams.values(recordHistory.selectedProperty(), true)
+                .doOnNext(enabled -> {
+                    recordHistory.setText(enabled ? "Listening" : "Paused");
+                    historyBranch.pseudoClassStateChanged(PAUSED, !enabled);
+                })
+                .switchMap(enabled -> enabled ? opened : RXStreams.<FileOpened>empty())
+                .subscribe(file -> {
+                    empty.setVisible(false);
+                    FileEntry oldest = (FileEntry) entries.getChildren().remove(HISTORY_LIMIT - 1);
+                    oldest.display(sequence[0], file);
+                    entries.getChildren().add(0, oldest);
+                    historyBranch.flash();
+                });
+        life.whenDisposed(preview.and(history)::unsubscribe);
+
+        VBox reader = subscriber("Preview", updates, new VBox(6.0, current, content));
+        VBox log = subscriber("History", recordHistory, recent);
+        HBox subscribers = new HBox(20.0, reader, log);
+        subscribers.getStyleClass().add("subscribers");
+        VBox communication = new VBox(publisher, stem, fork, subscribers);
+        communication.getStyleClass().add("communication");
+        communication.setAlignment(Pos.TOP_CENTER);
+        return SampleCard.wide("Component communication",
+                "Both views subscribe to one RXSubject. Open a file twice, pause History for one click,"
+                        + " then resume and open it again to see the gap.",
+                communication);
+    }
+
+    private static VBox subscriber(String title, Node status, Node body) {
+        HBox header = new HBox(8.0, text(title, "headline"), spacer(), status);
+        header.getStyleClass().add("header");
+        header.setAlignment(Pos.CENTER_LEFT);
+        VBox panel = new VBox(10.0, header, body);
+        panel.getStyleClass().add("panel");
+        panel.setPrefWidth(300.0);
+        return panel;
+    }
+
+    /** One numbered opening, reused when it falls out of the visible history. */
+    private static final class FileEntry extends HBox {
+
+        private final Label number = text("", "number");
+        private final Label name = new Label();
+
+        FileEntry() {
+            super(10.0);
+            getStyleClass().add("file-entry");
+            setAlignment(Pos.CENTER_LEFT);
+            getChildren().addAll(number, name);
+            setVisible(false);
+        }
+
+        void display(int sequence, FileOpened file) {
+            number.setText("#" + sequence);
+            name.setText(file.name());
+            setVisible(true);
+        }
+    }
+
+    /** A short flash marks a delivery after the subscriber has updated its view. */
+    private static final class DeliveryBranch extends Region {
+
+        private final FadeTransition highlight = new FadeTransition(Duration.millis(380), this);
+
+        DeliveryBranch(String side, SampleLifecycle life) {
+            getStyleClass().addAll("delivery-branch", side);
+            HBox.setHgrow(this, Priority.ALWAYS);
+            setOpacity(CONNECTOR_OPACITY);
+            highlight.setFromValue(1.0);
+            highlight.setToValue(CONNECTOR_OPACITY);
+            life.whenDisposed(highlight::stop);
+        }
+
+        void flash() {
+            highlight.playFromStart();
+        }
     }
 
     // ==================== Search as you type ====================

@@ -18,6 +18,7 @@ The core module's only JavaFX dependency is `javafx-controls`. It ships a Modena
 - A complete date/time family with inline views and popup pickers.
 - Button, toggle, chip, slider, progress, skeleton, badge, transition, dialog, snackbar, and navigation families.
 - Reusable page, fill, line, and particle-burst animation strategies.
+- [RXStreams](#value-streams-and-component-communication) for sharing events between components, debouncing input, and handling asynchronous results.
 - Form validation with synchronous and asynchronous rules, warnings, and field marks, plus a hint card that follows the focus and field icons that tell an error, a warning, a pending server check and, where asked for, a pass apart by their shape, with the messages in their tooltips.
 - Long-running animations pause when their control is no longer showing.
 - Modena styling by default and an optional, dependency-free AtlantaFX theme bridge.
@@ -539,16 +540,32 @@ Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so appli
 - `RXTreeShowingProperty` — observes whether a node is effectively showing through its ancestor/Scene/Window chain.
 - `RXAtlantaFXThemeBridge` — optional per-Scene AtlantaFX color-token bridge.
 
-### Value streams
+### Value streams and component communication
 
-Package `io.github.leewyatt.rxcontrols.utils.stream`. Streams of values that live on the JavaFX Application Thread, for debounced input, asynchronous work whose obsolete results are dropped, and busy state:
+Streams in `io.github.leewyatt.rxcontrols.utils.stream` run on the JavaFX Application Thread. Use them to combine property values, debounce or throttle input, track busy state, and discard stale results from background work.
 
-- `RXStreams` — entry point: creates streams from properties, observable lists, events, timers, futures, and custom sources.
+- `RXStreams` — creates streams from properties, observable lists, JavaFX events (`events`), timers, futures, and custom sources.
 - `RXObservableStream` — a stream and its operators.
-- `RXTaskStream` — the stream returned by the asynchronous operators; adds `cancelOn`.
-- `RXSubject` — a stream whose values are pushed in by hand, also from a background thread.
-- `RXSubscription` — the handle returned by `subscribe`.
+- `RXTaskStream` — the stream returned by asynchronous operators, with `cancelOn` for cancellation.
+- `RXSubject` — broadcasts application events to all current subscribers.
+- `RXSubscription` — the handle returned by `subscribe`. Call `unsubscribe()` to stop listening.
 - `RXEmitter` — receives the values and errors of a stream.
+
+**One event, multiple views.** Use `RXStreams.subject()` to create a typed event bus for a window. The button publishes a file name without knowing which views are listening. Open the same file twice and both subscribers receive two events.
+
+```java
+RXSubject<String> opened = RXStreams.subject();
+RXSubscription views = RXSubscription.combine(
+        opened.subscribe(title::setText),
+        opened.subscribe(name -> history.getItems().add(0, name)));
+
+openButton.setOnAction(event -> opened.emit("Route.txt"));
+stage.setOnHidden(event -> views.unsubscribe());
+```
+
+On the FX thread, `emit` delivers each event synchronously. New subscribers receive only future events. For progress updates from a worker thread, use `post`. It keeps only the latest pending value, so intermediate updates can be skipped.
+
+In the Sampler, use the **Component communication** card on the **RXStreams** page to pause history while the preview keeps updating. Under **Open demo**, [Component communication](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/stream/ComponentCommunicationDemo.java) opens a small text editor. A selection in the file tree updates both the editor and the breadcrumb trail. Clicking a folder in the trail sends a navigation request back to the tree. [Message bus](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/stream/MessageBusDemo.java) shows how one subscriber can filter and debounce urgent messages while another logs every message.
 
 ### Form validation
 
