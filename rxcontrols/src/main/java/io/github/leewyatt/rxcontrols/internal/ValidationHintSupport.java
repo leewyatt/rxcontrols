@@ -235,6 +235,13 @@ public final class ValidationHintSupport {
             field.addEventFilter(KeyEvent.KEY_PRESSED, keyPressed);
         }
         if (field.isHover() && field.getScene() != null) {
+            // When enabling hover, the pointer can already be over both a group
+            // and a field inside it. Keep the inner field in either watch order.
+            for (Node node = hovered; node != null; node = node.getParent()) {
+                if (node == field) {
+                    return;
+                }
+            }
             pointAt(field);
         }
     }
@@ -256,7 +263,9 @@ public final class ValidationHintSupport {
     private void handlePointer(MouseEvent event) {
         if (event.getEventType() == MouseEvent.MOUSE_EXITED) {
             if (event.getTarget() == hovered) {
-                pointAt(null);
+                // The group gets no new enter event when only its child was left.
+                Node group = source.fieldAt(hovered.getParent());
+                pointAt(group != null && group.isHover() ? group : null);
             }
         } else if (hovered == null || event.getEventType() == MouseEvent.MOUSE_ENTERED) {
             pointAt(source.fieldAt((Node) event.getTarget()));
@@ -422,12 +431,11 @@ public final class ValidationHintSupport {
     }
 
     private void focusMoved(ObservableValue<? extends Node> observable, Node before, Node now) {
-        Node left = before == null ? null : source.fieldAt(before);
-        Node entered = now == null ? null : source.fieldAt(now);
-        if (trigger == HintCardTrigger.FOCUS_OR_HOVER && entered != left) {
+        if (trigger == HintCardTrigger.FOCUS_OR_HOVER) {
             resetHover(null);
         }
-        if (left != null && left != entered) {
+        Node left = before == null ? null : source.fieldAt(before);
+        if (left != null && left != (now == null ? null : source.fieldAt(now))) {
             source.focusLeft(left);
         }
         update();

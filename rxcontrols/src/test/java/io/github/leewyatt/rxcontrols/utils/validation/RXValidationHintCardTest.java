@@ -292,6 +292,56 @@ class RXValidationHintCardTest {
     }
 
     @Test
+    void movingBetweenUncheckedControlsEndsAnActiveOrPendingPreview() {
+        openForHover();
+        TextField notes = new TextField();
+        TextField author = new TextField();
+        fx(() -> {
+            ((VBox) page.root.getContent()).getChildren().add(new HBox(notes, author));
+            page.feedback.hintCardTrigger(HintCardTrigger.FOCUS_OR_HOVER).hintCardShowDelay(Duration.ZERO);
+            page.validator.validate();
+            notes.requestFocus();
+            mouse(page.username, MouseEvent.MOUSE_ENTERED);
+        });
+        settleOn(page.username, List.of(SignUpForm.USERNAME_REQUIRED));
+        fx(author::requestFocus);
+        sleep(SETTLE_MILLIS);
+        fx(() -> {
+            assertTrue(ownsFocus(author));
+            assertNull(card(page.root));
+            page.feedback.hintCardShowDelay(Duration.millis(100));
+            mouse(page.username, MouseEvent.MOUSE_MOVED);
+            notes.requestFocus();
+        });
+        sleep(SETTLE_MILLIS);
+        fx(() -> assertNull(card(page.root)));
+    }
+
+    @Test
+    void hoveringANestedFieldAndReturningToTheGroupSelectsTheNearestCheck() {
+        openForHover();
+        TextField start = new TextField();
+        TextField end = new TextField();
+        HBox range = new HBox(12.0, start, end);
+        fx(() -> {
+            ((VBox) page.scroll.getContent()).getChildren().add(0, range);
+            RXCheck rangeCheck = page.validator.check(end.textProperty()).errorIf(String::isBlank, "Range");
+            RXCheck startCheck = page.validator.check(start.textProperty()).errorIf(String::isBlank, "Start");
+            page.feedback.show(rangeCheck, range).show(startCheck, start).hintCardShowDelay(Duration.ZERO);
+            page.validator.validate();
+            mouse(range, MouseEvent.MOUSE_ENTERED);
+            mouse(start, MouseEvent.MOUSE_ENTERED);
+            page.feedback.hintCardTrigger(HintCardTrigger.HOVER);
+        });
+        settleOn(start, List.of("Start"));
+        fx(() -> mouse(start, MouseEvent.MOUSE_EXITED));
+        sleep(SETTLE_MILLIS);
+        fx(() -> assertEquals(List.of("Range"), lines(page.root)));
+        fx(() -> mouse(range, MouseEvent.MOUSE_EXITED));
+        waitFor("the pointer has left the group", () -> card(page.root) == null);
+    }
+
+    @Test
     void aHoverWaitsForItsDelayAndFollowsTheServerReply() {
         openForHover();
         fx(() -> {
