@@ -1,18 +1,23 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXButton;
+import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXPasswordField;
 import io.github.leewyatt.rxcontrols.RXPlacement;
+import io.github.leewyatt.rxcontrols.RXSegmentedControl;
+import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.RXSnackbars;
 import io.github.leewyatt.rxcontrols.RXTaskButton;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback.HintCardTrigger;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
 import javafx.application.Platform;
 import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
@@ -37,7 +42,8 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.sp
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.text;
 
 /**
- * The RXValidator page: a sign-up form with the hint card that follows the focus, a transfer
+ * The RXValidator page: a sign-up form with the default hint card, a contact
+ * whose hints follow focus or hover, a transfer
  * form whose messages take over the help line under each field while there is something to
  * say, and a handle that a pretend server checks as the user types, with a log of the lookups
  * it sends, answers and cancels.
@@ -92,6 +98,11 @@ public final class RXValidatorSamples {
                                         + " them. The help comes back once the field is right and after Clear resets"
                                         + " the form; no card, no icons.",
                                 transfer(life)),
+                        SampleCard.wide("Focus and hover",
+                                "Click one field and hover over the other. With Both selected, the card previews"
+                                        + " the other message after 300 ms. Move away or type to return to the focused"
+                                        + " field. Switch to Focus or Hover to try each trigger on its own.",
+                                hintTriggers(life)),
                         SampleCard.wide("Server checks",
                                 "An asynchronous rule asks the server once the typing pauses and cancels a lookup"
                                         + " that newer input replaces, so a late answer never lands on a newer"
@@ -165,6 +176,49 @@ public final class RXValidatorSamples {
     private static boolean isPersonalMail(String address) {
         int at = address.lastIndexOf('@');
         return at >= 0 && PERSONAL_MAIL.contains(address.substring(at + 1).strip().toLowerCase(Locale.ROOT));
+    }
+
+    // ==================== Focus and hover ====================
+
+    private static Node hintTriggers(SampleLifecycle life) {
+        RXTextField email = new RXTextField("ann@");
+        RXTextField handle = new RXTextField("Ann Lee");
+        RXValidator validator = new RXValidator();
+        RXCheck emailCheck = validator.check(email.textProperty())
+                .errorIf(value -> !EMAIL.matcher(value.strip()).matches(), "Enter a complete email address");
+        RXCheck handleCheck = validator.check(handle.textProperty())
+                .errorIf(value -> !HANDLE.matcher(value).matches(), "Use lowercase letters, digits or _");
+
+        RXSegmentedControl<HintCardTrigger> trigger = new RXSegmentedControl<>(
+                RXSegmentedItem.of(HintCardTrigger.FOCUS, "Focus"),
+                RXSegmentedItem.of(HintCardTrigger.HOVER, "Hover"),
+                RXSegmentedItem.of(HintCardTrigger.FOCUS_OR_HOVER, "Both"));
+        trigger.setValue(HintCardTrigger.FOCUS_OR_HOVER);
+        RXValidationFeedback feedback = new RXValidationFeedback()
+                .hintCardTrigger(trigger.getValue())
+                .show(emailCheck, email)
+                .show(handleCheck, handle);
+        trigger.valueProperty().addListener((obs, old, value) -> feedback.hintCardTrigger(value));
+        // The imported values have already been checked before the user starts editing.
+        validator.validate();
+        life.whenDisposed(() -> {
+            feedback.dispose();
+            validator.dispose();
+        });
+
+        HBox header = new HBox(12.0, text("Imported contact", "headline"), spacer(), trigger);
+        header.setAlignment(Pos.CENTER_LEFT);
+        VBox address = field("Work email", email);
+        VBox account = field("Handle", handle);
+        HBox.setHgrow(address, Priority.ALWAYS);
+        HBox.setHgrow(account, Priority.ALWAYS);
+        HBox fields = new HBox(24.0, address, account);
+        // Reserve space for the card below either field.
+        VBox.setMargin(fields, new Insets(0.0, 0.0, 36.0, 0.0));
+        VBox panel = new VBox(16.0, header, fields);
+        panel.getStyleClass().addAll("panel", "validation-form");
+        panel.setPrefWidth(644.0);
+        return new RXOverlayPane(panel);
     }
 
     // ==================== Labels under the fields ====================
