@@ -12,13 +12,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * What the paging pages share: a pretend server that answers page requests from a list in
- * memory after a delay, and the orders the tables show.
+ * Sample data and a pretend server for the RXPagedPane examples.
  */
 final class PagingKit {
 
@@ -28,14 +26,14 @@ final class PagingKit {
     }
 
     /** An order of the pretend shop. */
-    record Order(int id, String customer, String city, int amount) {
+    record Order(int id, String customer, String city) {
     }
 
-    /** Orders numbered from 1, with customers, cities and amounts that repeat. */
+    /** Orders numbered from 1, with customers and cities that repeat. */
     static List<Order> orders(int count) {
         List<Order> orders = new ArrayList<>();
         for (int id = 1; id <= count; id++) {
-            orders.add(new Order(id, "Customer " + id, CITIES[id % CITIES.length], 20 + id * 37 % 480));
+            orders.add(new Order(id, "Customer " + id, CITIES[id % CITIES.length]));
         }
         return orders;
     }
@@ -72,8 +70,6 @@ final class PagingKit {
         private final long maxLatencyMillis;
         /** Makes the next request fail, once. */
         final AtomicBoolean failNext = new AtomicBoolean();
-        /** How many requests have been sent. */
-        final AtomicInteger requests = new AtomicInteger();
 
         /** A server that always takes the same time to answer. */
         PretendServer(List<T> rows, long latencyMillis) {
@@ -97,7 +93,6 @@ final class PagingKit {
          * thread, so it must not read anything that the FX thread changes.
          */
         CompletableFuture<Result<T>> find(Request request, Predicate<? super T> filter) {
-            requests.incrementAndGet();
             long latency = minLatencyMillis == maxLatencyMillis
                     ? minLatencyMillis
                     : ThreadLocalRandom.current().nextLong(minLatencyMillis, maxLatencyMillis + 1);
