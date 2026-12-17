@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXDialog;
+import io.github.leewyatt.rxcontrols.RXDialogContent;
 import io.github.leewyatt.rxcontrols.RXFilterField;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXPopover;
@@ -216,14 +217,17 @@ public class RXFilterFieldShowcase extends RXShowcaseApplication {
 
         // Escape inside an overlay: the history first, then the text, then the overlay. Enter without a
         // highlighted entry is left to the dialog's default button.
+        RXDialogContent content = new RXDialogContent();
+        content.setHeaderText("Filter inside a dialog");
+        content.setContent(overlayFilter());
         RXDialog<ButtonType> dialog = new RXDialog<>();
-        dialog.setContent(overlayFilter("Filter inside a dialog"));
+        dialog.setContent(content);
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
         Button inDialog = new Button("Open in dialog");
         inDialog.setMaxWidth(Double.MAX_VALUE);
         inDialog.setOnAction(event -> dialog.show(inDialog));
 
-        RXPopover popover = new RXPopover(overlayFilter("Filter inside a popover"));
+        RXPopover popover = new RXPopover(new VBox(10.0, new Label("Filter inside a popover"), overlayFilter()));
         Button inPopover = new Button("Open in popover");
         inPopover.setMaxWidth(Double.MAX_VALUE);
         inPopover.setOnAction(event -> popover.show(inPopover));
@@ -245,13 +249,13 @@ public class RXFilterFieldShowcase extends RXShowcaseApplication {
                 row(hint));
     }
 
-    private Node overlayFilter(String title) {
+    private RXFilterField overlayFilter() {
         RXFilterField filter = new RXFilterField();
         filter.setPrefWidth(PREVIEW_WIDTH);
         filter.getHistory().setAll("javafx css", "gradle guide");
         filter.getHistory().addListener((ListChangeListener<String>) change ->
                 appendLog("History in an overlay: " + summary(change.getList())));
-        return new VBox(10.0, new Label(title), filter);
+        return filter;
     }
 
     // ==================== Filtered list ====================
