@@ -5,13 +5,15 @@ import io.github.leewyatt.rxcontrols.RXDialog.CloseReason;
 import javafx.application.Platform;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
-import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.VBox;
 
 import java.util.ArrayList;
@@ -38,15 +40,15 @@ import java.util.concurrent.CompletionStage;
  * RXDialogs.input(owner, "Rename", "New name:", current)
  *          .thenAccept(name -> { if (name != null) rename(name); });
  *
- * RXDialogs.Busy busy = RXDialogs.busy(owner, "Loading…");
- * task.whenComplete((r, e) -> Platform.runLater(busy::close));
+ * RXDialogs.busy(owner, "Loading…", task);
+ * RXDialogs.busy(owner, new RXBarSpinner(), null, otherTask);
  * }</pre>
  *
  * <p>For anything richer, {@link #create(Node)} returns a {@link Builder} that maps
  * to the same control (custom content, button sets, modality, and validity-gated
  * confirmation).</p>
  *
- * <p><b>Dismissal.</b> ESC and backdrop clicks dismiss every dialog except {@link #busy}.
+ * <p><b>Dismissal.</b> ESC and backdrop clicks dismiss every dialog except {@link #busy(Node)}.
  * A dismissal resolves to the dialog's cancel-type button if it has one ({@code confirm}'s
  * Cancel), otherwise to {@code null} — a dismissal never activates an affirmative button,
  * so a stray ESC or backdrop click cannot trigger an action. (A confirmation that must force an
@@ -266,52 +268,117 @@ public final class RXDialogs {
         return choice(owner, title, message, defaultChoice, Arrays.asList(choices));
     }
 
+    // ==================== Busy dialogs ====================
+
+    private static final KeyCodeCombination PLAIN_ENTER = new KeyCodeCombination(KeyCode.ENTER);
+
     /**
-     * Shows a non-dismissable busy dialog (a spinner over a backdrop) and returns a
-     * handle to close it when the work finishes. The dialog ignores ESC and backdrop
-     * clicks, so it stays up until {@link Busy#close()} is called.
+     * Shows an indeterminate circular indicator without a message. Busy dialogs
+     * ignore Escape and backdrop clicks. While focus is inside the dialog, it
+     * consumes plain Enter so a covered default button cannot fire.
+     *
+     * @param owner a node inside the target overlay pane
+     * @return a handle to close when the work finishes
+     * @throws IllegalStateException if the owner has no overlay pane in a scene
+     */
+    public static Busy busy(Node owner) {
+        return busy(owner, null);
+    }
+
+    /**
+     * Shows an indeterminate circular indicator with an optional message.
      *
      * @param owner   a node inside the target overlay pane
-     * @param message a label under the spinner, or {@code null}
+     * @param message text below the indicator, or {@code null} or empty to omit it
      * @return a handle whose {@link Busy#close()} dismisses the dialog
-     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
-     *                               {@link RXOverlayPane} above it, or that pane is
-     *                               not in a scene
+     * @throws IllegalStateException if the owner has no overlay pane in a scene
      */
     public static Busy busy(Node owner, String message) {
-        VBox busyContent = new VBox(14.0, new RXBarSpinner());
-        busyContent.getStyleClass().add("busy-content");
-        busyContent.setAlignment(Pos.CENTER);
-        if (message != null && !message.isEmpty()) {
-            Label label = new Label(message);
-            label.setWrapText(true);
-            busyContent.getChildren().add(label);
-        }
+        return busy(owner, defaultBusyIndicator(), message);
+    }
 
+    /**
+     * Shows a custom busy indicator. Supply a display-only node that is not
+     * in use elsewhere, such as a label with a graphic. The dialog releases
+     * the node when it finishes closing.
+     *
+     * @param owner     a node inside the target overlay pane
+     * @param indicator the node to display in place of the circular indicator
+     * @param message   text below the indicator, or {@code null} or empty to omit it
+     * @return a handle whose {@link Busy#close()} dismisses the dialog
+     * @throws NullPointerException if {@code indicator} is {@code null}
+     * @throws IllegalStateException if the owner has no overlay pane in a scene
+     */
+    public static Busy busy(Node owner, Node indicator, String message) {
+        Objects.requireNonNull(indicator, "indicator");
         RXDialog<Void> dialog = new RXDialog<>();
+        dialog.getStyleClass().add("busy");
+        VBox busyContent = new VBox(indicator);
+        busyContent.getStyleClass().add("busy-content");
+        busyContent.setFillWidth(false);
+        if (message != null && !message.isEmpty()) {
+            dialog.getStyleClass().add("with-message");
+            busyContent.getChildren().add(busyMessage(message));
+        }
         dialog.setContent(busyContent);
         dialog.setCloseOnEscape(false);
         dialog.setCloseOnBackdropClick(false);
+        // Default buttons register Enter on the whole scene, even below a modal backdrop.
+        dialog.addEventHandler(KeyEvent.KEY_PRESSED, event -> {
+            if (PLAIN_ENTER.match(event)) {
+                event.consume();
+            }
+        });
+        dialog.setResultHandler(ignored -> busyContent.getChildren().clear());
         dialog.show(owner);
         return new Busy(dialog);
     }
 
     /**
-     * Shows a busy dialog that closes itself when {@code task} completes (normally
-     * or exceptionally). The dialog is closed on the JavaFX application thread.
+     * Shows a circular indicator until the task completes normally or exceptionally.
      *
      * @param owner   a node inside the target overlay pane
-     * @param message a label under the spinner, or {@code null}
+     * @param message text below the indicator, or {@code null} or empty to omit it
      * @param task    the work whose completion dismisses the dialog
-     * @return the busy handle (already wired to {@code task}; may also be closed manually)
-     * @throws IllegalStateException if {@code owner} is {@code null}, there is no
-     *                               {@link RXOverlayPane} above it, or that pane is
-     *                               not in a scene
+     * @return a handle that can also close the dialog manually
+     * @throws NullPointerException if {@code task} is {@code null}
+     * @throws IllegalStateException if the owner has no overlay pane in a scene
      */
     public static Busy busy(Node owner, String message, CompletionStage<?> task) {
-        Busy handle = busy(owner, message);
+        return busy(owner, defaultBusyIndicator(), message, task);
+    }
+
+    /**
+     * Shows a {@linkplain #busy(Node, Node, String) custom indicator} until the
+     * task completes normally or exceptionally.
+     *
+     * @param owner     a node inside the target overlay pane
+     * @param indicator the display-only node to show while the task runs
+     * @param message   text below the indicator, or {@code null} or empty to omit it
+     * @param task      the work whose completion dismisses the dialog
+     * @return a handle that can also close the dialog manually
+     * @throws NullPointerException if {@code indicator} or {@code task} is {@code null}
+     * @throws IllegalStateException if the owner has no overlay pane in a scene
+     */
+    public static Busy busy(Node owner, Node indicator, String message, CompletionStage<?> task) {
+        Objects.requireNonNull(task, "task");
+        Busy handle = busy(owner, indicator, message);
+        // The task may finish on a worker thread. Close on the FX application thread.
         task.whenComplete((result, error) -> Platform.runLater(handle::close));
         return handle;
+    }
+
+    private static RXCircularProgressIndicator defaultBusyIndicator() {
+        RXCircularProgressIndicator defaultIndicator = new RXCircularProgressIndicator();
+        defaultIndicator.getStyleClass().add("default-indicator");
+        return defaultIndicator;
+    }
+
+    private static Label busyMessage(String text) {
+        Label message = new Label(text);
+        message.getStyleClass().add("message");
+        message.setWrapText(true);
+        return message;
     }
 
     // ==================== Builder ====================
