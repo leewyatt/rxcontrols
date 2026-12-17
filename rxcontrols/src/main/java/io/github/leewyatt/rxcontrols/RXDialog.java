@@ -616,7 +616,9 @@ public class RXDialog<R> extends Control {
      * <p>When a modal dialog contains another {@code RXOverlayPane} with its own
      * modal dialog, Tab and Shift+Tab stay in the inner card while it has focus.
      * From the outer card, traversal skips controls behind the inner backdrop
-     * and can enter the foreground card.</p>
+     * and can enter the foreground card. These guarantees apply only when the
+     * focused node and both dialogs are connected by ordinary parent links
+     * without an intervening {@code SubScene}.</p>
      *
      * @return the modal property
      */
@@ -658,6 +660,10 @@ public class RXDialog<R> extends Control {
      * it. A list or tree, an editable table, and a menu button whose
      * menu is closed are treated the same way. While a cell is edited, ESC first
      * cancels the edit, also from a formatted text field in the cell.
+     *
+     * <p>When several dialogs are on the focused node's parent chain, only the
+     * innermost one can close on ESC. Disabling ESC there leaves the enclosing
+     * dialogs open. This lookup stops at a {@code SubScene} boundary.</p>
      *
      * @return the close-on-escape property
      */

@@ -58,6 +58,8 @@ import javafx.util.converter.DefaultStringConverter;
 import javafx.util.converter.IntegerStringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -2009,6 +2011,67 @@ public class RXDialogTest {
                 pressEscape(field);
                 assertFalse(dialog.isShowing());
                 assertEquals(ButtonType.CANCEL, dialog.getResult());
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void escapeIgnoredByANestedDialogDoesNotCloseItsParent() throws Exception {
+        runOnFx(() -> {
+            Button edit = new Button("Edit address");
+            RXDialog<ButtonType> parent = newDialog(ButtonType.CANCEL);
+            RXDialog<ButtonType> child = newDialog(ButtonType.OK);
+            child.setCloseOnEscape(false);
+            Stage stage = showInWindow(parent, new RXOverlayPane(edit));
+            try {
+                Scene scene = stage.getScene();
+                child.show(edit);
+                assertTrue(isInside(scene.getFocusOwner(), child));
+
+                pressAtFocusOwner(scene, KeyCode.ESCAPE);
+                assertTrue(parent.isShowing(), "Escape in the child must not dismiss the parent");
+                assertTrue(child.isShowing());
+
+                child.setCloseOnEscape(true);
+                pressAtFocusOwner(scene, KeyCode.ESCAPE);
+                assertFalse(child.isShowing());
+                assertTrue(parent.isShowing());
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    public void escapeInANestedFormattedFieldRevertsTheEditThenClosesOnlyTheChild(boolean modal) throws Exception {
+        runOnFx(() -> {
+            Button edit = new Button("Edit address");
+            RXDialog<ButtonType> parent = newDialog(ButtonType.CANCEL);
+            RXDialog<ButtonType> child = newDialog(ButtonType.CANCEL);
+            child.setModal(modal);
+            TextField field = new TextField();
+            field.setTextFormatter(new TextFormatter<>(new DefaultStringConverter(), "saved"));
+            child.setContent(field);
+            Stage stage = showInWindow(parent, new RXOverlayPane(edit));
+            try {
+                Scene scene = stage.getScene();
+                child.show(edit);
+                field.requestFocus();
+                assertSame(field, scene.getFocusOwner());
+                field.replaceText(0, field.getLength(), "draft");
+
+                pressAtFocusOwner(scene, KeyCode.ESCAPE);
+                assertEquals("saved", field.getText());
+                assertTrue(child.isShowing());
+                assertTrue(parent.isShowing());
+
+                pressAtFocusOwner(scene, KeyCode.ESCAPE);
+                assertTrue(parent.isShowing(), "the parent filter must leave Escape to the child");
+                assertFalse(child.isShowing());
+                assertEquals(ButtonType.CANCEL, child.getResult());
             } finally {
                 stage.hide();
             }

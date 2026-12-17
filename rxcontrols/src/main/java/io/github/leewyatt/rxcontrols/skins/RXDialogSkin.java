@@ -227,9 +227,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
 
         // ESC in the dialog subtree requests a close once the focused control has
         // no use for it: an open drop-down closes and an edit is reverted first.
-        // Only the dialog that holds focus sees it: stacked dialogs are siblings in their layer.
         EscapeCloseSupport escape = new EscapeCloseSupport(
-                event -> getSkinnable().isCloseOnEscape() && getSkinnable().isShowing(),
+                event -> getSkinnable().isCloseOnEscape() && getSkinnable().isShowing()
+                        && !belongsToNestedDialog(event),
                 () -> getSkinnable().requestClose(null, CloseReason.ESCAPE));
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, escape.getFilter());
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, escape.getHandler());
@@ -940,6 +940,24 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         return (getSkinnable().isShowing() || closeInFlight) && inFrontOfBackdrop(true);
     }
 
+    // The outer filter runs first. Escape belongs to the innermost dialog even when it
+    // ignores the key. Only a card with its own focus trap takes over Tab traversal.
+    private boolean belongsToNestedDialog(KeyEvent event) {
+        if (!(event.getTarget() instanceof Node target)) {
+            return false;
+        }
+        for (Node node = target; node != null && node != getSkinnable(); node = node.getParent()) {
+            if (!(node instanceof RXDialog<?> dialog)) {
+                continue;
+            }
+            if (event.getCode() == KeyCode.ESCAPE
+                    || (dialog.getSkin() instanceof RXDialogSkin skin && skin.trapsTab())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void handleTabTrap(KeyEvent event) {
         if (event.getCode() != KeyCode.TAB || !trapsTab()) {
             return;
@@ -958,14 +976,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if ((event.isControlDown() || event.isAltDown() || event.isMetaDown()) && !textInputTraversal) {
             return;
         }
-        // The outer filter runs first. Let the innermost card with its own trap handle the key.
-        if (event.getTarget() instanceof Node target) {
-            for (Node node = target; node != null && node != getSkinnable(); node = node.getParent()) {
-                if (node instanceof RXDialog<?> dialog && dialog.getSkin() instanceof RXDialogSkin skin
-                        && skin.trapsTab()) {
-                    return;
-                }
-            }
+        if (belongsToNestedDialog(event)) {
+            return;
         }
         List<Node> focusables = new ArrayList<>();
         collectCardFocusables(focusables);
