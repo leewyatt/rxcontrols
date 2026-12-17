@@ -61,19 +61,18 @@ import java.util.logging.Logger;
  *
  * <p><b>Text.</b> A node shown with a label or a renderer has its messages
  * written there; a label shows its own text, such as a help line, while the
- * node has none. The messages of every other node are shown in the hint card,
- * while the node has the keyboard focus, and in the tooltip of its icon. The
- * two can be turned off apart, and each serves where the other cannot: the
- * card follows the keyboard, the icon shows at a glance which nodes have
- * something to say and gives the reason under the mouse. A node shows the
+ * node has none. Other nodes use the hint card and the tooltip of their
+ * icon. Either can be turned off independently. A node shows the
  * messages of all its checks together, in the order the checks were added to
  * it, so one check never wipes out what another reported.</p>
  *
- * <p><b>Hint card.</b> One card per form follows the keyboard focus: it stands
- * below the focused field, or above it when there is no room below, or where
+ * <p><b>Hint card.</b> One card per form follows the keyboard focus by default.
+ * Use {@link #hintCardTrigger(HintCardTrigger)} to follow the pointer instead
+ * or to preview another field while typing. The card stands
+ * below the field, or above it when there is no room below, or where
  * {@link #hintCardPlacement(RXPlacement)} puts it, and says what the field's
  * checks report. It glides to the next field that has something to say, and
- * goes away while the focused field has nothing to say or is scrolled out of
+ * goes away while the field has nothing to say or is scrolled out of
  * sight. It lies in the nearest {@code RXOverlayPane} above the field, in the
  * field's own window. Page fields have their hints below the pane's other
  * overlays. A dialog's hints and icons sit just above that dialog, so a
@@ -126,6 +125,22 @@ import java.util.logging.Logger;
  */
 public final class RXValidationFeedback {
 
+    /** How the form chooses which field's messages to show in its hint card. */
+    public enum HintCardTrigger {
+        /** Follow the keyboard focus immediately. This is the default. */
+        FOCUS,
+
+        /** Show the card only while the pointer rests over the field. */
+        HOVER,
+
+        /**
+         * Follow the focus and temporarily show the messages of a hovered field.
+         * Leaving the field, moving focus or pressing a key in a field returns
+         * the card to the focus. Moving the pointer can start another preview.
+         */
+        FOCUS_OR_HOVER
+    }
+
     // ==================== Constants ====================
 
     private static final PseudoClass INVALID = PseudoClass.getPseudoClass("rx-invalid");
@@ -141,12 +156,17 @@ public final class RXValidationFeedback {
      */
     public static final Duration DEFAULT_REVEAL_DELAY = Duration.seconds(1.0);
 
+    /** How long the pointer rests over a field before its hint card appears by default. */
+    public static final Duration DEFAULT_HINT_CARD_SHOW_DELAY = Duration.millis(300);
+
     // ==================== Internal State ====================
 
     private final Map<Node, Target> targets = new IdentityHashMap<>();
     private final List<Target> order = new ArrayList<>();
     private final Map<RXCheck, Node> firstNodes = new IdentityHashMap<>();
     private boolean hintCardVisible = true;
+    private HintCardTrigger hintCardTrigger = HintCardTrigger.FOCUS;
+    private Duration hintCardShowDelay = DEFAULT_HINT_CARD_SHOW_DELAY;
     private String pendingText;
     private RXPlacement hintCardPlacement = RXPlacement.BOTTOM_START;
     private ValidationHintSupport hints;
@@ -173,17 +193,51 @@ public final class RXValidationFeedback {
 
     /**
      * Sets whether the hint card shows the messages of the nodes that were
-     * shown without a label or a renderer. Without the card those nodes have
-     * only their marks. The card is shown by default.
+     * shown without a label or a renderer. Field marks and icons keep their
+     * own settings. The card is enabled by default.
      *
      * @param value whether the card is shown
      * @return this feedback
      */
     public RXValidationFeedback hintCardVisible(boolean value) {
         hintCardVisible = value;
-        if (hints != null) {
-            hints.update();
+        configureTrigger();
+        return this;
+    }
+
+    /**
+     * Chooses which field the hint card follows. The default is
+     * {@link HintCardTrigger#FOCUS}. Hovering over a field only shows messages
+     * already available for display. It never reveals a check or moves focus.
+     * The field's icon retains its own tooltip.
+     *
+     * @param trigger how to select the field
+     * @return this feedback
+     * @throws NullPointerException if {@code trigger} is {@code null}
+     */
+    public RXValidationFeedback hintCardTrigger(HintCardTrigger trigger) {
+        hintCardTrigger = Objects.requireNonNull(trigger, "trigger");
+        configureTrigger();
+        return this;
+    }
+
+    /**
+     * Sets the hover delay, initially {@link #DEFAULT_HINT_CARD_SHOW_DELAY}.
+     * Zero shows the card on entry. Focus changes remain immediate and
+     * {@link #revealDelay(Duration)} still governs when typing reveals checks.
+     *
+     * @param delay a finite, nonnegative duration
+     * @return this feedback
+     * @throws NullPointerException if {@code delay} is {@code null}
+     * @throws IllegalArgumentException if the delay is negative, unknown or indefinite
+     */
+    public RXValidationFeedback hintCardShowDelay(Duration delay) {
+        Objects.requireNonNull(delay, "delay");
+        if (delay.lessThan(Duration.ZERO) || delay.isUnknown() || delay.isIndefinite()) {
+            throw new IllegalArgumentException("The hover delay must be finite and nonnegative: " + delay);
         }
+        hintCardShowDelay = delay;
+        configureTrigger();
         return this;
     }
 
@@ -520,8 +574,15 @@ public final class RXValidationFeedback {
                 }
             });
             hints.setPlacement(hintCardPlacement);
+            configureTrigger();
         }
         return hints;
+    }
+
+    private void configureTrigger() {
+        if (hints != null) {
+            hints.configureTrigger(hintCardVisible ? hintCardTrigger : HintCardTrigger.FOCUS, hintCardShowDelay);
+        }
     }
 
     // The node of the nearest target at or above a node.

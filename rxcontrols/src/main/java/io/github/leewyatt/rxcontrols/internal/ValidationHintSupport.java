@@ -3,8 +3,12 @@ package io.github.leewyatt.rxcontrols.internal;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.internal.popup.MorphCard;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback.HintCardTrigger;
+import javafx.animation.Animation;
+import javafx.animation.PauseTransition;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
+import javafx.event.EventHandler;
 import javafx.geometry.Bounds;
 import javafx.geometry.Dimension2D;
 import javafx.geometry.NodeOrientation;
@@ -13,6 +17,9 @@ import javafx.geometry.Rectangle2D;
 import javafx.geometry.Side;
 import javafx.scene.Node;
 import javafx.scene.Scene;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseEvent;
+import javafx.util.Duration;
 
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -20,10 +27,9 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * The hint card of one form: a single card that follows the keyboard focus.
- * It stands next to the focused field when the field has something to say,
- * glides to the next such field when the focus moves, and goes away when the
- * focused field has nothing to say or is scrolled out of sight. The card lies
+ * A single hint card follows the focus or the pointer across a form.
+ * It glides between fields with messages and goes away when the selected
+ * field has nothing to say or is scrolled out of sight. The card lies
  * in a hint layer of the nearest {@code RXOverlayPane} above the field, in the
  * field's own window; without one no card is shown.
  *
@@ -119,6 +125,12 @@ public final class ValidationHintSupport {
     private final ChangeListener<Object> fieldMoved = (observable, before, now) -> follow();
     private final ChangeListener<Node> focusMoved = this::focusMoved;
     private final ChangeListener<Scene> fieldSceneChanged = this::fieldSceneChanged;
+    private final EventHandler<MouseEvent> pointer = this::handlePointer;
+    private final EventHandler<KeyEvent> keyPressed = event -> pointAt(null);
+    private HintCardTrigger trigger = HintCardTrigger.FOCUS;
+    private Duration showDelay = Duration.ZERO;
+    private PauseTransition hoverPause;
+    private Node hovered;
     private RXPlacement placement = RXPlacement.BOTTOM_START;
     private Node tracked;
     private ValidationHintLayer trackedLayer;
@@ -154,6 +166,33 @@ public final class ValidationHintSupport {
         update();
     }
 
+    /**
+     * Changes how the card chooses a field. Focus tracking also reveals checks
+     * on blur, so it stays active even when only the pointer drives the card.
+     *
+     * @param value the trigger
+     * @param delay the hover delay
+     */
+    public void configureTrigger(HintCardTrigger value, Duration delay) {
+        if (disposed) {
+            return;
+        }
+        boolean delayChanged = !showDelay.equals(delay);
+        showDelay = delay;
+        if (trigger != value) {
+            for (Node field : fieldScenes.keySet()) {
+                unwatchPointer(field);
+            }
+            trigger = value;
+            for (Node field : fieldScenes.keySet()) {
+                watchPointer(field);
+            }
+        } else if (delayChanged && waitingForHover()) {
+            resetHover(hovered);
+        }
+        update();
+    }
+
     // ==================== Fields ====================
 
     /**
@@ -168,6 +207,7 @@ public final class ValidationHintSupport {
         fieldScenes.put(field, null);
         field.sceneProperty().addListener(fieldSceneChanged);
         moveField(field, field.getScene());
+        watchPointer(field);
     }
 
     /**
@@ -176,23 +216,108 @@ public final class ValidationHintSupport {
      * @param field the field
      */
     public void fieldChanged(Node field) {
-        if (field == shown || field == tracked || field == focusedField()) {
+        if (field == shown || field == tracked || field == hovered || field == focusedField()) {
             update();
         }
+    }
+
+    // ==================== Hover ====================
+
+    private void watchPointer(Node field) {
+        if (trigger == HintCardTrigger.FOCUS) {
+            return;
+        }
+        field.addEventFilter(MouseEvent.MOUSE_ENTERED, pointer);
+        field.addEventFilter(MouseEvent.MOUSE_EXITED, pointer);
+        if (trigger == HintCardTrigger.FOCUS_OR_HOVER) {
+            // After a keystroke the pointer can move again without leaving the field.
+            field.addEventFilter(MouseEvent.MOUSE_MOVED, pointer);
+            field.addEventFilter(KeyEvent.KEY_PRESSED, keyPressed);
+        }
+        if (field.isHover() && field.getScene() != null) {
+            // When enabling hover, the pointer can already be over both a group
+            // and a field inside it. Keep the inner field in either watch order.
+            for (Node node = hovered; node != null; node = node.getParent()) {
+                if (node == field) {
+                    return;
+                }
+            }
+            pointAt(field);
+        }
+    }
+
+    private void unwatchPointer(Node field) {
+        if (trigger != HintCardTrigger.FOCUS) {
+            field.removeEventFilter(MouseEvent.MOUSE_ENTERED, pointer);
+            field.removeEventFilter(MouseEvent.MOUSE_EXITED, pointer);
+        }
+        if (trigger == HintCardTrigger.FOCUS_OR_HOVER) {
+            field.removeEventFilter(MouseEvent.MOUSE_MOVED, pointer);
+            field.removeEventFilter(KeyEvent.KEY_PRESSED, keyPressed);
+        }
+        if (hovered == field) {
+            resetHover(null);
+        }
+    }
+
+    private void handlePointer(MouseEvent event) {
+        if (event.getEventType() == MouseEvent.MOUSE_EXITED) {
+            if (event.getTarget() == hovered) {
+                // JavaFX sends outer exits first. A group still under the pointer
+                // gets no new enter event when the pointer leaves its children.
+                Node group = source.fieldAt(hovered.getParent());
+                while (group != null && !group.isHover()) {
+                    group = source.fieldAt(group.getParent());
+                }
+                pointAt(group);
+            }
+        } else if (hovered == null || event.getEventType() == MouseEvent.MOUSE_ENTERED) {
+            pointAt(source.fieldAt((Node) event.getTarget()));
+        }
+    }
+
+    private void pointAt(Node field) {
+        if (field == hovered) {
+            return;
+        }
+        resetHover(field);
+        update();
+    }
+
+    private void resetHover(Node field) {
+        hovered = field;
+        if (hoverPause != null) {
+            hoverPause.stop();
+        }
+        if (field != null && showDelay.greaterThan(Duration.ZERO)) {
+            if (hoverPause == null) {
+                hoverPause = new PauseTransition();
+                hoverPause.setOnFinished(event -> update());
+            }
+            hoverPause.setDuration(showDelay);
+            hoverPause.playFromStart();
+        }
+    }
+
+    private boolean waitingForHover() {
+        return hoverPause != null && hoverPause.getStatus() == Animation.Status.RUNNING;
     }
 
     // ==================== Showing ====================
 
     /**
-     * Brings the card up to date with the focus and what the focused field
-     * says.
+     * Brings the card up to date with the current field and its messages.
      */
     public void update() {
         if (disposed) {
             return;
         }
-        Node field = focusedField();
+        Node field = waitingForHover() ? null : hovered;
         List<ValidationMessages.Line> lines = field == null ? List.of() : source.linesOf(field);
+        if (lines.isEmpty() && trigger != HintCardTrigger.HOVER) {
+            field = focusedField();
+            lines = field == null ? List.of() : source.linesOf(field);
+        }
         if (lines.isEmpty()) {
             track(null, null);
             hide();
@@ -310,6 +435,9 @@ public final class ValidationHintSupport {
     }
 
     private void focusMoved(ObservableValue<? extends Node> observable, Node before, Node now) {
+        if (trigger == HintCardTrigger.FOCUS_OR_HOVER) {
+            resetHover(null);
+        }
         Node left = before == null ? null : source.fieldAt(before);
         if (left != null && left != (now == null ? null : source.fieldAt(now))) {
             source.focusLeft(left);
@@ -350,6 +478,9 @@ public final class ValidationHintSupport {
         Scene before = fieldScenes.get(field);
         if (before == now) {
             return;
+        }
+        if (field == hovered) {
+            resetHover(null);
         }
         fieldScenes.put(field, now);
         if (before != null) {
@@ -544,6 +675,7 @@ public final class ValidationHintSupport {
         }
         disposed = true;
         for (Node field : List.copyOf(fieldScenes.keySet())) {
+            unwatchPointer(field);
             field.sceneProperty().removeListener(fieldSceneChanged);
             moveField(field, null);
         }

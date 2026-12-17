@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.utils.validation.RXCheck;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback;
+import io.github.leewyatt.rxcontrols.utils.validation.RXValidationFeedback.HintCardTrigger;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationMessage;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidationOutcome;
 import io.github.leewyatt.rxcontrols.utils.validation.RXValidator;
@@ -43,7 +44,7 @@ import java.util.concurrent.TimeUnit;
  * an email address that can draw a warning, a password that reports every
  * rule it breaks, a confirmation, a JavaFX combo box and a check box. The
  * control panel turns each way of showing the messages on and off on its own:
- * the hint card that follows the focus, the icons with their tooltips, and
+ * the hint card that follows focus or hover, the icons with their tooltips, and
  * labels under the fields, which replace the other two. The icons tell an
  * error, a warning and a field that waits for the server apart by their
  * shape, and the user name and the password can also show a check mark when
@@ -65,6 +66,8 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
 
     // The feedback's settings, kept here because showing labels builds a new feedback.
     private boolean hintCardVisible = true;
+    private HintCardTrigger hintCardTrigger = HintCardTrigger.FOCUS;
+    private double hoverDelayMillis = RXValidationFeedback.DEFAULT_HINT_CARD_SHOW_DELAY.toMillis();
     private boolean iconVisible = true;
     private RXPlacement hintCardPlacement = RXPlacement.BOTTOM_START;
     private String pendingText = "Checking the name...";
@@ -199,6 +202,8 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
         }
         feedback = new RXValidationFeedback()
                 .hintCardVisible(hintCardVisible)
+                .hintCardTrigger(hintCardTrigger)
+                .hintCardShowDelay(Duration.millis(hoverDelayMillis))
                 .iconVisible(iconVisible)
                 .hintCardPlacement(hintCardPlacement)
                 .pendingText(pendingText)
@@ -255,7 +260,7 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
     }
 
     private Node feedbackGrid() {
-        CheckBox card = new CheckBox("Hint card, following the focus");
+        CheckBox card = new CheckBox("Hint card");
         card.setSelected(hintCardVisible);
         card.selectedProperty().addListener((obs, old, on) -> {
             hintCardVisible = on;
@@ -312,6 +317,19 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
     }
 
     private Node hintCardGrid() {
+        ComboBox<HintCardTrigger> trigger = new ComboBox<>(FXCollections.observableArrayList(HintCardTrigger.values()));
+        trigger.setValue(hintCardTrigger);
+        trigger.setMaxWidth(Double.MAX_VALUE);
+        trigger.valueProperty().addListener((obs, old, value) -> {
+            hintCardTrigger = value;
+            feedback.hintCardTrigger(value);
+        });
+        Slider delay = createSlider(0.0, 1500.0, hoverDelayMillis);
+        delay.disableProperty().bind(trigger.valueProperty().isEqualTo(HintCardTrigger.FOCUS));
+        delay.valueProperty().addListener((obs, old, value) -> {
+            hoverDelayMillis = value.doubleValue();
+            feedback.hintCardShowDelay(Duration.millis(hoverDelayMillis));
+        });
         ComboBox<RXPlacement> placement = new ComboBox<>(FXCollections.observableArrayList(RXPlacement.values()));
         placement.setValue(hintCardPlacement);
         placement.setMaxWidth(Double.MAX_VALUE);
@@ -319,7 +337,9 @@ public class RXValidatorShowcase extends RXShowcaseApplication {
             hintCardPlacement = value;
             feedback.hintCardPlacement(value);
         });
-        Node grid = createGrid(row("Placement", placement));
+        Node grid = createGrid(row("Trigger", trigger),
+                row("Hover delay", delay, createValueLabel(delay, "%.0f ms")),
+                row("Placement", placement));
         grid.disableProperty().bind(labelsShown);
         return grid;
     }
