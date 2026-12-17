@@ -41,6 +41,8 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -394,6 +396,74 @@ class RXValidationHintCardTest {
             assertEquals(field.getMinX(), card.getMinX(), 1.0);
         });
         fx(() -> validator.get().dispose());
+    }
+
+    @Test
+    void bringingTheOnlyDialogToFrontDoesNotLeaveHintLayersBehind() {
+        fx(() -> {
+            RXOverlayPane root = new RXOverlayPane(new Button("Open"));
+            new Scene(root, 640, 420);
+            TextField field = new TextField();
+            RXDialog<ButtonType> dialog = editor(field);
+            dialog.show(root);
+            Parent stack = dialog.getParent();
+            RXValidator validator = new RXValidator();
+            feedback = new RXValidationFeedback().show(validator.check(field.textProperty())
+                    .errorIf(String::isBlank, "Required"), field);
+            validator.validate();
+            dialog.toFront();
+            dialog.close();
+            assertTrue(stack.getChildrenUnmodifiable().isEmpty());
+            validator.dispose();
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void reorderingAnEditorKeepsItsFocusedFieldAndHintsTogether(boolean front) {
+        RXOverlayPane root = new RXOverlayPane(new Button("Open"));
+        TextField field = new TextField();
+        RXDialog<ButtonType> dialog = editor(field);
+        RXDialog<ButtonType> other = editor(new TextField());
+        RXValidator validator = new RXValidator();
+        fx(() -> {
+            show(root, 640, 420);
+            (front ? dialog : other).show(root);
+            (front ? other : dialog).show(root);
+            feedback = new RXValidationFeedback().show(validator.check(field.textProperty())
+                    .errorIf(String::isBlank, "Required"), field);
+            validator.validate();
+            field.requestFocus();
+        });
+        waitFor("the focused editor shows its hint", () -> card(root) != null);
+        fx(() -> {
+            MorphCard hint = card(root);
+            Node icon = root.lookup(".validation-icon");
+            Parent layer = hint.getParent();
+            Parent stack = dialog.getParent();
+            if (front) {
+                dialog.toFront();
+            } else {
+                dialog.toBack();
+            }
+            assertEquals(front ? List.of(other, dialog, layer) : List.of(dialog, layer, other),
+                    stack.getChildrenUnmodifiable());
+            assertTrue(ownsFocus(field));
+            assertSame(hint, card(root));
+            assertSame(layer, icon.getParent());
+            dialog.close();
+            other.close();
+            assertTrue(stack.getChildrenUnmodifiable().isEmpty());
+            validator.dispose();
+        });
+    }
+
+    private static RXDialog<ButtonType> editor(TextField field) {
+        RXDialog<ButtonType> dialog = new RXDialog<>();
+        dialog.setAnimated(false);
+        dialog.setModal(false);
+        dialog.setContent(field);
+        return dialog;
     }
 
     @Test

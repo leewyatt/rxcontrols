@@ -1363,6 +1363,30 @@ public class RXDialog<R> extends Control {
         animationInterpolator.set(value);
     }
 
+    // ==================== Stacking ====================
+
+    /**
+     * Moves this dialog to the front, keeping its validation hints directly above it.
+     */
+    @Override
+    public void toFront() {
+        if (getParent() instanceof DialogLayer layer && layer.moveWithHints(this, true)) {
+            return;
+        }
+        super.toFront();
+    }
+
+    /**
+     * Moves this dialog to the back, keeping its validation hints directly above it.
+     */
+    @Override
+    public void toBack() {
+        if (getParent() instanceof DialogLayer layer && layer.moveWithHints(this, false)) {
+            return;
+        }
+        super.toBack();
+    }
+
     // ==================== Show ====================
 
     /**

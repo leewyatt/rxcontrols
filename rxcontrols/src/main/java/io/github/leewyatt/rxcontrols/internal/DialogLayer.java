@@ -2,7 +2,11 @@ package io.github.leewyatt.rxcontrols.internal;
 
 import io.github.leewyatt.rxcontrols.RXDialog;
 
+import javafx.scene.Node;
 import javafx.scene.layout.StackPane;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * The layer of an {@code RXOverlayPane} that carries its open dialogs. Each
@@ -60,6 +64,31 @@ public final class DialogLayer extends StackPane {
     private ValidationHintLayer hintLayerAt(int index) {
         return index < getChildren().size() && getChildren().get(index) instanceof ValidationHintLayer hints
                 ? hints : null;
+    }
+
+    /**
+     * Moves a dialog and its existing hint layer together.
+     *
+     * @param dialog a dialog attached to this layer
+     * @param front whether to move to the front or the back
+     * @return true if the dialog has a hint layer, even if the pair is already in place
+     */
+    public boolean moveWithHints(RXDialog<?> dialog, boolean front) {
+        int index = getChildren().indexOf(dialog);
+        ValidationHintLayer hints = hintLayerAt(index + 1);
+        if (hints == null) {
+            return false;
+        }
+        int end = index + 2;
+        if (front ? end == getChildren().size() : index == 0) {
+            return true;
+        }
+        // A single permutation keeps both nodes in the scene and preserves the focused field.
+        List<Node> order = new ArrayList<>(getChildren());
+        order.subList(index, end).clear();
+        order.addAll(front ? order.size() : 0, List.of(dialog, hints));
+        getChildren().setAll(order);
+        return true;
     }
 
     /**
