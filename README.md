@@ -565,7 +565,7 @@ stage.setOnHidden(event -> views.unsubscribe());
 
 On the FX thread, `emit` delivers each event synchronously. New subscribers receive only future events. For progress updates from a worker thread, use `post`. It keeps only the latest pending value, so intermediate updates can be skipped.
 
-Try **RXStreams → Component communication** in the Sampler. Under **Open demo**, [Component communication](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/stream/ComponentCommunicationDemo.java) lets you pause history while the preview keeps updating. [Message bus](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/stream/MessageBusDemo.java) shows how one subscriber can filter and debounce urgent messages while another logs every message.
+In the Sampler, use the **Component communication** card on the **RXStreams** page to pause history while the preview keeps updating. Under **Open demo**, [Component communication](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/stream/ComponentCommunicationDemo.java) opens a small text editor. A selection in the file tree updates both the editor and the breadcrumb trail. Clicking a folder in the trail sends a navigation request back to the tree. [Message bus](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/stream/MessageBusDemo.java) shows how one subscriber can filter and debounce urgent messages while another logs every message.
 
 ### Form validation
 

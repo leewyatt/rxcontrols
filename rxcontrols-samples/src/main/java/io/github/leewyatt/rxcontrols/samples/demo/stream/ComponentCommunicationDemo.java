@@ -1,136 +1,244 @@
 package io.github.leewyatt.rxcontrols.samples.demo.stream;
 
-import io.github.leewyatt.rxcontrols.RXButton;
-import io.github.leewyatt.rxcontrols.RXCheckBox;
-import io.github.leewyatt.rxcontrols.RXListView;
+import io.github.leewyatt.rxcontrols.RXBreadcrumbBar;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import io.github.leewyatt.rxcontrols.utils.stream.RXEmitter;
 import io.github.leewyatt.rxcontrols.utils.stream.RXObservableStream;
 import io.github.leewyatt.rxcontrols.utils.stream.RXStreams;
 import io.github.leewyatt.rxcontrols.utils.stream.RXSubject;
 import io.github.leewyatt.rxcontrols.utils.stream.RXSubscription;
 import javafx.application.Application;
+import javafx.geometry.Pos;
+import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TreeItem;
+import javafx.scene.control.TreeView;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * The file browser sends a {@code FileOpened} event through an {@link RXSubject} local to this window.
- * The preview and history subscribe independently, so pausing history leaves the preview running.
- * All files live in memory.
+ * A file tree publishes each selection to two independent subscribers, the editor and the breadcrumb bar.
+ * A second subject carries navigation requests back to the tree. Each window owns its streams and drafts.
  */
 public class ComponentCommunicationDemo extends Application {
 
-    private record FileOpened(int number, String name, String content) {
-
-        String caption() {
-            return "#" + number + "   " + name;
-        }
-    }
-
     @Override
     public void start(Stage primaryStage) {
-        RXSubject<FileOpened> opened = RXStreams.subject();
-        FileBrowser browser = new FileBrowser(opened);
-        FilePreview preview = new FilePreview();
-        OpenHistory history = new OpenHistory(opened);
-
-        RXSubscription previewing = opened.subscribe(preview::showFile);
-        primaryStage.setOnHidden(event -> {
-            previewing.unsubscribe();
-            history.stopRecording();
-        });
-
-        HBox.setHgrow(preview, Priority.ALWAYS);
-        VBox.setVgrow(history, Priority.ALWAYS);
-        VBox root = new VBox(DemoSupport.header("Component communication",
-                "Opening a file sends one event through RXSubject to the preview and history. Turn off Record history"
-                        + " for one click, then turn it back on. The next history entry skips a number."),
-                new HBox(16.0, browser, preview), history);
-        root.getStyleClass().add("stream-demo");
-        primaryStage.setScene(DemoSupport.scene(root, 580.0, 440.0));
+        MainWindow window = new MainWindow();
+        Scene scene = new Scene(window, 860, 600);
+        scene.getStylesheets().add(getClass().getResource("component-communication.css").toExternalForm());
+        primaryStage.setScene(scene);
         primaryStage.setTitle("RXStreams - Component Communication");
+        primaryStage.setOnHidden(event -> window.dispose());
         primaryStage.show();
     }
 
-    // ==================== Publisher ====================
+    // ==================== Window and subscriptions ====================
 
-    private static final class FileBrowser extends VBox {
+    private static final class MainWindow extends BorderPane {
 
-        private int number;
+        private final RXSubscription subscriptions;
 
-        FileBrowser(RXEmitter<FileOpened> opened) {
-            super(8.0);
-            getChildren().addAll(
-                    fileButton(opened, "Route.txt",
-                            "Start at Pine Lake.\nFollow the blue trail to the ridge.\nReturn along the river."),
-                    fileButton(opened, "Kit.txt", "Water and lunch\nRain jacket\nMap and compass"),
-                    fileButton(opened, "Plan.txt",
-                            "08:00   Meet at the station\n09:30   Reach the lake\n12:00   Lunch on the ridge"));
+        MainWindow() {
+            getStyleClass().add("main-window");
+            RXSubject<TreeItem<String>> selected = RXStreams.subject();
+            RXSubject<TreeItem<String>> navigation = RXStreams.subject();
+
+            FileTreeView files = new FileTreeView();
+            EditorView editor = new EditorView();
+            StatusBar status = new StatusBar(navigation);
+
+            subscriptions = RXSubscription.combine(
+                    selected.subscribe(editor::openItem),
+                    selected.subscribe(status::showPath),
+                    navigation.subscribe(files::reveal),
+                    files.publishSelections(selected),
+                    editor.documentLengths().subscribe(status::showLength));
+
+            Label explorer = new Label("Explorer");
+            explorer.getStyleClass().add("title");
+            VBox sidebar = new VBox(explorer, files);
+            sidebar.getStyleClass().add("sidebar");
+            VBox.setVgrow(files, Priority.ALWAYS);
+            setTop(header());
+            setLeft(sidebar);
+            setCenter(editor);
+            setBottom(status);
+            files.openFirstFile();
         }
 
-        private RXButton fileButton(RXEmitter<FileOpened> opened, String name, String content) {
-            RXButton button = new RXButton(name);
-            button.setMaxWidth(Double.MAX_VALUE);
-            button.setOnAction(event -> opened.emit(new FileOpened(++number, name, content)));
-            return button;
-        }
-    }
-
-    // ==================== Subscribers ====================
-
-    private static final class FilePreview extends VBox {
-
-        private final Label title = new Label("File preview");
-        private final Label content = new Label("Choose a file to read it here.");
-
-        FilePreview() {
-            getStyleClass().add("result-card");
+        private HBox header() {
+            Label title = new Label("Field notes");
             title.getStyleClass().add("title");
-            content.setWrapText(true);
-            content.setMinHeight(Region.USE_PREF_SIZE);
-            getChildren().addAll(title, content);
+            Label description = new Label("Select a file. RXSubject updates the editor and breadcrumb together.");
+            description.getStyleClass().add("description");
+            description.setWrapText(true);
+            VBox heading = new VBox(3.0, title, description);
+            heading.getStyleClass().add("heading");
+            HBox.setHgrow(heading, Priority.ALWAYS);
+            Label scope = new Label("Session only");
+            scope.getStyleClass().add("scope");
+            scope.setMinWidth(Region.USE_PREF_SIZE);
+            HBox header = new HBox(14.0, icon("notebook-icon"), heading, scope);
+            header.getStyleClass().add("header");
+            header.setAlignment(Pos.CENTER_LEFT);
+            return header;
         }
 
-        void showFile(FileOpened file) {
-            title.setText(file.caption());
-            content.setText(file.content());
+        void dispose() {
+            subscriptions.unsubscribe();
         }
     }
 
-    private static final class OpenHistory extends VBox {
+    // ==================== File tree ====================
 
-        private final RXListView<String> entries = new RXListView<>();
-        private RXSubscription recording;
+    private static final class Document extends TreeItem<String> {
 
-        OpenHistory(RXObservableStream<FileOpened> opened) {
-            super(8.0);
-            RXCheckBox recordHistory = new RXCheckBox("Record history");
-            recordHistory.setSelected(true);
-            recording = opened.subscribe(this::addEntry);
-            recordHistory.setOnAction(event -> {
-                if (recordHistory.isSelected()) {
-                    recording = opened.subscribe(this::addEntry);
-                } else {
-                    stopRecording();
-                }
-            });
+        private String text;
 
-            entries.setPlaceholder(new Label("No files recorded yet"));
-            VBox.setVgrow(entries, Priority.ALWAYS);
-            getChildren().addAll(recordHistory, entries);
+        Document(String name, String text) {
+            super(name, icon("file-icon"));
+            this.text = text;
+        }
+    }
+
+    private static final class FileTreeView extends TreeView<String> {
+
+        private final Document first = new Document("Ridge walk.txt", """
+                Saturday, 18 May   /   Pine Lake
+
+                Take the blue trail from the north shore. At the old footbridge, \
+                turn left and climb through the pines to the ridge.
+
+                Along the way
+
+                08:30    Meet at the boathouse
+                10:00    Stop at the overlook
+                12:15    Lunch by the waterfall
+
+                Bring a warm layer. It gets windy above the tree line.""");
+
+        FileTreeView() {
+            getStyleClass().add("file-tree-view");
+            setRoot(folder("Pine Lake",
+                    folder("Routes", first,
+                            new Document("Lake loop.txt", "Walk clockwise from the jetty.\n\n"
+                                    + "The west shore has a small beach with a good view of the ridge."),
+                            new Document("Return trip.txt", "Follow the river back to the station.\n\n"
+                                    + "The last train leaves at 17:40.")),
+                    folder("Packing",
+                            new Document("Day pack.txt", "Water bottle\nRain jacket\nMap and compass\nWarm layer"),
+                            new Document("Lunch.txt", "Bread and cheese\nApples\nA flask of tea")),
+                    folder("Journal",
+                            new Document("First morning.txt", "Mist hung over the lake until nine. "
+                                    + "We heard the first boat long before we could see it."),
+                            new Document("Birds.txt",
+                                    "North shore\n\nGrey heron\nCommon kingfisher\nGreat crested grebe"))));
         }
 
-        private void addEntry(FileOpened file) {
-            entries.getItems().add(0, file.caption());
-            entries.scrollTo(0);
+        @SafeVarargs
+        private static TreeItem<String> folder(String name, TreeItem<String>... children) {
+            TreeItem<String> folder = new TreeItem<>(name, icon("folder-icon"));
+            folder.getChildren().setAll(children);
+            folder.setExpanded(true);
+            return folder;
         }
 
-        void stopRecording() {
-            recording.unsubscribe();
+        RXSubscription publishSelections(RXEmitter<TreeItem<String>> selected) {
+            return RXStreams.values(getSelectionModel().selectedItemProperty()).subscribe(selected::emit);
         }
+
+        void openFirstFile() {
+            getSelectionModel().select(first);
+        }
+
+        void reveal(TreeItem<String> folder) {
+            folder.setExpanded(true);
+            getSelectionModel().select(folder);
+            scrollTo(getRow(folder));
+            requestFocus();
+        }
+    }
+
+    // ==================== Editor ====================
+
+    private static final class EditorView extends VBox {
+
+        private final Label title = new Label();
+        private final TextArea body = new TextArea();
+        private Document current;
+
+        EditorView() {
+            getStyleClass().add("editor-view");
+            title.getStyleClass().add("title");
+            body.setWrapText(true);
+            VBox.setVgrow(body, Priority.ALWAYS);
+            getChildren().addAll(title, body);
+        }
+
+        RXObservableStream<Number> documentLengths() {
+            return RXStreams.values(body.lengthProperty(), true);
+        }
+
+        void openItem(TreeItem<String> item) {
+            if (current != null) {
+                current.text = body.getText();
+            }
+            current = item instanceof Document file ? file : null;
+            title.setText(item == null ? "No selection" : item.getValue());
+            body.setEditable(current != null);
+            body.setPromptText(current == null ? "Choose a file in the explorer to start editing." : "");
+            body.setText(current == null ? "" : current.text);
+        }
+    }
+
+    // ==================== Status bar ====================
+
+    private static final class StatusBar extends HBox {
+
+        private final RXBreadcrumbBar<String> breadcrumbBar = new RXBreadcrumbBar<>();
+        private final List<TreeItem<String>> path = new ArrayList<>();
+        private final Label length = new Label();
+
+        StatusBar(RXEmitter<TreeItem<String>> navigation) {
+            super(12.0);
+            getStyleClass().add("status-bar");
+            setAlignment(Pos.CENTER_LEFT);
+            breadcrumbBar.setOnNavigate(event -> navigation.emit(path.get(event.getIndex())));
+            HBox.setHgrow(breadcrumbBar, Priority.ALWAYS);
+            length.setMinWidth(Region.USE_PREF_SIZE);
+            getChildren().addAll(breadcrumbBar, length);
+        }
+
+        void showPath(TreeItem<String> item) {
+            path.clear();
+            for (TreeItem<String> node = item; node != null; node = node.getParent()) {
+                path.add(0, node);
+            }
+            breadcrumbBar.getItems().setAll(path.stream().map(TreeItem::getValue).toList());
+            length.setVisible(item instanceof Document);
+            length.setManaged(length.isVisible());
+        }
+
+        void showLength(Number count) {
+            length.setText(count + (count.intValue() == 1 ? " character" : " characters"));
+        }
+    }
+
+    private static Region icon(String styleClass) {
+        Region icon = new Region();
+        icon.getStyleClass().add(styleClass);
+        RXSizing.lockToPrefSize(icon);
+        icon.setMouseTransparent(true);
+        return icon;
     }
 
     public static void main(String[] args) {

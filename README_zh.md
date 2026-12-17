@@ -565,7 +565,7 @@ stage.setOnHidden(event -> views.unsubscribe());
 
 在 FX 线程上调用 `emit` 会同步分发每个事件，新订阅者只收到订阅之后的事件。后台线程上报进度可以用 `post`，它只保留最新的待投递值，可能跳过中间更新。
 
-在 Sampler 中打开 **RXStreams → Component communication** 卡片即可试用。页面的 **Open demo** 菜单里，[Component communication](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/stream/ComponentCommunicationDemo.java) 演示暂停历史记录后预览如何继续更新，[Message bus](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/stream/MessageBusDemo.java) 演示一个订阅者记录全部消息，另一个只筛选紧急消息并做防抖。
+在 Sampler 的 **RXStreams** 页面，试试 **Component communication** 卡片。暂停历史记录后，文件预览仍会更新。在 **Open demo** 菜单里，[Component communication](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/stream/ComponentCommunicationDemo.java) 展示一个小型文本编辑器。选中文件时，编辑器和面包屑各自收到同一条选择事件。点击面包屑中的目录，文件树会收到导航请求并选中对应目录。[Message bus](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/stream/MessageBusDemo.java) 演示一个订阅者记录全部消息，另一个只筛选紧急消息并做防抖。
 
 ### 表单验证
 
