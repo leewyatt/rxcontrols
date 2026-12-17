@@ -116,14 +116,6 @@ public final class RXStreamsSamples {
                                 + " A binding is enough when one value simply follows another."),
                 List.of(
                         communication(life),
-                        SampleCard.large("Search as you type",
-                                "debounce waits for a pause in typing, and switchMapAsync cancels the lookup a newer"
-                                        + " query replaces, so a slow answer never lands over a newer one.",
-                                search(life)),
-                        SampleCard.large("Sign-up form",
-                                "combineLatest joins a server check of the username with local checks of the other"
-                                        + " fields; the button turns on once all of them pass.",
-                                signUp(life)),
                         SampleCard.canvas("Debounce and throttle",
                                 "Move the pointer over the pad. debounce waits for 400 ms of quiet, throttle lets the"
                                         + " first move of each 400 ms through, and throttleLatest also delivers the"
@@ -133,6 +125,14 @@ public final class RXStreamsSamples {
                                 "Click Send request a few times in a row: each lane runs the same requests through a"
                                         + " different operator.",
                                 requests(life)),
+                        SampleCard.large("Search as you type",
+                                "debounce waits for a pause in typing, and switchMapAsync cancels the lookup a newer"
+                                        + " query replaces, so a slow answer never lands over a newer one.",
+                                search(life)),
+                        SampleCard.large("Sign-up form",
+                                "combineLatest joins a server check of the username with local checks of the other"
+                                        + " fields; the button turns on once all of them pass.",
+                                signUp(life)),
                         SampleCard.small("Autosave",
                                 "snapshots copies the list on every change; after a pause, exhaustMapLatestAsync"
                                         + " saves one copy at a time and always saves the last.",
