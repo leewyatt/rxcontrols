@@ -15,6 +15,8 @@
     -home-muted: -showcase-caption-color;
     -home-accent: -fx-accent;
     -home-on-accent: white;
+    -home-star-background: rgba(230, 162, 60, 0.16);
+    -home-star-border: rgba(230, 162, 60, 0.45);
     -home-violet: ladder(-fx-background, #a371f7 49%, #8250df 50%);
     -home-pink: ladder(-fx-background, #db61a2 49%, #bf3989 50%);
     -home-green: ladder(-fx-background, #3fb950 49%, #1a7f37 50%);
@@ -27,6 +29,8 @@
     -home-stage: ladder(-color-bg-default, derive(-color-bg-subtle, 5%) 49%, derive(-color-bg-subtle, -3%) 50%);
     -home-line: -color-border-default;
     -home-on-accent: -color-fg-emphasis;
+    -home-star-background: -color-warning-subtle;
+    -home-star-border: -color-warning-muted;
     -home-violet: ladder(-color-bg-default, #a371f7 49%, #8250df 50%);
     -home-pink: ladder(-color-bg-default, #db61a2 49%, #bf3989 50%);
     -home-green: ladder(-color-bg-default, #3fb950 49%, #1a7f37 50%);
@@ -248,6 +252,13 @@
     -fx-shape: "M0 4.25H8.6L5.6 1.25L6.7 0.15L11.6 5L6.7 9.85L5.6 8.75L8.6 5.75H0Z";
 }
 
+.sampler-home .star-glyph {
+    -fx-pref-width: 1.416667em; /* 17 */
+    -fx-pref-height: 1.416667em; /* 17 */
+    -fx-background-color: ladder(-home-card, derive(-rx-warning, 35%) 49%, derive(-rx-warning, -30%) 50%);
+    -fx-shape: "M12 2.6 L14.53 9.12 L21.51 9.51 L16.09 13.93 L17.88 20.69 L12 16.9 L6.12 20.69 L7.91 13.93 L2.49 9.51 L9.47 9.12 Z M10.32 10.29 L5.72 10.56 L9.29 13.48 L8.12 17.94 L12 15.45 L15.88 17.94 L14.71 13.48 L18.28 10.56 L13.68 10.29 L12 6 Z";
+}
+
 .sampler-home .github-glyph {
     -fx-pref-width: 16px;
     -fx-pref-height: 16px;
@@ -344,6 +355,10 @@
     -rx-beam-fill: linear-gradient(to right, -home-violet, -home-pink);
 }
 
+.sampler-home .star-beam {
+    -rx-beam-fill: linear-gradient(to right, -rx-warning, -home-pink);
+}
+
 .sampler-home .green-beam {
     -rx-beam-fill: linear-gradient(to right, -home-green, -home-cyan);
 }
@@ -382,31 +397,25 @@
     -fx-underline: false;
 }
 
-.sampler-home .rx-reaction-button.solid-star,
-.sampler-home .rx-reaction-button.solid-star:focused,
-.sampler-home .rx-reaction-button.solid-star:selected,
-.sampler-home .rx-reaction-button.solid-star:selected:focused {
-    -fx-background-color: -home-text;
+.sampler-home .star-button {
+    -fx-background-color: -home-star-background;
     -fx-background-insets: 0;
     -fx-background-radius: 8px;
-    -fx-padding: 7px 14px;
-    -fx-text-fill: -home-card;
+    -fx-border-color: -home-star-border;
+    -fx-border-radius: 8px;
+    -fx-padding: 7px 12px;
+    -fx-graphic-text-gap: 0.5em; /* 6 */
+    -fx-text-fill: -home-text;
     -fx-font-weight: bold;
     -fx-cursor: hand;
 }
 
-.sampler-home .rx-reaction-button.solid-star:hover {
-    -fx-background-color: derive(-home-text, -12%);
+.sampler-home .star-button:hover {
+    -fx-border-color: -rx-warning;
 }
 
-.sampler-home .rx-reaction-button.solid-star .reaction-icon {
-    -fx-pref-width: 15px;
-    -fx-pref-height: 15px;
-    -fx-background-color: -home-card;
-}
-
-.sampler-home .rx-reaction-button.solid-star:selected .reaction-icon {
-    -fx-background-color: -rx-reaction-color;
+.sampler-home .star-button:focused {
+    -fx-border-color: -fx-focus-color;
 }
 
 .sampler-home .author-card .rx-chip,

@@ -4,15 +4,12 @@ import io.github.leewyatt.rxcontrols.RXBorderBeam;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXChip;
 import io.github.leewyatt.rxcontrols.RXChipSet;
-import io.github.leewyatt.rxcontrols.RXReactionButton;
 import io.github.leewyatt.rxcontrols.RXRibbonBadge;
-import io.github.leewyatt.rxcontrols.animation.burst.BurstAnimation;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpoint;
 import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
 import io.github.leewyatt.rxcontrols.layout.RXCol;
 import io.github.leewyatt.rxcontrols.layout.RXColSpec;
 import io.github.leewyatt.rxcontrols.layout.RXRow;
-import javafx.animation.PauseTransition;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Hyperlink;
@@ -45,7 +42,7 @@ final class HomeSpotlight {
             .breakpoint(RXBreakpoint.SM, 360.0)
             .build();
 
-    private static final Duration STAR_LINK_DELAY = Duration.seconds(2.0);
+    private static final double BEAM_LINE_WIDTH = 2.0;
     private static final String STAR_HINT = "A star helps others find it.";
 
     private HomeSpotlight() {
@@ -108,7 +105,7 @@ final class HomeSpotlight {
 
         RXBorderBeam beam = new RXBorderBeam(card);
         beam.getStyleClass().add("violet-beam");
-        beam.setLineWidth(2.0);
+        beam.setLineWidth(BEAM_LINE_WIDTH);
         beam.setBeamSize(120.0);
         beam.setCycleDuration(Duration.seconds(4.0));
 
@@ -128,33 +125,25 @@ final class HomeSpotlight {
     // ==================== Star ====================
 
     private static Node starCard(Consumer<String> openLink) {
-        Label hint = wrapped("", "caption");
-        VBox card = new VBox(10.0, wrapped("Enjoying RXControls?", "strong"), starButton(openLink, hint), hint);
+        VBox card = new VBox(10.0, wrapped("Enjoying RXControls?", "strong"),
+                starButton(openLink), wrapped(STAR_HINT, "caption"));
         card.setAlignment(Pos.CENTER);
         card.getStyleClass().add("spotlight-card");
-        return card;
+
+        RXBorderBeam beam = new RXBorderBeam(card);
+        beam.getStyleClass().add("star-beam");
+        beam.setLineWidth(BEAM_LINE_WIDTH);
+        beam.setBeamSize(90.0);
+        beam.setCycleDuration(Duration.seconds(3.5));
+        return beam;
     }
 
-    /** A star toggle that thanks the user in the hint and then opens the repository. */
-    private static RXReactionButton starButton(Consumer<String> openLink, Label hint) {
-        RXReactionButton star = new RXReactionButton("Star on GitHub");
-        star.getStyleClass().addAll(RXReactionButton.STYLE_CLASS_STAR, "star-button");
-        star.setBurstAnimation(BurstAnimation.SPARKLES);
-        star.setMinWidth(Region.USE_PREF_SIZE);
-        hint.setText(STAR_HINT);
-        // The browser opens once the burst has played; un-starring before then cancels it.
-        PauseTransition delay = new PauseTransition(STAR_LINK_DELAY);
-        delay.setOnFinished(event -> openLink.accept(SamplerHome.REPO_URL));
-        star.selectedProperty().addListener((obs, was, starred) -> {
-            star.setText(starred ? "Starred" : "Star on GitHub");
-            hint.setText(starred ? "Thank you!" : STAR_HINT);
-            if (starred) {
-                delay.playFromStart();
-            } else {
-                delay.stop();
-            }
-        });
-        return star;
+    private static RXButton starButton(Consumer<String> openLink) {
+        RXButton starButton = new RXButton("Star on GitHub", glyph("star-glyph"));
+        starButton.getStyleClass().add("star-button");
+        starButton.setMinWidth(Region.USE_PREF_SIZE);
+        starButton.setOnAction(event -> openLink.accept(SamplerHome.REPO_URL));
+        return starButton;
     }
 
     // ==================== Author ====================
@@ -172,7 +161,7 @@ final class HomeSpotlight {
         RXBorderBeam beam = new RXBorderBeam(card);
         beam.getStyleClass().add("green-beam");
         beam.setBeamCount(2);
-        beam.setLineWidth(2.0);
+        beam.setLineWidth(BEAM_LINE_WIDTH);
         beam.setBeamSize(60.0);
         beam.setCycleDuration(Duration.seconds(3.0));
         return beam;
@@ -188,12 +177,9 @@ final class HomeSpotlight {
      * @return the strip
      */
     static Node strip(Consumer<String> openLink) {
-        Label hint = text("", "caption");
-        RXReactionButton star = starButton(openLink, hint);
-        star.getStyleClass().add("solid-star");
         FlowPane starHead = new FlowPane(8.0, 4.0, text("Enjoying RXControls?", "strong"),
                 text("Open source · Apache 2.0", "caption"));
-        HBox starLine = new HBox(12.0, star, hint);
+        HBox starLine = new HBox(12.0, starButton(openLink), wrapped(STAR_HINT, "caption"));
         starLine.setAlignment(Pos.CENTER_LEFT);
         VBox starSide = new VBox(10.0, starHead, starLine);
 
