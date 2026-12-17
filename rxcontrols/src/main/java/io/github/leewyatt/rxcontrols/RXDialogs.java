@@ -273,9 +273,7 @@ public final class RXDialogs {
     private static final KeyCodeCombination PLAIN_ENTER = new KeyCodeCombination(KeyCode.ENTER);
 
     /**
-     * Shows an indeterminate circular indicator without a message. Busy dialogs
-     * ignore Escape and backdrop clicks. While focus is inside the dialog, it
-     * consumes plain Enter so a covered default button cannot fire.
+     * Shows an indeterminate circular indicator without a message.
      *
      * @param owner a node inside the target overlay pane
      * @return a handle to close when the work finishes
@@ -300,7 +298,8 @@ public final class RXDialogs {
     /**
      * Shows a custom busy indicator. Supply a display-only node that is not
      * in use elsewhere, such as a label with a graphic. The dialog releases
-     * the node when it finishes closing.
+     * the node when it finishes closing. For interactive content such as a
+     * cancel button or an editable field, use {@link RXDialog} directly.
      *
      * @param owner     a node inside the target overlay pane
      * @param indicator the node to display in place of the circular indicator
@@ -635,8 +634,14 @@ public final class RXDialogs {
     // ==================== Busy handle ====================
 
     /**
-     * Handle for a {@link #busy(Node, String) busy} dialog: close it when the work
-     * it covers has finished.
+     * Handle for a {@linkplain RXDialogs#busy(Node, String) busy dialog}.
+     * Call {@link #close()} when the work finishes unless a task already
+     * handles dismissal.
+     *
+     * <p>Busy dialogs ignore Escape and backdrop clicks. They consume unmodified
+     * Enter while focus is inside the dialog. If focus moves outside it, for
+     * example to a sidebar outside the covered {@link RXOverlayPane}, Enter
+     * can still trigger a scene-wide accelerator such as a default button.</p>
      */
     public static final class Busy {
 
