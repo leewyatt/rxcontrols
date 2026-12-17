@@ -18,6 +18,7 @@ RXControls 是一个面向桌面应用的 JavaFX 17 控件库，提供 127 个 U
 - 包含内嵌 View 与弹层 Picker 的完整日期时间家族。
 - Button、Toggle、Chip、Slider、Progress、Skeleton、Badge、Transition、Dialog、Snackbar 和导航组件家族。
 - 可复用的页面转场、填充、线条和粒子爆发动画策略。
+- [RXStreams](#值流与事件通信) 支持组件间一对多事件通信、输入防抖和异步结果处理。
 - 表单验证：同步与异步规则、警告、字段标记，以及跟随焦点的提示卡和字段图标：错误、警告、等待服务器答复，以及按需显示的通过，各有不同的形状，消息在图标的 Tooltip 里。
 - 长时间动画会在控件不再实际显示时自动暂停。
 - 默认适配 Modena，并提供可选的 AtlantaFX 主题桥。
@@ -539,16 +540,32 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 - `RXTreeShowingProperty` —— 观察节点通过祖先、Scene 和 Window 链是否实际显示。
 - `RXAtlantaFXThemeBridge` —— 可选的逐 Scene AtlantaFX 颜色 token 桥。
 
-### 值流
+### 值流与事件通信
 
-包 `io.github.leewyatt.rxcontrols.utils.stream`。运行在 JavaFX Application Thread 上的值流，用于输入防抖、丢弃过期结果的异步任务和忙碌状态：
+`io.github.leewyatt.rxcontrols.utils.stream` 包提供运行在 JavaFX 应用线程上的值流。可以用它组合多个属性的值、对输入做防抖或节流、跟踪忙碌状态，以及丢弃后台任务的过期结果。
 
-- `RXStreams` —— 入口：从属性、可观察列表、事件、定时器、Future 和自定义来源创建流。
+- `RXStreams` —— 从属性、可观察列表、JavaFX 原生事件（`events`）、定时器、Future 和自定义来源创建流。
 - `RXObservableStream` —— 流及其操作符。
 - `RXTaskStream` —— 异步操作符返回的流，增加 `cancelOn`。
-- `RXSubject` —— 手动推入值的流，也可以从后台线程推入。
-- `RXSubscription` —— `subscribe` 返回的句柄。
+- `RXSubject` —— 把应用事件广播给当前所有订阅者。
+- `RXSubscription` —— `subscribe` 返回的句柄，调用 `unsubscribe()` 退订。
 - `RXEmitter` —— 接收流的值和错误。
+
+**一次发布，多个组件独立响应。** 用 `RXStreams.subject()` 就能在窗口内建立一条类型安全的事件总线。下面的按钮只负责发布文件名，标题和历史记录各自订阅。连续两次打开同一文件，两个订阅者都会收到两次事件。
+
+```java
+RXSubject<String> opened = RXStreams.subject();
+RXSubscription views = RXSubscription.combine(
+        opened.subscribe(title::setText),
+        opened.subscribe(name -> history.getItems().add(0, name)));
+
+openButton.setOnAction(event -> opened.emit("Route.txt"));
+stage.setOnHidden(event -> views.unsubscribe());
+```
+
+在 FX 线程上调用 `emit` 会同步分发每个事件，新订阅者只收到订阅之后的事件。后台线程上报进度可以用 `post`，它只保留最新的待投递值，可能跳过中间更新。
+
+在 Sampler 中打开 **RXStreams → Component communication** 卡片即可试用。页面的 **Open demo** 菜单里，[Component communication](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/stream/ComponentCommunicationDemo.java) 演示暂停历史记录后预览如何继续更新，[Message bus](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/stream/MessageBusDemo.java) 演示一个订阅者记录全部消息，另一个只筛选紧急消息并做防抖。
 
 ### 表单验证
 
