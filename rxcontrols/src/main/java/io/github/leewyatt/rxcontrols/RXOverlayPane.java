@@ -46,11 +46,10 @@ import java.util.Set;
  * the content and in a fixed order: navigation menu panels, then snackbars,
  * then dialogs, then a tour, then bursts. The hint cards and field icons of
  * {@code RXValidationFeedback} lie right above the content for a field in
- * the content, so the other overlays cover them, and above the dialogs for a
- * field in a dialog. Each overlay is created the first time it
- * is used. They are not public children of the pane; a page is replaced with
- * {@link #setContent(Node)}, which leaves open dialogs and snackbars as they
- * are.</p>
+ * the content, so the other overlays cover them. In a dialog they lie just
+ * above that dialog, below any later dialog and its backdrop. Each overlay
+ * is created on first use. Replacing the page with {@link #setContent(Node)}
+ * leaves open dialogs and snackbars as they are.</p>
  *
  * <p>A pane can sit anywhere in a scene, and panes can be nested: a pane
  * around a part of the window keeps what is requested from inside it within
@@ -95,7 +94,7 @@ public class RXOverlayPane extends Region {
 
             @Override
             public ValidationHintLayer layerFor(RXOverlayPane pane, Node field) {
-                return pane.ensureValidationHintLayer(!pane.isInContent(field));
+                return pane.validationHintLayerFor(field);
             }
 
             @Override
@@ -352,15 +351,17 @@ public class RXOverlayPane extends Region {
         return contentHintLayer;
     }
 
-    // Whether the node is inside the content rather than in an overlay. A node
-    // whose parents do not lead to this pane, such as one in a sub-scene of the
-    // content, counts as content.
-    private boolean isInContent(Node node) {
-        Node child = node;
-        while (child != null && child.getParent() != this) {
-            child = child.getParent();
+    private ValidationHintLayer validationHintLayerFor(Node field) {
+        for (Node node = field; node != null && node != this; node = node.getParent()) {
+            if (node.getParent() == this) {
+                return ensureValidationHintLayer(node != currentContent);
+            }
+            if (node instanceof RXDialog<?> dialog && node.getParent() instanceof DialogLayer layer) {
+                return layer.ensureValidationHintLayer(dialog);
+            }
         }
-        return child == null || child == currentContent;
+        // The pane itself and fields whose parent chain ends at a sub-scene root count as content.
+        return ensureValidationHintLayer(false);
     }
 
     TourLayer ensureTourLayer() {

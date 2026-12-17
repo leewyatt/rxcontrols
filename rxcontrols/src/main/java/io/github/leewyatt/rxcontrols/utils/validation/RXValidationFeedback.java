@@ -75,9 +75,10 @@ import java.util.logging.Logger;
  * checks report. It glides to the next field that has something to say, and
  * goes away while the focused field has nothing to say or is scrolled out of
  * sight. It lies in the nearest {@code RXOverlayPane} above the field, in the
- * field's own window: above the page for a field in the page, so that the
- * pane's other overlays cover it, and above the dialogs for a field in a
- * dialog. It never takes the mouse. Without such a pane no card is shown, and
+ * field's own window. Page fields have their hints below the pane's other
+ * overlays. A dialog's hints and icons sit just above that dialog, so a
+ * later modal dialog covers them and blocks presses on the icons.
+ * The card never takes the mouse. Without such a pane no card is shown, and
  * a warning is logged once for the form; a form in a popup window needs a
  * pane around the popup's content, and a form in a {@code SubScene} one inside
  * the sub-scene. {@link #hintCardVisible(boolean)} turns the card off.</p>

@@ -26,9 +26,9 @@ public final class ValidationFeedbackAccess {
         RXOverlayPane hostOf(Node field);
 
         /**
-         * Returns the hint layer of the pane for a field, creating it on first
-         * use: the one above the content for a field in the content, the one
-         * above the dialogs for a field in a dialog or another overlay.
+         * Returns the hint layer for the field, creating it on first use.
+         * Each dialog has its own layer. The pane has separate layers for
+         * the page and the remaining overlays.
          *
          * @param pane  the overlay pane
          * @param field the field

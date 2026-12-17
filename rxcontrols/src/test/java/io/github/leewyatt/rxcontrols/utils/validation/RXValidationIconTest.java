@@ -1,11 +1,12 @@
 package io.github.leewyatt.rxcontrols.utils.validation;
 
+import com.sun.javafx.scene.SceneHelper;
 import io.github.leewyatt.rxcontrols.RXDialog;
+import io.github.leewyatt.rxcontrols.RXDialogContent;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.internal.DialogLayer;
 import io.github.leewyatt.rxcontrols.internal.ValidationHintLayer;
 import javafx.application.Platform;
-import javafx.event.Event;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
@@ -22,7 +23,6 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.input.PickResult;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
@@ -353,11 +353,7 @@ class RXValidationIconTest {
         });
         pulses();
         fx(() -> {
-            Region icon = iconOf(form.email);
-            Point2D center = icon.localToScene(icon.getWidth() / 2.0, icon.getHeight() / 2.0);
-            Event.fireEvent(icon, new MouseEvent(MouseEvent.MOUSE_PRESSED, center.getX(), center.getY(), 0, 0,
-                    MouseButton.PRIMARY, 1, false, false, false, false, true, false, false, true, false, false,
-                    new PickResult(icon, center.getX(), center.getY())));
+            clickAt(iconOf(form.email));
             assertSame(form.email, form.root.getScene().getFocusOwner());
         });
     }
@@ -368,37 +364,76 @@ class RXValidationIconTest {
     void aFieldInADialogHasItsIconAboveTheDialog() {
         open();
         TextField code = new TextField();
-        RXValidator validator = new RXValidator();
-        RXValidationFeedback feedback = new RXValidationFeedback();
+        RXDialog<ButtonType> dialog = new RXDialog<>();
         fx(() -> {
-            feedback.show(validator.check(code.textProperty()).errorIf(String::isBlank, "Enter the code"), code);
-            form.validator.validate();
-            RXDialog<ButtonType> dialog = new RXDialog<>();
+            form.feedback.show(form.validator.check(code.textProperty()).errorIf(String::isBlank, "Enter the code"), code);
             dialog.setAnimated(false);
             dialog.getButtonTypes().setAll(ButtonType.OK);
             dialog.setContent(new VBox(code));
             dialog.show(form.button);
-            validator.validate();
+            form.validator.validate();
         });
         pulses();
         fx(() -> {
             List<Node> children = form.root.getChildrenUnmodifiable();
-            int dialogs = indexOf(children, DialogLayer.class);
-            int below = 0;
-            int above = 0;
-            for (Region icon : icons(form.root)) {
-                if (children.indexOf(icon.getParent()) < dialogs) {
-                    below++;
-                } else {
-                    above++;
-                }
-            }
-            assertEquals(2, below, "the page fields: below the dialog");
-            assertEquals(1, above, "the dialog field: above it");
+            DialogLayer dialogs = (DialogLayer) dialog.getParent();
+            ValidationHintLayer page = layerOf(form.root);
+            assertTrue(children.indexOf(page) < children.indexOf(dialogs));
+            assertEquals(2, icons(page).size(), "the page fields stay below the dialog");
+            assertEquals(1, icons(dialogs).size());
+            assertEquals(List.of(dialog, iconOf(code).getParent()), dialogs.getChildrenUnmodifiable());
+            dialog.close();
         });
+    }
+
+    @Test
+    void aModalDialogBlocksPressesOnTheIconOfTheDialogBelowIt() {
+        TextField code = new TextField();
+        Button keepEditing = new Button("Keep editing");
+        RXDialog<ButtonType> lower = new RXDialog<>();
+        RXDialog<ButtonType> upper = new RXDialog<>();
         fx(() -> {
-            feedback.dispose();
-            validator.dispose();
+            form = new Form();
+            show(form.root, 700, 420);
+            form.feedback.show(form.validator.check(code.textProperty()).errorIf(String::isBlank, "Required"), code);
+            RXDialogContent body = new RXDialogContent("Edit", null);
+            body.setContent(code);
+            lower.setContent(body);
+            lower.setAnimated(false);
+            lower.setPrefCardWidth(540);
+            lower.getButtonTypes().add(ButtonType.CANCEL);
+            lower.show(form.button);
+            form.validator.validate();
+            upper.setAnimated(false);
+            upper.setPrefCardWidth(300);
+            upper.setCloseOnBackdropClick(false);
+            upper.setContent(keepEditing);
+            upper.show(lower);
+            keepEditing.requestFocus();
+        });
+        pulses();
+        fx(() -> {
+            Scene scene = code.getScene();
+            Region icon = iconOf(code);
+            assertSame(keepEditing, scene.getFocusOwner());
+            clickAt(icon);
+            assertTrue(upper.isShowing());
+            assertSame(keepEditing, scene.getFocusOwner(), "the backdrop blocks the lower icon");
+            upper.setModal(false);
+            clickAt(icon);
+            assertSame(code, scene.getFocusOwner(), "the icon is outside the non-modal card");
+            upper.setModal(true);
+            upper.close();
+            lower.lookup(".button").requestFocus();
+            clickAt(icon);
+            assertSame(code, scene.getFocusOwner(), "the icon works again after close");
+            lower.close();
+            lower.show(form.button);
+        });
+        pulses();
+        fx(() -> {
+            assertEquals(1, icons(lower.getParent()).size(), "a reopened form keeps its error");
+            lower.close();
         });
     }
 
@@ -649,13 +684,14 @@ class RXValidationIconTest {
         throw new AssertionError("no hint layer");
     }
 
-    private static int indexOf(List<Node> children, Class<?> kind) {
-        for (int i = 0; i < children.size(); i++) {
-            if (kind.isInstance(children.get(i))) {
-                return i;
-            }
+    // Let the scene pick the target so that a covering dialog can intercept the press.
+    private static void clickAt(Region icon) {
+        Point2D center = icon.localToScene(icon.getWidth() / 2.0, icon.getHeight() / 2.0);
+        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+            SceneHelper.processMouseEvent(icon.getScene(), new MouseEvent(type, center.getX(), center.getY(), 0, 0,
+                    MouseButton.PRIMARY, 1, false, false, false, false, type == MouseEvent.MOUSE_PRESSED,
+                    false, false, false, false, false, null));
         }
-        return -1;
     }
 
     private void show(Parent root, double width, double height) {

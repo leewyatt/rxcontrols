@@ -329,7 +329,7 @@ public class RXOverlayPaneTest {
     }
 
     @Test
-    public void aFieldInTheContentGetsTheHintLayerBelowTheOverlaysAndAFieldInADialogTheOneAbove() throws Exception {
+    public void aFieldUsesTheHintLayerOfItsNearestPaneOrDialog() throws Exception {
         onFx(() -> {
             TextField inContent = new TextField();
             Button owner = new Button("owner");
@@ -337,16 +337,53 @@ public class RXOverlayPaneTest {
             new Scene(pane, 400.0, 300.0);
             TextField inDialog = new TextField();
             RXDialog<ButtonType> dialog = dialog();
-            dialog.setContent(new VBox(inDialog));
+            TextField local = new TextField();
+            RXOverlayPane inner = new RXOverlayPane(local);
+            dialog.setContent(new VBox(inDialog, inner));
             dialog.show(owner);
 
             assertSame(pane, ValidationFeedbackAccess.hostOf(inContent));
             assertSame(pane, ValidationFeedbackAccess.hostOf(inDialog));
             assertSame(pane.ensureValidationHintLayer(false), ValidationFeedbackAccess.layerFor(pane, inContent));
-            assertSame(pane.ensureValidationHintLayer(true), ValidationFeedbackAccess.layerFor(pane, inDialog));
-            assertEquals(List.of("VBox", "ValidationHintLayer", "DialogLayer", "ValidationHintLayer"), kinds(pane));
+            assertSame(inner, ValidationFeedbackAccess.hostOf(local));
+            assertSame(inner.ensureValidationHintLayer(false), ValidationFeedbackAccess.layerFor(inner, local));
+            assertSame(inner.ensureValidationHintLayer(false), ValidationFeedbackAccess.layerFor(inner, inner));
+            assertEquals(List.of(dialog), dialog.getParent().getChildrenUnmodifiable(), "no dialog hints yet");
+            ValidationHintLayer hints = ValidationFeedbackAccess.layerFor(pane, inDialog);
+            assertEquals(List.of(dialog, hints), dialog.getParent().getChildrenUnmodifiable());
+            assertEquals(List.of("VBox", "ValidationHintLayer", "DialogLayer"), kinds(pane));
             assertSame(pane.ensureValidationHintLayer(false), ValidationFeedbackAccess.layerFor(pane, pane),
                     "the pane itself counts as content");
+        });
+    }
+
+    @Test
+    public void lateValidationStaysWithItsDialogUntilItLeavesTheStack() throws Exception {
+        onFx(() -> {
+            RXOverlayPane pane = new RXOverlayPane(new Button("owner"));
+            new Scene(pane, 500, 400);
+            TextField first = new TextField();
+            TextField second = new TextField();
+            RXDialog<ButtonType> lower = dialog();
+            lower.setContent(first);
+            lower.show(pane);
+            RXDialog<ButtonType> upper = dialog();
+            upper.setContent(second);
+            upper.show(lower);
+
+            Parent stack = lower.getParent();
+            ValidationHintLayer above = ValidationFeedbackAccess.layerFor(pane, second);
+            ValidationHintLayer below = ValidationFeedbackAccess.layerFor(pane, first);
+            assertSame(below, ValidationFeedbackAccess.layerFor(pane, first));
+            assertEquals(List.of(lower, below, upper, above), stack.getChildrenUnmodifiable());
+            pane.resize(640, 480);
+            pane.layout();
+            assertBounds(below, 640, 480, "the dialog hints follow the size of the pane");
+            lower.close();
+            assertNull(below.getParent());
+            assertEquals(List.of(upper, above), stack.getChildrenUnmodifiable());
+            upper.close();
+            assertTrue(stack.getChildrenUnmodifiable().isEmpty());
         });
     }
 

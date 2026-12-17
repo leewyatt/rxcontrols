@@ -57,7 +57,9 @@ import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -356,6 +358,7 @@ class RXValidationHintCardTest {
     @Test
     void aFieldInADialogGetsItsCardAboveTheDialog() {
         SignUpForm form = new SignUpForm();
+        RXDialog<ButtonType> dialog = new RXDialog<>();
         TextField username = new TextField();
         Button owner = new Button("Open");
         AtomicReference<RXOverlayPane> root = new AtomicReference<>();
@@ -367,7 +370,6 @@ class RXValidationHintCardTest {
             feedback = new RXValidationFeedback().show(form.usernameCheck, username);
             root.set(new RXOverlayPane(new VBox(owner)));
             show(root.get(), 420.0, 320.0);
-            RXDialog<ButtonType> dialog = new RXDialog<>();
             dialog.setAnimated(false);
             dialog.getButtonTypes().setAll(ButtonType.OK);
             dialog.setContent(new VBox(username));
@@ -382,9 +384,10 @@ class RXValidationHintCardTest {
         sleep(SETTLE_MILLIS);
 
         fx(() -> {
-            List<Node> children = root.get().getChildrenUnmodifiable();
             ValidationHintLayer layer = (ValidationHintLayer) card(root.get()).getParent();
-            assertTrue(children.indexOf(layer) > indexOf(children, DialogLayer.class), "above the dialog");
+            DialogLayer stack = assertInstanceOf(DialogLayer.class, layer.getParent());
+            assertEquals(List.of(dialog, layer), stack.getChildrenUnmodifiable());
+            assertSame(layer, root.get().lookup(".validation-icon").getParent(), "the icon shares the card's layer");
             Bounds field = layer.sceneToLocal(username.localToScene(username.getLayoutBounds()));
             Bounds card = box(card(root.get()));
             assertTrue(card.getMinY() >= field.getMaxY(), "below the field");
@@ -908,27 +911,9 @@ class RXValidationHintCardTest {
         return layers.get(index);
     }
 
-    private static int indexOf(List<Node> children, Class<?> kind) {
-        for (int i = 0; i < children.size(); i++) {
-            if (kind.isInstance(children.get(i))) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     // The layer also holds the icons of the fields, below the card.
     private static MorphCard card(RXOverlayPane root) {
-        for (Node child : root.getChildrenUnmodifiable()) {
-            if (child instanceof ValidationHintLayer layer) {
-                for (Node node : layer.getChildren()) {
-                    if (node instanceof MorphCard card) {
-                        return card;
-                    }
-                }
-            }
-        }
-        return null;
+        return (MorphCard) root.lookup(".validation-hint-layer > .morph-card");
     }
 
     private static int cards(ValidationHintLayer layer) {
