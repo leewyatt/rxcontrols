@@ -613,6 +613,11 @@ public class RXDialog<R> extends Control {
      * takes focus on show and gives it back on hide, and Tab stays in whichever card holds
      * focus.</p>
      *
+     * <p>When a modal dialog contains another {@code RXOverlayPane} with its own
+     * modal dialog, Tab and Shift+Tab stay in the inner card while it has focus.
+     * From the outer card, traversal skips controls behind the inner backdrop
+     * and can enter the foreground card.</p>
+     *
      * @return the modal property
      */
     public final BooleanProperty modalProperty() {

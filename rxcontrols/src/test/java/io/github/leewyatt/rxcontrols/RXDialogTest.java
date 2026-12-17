@@ -666,6 +666,127 @@ public class RXDialogTest {
     }
 
     @Test
+    public void nestedModalHandlesTabBeforeItsParent() throws Exception {
+        runOnFx(() -> {
+            Button behind = new Button("Delete address");
+            RXDialog<ButtonType> parent = newDialog(ButtonType.CANCEL);
+            parent.setContent(new RXOverlayPane(behind));
+            Scene scene = showAndLayout(parent, 640, 480).getScene();
+            TextField address = new TextField();
+            RXDialog<ButtonType> child = newDialog(ButtonType.OK);
+            child.setContent(address);
+            child.show(behind);
+            Node ok = scene.getFocusOwner();
+            assertTrue(isInside(ok, child));
+
+            pressTab(ok, false);
+            assertSame(address, scene.getFocusOwner());
+            pressChordAtFocusOwner(scene, KeyCode.TAB, false, true);
+            assertSame(ok, scene.getFocusOwner());
+            pressTab(ok, true);
+            assertSame(address, scene.getFocusOwner());
+            pressTab(address, true);
+            assertSame(ok, scene.getFocusOwner());
+            child.close();
+            parent.close();
+        });
+    }
+
+    @Test
+    public void tabFromOutsideALocalBackdropEntersTheChildInBothDirections() throws Exception {
+        runOnFx(() -> {
+            Button before = new Button("Name");
+            Button behind = new Button("Delete address");
+            Button after = new Button("Notes");
+            RXDialog<ButtonType> parent = newDialog(ButtonType.CANCEL);
+            parent.setContent(new VBox(before, new RXOverlayPane(behind), after));
+            Scene scene = showAndLayout(parent, 640, 480).getScene();
+            Node cancel = scene.getFocusOwner();
+            RXDialog<ButtonType> child = newDialog(ButtonType.OK);
+            TextField address = new TextField();
+            child.setContent(address);
+            child.show(behind);
+            Node ok = scene.getFocusOwner();
+
+            before.requestFocus();
+            pressTab(before, false);
+            assertSame(address, scene.getFocusOwner(), "forward traversal enters the first control in the card");
+            after.requestFocus();
+            pressTab(after, true);
+            assertSame(ok, scene.getFocusOwner(), "backward traversal enters the last control in the card");
+            after.requestFocus();
+            pressTab(after, false);
+            assertSame(cancel, scene.getFocusOwner(), "controls outside the local pane remain reachable");
+
+            child.setModal(false);
+            before.requestFocus();
+            pressTab(before, false);
+            assertSame(behind, scene.getFocusOwner(), "a non-modal child alone does not block its pane");
+            child.setModal(true);
+            assertSame(ok, scene.getFocusOwner());
+            child.close();
+            before.requestFocus();
+            pressTab(before, false);
+            assertSame(behind, scene.getFocusOwner(), "the local pane is traversable again after close");
+            parent.close();
+        });
+    }
+
+    @Test
+    public void nestedNonModalAboveAModalKeepsItsOwnTabCycle() throws Exception {
+        runOnFx(() -> {
+            Button behind = new Button("Edit");
+            RXDialog<ButtonType> parent = newDialog(ButtonType.CANCEL);
+            parent.setContent(new RXOverlayPane(behind));
+            Scene scene = showAndLayout(parent, 640, 480).getScene();
+            RXDialog<ButtonType> modal = newDialog(ButtonType.OK);
+            modal.show(behind);
+            Node ok = scene.getFocusOwner();
+            RXDialog<ButtonType> help = newDialog(ButtonType.CLOSE);
+            help.setModal(false);
+            help.show(behind);
+            Node close = scene.getFocusOwner();
+
+            pressTab(close, false);
+            assertSame(close, scene.getFocusOwner());
+            ok.requestFocus();
+            pressTab(ok, true);
+            assertSame(ok, scene.getFocusOwner());
+            help.close();
+            modal.close();
+            parent.close();
+        });
+    }
+
+    @Test
+    public void localBackdropBlocksTabUntilTheCloseTransitionEnds() throws Exception {
+        runOnFx(() -> {
+            Button behind = new Button("Delete address");
+            RXDialog<ButtonType> parent = newDialog(ButtonType.CANCEL);
+            Stage stage = showInWindow(parent, new RXOverlayPane(behind));
+            try {
+                Scene scene = stage.getScene();
+                Node cancel = scene.getFocusOwner();
+                RXDialog<ButtonType> child = newDialog();
+                child.setContent(new Label("Saving"));
+                child.show(behind);
+                Node card = scene.getFocusOwner();
+                child.setAnimated(true);
+                child.setAnimationDuration(Duration.seconds(1));
+                child.close();
+                assertTrue(backdrop(child).isVisible());
+                pressTab(card, false);
+                assertSame(card, scene.getFocusOwner());
+                cancel.requestFocus();
+                pressTab(cancel, false);
+                assertSame(card, scene.getFocusOwner(), "an empty card still blocks the button behind it");
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
     public void aNonModalDialogAboveAModalOneTakesFocusAndTabStaysInTheCards() throws Exception {
         AtomicReference<StackWindow> holder = new AtomicReference<>();
         AtomicReference<Node> focusedBelow = new AtomicReference<>();

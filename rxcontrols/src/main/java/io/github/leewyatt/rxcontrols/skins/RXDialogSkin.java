@@ -4,8 +4,10 @@ import io.github.leewyatt.rxcontrols.RXDialog.CloseReason;
 import io.github.leewyatt.rxcontrols.RXBackdrop;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXDialog;
+import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
 import io.github.leewyatt.rxcontrols.internal.DialogAccess;
+import io.github.leewyatt.rxcontrols.internal.DialogLayer;
 import io.github.leewyatt.rxcontrols.internal.EscapeCloseSupport;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
@@ -934,9 +936,12 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         return null;
     }
 
+    private boolean trapsTab() {
+        return (getSkinnable().isShowing() || closeInFlight) && inFrontOfBackdrop(true);
+    }
+
     private void handleTabTrap(KeyEvent event) {
-        if (event.getCode() != KeyCode.TAB || (!getSkinnable().isShowing() && !closeInFlight)
-                || !inFrontOfBackdrop(true)) {
+        if (event.getCode() != KeyCode.TAB || !trapsTab()) {
             return;
         }
         Scene scene = getSkinnable().getScene();
@@ -953,10 +958,17 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if ((event.isControlDown() || event.isAltDown() || event.isMetaDown()) && !textInputTraversal) {
             return;
         }
-        List<Node> focusables = new ArrayList<>();
-        for (Node child : panel.getChildrenUnmodifiable()) {
-            collectFocusable(child, focusables);
+        // The outer filter runs first. Let the innermost card with its own trap handle the key.
+        if (event.getTarget() instanceof Node target) {
+            for (Node node = target; node != null && node != getSkinnable(); node = node.getParent()) {
+                if (node instanceof RXDialog<?> dialog && dialog.getSkin() instanceof RXDialogSkin skin
+                        && skin.trapsTab()) {
+                    return;
+                }
+            }
         }
+        List<Node> focusables = new ArrayList<>();
+        collectCardFocusables(focusables);
         // Take over traversal entirely so focus can never reach the content behind the backdrop.
         event.consume();
         if (focusables.isEmpty()) {
@@ -972,8 +984,42 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         focusables.get(next).requestFocus();
     }
 
+    private void collectCardFocusables(List<Node> out) {
+        for (Node child : panel.getChildrenUnmodifiable()) {
+            collectFocusable(child, out);
+        }
+    }
+
+    private static RXDialogSkin foregroundCard(RXOverlayPane pane) {
+        for (Node overlay : pane.getChildrenUnmodifiable()) {
+            if (!(overlay instanceof DialogLayer layer)) {
+                continue;
+            }
+            List<Node> cards = layer.getChildrenUnmodifiable();
+            for (int i = cards.size() - 1; i >= 0; i--) {
+                if (cards.get(i) instanceof RXDialog<?> dialog && dialog.isVisible()
+                        && dialog.getSkin() instanceof RXDialogSkin skin && skin.trapsTab()) {
+                    return skin;
+                }
+            }
+        }
+        return null;
+    }
+
     private static void collectFocusable(Node node, List<Node> out) {
         if (node == null || !node.isVisible() || node.isDisabled()) {
+            return;
+        }
+        RXDialogSkin front = node instanceof RXOverlayPane pane ? foregroundCard(pane) : null;
+        if (front != null) {
+            // From outside the local backdrop, enter the card at its first or last stop.
+            if (!front.panel.isDisabled()) {
+                int start = out.size();
+                front.collectCardFocusables(out);
+                if (out.size() == start) {
+                    out.add(front.panel);
+                }
+            }
             return;
         }
         if (node.isFocusTraversable()) {
