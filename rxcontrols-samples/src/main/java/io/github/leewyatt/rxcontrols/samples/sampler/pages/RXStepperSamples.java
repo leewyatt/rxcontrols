@@ -308,7 +308,8 @@ public final class RXStepperSamples {
             ownerFeedback.dispose();
             owner.dispose();
         });
-        return frame(WIDE_FRAME_WIDTH, 300.0, withBar(stepper, status, back, next));
+        // Keep the feedback inside the page so perspective transitions also transform it.
+        return frame(WIDE_FRAME_WIDTH, 300.0, new RXOverlayPane(withBar(stepper, status, back, next)));
     }
 
     private static CompletableFuture<Boolean> isFree(String address) {
@@ -439,7 +440,8 @@ public final class RXStepperSamples {
 
     private static VBox form(Node... fields) {
         VBox form = new VBox(28.0, fields);
-        form.setPadding(new Insets(8.0, 0.0, 0.0, 0.0));
+        // The stepper clips its content, and validation icons straddle the field corners.
+        form.setPadding(new Insets(8.0, 12.0, 0.0, 12.0));
         return form;
     }
 
