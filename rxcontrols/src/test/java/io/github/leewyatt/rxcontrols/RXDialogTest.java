@@ -914,6 +914,44 @@ public class RXDialogTest {
     }
 
     @Test
+    public void closeButtonReservesSpaceInTheFirstRowOfStandardContent() throws Exception {
+        runOnFx(() -> {
+            RXDialog<ButtonType> dialog = newDialog(ButtonType.OK);
+            RXDialogContent content = new RXDialogContent("Replace all files in the destination folder?", "Continue?");
+            dialog.setContent(content);
+            dialog.setStyle("-fx-font-size: 20px;");
+            Region root = showAndLayout(dialog, 800, 600);
+            Region heading = (Region) content.lookup(".heading");
+            Region body = (Region) content.lookup(".body");
+            double normalInset = heading.getInsets().getRight();
+
+            dialog.setCloseButtonVisible(true);
+            layoutTree(root, 800, 600);
+            Region title = (Region) heading.lookup(".title");
+            Node close = dialog.lookup(".close-button");
+            assertTrue(title.localToScene(title.getWidth(), 0).getX() < close.localToScene(0, 0).getX(),
+                    "the title must end before the close button");
+            assertEquals(normalInset, body.getInsets().getRight(), "the second row keeps its full width");
+
+            double closeInset = heading.getInsets().getRight();
+            content.setContentText(null);
+            layoutTree(root, 800, 600);
+            assertEquals(closeInset, heading.getInsets().getRight());
+            assertEquals(heading.getInsets().getTop(), heading.getInsets().getBottom());
+
+            content.setHeaderText(null);
+            content.setContentText("Continue?");
+            layoutTree(root, 800, 600);
+            assertEquals(closeInset, body.getInsets().getRight(), "the body now shares the top row with the close button");
+
+            dialog.setCloseButtonVisible(false);
+            layoutTree(root, 800, 600);
+            assertEquals(normalInset, body.getInsets().getRight());
+            dialog.close();
+        });
+    }
+
+    @Test
     public void closeButtonIsASquareThatFollowsTheFontSize() throws Exception {
         runOnFx(() -> {
             RXDialog<ButtonType> dialog = gestureDialog();

@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXDialog;
+import io.github.leewyatt.rxcontrols.RXDialogContent;
 import io.github.leewyatt.rxcontrols.RXPopover;
 import io.github.leewyatt.rxcontrols.RXSearchField;
 import io.github.leewyatt.rxcontrols.RXSearchFieldCell;
@@ -323,14 +324,17 @@ public class RXSearchFieldShowcase extends RXShowcaseApplication {
 
         // Escape inside an overlay: the suggestions first, then the text, then the overlay. With an empty
         // field, Enter is left to the dialog's default button.
+        RXDialogContent content = new RXDialogContent();
+        content.setHeaderText("Search inside a dialog");
+        content.setContent(overlaySearch());
         RXDialog<ButtonType> dialog = new RXDialog<>();
-        dialog.setContent(overlaySearch("Search inside a dialog"));
+        dialog.setContent(content);
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
         Button inDialog = new Button("Open in dialog");
         inDialog.setMaxWidth(Double.MAX_VALUE);
         inDialog.setOnAction(event -> dialog.show(inDialog));
 
-        RXPopover popover = new RXPopover(overlaySearch("Search inside a popover"));
+        RXPopover popover = new RXPopover(new VBox(10.0, new Label("Search inside a popover"), overlaySearch()));
         Button inPopover = new Button("Open in popover");
         inPopover.setMaxWidth(Double.MAX_VALUE);
         inPopover.setOnAction(event -> popover.show(inPopover));
@@ -350,13 +354,13 @@ public class RXSearchFieldShowcase extends RXShowcaseApplication {
                 row(hint));
     }
 
-    private Node overlaySearch(String title) {
+    private RXSearchField<String> overlaySearch() {
         RXSearchField<String> search = new RXSearchField<>();
         search.setPrefWidth(PREVIEW_WIDTH);
         search.getHistory().setAll("javafx css", "gradle");
         search.setSuggestionFactory(this::ask);
         search.setOnSubmitted(event -> appendLog("Submitted \"" + event.getQuery() + "\" in an overlay"));
-        return new VBox(10.0, new Label(title), search);
+        return search;
     }
 
     // ==================== Simulated service ====================

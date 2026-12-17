@@ -244,11 +244,12 @@ public class RXDialogShowcase extends RXShowcaseApplication {
                             "builder → " + (result == null ? "—" : result.getText())));
         });
         Button gated = facadeButton("create()… validWhen (OK gated on a checkbox)", b -> {
-
             CheckBox agree = new CheckBox("I accept the terms");
-            VBox content = new VBox(10.0, new Label("Please accept the terms to continue."), agree);
+            RXDialogContent content = new RXDialogContent();
+            content.setHeaderText("Terms");
+            content.setContent(new VBox(10.0, new Label("Please accept the terms to continue."), agree));
             RXDialogs.create(b).type(RXDialogs.Type.CONFIRMATION)
-                    .title("Terms").content(content)
+                    .content(content)
                     .buttons(ButtonType.CANCEL, ButtonType.OK)
                     .validWhen(agree.selectedProperty())
                     .closeButtonVisible(true)

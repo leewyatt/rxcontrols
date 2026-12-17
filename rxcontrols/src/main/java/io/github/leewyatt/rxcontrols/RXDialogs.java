@@ -454,7 +454,8 @@ public final class RXDialogs {
 
         /**
          * Sets an explicit content node, overriding {@link #title(String)} /
-         * {@link #message(String)}.
+         * {@link #message(String)}. Use {@link RXDialogContent} for a custom
+         * body with the standard heading and padding.
          *
          * @param value the content node
          * @return this builder

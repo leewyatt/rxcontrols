@@ -3197,7 +3197,23 @@
     -fx-padding: 20 24 0 24;
 }
 
-/* Close (X) is dialog chrome: the skin overlays it at the content's trailing top corner. */
+.rx-dialog-content:header-only > .container > .heading {
+    -fx-padding: 20 24;
+}
+
+/* Only the top row shares space with the 2em close button and its corner inset. */
+.rx-dialog:has-close-button > .panel > .content-wrapper > .rx-dialog-content > .container > .heading {
+    -fx-padding: 20 3.333333em 0 24; /* 40 */
+}
+
+.rx-dialog:has-close-button > .panel > .content-wrapper > .rx-dialog-content:header-only > .container > .heading {
+    -fx-padding: 20 3.333333em 20 24; /* 40 */
+}
+
+.rx-dialog:has-close-button > .panel > .content-wrapper > .rx-dialog-content:body-only > .container > .body {
+    -fx-padding: 16 3.333333em 20 24; /* 40 */
+}
+
 .rx-dialog > .panel > .content-wrapper > .close-button {
     -fx-pref-width: 2em; /* 24 */
     -fx-pref-height: 2em; /* 24 */

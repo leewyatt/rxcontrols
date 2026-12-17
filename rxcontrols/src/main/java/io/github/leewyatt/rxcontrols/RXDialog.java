@@ -228,6 +228,7 @@ public class RXDialog<R> extends Control {
     private static final String DEFAULT_STYLE_CLASS = "rx-dialog";
 
     private static final PseudoClass SHOWING_PSEUDO_CLASS = PseudoClass.getPseudoClass("showing");
+    private static final PseudoClass HAS_CLOSE_BUTTON_PSEUDO_CLASS = PseudoClass.getPseudoClass("has-close-button");
 
     static {
         DialogAccess.install(new DialogAccess.Bridge() {
@@ -328,8 +329,10 @@ public class RXDialog<R> extends Control {
 
     /**
      * The card's main content node — an {@link RXDialogContent} or any bare
-     * {@code Node}. The skin renders it above the action bar built from
-     * {@link #getButtonTypes() buttonTypes}. May be {@code null} for an empty card.
+     * {@code Node}. May be {@code null} for an empty card. The skin renders
+     * the content above the action bar built from {@link #getButtonTypes() buttonTypes}.
+     * {@code RXDialogContent} supplies standard padding and leaves room for
+     * the optional close button. A bare node controls its own spacing.
      *
      * <p>If the content implements {@link RXDialogAware} (as {@link RXDialogContent}
      * does), this dialog injects itself into it while it is the content, so the
@@ -712,6 +715,11 @@ public class RXDialog<R> extends Control {
     // ==================== Close Button Visible ====================
 
     private final BooleanProperty closeButtonVisible = new StyleableBooleanProperty(DEFAULT_CLOSE_BUTTON_VISIBLE) {
+        @Override
+        protected void invalidated() {
+            pseudoClassStateChanged(HAS_CLOSE_BUTTON_PSEUDO_CLASS, get());
+        }
+
         @Override
         public CssMetaData<? extends Styleable, Boolean> getCssMetaData() {
             return StyleableProperties.CLOSE_BUTTON_VISIBLE;
