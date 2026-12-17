@@ -56,9 +56,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Skin for {@link RXDialog}. Stacks a full-bleed backdrop under a content-sized,
- * centered card; the dialog control itself fills the layer it is shown in, so the
- * backdrop covers the whole scene and the card floats at the centre.
+ * Skin for {@link RXDialog}. Centers the content-sized card in the hosting
+ * {@link RXOverlayPane}. The modal backdrop covers that pane, which may
+ * occupy only part of the scene.
  *
  * <p>The {@code CENTER} transition origin scales and fades the card; the four edge
  * origins slide it in by its own size while fading. A close that interrupts an
@@ -456,8 +456,8 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
     /**
      * {@inheritDoc}
      *
-     * <p>Unbounded so the dialog's {@code DialogLayer} (a {@code StackPane})
-     * stretches it to fill the layer, letting the backdrop cover the whole scene.</p>
+     * <p>The unbounded maximum width lets the dialog stretch across its
+     * {@code DialogLayer} so the backdrop spans the hosting {@link RXOverlayPane}.</p>
      */
     @Override
     protected double computeMaxWidth(double height, double topInset, double rightInset,

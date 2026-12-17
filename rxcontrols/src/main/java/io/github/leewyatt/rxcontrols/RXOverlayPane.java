@@ -56,10 +56,17 @@ import java.util.Set;
  * that part. A request goes to the nearest pane above its node; to show
  * further out, pass a node outside the inner pane, or the pane returned by
  * {@link #findOutermost(Node)}. The search starts at the node itself and
- * follows its parents. It continues from the root of a sub-scene at the
- * {@code SubScene} node, and from a popup window (a context menu, a combo box
- * list) at the node the popup was shown for; a burst and a navigation menu's
- * panel are the exceptions and stay in the window of their node.</p>
+ * follows its parents. From the root of a sub-scene it continues at the
+ * {@code SubScene} node.</p>
+ *
+ * <p>Dialogs, snackbars and tours can find a pane outside a popup window.
+ * The search continues at the popup's owner node or, if there is none, at
+ * the root of the owner window's scene. {@link #find(Node)} and
+ * {@link #findOutermost(Node)} follow the same path.</p>
+ *
+ * <p>Bursts, navigation menu panels and the hint cards and field icons of
+ * {@code RXValidationFeedback} look for a pane only in their own window.
+ * To show them in a popup, wrap its content in an {@code RXOverlayPane}.</p>
  *
  * <p>The pane does nothing when its content is replaced or when it leaves its
  * scene. A dialog that is open stays open and is there again when the pane is
@@ -187,8 +194,9 @@ public class RXOverlayPane extends Region {
     // ==================== Lookup ====================
 
     /**
-     * Finds the overlay pane a request made with the given node goes to: the
-     * node itself if it is an overlay pane, or else the nearest one above it.
+     * Finds the nearest overlay pane at or above the given node. If the node
+     * is in a popup and no pane is found there, the search continues through
+     * the popup's owner.
      *
      * <p>From inside a {@code SubScene}, a pane outside of it is found only
      * while the {@code SubScene} is in a scene.</p>
