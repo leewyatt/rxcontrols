@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.test;
 
 import io.github.leewyatt.rxcontrols.RXDialog;
+import io.github.leewyatt.rxcontrols.RXDialogContent;
 import io.github.leewyatt.rxcontrols.RXMaterialTextField;
 import io.github.leewyatt.rxcontrols.RXNavigationMenu;
 import io.github.leewyatt.rxcontrols.RXNavigationMenuItem;
@@ -190,8 +191,8 @@ public class ValidationHintVerification extends Application {
 
         RXDialog<ButtonType> dialog = new RXDialog<>();
         dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
-        VBox content = new VBox(8.0, new Label("Title"), title, new Label("Email"), email);
-        content.setStyle("-fx-padding: 16;");
+        RXDialogContent content = new RXDialogContent();
+        content.setContent(new VBox(8.0, new Label("Title"), title, new Label("Email"), email));
         dialog.setContent(content);
         dialog.setOnCloseRequest(event -> {
             if (event.getButtonType() == ButtonType.OK && !dialogValidator.validate()) {

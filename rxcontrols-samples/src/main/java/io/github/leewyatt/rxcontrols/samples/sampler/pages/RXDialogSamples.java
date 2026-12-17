@@ -124,7 +124,14 @@ public final class RXDialogSamples {
     private static void showRenameDialog(Node owner, BooleanProperty dialogOpen,
                                          Label workspaceName, Label status) {
         TextField field = new TextField(workspaceName.getText());
-        Label error = text("", "error-text");
+        Label error = text("The name cannot be empty.", "error-text");
+        error.setVisible(false);
+        error.managedProperty().bind(error.visibleProperty());
+        field.textProperty().addListener((obs, old, name) -> {
+            if (!name.isBlank()) {
+                error.setVisible(false);
+            }
+        });
         RXDialogContent content = new RXDialogContent();
         content.setHeaderText("Rename workspace");
         content.setContent(new VBox(6.0, field, error));
@@ -136,7 +143,7 @@ public final class RXDialogSamples {
         dialog.setResultConverter(type -> type);
         dialog.setOnCloseRequest(request -> {
             if (request.getButtonType() == saveType && field.getText().isBlank()) {
-                error.setText("The name cannot be empty.");
+                error.setVisible(true);
                 request.consume();
             }
         });
