@@ -12,6 +12,7 @@ import io.github.leewyatt.rxcontrols.RXMaterialTextField;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.RXSnackbars;
+import io.github.leewyatt.rxcontrols.RXSwitchButton;
 import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
@@ -19,6 +20,7 @@ import io.github.leewyatt.rxcontrols.utils.stream.RXObservableStream;
 import io.github.leewyatt.rxcontrols.utils.stream.RXStreams;
 import io.github.leewyatt.rxcontrols.utils.stream.RXSubject;
 import io.github.leewyatt.rxcontrols.utils.stream.RXSubscription;
+import javafx.animation.FadeTransition;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -148,53 +150,136 @@ public final class RXStreamsSamples {
 
     // ==================== Component communication ====================
 
+    private static final PseudoClass PAUSED = PseudoClass.getPseudoClass("paused");
+    private static final int HISTORY_LIMIT = 3;
+    private static final double CONNECTOR_OPACITY = 0.45;
+
     private record FileOpened(String name, String preview) {
     }
 
     private static SampleCard communication(SampleLifecycle life) {
         RXSubject<FileOpened> opened = RXStreams.subject();
-        VBox files = new VBox(8.0);
+        HBox publisher = new HBox(12.0, new VBox(2.0, text("Publisher", "headline"), text("RXSubject", "muted")));
+        publisher.getStyleClass().addAll("panel", "publisher");
+        publisher.setAlignment(Pos.CENTER);
+        publisher.setMaxWidth(Region.USE_PREF_SIZE);
+        int[] sequence = {0};
         for (FileOpened file : List.of(new FileOpened("Route.txt", "Follow the blue trail"),
                 new FileOpened("Kit.txt", "Bring a rain jacket"))) {
             RXButton button = solid("Open " + file.name());
-            button.setMaxWidth(Double.MAX_VALUE);
-            button.setOnAction(event -> opened.emit(file));
-            files.getChildren().add(button);
+            button.setOnAction(event -> {
+                // emit is synchronous, so both views can read the display number without changing the payload.
+                sequence[0]++;
+                opened.emit(file);
+            });
+            publisher.getChildren().add(button);
         }
-        RXCheckBox recordHistory = new RXCheckBox("Record history");
-        recordHistory.setSelected(true);
-        files.getChildren().add(recordHistory);
 
-        Label name = text("File preview", "headline");
-        Label content = text("Choose a file", "muted");
-        ReactiveKit.Counter previews = new ReactiveKit.Counter("preview updates");
+        DeliveryBranch previewBranch = new DeliveryBranch("preview", life);
+        DeliveryBranch historyBranch = new DeliveryBranch("history", life);
+        HBox fork = new HBox(spacer(), previewBranch, historyBranch, spacer());
+        Region stem = RXSizing.lockToPrefSize(new Region());
+        stem.getStyleClass().add("stem");
+        stem.setOpacity(CONNECTOR_OPACITY);
+
+        Label updates = text("0 updates", "muted");
+        int[] previewCount = {0};
+        FileEntry current = new FileEntry();
+        Label content = text("Open a file to see its contents.", "muted");
         RXSubscription preview = opened.subscribe(file -> {
-            name.setText("Preview · " + file.name());
+            current.display(sequence[0], file);
             content.setText(file.preview());
-            previews.set(previews.get() + 1);
+            updates.setText(count(++previewCount[0], "update"));
+            previewBranch.flash();
         });
 
-        Label lastRecorded = text("No entries yet", "muted");
-        ReactiveKit.Counter entries = new ReactiveKit.Counter("history entries");
-        entries.getStyleClass().add("accent");
+        RXSwitchButton recordHistory = new RXSwitchButton();
+        recordHistory.getStyleClass().add("small");
+        recordHistory.setAccessibleText("Record history");
+        recordHistory.setSelected(true);
+        VBox entries = new VBox(4.0);
+        for (int i = 0; i < HISTORY_LIMIT; i++) {
+            entries.getChildren().add(new FileEntry());
+        }
+        Label empty = text("The last " + HISTORY_LIMIT + " events appear here.", "muted");
+        StackPane recent = new StackPane(entries, empty);
+        recent.setAlignment(Pos.CENTER_LEFT);
         RXSubscription history = RXStreams.values(recordHistory.selectedProperty(), true)
+                .doOnNext(enabled -> {
+                    recordHistory.setText(enabled ? "Listening" : "Paused");
+                    historyBranch.pseudoClassStateChanged(PAUSED, !enabled);
+                })
                 .switchMap(enabled -> enabled ? opened : RXStreams.<FileOpened>empty())
                 .subscribe(file -> {
-                    lastRecorded.setText("Last entry · " + file.name());
-                    entries.set(entries.get() + 1);
+                    empty.setVisible(false);
+                    FileEntry oldest = (FileEntry) entries.getChildren().remove(HISTORY_LIMIT - 1);
+                    oldest.display(sequence[0], file);
+                    entries.getChildren().add(0, oldest);
+                    historyBranch.flash();
                 });
         life.whenDisposed(preview.and(history)::unsubscribe);
 
-        VBox reader = new VBox(8.0, name, content, previews);
-        VBox log = new VBox(8.0, text("History", "headline"), lastRecorded, entries);
-        for (VBox panel : List.of(reader, log)) {
-            panel.getStyleClass().add("panel");
-            panel.setPrefWidth(200.0);
-        }
+        VBox reader = subscriber("Preview", updates, new VBox(6.0, current, content));
+        VBox log = subscriber("History", recordHistory, recent);
+        HBox subscribers = new HBox(20.0, reader, log);
+        subscribers.getStyleClass().add("subscribers");
+        VBox communication = new VBox(publisher, stem, fork, subscribers);
+        communication.getStyleClass().add("communication");
+        communication.setAlignment(Pos.TOP_CENTER);
         return SampleCard.wide("Component communication",
-                "Both views subscribe to one RXSubject. Turn off Record history and open a file. Only the preview"
-                        + " updates. Resume recording to receive the next event.",
-                files, reader, log);
+                "Both views subscribe to one RXSubject. Open a file twice, pause History for one click,"
+                        + " then resume and open it again to see the gap.",
+                communication);
+    }
+
+    private static VBox subscriber(String title, Node status, Node body) {
+        HBox header = new HBox(8.0, text(title, "headline"), spacer(), status);
+        header.getStyleClass().add("header");
+        header.setAlignment(Pos.CENTER_LEFT);
+        VBox panel = new VBox(10.0, header, body);
+        panel.getStyleClass().add("panel");
+        panel.setPrefWidth(300.0);
+        return panel;
+    }
+
+    /** One numbered opening, reused when it falls out of the visible history. */
+    private static final class FileEntry extends HBox {
+
+        private final Label number = text("", "number");
+        private final Label name = new Label();
+
+        FileEntry() {
+            super(10.0);
+            getStyleClass().add("file-entry");
+            setAlignment(Pos.CENTER_LEFT);
+            getChildren().addAll(number, name);
+            setVisible(false);
+        }
+
+        void display(int sequence, FileOpened file) {
+            number.setText("#" + sequence);
+            name.setText(file.name());
+            setVisible(true);
+        }
+    }
+
+    /** A short flash marks a delivery after the subscriber has updated its view. */
+    private static final class DeliveryBranch extends Region {
+
+        private final FadeTransition highlight = new FadeTransition(Duration.millis(380), this);
+
+        DeliveryBranch(String side, SampleLifecycle life) {
+            getStyleClass().addAll("delivery-branch", side);
+            HBox.setHgrow(this, Priority.ALWAYS);
+            setOpacity(CONNECTOR_OPACITY);
+            highlight.setFromValue(1.0);
+            highlight.setToValue(CONNECTOR_OPACITY);
+            life.whenDisposed(highlight::stop);
+        }
+
+        void flash() {
+            highlight.playFromStart();
+        }
     }
 
     // ==================== Search as you type ====================

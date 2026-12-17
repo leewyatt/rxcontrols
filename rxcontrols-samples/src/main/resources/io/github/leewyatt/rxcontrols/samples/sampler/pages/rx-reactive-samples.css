@@ -103,6 +103,61 @@
 
 /*******************************************************************************
  *                                                                             *
+ * Component communication                                                     *
+ *                                                                             *
+ ******************************************************************************/
+.communication > .publisher {
+    -fx-padding: 10px 14px;
+}
+
+.communication > .stem {
+    -fx-pref-width: 2px;
+    -fx-pref-height: 14px;
+    -fx-background-color: -sampler-accent-text;
+}
+
+.delivery-branch {
+    -fx-pref-height: 20px;
+    -fx-border-color: -sampler-accent-text;
+}
+
+.delivery-branch.preview {
+    -fx-border-width: 2px 0 0 2px;
+    -fx-border-radius: 8px 0 0 0;
+}
+
+.delivery-branch.history {
+    -fx-border-width: 2px 2px 0 0;
+    -fx-border-radius: 0 8px 0 0;
+}
+
+.delivery-branch:paused {
+    -fx-border-color: -showcase-caption-color;
+    -fx-border-style: dashed;
+}
+
+.communication > .subscribers > .panel > .header > .rx-switch-button {
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.communication > .subscribers > .panel > .header > .rx-switch-button:selected {
+    -fx-text-fill: -sampler-accent-text;
+}
+
+.file-entry > .number {
+    -fx-alignment: center;
+    -fx-min-width: 36px;
+    -fx-padding: 3px 6px;
+    -fx-background-color: -sampler-accent-soft;
+    -fx-background-radius: 5px;
+    -fx-text-fill: ladder(-fx-background, -sampler-accent-text 45%, derive(-sampler-accent-text, -25%) 46%);
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+/*******************************************************************************
+ *                                                                             *
  * Search as you type                                                          *
  *                                                                             *
  ******************************************************************************/
