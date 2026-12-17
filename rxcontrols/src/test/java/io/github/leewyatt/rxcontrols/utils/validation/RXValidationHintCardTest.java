@@ -41,6 +41,8 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +59,9 @@ import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -356,6 +360,7 @@ class RXValidationHintCardTest {
     @Test
     void aFieldInADialogGetsItsCardAboveTheDialog() {
         SignUpForm form = new SignUpForm();
+        RXDialog<ButtonType> dialog = new RXDialog<>();
         TextField username = new TextField();
         Button owner = new Button("Open");
         AtomicReference<RXOverlayPane> root = new AtomicReference<>();
@@ -367,7 +372,6 @@ class RXValidationHintCardTest {
             feedback = new RXValidationFeedback().show(form.usernameCheck, username);
             root.set(new RXOverlayPane(new VBox(owner)));
             show(root.get(), 420.0, 320.0);
-            RXDialog<ButtonType> dialog = new RXDialog<>();
             dialog.setAnimated(false);
             dialog.getButtonTypes().setAll(ButtonType.OK);
             dialog.setContent(new VBox(username));
@@ -382,15 +386,84 @@ class RXValidationHintCardTest {
         sleep(SETTLE_MILLIS);
 
         fx(() -> {
-            List<Node> children = root.get().getChildrenUnmodifiable();
             ValidationHintLayer layer = (ValidationHintLayer) card(root.get()).getParent();
-            assertTrue(children.indexOf(layer) > indexOf(children, DialogLayer.class), "above the dialog");
+            DialogLayer stack = assertInstanceOf(DialogLayer.class, layer.getParent());
+            assertEquals(List.of(dialog, layer), stack.getChildrenUnmodifiable());
+            assertSame(layer, root.get().lookup(".validation-icon").getParent(), "the icon shares the card's layer");
             Bounds field = layer.sceneToLocal(username.localToScene(username.getLayoutBounds()));
             Bounds card = box(card(root.get()));
             assertTrue(card.getMinY() >= field.getMaxY(), "below the field");
             assertEquals(field.getMinX(), card.getMinX(), 1.0);
         });
         fx(() -> validator.get().dispose());
+    }
+
+    @Test
+    void bringingTheOnlyDialogToFrontDoesNotLeaveHintLayersBehind() {
+        fx(() -> {
+            RXOverlayPane root = new RXOverlayPane(new Button("Open"));
+            new Scene(root, 640, 420);
+            TextField field = new TextField();
+            RXDialog<ButtonType> dialog = editor(field);
+            dialog.show(root);
+            Parent stack = dialog.getParent();
+            RXValidator validator = new RXValidator();
+            feedback = new RXValidationFeedback().show(validator.check(field.textProperty())
+                    .errorIf(String::isBlank, "Required"), field);
+            validator.validate();
+            dialog.toFront();
+            dialog.close();
+            assertTrue(stack.getChildrenUnmodifiable().isEmpty());
+            validator.dispose();
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void reorderingAnEditorKeepsItsFocusedFieldAndHintsTogether(boolean front) {
+        RXOverlayPane root = new RXOverlayPane(new Button("Open"));
+        TextField field = new TextField();
+        RXDialog<ButtonType> dialog = editor(field);
+        RXDialog<ButtonType> other = editor(new TextField());
+        RXValidator validator = new RXValidator();
+        fx(() -> {
+            show(root, 640, 420);
+            (front ? dialog : other).show(root);
+            (front ? other : dialog).show(root);
+            feedback = new RXValidationFeedback().show(validator.check(field.textProperty())
+                    .errorIf(String::isBlank, "Required"), field);
+            validator.validate();
+            field.requestFocus();
+        });
+        waitFor("the focused editor shows its hint", () -> card(root) != null);
+        fx(() -> {
+            MorphCard hint = card(root);
+            Node icon = root.lookup(".validation-icon");
+            Parent layer = hint.getParent();
+            Parent stack = dialog.getParent();
+            if (front) {
+                dialog.toFront();
+            } else {
+                dialog.toBack();
+            }
+            assertEquals(front ? List.of(other, dialog, layer) : List.of(dialog, layer, other),
+                    stack.getChildrenUnmodifiable());
+            assertTrue(ownsFocus(field));
+            assertSame(hint, card(root));
+            assertSame(layer, icon.getParent());
+            dialog.close();
+            other.close();
+            assertTrue(stack.getChildrenUnmodifiable().isEmpty());
+            validator.dispose();
+        });
+    }
+
+    private static RXDialog<ButtonType> editor(TextField field) {
+        RXDialog<ButtonType> dialog = new RXDialog<>();
+        dialog.setAnimated(false);
+        dialog.setModal(false);
+        dialog.setContent(field);
+        return dialog;
     }
 
     @Test
@@ -908,27 +981,9 @@ class RXValidationHintCardTest {
         return layers.get(index);
     }
 
-    private static int indexOf(List<Node> children, Class<?> kind) {
-        for (int i = 0; i < children.size(); i++) {
-            if (kind.isInstance(children.get(i))) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
     // The layer also holds the icons of the fields, below the card.
     private static MorphCard card(RXOverlayPane root) {
-        for (Node child : root.getChildrenUnmodifiable()) {
-            if (child instanceof ValidationHintLayer layer) {
-                for (Node node : layer.getChildren()) {
-                    if (node instanceof MorphCard card) {
-                        return card;
-                    }
-                }
-            }
-        }
-        return null;
+        return (MorphCard) root.lookup(".validation-hint-layer > .morph-card");
     }
 
     private static int cards(ValidationHintLayer layer) {
