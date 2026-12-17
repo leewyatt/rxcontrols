@@ -60,9 +60,9 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.sp
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.ReactiveKit.text;
 
 /**
- * The RXStreams page: search as you type, a sign-up form that waits for a server check, the timing operators and
- * the async operators on moving lanes, a list that saves itself, polling that pauses with the page and progress
- * posted from a worker thread. Every server here is a timer; nothing is sent anywhere.
+ * The RXStreams page shows component communication, search as you type, a sign-up form with a server check,
+ * timing and async operators on moving lanes, autosave, polling and progress posted from a worker thread.
+ * Timers simulate all server calls.
  */
 public final class RXStreamsSamples {
 
@@ -107,13 +107,13 @@ public final class RXStreamsSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "Value streams on the JavaFX Application Thread: debounce input, combine values and run background"
-                        + " work whose late answers never overwrite newer ones.",
-                List.of("Input that changes faster than the work it starts: search as you type, live validation,"
-                                + " autosave, polling.",
-                        "For a value that only follows other values, with no timing or background work, a binding"
-                                + " is simpler."),
+                "Use streams on the JavaFX Application Thread to share events between components, combine values,"
+                        + " debounce input and discard stale results from background work.",
+                List.of("Use RXStreams.subject() when several views need to react to the same event independently.",
+                        "For search, validation or autosave, use a stream to control when work starts."
+                                + " A binding is enough when one value simply follows another."),
                 List.of(
+                        communication(life),
                         SampleCard.large("Search as you type",
                                 "debounce waits for a pause in typing, and switchMapAsync cancels the lookup a newer"
                                         + " query replaces, so a slow answer never lands over a newer one.",
@@ -144,6 +144,57 @@ public final class RXStreamsSamples {
                                         + " one to the FX thread, which redraws for a small share of them.",
                                 progress(life))),
                 ReactiveKit.STYLESHEET);
+    }
+
+    // ==================== Component communication ====================
+
+    private record FileOpened(String name, String preview) {
+    }
+
+    private static SampleCard communication(SampleLifecycle life) {
+        RXSubject<FileOpened> opened = RXStreams.subject();
+        VBox files = new VBox(8.0);
+        for (FileOpened file : List.of(new FileOpened("Route.txt", "Follow the blue trail"),
+                new FileOpened("Kit.txt", "Bring a rain jacket"))) {
+            RXButton button = solid("Open " + file.name());
+            button.setMaxWidth(Double.MAX_VALUE);
+            button.setOnAction(event -> opened.emit(file));
+            files.getChildren().add(button);
+        }
+        RXCheckBox recordHistory = new RXCheckBox("Record history");
+        recordHistory.setSelected(true);
+        files.getChildren().add(recordHistory);
+
+        Label name = text("File preview", "headline");
+        Label content = text("Choose a file", "muted");
+        ReactiveKit.Counter previews = new ReactiveKit.Counter("preview updates");
+        RXSubscription preview = opened.subscribe(file -> {
+            name.setText("Preview · " + file.name());
+            content.setText(file.preview());
+            previews.set(previews.get() + 1);
+        });
+
+        Label lastRecorded = text("No entries yet", "muted");
+        ReactiveKit.Counter entries = new ReactiveKit.Counter("history entries");
+        entries.getStyleClass().add("accent");
+        RXSubscription history = RXStreams.values(recordHistory.selectedProperty(), true)
+                .switchMap(enabled -> enabled ? opened : RXStreams.<FileOpened>empty())
+                .subscribe(file -> {
+                    lastRecorded.setText("Last entry · " + file.name());
+                    entries.set(entries.get() + 1);
+                });
+        life.whenDisposed(preview.and(history)::unsubscribe);
+
+        VBox reader = new VBox(8.0, name, content, previews);
+        VBox log = new VBox(8.0, text("History", "headline"), lastRecorded, entries);
+        for (VBox panel : List.of(reader, log)) {
+            panel.getStyleClass().add("panel");
+            panel.setPrefWidth(200.0);
+        }
+        return SampleCard.wide("Component communication",
+                "Both views subscribe to one RXSubject. Turn off Record history and open a file. Only the preview"
+                        + " updates. Resume recording to receive the next event.",
+                files, reader, log);
     }
 
     // ==================== Search as you type ====================
