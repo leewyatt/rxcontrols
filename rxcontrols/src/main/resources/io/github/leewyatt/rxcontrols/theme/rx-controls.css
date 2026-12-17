@@ -4959,11 +4959,11 @@
 .rx-dashboard-card:dragging,
 .rx-dashboard-card:resizing {
     -fx-effect: dropshadow(gaussian, -rx-elevation-umbra-color, 16, 0, 0, 8);
+    -fx-opacity: 0.85;
 }
 
 .rx-dashboard-card:dragging {
     -fx-cursor: closed-hand;
-    -fx-opacity: 0.85;
 }
 
 .rx-dashboard-card > .resize-handle.right {

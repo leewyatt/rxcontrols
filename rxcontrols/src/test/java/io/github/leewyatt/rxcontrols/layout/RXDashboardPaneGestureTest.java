@@ -421,6 +421,8 @@ public class RXDashboardPaneGestureTest {
             Point2D start = board.press(right, 4, 40);
             board.drag(right, start.getX() + 70, start.getY());
             board.layout();
+            board.a.applyCss();
+            assertTrue(board.a.getOpacity() > 0.0 && board.a.getOpacity() < 1.0, "translucent while resizing");
             assertTrue(board.a.getPseudoClassStates().contains(PseudoClass.getPseudoClass("resizing")));
             assertEquals(270.0, board.a.getWidth(), EPSILON, "follows the pointer");
             assertEquals(100.0, board.a.getHeight(), EPSILON);
@@ -428,6 +430,8 @@ public class RXDashboardPaneGestureTest {
             assertEquals(100.0, board.b.getLayoutY(), EPSILON, "B pushed in the preview");
             board.release(right, start.getX() + 70, start.getY());
             board.layout();
+            board.a.applyCss();
+            assertEquals(1.0, board.a.getOpacity(), EPSILON, "opaque after release");
             assertPlacement(board.a, 0, 0, 3, 1);
             assertPlacement(board.b, 2, 1, 1, 1);
             assertPlacement(board.c, 2, 2, 1, 1);
@@ -532,9 +536,13 @@ public class RXDashboardPaneGestureTest {
             Point2D start = board.press(corner, 12, 12);
             board.drag(corner, start.getX() + 100, start.getY() + 100);
             board.layout();
+            board.a.applyCss();
+            assertTrue(board.a.getOpacity() < 1.0, "translucent while resizing from the corner");
             board.pane.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.ESCAPE, false, false, false,
                     false));
             board.layout();
+            board.a.applyCss();
+            assertEquals(1.0, board.a.getOpacity(), EPSILON, "opaque after cancellation");
             assertEquals(200.0, board.a.getWidth(), EPSILON);
             assertEquals(100.0, board.a.getHeight(), EPSILON);
             board.release(corner, start.getX() + 100, start.getY() + 100);
