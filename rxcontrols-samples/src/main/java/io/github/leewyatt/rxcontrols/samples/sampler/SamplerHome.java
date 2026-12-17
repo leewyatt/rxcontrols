@@ -263,25 +263,29 @@ final class SamplerHome extends ScrollPane {
             // The column starts below the page padding. Keep that space above the heading.
             jumpingToCategories = true;
             scroller.scrollTo(categorySection.getLayoutY());
+            // A tall viewport may already be at the destination, with no value change.
+            finishJumpIfReached(jump, categorySection);
         });
-        vvalueProperty().addListener(obs -> {
-            if (!jumpingToCategories) {
-                return;
-            }
-            // Continue Tab traversal here only after the jump reaches its destination.
-            double travel = getContent().getLayoutBounds().getHeight() - getViewportBounds().getHeight();
-            if (getVvalue() < getVmax() && Math.round(getVvalue() * travel) < categorySection.getLayoutY()) {
-                return;
-            }
-            jumpingToCategories = false;
-            if (getScene() != null && getScene().getFocusOwner() == jump) {
-                categorySection.requestFocus();
-            }
-        });
+        vvalueProperty().addListener(obs -> finishJumpIfReached(jump, categorySection));
 
         HBox header = new HBox(14.0, words, jump);
         header.setAlignment(Pos.CENTER_LEFT);
         return header;
+    }
+
+    private void finishJumpIfReached(Node jump, Region categorySection) {
+        if (!jumpingToCategories) {
+            return;
+        }
+        double travel = getContent().getLayoutBounds().getHeight() - getViewportBounds().getHeight();
+        if (travel > 0.0 && getVvalue() < getVmax()
+                && Math.round(getVvalue() * travel) < categorySection.getLayoutY()) {
+            return;
+        }
+        jumpingToCategories = false;
+        if (getScene() != null && getScene().getFocusOwner() == jump) {
+            categorySection.requestFocus();
+        }
     }
 
     private void cancelJump() {
