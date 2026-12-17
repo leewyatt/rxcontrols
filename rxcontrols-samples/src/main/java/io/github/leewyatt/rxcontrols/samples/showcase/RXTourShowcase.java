@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.showcase;
 
 import io.github.leewyatt.rxcontrols.RXDialog;
+import io.github.leewyatt.rxcontrols.RXDialogContent;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.RXTour;
@@ -156,12 +157,11 @@ public class RXTourShowcase extends RXShowcaseApplication {
         app.setTop(toolBar);
         app.setLeft(notes);
 
-        Label heading = new Label("Settings");
-        heading.setStyle("-fx-font-weight: bold;");
-        VBox settings = new VBox(8.0, heading, new Label("Display name"), dialogName);
-        settings.setPadding(new Insets(20.0));
-        settings.setPrefWidth(300.0);
+        RXDialogContent settings = new RXDialogContent();
+        settings.setHeaderText("Settings");
+        settings.setContent(new VBox(8.0, new Label("Display name"), dialogName));
         dialog.setContent(settings);
+        dialog.setPrefCardWidth(300.0);
         dialog.getButtonTypes().setAll(ButtonType.OK);
         dialogStep.setAdvanceOn(ActionEvent.ACTION);
         settingsButton.setOnAction(event -> {

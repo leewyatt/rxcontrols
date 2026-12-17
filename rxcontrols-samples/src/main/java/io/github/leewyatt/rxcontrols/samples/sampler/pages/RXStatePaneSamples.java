@@ -72,7 +72,7 @@ public final class RXStatePaneSamples {
     private static RXStatePane pane(Node content) {
         RXStatePane pane = new RXStatePane();
         pane.setContent(content);
-        pane.getStyleClass().add("panel");
+        pane.getStyleClass().add("sample-panel");
         pane.setPrefSize(PANE_WIDTH, PANE_HEIGHT);
         pane.setMinHeight(PANE_HEIGHT);
         pane.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);

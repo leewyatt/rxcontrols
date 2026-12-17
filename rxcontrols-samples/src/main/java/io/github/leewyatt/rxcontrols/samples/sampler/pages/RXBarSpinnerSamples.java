@@ -112,7 +112,7 @@ public final class RXBarSpinnerSamples {
         }
         spinners.get(1).setVisible(true);
         rows.get(1).getStyleClass().add("playing");
-        list.getStyleClass().add("panel");
+        list.getStyleClass().add("sample-panel");
         list.setPrefWidth(340.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
         return list;
@@ -196,7 +196,7 @@ public final class RXBarSpinnerSamples {
             work.play();
         });
         VBox box = new VBox(14.0, result, generate);
-        box.getStyleClass().addAll("panel", "padded");
+        box.getStyleClass().addAll("sample-panel", "padded");
         box.setMaxWidth(Region.USE_PREF_SIZE);
         return box;
     }

@@ -35,17 +35,17 @@
     -fx-text-fill: #e11d48;
 }
 
-.example-card .panel {
+.example-card .sample-panel {
     -fx-background-color: -fx-text-box-border, -fx-control-inner-background;
     -fx-background-insets: 0, 1px;
     -fx-background-radius: 10px, 9px;
 }
 
-.example-card .panel.padded {
+.example-card .sample-panel.padded {
     -fx-padding: 18px;
 }
 
-.example-card .panel.padded-small {
+.example-card .sample-panel.padded-small {
     -fx-padding: 10px;
 }
 

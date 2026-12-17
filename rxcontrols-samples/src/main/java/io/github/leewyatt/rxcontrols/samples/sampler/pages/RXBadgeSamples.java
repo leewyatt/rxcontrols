@@ -131,7 +131,7 @@ public final class RXBadgeSamples {
                 service("Search", "Slow responses", "warning", false),
                 service("Payments", "Outage", "danger", false),
                 service("Deploy", "Rolling out v2.4", "primary", true));
-        list.getStyleClass().add("panel");
+        list.getStyleClass().add("sample-panel");
         list.setPrefWidth(340.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
         return list;
@@ -159,7 +159,7 @@ public final class RXBadgeSamples {
                 menuRow("note-icon", "Drafts", countPill(2, "info")),
                 menuRow("chart-icon", "Reports", textPill("New", "success")),
                 menuRow("bolt-icon", "Automations", textPill("Beta", "warning")));
-        list.getStyleClass().add("panel");
+        list.getStyleClass().add("sample-panel");
         list.setPrefWidth(300.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
         return list;

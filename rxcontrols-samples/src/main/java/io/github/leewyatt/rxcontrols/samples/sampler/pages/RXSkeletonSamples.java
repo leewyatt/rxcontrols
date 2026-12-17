@@ -98,7 +98,7 @@ public final class RXSkeletonSamples {
         HBox content = new HBox(14.0, realAvatar, realText);
 
         RXSkeletonPane pane = new RXSkeletonPane(skeleton, content, true);
-        pane.getStyleClass().addAll("panel", "padded");
+        pane.getStyleClass().addAll("sample-panel", "padded");
         pane.setPrefWidth(360.0);
         pane.setMaxWidth(Region.USE_PREF_SIZE);
 
@@ -131,7 +131,7 @@ public final class RXSkeletonSamples {
                 message("D", "Design handoff", "Three new assets were added to the board.", "violet"),
                 message("B", "Build status", "The nightly build finished cleanly.", "lime"));
         RXSkeletonPane pane = new RXSkeletonPane(skeleton, content, false);
-        pane.getStyleClass().add("panel");
+        pane.getStyleClass().add("sample-panel");
         pane.setPrefWidth(360.0);
         pane.setMaxWidth(Region.USE_PREF_SIZE);
 

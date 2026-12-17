@@ -180,7 +180,7 @@ public final class RXSegmentedStepIndicatorSamples {
         HBox actions = new HBox(8.0, skip, spacer(), next);
         VBox box = new VBox(10.0, steps, symbol, title, body, actions);
         box.setAlignment(Pos.TOP_CENTER);
-        box.getStyleClass().addAll("panel", "padded");
+        box.getStyleClass().addAll("sample-panel", "padded");
         box.setPrefWidth(320.0);
         box.setMaxWidth(Region.USE_PREF_SIZE);
         VBox.setMargin(symbol, new Insets(18.0, 0, 4.0, 0));
