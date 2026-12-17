@@ -6,6 +6,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
+import javafx.css.PseudoClass;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -34,8 +35,9 @@ import javafx.scene.layout.VBox;
  * <p>The header shows {@link #headerProperty() header} (a node) or, as a
  * convenience, {@link #headerTextProperty() headerText} (a string); likewise the
  * body shows {@link #contentProperty() content} or {@link #contentTextProperty()
- * contentText}. Heading and body padding are styled with standard {@code -fx-padding}
- * on the {@code .heading} / {@code .body} sub-structures.</p>
+ * contentText}. The default message aligns with the heading when one is present.
+ * Heading and body padding are styled with standard {@code -fx-padding} on the
+ * {@code .heading} / {@code .body} sub-structures.</p>
  *
  * <p>The header's trailing slot ({@link #headerTrailingProperty() headerTrailing}) takes
  * a custom node such as a menu or a bespoke close button — wire it through
@@ -50,6 +52,8 @@ import javafx.scene.layout.VBox;
 public class RXDialogContent extends RXDialogContentBase {
 
     private static final String DEFAULT_STYLE_CLASS = "rx-dialog-content";
+    private static final PseudoClass HEADER_ONLY = PseudoClass.getPseudoClass("header-only");
+    private static final PseudoClass BODY_ONLY = PseudoClass.getPseudoClass("body-only");
 
     private final VBox container = new VBox();
     private final HBox heading = new HBox();
@@ -355,6 +359,8 @@ public class RXDialogContent extends RXDialogContentBase {
         boolean visible = headerNode != null || hasText || getGraphic() != null || trailing != null;
         heading.setVisible(visible);
         heading.setManaged(visible);
+        StackPane.setAlignment(message, visible ? Pos.CENTER_LEFT : null);
+        updateSlotPseudoClasses();
     }
 
     private void updateBody() {
@@ -372,6 +378,12 @@ public class RXDialogContent extends RXDialogContentBase {
         boolean visible = bodyChild != null;
         body.setVisible(visible);
         body.setManaged(visible);
+        updateSlotPseudoClasses();
+    }
+
+    private void updateSlotPseudoClasses() {
+        pseudoClassStateChanged(HEADER_ONLY, heading.isManaged() && !body.isManaged());
+        pseudoClassStateChanged(BODY_ONLY, body.isManaged() && !heading.isManaged());
     }
 
     // ==================== Layout ====================
