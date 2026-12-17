@@ -4,8 +4,10 @@ import io.github.leewyatt.rxcontrols.RXDialog.CloseReason;
 import io.github.leewyatt.rxcontrols.RXBackdrop;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXDialog;
+import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.event.RXDialogEvent;
 import io.github.leewyatt.rxcontrols.internal.DialogAccess;
+import io.github.leewyatt.rxcontrols.internal.DialogLayer;
 import io.github.leewyatt.rxcontrols.internal.EscapeCloseSupport;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
@@ -225,9 +227,9 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
 
         // ESC in the dialog subtree requests a close once the focused control has
         // no use for it: an open drop-down closes and an edit is reverted first.
-        // Only the dialog that holds focus sees it: stacked dialogs are siblings in their layer.
         EscapeCloseSupport escape = new EscapeCloseSupport(
-                event -> getSkinnable().isCloseOnEscape() && getSkinnable().isShowing(),
+                event -> getSkinnable().isCloseOnEscape() && getSkinnable().isShowing()
+                        && !belongsToNestedDialog(event),
                 () -> getSkinnable().requestClose(null, CloseReason.ESCAPE));
         disposer.registerEventFilter(control, KeyEvent.KEY_PRESSED, escape.getFilter());
         disposer.registerEventHandler(control, KeyEvent.KEY_PRESSED, escape.getHandler());
@@ -934,9 +936,30 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         return null;
     }
 
+    private boolean trapsTab() {
+        return (getSkinnable().isShowing() || closeInFlight) && inFrontOfBackdrop(true);
+    }
+
+    // The outer filter runs first. Escape belongs to the innermost dialog even when it
+    // ignores the key. Only a card with its own focus trap takes over Tab traversal.
+    private boolean belongsToNestedDialog(KeyEvent event) {
+        if (!(event.getTarget() instanceof Node target)) {
+            return false;
+        }
+        for (Node node = target; node != null && node != getSkinnable(); node = node.getParent()) {
+            if (!(node instanceof RXDialog<?> dialog)) {
+                continue;
+            }
+            if (event.getCode() == KeyCode.ESCAPE
+                    || (dialog.getSkin() instanceof RXDialogSkin skin && skin.trapsTab())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void handleTabTrap(KeyEvent event) {
-        if (event.getCode() != KeyCode.TAB || (!getSkinnable().isShowing() && !closeInFlight)
-                || !inFrontOfBackdrop(true)) {
+        if (event.getCode() != KeyCode.TAB || !trapsTab()) {
             return;
         }
         Scene scene = getSkinnable().getScene();
@@ -953,10 +976,11 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         if ((event.isControlDown() || event.isAltDown() || event.isMetaDown()) && !textInputTraversal) {
             return;
         }
-        List<Node> focusables = new ArrayList<>();
-        for (Node child : panel.getChildrenUnmodifiable()) {
-            collectFocusable(child, focusables);
+        if (belongsToNestedDialog(event)) {
+            return;
         }
+        List<Node> focusables = new ArrayList<>();
+        collectCardFocusables(focusables);
         // Take over traversal entirely so focus can never reach the content behind the backdrop.
         event.consume();
         if (focusables.isEmpty()) {
@@ -972,8 +996,42 @@ public class RXDialogSkin extends RXSkinBase<RXDialog<?>> {
         focusables.get(next).requestFocus();
     }
 
+    private void collectCardFocusables(List<Node> out) {
+        for (Node child : panel.getChildrenUnmodifiable()) {
+            collectFocusable(child, out);
+        }
+    }
+
+    private static RXDialogSkin foregroundCard(RXOverlayPane pane) {
+        for (Node overlay : pane.getChildrenUnmodifiable()) {
+            if (!(overlay instanceof DialogLayer layer)) {
+                continue;
+            }
+            List<Node> cards = layer.getChildrenUnmodifiable();
+            for (int i = cards.size() - 1; i >= 0; i--) {
+                if (cards.get(i) instanceof RXDialog<?> dialog && dialog.isVisible()
+                        && dialog.getSkin() instanceof RXDialogSkin skin && skin.trapsTab()) {
+                    return skin;
+                }
+            }
+        }
+        return null;
+    }
+
     private static void collectFocusable(Node node, List<Node> out) {
         if (node == null || !node.isVisible() || node.isDisabled()) {
+            return;
+        }
+        RXDialogSkin front = node instanceof RXOverlayPane pane ? foregroundCard(pane) : null;
+        if (front != null) {
+            // From outside the local backdrop, enter the card at its first or last stop.
+            if (!front.panel.isDisabled()) {
+                int start = out.size();
+                front.collectCardFocusables(out);
+                if (out.size() == start) {
+                    out.add(front.panel);
+                }
+            }
             return;
         }
         if (node.isFocusTraversable()) {

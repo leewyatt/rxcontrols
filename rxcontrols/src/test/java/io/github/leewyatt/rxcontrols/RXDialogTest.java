@@ -58,6 +58,8 @@ import javafx.util.converter.DefaultStringConverter;
 import javafx.util.converter.IntegerStringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -659,6 +661,127 @@ public class RXDialogTest {
                 assertTrue(backdrop(dialog).isVisible());
                 pressTab(stage.getScene().getFocusOwner(), false);
                 assertSame(field, stage.getScene().getFocusOwner());
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void nestedModalHandlesTabBeforeItsParent() throws Exception {
+        runOnFx(() -> {
+            Button behind = new Button("Delete address");
+            RXDialog<ButtonType> parent = newDialog(ButtonType.CANCEL);
+            parent.setContent(new RXOverlayPane(behind));
+            Scene scene = showAndLayout(parent, 640, 480).getScene();
+            TextField address = new TextField();
+            RXDialog<ButtonType> child = newDialog(ButtonType.OK);
+            child.setContent(address);
+            child.show(behind);
+            Node ok = scene.getFocusOwner();
+            assertTrue(isInside(ok, child));
+
+            pressTab(ok, false);
+            assertSame(address, scene.getFocusOwner());
+            pressChordAtFocusOwner(scene, KeyCode.TAB, false, true);
+            assertSame(ok, scene.getFocusOwner());
+            pressTab(ok, true);
+            assertSame(address, scene.getFocusOwner());
+            pressTab(address, true);
+            assertSame(ok, scene.getFocusOwner());
+            child.close();
+            parent.close();
+        });
+    }
+
+    @Test
+    public void tabFromOutsideALocalBackdropEntersTheChildInBothDirections() throws Exception {
+        runOnFx(() -> {
+            Button before = new Button("Name");
+            Button behind = new Button("Delete address");
+            Button after = new Button("Notes");
+            RXDialog<ButtonType> parent = newDialog(ButtonType.CANCEL);
+            parent.setContent(new VBox(before, new RXOverlayPane(behind), after));
+            Scene scene = showAndLayout(parent, 640, 480).getScene();
+            Node cancel = scene.getFocusOwner();
+            RXDialog<ButtonType> child = newDialog(ButtonType.OK);
+            TextField address = new TextField();
+            child.setContent(address);
+            child.show(behind);
+            Node ok = scene.getFocusOwner();
+
+            before.requestFocus();
+            pressTab(before, false);
+            assertSame(address, scene.getFocusOwner(), "forward traversal enters the first control in the card");
+            after.requestFocus();
+            pressTab(after, true);
+            assertSame(ok, scene.getFocusOwner(), "backward traversal enters the last control in the card");
+            after.requestFocus();
+            pressTab(after, false);
+            assertSame(cancel, scene.getFocusOwner(), "controls outside the local pane remain reachable");
+
+            child.setModal(false);
+            before.requestFocus();
+            pressTab(before, false);
+            assertSame(behind, scene.getFocusOwner(), "a non-modal child alone does not block its pane");
+            child.setModal(true);
+            assertSame(ok, scene.getFocusOwner());
+            child.close();
+            before.requestFocus();
+            pressTab(before, false);
+            assertSame(behind, scene.getFocusOwner(), "the local pane is traversable again after close");
+            parent.close();
+        });
+    }
+
+    @Test
+    public void nestedNonModalAboveAModalKeepsItsOwnTabCycle() throws Exception {
+        runOnFx(() -> {
+            Button behind = new Button("Edit");
+            RXDialog<ButtonType> parent = newDialog(ButtonType.CANCEL);
+            parent.setContent(new RXOverlayPane(behind));
+            Scene scene = showAndLayout(parent, 640, 480).getScene();
+            RXDialog<ButtonType> modal = newDialog(ButtonType.OK);
+            modal.show(behind);
+            Node ok = scene.getFocusOwner();
+            RXDialog<ButtonType> help = newDialog(ButtonType.CLOSE);
+            help.setModal(false);
+            help.show(behind);
+            Node close = scene.getFocusOwner();
+
+            pressTab(close, false);
+            assertSame(close, scene.getFocusOwner());
+            ok.requestFocus();
+            pressTab(ok, true);
+            assertSame(ok, scene.getFocusOwner());
+            help.close();
+            modal.close();
+            parent.close();
+        });
+    }
+
+    @Test
+    public void localBackdropBlocksTabUntilTheCloseTransitionEnds() throws Exception {
+        runOnFx(() -> {
+            Button behind = new Button("Delete address");
+            RXDialog<ButtonType> parent = newDialog(ButtonType.CANCEL);
+            Stage stage = showInWindow(parent, new RXOverlayPane(behind));
+            try {
+                Scene scene = stage.getScene();
+                Node cancel = scene.getFocusOwner();
+                RXDialog<ButtonType> child = newDialog();
+                child.setContent(new Label("Saving"));
+                child.show(behind);
+                Node card = scene.getFocusOwner();
+                child.setAnimated(true);
+                child.setAnimationDuration(Duration.seconds(1));
+                child.close();
+                assertTrue(backdrop(child).isVisible());
+                pressTab(card, false);
+                assertSame(card, scene.getFocusOwner());
+                cancel.requestFocus();
+                pressTab(cancel, false);
+                assertSame(card, scene.getFocusOwner(), "an empty card still blocks the button behind it");
             } finally {
                 stage.hide();
             }
@@ -1888,6 +2011,67 @@ public class RXDialogTest {
                 pressEscape(field);
                 assertFalse(dialog.isShowing());
                 assertEquals(ButtonType.CANCEL, dialog.getResult());
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    @Test
+    public void escapeIgnoredByANestedDialogDoesNotCloseItsParent() throws Exception {
+        runOnFx(() -> {
+            Button edit = new Button("Edit address");
+            RXDialog<ButtonType> parent = newDialog(ButtonType.CANCEL);
+            RXDialog<ButtonType> child = newDialog(ButtonType.OK);
+            child.setCloseOnEscape(false);
+            Stage stage = showInWindow(parent, new RXOverlayPane(edit));
+            try {
+                Scene scene = stage.getScene();
+                child.show(edit);
+                assertTrue(isInside(scene.getFocusOwner(), child));
+
+                pressAtFocusOwner(scene, KeyCode.ESCAPE);
+                assertTrue(parent.isShowing(), "Escape in the child must not dismiss the parent");
+                assertTrue(child.isShowing());
+
+                child.setCloseOnEscape(true);
+                pressAtFocusOwner(scene, KeyCode.ESCAPE);
+                assertFalse(child.isShowing());
+                assertTrue(parent.isShowing());
+            } finally {
+                stage.hide();
+            }
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    public void escapeInANestedFormattedFieldRevertsTheEditThenClosesOnlyTheChild(boolean modal) throws Exception {
+        runOnFx(() -> {
+            Button edit = new Button("Edit address");
+            RXDialog<ButtonType> parent = newDialog(ButtonType.CANCEL);
+            RXDialog<ButtonType> child = newDialog(ButtonType.CANCEL);
+            child.setModal(modal);
+            TextField field = new TextField();
+            field.setTextFormatter(new TextFormatter<>(new DefaultStringConverter(), "saved"));
+            child.setContent(field);
+            Stage stage = showInWindow(parent, new RXOverlayPane(edit));
+            try {
+                Scene scene = stage.getScene();
+                child.show(edit);
+                field.requestFocus();
+                assertSame(field, scene.getFocusOwner());
+                field.replaceText(0, field.getLength(), "draft");
+
+                pressAtFocusOwner(scene, KeyCode.ESCAPE);
+                assertEquals("saved", field.getText());
+                assertTrue(child.isShowing());
+                assertTrue(parent.isShowing());
+
+                pressAtFocusOwner(scene, KeyCode.ESCAPE);
+                assertTrue(parent.isShowing(), "the parent filter must leave Escape to the child");
+                assertFalse(child.isShowing());
+                assertEquals(ButtonType.CANCEL, child.getResult());
             } finally {
                 stage.hide();
             }
