@@ -6,9 +6,15 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
 import javafx.scene.control.Labeled;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Paint;
@@ -19,13 +25,17 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -236,10 +246,118 @@ public class RXDialogsTest {
             assertTrue(busy.isShowing(), "the busy dialog is up");
             assertFalse(dialog.isCloseOnEscape(), "busy ignores ESC");
             assertFalse(dialog.isCloseOnBackdropClick(), "busy ignores backdrop clicks");
+            Label message = (Label) dialog.lookup(".busy-content > .message");
+            assertEquals("Loading…", message.getText());
+            assertTrue(message.isWrapText());
 
             dialog.setAnimated(false);
             busy.close();
             assertFalse(busy.isShowing(), "close() dismisses the busy dialog");
+        });
+    }
+
+    @Test
+    public void busyWithoutAMessageFitsTheIndeterminateRing() throws Exception {
+        runOnFx(() -> {
+            RXOverlayPane owner = new RXOverlayPane(new Region());
+            Scene scene = new Scene(owner, 480, 320);
+            RXDialogs.Busy busy = RXDialogs.busy(owner);
+            RXDialog<?> dialog = shownDialog(scene);
+            dialog.setAnimated(false);
+            owner.layout();
+
+            Parent content = (Parent) dialog.getContent();
+            assertEquals(1, content.getChildrenUnmodifiable().size());
+            RXCircularProgressIndicator ring = assertInstanceOf(RXCircularProgressIndicator.class,
+                    content.getChildrenUnmodifiable().get(0));
+            assertTrue(ring.isIndeterminate());
+            Region panel = (Region) dialog.lookup(".panel");
+            assertTrue(panel.getWidth() < RXDialog.DEFAULT_MIN_CARD_WIDTH);
+            assertTrue(panel.getHeight() > ring.getHeight());
+            assertEquals(panel.getWidth(), panel.getHeight(), 1.0);
+            busy.close();
+        });
+    }
+
+    @Test
+    public void customBusyIndicatorCanSupplyItsOwnTextAndBeReusedAfterClose() throws Exception {
+        runOnFx(() -> {
+            RXOverlayPane owner = new RXOverlayPane(new Region());
+            Scene scene = new Scene(owner, 480, 320);
+            Label indicator = new Label("Working", new Region());
+            RXDialogs.Busy busy = RXDialogs.busy(owner, indicator, null);
+            RXDialog<?> dialog = shownDialog(scene);
+            dialog.setAnimated(false);
+            assertEquals(List.of(indicator), ((Parent) dialog.getContent()).getChildrenUnmodifiable());
+            busy.close();
+            assertNull(indicator.getParent());
+        });
+    }
+
+    @Test
+    public void busyClosesOnSuccessAndFailureFromAnotherThread() throws Exception {
+        CompletableFuture<Void> success = new CompletableFuture<>();
+        CompletableFuture<Void> failure = new CompletableFuture<>();
+        AtomicReference<RXDialogs.Busy> standard = new AtomicReference<>();
+        AtomicReference<RXDialogs.Busy> custom = new AtomicReference<>();
+        runOnFx(() -> {
+            RXOverlayPane owner = new RXOverlayPane(new Region());
+            Scene scene = new Scene(owner, 480, 320);
+            standard.set(RXDialogs.busy(owner, null, success));
+            shownDialog(scene).setAnimated(false);
+            Label indicator = new Label("Sync");
+            custom.set(RXDialogs.busy(owner, indicator, "Saving…", failure));
+            owner.applyCss();
+            RXDialog<?> dialog = (RXDialog<?>) owner.lookup(".with-message");
+            dialog.setAnimated(false);
+            assertSame(dialog.getContent(), indicator.getParent());
+            assertEquals("Saving…", ((Label) dialog.lookup(".busy-content > .message")).getText());
+        });
+
+        success.complete(null);
+        failure.completeExceptionally(new IllegalStateException("offline"));
+        runOnFx(() -> {
+            assertFalse(standard.get().isShowing());
+            assertFalse(custom.get().isShowing());
+        });
+    }
+
+    @Test
+    public void busyRejectsMissingTaskBeforeShowing() throws Exception {
+        runOnFx(() -> {
+            RXOverlayPane owner = new RXOverlayPane(new Region());
+            Scene scene = new Scene(owner, 480, 320);
+            assertThrows(NullPointerException.class, () -> RXDialogs.busy(owner, "Saving…", null));
+            assertNull(shownDialog(scene));
+        });
+    }
+
+    @Test
+    public void busyStopsPlainEnterFromConfirmingADialogInANestedPane() throws Exception {
+        runOnFx(() -> {
+            RXOverlayPane inner = new RXOverlayPane(new Region());
+            RXOverlayPane outer = new RXOverlayPane(inner);
+            Scene scene = new Scene(outer, 480, 320);
+            RXDialog<ButtonType> lower = new RXDialog<>();
+            lower.setAnimated(false);
+            lower.getButtonTypes().add(ButtonType.OK);
+            lower.show(inner);
+            AtomicBoolean shortcut = new AtomicBoolean();
+            scene.getAccelerators().put(new KeyCodeCombination(KeyCode.ENTER, KeyCombination.CONTROL_DOWN),
+                    () -> shortcut.set(true));
+
+            RXDialogs.Busy busy = RXDialogs.busy(outer, "Saving…");
+            assertSame(outer, RXOverlayPane.find(scene.getFocusOwner()).orElseThrow());
+            scene.getFocusOwner().fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "",
+                    KeyCode.ENTER, false, false, false, false));
+            assertTrue(lower.isShowing(), "the covered OK button must not fire");
+            assertTrue(busy.isShowing());
+
+            scene.getFocusOwner().fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, KeyEvent.CHAR_UNDEFINED, "",
+                    KeyCode.ENTER, false, true, false, false));
+            assertTrue(shortcut.get(), "modified Enter still reaches the scene");
+            busy.close();
+            lower.close();
         });
     }
 

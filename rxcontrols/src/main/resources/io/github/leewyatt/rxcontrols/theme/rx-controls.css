@@ -3158,6 +3158,35 @@
     -fx-alignment: center-right;
 }
 
+.rx-dialog.busy {
+    -rx-min-card-width: -1;
+}
+
+.rx-dialog.busy.with-message {
+    -rx-min-card-width: 176;
+}
+
+.rx-dialog.busy > .panel > .content-wrapper > .busy-content {
+    -fx-alignment: center;
+    -fx-padding: 24;
+    -fx-spacing: 12;
+}
+
+.rx-dialog.busy.with-message > .panel > .content-wrapper > .busy-content {
+    -fx-padding: 24 28;
+}
+
+.rx-dialog.busy > .panel > .content-wrapper > .busy-content > .default-indicator {
+    -fx-pref-width: 40;
+    -fx-pref-height: 40;
+}
+
+.rx-dialog.busy.with-message > .panel > .content-wrapper > .busy-content > .message {
+    -fx-max-width: 18em; /* 216 */
+    -fx-text-alignment: center;
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
 /*******************************************************************************
  *                                                                             *
  * RXDialogContent                                                             *
