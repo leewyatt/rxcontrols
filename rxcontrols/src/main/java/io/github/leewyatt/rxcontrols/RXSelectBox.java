@@ -63,9 +63,9 @@ import java.util.function.Predicate;
  * {@link SelectionMode#SINGLE} the display shows the chosen item and picking
  * closes the popup (see {@link #hideOnSelectProperty()}); in
  * {@link SelectionMode#MULTIPLE} each row carries a checkbox, picking toggles the
- * item and the popup stays open, and the display shows a summary
- * (default {@code "N selected"}, overridable via
- * {@link #selectedItemsConverterProperty()}).</p>
+ * item and the popup stays open. The default summary shows one item by name
+ * or a count for several items. Use {@link #selectedItemsConverterProperty()}
+ * to format any non-empty multiple selection.</p>
  *
  * <p>This is a select box, not an editable combo box: the optional search
  * field filters the visible items, it never commits free text as a value.</p>
@@ -331,9 +331,10 @@ public class RXSelectBox<T> extends Control {
     private final ObjectProperty<StringConverter<T>> converter = new SimpleObjectProperty<>(this, "converter");
 
     /**
-     * Converts an item to its display text in the popup list and single-selection
-     * summary. When {@code null}, {@code item.toString()} is used. Only
-     * {@code toString} is used; {@code fromString} is never called.
+     * Converts an item to text for the popup, the default search filter and
+     * the default summary when one item is selected. When {@code null},
+     * {@code item.toString()} is used. Only {@code toString} is used.
+     * {@code fromString} is never called.
      *
      * @return the converter property
      */
@@ -365,12 +366,14 @@ public class RXSelectBox<T> extends Control {
             new SimpleObjectProperty<>(this, "selectedItemsConverter");
 
     /**
-     * Converts the list of selected items to the multiple-selection summary text.
-     * When {@code null}, the summary is {@code "N selected"}, translated for the
-     * default locale. Only consulted in
-     * {@link SelectionMode#MULTIPLE} with more than one item selected; the empty
-     * and single cases are handled by the control. Only {@code toString} is used;
-     * {@code fromString} is never called.
+     * Formats every non-empty selection in {@link SelectionMode#MULTIPLE},
+     * including a list of one item. An empty selection always shows
+     * {@link #promptTextProperty() promptText}. Single-selection mode always
+     * uses the item converter for the selected item.
+     *
+     * <p>When {@code null}, the default summary uses {@link #converterProperty()}
+     * for one item and the localized count ({@code "N selected"}) for several.
+     * Only {@code toString} is used. {@code fromString} is never called.</p>
      *
      * @return the selected-items converter property
      */

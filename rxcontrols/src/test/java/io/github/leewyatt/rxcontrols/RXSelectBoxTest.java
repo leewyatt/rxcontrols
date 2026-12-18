@@ -380,14 +380,18 @@ public class RXSelectBoxTest {
     }
 
     @Test
-    public void summaryUsesSelectedItemsConverterForMultiple() throws Exception {
+    public void multipleSummaryConvertsEveryNonEmptySelection() throws Exception {
         runOnFx(() -> {
-            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "c"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList(
+                    "Alice", "Ben", "Cam", "Dee", "Eve"));
             box.setSelectionMode(SelectionMode.MULTIPLE);
+            box.setPromptText("Choose people");
+            List<List<String>> calls = new ArrayList<>();
             box.setSelectedItemsConverter(new StringConverter<>() {
                 @Override
                 public String toString(List<String> items) {
-                    return String.join("+", items);
+                    calls.add(new ArrayList<>(items));
+                    return "People " + String.join(" + ", items);
                 }
 
                 @Override
@@ -395,10 +399,26 @@ public class RXSelectBoxTest {
                     return List.of();
                 }
             });
-            box.getSelectionModel().select(0);
-            box.getSelectionModel().select(2);
             attach(box);
-            assertEquals("a+c", summaryText(box));
+            assertEquals("Choose people", summaryText(box));
+            assertTrue(calls.isEmpty());
+            box.getSelectionModel().select("Eve");
+            assertEquals("People Eve", summaryText(box));
+            assertEquals("People Eve", box.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            box.getSelectionModel().select("Cam");
+            assertEquals("People Cam + Eve", summaryText(box));
+
+            calls.clear();
+            box.getItems().removeAll("Alice", "Cam");
+            assertEquals(List.of(List.of("Eve")), calls);
+            assertEquals("People Eve", summaryText(box));
+
+            box.setSelectionMode(SelectionMode.SINGLE);
+            assertEquals("Eve", summaryText(box));
+            box.setSelectionMode(SelectionMode.MULTIPLE);
+            assertEquals("People Eve", summaryText(box));
+            box.setSelectedItemsConverter(null);
+            assertEquals("Eve", summaryText(box));
         });
     }
 
