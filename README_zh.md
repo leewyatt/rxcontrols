@@ -2,27 +2,21 @@
 
 中文 | [English](README.md)
 
-RXControls 是一个面向桌面应用的 JavaFX 17 控件库，提供 127 个 UI 组件和 8 个布局容器，补充了标准控件集之外的常用能力：虚拟化数据视图、日期与时间选择器、动画按钮、内容转场、加载与空状态、图片展示、导航、场景覆盖层，以及可复用的交互基础设施。
+RXControls 是面向桌面应用的 JavaFX 17+ 控件库，包含 **124 个 UI 组件** 和 **8 个布局组件**。你可以用它实现可搜索的多选框、日期范围选择器、虚拟化看板和可编辑的仪表盘。
 
-核心模块唯一的 JavaFX 依赖是 `javafx-controls`。需要样式的控件会自动提供兼容 Modena 的 user-agent stylesheet；应用可以通过 style class 和 `-rx-*` CSS 属性定制外观。使用 AtlantaFX 的应用还可以安装不引入编译期依赖的可选主题桥。
+[运行 Sampler](#运行-sampler) · [安装](#安装) · [快速开始](#快速开始) · [组件目录](#组件目录) · [公开 API](#完整公开-api-索引)
 
-> **发布状态：** 首个 Maven Central 版本尚未发布。当前 Maven 版本以及计划中的首发坐标为 `io.github.leewyatt:rxcontrols:1.0.0`。正式发布前，请按照下文从源码构建并安装到本地 Maven 仓库。
+![RXSampler 中的 RXChip 示例，展示筛选标签、可移除标签、状态颜色和快捷回复](docs/images/sampler.png)
+
+打开 RXSampler 中的 [RXChip 示例](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXChipSamples.java)，试试筛选食谱、移除标签或选择快捷回复。
 
 ## 主要特性
 
-- Java 17 和 JavaFX 17 基线。
-- 127 个具体的 public UI 组件和 8 个具体的 public 布局容器。
-- 遵循 JavaFX 的 Property、CSS metadata、伪类、事件、选择模型、Cell 和 Skin 机制。
-- 面向普通场景图节点的响应式布局与动画布局。
-- 自建虚拟化 List、Tile、Masonry 和 Kanban 视图。
-- 包含内嵌 View 与弹层 Picker 的完整日期时间家族。
-- Button、Toggle、Chip、Slider、Progress、Skeleton、Badge、Transition、Dialog、Snackbar 和导航组件家族。
-- 可复用的页面转场、填充、线条和粒子爆发动画策略。
-- [RXStreams](#值流与事件通信) 支持组件间一对多事件通信、输入防抖和异步结果处理。
-- 表单验证：同步与异步规则、警告、字段标记，以及跟随焦点的提示卡和字段图标：错误、警告、等待服务器答复，以及按需显示的通过，各有不同的形状，消息在图标的 Tooltip 里。
-- 长时间动画会在控件不再实际显示时自动暂停。
-- 默认适配 Modena，并提供可选的 AtlantaFX 主题桥。
-- 带有可搜索的 Sampler 应用、简洁 Sample 和完整 Showcase。
+- 用普通 JavaFX 节点搭建响应式布局，用[虚拟化数据视图](#虚拟化数据视图)展示大型集合。
+- 将[日期与时间选择器](#日期与时间-picker)、可搜索的多选框和[表单验证](#表单验证)组合使用，支持同步和异步规则。
+- 用 [RXStreams](#值流与事件通信) 实现组件间事件通信、输入防抖和过期结果处理。
+- 为界面添加[页面转场](#页面转场)、填充动画、粒子效果和[平滑滚动](#平滑滚动)。
+- 通过 JavaFX CSS 和可替换的 Skin 定制外观。核心模块的 JavaFX 依赖只有 `javafx-controls`，支持 Modena 和 [AtlantaFX](#主题与-css)。
 
 ## 环境要求
 
@@ -34,13 +28,13 @@ RXControls 是一个面向桌面应用的 JavaFX 17 控件库，提供 127 个 U
 
 ### 从当前源码构建
 
-克隆仓库后，将父项目和核心模块安装到本地 Maven 仓库：
+首个 Maven Central 版本尚未发布。在仓库根目录执行以下命令，将父 POM 和核心库安装到本地 Maven 仓库。
 
 ```bash
-mvn -pl rxcontrols -am install
+mvn -pl rxcontrols -am install -DskipTests
 ```
 
-随后即可在本机项目中引用：
+在应用的 `pom.xml` 中添加以下依赖。
 
 ```xml
 <dependency>
@@ -50,22 +44,18 @@ mvn -pl rxcontrols -am install
 </dependency>
 ```
 
-### Maven Central
-
-首个版本发布后，同一份依赖声明即可直接从 Maven Central 解析，不需要额外声明仓库。
-
 ### Java 模块
 
-模块名为 `rxcontrols`：
+`rxcontrols` 模块传递依赖 `javafx.controls`。运行下方的快速开始示例时，需要将应用类所在的包导出给 `javafx.graphics`，以便 JavaFX 启动应用。
 
 ```java
 module com.example.application {
-    requires javafx.controls;
     requires rxcontrols;
+    exports com.example.application to javafx.graphics;
 }
 ```
 
-主要导出包如下：
+模块导出以下包。
 
 ```text
 io.github.leewyatt.rxcontrols
@@ -81,13 +71,17 @@ io.github.leewyatt.rxcontrols.skins
 io.github.leewyatt.rxcontrols.spectrum
 io.github.leewyatt.rxcontrols.theme
 io.github.leewyatt.rxcontrols.utils
+io.github.leewyatt.rxcontrols.utils.stream
+io.github.leewyatt.rxcontrols.utils.validation
 ```
 
 ## 快速开始
 
-需要库样式的 RXControls 会自行暴露内置 user-agent stylesheet，因此普通 Modena 应用不需要手动安装库样式表。
+使用 Modena 主题时，RXControls 会自动加载内置样式。在 `com.example.application` 包内新建 `HelloRxControls.java` 即可试用。
 
 ```java
+package com.example.application;
+
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
@@ -116,7 +110,7 @@ public class HelloRxControls extends Application {
 }
 ```
 
-推荐的标准写法是把场景根包进一个 `RXOverlayPane`：Dialog、Snackbar、粒子爆发、引导、导航菜单面板以及验证提示卡和图标都显示在它里面。没有它时，显示 Dialog 或 Snackbar、启动引导、调用导航菜单的 `show(item)` 会抛 `IllegalStateException`；粒子爆发、用户操作打开的导航菜单面板以及验证提示卡和图标不显示，并记录警告。`RXOverlayPane` 也可以嵌套，把这些覆盖层限制在窗口的某一块里，见下文组件目录中的覆盖层部分。
+示例用 [`RXOverlayPane`](#对话框与覆盖层) 包住根节点，方便后续显示对话框、消息条和验证提示。如果界面只有列表和按钮，可以直接使用 `BorderPane` 作为根节点。
 
 ## 主题与 CSS
 
@@ -144,18 +138,20 @@ RXAtlantaFXThemeBridge.install(scene);
 
 ## 运行 Sampler
 
-`rxcontrols-samples` 模块包含可搜索的组件 Sampler、聚焦真实用法的 Sample，以及覆盖主要属性的完整 Showcase。该模块不会发布到 Maven Central。
+在仓库根目录执行以下命令即可启动 [RXSampler](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/RXSampler.java)。示例代码位于独立的 `rxcontrols-samples` 模块中。
 
 ```bash
 mvn -pl rxcontrols -am install -DskipTests
 mvn -pl rxcontrols-samples javafx:run
 ```
 
-Sampler 适合比较职责相近的组件、交互式验证属性、切换主题，以及浏览全部页面转场预设。
+按 **Ctrl+K**（macOS 上为 **⌘K**）可以按组件名或分类名搜索。提供 **Open demo** 的页面可以打开独立示例，提供 **Open showcase** 的页面可以交互式调整属性。
+
+工具栏支持切换主题和页面转场。点击动效图标可选 Cards、Blend、Flip (H)、Fold (V)、Fade 和 None。要体验更多特效，可以打开 **RXTransitionPane** 页面中的 **Pick an animation** 卡片。
 
 ## 组件目录
 
-下面列出可以直接使用的公开 UI 组件。配套模型、策略、事件、Skin 和工具类在后面的完整公开 API 索引中列出。
+下表每行对应[核心模块](rxcontrols/src/main/java/module-info.java)导出的一个公开、非抽象的 JavaFX `Node` 类型。根包提供 UI 组件，`layout` 包提供布局组件。统计时排除 `Cell` 子类、抽象基类以及 `RXPopover` 等非节点 API。Sampler 的一个页面可以展示多个类型。
 
 ### 布局容器
 
@@ -170,7 +166,11 @@ Sampler 适合比较职责相近的组件、交互式验证属性、切换主题
 | `RXRow` | 根据断点解析列规格的响应式栅格行。 |
 | `RXCol` | 与 `RXRow` 配套使用的栅格列和内容宿主。 |
 
-**布局动画变更。** 在 `RXFlowPane`、`RXTilePane`、`RXMasonryPane` 和 `RXDashboardPane` 中，通过列表的 `add`、`addAll` 或 `setAll` 加入的新项现在直接显示。需要淡入时，改用容器的 `addAnimated` 或 `addAllAnimated`。开启 `animated` 时，存留项仍可滑动到新位置。
+![Primer Light 主题下的 RXDashboardPane，卡片展示实时图表、天气、开关、存储用量和发布进度](docs/images/dashboard.png)
+
+在[仪表盘示例](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXDashboardPaneSamples.java)中，拖动卡片可以改变位置，拖动右侧或底部边缘可以调整大小。用 `getLayout()` 获取布局快照，再用 `applyLayout()` 恢复。
+
+**布局动画。** 在 `RXFlowPane`、`RXTilePane`、`RXMasonryPane` 和 `RXDashboardPane` 中，调用 `addAnimated` 或 `addAllAnimated` 可让新项淡入。直接添加到列表的项会立即显示。开启 `animated` 后，已有项仍可滑动到新位置。
 
 Flow、Tile、Masonry 还提供 `removeAnimated`、`removeAllAnimated` 和 `clearAnimated`。淡出节点立即让出布局空间，动画结束后才离开 `getChildren()`。直接操作列表会立即移除节点，Dashboard 仍通过 `getCards()` 直接删除卡片。
 
@@ -196,8 +196,20 @@ Flow、Tile、Masonry 还提供 `removeAnimated`、`removeAllAnimated` 和 `clea
 | `RXChip` | 可选择、可触发或可关闭的紧凑标签。 |
 | `RXChipSet` | 一组 `RXChip` 节点的布局和选择管理器。 |
 | `RXChipInput<T>` | 将用户提交的多个值转换为 Chip 的文本输入控件。 |
+| `RXSelectBox<T>` | 可搜索的单选或多选框，支持虚拟化弹出列表、分组和自定义选中摘要。 |
 | `RXMenuButton` | 打开 RXControls 弹出菜单的按钮。 |
 | `RXSpeedDial` | 主 FAB 展开一组相关次级操作。 |
+
+用 [`RXSelectBox`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXSelectBoxSamples.java) 回填已保存的选择时，先加载选项，再调用 `clearAndSelectItems` 替换当前选择。列表中不存在的值会被忽略。
+
+```java
+RXSelectBox<String> workModes = new RXSelectBox<>();
+workModes.setSelectionMode(SelectionMode.MULTIPLE);
+workModes.getItems().setAll("Remote", "Hybrid", "On site");
+workModes.clearAndSelectItems(List.of("Remote", "Hybrid"));
+```
+
+使用默认选择模型时，删除最后一个已选项会清空选择。整批替换列表时，最多只保留主选项。需要保留多选结果时，先复制 `getSelectedItems()`，替换列表后再把副本传给 `clearAndSelectItems`。
 
 ### 文本、数字与建议输入
 
@@ -210,7 +222,7 @@ Flow、Tile、Masonry 还提供 `removeAnimated`、`removeAllAnimated` 和 `clea
 | `RXDoubleField` | 强类型 `Double` 输入。 |
 | `RXDecimalField` | 面向精确十进制与本地化格式的 `BigDecimal` 输入。 |
 | `RXMaterialTextField` | 带浮动标签外观的 Material 文本框。 |
-| `RXMaterialPasswordField` | Material 密码框。 |
+| `RXMaterialPasswordField` | 带浮动标签的 Material 密码框。启用显示密码按钮后，即使密码为空，按钮也保持在输入框末端。 |
 | `RXMaterialIntegerField` | Material `Integer` 输入。 |
 | `RXMaterialLongField` | Material `Long` 输入。 |
 | `RXMaterialDoubleField` | Material `Double` 输入。 |
@@ -233,12 +245,12 @@ Flow、Tile、Masonry 还提供 `removeAnimated`、`removeAllAnimated` 和 `clea
 | `RXRating` | 星级评分：任意小数精确绘制，输入支持整星、半星或任意小数，悬停只预览不提交。 |
 | `RXColorView` | 可嵌入的颜色面板：饱和度/亮度区、色相与透明度滑条、HEX/RGB/HSB 输入、可选清除按钮和可折叠的预设分组。 |
 | `RXColorPicker` | 色块字段，点击后在弹层中打开 `RXColorView`；编辑实时生效，每次完成的编辑触发一次 `onAction`。 |
-| `RXSelectBox<T>` | 支持搜索和 section 的应用值选择框。 |
-| `RXDigit` | 纯展示的单个七段数码字形。 |
 
 ### 日期与时间 View
 
-View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、焦点/提交行为和弹层生命周期。
+日期和时间视图可以直接嵌入页面。需要文本输入和弹窗时，可用对应的选择器。[请假示例](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXDateRangeSamples.java)允许所选范围跨越周末，但起止日期都必须是工作日。
+
+![RXDateRangeView 并排显示两个月，右侧汇总所选范围内的 10 个工作日](docs/images/date-range.png)
 
 | 组件 | 值 |
 |---|---|
@@ -285,13 +297,20 @@ View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、�
 | `RXCascaderView<T>` | 支持选择、勾选、禁用继承和懒加载的内嵌多列层级浏览器。 |
 | `RXCascader<T>` | 在 `RXCascaderView<T>` 外提供字段和 popup 外壳。 |
 
-公开 Cell 类型包括 `RXListCell<T>`、`RXListSectionHeaderCell`、`RXTileCell<T>`、`RXTileSectionHeaderCell`、`RXMasonryCell<T>`、`RXKanbanCardCell<T>`、`RXCascaderCell<T>` 和 `RXSearchFieldCell<T>`。
+[Sampler 首页](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/HomeTiles.java)将看板、瀑布流照片墙、日历、波浪进度指示器和数字时钟放在同一页展示。
+
+![Primer Dark 主题下的交互示例，包含看板、瀑布流照片墙和日期范围日历](docs/images/overview.png)
+
+视图和搜索框还提供以下 Cell 类型，便于自定义渲染。这些配套类型不计入组件总数。
+
+`RXListCell<T>`、`RXListSectionHeaderCell`、`RXTileCell<T>`、`RXTileSectionHeaderCell`、`RXMasonryCell<T>`、`RXKanbanCardCell<T>`、`RXCascaderCell<T>` 和 `RXSearchFieldCell<T>`。
 
 ### 内容、图片与文本展示
 
 | 组件 | 用途 |
 |---|---|
 | `RXContentPane` | 最小化、可绑定的单内容 Region。 |
+| `RXDigit` | 纯展示的单个七段数码字形。 |
 | `RXImageView` | 支持 contain/cover/fill、insets 和圆角的 Region 图片显示区。 |
 | `RXImagePane` | 同时承载图片背景和普通子内容的 Region。 |
 | `RXClipPathImageView` | 使用内置或自定义 SVG path 裁剪的 cover-fit 图片。 |
@@ -318,7 +337,6 @@ View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、�
 | `RXPlaceholder` | 用于空态或错误态的 graphic、title、description 和 actions 展示。 |
 | `RXRipplePane` | 给任意内容添加 bounded ripple 与 hover 反馈，不伪造 Button 语义。 |
 | `RXBorderBeam` | 沿内容边框循环移动的装饰性高光。 |
-| `RXBackdrop` | 可独立使用的动画遮罩和输入阻挡层。 |
 
 ### Loading、状态与反馈
 
@@ -336,7 +354,7 @@ View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、�
 
 `RXBursts` 是一个 facade，可以从任意节点或局部坐标播放粒子爆发，画在该节点上方最近的 `RXOverlayPane` 里；`RXBurstOptions` 用于完整配置。
 
-### 导航、折叠、菜单与覆盖层
+### 导航、折叠与菜单
 
 | 组件 | 用途 |
 |---|---|
@@ -349,19 +367,9 @@ View 可以直接嵌入页面；对应 Picker 会增加文本字段、解析、�
 | `RXTitledPane` | 支持懒内容的独立可折叠 header/body 面板。 |
 | `RXAccordion` | 协调多个 `RXTitledPane` 的单开或多开展开规则。 |
 | `RXMenuList` | 内联展示 RXControls 菜单模型。 |
-| `RXMenuButton` | 菜单触发按钮。 |
 | `RXNavigationMenu` | 横向导航条，各项共用一张面板，在项之间切换时面板平滑移动并改变尺寸。 |
-| `RXDrawerPane` | 覆盖在主内容之上的临时场景内侧边抽屉。 |
-| `RXOverlayPane` | Dialog、Snackbar、粒子爆发、引导、导航菜单面板以及验证提示卡和图标的宿主：一个内容槽，覆盖层叠在内容上方。 |
-| `RXDialog<R>` | 显示在 `RXOverlayPane` 里、默认模态的 Dialog，带可拒绝关闭和异步结果回调。 |
-| `RXDialogContent` | `RXDialog` 常用的标题/正文内容。 |
-| `RXDialogContentBase` | 自定义 Dialog 内容使用的 dialog-aware Region 基类。 |
-| `RXSnackbarHost` | 管理 Snackbar 展示、队列、替换和 dismissal 生命周期。 |
-| `RXTour` | 分步引导：在 `RXOverlayPane` 上加遮罩，露出每一步的目标节点，并在旁边显示步骤卡片。 |
 
-这个家族中的非 Node 类型包括 `RXPopupMenu`、`RXPopover`（锚定在节点上的浮动卡片；打开时焦点移入卡片内容，悬停打开时焦点留在原处）、`RXDialogs` 和 `RXSnackbars`。
-
-`RXPaginationModel` 保存分页状态（总数、每页条数、总页数、当前页），使用同一个状态对象的多个 `RXPagination` 显示同一页。`RXPageLoader<T>` 按状态对象要求的页从远程数据源加载，把行、加载状态和最近一次错误作为属性发布；被替换的请求会被取消，它们的结果不会显示。`RXPagedPane<T>` 为常见场景把状态对象、分页栏、加载器和 `RXStatePane` 接在一起；视图需要自己的状态对象或别的布局时，用这些零件自己接。
+`RXPaginationModel` 保存总数、每页条数、总页数和当前页。多个分页栏可以共用同一模型。`RXPageLoader<T>` 提供当前页数据、加载状态和最近一次错误，并丢弃过期请求的结果。`RXPagedPane<T>` 将模型、分页栏、加载器和 `RXStatePane` 组合起来。
 
 分页器默认靠右显示在内容下方。下面把分页栏移到顶部，让分页器在刷新和导出按钮之间的剩余空间内居中。
 
@@ -372,13 +380,30 @@ paged.setPaginationTrailing(exportButton);
 paged.setPaginationHalignment(HPos.CENTER);
 ```
 
-Dialog、Snackbar、粒子爆发、引导、导航菜单面板以及验证提示卡和图标都显示在发起请求的节点上方最近的 `RXOverlayPane` 里，所以应用需要把场景根包进一个：
+### 对话框与覆盖层
 
-```java
-stage.setScene(new Scene(new RXOverlayPane(root), 960, 620));
-```
+| 组件 | 用途 |
+|---|---|
+| `RXDrawerPane` | 从侧边滑入并覆盖主内容的临时抽屉。 |
+| `RXBackdrop` | 可独立使用的动画遮罩和输入阻挡层。 |
+| `RXOverlayPane` | 在内容节点上方承载对话框、消息条、引导、导航菜单面板、粒子效果和验证反馈。 |
+| `RXDialog<R>` | 显示在 `RXOverlayPane` 内的对话框，默认开启模态，支持否决关闭请求和异步接收结果。 |
+| `RXDialogContent` | 为 `RXDialog` 提供带标题和正文的标准内容区。 |
+| `RXDialogContentBase` | 可访问所属对话框的 `Region`，用于自定义对话框内容。 |
+| `RXSnackbarHost` | 管理消息条的显示、排队、替换和关闭。 |
+| `RXTour` | 提供分步引导，在 `RXOverlayPane` 上加遮罩，露出每一步的目标节点，并在旁边显示步骤卡片。 |
 
-owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动引导、调用导航菜单的 `show(item)` 会抛 `IllegalStateException`；粒子爆发不播放，用户用鼠标或键盘操作时导航菜单不打开面板，表单不显示提示卡和图标，这三种情况第一次发生时各记录一次警告。把 `RXOverlayPane` 包在场景的某一块内容外面，从那块内容里发起的覆盖层就只显示在这一块里。
+常用对话框可通过 `RXDialogs` 创建，短消息可通过 `RXSnackbars` 显示。`RXPopupMenu` 和 `RXPopover` 使用锚定到节点的独立弹窗。打开 `RXPopover` 时焦点通常移入弹窗，悬停打开时焦点留在原处。
+
+`RXDialogs.busy(owner, indicator, message)` 支持自定义的忙碌指示节点，消息可以留空。指示节点仅用于展示，需要取消按钮等交互内容时请直接使用 `RXDialog`。
+
+**选择宿主**
+
+将场景根节点包进 `RXOverlayPane`，覆盖层即可铺满窗口。也可以只包住页面的某个区域。查找从发起请求的节点自身开始，优先使用最近的宿主。如需在最外层显示，可用 `RXOverlayPane.findOutermost(owner)` 查找最外层宿主，找到后将该宿主作为 owner 传入。对话框内的验证提示位于所属对话框上方，后续弹出的模态框会遮住这些提示。
+
+对话框、消息条和引导可以沿弹窗的 owner 继续查找外部宿主。粒子效果、导航菜单面板和验证反馈需要在自身窗口内找到宿主。
+
+找不到宿主时，显示对话框或消息条、启动引导、调用 `RXNavigationMenu.show(item)` 会抛出 `IllegalStateException`。粒子效果、用户操作触发的导航菜单面板和验证提示会记录警告并保持隐藏。
 
 ## 完整公开 API 索引
 
@@ -400,11 +425,11 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 - Sidebar 模型：`RXSidebarItemBase`、`RXSidebarItem`、`RXSidebarCaption`、`RXSidebarSeparator`。
 - Snackbar 模型和配置：`RXSnackbarRequest`、`RXSnackbarSeverity`、`RXSnackbarStrategy`。
 - SpeedDial 模型：`RXSpeedDialAction`。
-- 步骤条模型：`RXStep`、`RXStepperEvent`。
+- `RXStep` 描述步骤条中的单个步骤。
 - Tab 模型：`RXTab`、`RXTabEvent`、`RXTabPaneSelectionModel`。
 - Timeline 模型：`RXTimelineItem`。
 - 引导模型：`RXTourStep`。
-- 动画按钮基类：`RXAnimatedButton`、`RXAnimatedLabel`。
+- `RXAnimatedButton` 和 `RXAnimatedLabel` 分别是动画按钮和标签的基类。
 - 日期时间基类：`RXPickerBase`、`RXTemporalViewBase`。
 
 ### 响应式布局支持
@@ -481,7 +506,18 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 
 ### 页面转场
 
-包 `io.github.leewyatt.rxcontrols.animation.page`：
+用 [`RXTransitionPane`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTransitionPaneSamples.java) 在 JavaFX 节点之间切换。下面从收件箱滑入邮件详情，返回时向相反方向滑动。
+
+```java
+RXTransitionPane pages = new RXTransitionPane(inbox);
+pages.setAnimation(new AnimSlide());
+openButton.setOnAction(event -> pages.transitionTo(details, TransitionDirection.FORWARD));
+backButton.setOnAction(event -> pages.transitionTo(inbox, TransitionDirection.BACKWARD));
+```
+
+将动画设为 `null` 即可直接切换。要自定义转场，可以实现 `PageAnimation` 或继承 `PageAnimationBase`。每个正在使用的容器应有自己的转场实例。每次调用 `getAnimation(TransitionContext)` 都要返回新的 JavaFX 动画，`jumpToEnd()` 应让页面达到和正常播放结束时相同的状态。
+
+`io.github.leewyatt.rxcontrols.animation.page` 包提供以下类型。
 
 - 契约与上下文：`PageAnimation`、`PageAnimationBase`、`TransitionContext`、`TransitionDirection`、`TransitionResolver`。
 - 预设：`AnimAccordion`、`AnimAround`、`AnimBarn`、`AnimBlend`、`AnimBlinds`、`AnimBounce`、`AnimBox`、`AnimCards`、`AnimCascade`、`AnimCheckerboard`、`AnimCircle`、`AnimCircleWave`、`AnimCircles`、`AnimComb`、`AnimConveyor`、`AnimCorner`、`AnimCross`、`AnimCube`、`AnimCube4`、`AnimCurtain`、`AnimDiamond`、`AnimDipToColor`、`AnimDissolve`、`AnimDomino`、`AnimDoorway`、`AnimDrain`、`AnimFade`、`AnimFlash`、`AnimFlip`、`AnimFold`、`AnimGallery`、`AnimGaussianBlur`、`AnimGlitch`、`AnimHoneycomb`、`AnimIris`、`AnimLouver`、`AnimMelt`、`AnimMosaic`、`AnimMotionBlur`、`AnimNewspaper`、`AnimNone`、`AnimParallax`、`AnimPeel`、`AnimPinwheel`、`AnimPixelate`、`AnimRandomTiles`、`AnimRectangle`、`AnimReveal`、`AnimRipple`、`AnimRotate`、`AnimSector`、`AnimSelector`、`AnimSerpentine`、`AnimShapeReveal`、`AnimShatter`、`AnimShatterRadial`、`AnimShred`、`AnimShrink`、`AnimShutter`、`AnimSlide`、`AnimSlideIn`、`AnimSpinStrips`、`AnimSpiralTiles`、`AnimSplit`、`AnimSplitWipe`、`AnimSqueeze`、`AnimStack`、`AnimSwap`、`AnimSwing`、`AnimTiltSlide`、`AnimWave`、`AnimWedge`、`AnimWhipPan`、`AnimWind`、`AnimWipe`、`AnimZigzagWipe`、`AnimZoom`。
@@ -509,6 +545,7 @@ owner 在场景里而上方没有宿主时，显示 Dialog 或 Snackbar、启动
 - `RXSegmentInteractionEvent`
 - `RXSnackbarEvent`
 - `RXSpeedDialEvent`
+- `RXStepperEvent`
 - `RXTileViewActionEvent`
 - `RXTimelineItemEvent`
 - `RXTourEvent`
@@ -611,7 +648,7 @@ submit.setOnAction(event -> {
 
 默认悬停 300 毫秒后显示提示卡。用 `hintCardShowDelay(Duration.ZERO)` 可以改为立即显示。悬停不会提前显示校验结果，例如鼠标经过尚未填写的新表单时，必填字段仍然保持安静。输入停顿多久后显示校验结果仍由 `revealDelay(...)` 控制。
 
-提示卡和图标需要表单位于 `RXOverlayPane` 之内。JavaFX 原生输入控件和显示消息的 Label 位于本库的控件或布局（例如这个 pane 或 `RXFlowPane`）之内时才显示标记：标记由本库的样式表绘制，这份样式表随本库自己的节点提供，节点从最近一个带样式表的祖先取得它。
+将表单放在 `RXOverlayPane` 中即可显示提示卡和字段图标。对话框内的提示跟随字段所属的对话框。原生 JavaFX 输入框和消息标签通过 `RXOverlayPane`、`RXFlowPane` 等祖先节点获得验证样式。
 
 做向导时，用 `RXStep.Validation.of(validator, feedback)` 给 `RXStepper` 的每个 `RXStep` 接上它自己的一组检查：向前走时等这一组的结果，没通过的步骤把步骤条留在原地，焦点落到它的第一个问题上。
 
@@ -639,6 +676,7 @@ mvn package
 
 ```text
 rxcontrols/
+├── docs/images/         Sampler 预览图
 ├── rxcontrols/          核心控件库
 ├── rxcontrols-samples/  Sampler、Sample 与 Showcase
 ├── pom.xml              Maven reactor
@@ -647,7 +685,7 @@ rxcontrols/
 
 ## 稳定性
 
-项目正在准备首次公开发布。组件集合和主要 API 已经基本完成，目前仍在进行 bug 修复和小范围完善。在 `1.0.0` 正式发布前，评估使用时建议固定到明确的源码 revision。
+首次发布前，API 仍可能调整。试用 RXControls 时，建议固定使用一个源码版本。
 
 ## 许可证
 

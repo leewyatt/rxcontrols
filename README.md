@@ -2,27 +2,21 @@
 
 [中文](README_zh.md) | English
 
-RXControls is a JavaFX 17 library with 127 UI components and 8 layout containers for desktop applications that need more than the standard control set: virtualized data views, date and time pickers, animated buttons, content transitions, loading and empty states, image presentation, navigation, overlays, and reusable interaction infrastructure.
+RXControls is a JavaFX 17+ library for desktop applications. It includes **124 UI components** and **8 layout components**, from searchable selection fields and date range pickers to virtualized Kanban boards and editable dashboards.
 
-The core module's only JavaFX dependency is `javafx-controls`. It ships a Modena-compatible user-agent stylesheet with the controls, supports author CSS through `-rx-*` properties and style classes, and provides an optional bridge for applications using AtlantaFX.
+[Run the Sampler](#run-the-sampler) · [Installation](#installation) · [Quick start](#quick-start) · [Component catalog](#component-catalog) · [Public API](#complete-public-api-index)
 
-> **Release status:** the first Maven Central release has not been published yet. The current Maven version and planned initial release coordinate are `io.github.leewyatt:rxcontrols:1.0.0`. Until that release is available, build and install the artifact from source as described below.
+![RXSampler showing RXChip filters, removable tags, status colors and suggested replies](docs/images/sampler.png)
+
+Try the [RXChip examples](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXChipSamples.java) in RXSampler to filter recipes, remove tags or pick a suggested reply.
 
 ## Highlights
 
-- Java 17 and JavaFX 17 baseline.
-- 127 concrete public UI components and 8 concrete public layout containers.
-- Standard JavaFX properties, CSS metadata, pseudo-classes, events, selection models, cells, and skins.
-- Responsive and animated layout panes for ordinary scene-graph nodes.
-- Custom virtualized list, tile, masonry, and Kanban views.
-- A complete date/time family with inline views and popup pickers.
-- Button, toggle, chip, slider, progress, skeleton, badge, transition, dialog, snackbar, and navigation families.
-- Reusable page, fill, line, and particle-burst animation strategies.
-- [RXStreams](#value-streams-and-component-communication) for sharing events between components, debouncing input, and handling asynchronous results.
-- Form validation with synchronous and asynchronous rules, warnings, and field marks, plus a hint card that follows the focus and field icons that tell an error, a warning, a pending server check and, where asked for, a pass apart by their shape, with the messages in their tooltips.
-- Long-running animations pause when their control is no longer showing.
-- Modena styling by default and an optional, dependency-free AtlantaFX theme bridge.
-- A searchable Sampler application containing examples and interactive showcases.
+- Build responsive layouts with ordinary JavaFX nodes. Use [virtualized views](#virtualized-data-views) for large collections.
+- Combine [date and time pickers](#date-and-time-pickers), searchable multi-select fields and [form validation](#form-validation) with synchronous or asynchronous rules.
+- Use [RXStreams](#value-streams-and-component-communication) to share events between components, debounce input and discard stale results.
+- Add [page transitions](#page-transitions), animated fills, particle effects and [smooth scrolling](#smooth-scrolling).
+- Style controls with JavaFX CSS and replaceable skins. The core module supports Modena and [AtlantaFX](#themes-and-css). Its only JavaFX dependency is `javafx-controls`.
 
 ## Requirements
 
@@ -34,13 +28,13 @@ The core module's only JavaFX dependency is `javafx-controls`. It ships a Modena
 
 ### Build the current source
 
-Clone the repository and install the parent and core module into your local Maven repository:
+The first Maven Central release is pending. To use this revision, run the following command from the repository root to install the parent POM and library locally.
 
 ```bash
-mvn -pl rxcontrols -am install
+mvn -pl rxcontrols -am install -DskipTests
 ```
 
-Then use the locally installed artifact:
+Add the dependency to your application's `pom.xml`.
 
 ```xml
 <dependency>
@@ -50,22 +44,18 @@ Then use the locally installed artifact:
 </dependency>
 ```
 
-### Maven Central
-
-After the first release is published, the same dependency declaration will resolve directly from Maven Central. No additional repository declaration will be required.
-
 ### Java modules
 
-The module name is `rxcontrols`:
+The `rxcontrols` module requires `javafx.controls` transitively. For the quick start below, export the application package to `javafx.graphics` so JavaFX can launch it.
 
 ```java
 module com.example.application {
-    requires javafx.controls;
     requires rxcontrols;
+    exports com.example.application to javafx.graphics;
 }
 ```
 
-The main exported packages are:
+The module exports the following packages.
 
 ```text
 io.github.leewyatt.rxcontrols
@@ -81,13 +71,17 @@ io.github.leewyatt.rxcontrols.skins
 io.github.leewyatt.rxcontrols.spectrum
 io.github.leewyatt.rxcontrols.theme
 io.github.leewyatt.rxcontrols.utils
+io.github.leewyatt.rxcontrols.utils.stream
+io.github.leewyatt.rxcontrols.utils.validation
 ```
 
 ## Quick start
 
-Styled RXControls expose the bundled user-agent stylesheet themselves, so a basic Modena application does not need to install a library stylesheet manually.
+RXControls loads its bundled styles automatically when you use Modena. Save this example as `HelloRxControls.java` in the `com.example.application` package.
 
 ```java
+package com.example.application;
+
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
@@ -116,7 +110,7 @@ public class HelloRxControls extends Application {
 }
 ```
 
-Wrapping the scene root in an `RXOverlayPane` is the recommended setup: dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards and icons are shown in it. Without one, showing a dialog or a snackbar, starting a tour, or calling `show(item)` on a navigation menu throws `IllegalStateException`; a burst, a navigation-menu panel the user opens, and validation hint cards and icons are not shown, and a warning is logged. Panes can also be nested, to keep these overlays within a part of the window; see the overlays in the component catalog below.
+The example wraps the root in an [`RXOverlayPane`](#dialogs-and-overlays) so the scene can host dialogs, snackbars and validation messages. For a list and a button alone, you can use the `BorderPane` directly.
 
 ## Themes and CSS
 
@@ -144,18 +138,20 @@ The bridge does not add a compile-time AtlantaFX dependency to the core module. 
 
 ## Run the Sampler
 
-The `rxcontrols-samples` module contains a searchable component Sampler, focused Samples, and full Showcases. The samples module is not published to Maven Central.
+Run these commands from the repository root to launch [RXSampler](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/RXSampler.java). The examples live in the separate `rxcontrols-samples` module.
 
 ```bash
 mvn -pl rxcontrols -am install -DskipTests
 mvn -pl rxcontrols-samples javafx:run
 ```
 
-The Sampler is the best place to compare visually similar components, inspect configurable properties, switch themes, and browse the page-animation presets.
+Press **Ctrl+K** (**⌘K** on macOS) to search by component or category. Where available, **Open demo** launches a standalone example and **Open showcase** lets you experiment with properties.
+
+The toolbar lets you switch themes and choose how pages change. Its motion button offers Cards, Blend, Flip (H), Fold (V), Fade and None. For more effects, open **RXTransitionPane** and try **Pick an animation**.
 
 ## Component catalog
 
-The following sections list the directly usable public UI components. Companion models, strategies, events, skins, and utilities are listed afterward in the complete public API index.
+Each row represents one public, concrete JavaFX `Node` type exported by the [core module](rxcontrols/src/main/java/module-info.java). The root package provides the UI components and `layout` provides the layouts. The count excludes `Cell` subclasses, abstract bases and non-node APIs such as `RXPopover`. Several types can share a Sampler page.
 
 ### Layouts
 
@@ -170,7 +166,11 @@ The following sections list the directly usable public UI components. Companion 
 | `RXRow` | Responsive grid row that resolves breakpoint-specific column specifications. |
 | `RXCol` | Grid column/content host used with `RXRow`. |
 
-**Layout animation change.** In `RXFlowPane`, `RXTilePane`, `RXMasonryPane` and `RXDashboardPane`, new items added with `add`, `addAll` or `setAll` on the live list now appear in place. Use `addAnimated` or `addAllAnimated` on the pane to request a fade-in. With `animated` enabled, existing items can still glide when their positions change.
+![RXDashboardPane in Primer Light with a live chart, weather, switches, storage and release progress](docs/images/dashboard.png)
+
+In the [dashboard example](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXDashboardPaneSamples.java), drag a card to move it or drag its right or bottom edge to resize it. Capture the arrangement with `getLayout()` and restore it with `applyLayout()`.
+
+**Layout animations.** On `RXFlowPane`, `RXTilePane`, `RXMasonryPane` and `RXDashboardPane`, use `addAnimated` or `addAllAnimated` for a fade-in. Items added directly to the list appear immediately. With `animated` enabled, existing items can still glide to their new positions.
 
 Flow, tile and masonry panes also offer `removeAnimated`, `removeAllAnimated` and `clearAnimated`. Fading children leave the layout immediately and leave `getChildren()` when the fade ends. Direct list removals are immediate, including removals from a dashboard's `getCards()`.
 
@@ -196,8 +196,20 @@ Flow, tile and masonry panes also offer `removeAnimated`, `removeAllAnimated` an
 | `RXChip` | Selectable, actionable, or closable compact label. |
 | `RXChipSet` | Layout and selection manager for a collection of `RXChip` nodes. |
 | `RXChipInput<T>` | Multi-value text input that turns committed values into chips. |
+| `RXSelectBox<T>` | Searchable single or multiple selection with a virtualized popup, optional sections and a customizable selection summary. |
 | `RXMenuButton` | Button that opens an RXControls popup menu. |
 | `RXSpeedDial` | Main floating action button that expands a group of related actions. |
+
+To restore saved choices in [`RXSelectBox`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXSelectBoxSamples.java), load the options first. `clearAndSelectItems` replaces the selection and ignores missing values.
+
+```java
+RXSelectBox<String> workModes = new RXSelectBox<>();
+workModes.setSelectionMode(SelectionMode.MULTIPLE);
+workModes.getItems().setAll("Remote", "Hybrid", "On site");
+workModes.clearAndSelectItems(List.of("Remote", "Hybrid"));
+```
+
+With the default model, removing the last selected option clears the selection. Replacing the entire list retains at most the lead item. To keep multiple selections, copy `getSelectedItems()` before replacing the list and pass the copy to `clearAndSelectItems` afterwards.
 
 ### Text, number, and suggestion inputs
 
@@ -210,7 +222,7 @@ Flow, tile and masonry panes also offer `removeAnimated`, `removeAllAnimated` an
 | `RXDoubleField` | Strongly typed `Double` input. |
 | `RXDecimalField` | Precise decimal input for `BigDecimal`-style models and localized formatting. |
 | `RXMaterialTextField` | Material-style text field with floating-label presentation. |
-| `RXMaterialPasswordField` | Material-style password field. |
+| `RXMaterialPasswordField` | Material password field with a floating label. The optional reveal button stays at the trailing edge even when the field is empty. |
 | `RXMaterialIntegerField` | Material-style `Integer` input. |
 | `RXMaterialLongField` | Material-style `Long` input. |
 | `RXMaterialDoubleField` | Material-style `Double` input. |
@@ -233,12 +245,12 @@ Choosing between the two search boxes: use `RXFilterField` when the results are 
 | `RXRating` | Star rating that draws any fraction exactly, takes whole, half or free-fraction steps, and previews on hover without committing. |
 | `RXColorView` | Embeddable color panel: saturation/brightness area, hue and opacity sliders, hex/RGB/HSB inputs, optional clear button and collapsible preset groups. |
 | `RXColorPicker` | Color swatch field that opens an `RXColorView` in a popup; edits apply live and `onAction` fires once per completed edit. |
-| `RXSelectBox<T>` | Searchable, section-capable selection field for application values. |
-| `RXDigit` | Decorative single seven-segment numeric glyph. |
 
 ### Date and time views
 
-Inline views can be embedded directly; the matching pickers add text fields, parsing, focus/commit behavior, and popup lifecycle.
+Embed a view directly in a page or use a picker for text entry and a popup. The [leave request example](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXDateRangeSamples.java) lets a range span weekends while requiring both endpoints to be weekdays.
+
+![RXDateRangeView showing two months and a leave request for ten working days](docs/images/date-range.png)
 
 | Component | Value |
 |---|---|
@@ -285,13 +297,20 @@ Inline views can be embedded directly; the matching pickers add text fields, par
 | `RXCascaderView<T>` | Inline multi-column hierarchy browser with selection, checks, disabled inheritance, and lazy loading. |
 | `RXCascader<T>` | Field and popup shell around `RXCascaderView<T>`. |
 
-Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>`, `RXTileSectionHeaderCell`, `RXMasonryCell<T>`, `RXKanbanCardCell<T>`, `RXCascaderCell<T>`, and `RXSearchFieldCell<T>`.
+The [Sampler overview](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/HomeTiles.java) pairs a Kanban board and a masonry photo wall with a calendar, a wave indicator and a digital clock.
+
+![Live examples in Primer Dark with a Kanban board, a masonry photo wall and a date range calendar](docs/images/overview.png)
+
+The views and search field also expose these cell types for custom rendering. They are excluded from the component count.
+
+`RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>`, `RXTileSectionHeaderCell`, `RXMasonryCell<T>`, `RXKanbanCardCell<T>`, `RXCascaderCell<T>`, and `RXSearchFieldCell<T>`.
 
 ### Content, images, and text presentation
 
 | Component | Purpose |
 |---|---|
 | `RXContentPane` | Minimal bindable single-content Region. |
+| `RXDigit` | Decorative single seven-segment numeric glyph. |
 | `RXImageView` | Region-based image presentation with contain/cover/fill, insets, and rounded corners. |
 | `RXImagePane` | Image-backed Region that also lays out ordinary child content. |
 | `RXClipPathImageView` | Cover-fit image clipped by a built-in or custom SVG path. |
@@ -318,7 +337,6 @@ Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>
 | `RXPlaceholder` | Graphic, title, description, and action presentation for empty or error states. |
 | `RXRipplePane` | Adds bounded ripple and hover feedback to arbitrary content without inventing button semantics. |
 | `RXBorderBeam` | Decorative highlights travelling around a content node's border. |
-| `RXBackdrop` | Standalone animated dimming and input-blocking layer. |
 
 ### Loading, status, and feedback
 
@@ -336,7 +354,7 @@ Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>
 
 `RXBursts` is a facade that plays particle bursts from any node or local coordinate, drawn in the nearest `RXOverlayPane` above that node; `RXBurstOptions` configures a burst.
 
-### Navigation, disclosure, menus, and overlays
+### Navigation, disclosure and menus
 
 | Component | Purpose |
 |---|---|
@@ -349,19 +367,9 @@ Public cell types are `RXListCell<T>`, `RXListSectionHeaderCell`, `RXTileCell<T>
 | `RXTitledPane` | Standalone collapsible header/body panel with lazy content support. |
 | `RXAccordion` | Coordinates single or multiple expansion across `RXTitledPane` children. |
 | `RXMenuList` | Inline list of RXControls menu models. |
-| `RXMenuButton` | Menu invoker button. |
 | `RXNavigationMenu` | Horizontal navigation bar whose items share one panel that slides and resizes from item to item. |
-| `RXDrawerPane` | Temporary in-scene side drawer over a main content slot. |
-| `RXOverlayPane` | Host for dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards and icons: one content slot with the overlay layers above it. |
-| `RXDialog<R>` | Modal-by-default dialog shown inside an `RXOverlayPane`, with vetoable close and asynchronous result delivery. |
-| `RXDialogContent` | Ready-made title/body content for `RXDialog`. |
-| `RXDialogContentBase` | Dialog-aware base Region for custom dialog content. |
-| `RXSnackbarHost` | Snackbar display, queue, replacement, and dismissal lifecycle host. |
-| `RXTour` | Step-by-step guided tour that dims an `RXOverlayPane`, leaves each step's target uncovered, and shows a step card beside it. |
 
-Non-Node types in this family are `RXPopupMenu`, `RXPopover` (a floating card anchored to a node; opening it moves the focus into its content, while opening it on hover leaves the focus where it was), `RXDialogs`, and `RXSnackbars`.
-
-`RXPaginationModel` holds the paging state (total, page size, page count, current page); every `RXPagination` given the same model shows the same page. `RXPageLoader<T>` loads the page a model asks for from a remote source and publishes the rows, the loading state, and the last error as properties; replaced requests are cancelled and their answers never shown. `RXPagedPane<T>` wires a model, a bar, a loader, and an `RXStatePane` for the common case; build from the parts when a view needs a model of its own or another layout.
+`RXPaginationModel` holds the total, page size, page count and current page. Multiple bars can share one model. `RXPageLoader<T>` exposes the requested rows, loading state and last error, discarding results from superseded requests. `RXPagedPane<T>` combines the model, bar, loader and an `RXStatePane`.
 
 By default the pagination bar sits at the bottom right. To put it above the content and center it in the space between two actions, configure the row on the pane.
 
@@ -372,13 +380,30 @@ paged.setPaginationTrailing(exportButton);
 paged.setPaginationHalignment(HPos.CENTER);
 ```
 
-Dialogs, snackbars, bursts, tours, navigation-menu panels, and validation hint cards and icons are shown in the nearest `RXOverlayPane` above the node they are requested from, so an application wraps its scene root in one:
+### Dialogs and overlays
 
-```java
-stage.setScene(new Scene(new RXOverlayPane(root), 960, 620));
-```
+| Component | Purpose |
+|---|---|
+| `RXDrawerPane` | A temporary drawer that slides over the main content. |
+| `RXBackdrop` | Standalone animated dimming and input-blocking layer. |
+| `RXOverlayPane` | Hosts dialogs, snackbars, tours, navigation menu panels, particle effects and validation feedback above one content node. |
+| `RXDialog<R>` | Modal-by-default dialog shown inside an `RXOverlayPane`, with vetoable close and asynchronous result delivery. |
+| `RXDialogContent` | Ready-made title/body content for `RXDialog`. |
+| `RXDialogContentBase` | Dialog-aware base Region for custom dialog content. |
+| `RXSnackbarHost` | Queues, displays, replaces and dismisses snackbars. |
+| `RXTour` | Step-by-step guided tour that dims an `RXOverlayPane`, leaves each step's target uncovered, and shows a step card beside it. |
 
-When the owner is in a scene with no pane above it, showing a dialog or a snackbar, starting a tour, or calling `show(item)` on a navigation menu throws `IllegalStateException`. A burst is not played, a navigation menu does not open its panel for the pointer or the keyboard, and a form shows no hint card or icons; each of these three logs a warning the first time. A pane placed around a part of the scene keeps the overlays requested from inside that part within it.
+Use `RXDialogs` for common dialogs and `RXSnackbars` for brief notifications. `RXPopupMenu` and `RXPopover` open separate popup windows anchored to a node. Opening a popover normally moves focus into its content. Opening it on hover leaves focus where it was.
+
+`RXDialogs.busy(owner, indicator, message)` accepts a custom display-only node and an optional message. For interactive content such as a Cancel button, use `RXDialog` directly.
+
+**Choosing a host**
+
+Wrap the scene root in an `RXOverlayPane` for window-wide overlays. Wrap a smaller region to keep overlays local. The search starts at the owner and uses the nearest pane. To target the outermost pane, use `RXOverlayPane.findOutermost(owner)` and pass the resulting pane, if present, as the owner. Validation hints inside a dialog stay above that dialog and below any later modal dialog.
+
+Dialogs, snackbars and tours can follow a popup's owner to an outer pane. Bursts, navigation menu panels and validation feedback need a host in their own window.
+
+If no host is available, showing a dialog or snackbar, starting a tour or calling `RXNavigationMenu.show(item)` throws `IllegalStateException`. Bursts, user-triggered navigation panels and validation hints log a warning and stay hidden.
 
 ## Complete public API index
 
@@ -400,11 +425,11 @@ The component catalog above together with the sections below lists every public 
 - Sidebar models: `RXSidebarItemBase`, `RXSidebarItem`, `RXSidebarCaption`, `RXSidebarSeparator`.
 - Snackbar models and configuration: `RXSnackbarRequest`, `RXSnackbarSeverity`, `RXSnackbarStrategy`.
 - Speed-dial model: `RXSpeedDialAction`.
-- Stepper models: `RXStep`, `RXStepperEvent`.
+- The stepper uses `RXStep` to describe each step.
 - Tab models: `RXTab`, `RXTabEvent`, `RXTabPaneSelectionModel`.
 - Timeline model: `RXTimelineItem`.
 - Tour model: `RXTourStep`.
-- Animation-button bases: `RXAnimatedButton`, `RXAnimatedLabel`.
+- `RXAnimatedButton` and `RXAnimatedLabel` provide the bases for animated buttons and labels.
 - Date/time bases: `RXPickerBase`, `RXTemporalViewBase`.
 
 ### Responsive layout support
@@ -481,7 +506,18 @@ Package `io.github.leewyatt.rxcontrols.animation.line`:
 
 ### Page transitions
 
-Package `io.github.leewyatt.rxcontrols.animation.page`:
+Use [`RXTransitionPane`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTransitionPaneSamples.java) to switch between JavaFX nodes. For example, slide from an inbox to a message and reverse the direction when the user goes back.
+
+```java
+RXTransitionPane pages = new RXTransitionPane(inbox);
+pages.setAnimation(new AnimSlide());
+openButton.setOnAction(event -> pages.transitionTo(details, TransitionDirection.FORWARD));
+backButton.setOnAction(event -> pages.transitionTo(inbox, TransitionDirection.BACKWARD));
+```
+
+Set the animation to `null` for an immediate switch. To create a custom transition, implement `PageAnimation` or extend `PageAnimationBase`. Give each live host its own instance. Each call to `getAnimation(TransitionContext)` must return a fresh JavaFX animation, and `jumpToEnd()` must leave the pages in the same state as normal completion.
+
+The `io.github.leewyatt.rxcontrols.animation.page` package includes the following types.
 
 - Contracts and context: `PageAnimation`, `PageAnimationBase`, `TransitionContext`, `TransitionDirection`, `TransitionResolver`.
 - Presets: `AnimAccordion`, `AnimAround`, `AnimBarn`, `AnimBlend`, `AnimBlinds`, `AnimBounce`, `AnimBox`, `AnimCards`, `AnimCascade`, `AnimCheckerboard`, `AnimCircle`, `AnimCircleWave`, `AnimCircles`, `AnimComb`, `AnimConveyor`, `AnimCorner`, `AnimCross`, `AnimCube`, `AnimCube4`, `AnimCurtain`, `AnimDiamond`, `AnimDipToColor`, `AnimDissolve`, `AnimDomino`, `AnimDoorway`, `AnimDrain`, `AnimFade`, `AnimFlash`, `AnimFlip`, `AnimFold`, `AnimGallery`, `AnimGaussianBlur`, `AnimGlitch`, `AnimHoneycomb`, `AnimIris`, `AnimLouver`, `AnimMelt`, `AnimMosaic`, `AnimMotionBlur`, `AnimNewspaper`, `AnimNone`, `AnimParallax`, `AnimPeel`, `AnimPinwheel`, `AnimPixelate`, `AnimRandomTiles`, `AnimRectangle`, `AnimReveal`, `AnimRipple`, `AnimRotate`, `AnimSector`, `AnimSelector`, `AnimSerpentine`, `AnimShapeReveal`, `AnimShatter`, `AnimShatterRadial`, `AnimShred`, `AnimShrink`, `AnimShutter`, `AnimSlide`, `AnimSlideIn`, `AnimSpinStrips`, `AnimSpiralTiles`, `AnimSplit`, `AnimSplitWipe`, `AnimSqueeze`, `AnimStack`, `AnimSwap`, `AnimSwing`, `AnimTiltSlide`, `AnimWave`, `AnimWedge`, `AnimWhipPan`, `AnimWind`, `AnimWipe`, `AnimZigzagWipe`, `AnimZoom`.
@@ -509,6 +545,7 @@ Package `io.github.leewyatt.rxcontrols.event`:
 - `RXSegmentInteractionEvent`
 - `RXSnackbarEvent`
 - `RXSpeedDialEvent`
+- `RXStepperEvent`
 - `RXTileViewActionEvent`
 - `RXTimelineItemEvent`
 - `RXTourEvent`
@@ -611,7 +648,7 @@ The card follows keyboard focus by default (`FOCUS`). Use `feedback.hintCardTrig
 
 The hover delay defaults to 300 ms. Use `hintCardShowDelay(Duration.ZERO)` to show the card immediately. Hovering only shows messages already revealed. `revealDelay(...)` controls when a pause in typing reveals checks.
 
-The hint card and the icons need the form to be inside an `RXOverlayPane`. JavaFX input controls and message labels show their marks when they are inside a control or layout of this library, such as that pane or an `RXFlowPane`: the marks are drawn by the library's style sheet, which comes with the library's own nodes, and a node takes it from its nearest ancestor that has one.
+Place the form inside an `RXOverlayPane` to display hint cards and field icons. Inside a dialog, the hints stay with the dialog that owns the field. Standard JavaFX fields and message labels pick up the validation styles from an RXControls ancestor such as `RXOverlayPane` or `RXFlowPane`.
 
 For a wizard, give each `RXStep` of an `RXStepper` its own group with `RXStep.Validation.of(validator, feedback)`: going forward waits for the group, and a step that does not pass holds the stepper there with the focus on its first problem.
 
@@ -639,6 +676,7 @@ mvn package
 
 ```text
 rxcontrols/
+├── docs/images/         Sampler previews
 ├── rxcontrols/          Core library
 ├── rxcontrols-samples/  Sampler, Samples, and Showcases
 ├── pom.xml              Maven reactor
@@ -647,7 +685,7 @@ rxcontrols/
 
 ## Stability
 
-The project is preparing its first public release. The component set and primary APIs are in place, while bug fixes and small refinements are still being completed. Until `1.0.0` is published, consumers should pin a source revision when evaluating the library.
+The API may change before the first release. Pin a source revision when evaluating RXControls.
 
 ## License
 

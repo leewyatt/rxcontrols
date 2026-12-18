@@ -20,6 +20,8 @@ enum SamplerCategory {
             "M3 5H6V8H3Z M8 5H21V8H8Z M3 10.5H6V13.5H3Z M8 10.5H21V13.5H8Z M3 16H6V19H3Z M8 16H21V19H8Z"),
     FEEDBACK("Feedback & status",
             "M2 11H7L9.5 5L14 19L16.5 11H22V13H17.8L14 22L9.5 9L8.3 13H2Z"),
+    OVERLAYS("Dialogs & overlays",
+            "M7 3H22V16H7Z M9 8V14H20V8Z M2 8H4V19H17V21H2Z"),
     NAVIGATION("Navigation & panes",
             "M3 4H21V20H3Z M10 6V18H19V6Z"),
     MEDIA("Media & display",
