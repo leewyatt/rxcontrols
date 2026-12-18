@@ -5,6 +5,7 @@ import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAction;
@@ -205,6 +206,51 @@ public class RXSelectBoxTest {
         box.getSelectionModel().select(2);
         assertEquals(List.of(0, 2), new ArrayList<>(box.getSelectionModel().getSelectedIndices()));
         assertEquals(List.of("a", "a"), new ArrayList<>(box.getSelectedItems()));
+    }
+
+    @Test
+    public void removingTheOnlySelectedOptionDoesNotPickANeighbor() {
+        for (SelectionMode mode : SelectionMode.values()) {
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("Alice", "Ben", "Cam"));
+            box.setSelectionMode(mode);
+            box.getSelectionModel().select("Ben");
+
+            box.getItems().remove("Ben");
+
+            assertTrue(box.getSelectedItems().isEmpty(), mode.toString());
+            assertEquals(-1, box.getSelectionModel().getSelectedIndex());
+            assertNull(box.getSelectedItem());
+        }
+    }
+
+    @Test
+    public void removingAllSelectedOptionsClearsOnlyThoseChoices() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("Remote", "Hybrid", "On site"));
+        box.setSelectionMode(SelectionMode.MULTIPLE);
+        box.getSelectionModel().selectIndices(0, 1);
+        List<List<String>> values = new ArrayList<>();
+        box.getSelectedItems().addListener((ListChangeListener<String>) c -> values.add(new ArrayList<>(c.getList())));
+
+        box.getItems().removeAll("Remote", "Hybrid");
+
+        assertEquals(List.of("On site"), box.getItems());
+        assertEquals(List.of(List.of()), values);
+        assertNull(box.getSelectedItem());
+    }
+
+    @Test
+    public void removingTheLeadKeepsOtherChoicesAndRespectsAReplacementModel() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("Alice", "Ben", "Cam", "Dee"));
+        box.setSelectionMode(SelectionMode.MULTIPLE);
+        box.getSelectionModel().selectIndices(0, 2);
+        box.getItems().remove("Cam");
+        assertEquals(List.of("Alice"), box.getSelectedItems());
+        assertEquals("Alice", box.getSelectedItem());
+
+        box.setSelectionModel(new RXIndexedSelectionModel<>(box.itemsProperty()));
+        box.getSelectionModel().select("Dee");
+        box.getItems().remove("Dee");
+        assertEquals(List.of("Ben"), box.getSelectedItems());
     }
 
     // ==================== CSS metadata ====================

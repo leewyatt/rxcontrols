@@ -52,6 +52,7 @@ import java.util.TreeSet;
 public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
 
     private final ObservableValue<? extends ObservableList<T>> itemsProperty;
+    private final boolean selectPreviousOnRemoval;
 
     private final ObservableList<Integer> selectedIndicesBacking = FXCollections.observableArrayList();
     private final ObservableList<Integer> selectedIndicesView =
@@ -71,11 +72,20 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
     /**
      * Creates a selection model bound to the given items property. The property is
      * observed for list swaps, and its current value for content mutations.
+     * If a removal leaves no selected rows, this model selects the preceding
+     * row or the new first row when available. The default model installed
+     * by {@link RXSelectBox} instead leaves the selection empty.
      *
      * @param itemsProperty the observable items property to track
      */
     public RXIndexedSelectionModel(ObservableValue<? extends ObservableList<T>> itemsProperty) {
+        this(itemsProperty, true);
+    }
+
+    RXIndexedSelectionModel(ObservableValue<? extends ObservableList<T>> itemsProperty,
+                            boolean selectPreviousOnRemoval) {
         this.itemsProperty = itemsProperty;
+        this.selectPreviousOnRemoval = selectPreviousOnRemoval;
         selectedIndicesBacking.addListener((ListChangeListener<Integer>) change -> syncSelectedItems());
 
         itemsSwapListener = obs -> attachItems(getItems());
@@ -470,8 +480,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
             return indices.get(indices.size() - 1);
         }
         if (revertFrom >= 0) {
-            // A pure removal falls back to the preceding row, as in ListView.
-            return RXMath.clamp(revertFrom - 1, 0, getItemCount() - 1);
+            return selectPreviousOnRemoval ? RXMath.clamp(revertFrom - 1, 0, getItemCount() - 1) : -1;
         }
         // Re-resolve a replaced or previously absent item, including an indexed null.
         T item = getSelectedItem();

@@ -127,6 +127,11 @@ public class RXSelectBox<T> extends Control {
      * The items the user can select from. Never treated as {@code null} by the
      * skin (a {@code null} value renders as an empty list).
      *
+     * <p>With the default model, removing options keeps the remaining selections.
+     * If all selected options are removed, the selection becomes empty.
+     * Replacing the list or replacing its entire contents with {@code setAll}
+     * retains at most the lead item, if it is still present.</p>
+     *
      * @return the items property
      */
     public final ObjectProperty<ObservableList<T>> itemsProperty() {
@@ -154,7 +159,7 @@ public class RXSelectBox<T> extends Control {
     // ==================== Selection Model ====================
 
     private final ObjectProperty<MultipleSelectionModel<T>> selectionModel =
-            new SimpleObjectProperty<>(this, "selectionModel", new RXIndexedSelectionModel<>(itemsProperty())) {
+            new SimpleObjectProperty<>(this, "selectionModel", new RXIndexedSelectionModel<>(itemsProperty(), false)) {
                 @Override
                 protected void invalidated() {
                     MultipleSelectionModel<T> model = get();
@@ -177,7 +182,9 @@ public class RXSelectBox<T> extends Control {
     /**
      * The authoritative selection model over {@link #itemsProperty() items}
      * (source indices, not the filtered popup view). Defaults to a non-null
-     * {@link RXIndexedSelectionModel}. Its selection mode is copied from
+     * {@link RXIndexedSelectionModel} that leaves the selection empty when
+     * the last selected option is removed. A replacement model controls its
+     * own removal behavior. The selection mode is copied from
      * {@link #selectionModeProperty()} whenever either property changes. Set the mode
      * through {@code selectionModeProperty()}; changing the mode on the model directly
      * is not supported.
