@@ -34,6 +34,8 @@ import java.util.TreeSet;
  * The model maintains the selection as the items list mutates (add/remove shift,
  * permutation re-map, removal drop) and re-resolves the lead on a list swap, all
  * independently of any skin so a headless control selects correctly.
+ * For a compound list change, it remaps all affected indices before publishing
+ * the resulting selection.
  *
  * <p>{@link #select(Object) select(T)} with an item that is not in the list makes
  * it the {@link #selectedItemProperty() selected item} without a selected index.
@@ -65,11 +67,6 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
             new WeakListChangeListener<>(itemsContentListener);
     private final InvalidationListener itemsSwapListener;
     private ObservableList<T> observedItems;
-
-    // Set to the removal start that dropped the lead during one items change, so the
-    // lead can revert to the prior existing row (mirrors ListView RT-28637) instead
-    // of leaving selectedIndex/selectedItem desynced. -1 when no such drop happened.
-    private int pendingLeadRevertFrom = -1;
 
     /**
      * Creates a selection model bound to the given items property. The property is
@@ -413,126 +410,72 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
     private void onItemsChanged(ListChangeListener.Change<? extends T> change) {
         IndexedSelectionMutationGuard.enter(this);
         try {
-            boolean hadIndexedLead = getSelectedIndex() >= 0;
-            ObservableList<T> items = getItems();
-            int itemCount = items == null ? 0 : items.size();
-            if (itemCount == 0) {
+            if (getItemCount() == 0) {
                 clearSelection();
                 return;
             }
-            pendingLeadRevertFrom = -1;
+            // The source already contains the final rows. A partial remap can point
+            // at an unrelated row or past the end during a disjoint removal.
+            List<Integer> indices = new ArrayList<>(selectedIndicesBacking);
+            int lead = getSelectedIndex();
+            int revertFrom = -1;
             while (change.next()) {
+                int from = change.getFrom();
                 if (change.wasPermutated()) {
-                    applyPermutation(change);
-                } else if (change.wasUpdated()) {
-                    syncSelectedItems();
-                } else {
-                    applyAddOrRemove(change);
+                    int to = change.getTo();
+                    indices.replaceAll(i -> i >= from && i < to ? change.getPermutation(i) : i);
+                    Collections.sort(indices);
+                    if (lead >= from && lead < to) {
+                        lead = change.getPermutation(lead);
+                    }
+                } else if (!change.wasUpdated()) {
+                    int end = from + change.getRemovedSize();
+                    int delta = change.getAddedSize() - change.getRemovedSize();
+                    indices.removeIf(i -> i >= from && i < end);
+                    if (delta != 0) {
+                        indices.replaceAll(i -> i >= end ? i + delta : i);
+                    }
+                    if (lead >= end) {
+                        lead += delta;
+                    } else if (lead >= from) {
+                        if (!change.wasAdded()) {
+                            revertFrom = from;
+                        }
+                        lead = -1;
+                    }
                 }
             }
-            updateLeadAfterItemsChange(hadIndexedLead);
-            syncSelectedItems();
+
+            if (lead < 0) {
+                lead = resolveMissingLead(indices, revertFrom);
+                if (lead >= 0 && indices.isEmpty()) {
+                    indices.add(lead);
+                }
+            }
+            setSelectedIndex(lead);
+            setSelectedItem(getModelItem(lead));
+            if (selectedIndicesBacking.equals(indices)) {
+                // A replacement or update can change the items at unchanged indices.
+                syncSelectedItems();
+            } else {
+                selectedIndicesBacking.setAll(indices);
+            }
         } finally {
             IndexedSelectionMutationGuard.exit(this);
         }
     }
 
-    private void applyPermutation(ListChangeListener.Change<? extends T> change) {
-        List<Integer> remapped = new ArrayList<>(selectedIndicesBacking.size());
-        for (Integer index : selectedIndicesBacking) {
-            if (index >= change.getFrom() && index < change.getTo()) {
-                remapped.add(change.getPermutation(index));
-            } else {
-                remapped.add(index);
-            }
+    private int resolveMissingLead(List<Integer> indices, int revertFrom) {
+        if (!indices.isEmpty()) {
+            return indices.get(indices.size() - 1);
         }
-        Collections.sort(remapped);
-        selectedIndicesBacking.setAll(remapped);
-
-        int lead = getSelectedIndex();
-        if (lead >= change.getFrom() && lead < change.getTo()) {
-            setSelectedIndex(change.getPermutation(lead));
+        if (revertFrom >= 0) {
+            // A pure removal falls back to the preceding row, as in ListView.
+            return RXMath.clamp(revertFrom - 1, 0, getItemCount() - 1);
         }
-    }
-
-    private void applyAddOrRemove(ListChangeListener.Change<? extends T> change) {
-        int from = change.getFrom();
-        int removed = change.getRemovedSize();
-        int delta = change.getAddedSize() - removed;
-        if (delta == 0 && removed == 0) {
-            return;
-        }
-        List<Integer> shifted = new ArrayList<>(selectedIndicesBacking.size());
-        for (Integer index : selectedIndicesBacking) {
-            if (index < from) {
-                shifted.add(index);
-            } else if (index >= from + removed) {
-                shifted.add(index + delta);
-            }
-            // Indices within the removed range are dropped.
-        }
-        if (shifted.size() != selectedIndicesBacking.size()
-                || !shifted.equals(selectedIndicesBacking)) {
-            selectedIndicesBacking.setAll(shifted);
-        }
-
-        int lead = getSelectedIndex();
-        if (lead >= from + removed) {
-            setSelectedIndex(lead + delta);
-        } else if (lead >= from) {
-            // The lead item was removed. Only a pure removal (no replacement) reverts
-            // to the prior row; a replace/setAll lets the item re-resolve or clear.
-            if (change.getAddedSize() == 0) {
-                pendingLeadRevertFrom = from;
-            }
-            setSelectedIndex(-1);
-        }
-    }
-
-    // Keep the lead consistent after an items change: re-sync the item for a still
-    // valid lead; promote a survivor or revert to the prior row when the lead was
-    // removed; otherwise re-resolve a remembered item or clear a dangling one.
-    private void updateLeadAfterItemsChange(boolean hadIndexedLead) {
-        int itemCount = getItemCount();
-        int lead = getSelectedIndex();
-        if (lead >= 0 && lead < itemCount) {
-            setSelectedItem(getModelItem(lead));
-            pendingLeadRevertFrom = -1;
-            return;
-        }
-        // The lead is gone (removed, or shifted out of range).
-        if (!selectedIndicesBacking.isEmpty()) {
-            // Other selections survive: promote the highest as the new lead.
-            int survivor = selectedIndicesBacking.get(selectedIndicesBacking.size() - 1);
-            setSelectedIndex(survivor);
-            setSelectedItem(getModelItem(survivor));
-            pendingLeadRevertFrom = -1;
-            return;
-        }
-        if (pendingLeadRevertFrom >= 0 && itemCount > 0) {
-            // The sole selected (lead) item was removed: revert to the prior existing
-            // row so selectedIndex/selectedItem stay in sync (ListView RT-28637).
-            int prior = RXMath.clamp(pendingLeadRevertFrom - 1, 0, itemCount - 1);
-            pendingLeadRevertFrom = -1;
-            select(prior);
-            return;
-        }
-        pendingLeadRevertFrom = -1;
-        // No selection: re-resolve a remembered item (a prior select(T) miss whose
-        // item later appeared), else clear so no removed item dangles on the lead.
-        T leadItem = getSelectedItem();
-        ObservableList<T> items = getItems();
-        if (items != null && (leadItem != null || hadIndexedLead)) {
-            int index = items.indexOf(leadItem);
-            if (index >= 0) {
-                select(index);
-                return;
-            }
-        }
-        if (lead != -1) {
-            setSelectedIndex(-1);
-        }
-        setSelectedItem(null);
+        // Re-resolve a replaced or previously absent item, including an indexed null.
+        T item = getSelectedItem();
+        return item != null || getSelectedIndex() >= 0 ? getItems().indexOf(item) : -1;
     }
 
     // ==================== Helpers ====================
