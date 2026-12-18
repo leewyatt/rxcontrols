@@ -38,8 +38,12 @@ import javafx.util.Callback;
 import javafx.util.StringConverter;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -59,9 +63,9 @@ import java.util.function.Predicate;
  * {@link SelectionMode#SINGLE} the display shows the chosen item and picking
  * closes the popup (see {@link #hideOnSelectProperty()}); in
  * {@link SelectionMode#MULTIPLE} each row carries a checkbox, picking toggles the
- * item and the popup stays open, and the display shows a summary
- * (default {@code "N selected"}, overridable via
- * {@link #selectedItemsConverterProperty()}).</p>
+ * item and the popup stays open. The default summary shows one item by name
+ * or a count for several items. Use {@link #selectedItemsConverterProperty()}
+ * to format any non-empty multiple selection.</p>
  *
  * <p>This is a select box, not an editable combo box: the optional search
  * field filters the visible items, it never commits free text as a value.</p>
@@ -127,6 +131,13 @@ public class RXSelectBox<T> extends Control {
      * The items the user can select from. Never treated as {@code null} by the
      * skin (a {@code null} value renders as an empty list).
      *
+     * <p>With the default model, removing options keeps the remaining selections.
+     * If all selected options are removed, the selection becomes empty.
+     * Replacing the list or replacing its entire contents with {@code setAll}
+     * retains at most the lead item, if it is still present. To restore multiple
+     * choices, save a copy of the selected items before the replacement and
+     * call {@link #clearAndSelectItems(Collection)} afterwards.</p>
+     *
      * @return the items property
      */
     public final ObjectProperty<ObservableList<T>> itemsProperty() {
@@ -154,7 +165,7 @@ public class RXSelectBox<T> extends Control {
     // ==================== Selection Model ====================
 
     private final ObjectProperty<MultipleSelectionModel<T>> selectionModel =
-            new SimpleObjectProperty<>(this, "selectionModel", new RXIndexedSelectionModel<>(itemsProperty())) {
+            new SimpleObjectProperty<>(this, "selectionModel", new RXIndexedSelectionModel<>(itemsProperty(), false)) {
                 @Override
                 protected void invalidated() {
                     MultipleSelectionModel<T> model = get();
@@ -177,7 +188,9 @@ public class RXSelectBox<T> extends Control {
     /**
      * The authoritative selection model over {@link #itemsProperty() items}
      * (source indices, not the filtered popup view). Defaults to a non-null
-     * {@link RXIndexedSelectionModel}. Its selection mode is copied from
+     * {@link RXIndexedSelectionModel} that leaves the selection empty when
+     * the last selected option is removed. A replacement model controls its
+     * own removal behavior. The selection mode is copied from
      * {@link #selectionModeProperty()} whenever either property changes. Set the mode
      * through {@code selectionModeProperty()}; changing the mode on the model directly
      * is not supported.
@@ -318,9 +331,10 @@ public class RXSelectBox<T> extends Control {
     private final ObjectProperty<StringConverter<T>> converter = new SimpleObjectProperty<>(this, "converter");
 
     /**
-     * Converts an item to its display text in the popup list and single-selection
-     * summary. When {@code null}, {@code item.toString()} is used. Only
-     * {@code toString} is used; {@code fromString} is never called.
+     * Converts an item to text for the popup, the default search filter and
+     * the default summary when one item is selected. When {@code null},
+     * {@code item.toString()} is used. Only {@code toString} is used.
+     * {@code fromString} is never called.
      *
      * @return the converter property
      */
@@ -352,12 +366,14 @@ public class RXSelectBox<T> extends Control {
             new SimpleObjectProperty<>(this, "selectedItemsConverter");
 
     /**
-     * Converts the list of selected items to the multiple-selection summary text.
-     * When {@code null}, the summary is {@code "N selected"}, translated for the
-     * default locale. Only consulted in
-     * {@link SelectionMode#MULTIPLE} with more than one item selected; the empty
-     * and single cases are handled by the control. Only {@code toString} is used;
-     * {@code fromString} is never called.
+     * Formats every non-empty selection in {@link SelectionMode#MULTIPLE},
+     * including a list of one item. An empty selection always shows
+     * {@link #promptTextProperty() promptText}. Single-selection mode always
+     * uses the item converter for the selected item.
+     *
+     * <p>When {@code null}, the default summary uses {@link #converterProperty()}
+     * for one item and the localized count ({@code "N selected"}) for several.
+     * Only {@code toString} is used. {@code fromString} is never called.</p>
      *
      * @return the selected-items converter property
      */
@@ -985,6 +1001,8 @@ public class RXSelectBox<T> extends Control {
         }
     }
 
+    // ==================== Selection ====================
+
     /**
      * Clears the current selection.
      */
@@ -993,6 +1011,63 @@ public class RXSelectBox<T> extends Control {
         if (model != null) {
             model.clearSelection();
         }
+    }
+
+    /**
+     * Replaces the selection by value, matching the first equal occurrence of
+     * each value in the full source list even when the popup is filtered.
+     * The last matching value in iteration order becomes the lead and is the
+     * only item selected in {@link SelectionMode#SINGLE} mode.
+     *
+     * <p>Call this after loading the options. Missing values are ignored and
+     * never selected later. If no values match, the selection is cleared.</p>
+     *
+     * <p>The default model reports at most one change to {@link #getSelectedItems()}
+     * and keeps that list in source order. Other models control their own
+     * notifications. A {@code null} model leaves this operation without effect.</p>
+     *
+     * @param values the items to select, or {@code null} to clear the selection
+     */
+    public final void clearAndSelectItems(Collection<? extends T> values) {
+        MultipleSelectionModel<T> model = getSelectionModel();
+        if (model == null) {
+            return;
+        }
+        List<Integer> indices = matchingIndices(values);
+        if (indices.isEmpty()) {
+            model.clearSelection();
+            return;
+        }
+        int lead = indices.get(indices.size() - 1);
+        if (model instanceof RXIndexedSelectionModel<?> indexed) {
+            indexed.clearAndSelectIndices(indices, lead);
+        } else if (indices.size() == 1 || effectiveSelectionMode() == SelectionMode.SINGLE) {
+            model.clearAndSelect(lead);
+        } else {
+            int[] rest = indices.stream().skip(1).mapToInt(Integer::intValue).toArray();
+            model.clearSelection();
+            model.selectIndices(indices.get(0), rest);
+        }
+    }
+
+    private List<Integer> matchingIndices(Collection<? extends T> values) {
+        ObservableList<T> source = getItems();
+        if (source == null || values == null || values.isEmpty()) {
+            return List.of();
+        }
+        // Keep the last request for each value in order, then scan the source
+        // once. The input may itself be the live selected-items list.
+        Map<T, Integer> matches = new LinkedHashMap<>();
+        for (T value : values) {
+            matches.remove(value);
+            matches.put(value, null);
+        }
+        int index = 0;
+        for (T item : source) {
+            matches.replace(item, null, index++);
+        }
+        matches.values().removeIf(Objects::isNull);
+        return new ArrayList<>(matches.values());
     }
 
     /**

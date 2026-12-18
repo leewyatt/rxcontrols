@@ -20,10 +20,10 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.text;
 
 /**
- * The RXSelectBox page: a searchable time zone list, multiple labels with select-all
- * and clear buttons, grouped cities, ten thousand orders, a leading icon next to a
- * read-only box, and a popup footer with an action. Every searchable box shows a
- * placeholder when nothing matches the search.
+ * The RXSelectBox page shows a searchable time zone list, issue labels with a
+ * custom summary and restorable defaults, grouped cities, ten thousand orders,
+ * a leading icon next to a read-only box, and a popup footer with an action.
+ * Every searchable box shows a placeholder when nothing matches the search.
  */
 public final class RXSelectBoxSamples {
 
@@ -67,7 +67,7 @@ public final class RXSelectBoxSamples {
                                         + "A placeholder says so when nothing matches.",
                                 timeZone()),
                         SampleCard.medium("Multiple choice",
-                                "MULTIPLE puts a check box on every row; the popup offers Select All and Clear.",
+                                "Choose issue labels, then restore the defaults in one step with clearAndSelectItems.",
                                 labels()),
                         SampleCard.medium("Grouped items",
                                 "sectionKeyFactory puts a header above each run of items with the same key.",
@@ -103,7 +103,8 @@ public final class RXSelectBoxSamples {
         box.setSelectedItemsConverter(new StringConverter<>() {
             @Override
             public String toString(List<String> items) {
-                return items == null || items.isEmpty() ? "" : String.join(", ", items);
+                String count = items.size() == 1 ? "1 label" : items.size() + " labels";
+                return count + " · " + String.join(", ", items);
             }
 
             @Override
@@ -111,12 +112,12 @@ public final class RXSelectBoxSamples {
                 return List.of();
             }
         });
-        box.getSelectionModel().select("Bug");
-        box.getSelectionModel().select("Performance");
-        Label count = text("", "hint");
-        count.textProperty().bind(Bindings.size(box.getSelectionModel().getSelectedItems())
-                .asString("%d labels on this issue"));
-        return column(box, count);
+        List<String> defaults = List.of("Bug", "Performance");
+        box.clearAndSelectItems(defaults);
+        RXButton restore = new RXButton("Restore defaults");
+        restore.getStyleClass().add("flat");
+        restore.setOnAction(event -> box.clearAndSelectItems(defaults));
+        return column(box, restore);
     }
 
     private static Node cities() {

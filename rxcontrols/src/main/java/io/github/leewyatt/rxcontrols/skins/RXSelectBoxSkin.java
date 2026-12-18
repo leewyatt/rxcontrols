@@ -511,17 +511,17 @@ public class RXSelectBoxSkin<T> extends RXSkinBase<RXSelectBox<T>> {
         RXSelectBox<T> control = getSkinnable();
         List<T> selected = control.getSelectedItems();
         int count = selected.size();
+        StringConverter<List<T>> converter = control.getSelectedItemsConverter();
         String text;
         if (count == 0) {
             String prompt = control.getPromptText();
             text = prompt == null ? "" : prompt;
+        } else if (control.getSelectionMode() == SelectionMode.MULTIPLE && converter != null) {
+            text = nullToEmpty(converter.toString(selected));
         } else if (count == 1) {
             text = textOf(selected.get(0));
         } else {
-            StringConverter<List<T>> converter = control.getSelectedItemsConverter();
-            text = converter == null
-                    ? Translations.format("RXSelectBox.selectedCount", String.valueOf(count))
-                    : nullToEmpty(converter.toString(selected));
+            text = Translations.format("RXSelectBox.selectedCount", String.valueOf(count));
         }
         // The summary is the box's accessible TEXT unless the application set its own;
         // tell a screen reader when it changes.

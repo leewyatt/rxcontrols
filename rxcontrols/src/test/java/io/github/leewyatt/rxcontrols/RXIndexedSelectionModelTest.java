@@ -314,6 +314,95 @@ public class RXIndexedSelectionModelTest {
     // ==================== Items maintenance ====================
 
     @Test
+    public void disjointRemovalsPublishOnlyTheFinalSelection() {
+        RXTileView<String> view = new RXTileView<>(FXCollections.observableArrayList(
+                "Alice", "Ben", "Cam", "Dee", "Eve"));
+        MultipleSelectionModel<String> sm = view.getSelectionModel();
+        sm.setSelectionMode(SelectionMode.MULTIPLE);
+        sm.selectIndices(2, 4);
+        List<List<String>> values = new ArrayList<>();
+        List<List<Integer>> indices = new ArrayList<>();
+        List<Integer> leads = new ArrayList<>();
+        sm.getSelectedItems().addListener((ListChangeListener<String>) c -> values.add(new ArrayList<>(c.getList())));
+        sm.getSelectedIndices().addListener((ListChangeListener<Integer>) c -> indices.add(List.copyOf(c.getList())));
+        sm.selectedIndexProperty().addListener((obs, old, index) -> leads.add(index.intValue()));
+
+        view.getItems().removeAll("Alice", "Cam");
+
+        assertEquals(List.of(List.of("Eve")), values);
+        assertEquals(List.of(List.of(2)), indices);
+        assertEquals(List.of(2), leads);
+        assertEquals("Eve", sm.getSelectedItem());
+    }
+
+    @Test
+    public void disjointRemovalsKeepThePriorRowFallbackForListViews() {
+        RXListView<String> view = new RXListView<>(FXCollections.observableArrayList(
+                "Alice", "Ben", "Cam", "Dee", "Eve"));
+        MultipleSelectionModel<String> sm = view.getSelectionModel();
+        sm.select("Cam");
+        List<List<String>> values = new ArrayList<>();
+        sm.getSelectedItems().addListener((ListChangeListener<String>) c -> values.add(new ArrayList<>(c.getList())));
+
+        view.getItems().removeAll("Alice", "Cam");
+
+        assertEquals(List.of(List.of("Ben")), values);
+        assertEquals(0, sm.getSelectedIndex());
+        assertEquals("Ben", sm.getSelectedItem());
+    }
+
+    @Test
+    public void aSelectionListenerCanClearTheFallbackAfterRemoval() {
+        RXListView<String> view = new RXListView<>(FXCollections.observableArrayList("Alice", "Ben", "Cam"));
+        MultipleSelectionModel<String> sm = view.getSelectionModel();
+        sm.select("Ben");
+        sm.selectedItemProperty().addListener((obs, old, item) -> {
+            if ("Alice".equals(item)) {
+                sm.clearSelection();
+            }
+        });
+
+        view.getItems().remove("Ben");
+
+        assertTrue(sm.getSelectedItems().isEmpty());
+        assertTrue(sm.getSelectedIndices().isEmpty());
+        assertEquals(-1, sm.getSelectedIndex());
+        assertNull(sm.getSelectedItem());
+    }
+
+    @Test
+    public void aSelectedItemsListenerCanChooseADefaultAfterRemoval() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("Alice", "Ben", "Cam"));
+        MultipleSelectionModel<String> sm = box.getSelectionModel();
+        sm.select("Cam");
+        sm.getSelectedItems().addListener((ListChangeListener<String>) change -> {
+            if (change.getList().isEmpty()) {
+                sm.selectFirst();
+            }
+        });
+
+        box.getItems().remove("Cam");
+
+        assertEquals("Alice", sm.getSelectedItem());
+        assertEquals(0, sm.getSelectedIndex());
+        assertEquals(List.of("Alice"), sm.getSelectedItems());
+        assertEquals(List.of(0), sm.getSelectedIndices());
+    }
+
+    @Test
+    public void removingTheFirstRowRefreshesTheItemAtTheSameSelectedIndex() {
+        RXMasonryView<String> view = new RXMasonryView<>(FXCollections.observableArrayList("Alice", "Ben"));
+        MultipleSelectionModel<String> sm = view.getSelectionModel();
+        sm.selectFirst();
+
+        view.getItems().remove(0);
+
+        assertEquals(0, sm.getSelectedIndex());
+        assertEquals("Ben", sm.getSelectedItem());
+        assertEquals(List.of("Ben"), sm.getSelectedItems());
+    }
+
+    @Test
     public void selectionShiftsWhenItemsInsertedBefore() {
         RXTileView<String> view = view(10);
         ObservableList<String> items = view.getItems();

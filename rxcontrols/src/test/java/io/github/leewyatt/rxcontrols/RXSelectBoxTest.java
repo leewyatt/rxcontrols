@@ -5,6 +5,7 @@ import javafx.application.Platform;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.scene.AccessibleAction;
@@ -12,6 +13,8 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
+import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
@@ -23,6 +26,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -133,6 +137,124 @@ public class RXSelectBoxTest {
     }
 
     @Test
+    public void clearAndSelectItemsReplacesOnceAndUsesTheLastMatchingRequestAsLead() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "c", "a"));
+        box.setSelectionMode(SelectionMode.MULTIPLE);
+        box.getSelectionModel().select("b");
+        List<List<String>> changes = new ArrayList<>();
+        box.getSelectedItems().addListener((ListChangeListener<String>) c -> changes.add(List.copyOf(c.getList())));
+
+        box.clearAndSelectItems(List.of("a", "c", "a", "missing"));
+
+        assertEquals(List.of(List.of("a", "c")), changes);
+        assertEquals(List.of(0, 2), box.getSelectionModel().getSelectedIndices());
+        assertEquals(0, box.getSelectionModel().getSelectedIndex());
+        box.clearAndSelectItems(box.getSelectedItems());
+        assertEquals(1, changes.size());
+        assertEquals("c", box.getSelectedItem());
+    }
+
+    @Test
+    public void aListenerCanRejectARecipientDuringRestore() throws Exception {
+        runOnFx(() -> {
+            for (SelectionMode mode : SelectionMode.values()) {
+                RXSelectBox<String> box = attach(new RXSelectBox<>(FXCollections.observableArrayList("Alice", "Ben")));
+                box.setSelectionMode(mode);
+                box.setPromptText("No recipient");
+                MultipleSelectionModel<String> model = box.getSelectionModel();
+                model.select("Alice");
+                model.selectedItemProperty().addListener((obs, old, item) -> {
+                    if ("Ben".equals(item)) {
+                        model.clearSelection();
+                    }
+                });
+
+                box.clearAndSelectItems(List.of("Ben"));
+
+                assertNull(box.getSelectedItem());
+                assertEquals(-1, model.getSelectedIndex());
+                assertTrue(box.getSelectedItems().isEmpty());
+                assertEquals("No recipient", summaryText(box));
+            }
+        });
+    }
+
+    @Test
+    public void aListenerCanChooseAFallbackWhenRestoredValuesAreMissing() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("Alice", "Ben", "Cam"));
+        MultipleSelectionModel<String> model = box.getSelectionModel();
+        model.select("Alice");
+        model.selectedIndexProperty().addListener((obs, old, index) -> {
+            if (index.intValue() == -1) {
+                model.clearAndSelect(2);
+            }
+        });
+
+        box.clearAndSelectItems(List.of("Retired"));
+
+        assertEquals("Cam", box.getSelectedItem());
+        assertEquals(2, model.getSelectedIndex());
+        assertEquals(List.of("Cam"), box.getSelectedItems());
+    }
+
+    @Test
+    public void clearAndSelectItemsUsesOnlyCurrentMatchesInSingleMode() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b"));
+        box.clearAndSelectItems(List.of("b", "a", "later"));
+        assertEquals(List.of("a"), box.getSelectedItems());
+
+        box.clearAndSelectItems(List.of("later"));
+        assertNull(box.getSelectedItem());
+        box.getItems().add("later");
+        assertTrue(box.getSelectedItems().isEmpty());
+    }
+
+    @Test
+    public void clearAndSelectItemsDistinguishesNullRowsFromAnEmptyRequest() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", null, "b"));
+        box.setSelectionMode(SelectionMode.MULTIPLE);
+        box.clearAndSelectItems(Arrays.asList("b", null));
+        assertEquals(List.of(1, 2), box.getSelectionModel().getSelectedIndices());
+        assertEquals(1, box.getSelectionModel().getSelectedIndex());
+        box.clearAndSelectItems(List.of());
+        assertTrue(box.getSelectedItems().isEmpty());
+        box.selectAll();
+        box.clearAndSelectItems(null);
+        assertTrue(box.getSelectedItems().isEmpty());
+    }
+
+    @Test
+    public void clearAndSelectItemsRespectsAnInstalledJavaFxModelOrNoModel() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "c"));
+        ListView<String> list = new ListView<>(box.getItems());
+        box.setSelectionMode(SelectionMode.MULTIPLE);
+        box.setSelectionModel(list.getSelectionModel());
+        box.getSelectionModel().select("b");
+        box.clearAndSelectItems(List.of("c", "a"));
+        assertEquals(List.of("a", "c"), box.getSelectedItems());
+        assertEquals("a", box.getSelectedItem());
+
+        box.setSelectionModel(null);
+        box.clearAndSelectItems(List.of("b"));
+        assertTrue(box.getSelectedItems().isEmpty());
+    }
+
+    @Test
+    public void savedValuesCanBeRestoredAfterReplacingTheOptions() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "c"));
+        box.setSelectionMode(SelectionMode.MULTIPLE);
+        box.getSelectionModel().selectIndices(0, 1);
+        List<String> saved = List.copyOf(box.getSelectedItems());
+
+        box.setItems(FXCollections.observableArrayList("b", "a", "d"));
+        assertEquals(List.of("b"), box.getSelectedItems());
+        box.clearAndSelectItems(saved);
+        assertEquals(List.of("b", "a"), box.getSelectedItems());
+        box.getItems().setAll("a", "b", "c");
+        assertEquals(List.of("b"), box.getSelectedItems());
+    }
+
+    @Test
     public void selectionModeIsPushedToTheModel() {
         RXSelectBox<String> box = new RXSelectBox<>();
         box.setSelectionMode(SelectionMode.MULTIPLE);
@@ -207,6 +329,51 @@ public class RXSelectBoxTest {
         assertEquals(List.of("a", "a"), new ArrayList<>(box.getSelectedItems()));
     }
 
+    @Test
+    public void removingTheOnlySelectedOptionDoesNotPickANeighbor() {
+        for (SelectionMode mode : SelectionMode.values()) {
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("Alice", "Ben", "Cam"));
+            box.setSelectionMode(mode);
+            box.getSelectionModel().select("Ben");
+
+            box.getItems().remove("Ben");
+
+            assertTrue(box.getSelectedItems().isEmpty(), mode.toString());
+            assertEquals(-1, box.getSelectionModel().getSelectedIndex());
+            assertNull(box.getSelectedItem());
+        }
+    }
+
+    @Test
+    public void removingAllSelectedOptionsClearsOnlyThoseChoices() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("Remote", "Hybrid", "On site"));
+        box.setSelectionMode(SelectionMode.MULTIPLE);
+        box.getSelectionModel().selectIndices(0, 1);
+        List<List<String>> values = new ArrayList<>();
+        box.getSelectedItems().addListener((ListChangeListener<String>) c -> values.add(new ArrayList<>(c.getList())));
+
+        box.getItems().removeAll("Remote", "Hybrid");
+
+        assertEquals(List.of("On site"), box.getItems());
+        assertEquals(List.of(List.of()), values);
+        assertNull(box.getSelectedItem());
+    }
+
+    @Test
+    public void removingTheLeadKeepsOtherChoicesAndRespectsAReplacementModel() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("Alice", "Ben", "Cam", "Dee"));
+        box.setSelectionMode(SelectionMode.MULTIPLE);
+        box.getSelectionModel().selectIndices(0, 2);
+        box.getItems().remove("Cam");
+        assertEquals(List.of("Alice"), box.getSelectedItems());
+        assertEquals("Alice", box.getSelectedItem());
+
+        box.setSelectionModel(new RXIndexedSelectionModel<>(box.itemsProperty()));
+        box.getSelectionModel().select("Dee");
+        box.getItems().remove("Dee");
+        assertEquals(List.of("Ben"), box.getSelectedItems());
+    }
+
     // ==================== CSS metadata ====================
 
     @Test
@@ -257,14 +424,18 @@ public class RXSelectBoxTest {
     }
 
     @Test
-    public void summaryUsesSelectedItemsConverterForMultiple() throws Exception {
+    public void multipleSummaryConvertsEveryNonEmptySelection() throws Exception {
         runOnFx(() -> {
-            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "c"));
+            RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList(
+                    "Alice", "Ben", "Cam", "Dee", "Eve"));
             box.setSelectionMode(SelectionMode.MULTIPLE);
+            box.setPromptText("Choose people");
+            List<List<String>> calls = new ArrayList<>();
             box.setSelectedItemsConverter(new StringConverter<>() {
                 @Override
                 public String toString(List<String> items) {
-                    return String.join("+", items);
+                    calls.add(new ArrayList<>(items));
+                    return "People " + String.join(" + ", items);
                 }
 
                 @Override
@@ -272,10 +443,26 @@ public class RXSelectBoxTest {
                     return List.of();
                 }
             });
-            box.getSelectionModel().select(0);
-            box.getSelectionModel().select(2);
             attach(box);
-            assertEquals("a+c", summaryText(box));
+            assertEquals("Choose people", summaryText(box));
+            assertTrue(calls.isEmpty());
+            box.getSelectionModel().select("Eve");
+            assertEquals("People Eve", summaryText(box));
+            assertEquals("People Eve", box.queryAccessibleAttribute(AccessibleAttribute.TEXT));
+            box.getSelectionModel().select("Cam");
+            assertEquals("People Cam + Eve", summaryText(box));
+
+            calls.clear();
+            box.getItems().removeAll("Alice", "Cam");
+            assertEquals(List.of(List.of("Eve")), calls);
+            assertEquals("People Eve", summaryText(box));
+
+            box.setSelectionMode(SelectionMode.SINGLE);
+            assertEquals("Eve", summaryText(box));
+            box.setSelectionMode(SelectionMode.MULTIPLE);
+            assertEquals("People Eve", summaryText(box));
+            box.setSelectedItemsConverter(null);
+            assertEquals("Eve", summaryText(box));
         });
     }
 
