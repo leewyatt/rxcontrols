@@ -634,3 +634,8 @@
 .sampler-home .author-band {
     -fx-padding: 20px 22px;
 }
+
+.sampler-home .author-band .rx-badge.success {
+    -rx-badge-fill: -home-green;
+    -rx-badge-on-fill: ladder(-home-green, white 49%, black 50%);
+}

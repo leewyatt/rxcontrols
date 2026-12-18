@@ -432,19 +432,19 @@ final class SamplerHome extends ScrollPane {
         avatar.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         avatar.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
+        RXBadge availability = new RXBadge();
+        availability.setText("Open to work");
+        availability.getStyleClass().add("success");
+        FlowPane heading = new FlowPane(10.0, 4.0, text("Made by " + SampleAuthor.NAME, "card-heading"), availability);
+        heading.setAlignment(Pos.CENTER_LEFT);
+
         RXChipSet roles = new RXChipSet(new RXChip("JavaFX consultant"), new RXChip("Freelancer"),
                 new RXChip("Open-source author"));
         roles.getStyleClass().add("roles");
         roles.setHgap(6.0);
         roles.setVgap(6.0);
-        FlowPane more = new FlowPane(6.0, 4.0, text("More from " + SampleAuthor.FIRST_NAME, "caption"),
-                link("FxmlKit", "https://github.com/dlsc-software-consulting-gmbh/FxmlKit"),
-                link("CarouselFX", "https://github.com/dlsc-software-consulting-gmbh/CarouselFX"),
-                link("FXTools", SampleAuthor.GITHUB_URL + "/FXTools"));
-        more.setAlignment(Pos.CENTER_LEFT);
-        VBox about = new VBox(8.0, text("Made by " + SampleAuthor.NAME, "card-heading"), roles,
-                wrapped(SampleAuthor.ROLE + " and open-source author. Open to freelance and consulting work.", "lead"),
-                more);
+        VBox about = new VBox(8.0, heading, roles,
+                wrapped(SampleAuthor.ROLE + " available for freelance projects and consulting.", "lead"));
         about.setMinWidth(0.0);
         HBox.setHgrow(about, Priority.ALWAYS);
         HBox person = new HBox(18.0, avatar, about);
