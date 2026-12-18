@@ -278,8 +278,10 @@ final class SamplerHome extends ScrollPane {
             return;
         }
         double travel = getContent().getLayoutBounds().getHeight() - getViewportBounds().getHeight();
+        // The scroller rounds content height up, so the raw bounds can underestimate the offset.
+        final double arrivalTolerance = 1.0;
         if (travel > 0.0 && getVvalue() < getVmax()
-                && Math.round(getVvalue() * travel) < categorySection.getLayoutY()) {
+                && getVvalue() * travel + arrivalTolerance < categorySection.getLayoutY()) {
             return;
         }
         jumpingToCategories = false;
