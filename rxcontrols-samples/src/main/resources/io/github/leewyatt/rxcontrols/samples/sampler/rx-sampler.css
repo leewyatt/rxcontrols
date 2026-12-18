@@ -193,23 +193,89 @@
     -fx-border-width: 0 0 1px 0;
 }
 
-.theme-label {
-    -fx-text-fill: -showcase-caption-color;
+.top-bar > .transition-button > .motion-glyph {
+    -fx-pref-width: 1.5em; /* 18 */
+    -fx-pref-height: 1.25em; /* 15 */
+    -fx-shape: "M10 2Q10 0 12 1L23 8.5Q25 10 23 11.5L12 19Q10 20 10 18ZM0 4H8V6H0ZM3 9H8V11H3ZM0 14H8V16H0Z";
 }
 
-.top-bar > .transition-picker {
-    -fx-pref-width: 190px;
+.transition-panel > .header > .title {
+    -fx-font-size: 1.083333em; /* 13 */
+    -fx-font-weight: bold;
+    -fx-text-fill: -rx-on-surface;
 }
 
-.transition-placeholder > .search-glyph {
-    -fx-pref-width: 14px;
-    -fx-pref-height: 14px;
-    -fx-background-color: -showcase-caption-color;
-    -fx-shape: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM0 0L0 0M24 24L24 24";
+.transition-panel > .header > .description {
+    -fx-font-size: 12px;
+    -fx-text-fill: -rx-on-surface-secondary;
 }
 
-.transition-placeholder > .label {
-    -fx-text-fill: -showcase-caption-color;
+.transition-panel .transition-option {
+    -sampler-transition-icon: -rx-on-surface-secondary;
+    -fx-pref-width: 6.5em; /* 78 */
+    -fx-pref-height: 5.166667em; /* 62 */
+    -fx-font-size: 12px;
+    -fx-padding: 0;
+    -fx-graphic-text-gap: 0.5em; /* 6 */
+    -fx-background-color: -rx-surface;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8px;
+    -fx-border-color: -rx-outline-variant;
+    -fx-border-radius: 8px;
+    -fx-border-width: 1px;
+    -fx-text-fill: -rx-on-surface;
+    -fx-effect: null;
+    -fx-cursor: hand;
+}
+
+.transition-panel .transition-option:hover {
+    -fx-background-color: -rx-surface-variant;
+    -fx-border-color: -rx-outline;
+}
+
+.transition-panel .transition-option:current {
+    -sampler-transition-icon: -sampler-accent-text;
+    -fx-background-color: -rx-primary-bg;
+    -fx-border-color: -rx-primary;
+    -fx-text-fill: -sampler-accent-text;
+    -fx-font-weight: bold;
+}
+
+.transition-panel .transition-option:focused {
+    -fx-border-color: -rx-focus;
+    -fx-border-width: 2px;
+}
+
+.transition-panel .transition-option > .glyph {
+    -fx-pref-width: 2em; /* 24 */
+    -fx-pref-height: 1.666667em; /* 20 */
+    -fx-background-color: -sampler-transition-icon;
+}
+
+.transition-panel .cards-glyph {
+    -fx-shape: "M1 2H18V4H3V14H1ZM5 6H22V8H7V18H5ZM9 10H26V22H9ZM11 12V20H24V12Z";
+}
+
+.transition-panel .blend-glyph {
+    -fx-shape: "M9 1A9 9 0 1 1 9 19A9 9 0 1 1 9 1ZM16 1A9 9 0 1 1 16 19A9 9 0 1 1 16 1ZM16 3A7 7 0 1 0 16 17A7 7 0 1 0 16 3Z";
+}
+
+.transition-panel .flip-glyph {
+    -fx-shape: "M1 1L23 1L20 8H4ZM0 9H24V11H0ZM4 12H20L23 19H1ZM5.3 14L4 17H20L18.7 14Z";
+}
+
+.transition-panel .fold-glyph {
+    -fx-shape: "M0 0H20L24 5H4ZM4 7H24L20 12H0ZM0 14H20L24 19H4Z";
+}
+
+.transition-panel .transition-option > .fade-glyph {
+    -fx-background-color: linear-gradient(to right, -sampler-transition-icon, transparent);
+    -fx-background-radius: 3px;
+}
+
+.transition-panel .transition-option > .none-glyph {
+    -fx-pref-width: 1.666667em; /* 20 */
+    -fx-shape: "M10 0A10 10 0 1 1 10 20A10 10 0 1 1 10 0ZM10 2A8 8 0 1 0 10 18A8 8 0 1 0 10 2ZM5 3.6L16.4 15L15 16.4L3.6 5Z";
 }
 
 .top-bar > .snapshot-button .camera-glyph {
@@ -252,6 +318,7 @@
 }
 
 .theme-switcher .family-button,
+.top-bar > .transition-button,
 .top-bar > .snapshot-button {
     -fx-background-color: -fx-text-box-border, -fx-control-inner-background;
     -fx-background-insets: 0, 1px;
@@ -259,12 +326,21 @@
     -fx-padding: 6px 10px;
 }
 
+.top-bar > .transition-button {
+    -fx-pref-width: 2.75em; /* 33 */
+    -fx-pref-height: 2.166667em; /* 26 */
+    -fx-padding: 0;
+    -fx-effect: null;
+}
+
 .theme-switcher .family-button:hover,
+.top-bar > .transition-button:hover,
 .top-bar > .snapshot-button:hover {
     -fx-background-color: -fx-text-box-border, -fx-hover-base;
 }
 
-.theme-switcher .family-button:focused {
+.theme-switcher .family-button:focused,
+.top-bar > .transition-button:focused {
     -fx-background-color: -fx-focus-color, -fx-control-inner-background;
 }
 
