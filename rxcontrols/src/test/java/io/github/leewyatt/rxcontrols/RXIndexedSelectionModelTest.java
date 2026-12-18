@@ -371,6 +371,25 @@ public class RXIndexedSelectionModelTest {
     }
 
     @Test
+    public void aSelectedItemsListenerCanChooseADefaultAfterRemoval() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("Alice", "Ben", "Cam"));
+        MultipleSelectionModel<String> sm = box.getSelectionModel();
+        sm.select("Cam");
+        sm.getSelectedItems().addListener((ListChangeListener<String>) change -> {
+            if (change.getList().isEmpty()) {
+                sm.selectFirst();
+            }
+        });
+
+        box.getItems().remove("Cam");
+
+        assertEquals("Alice", sm.getSelectedItem());
+        assertEquals(0, sm.getSelectedIndex());
+        assertEquals(List.of("Alice"), sm.getSelectedItems());
+        assertEquals(List.of(0), sm.getSelectedIndices());
+    }
+
+    @Test
     public void removingTheFirstRowRefreshesTheItemAtTheSameSelectedIndex() {
         RXMasonryView<String> view = new RXMasonryView<>(FXCollections.observableArrayList("Alice", "Ben"));
         MultipleSelectionModel<String> sm = view.getSelectionModel();
