@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXAvatar;
 import io.github.leewyatt.rxcontrols.RXChip;
 import io.github.leewyatt.rxcontrols.RXChipSet;
 import io.github.leewyatt.rxcontrols.RXChipSet.SelectionMode;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -168,7 +169,7 @@ public final class RXChipSetSamples {
         avatar.setText("LW");
         avatar.setPrefSize(44.0, 44.0);
         avatar.getStyleClass().add("profile-avatar");
-        VBox names = new VBox(1.0, text("Lee Wyatt", "body"), text("@LeeWyatt_7788", "hint"));
+        VBox names = new VBox(1.0, text(SampleAuthor.NAME, "body"), text(SampleAuthor.X_HANDLE, "hint"));
         HBox head = new HBox(12.0, avatar, names);
         head.setAlignment(Pos.CENTER_LEFT);
         RXChipSet skills = new RXChipSet(new RXChip("JavaFX"), new RXChip("CSS"), new RXChip("UI design"),

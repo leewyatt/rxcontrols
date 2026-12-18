@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXAvatar;
 import io.github.leewyatt.rxcontrols.RXBadge;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -138,7 +139,7 @@ public final class RXAvatarSamples {
 
     private static Node contacts() {
         VBox list = new VBox(12.0,
-                contact(photo(PORTRAIT, 40.0), "Lee Wyatt", "@LeeWyatt_7788", "success"),
+                contact(photo(PORTRAIT, 40.0), SampleAuthor.NAME, SampleAuthor.X_HANDLE, "success"),
                 contact(initials("AN", "teal", 40.0), "Ana Novak", "Product designer", "warning"),
                 contact(initials("TO", "pink", 40.0), "Tom Okafor", "Support lead", "info"));
         return fixedWidth(list, 230.0);
@@ -159,7 +160,7 @@ public final class RXAvatarSamples {
     // ==================== Comment thread ====================
 
     private static Node thread() {
-        Node first = comment(photo(PORTRAIT, 32.0), "Lee Wyatt", "2 h",
+        Node first = comment(photo(PORTRAIT, 32.0), SampleAuthor.NAME, "2 h",
                 "The new palette reads much better on dark screens.");
         Node reply = comment(initials("AN", "teal", 28.0), "Ana Novak", "1 h",
                 "Agreed, shipping it with the next build.");

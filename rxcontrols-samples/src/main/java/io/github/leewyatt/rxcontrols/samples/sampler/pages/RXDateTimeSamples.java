@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXDateTimePicker;
 import io.github.leewyatt.rxcontrols.RXDateTimeView;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
@@ -78,7 +79,7 @@ public final class RXDateTimeSamples {
         Label post = DateTimeKit.text("Our new date pickers are out: ranges, weeks, quarters and more.",
                 "agenda-item");
         post.setWrapText(true);
-        VBox panel = DateTimeKit.panel("Lee Wyatt  @LeeWyatt_7788", 220.0, post, when);
+        VBox panel = DateTimeKit.panel(SampleAuthor.NAME + "  " + SampleAuthor.X_HANDLE, 220.0, post, when);
         return new Node[] {view, panel};
     }
 

@@ -20,6 +20,7 @@ import io.github.leewyatt.rxcontrols.animation.page.AnimSwap;
 import io.github.leewyatt.rxcontrols.animation.page.AnimWipe;
 import io.github.leewyatt.rxcontrols.animation.page.PageAnimation;
 import io.github.leewyatt.rxcontrols.animation.page.TransitionDirection;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.PauseTransition;
@@ -217,8 +218,8 @@ public final class RXTransitionPaneSamples {
 
     private static Node wizard() {
         List<Node> steps = List.of(
-                step("Your account", field("Email", "lee@example.com"), field("Username", "LeeWyatt_7788")),
-                step("About you", field("Full name", "Lee Wyatt"), field("City", "Bristol")),
+                step("Your account", field("Email", SampleAuthor.EMAIL), field("Username", SampleAuthor.X_USERNAME)),
+                step("About you", field("Full name", SampleAuthor.NAME), field("City", SampleAuthor.CITY)),
                 done());
         RXTransitionPane pane = new RXTransitionPane(steps.get(0));
         pane.setAnimation(new AnimSlide());
@@ -276,7 +277,7 @@ public final class RXTransitionPaneSamples {
         badge.getStyleClass().addAll("round-tile", "big", "lime");
         badge.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         VBox box = new VBox(10.0, badge, text("You're all set", "page-title"),
-                text("We sent a confirmation to lee@example.com", "muted"));
+                text("Confirmation sent to " + SampleAuthor.EMAIL, "muted"));
         box.setAlignment(Pos.CENTER);
         box.getStyleClass().add("face");
         return box;

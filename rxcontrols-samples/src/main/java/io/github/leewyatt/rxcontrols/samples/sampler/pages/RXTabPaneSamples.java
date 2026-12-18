@@ -11,6 +11,7 @@ import io.github.leewyatt.rxcontrols.RXTextField;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
 import io.github.leewyatt.rxcontrols.animation.page.AnimParallax;
 import io.github.leewyatt.rxcontrols.animation.page.AnimSlide;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -164,8 +165,8 @@ public final class RXTabPaneSamples {
     // ==================== Tabs on the left ====================
 
     private static Node settings() {
-        RXTextField name = new RXTextField("Lee Wyatt");
-        RXTextField handle = new RXTextField("@LeeWyatt_7788");
+        RXTextField name = new RXTextField(SampleAuthor.NAME);
+        RXTextField handle = new RXTextField(SampleAuthor.X_HANDLE);
         VBox profile = section("Profile", new VBox(6.0, text("Name", "muted"), name,
                 text("Handle", "muted"), handle));
 
@@ -215,7 +216,7 @@ public final class RXTabPaneSamples {
                 iconTab("Home", "home-icon", page("home-icon", "teal", "Good morning", "3 things on today")),
                 iconTab("Search", "search-icon", page("search-icon", "sky", "Find anything", "Places, people, notes")),
                 iconTab("Inbox", "inbox-icon", page("inbox-icon", "rose", "2 new messages", "From the design team")),
-                iconTab("Me", "person-icon", page("person-icon", "violet", "Lee Wyatt", "@LeeWyatt_7788")));
+                iconTab("Me", "person-icon", page("person-icon", "violet", SampleAuthor.NAME, SampleAuthor.X_HANDLE)));
         tabs.setSide(Side.BOTTOM);
         tabs.setVariant(Variant.FULL_WIDTH);
         tabs.setContentAnimation(new AnimFade());

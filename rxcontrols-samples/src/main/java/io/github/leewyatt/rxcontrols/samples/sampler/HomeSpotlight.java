@@ -10,6 +10,7 @@ import io.github.leewyatt.rxcontrols.layout.RXBreakpointProfile;
 import io.github.leewyatt.rxcontrols.layout.RXCol;
 import io.github.leewyatt.rxcontrols.layout.RXColSpec;
 import io.github.leewyatt.rxcontrols.layout.RXRow;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Hyperlink;
@@ -149,8 +150,8 @@ final class HomeSpotlight {
     // ==================== Author ====================
 
     private static Node authorCard(Consumer<String> openLink) {
-        HBox head = new HBox(6.0, text(SamplerHome.AUTHOR, "name-pill"), text("Author", "caption"), spacer(),
-                iconButton("github-glyph", "GitHub profile", () -> openLink.accept(SamplerHome.GITHUB_URL)));
+        HBox head = new HBox(6.0, text(SampleAuthor.NAME, "name-pill"), text("Author", "caption"), spacer(),
+                iconButton("github-glyph", "GitHub profile", () -> openLink.accept(SampleAuthor.GITHUB_URL)));
         head.setAlignment(Pos.CENTER_LEFT);
         RXChipSet roles = new RXChipSet(new RXChip("Freelancer"), new RXChip("JavaFX consultant"));
         roles.setHgap(6.0);
@@ -183,16 +184,16 @@ final class HomeSpotlight {
         starLine.setAlignment(Pos.CENTER_LEFT);
         VBox starSide = new VBox(10.0, starHead, starLine);
 
-        Label name = text(SamplerHome.AUTHOR, "name-pill");
+        Label name = text(SampleAuthor.NAME, "name-pill");
         name.setMinWidth(Region.USE_PREF_SIZE);
         HBox authorHead = new HBox(8.0, name, text("Author", "caption"), spacer(),
-                iconButton("github-glyph", "GitHub profile", () -> openLink.accept(SamplerHome.GITHUB_URL)),
-                iconButton("mail-glyph", "Email " + SamplerHome.EMAIL,
-                        () -> openLink.accept("mailto:" + SamplerHome.EMAIL)));
+                iconButton("github-glyph", "GitHub profile", () -> openLink.accept(SampleAuthor.GITHUB_URL)),
+                iconButton("mail-glyph", "Email " + SampleAuthor.EMAIL,
+                        () -> openLink.accept("mailto:" + SampleAuthor.EMAIL)));
         authorHead.setAlignment(Pos.CENTER_LEFT);
         Hyperlink available = new Hyperlink("Available for projects");
         available.getStyleClass().add("available");
-        available.setOnAction(event -> openLink.accept("mailto:" + SamplerHome.EMAIL));
+        available.setOnAction(event -> openLink.accept("mailto:" + SampleAuthor.EMAIL));
         FlowPane roles = new FlowPane(6.0, 6.0, new RXChip("Freelancer"), new RXChip("JavaFX consultant"),
                 available);
         roles.setAlignment(Pos.CENTER_LEFT);

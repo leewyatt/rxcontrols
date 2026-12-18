@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXSwitchButton;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.css.PseudoClass;
 import javafx.geometry.HorizontalDirection;
 import javafx.geometry.Pos;
@@ -123,8 +124,8 @@ public final class RXSwitchButtonSamples {
     }
 
     private static Node darkMode() {
-        Label title = text("Lee Wyatt", "preview-title");
-        Label body = text("@LeeWyatt_7788 · 2 h", "preview-hint");
+        Label title = text(SampleAuthor.NAME, "preview-title");
+        Label body = text(SampleAuthor.X_HANDLE + " · 2 h", "preview-hint");
         VBox preview = new VBox(4.0, title, body);
         preview.getStyleClass().add("theme-preview");
         preview.setPrefWidth(200.0);

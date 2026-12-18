@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
@@ -255,7 +256,7 @@ public final class RXCircularProgressIndicatorSamples {
         HBox actions = new HBox(10.0, code, resend);
         actions.setAlignment(Pos.CENTER_LEFT);
         VBox texts = new VBox(8.0, text("Check your email", "headline"),
-                text("We sent a code to lee@example.com.", "muted"), actions);
+                text("Code sent to " + SampleAuthor.EMAIL, "muted"), actions);
 
         HBox row = new HBox(22.0, ring, texts);
         row.setAlignment(Pos.CENTER);

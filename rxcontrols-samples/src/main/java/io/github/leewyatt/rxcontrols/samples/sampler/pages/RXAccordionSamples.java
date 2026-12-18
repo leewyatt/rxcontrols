@@ -126,7 +126,7 @@ public final class RXAccordionSamples {
 
     private static Node checkout() {
         RXTitledPane address = step("Shipping address", "truck-icon", "sky",
-                wrapped("Lee Wyatt, 12 Harbor Road, Bristol BS1 4RW", "copy"), pill("Done", "lime"));
+                wrapped("Ada Brooks, 12 Harbor Road, Bristol BS1 4RW", "copy"), pill("Done", "lime"));
         ToggleGroup methods = new ToggleGroup();
         RXRadioButton card = new RXRadioButton("Card ending 4242");
         RXRadioButton later = new RXRadioButton("Pay later");

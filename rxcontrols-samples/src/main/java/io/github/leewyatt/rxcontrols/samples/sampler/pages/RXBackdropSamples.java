@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXCheckBox;
 import io.github.leewyatt.rxcontrols.RXDotPulse;
 import io.github.leewyatt.rxcontrols.RXImageView;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.animation.Interpolator;
 import javafx.animation.PauseTransition;
 import javafx.animation.TranslateTransition;
@@ -187,8 +188,8 @@ public final class RXBackdropSamples {
     // ==================== Busy cover ====================
 
     private static Node busy() {
-        TextField name = new TextField("Lee Wyatt");
-        TextField handle = new TextField("@LeeWyatt_7788");
+        TextField name = new TextField(SampleAuthor.NAME);
+        TextField handle = new TextField(SampleAuthor.X_HANDLE);
         RXButton send = solid("Send", "teal");
         Label state = text("", "muted");
         HBox actions = new HBox(12.0, send, state);
