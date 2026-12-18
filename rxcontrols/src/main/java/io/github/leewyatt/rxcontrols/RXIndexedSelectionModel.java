@@ -136,8 +136,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         } else if (!isSelected(index)) {
             insertSorted(index);
         }
-        setSelectedIndex(index);
-        setSelectedItem(getModelItem(index));
+        updateLead(index);
     }
 
     /** {@inheritDoc} */
@@ -160,7 +159,9 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
             selectedIndicesBacking.clear();
         }
         setSelectedIndex(-1);
-        setSelectedItem(obj);
+        if (getSelectedIndex() == -1) {
+            setSelectedItem(obj);
+        }
     }
 
     /** {@inheritDoc} */
@@ -406,10 +407,13 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
             setSelectedItem(getModelItem(index));
             selectedIndicesBacking.setAll(List.of(index));
         } else {
-            setSelectedIndex(-1);
-            setSelectedItem(null);
+            // A lead listener must choose from the new rows even if it selects
+            // the same index. A list listener may already have made that choice.
             if (!selectedIndicesBacking.isEmpty()) {
                 selectedIndicesBacking.clear();
+            }
+            if (selectedIndicesBacking.isEmpty()) {
+                updateLead(-1);
             }
         }
     }
