@@ -9,6 +9,9 @@ import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.SelectionMode;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -78,6 +81,26 @@ public class RXIndexedSelectionModelTest {
         assertEquals(List.of(5), sm.getSelectedIndices(), "SINGLE replaces the prior selection");
         assertEquals(5, sm.getSelectedIndex());
         assertEquals("Item 5", sm.getSelectedItem());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Ben", "Retired"})
+    public void anIndexListenerCanRestoreThePreviousSelectionDuringSelectByValue(String requested) {
+        RXTileView<String> view = new RXTileView<>(FXCollections.observableArrayList("Alice", "Ben"));
+        MultipleSelectionModel<String> sm = view.getSelectionModel();
+        sm.select("Alice");
+        sm.selectedIndexProperty().addListener((obs, old, index) -> {
+            if (index.intValue() != 0) {
+                sm.select(old.intValue());
+            }
+        });
+
+        sm.select(requested);
+
+        assertEquals("Alice", sm.getSelectedItem());
+        assertEquals(List.of("Alice"), sm.getSelectedItems());
+        assertEquals(0, sm.getSelectedIndex());
+        assertEquals(List.of(0), sm.getSelectedIndices());
     }
 
     @Test
@@ -473,6 +496,27 @@ public class RXIndexedSelectionModelTest {
 
         listA.add(0, "z"); // mutate the OLD list
         assertEquals(0, sm.getSelectedIndex(), "the old list's listener was detached on swap");
+    }
+
+    @ParameterizedTest
+    @EnumSource(SelectionMode.class)
+    public void anIndexListenerChoosesFromTheNewListWithoutRetainingOldRows(SelectionMode mode) {
+        RXTileView<String> view = new RXTileView<>(FXCollections.observableArrayList("Alice", "Ben"));
+        MultipleSelectionModel<String> sm = view.getSelectionModel();
+        sm.setSelectionMode(mode);
+        sm.selectIndices(1, 0);
+        sm.selectedIndexProperty().addListener((obs, old, index) -> {
+            if (index.intValue() == -1) {
+                sm.selectFirst();
+            }
+        });
+
+        view.setItems(FXCollections.observableArrayList("Dan", "Eli"));
+
+        assertEquals("Dan", sm.getSelectedItem());
+        assertEquals(List.of("Dan"), sm.getSelectedItems());
+        assertEquals(0, sm.getSelectedIndex());
+        assertEquals(List.of(0), sm.getSelectedIndices());
     }
 
     @Test

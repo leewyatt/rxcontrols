@@ -6,6 +6,7 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.geometry.Orientation;
@@ -2516,6 +2517,36 @@ public class RXListViewSkinTest {
     }
 
     // ==================== Programmatic selection ====================
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Alice", "Ben"})
+    public void selectingTheFirstRowOnListSwapKeepsKeyboardFocus(String previous) throws Exception {
+        onFx(() -> {
+            RXListView<String> view = new RXListView<>(FXCollections.observableArrayList("Alice", "Ben"));
+            StackPane root = host(view, 300, 200);
+            pump(root);
+            MultipleSelectionModel<String> sm = view.getSelectionModel();
+            sm.select(previous);
+            sm.getSelectedItems().addListener((ListChangeListener<String>) change -> {
+                if (change.getList().isEmpty()) {
+                    sm.selectFirst();
+                }
+            });
+            AtomicReference<String> activated = new AtomicReference<>();
+            view.setOnAction(event -> activated.set(event.getItem()));
+
+            view.setItems(FXCollections.observableArrayList("Dan", "Eli"));
+            pump(root);
+
+            assertEquals("Dan", sm.getSelectedItem());
+            assertEquals(List.of("Dan"), sm.getSelectedItems());
+            assertEquals(0, view.getFocusedIndex());
+            key(view, KeyCode.ENTER, false, false);
+            assertEquals("Dan", activated.get());
+            key(view, KeyCode.DOWN, false, false);
+            assertEquals("Eli", sm.getSelectedItem());
+        });
+    }
 
     @Test
     public void programmaticSelectionMovesKeyboardFocus() throws Exception {

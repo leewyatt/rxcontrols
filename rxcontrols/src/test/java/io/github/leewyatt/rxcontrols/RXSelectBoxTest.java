@@ -24,6 +24,8 @@ import javafx.scene.text.Text;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -237,6 +239,29 @@ public class RXSelectBoxTest {
         box.setSelectionModel(null);
         box.clearAndSelectItems(List.of("b"));
         assertTrue(box.getSelectedItems().isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Alice", "Ben"})
+    public void aSelectionListenerCanChooseTheFirstItemAfterReplacingTheOptions(String previous) throws Exception {
+        runOnFx(() -> {
+            RXSelectBox<String> box = attach(new RXSelectBox<>(FXCollections.observableArrayList("Alice", "Ben")));
+            MultipleSelectionModel<String> model = box.getSelectionModel();
+            model.select(previous);
+            model.selectedItemProperty().addListener((obs, old, item) -> {
+                if (item == null) {
+                    model.selectFirst();
+                }
+            });
+
+            box.setItems(FXCollections.observableArrayList("Dan", "Eli"));
+
+            assertEquals("Dan", box.getSelectedItem());
+            assertEquals(0, model.getSelectedIndex());
+            assertEquals(List.of(0), model.getSelectedIndices());
+            assertEquals(List.of("Dan"), box.getSelectedItems());
+            assertEquals("Dan", summaryText(box));
+        });
     }
 
     @Test
