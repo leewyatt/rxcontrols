@@ -2408,7 +2408,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     <i>-rx-fill</i>: #2855c7;
     <i>-rx-fill-animation</i>: circle;
 }</code></pre></figure>
-<p class="hint">The later <code>.rx-button</code> rule makes the ripple follow <code>-rx-state-overlay-color</code>. To match the decoration, set <code>-rx-ripple-fill: -rx-fill;</code> on this button.</p><h2>CSS properties</h2>
+<p class="hint">The ripple follows <code>-rx-fill</code> at rest and <code>-rx-on-primary</code> while <code>:filling</code> is active. Set <code>-rx-ripple-fill</code> in your stylesheet to choose a separate color.</p><h2>CSS properties</h2>
 <p class="hint">Includes inherited RXControls properties. <a href="#values">Reading the values</a></p>
 <div class="table"><table class="props"><thead><tr><th scope="col">Property &amp; accepted values</th><th scope="col">Initial</th><th scope="col">With Modena</th></tr></thead>
 <tbody>
@@ -2420,7 +2420,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr id="rxFillButton-rx-ripple-centered"><td><code>-rx-ripple-centered</code><span class="meta">rippleCentered · Boolean</span><span class="help">Start the ink at the center instead of the press point.</span></td><td><code>false</code></td><td><code>false</code></td></tr>
 <tr id="rxFillButton-rx-ripple-corner-radius"><td><code>-rx-ripple-corner-radius</code><span class="meta">rippleCornerRadius · Corner sizes</span><span class="help">Clips the ink. Supply up to four corner sizes clockwise from the top left.</span></td><td><code>null</code></td><td><code>null</code></td></tr>
 <tr id="rxFillButton-rx-ripple-enabled"><td><code>-rx-ripple-enabled</code><span class="meta">rippleEnabled · Boolean</span><span class="help">Enables expanding ink on press.</span></td><td><code>true</code></td><td><code>true</code></td></tr>
-<tr id="rxFillButton-rx-ripple-fill"><td><code>-rx-ripple-fill</code><span class="meta">rippleFill · Paint</span><span class="help">Ink paint before opacity is applied.</span></td><td><span class="ink" style="background-color:#000000"></span><code>#000000</code></td><td><span class="ink" style="background-color:#000000"></span><code>#000000</code><span class="meta"><code>-rx-state-overlay-color</code></span></td></tr>
+<tr id="rxFillButton-rx-ripple-fill"><td><code>-rx-ripple-fill</code><span class="meta">rippleFill · Paint</span><span class="help">Ink paint before opacity is applied.</span></td><td><span class="ink" style="background-color:#000000"></span><code>#000000</code></td><td><span class="ink" style="background-color:#0096c9"></span><code>#0096c9</code><span class="meta"><code>-rx-fill</code></span></td></tr>
 <tr id="rxFillButton-rx-ripple-opacity"><td><code>-rx-ripple-opacity</code><span class="meta">rippleOpacity · Number</span><span class="help">Peak ink opacity on a scale from 0 to 1.</span></td><td><code>0.18</code></td><td><code>0.18</code></td></tr>
 <tr id="rxFillButton-rx-state-overlay-enabled"><td><code>-rx-state-overlay-enabled</code><span class="meta">stateOverlayEnabled · Boolean</span><span class="help">Enables the interaction tint independently of the ripple.</span></td><td><code>true</code></td><td><code>false</code></td></tr>
 </tbody></table></div>
@@ -2447,7 +2447,11 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <p class="hint">Additional metadata beyond Control. A custom skin can change how a property affects the result.</p><div class="options"><code>-fx-alignment</code> <code>-fx-content-display</code> <code>-fx-ellipsis-string</code> <code>-fx-font</code> <code>-fx-graphic</code> <code>-fx-graphic-text-gap</code> <code>-fx-label-padding</code> <code>-fx-line-spacing</code> <code>-fx-text-alignment</code> <code>-fx-text-fill</code> <code>-fx-text-overrun</code> <code>-fx-underline</code> <code>-fx-wrap-text</code></div></details>
 <details><summary>Theme rules <small>14</small></summary>
 <h3>rx-controls.css</h3>
-<pre class="rules"><code>.rx-fill-button {
+<pre class="rules"><code>.rx-button.rx-fill-button {
+    -rx-state-overlay-enabled: false;
+}
+
+.rx-fill-button {
     -rx-fill: -rx-primary;
     -rx-fill-animation: left-to-right;
     -rx-animation-trigger: hover;
@@ -2502,10 +2506,6 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-opacity: 0.4;
 }
 
-.rx-button.rx-fill-button {
-    -rx-state-overlay-enabled: false;
-}
-
 .rx-fill-button:focused {
     -fx-border-color: -fx-faint-focus-color, -fx-focus-color;
 }
@@ -2544,7 +2544,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     <i>-rx-line-animation</i>: underline-center-out;
     <i>-rx-line-color</i>: #4274cd;
 }</code></pre></figure>
-<p class="hint">The later <code>.rx-button</code> rule makes the ripple follow <code>-rx-state-overlay-color</code>. To match the decoration, set <code>-rx-ripple-fill: -rx-line-color;</code> on this button.</p><h2>CSS properties</h2>
+<p class="hint">The ripple follows <code>-rx-line-color</code>. Set <code>-rx-ripple-fill</code> in your stylesheet to choose a separate color.</p><h2>CSS properties</h2>
 <p class="hint">Includes inherited RXControls properties. <a href="#values">Reading the values</a></p>
 <div class="table"><table class="props"><thead><tr><th scope="col">Property &amp; accepted values</th><th scope="col">Initial</th><th scope="col">With Modena</th></tr></thead>
 <tbody>
@@ -2556,7 +2556,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr id="rxLineButton-rx-ripple-centered"><td><code>-rx-ripple-centered</code><span class="meta">rippleCentered · Boolean</span><span class="help">Start the ink at the center instead of the press point.</span></td><td><code>false</code></td><td><code>false</code></td></tr>
 <tr id="rxLineButton-rx-ripple-corner-radius"><td><code>-rx-ripple-corner-radius</code><span class="meta">rippleCornerRadius · Corner sizes</span><span class="help">Clips the ink. Supply up to four corner sizes clockwise from the top left.</span></td><td><code>null</code></td><td><code>null</code></td></tr>
 <tr id="rxLineButton-rx-ripple-enabled"><td><code>-rx-ripple-enabled</code><span class="meta">rippleEnabled · Boolean</span><span class="help">Enables expanding ink on press.</span></td><td><code>true</code></td><td><code>true</code></td></tr>
-<tr id="rxLineButton-rx-ripple-fill"><td><code>-rx-ripple-fill</code><span class="meta">rippleFill · Paint</span><span class="help">Ink paint before opacity is applied.</span></td><td><span class="ink" style="background-color:#000000"></span><code>#000000</code></td><td><span class="ink" style="background-color:#000000"></span><code>#000000</code><span class="meta"><code>-rx-state-overlay-color</code></span></td></tr>
+<tr id="rxLineButton-rx-ripple-fill"><td><code>-rx-ripple-fill</code><span class="meta">rippleFill · Paint</span><span class="help">Ink paint before opacity is applied.</span></td><td><span class="ink" style="background-color:#000000"></span><code>#000000</code></td><td><span class="ink" style="background-color:#0096c9"></span><code>#0096c9</code><span class="meta"><code>-rx-line-color</code></span></td></tr>
 <tr id="rxLineButton-rx-ripple-opacity"><td><code>-rx-ripple-opacity</code><span class="meta">rippleOpacity · Number</span><span class="help">Peak ink opacity on a scale from 0 to 1.</span></td><td><code>0.18</code></td><td><code>0.18</code></td></tr>
 <tr id="rxLineButton-rx-state-overlay-enabled"><td><code>-rx-state-overlay-enabled</code><span class="meta">stateOverlayEnabled · Boolean</span><span class="help">Enables the interaction tint independently of the ripple.</span></td><td><code>true</code></td><td><code>false</code></td></tr>
 </tbody></table></div>
@@ -2581,7 +2581,11 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <p class="hint">Additional metadata beyond Control. A custom skin can change how a property affects the result.</p><div class="options"><code>-fx-alignment</code> <code>-fx-content-display</code> <code>-fx-ellipsis-string</code> <code>-fx-font</code> <code>-fx-graphic</code> <code>-fx-graphic-text-gap</code> <code>-fx-label-padding</code> <code>-fx-line-spacing</code> <code>-fx-text-alignment</code> <code>-fx-text-fill</code> <code>-fx-text-overrun</code> <code>-fx-underline</code> <code>-fx-wrap-text</code></div></details>
 <details><summary>Theme rules <small>13</small></summary>
 <h3>rx-controls.css</h3>
-<pre class="rules"><code>.rx-line-button {
+<pre class="rules"><code>.rx-button.rx-line-button {
+    -rx-state-overlay-enabled: false;
+}
+
+.rx-line-button {
     -rx-line-color: -rx-primary;
     -rx-line-animation: underline-center-out;
     -rx-line-thickness: 2px;
@@ -2631,10 +2635,6 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 .rx-theme-atlantafx .rx-line-button:disabled,
 .rx-theme-atlantafx.rx-line-button:disabled {
     -fx-opacity: 0.4;
-}
-
-.rx-button.rx-line-button {
-    -rx-state-overlay-enabled: false;
 }
 
 .rx-line-button:focused {
