@@ -6,9 +6,9 @@ RXControls 是面向桌面应用的 JavaFX 17+ 控件库，包含 **124 个 UI �
 
 [运行 Sampler](#运行-sampler) · [安装](#安装) · [快速开始](#快速开始) · [组件目录](#组件目录) · [公开 API](#完整公开-api-索引)
 
-![Primer Light 主题下的 RXDashboardPane，卡片展示实时图表、天气、开关、存储用量和发布进度](docs/images/dashboard.png)
+![RXSampler 中的 RXChip 示例，展示筛选标签、可移除标签、状态颜色和快捷回复](docs/images/sampler.png)
 
-在[仪表盘示例](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXDashboardPaneSamples.java)中，拖动卡片可以改变位置，拖动右侧或底部边缘可以调整大小。用 `getLayout()` 获取布局快照，再用 `applyLayout()` 恢复。
+打开 RXSampler 中的 [RXChip 示例](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXChipSamples.java)，试试筛选食谱、移除标签或选择快捷回复。
 
 ## 主要特性
 
@@ -145,9 +145,7 @@ mvn -pl rxcontrols -am install -DskipTests
 mvn -pl rxcontrols-samples javafx:run
 ```
 
-按 **Ctrl+K**（macOS 上为 **⌘K**）可以按组件名或分类名搜索。试着搜索 `RXChip`，体验筛选标签和可移除标签。提供 **Open demo** 的页面可以打开独立示例，提供 **Open showcase** 的页面可以交互式调整属性。
-
-![RXSampler 中的 RXChip 示例，展示筛选标签、可移除标签、状态颜色和快捷回复](docs/images/sampler.png)
+按 **Ctrl+K**（macOS 上为 **⌘K**）可以按组件名或分类名搜索。提供 **Open demo** 的页面可以打开独立示例，提供 **Open showcase** 的页面可以交互式调整属性。
 
 工具栏支持切换主题和页面转场。点击动效图标可选 Cards、Blend、Flip (H)、Fold (V)、Fade 和 None。要体验更多特效，可以打开 **RXTransitionPane** 页面中的 **Pick an animation** 卡片。
 
@@ -167,6 +165,10 @@ mvn -pl rxcontrols-samples javafx:run
 | `RXDashboardCard` | 与 `RXDashboardPane` 配套的卡片容器：内容、稳定 ID、锁定、跨度上下限和可选的拖动把手。 |
 | `RXRow` | 根据断点解析列规格的响应式栅格行。 |
 | `RXCol` | 与 `RXRow` 配套使用的栅格列和内容宿主。 |
+
+![Primer Light 主题下的 RXDashboardPane，卡片展示实时图表、天气、开关、存储用量和发布进度](docs/images/dashboard.png)
+
+在[仪表盘示例](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXDashboardPaneSamples.java)中，拖动卡片可以改变位置，拖动右侧或底部边缘可以调整大小。用 `getLayout()` 获取布局快照，再用 `applyLayout()` 恢复。
 
 **布局动画。** 在 `RXFlowPane`、`RXTilePane`、`RXMasonryPane` 和 `RXDashboardPane` 中，调用 `addAnimated` 或 `addAllAnimated` 可让新项淡入。直接添加到列表的项会立即显示。开启 `animated` 后，已有项仍可滑动到新位置。
 

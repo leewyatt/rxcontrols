@@ -6,9 +6,9 @@ RXControls is a JavaFX 17+ library for desktop applications. It includes **124 U
 
 [Run the Sampler](#run-the-sampler) · [Installation](#installation) · [Quick start](#quick-start) · [Component catalog](#component-catalog) · [Public API](#complete-public-api-index)
 
-![RXDashboardPane in Primer Light with a live chart, weather, switches, storage and release progress](docs/images/dashboard.png)
+![RXSampler showing RXChip filters, removable tags, status colors and suggested replies](docs/images/sampler.png)
 
-In the [dashboard example](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXDashboardPaneSamples.java), drag a card to move it or drag its right or bottom edge to resize it. Capture the arrangement with `getLayout()` and restore it with `applyLayout()`.
+Try the [RXChip examples](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXChipSamples.java) in RXSampler to filter recipes, remove tags or pick a suggested reply.
 
 ## Highlights
 
@@ -145,9 +145,7 @@ mvn -pl rxcontrols -am install -DskipTests
 mvn -pl rxcontrols-samples javafx:run
 ```
 
-Press **Ctrl+K** (**⌘K** on macOS) to search by component or category. Try `RXChip` for filters and removable tags. Where available, **Open demo** launches a standalone example and **Open showcase** lets you experiment with properties.
-
-![RXSampler showing RXChip filters, removable tags, status colors and suggested replies](docs/images/sampler.png)
+Press **Ctrl+K** (**⌘K** on macOS) to search by component or category. Where available, **Open demo** launches a standalone example and **Open showcase** lets you experiment with properties.
 
 The toolbar lets you switch themes and choose how pages change. Its motion button offers Cards, Blend, Flip (H), Fold (V), Fade and None. For more effects, open **RXTransitionPane** and try **Pick an animation**.
 
@@ -167,6 +165,10 @@ Each row represents one public, concrete JavaFX `Node` type exported by the [cor
 | `RXDashboardCard` | Card container used with `RXDashboardPane`: content, stable ID, lock, span limits and an optional drag handle. |
 | `RXRow` | Responsive grid row that resolves breakpoint-specific column specifications. |
 | `RXCol` | Grid column/content host used with `RXRow`. |
+
+![RXDashboardPane in Primer Light with a live chart, weather, switches, storage and release progress](docs/images/dashboard.png)
+
+In the [dashboard example](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXDashboardPaneSamples.java), drag a card to move it or drag its right or bottom edge to resize it. Capture the arrangement with `getLayout()` and restore it with `applyLayout()`.
 
 **Layout animations.** On `RXFlowPane`, `RXTilePane`, `RXMasonryPane` and `RXDashboardPane`, use `addAnimated` or `addAllAnimated` for a fade-in. Items added directly to the list appear immediately. With `animated` enabled, existing items can still glide to their new positions.
 
