@@ -261,8 +261,9 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
         }
         // Set the lead first so observers never see a transient -1, then emit one
         // coalesced replace of the index list.
-        setSelectedIndex(index);
-        setSelectedItem(getModelItem(index));
+        if (!updateLead(index)) {
+            return;
+        }
         if (!(selectedIndicesBacking.size() == 1 && selectedIndicesBacking.get(0) == index)) {
             selectedIndicesBacking.setAll(List.of(index));
         }
@@ -332,9 +333,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
             return;
         }
         List<Integer> selected = new ArrayList<>(sorted);
-        setSelectedIndex(resolvedLead);
-        setSelectedItem(getModelItem(resolvedLead));
-        if (!selectedIndicesBacking.equals(selected)) {
+        if (updateLead(resolvedLead) && !selectedIndicesBacking.equals(selected)) {
             selectedIndicesBacking.setAll(selected);
         }
     }
@@ -365,9 +364,7 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
     /** {@inheritDoc} */
     @Override
     public void clearSelection() {
-        setSelectedIndex(-1);
-        setSelectedItem(null);
-        if (!selectedIndicesBacking.isEmpty()) {
+        if (updateLead(-1) && !selectedIndicesBacking.isEmpty()) {
             selectedIndicesBacking.clear();
         }
     }
@@ -468,14 +465,9 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
             } else {
                 selectedIndicesBacking.setAll(indices);
             }
-            // Publish the remapped rows before the lead. A listener may choose
-            // a different selection in response to either notification.
-            if (!selectedIndicesBacking.equals(indices)) {
-                return;
-            }
-            setSelectedIndex(lead);
-            if (getSelectedIndex() == lead) {
-                setSelectedItem(getModelItem(lead));
+            // A listener on the remapped rows may have chosen another selection.
+            if (selectedIndicesBacking.equals(indices)) {
+                updateLead(lead);
             }
         } finally {
             IndexedSelectionMutationGuard.exit(this);
@@ -495,6 +487,17 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
     }
 
     // ==================== Helpers ====================
+
+    // Either notification can trigger a new selection. Only finish replacing
+    // the indices if the lead still belongs to this operation.
+    private boolean updateLead(int index) {
+        setSelectedIndex(index);
+        if (getSelectedIndex() != index) {
+            return false;
+        }
+        setSelectedItem(getModelItem(index));
+        return getSelectedIndex() == index;
+    }
 
     private void insertSorted(int index) {
         int pos = Collections.binarySearch(selectedIndicesBacking, index);

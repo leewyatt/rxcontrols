@@ -14,6 +14,7 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
+import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
@@ -151,6 +152,49 @@ public class RXSelectBoxTest {
         box.clearAndSelectItems(box.getSelectedItems());
         assertEquals(1, changes.size());
         assertEquals("c", box.getSelectedItem());
+    }
+
+    @Test
+    public void aListenerCanRejectARecipientDuringRestore() throws Exception {
+        runOnFx(() -> {
+            for (SelectionMode mode : SelectionMode.values()) {
+                RXSelectBox<String> box = attach(new RXSelectBox<>(FXCollections.observableArrayList("Alice", "Ben")));
+                box.setSelectionMode(mode);
+                box.setPromptText("No recipient");
+                MultipleSelectionModel<String> model = box.getSelectionModel();
+                model.select("Alice");
+                model.selectedItemProperty().addListener((obs, old, item) -> {
+                    if ("Ben".equals(item)) {
+                        model.clearSelection();
+                    }
+                });
+
+                box.clearAndSelectItems(List.of("Ben"));
+
+                assertNull(box.getSelectedItem());
+                assertEquals(-1, model.getSelectedIndex());
+                assertTrue(box.getSelectedItems().isEmpty());
+                assertEquals("No recipient", summaryText(box));
+            }
+        });
+    }
+
+    @Test
+    public void aListenerCanChooseAFallbackWhenRestoredValuesAreMissing() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("Alice", "Ben", "Cam"));
+        MultipleSelectionModel<String> model = box.getSelectionModel();
+        model.select("Alice");
+        model.selectedIndexProperty().addListener((obs, old, index) -> {
+            if (index.intValue() == -1) {
+                model.clearAndSelect(2);
+            }
+        });
+
+        box.clearAndSelectItems(List.of("Retired"));
+
+        assertEquals("Cam", box.getSelectedItem());
+        assertEquals(2, model.getSelectedIndex());
+        assertEquals(List.of("Cam"), box.getSelectedItems());
     }
 
     @Test
