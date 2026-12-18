@@ -47,6 +47,10 @@ import javafx.util.Duration;
  * new requests immediate. A mouse press stops both axes. Fresh wheel input
  * takes over the axes it scrolls from their current positions. An indirect
  * inertia event that conflicts with a running command is consumed.
+ *
+ * <p>External changes to either {@code hvalue} or {@code vvalue} stop both
+ * axes. The scroll pane skin may adjust these values when the content changes
+ * size. If you expand a section, wait for layout to settle before scrolling to it.
  */
 public final class RXSmoothScroller implements AutoCloseable {
 
