@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXAvatar;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXImagePane;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -73,7 +74,8 @@ public final class RXImagePaneSamples {
         StackPane ring = new StackPane(avatar);
         ring.getStyleClass().addAll("avatar-ring", "thick");
         ring.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        VBox names = new VBox(2.0, text("Lee Wyatt", "hero-name"), text("@LeeWyatt_7788  ·  Building JavaFX controls", "hero-text"));
+        VBox names = new VBox(2.0, text(SampleAuthor.NAME, "hero-name"),
+                text(SampleAuthor.X_HANDLE + "  ·  Building JavaFX controls", "hero-text"));
         HBox person = new HBox(14.0, ring, names);
         person.setAlignment(Pos.CENTER_LEFT);
         person.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
@@ -145,7 +147,7 @@ public final class RXImagePaneSamples {
 
         thumb.getOverlayChildren().addAll(play, length, quality);
         VBox box = new VBox(8.0, thumb, text("A river walk through autumn", "copy-strong"),
-                text("Lee Wyatt  ·  18K views", "muted"));
+                text(SampleAuthor.NAME + "  ·  18K views", "muted"));
         return box;
     }
 

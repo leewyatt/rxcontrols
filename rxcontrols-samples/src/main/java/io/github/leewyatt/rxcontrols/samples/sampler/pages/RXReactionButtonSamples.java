@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXImageView;
 import io.github.leewyatt.rxcontrols.RXReactionButton;
 import io.github.leewyatt.rxcontrols.RXRibbonBadge;
 import io.github.leewyatt.rxcontrols.animation.burst.BurstAnimation;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -104,9 +105,9 @@ public final class RXReactionButtonSamples {
     private static Node textPost() {
         RXAvatar avatar = new RXAvatar(SampleImages.image("/images/avatar.png"));
         avatar.setPrefSize(40.0, 40.0);
-        Label name = new Label("Lee Wyatt");
+        Label name = new Label(SampleAuthor.NAME);
         name.getStyleClass().add("post-title");
-        Label meta = new Label("@LeeWyatt_7788  ·  2h");
+        Label meta = new Label(SampleAuthor.X_HANDLE + "  ·  2h");
         meta.getStyleClass().add("result");
         HBox author = new HBox(10.0, avatar, new VBox(1.0, name, meta));
         author.setAlignment(Pos.CENTER_LEFT);

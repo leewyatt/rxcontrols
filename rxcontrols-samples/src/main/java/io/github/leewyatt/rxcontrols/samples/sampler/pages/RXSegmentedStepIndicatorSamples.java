@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXSegmentedStepIndicator;
 import io.github.leewyatt.rxcontrols.RXSegmentedStepIndicator.TitleSide;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -92,7 +93,7 @@ public final class RXSegmentedStepIndicatorSamples {
             int index = steps.getSelectedIndex();
             boolean placed = steps.isCompleted();
             title.setText(placed ? "Order placed" : CHECKOUT.get(index));
-            body.setText(placed ? "We sent the receipt to lee@example.com." : CHECKOUT_TEXT.get(index));
+            body.setText(placed ? "We sent the receipt to " + SampleAuthor.EMAIL + "." : CHECKOUT_TEXT.get(index));
             back.setDisable(index == 0 || placed);
             next.setDisable(placed);
             next.setText(index == CHECKOUT.size() - 1 ? "Place order" : "Continue");
@@ -196,12 +197,12 @@ public final class RXSegmentedStepIndicatorSamples {
         steps.setTitleFactory(i -> new Label(PROFILE_STEPS.get(i), stepMark()));
         steps.setMaxWidth(Double.MAX_VALUE);
 
-        TextField email = field("lee@example.com", "Email");
+        TextField email = field(SampleAuthor.EMAIL, "Email");
         PasswordField password = new PasswordField();
         password.setText("lighthouse42");
         password.setPromptText("Password");
-        TextField name = field("Lee Wyatt", "Full name");
-        TextField handle = field("@LeeWyatt_7788", "Handle");
+        TextField name = field(SampleAuthor.NAME, "Full name");
+        TextField handle = field(SampleAuthor.X_HANDLE, "Handle");
         TextField city = field("", "City");
         Label summary = text("", "copy");
         summary.setWrapText(true);

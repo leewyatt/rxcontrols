@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXPlaceholder;
 import io.github.leewyatt.rxcontrols.RXStatePane;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.PauseTransition;
@@ -164,7 +165,7 @@ public final class RXStatePaneSamples {
     // ==================== Import with progress ====================
 
     private static Node importing() {
-        RXStatePane pane = pane(rows("Lee Wyatt", "@LeeWyatt_7788", "Design team", "12 members",
+        RXStatePane pane = pane(rows(SampleAuthor.NAME, SampleAuthor.X_HANDLE, "Design team", "12 members",
                 "Support desk", "support@example.com"));
         RXButton start = solid("Import contacts", "orange");
         start.setGraphic(icon("upload-icon"));

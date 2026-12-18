@@ -8,6 +8,7 @@ import io.github.leewyatt.rxcontrols.RXMenuButton;
 import io.github.leewyatt.rxcontrols.RXMenuItem;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSegmentedItem;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
@@ -48,7 +49,7 @@ public final class RXListViewSamples {
     private static final double LIST_HEIGHT = 520.0;
 
     private static final List<String[]> PEOPLE = List.of(
-            new String[]{"Lee Wyatt", "Product Designer"}, new String[]{"Ada Brooks", "Frontend Engineer"},
+            new String[]{SampleAuthor.NAME, SampleAuthor.ROLE}, new String[]{"Ada Brooks", "Frontend Engineer"},
             new String[]{"Alma Reyes", "Data Analyst"}, new String[]{"Ben Carter", "Support Lead"},
             new String[]{"Bianca Moss", "QA Engineer"}, new String[]{"Caleb Stone", "Platform Engineer"},
             new String[]{"Clara Dunn", "Recruiter"}, new String[]{"Dario Field", "Sales Engineer"},
@@ -72,10 +73,6 @@ public final class RXListViewSamples {
     private record Person(String name, String role) {
         String letter() {
             return name.substring(0, 1).toUpperCase(Locale.ROOT);
-        }
-
-        String email() {
-            return name.toLowerCase(Locale.ROOT).replace(' ', '.') + "@example.com";
         }
     }
 

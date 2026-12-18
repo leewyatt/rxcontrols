@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.RXImageView;
 import io.github.leewyatt.rxcontrols.RXSkeleton;
 import io.github.leewyatt.rxcontrols.RXSkeleton.Variant;
 import io.github.leewyatt.rxcontrols.RXSkeletonPane;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -93,7 +94,8 @@ public final class RXSkeletonSamples {
         Label body = text("Found a quiet cafe near the station. Good coffee, fast Wi-Fi and a window seat. "
                 + "Working from here today.", "copy");
         body.setWrapText(true);
-        VBox realText = new VBox(4.0, text("Lee Wyatt", "headline"), text("@LeeWyatt_7788 · 5 min", "muted"), body);
+        VBox realText = new VBox(4.0, text(SampleAuthor.NAME, "headline"),
+                text(SampleAuthor.X_HANDLE + " · 5 min", "muted"), body);
         HBox.setHgrow(realText, Priority.ALWAYS);
         HBox content = new HBox(14.0, realAvatar, realText);
 

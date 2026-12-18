@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.layout.RXCol;
 import io.github.leewyatt.rxcontrols.layout.RXColSpec;
 import io.github.leewyatt.rxcontrols.layout.RXRow;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -177,12 +178,12 @@ public final class RXRowSamples {
         row.setVgap(12.0);
 
         row.getChildren().addAll(
-                field("First name", "Lee", 24, 12, 12),
-                field("Last name", "Wyatt", 24, 12, 12),
-                field("Email", "lee@example.com", 24, 24, 24),
-                field("City", "Lisbon", 24, 24, 12),
-                field("Region", "Lisboa", 12, 12, 6),
-                field("Postal code", "1100-148", 12, 12, 6));
+                field("First name", SampleAuthor.FIRST_NAME, 24, 12, 12),
+                field("Last name", SampleAuthor.LAST_NAME, 24, 12, 12),
+                field("Email", SampleAuthor.EMAIL, 24, 24, 24),
+                field("City", "City", 24, 24, 12),
+                field("Country", "Country", 12, 12, 6),
+                field("Postal code", "Code", 12, 12, 6));
 
         RXButton create = solid("Create account", "indigo");
         create.setMaxWidth(Double.MAX_VALUE);

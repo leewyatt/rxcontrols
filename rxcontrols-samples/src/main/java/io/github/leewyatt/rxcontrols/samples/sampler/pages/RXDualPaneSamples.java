@@ -10,6 +10,7 @@ import io.github.leewyatt.rxcontrols.animation.page.AnimCube;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
 import io.github.leewyatt.rxcontrols.animation.page.AnimFlip;
 import io.github.leewyatt.rxcontrols.animation.page.AnimSlide;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
@@ -46,7 +47,7 @@ public final class RXDualPaneSamples {
     private static final double FRAME_HEIGHT = 300.0;
 
     private static final String[][] CONTACTS = {
-            {"Lee Wyatt", "@LeeWyatt_7788", "Product designer", "teal"},
+            {SampleAuthor.NAME, SampleAuthor.X_HANDLE, SampleAuthor.ROLE, "teal"},
             {"Ana Kowalski", "@ana.k", "Engineering lead", "orange"},
             {"Marco Rossi", "@marcor", "Sales", "violet"},
             {"Jun Sato", "@jun", "Support", "sky"},
@@ -133,9 +134,10 @@ public final class RXDualPaneSamples {
     // ==================== View and edit ====================
 
     private static Node profile() {
-        RXTextField nameField = new RXTextField("Lee Wyatt");
-        RXTextField roleField = new RXTextField("Product designer");
-        RXTextField cityField = new RXTextField("Bristol");
+        RXTextField nameField = new RXTextField(SampleAuthor.NAME);
+        RXTextField roleField = new RXTextField(SampleAuthor.ROLE);
+        RXTextField cityField = new RXTextField();
+        cityField.setPromptText("City");
 
         Label name = text("", "page-title");
         name.textProperty().bind(nameField.textProperty());
@@ -145,7 +147,9 @@ public final class RXDualPaneSamples {
         city.textProperty().bind(cityField.textProperty());
         HBox place = new HBox(6.0, icon("place-icon", "rose"), city);
         place.setAlignment(Pos.CENTER);
-        VBox view = new VBox(8.0, avatar("Lee Wyatt", "teal", 64.0), name, role, place);
+        place.visibleProperty().bind(cityField.textProperty().isNotEmpty());
+        place.managedProperty().bind(place.visibleProperty());
+        VBox view = new VBox(8.0, avatar(SampleAuthor.NAME, "teal", 64.0), name, role, place);
         view.setAlignment(Pos.CENTER);
         view.getStyleClass().add("face");
 
@@ -174,7 +178,7 @@ public final class RXDualPaneSamples {
     private static Node paymentCard() {
         Label number = text("5858  5858  5858  5858", "card-number");
         HBox top = new HBox(text("Northwind Bank", "card-text"), spacer(), icon("card-icon", "on-color"));
-        HBox bottom = new HBox(new VBox(2.0, text("Card holder", "card-caption"), text("LEE WYATT", "card-text")),
+        HBox bottom = new HBox(new VBox(2.0, text("Card holder", "card-caption"), text("ADA BROOKS", "card-text")),
                 spacer(), new VBox(2.0, text("Expires", "card-caption"), text("09/29", "card-text")));
         VBox front = new VBox(top, spacer(), number, spacer(), bottom);
         front.getStyleClass().addAll("bank-card", "front");
@@ -208,9 +212,9 @@ public final class RXDualPaneSamples {
         Hyperlink toSignUp = new Hyperlink("Create an account");
         Hyperlink toSignIn = new Hyperlink("I already have an account");
         VBox signIn = form("Welcome back", "Sign in", "indigo", toSignUp,
-                field("Email", "lee@example.com"), password("Password"));
+                field("Email", SampleAuthor.EMAIL), password("Password"));
         VBox signUp = form("Create an account", "Sign up", "pink", toSignIn,
-                field("Name", "Lee Wyatt"), field("Email", "lee@example.com"), password("Choose a password"));
+                field("Name", SampleAuthor.NAME), field("Email", SampleAuthor.EMAIL), password("Choose a password"));
 
         RXDualPane pane = new RXDualPane(signIn, signUp);
         pane.setAnimation(new AnimCube());

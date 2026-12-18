@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXSidebarCaption;
 import io.github.leewyatt.rxcontrols.RXSidebarItem;
 import io.github.leewyatt.rxcontrols.RXSidebarSeparator;
 import io.github.leewyatt.rxcontrols.RXTextField;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.beans.binding.Bindings;
 import javafx.beans.binding.BooleanBinding;
 import javafx.geometry.Insets;
@@ -127,7 +128,7 @@ public final class RXSidebarSamples {
         avatar.setAlignment(Pos.CENTER);
         avatar.setMinSize(32.0, 32.0);
         avatar.setMaxSize(32.0, 32.0);
-        VBox who = new VBox(1.0, text("Lee Wyatt", "copy-strong"), text("@LeeWyatt_7788", "muted"));
+        VBox who = new VBox(1.0, text(SampleAuthor.NAME, "copy-strong"), text(SampleAuthor.X_HANDLE, "muted"));
         who.visibleProperty().bind(expanded);
         who.managedProperty().bind(expanded);
         HBox profile = new HBox(10.0, avatar, who);

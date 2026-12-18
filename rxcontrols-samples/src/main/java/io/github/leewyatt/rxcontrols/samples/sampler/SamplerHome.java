@@ -17,6 +17,7 @@ import io.github.leewyatt.rxcontrols.layout.RXColSpec;
 import io.github.leewyatt.rxcontrols.layout.RXRow;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleLifecycle;
 import io.github.leewyatt.rxcontrols.samples.support.PageAnimationPresets;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.animation.Interpolator;
 import javafx.beans.binding.Bindings;
@@ -59,15 +60,9 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.HomeKit.wrapped;
  */
 final class SamplerHome extends ScrollPane {
 
-    static final String AUTHOR = "Lee Wyatt";
-    static final String GITHUB_URL = "https://github.com/leewyatt";
-    static final String REPO_URL = GITHUB_URL + "/rxcontrols";
-    static final String EMAIL = "leewyatt7788@gmail.com";
+    static final String REPO_URL = SampleAuthor.GITHUB_URL + "/rxcontrols";
     private static final String ISSUES_URL = REPO_URL + "/issues";
     private static final String RELEASES_URL = REPO_URL + "/releases";
-    private static final String X_HANDLE = "LeeWyatt_7788";
-    private static final String X_URL = "https://x.com/" + X_HANDLE;
-    private static final String BILIBILI_URL = "https://space.bilibili.com/397562730";
 
     private static final String GROUP_ID = "io.github.leewyatt";
     private static final String ARTIFACT_ID = "rxcontrols";
@@ -202,7 +197,7 @@ final class SamplerHome extends ScrollPane {
         browseButton.setOnAction(event -> browse.run());
         FlowPane actions = new FlowPane(10.0, 10.0, browseButton,
                 iconButton("github-glyph", "RXControls on GitHub", () -> openLink.accept(REPO_URL)),
-                iconButton("x-glyph", AUTHOR + " on X", () -> openLink.accept(X_URL)));
+                iconButton("x-glyph", SampleAuthor.NAME + " on X", () -> openLink.accept(SampleAuthor.X_URL)));
         actions.setAlignment(Pos.CENTER_LEFT);
 
         VBox text = new VBox(20.0, facts, title, lead, stats, actions);
@@ -437,30 +432,34 @@ final class SamplerHome extends ScrollPane {
         avatar.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         avatar.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
+        RXBadge availability = new RXBadge();
+        availability.setText("Open to work");
+        availability.getStyleClass().add("success");
+        FlowPane heading = new FlowPane(10.0, 4.0, text("Made by " + SampleAuthor.NAME, "card-heading"), availability);
+        heading.setAlignment(Pos.CENTER_LEFT);
+
         RXChipSet roles = new RXChipSet(new RXChip("JavaFX consultant"), new RXChip("Freelancer"),
                 new RXChip("Open-source author"));
         roles.getStyleClass().add("roles");
         roles.setHgap(6.0);
         roles.setVgap(6.0);
-        FlowPane more = new FlowPane(6.0, 4.0, text("More from Lee:", "caption"),
-                link("FxmlKit", GITHUB_URL + "/FxmlKit"),
-                link("CarouselFX", "https://github.com/dlsc-software-consulting-gmbh/CarouselFX"),
-                link("FlowFX", GITHUB_URL + "/FlowFX"),
-                link("JavaFX Tools for IntelliJ IDEA", "https://plugins.jetbrains.com/search?search=JavaFX%20Tools"));
-        more.setAlignment(Pos.CENTER_LEFT);
-        VBox about = new VBox(8.0, text("Made by Lee", "card-heading"), roles,
-                wrapped("JavaFX developer in Shizuoka, Japan. Open to freelance and consulting work.", "lead"),
-                more);
+        Hyperlink email = link(SampleAuthor.EMAIL, "mailto:" + SampleAuthor.EMAIL);
+        email.setGraphic(glyph("mail-glyph"));
+        VBox about = new VBox(8.0, heading, roles,
+                wrapped(SampleAuthor.ROLE + " available for freelance projects and consulting.", "lead"), email);
         about.setMinWidth(0.0);
         HBox.setHgrow(about, Priority.ALWAYS);
         HBox person = new HBox(18.0, avatar, about);
         person.setAlignment(Pos.TOP_LEFT);
 
-        RXButton github = profileButton("GitHub @leewyatt", "github-glyph", GITHUB_URL);
+        RXButton github = profileButton("GitHub @" + SampleAuthor.GITHUB_USERNAME,
+                "github-glyph", SampleAuthor.GITHUB_URL);
         github.getStyleClass().add("accent-button");
         FlowPane contacts = new FlowPane(8.0, 8.0, github,
-                profileButton("X @" + X_HANDLE, "x-glyph", X_URL),
-                profileButton("Bilibili", "play-glyph", BILIBILI_URL));
+                profileButton("X " + SampleAuthor.X_HANDLE, "x-glyph", SampleAuthor.X_URL),
+                profileButton("Bluesky", "bluesky-glyph", SampleAuthor.BLUESKY_URL),
+                profileButton("YouTube", "youtube-glyph", SampleAuthor.YOUTUBE_URL),
+                profileButton("Bilibili", "play-glyph", SampleAuthor.BILIBILI_URL));
         contacts.setAlignment(Pos.CENTER_RIGHT);
 
         RXRow row = HomeKit.row(18.0, 14.0);
@@ -472,6 +471,7 @@ final class SamplerHome extends ScrollPane {
 
     private RXButton profileButton(String name, String glyphClass, String url) {
         RXButton button = new RXButton(name, glyph(glyphClass));
+        button.setMnemonicParsing(false);
         button.getStyleClass().add("outline-button");
         button.setOnAction(event -> openLink.accept(url));
         return button;

@@ -96,7 +96,7 @@ public final class RXYearRangeSamples {
         view.getStyleClass().add("accent-violet");
         Label length = DateTimeKit.bound("panel-value", () -> view.getValue() == null ? "–"
                 : DateTimeKit.plural(view.getValue().lengthInYears(), "year"), view.valueProperty());
-        Label note = DateTimeKit.text("Lee Wyatt, chess club member.", "hint");
+        Label note = DateTimeKit.text("Mia Chen, chess club member.", "hint");
         note.setWrapText(true);
         VBox panel = DateTimeKit.panel("Membership", 160.0, length, note);
         return new Node[] {view, panel};

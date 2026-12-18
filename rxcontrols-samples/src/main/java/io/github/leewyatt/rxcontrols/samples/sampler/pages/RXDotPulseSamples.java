@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXDotPulse.AnimationMode;
 import io.github.leewyatt.rxcontrols.RXPasswordField;
 import io.github.leewyatt.rxcontrols.RXTaskButton;
 import io.github.leewyatt.rxcontrols.RXTextField;
+import io.github.leewyatt.rxcontrols.samples.support.SampleAuthor;
 import javafx.animation.PauseTransition;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -143,7 +144,7 @@ public final class RXDotPulseSamples {
 
     private static Node signIn() {
         RXTextField email = new RXTextField();
-        email.setText("lee@example.com");
+        email.setText(SampleAuthor.EMAIL);
         RXPasswordField password = new RXPasswordField();
         password.setText("correct-horse");
         Label welcome = text("", "muted");
@@ -168,7 +169,7 @@ public final class RXDotPulseSamples {
             PauseTransition request = new PauseTransition(Duration.seconds(1.8));
             request.setOnFinished(done -> {
                 run.succeed();
-                welcome.setText("Welcome back, Lee Wyatt.");
+                welcome.setText("Welcome back, " + SampleAuthor.NAME + ".");
             });
             request.play();
         });

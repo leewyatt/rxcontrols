@@ -34,7 +34,7 @@ public final class RXTextViewSamples {
 
     private static final String ORDER = "Order number    RX-20480-7731\n"
             + "Tracking code   1Z 999 AA1 01 2345 6784\n"
-            + "Ship to         Lee Wyatt, Portland\n"
+            + "Ship to         Ada Brooks, Portland\n"
             + "Total           $128.40";
 
     private static final String[] SENTENCES = {
