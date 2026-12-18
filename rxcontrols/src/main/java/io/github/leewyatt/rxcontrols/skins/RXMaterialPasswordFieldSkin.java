@@ -13,7 +13,7 @@ import java.util.List;
 /**
  * Skin for {@link RXMaterialPasswordField}: the shared Material decoration of
  * {@link RXMaterialFieldBaseSkin} plus password masking and a built-in reveal
- * (eye) button composed into the trailing slot (before the clear button).
+ * (eye) button at the trailing edge, after the clear button.
  * <p>
  * Masking works as in {@link RXPasswordFieldSkin}: the rendered text is rebound so
  * {@code revealPassword} and {@code echoChar} apply immediately, falling back to

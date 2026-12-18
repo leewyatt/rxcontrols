@@ -511,7 +511,9 @@ public class RXMaterialPasswordField extends PasswordField {
             new SimpleBooleanProperty(this, "revealButtonVisible", DEFAULT_REVEAL_BUTTON_VISIBLE);
 
     /**
-     * Whether the built-in reveal (eye) button is offered.
+     * Whether the built-in reveal (eye) button is offered. When enabled, it
+     * stays at the trailing edge even when the password is empty. The clear
+     * button appears before it.
      *
      * @return the reveal-button-visible property
      */

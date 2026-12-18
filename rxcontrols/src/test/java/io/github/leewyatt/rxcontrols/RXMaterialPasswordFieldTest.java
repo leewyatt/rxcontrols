@@ -11,7 +11,6 @@ import javafx.scene.Scene;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
@@ -186,20 +185,28 @@ public class RXMaterialPasswordFieldTest {
     }
 
     @Test
-    public void revealButtonCoexistsWithClearButton() {
+    public void revealButtonStaysAtTheTrailingEdgeWhenTextChanges() {
         runOnFx(() -> {
-            RXMaterialPasswordField field = new RXMaterialPasswordField("secret");
+            RXMaterialPasswordField field = new RXMaterialPasswordField();
             field.setLabelText("Password");
             inScene(field);
             StackPane reveal = revealButton(field);
             StackPane clear = clearButton(field);
-            assertNotNull(reveal, "reveal button present");
-            assertNotNull(clear, "clear button present");
-            assertEquals(reveal.getParent(), clear.getParent(),
-                    "reveal and clear share the internal trailing container");
-            HBox container = (HBox) reveal.getParent();
-            assertTrue(container.getChildren().indexOf(reveal) < container.getChildren().indexOf(clear),
-                    "the reveal button must precede the clear button");
+            assertTrue(reveal.isVisible());
+            assertEquals(0.0, clear.getOpacity());
+            double revealX = reveal.localToScene(0, 0).getX();
+
+            field.setText("secret");
+            field.getScene().getRoot().layout();
+            assertEquals(1.0, clear.getOpacity());
+            assertTrue(clear.localToScene(0, 0).getX() < revealX, "clear must appear before reveal");
+            assertEquals(revealX, reveal.localToScene(0, 0).getX());
+
+            clear.fireEvent(click());
+            field.getScene().getRoot().layout();
+            assertEquals("", field.getText());
+            assertEquals(0.0, clear.getOpacity());
+            assertEquals(revealX, reveal.localToScene(0, 0).getX());
         });
     }
 

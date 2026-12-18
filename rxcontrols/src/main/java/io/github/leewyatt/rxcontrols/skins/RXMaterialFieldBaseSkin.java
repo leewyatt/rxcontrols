@@ -103,8 +103,6 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     private final Region accentLine = new Region();
     private final Scale accentScale = new Scale(ACCENT_REST_SCALE_X, 1.0, 0.0, 0.0);
 
-    // Internal trailing container = [userTrailing] [clearButton]; fed to the base
-    // as the effective-trailing node so user and built-in affordances coexist.
     private final HBox builtinTrailing = new HBox();
     private final Region clearIcon = new Region();
     private final StackPane clearButton = new StackPane(clearIcon);
@@ -398,9 +396,9 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
     // ==================== Trailing / clear affordance ====================
 
     /**
-     * Built-in trailing affordances placed between the user trailing node and the
-     * clear button (e.g. a password reveal button). The default is none;
-     * subclasses override and manage their own visible / managed state. Called
+     * Additional built-in controls placed after the clear button, such as a
+     * password reveal button. The default is an empty list. Subclasses
+     * manage the visibility and layout participation of their controls. Called
      * only once the skin is installed, after every constructor has finished.
      *
      * @return the affordance nodes, in display order
@@ -423,8 +421,8 @@ public class RXMaterialFieldBaseSkin extends RXFieldBaseSkin {
         if (user != null) {
             builtinTrailing.getChildren().add(user);
         }
-        builtinTrailing.getChildren().addAll(builtinTrailingAffordances());
         builtinTrailing.getChildren().add(clearButton);
+        builtinTrailing.getChildren().addAll(builtinTrailingAffordances());
         updateClearVisual(); // sets the clear button's managed state
         // Reserve the right wrapper only when the box holds space-reserving
         // (managed) content; an empty box would otherwise reserve width and flip
