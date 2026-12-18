@@ -73,6 +73,8 @@ public class RXDotPulse extends Control {
         /**
          * Each dot's opacity rises from a resting value (held when at rest)
          * to fully opaque at the peak of its phase, then returns.
+         * In JavaFX 17 CSS, use {@code -rx-animation-mode: "AnimationMode.FADE";}
+         * because the parser can interpret bare {@code fade} as a color.
          */
         FADE
     }

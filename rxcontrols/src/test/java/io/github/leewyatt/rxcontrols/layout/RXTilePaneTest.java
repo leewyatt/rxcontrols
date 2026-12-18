@@ -5,6 +5,7 @@ import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
 import javafx.css.CssMetaData;
 import javafx.css.Styleable;
@@ -1715,7 +1716,14 @@ public class RXTilePaneTest {
                 layout(root, 340, 400);
                 // Three columns at 340 px, five at 560: the fourth tile moves up a row.
                 Node fourth = pane.getChildren().get(3);
-                ChangeListener<Number> detach = (obs, oldValue, newValue) -> root.getChildren().remove(pane);
+                ChangeListener<Number> detach = new ChangeListener<>() {
+                    @Override
+                    public void changed(ObservableValue<? extends Number> value, Number oldValue, Number newValue) {
+                        // Detaching resets the translation before the removal returns.
+                        value.removeListener(this);
+                        root.getChildren().remove(pane);
+                    }
+                };
                 switch (trigger) {
                     case "column count" -> pane.actualColumnCountProperty().addListener(detach);
                     case "layoutX" -> fourth.layoutXProperty().addListener(detach);
@@ -1726,9 +1734,6 @@ public class RXTilePaneTest {
                 assertNull(pane.getScene(), trigger + ": setup, the pass took the pane out of its scene");
                 assertFalse(anyTranslated(pane), trigger + ": the abandoned pass leaves no glide behind");
 
-                pane.actualColumnCountProperty().removeListener(detach);
-                fourth.layoutXProperty().removeListener(detach);
-                fourth.translateXProperty().removeListener(detach);
                 root.getChildren().add(pane);
                 layout(root, 340, 400);
                 assertFalse(anyTranslated(pane), trigger + ": the first layout back in the scene snaps");

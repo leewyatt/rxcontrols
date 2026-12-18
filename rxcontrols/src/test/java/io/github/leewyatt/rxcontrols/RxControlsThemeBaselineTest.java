@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols;
 import io.github.leewyatt.rxcontrols.internal.Resources;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.css.PseudoClass;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.layout.Region;
@@ -246,6 +247,34 @@ public class RxControlsThemeBaselineTest {
         assertEquals(Color.BLACK, rippleRef.get(),
                 "RXButton ripple fill should resolve -rx-ripple-fill -> "
                         + "-rx-state-overlay-color -> black");
+    }
+
+    @Test
+    public void decoratedButtonRipplesFollowTheDecorationAndFilledState() throws Exception {
+        runOnFx(() -> {
+            RXFillButton fill = new RXFillButton();
+            RXLineButton line = new RXLineButton();
+            fill.setStyle("-rx-fill: #e41f67; -rx-on-primary: #fff8ea;");
+            line.setStyle("-rx-line-color: #407ace;");
+            StackPane host = new StackPane(fill, line);
+            new Scene(host);
+            host.applyCss();
+            assertEquals(Color.web("#e41f67"), fill.getRippleFill());
+            assertEquals(Color.web("#407ace"), line.getRippleFill());
+
+            PseudoClass filling = PseudoClass.getPseudoClass("filling");
+            fill.pseudoClassStateChanged(filling, true);
+            host.applyCss();
+            assertEquals(Color.web("#fff8ea"), fill.getRippleFill());
+
+            fill.pseudoClassStateChanged(filling, false);
+            host.applyCss();
+            assertEquals(Color.web("#e41f67"), fill.getRippleFill());
+
+            line.setStyle(line.getStyle() + " -rx-ripple-fill: #123456;");
+            host.applyCss();
+            assertEquals(Color.web("#123456"), line.getRippleFill());
+        });
     }
 
     // ==================== Helpers ====================

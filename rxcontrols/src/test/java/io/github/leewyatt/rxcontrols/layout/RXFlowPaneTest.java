@@ -7,6 +7,7 @@ import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.value.ChangeListener;
+import javafx.beans.value.ObservableValue;
 import javafx.collections.ListChangeListener;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
@@ -2550,8 +2551,6 @@ public class RXFlowPaneTest {
     public void paneDetachedWhileItsGlidesStartStopsThem() throws Exception {
         AtomicReference<RXFlowPane> paneRef = new AtomicReference<>();
         AtomicReference<StackPane> rootRef = new AtomicReference<>();
-        ChangeListener<Number> detach = (obs, oldX, newX) -> rootRef.get().getChildren().remove(paneRef.get());
-
         onFx(() -> {
             RXFlowPane pane = flowPane(0.0, 0.0, cards(3, 100.0, 40.0));
             pane.setAnimationDuration(Duration.seconds(1.0));
@@ -2561,7 +2560,14 @@ public class RXFlowPaneTest {
             new Scene(root, 600.0, 300.0);
             root.applyCss();
             layout(root, 600.0, 300.0);
-            child(pane, 1).translateXProperty().addListener(detach);
+            child(pane, 1).translateXProperty().addListener(new ChangeListener<>() {
+                @Override
+                public void changed(ObservableValue<? extends Number> value, Number oldX, Number newX) {
+                    // Detaching resets the translation before the removal returns.
+                    value.removeListener(this);
+                    root.getChildren().remove(pane);
+                }
+            });
 
             pane.setHgap(20.0);
             layout(pane, 600.0, 300.0);
@@ -2574,7 +2580,6 @@ public class RXFlowPaneTest {
             RXFlowPane pane = paneRef.get();
             assertFalse(anyTranslated(pane), "nothing plays on the detached pane");
 
-            child(pane, 1).translateXProperty().removeListener(detach);
             rootRef.get().getChildren().add(pane);
             pane.setHgap(0.0);
             layout(rootRef.get(), 600.0, 300.0);

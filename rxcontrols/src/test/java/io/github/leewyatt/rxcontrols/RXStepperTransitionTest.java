@@ -480,7 +480,7 @@ public class RXStepperTransitionTest {
             stepper.setAnimationDuration(LONG);
             show(stepper);
             stepper.next();
-            stepper.getSkin().dispose();
+            stepper.setSkin(null);
             assertNull(pages[0].getParent());
             assertNull(pages[1].getParent());
             assertEquals(0.0, pages[1].getTranslateX(), 1e-9);
