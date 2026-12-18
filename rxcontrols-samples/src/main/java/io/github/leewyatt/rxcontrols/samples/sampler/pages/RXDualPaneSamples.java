@@ -136,7 +136,8 @@ public final class RXDualPaneSamples {
     private static Node profile() {
         RXTextField nameField = new RXTextField(SampleAuthor.NAME);
         RXTextField roleField = new RXTextField(SampleAuthor.ROLE);
-        RXTextField cityField = new RXTextField(SampleAuthor.CITY);
+        RXTextField cityField = new RXTextField();
+        cityField.setPromptText("City");
 
         Label name = text("", "page-title");
         name.textProperty().bind(nameField.textProperty());
@@ -146,6 +147,8 @@ public final class RXDualPaneSamples {
         city.textProperty().bind(cityField.textProperty());
         HBox place = new HBox(6.0, icon("place-icon", "rose"), city);
         place.setAlignment(Pos.CENTER);
+        place.visibleProperty().bind(cityField.textProperty().isNotEmpty());
+        place.managedProperty().bind(place.visibleProperty());
         VBox view = new VBox(8.0, avatar(SampleAuthor.NAME, "teal", 64.0), name, role, place);
         view.setAlignment(Pos.CENTER);
         view.getStyleClass().add("face");

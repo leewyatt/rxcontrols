@@ -444,8 +444,7 @@ final class SamplerHome extends ScrollPane {
                 link("JavaFX Tools for IntelliJ IDEA", "https://plugins.jetbrains.com/search?search=JavaFX%20Tools"));
         more.setAlignment(Pos.CENTER_LEFT);
         VBox about = new VBox(8.0, text("Made by " + SampleAuthor.NAME, "card-heading"), roles,
-                wrapped(SampleAuthor.ROLE + " in " + SampleAuthor.CITY + ", " + SampleAuthor.COUNTRY
-                        + ". Open to freelance and consulting work.", "lead"),
+                wrapped(SampleAuthor.ROLE + " and open-source author. Open to freelance and consulting work.", "lead"),
                 more);
         about.setMinWidth(0.0);
         HBox.setHgrow(about, Priority.ALWAYS);

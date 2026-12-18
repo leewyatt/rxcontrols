@@ -8,8 +8,6 @@ public final class SampleAuthor {
     public static final String NAME = FIRST_NAME + " " + LAST_NAME;
     public static final String EMAIL = "leewyatt7788@gmail.com";
     public static final String ROLE = "JavaFX developer";
-    public static final String CITY = "Shizuoka";
-    public static final String COUNTRY = "Japan";
 
     public static final String GITHUB_USERNAME = "leewyatt";
     public static final String GITHUB_URL = "https://github.com/" + GITHUB_USERNAME;

@@ -181,9 +181,9 @@ public final class RXRowSamples {
                 field("First name", SampleAuthor.FIRST_NAME, 24, 12, 12),
                 field("Last name", SampleAuthor.LAST_NAME, 24, 12, 12),
                 field("Email", SampleAuthor.EMAIL, 24, 24, 24),
-                field("City", SampleAuthor.CITY, 24, 24, 12),
-                field("Country", SampleAuthor.COUNTRY, 12, 12, 6),
-                field("Postal code", "000-0000", 12, 12, 6));
+                field("City", "City", 24, 24, 12),
+                field("Country", "Country", 12, 12, 6),
+                field("Postal code", "Code", 12, 12, 6));
 
         RXButton create = solid("Create account", "indigo");
         create.setMaxWidth(Double.MAX_VALUE);

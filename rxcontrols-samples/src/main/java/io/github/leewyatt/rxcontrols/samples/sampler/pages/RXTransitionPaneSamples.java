@@ -219,7 +219,7 @@ public final class RXTransitionPaneSamples {
     private static Node wizard() {
         List<Node> steps = List.of(
                 step("Your account", field("Email", SampleAuthor.EMAIL), field("Username", SampleAuthor.X_USERNAME)),
-                step("About you", field("Full name", SampleAuthor.NAME), field("City", SampleAuthor.CITY)),
+                step("About you", field("Full name", SampleAuthor.NAME), field("City", "")),
                 done());
         RXTransitionPane pane = new RXTransitionPane(steps.get(0));
         pane.setAnimation(new AnimSlide());
