@@ -438,10 +438,9 @@ final class SamplerHome extends ScrollPane {
         roles.setHgap(6.0);
         roles.setVgap(6.0);
         FlowPane more = new FlowPane(6.0, 4.0, text("More from " + SampleAuthor.FIRST_NAME, "caption"),
-                link("FxmlKit", SampleAuthor.GITHUB_URL + "/FxmlKit"),
+                link("FxmlKit", "https://github.com/dlsc-software-consulting-gmbh/FxmlKit"),
                 link("CarouselFX", "https://github.com/dlsc-software-consulting-gmbh/CarouselFX"),
-                link("FlowFX", SampleAuthor.GITHUB_URL + "/FlowFX"),
-                link("JavaFX Tools for IntelliJ IDEA", "https://plugins.jetbrains.com/search?search=JavaFX%20Tools"));
+                link("FXTools", SampleAuthor.GITHUB_URL + "/FXTools"));
         more.setAlignment(Pos.CENTER_LEFT);
         VBox about = new VBox(8.0, text("Made by " + SampleAuthor.NAME, "card-heading"), roles,
                 wrapped(SampleAuthor.ROLE + " and open-source author. Open to freelance and consulting work.", "lead"),
