@@ -462,13 +462,20 @@ public class RXIndexedSelectionModel<T> extends MultipleSelectionModel<T> {
                     indices.add(lead);
                 }
             }
-            setSelectedIndex(lead);
-            setSelectedItem(getModelItem(lead));
             if (selectedIndicesBacking.equals(indices)) {
                 // A replacement or update can change the items at unchanged indices.
                 syncSelectedItems();
             } else {
                 selectedIndicesBacking.setAll(indices);
+            }
+            // Publish the remapped rows before the lead. A listener may choose
+            // a different selection in response to either notification.
+            if (!selectedIndicesBacking.equals(indices)) {
+                return;
+            }
+            setSelectedIndex(lead);
+            if (getSelectedIndex() == lead) {
+                setSelectedItem(getModelItem(lead));
             }
         } finally {
             IndexedSelectionMutationGuard.exit(this);

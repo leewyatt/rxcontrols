@@ -352,6 +352,25 @@ public class RXIndexedSelectionModelTest {
     }
 
     @Test
+    public void aSelectionListenerCanClearTheFallbackAfterRemoval() {
+        RXListView<String> view = new RXListView<>(FXCollections.observableArrayList("Alice", "Ben", "Cam"));
+        MultipleSelectionModel<String> sm = view.getSelectionModel();
+        sm.select("Ben");
+        sm.selectedItemProperty().addListener((obs, old, item) -> {
+            if ("Alice".equals(item)) {
+                sm.clearSelection();
+            }
+        });
+
+        view.getItems().remove("Ben");
+
+        assertTrue(sm.getSelectedItems().isEmpty());
+        assertTrue(sm.getSelectedIndices().isEmpty());
+        assertEquals(-1, sm.getSelectedIndex());
+        assertNull(sm.getSelectedItem());
+    }
+
+    @Test
     public void removingTheFirstRowRefreshesTheItemAtTheSameSelectedIndex() {
         RXMasonryView<String> view = new RXMasonryView<>(FXCollections.observableArrayList("Alice", "Ben"));
         MultipleSelectionModel<String> sm = view.getSelectionModel();
