@@ -56,11 +56,9 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * The component sampler: a searchable sidebar of every component, grouped by category, and
- * the selected component's page beside it, with the playground of its showcase, a
- * generated CSS reference and a launcher for its demo. Only the page on display and a
- * few recently visited ones are kept, so the scene stays small however many components
- * the library has.
+ * Browse components by category or search the sidebar. Each page offers examples
+ * or a playground, with links to available demos and showcases. The sampler keeps
+ * only the current page and a few recently visited pages in memory.
  */
 public class RXSampler extends Application {
 

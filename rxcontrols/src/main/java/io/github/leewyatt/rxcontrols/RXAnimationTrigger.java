@@ -19,8 +19,10 @@ public enum RXAnimationTrigger {
     PRESSED,
 
     /**
-     * No automatic state source; the decoration moves only via programmatic
+     * The decoration moves only via programmatic
      * playback such as {@code playAnimation()}.
+     * In JavaFX 17 CSS, use {@code -rx-animation-trigger: "RXAnimationTrigger.NONE";}
+     * because the parser treats bare {@code none} as a null value.
      */
     NONE
 }
