@@ -19,7 +19,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons
 
 /**
  * The RXSwitchButton page: a settings list, a master switch that enables its options,
- * the small size, colored switches, switches before their labels and a live dark-mode
+ * the small size, inset thumbs, switches before their labels and a live dark-mode
  * preview.
  */
 public final class RXSwitchButtonSamples {
@@ -49,9 +49,9 @@ public final class RXSwitchButtonSamples {
                         SampleCard.medium("Dark mode",
                                 "CSS swaps the check on the thumb for a sun or a moon; the preview flips at once.",
                                 darkMode()),
-                        SampleCard.medium("Colors",
-                                "-rx-primary on a switch recolors its track and the check on the thumb.",
-                                colors()),
+                        SampleCard.medium("Inset thumb",
+                                "A smaller thumb slides inside the track with a little space at each end.",
+                                insetThumbs()),
                         SampleCard.medium("Small size",
                                 "The small style class shrinks the track and thumb for dense toolbars and tables.",
                                 small()),
@@ -140,20 +140,20 @@ public final class RXSwitchButtonSamples {
         return box;
     }
 
-    private static Node colors() {
-        VBox column = new VBox(8.0,
-                colored("Auto-save", "teal"),
-                colored("Focus mode", "violet"),
-                colored("Low power", "amber"));
+    private static Node insetThumbs() {
+        VBox column = new VBox(10.0,
+                insetSwitch("Auto-save", "teal", true),
+                insetSwitch("Focus mode", "violet", true),
+                insetSwitch("Low power", "amber", true));
         column.setAlignment(Pos.CENTER_RIGHT);
         column.setMaxWidth(Region.USE_PREF_SIZE);
         return column;
     }
 
-    private static RXSwitchButton colored(String text, String color) {
+    private static RXSwitchButton insetSwitch(String text, String color, boolean on) {
         RXSwitchButton toggle = new RXSwitchButton(text);
-        toggle.getStyleClass().add(color);
-        toggle.setSelected(true);
+        toggle.getStyleClass().addAll("inset", color);
+        toggle.setSelected(on);
         return toggle;
     }
 

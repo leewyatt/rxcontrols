@@ -307,6 +307,31 @@
     -fx-font-size: 13px;
 }
 
+.example-card .rx-switch-button.inset {
+    -rx-primary-hover: derive(-rx-primary, 8%);
+    -rx-primary-active: derive(-rx-primary, -10%);
+}
+
+.example-card .rx-switch-button.inset > .track {
+    -fx-pref-width: 2.3em;
+    -fx-padding: 0 0.166667em; /* 0 2 */
+}
+
+.example-card .rx-switch-button.inset > .track > .thumb {
+    -fx-pref-width: 0.916667em; /* 11 */
+    -fx-pref-height: 0.916667em; /* 11 */
+    -fx-effect: null;
+}
+
+.example-card .rx-switch-button.inset > .track > .thumb > .icon {
+    -fx-background-color: transparent;
+}
+
+.example-card .rx-switch-button.inset > .track > .state-overlay {
+    -fx-pref-width: 1.666667em; /* 20 */
+    -fx-pref-height: 1.666667em; /* 20 */
+}
+
 .example-card .rx-switch-button.theme-switch > .track > .thumb > .icon {
     -fx-pref-width: 12px;
     -fx-pref-height: 12px;
