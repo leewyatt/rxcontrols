@@ -13,6 +13,7 @@ import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.SelectionMode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -131,6 +133,81 @@ public class RXSelectBoxTest {
         box.getSelectionModel().select(2);
         assertEquals(List.of(0, 2), new ArrayList<>(box.getSelectionModel().getSelectedIndices()));
         assertEquals(List.of("a", "c"), new ArrayList<>(box.getSelectedItems()));
+    }
+
+    @Test
+    public void clearAndSelectItemsReplacesOnceAndUsesTheLastMatchingRequestAsLead() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "c", "a"));
+        box.setSelectionMode(SelectionMode.MULTIPLE);
+        box.getSelectionModel().select("b");
+        List<List<String>> changes = new ArrayList<>();
+        box.getSelectedItems().addListener((ListChangeListener<String>) c -> changes.add(List.copyOf(c.getList())));
+
+        box.clearAndSelectItems(List.of("a", "c", "a", "missing"));
+
+        assertEquals(List.of(List.of("a", "c")), changes);
+        assertEquals(List.of(0, 2), box.getSelectionModel().getSelectedIndices());
+        assertEquals(0, box.getSelectionModel().getSelectedIndex());
+        box.clearAndSelectItems(box.getSelectedItems());
+        assertEquals(1, changes.size());
+        assertEquals("c", box.getSelectedItem());
+    }
+
+    @Test
+    public void clearAndSelectItemsUsesOnlyCurrentMatchesInSingleMode() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b"));
+        box.clearAndSelectItems(List.of("b", "a", "later"));
+        assertEquals(List.of("a"), box.getSelectedItems());
+
+        box.clearAndSelectItems(List.of("later"));
+        assertNull(box.getSelectedItem());
+        box.getItems().add("later");
+        assertTrue(box.getSelectedItems().isEmpty());
+    }
+
+    @Test
+    public void clearAndSelectItemsDistinguishesNullRowsFromAnEmptyRequest() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", null, "b"));
+        box.setSelectionMode(SelectionMode.MULTIPLE);
+        box.clearAndSelectItems(Arrays.asList("b", null));
+        assertEquals(List.of(1, 2), box.getSelectionModel().getSelectedIndices());
+        assertEquals(1, box.getSelectionModel().getSelectedIndex());
+        box.clearAndSelectItems(List.of());
+        assertTrue(box.getSelectedItems().isEmpty());
+        box.selectAll();
+        box.clearAndSelectItems(null);
+        assertTrue(box.getSelectedItems().isEmpty());
+    }
+
+    @Test
+    public void clearAndSelectItemsRespectsAnInstalledJavaFxModelOrNoModel() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "c"));
+        ListView<String> list = new ListView<>(box.getItems());
+        box.setSelectionMode(SelectionMode.MULTIPLE);
+        box.setSelectionModel(list.getSelectionModel());
+        box.getSelectionModel().select("b");
+        box.clearAndSelectItems(List.of("c", "a"));
+        assertEquals(List.of("a", "c"), box.getSelectedItems());
+        assertEquals("a", box.getSelectedItem());
+
+        box.setSelectionModel(null);
+        box.clearAndSelectItems(List.of("b"));
+        assertTrue(box.getSelectedItems().isEmpty());
+    }
+
+    @Test
+    public void savedValuesCanBeRestoredAfterReplacingTheOptions() {
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList("a", "b", "c"));
+        box.setSelectionMode(SelectionMode.MULTIPLE);
+        box.getSelectionModel().selectIndices(0, 1);
+        List<String> saved = List.copyOf(box.getSelectedItems());
+
+        box.setItems(FXCollections.observableArrayList("b", "a", "d"));
+        assertEquals(List.of("b"), box.getSelectedItems());
+        box.clearAndSelectItems(saved);
+        assertEquals(List.of("b", "a"), box.getSelectedItems());
+        box.getItems().setAll("a", "b", "c");
+        assertEquals(List.of("b"), box.getSelectedItems());
     }
 
     @Test

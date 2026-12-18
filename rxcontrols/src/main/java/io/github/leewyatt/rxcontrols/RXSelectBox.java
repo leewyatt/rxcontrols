@@ -38,8 +38,12 @@ import javafx.util.Callback;
 import javafx.util.StringConverter;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -130,7 +134,9 @@ public class RXSelectBox<T> extends Control {
      * <p>With the default model, removing options keeps the remaining selections.
      * If all selected options are removed, the selection becomes empty.
      * Replacing the list or replacing its entire contents with {@code setAll}
-     * retains at most the lead item, if it is still present.</p>
+     * retains at most the lead item, if it is still present. To restore multiple
+     * choices, save a copy of the selected items before the replacement and
+     * call {@link #clearAndSelectItems(Collection)} afterwards.</p>
      *
      * @return the items property
      */
@@ -992,6 +998,8 @@ public class RXSelectBox<T> extends Control {
         }
     }
 
+    // ==================== Selection ====================
+
     /**
      * Clears the current selection.
      */
@@ -1000,6 +1008,63 @@ public class RXSelectBox<T> extends Control {
         if (model != null) {
             model.clearSelection();
         }
+    }
+
+    /**
+     * Replaces the selection by value, matching the first equal occurrence of
+     * each value in the full source list even when the popup is filtered.
+     * The last matching value in iteration order becomes the lead and is the
+     * only item selected in {@link SelectionMode#SINGLE} mode.
+     *
+     * <p>Call this after loading the options. Missing values are ignored and
+     * never selected later. If no values match, the selection is cleared.</p>
+     *
+     * <p>The default model reports at most one change to {@link #getSelectedItems()}
+     * and keeps that list in source order. Other models control their own
+     * notifications. A {@code null} model leaves this operation without effect.</p>
+     *
+     * @param values the items to select, or {@code null} to clear the selection
+     */
+    public final void clearAndSelectItems(Collection<? extends T> values) {
+        MultipleSelectionModel<T> model = getSelectionModel();
+        if (model == null) {
+            return;
+        }
+        List<Integer> indices = matchingIndices(values);
+        if (indices.isEmpty()) {
+            model.clearSelection();
+            return;
+        }
+        int lead = indices.get(indices.size() - 1);
+        if (model instanceof RXIndexedSelectionModel<?> indexed) {
+            indexed.clearAndSelectIndices(indices, lead);
+        } else if (indices.size() == 1 || effectiveSelectionMode() == SelectionMode.SINGLE) {
+            model.clearAndSelect(lead);
+        } else {
+            int[] rest = indices.stream().skip(1).mapToInt(Integer::intValue).toArray();
+            model.clearSelection();
+            model.selectIndices(indices.get(0), rest);
+        }
+    }
+
+    private List<Integer> matchingIndices(Collection<? extends T> values) {
+        ObservableList<T> source = getItems();
+        if (source == null || values == null || values.isEmpty()) {
+            return List.of();
+        }
+        // Keep the last request for each value in order, then scan the source
+        // once. The input may itself be the live selected-items list.
+        Map<T, Integer> matches = new LinkedHashMap<>();
+        for (T value : values) {
+            matches.remove(value);
+            matches.put(value, null);
+        }
+        int index = 0;
+        for (T item : source) {
+            matches.replace(item, null, index++);
+        }
+        matches.values().removeIf(Objects::isNull);
+        return new ArrayList<>(matches.values());
     }
 
     /**

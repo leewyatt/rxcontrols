@@ -445,6 +445,22 @@ public class RXSelectBoxPopupTest {
     }
 
     @Test
+    public void clearAndSelectItemsUsesTheSourceWhileThePopupIsFiltered() throws InterruptedException {
+        runOnFx(() -> {
+            RXSelectBox<String> box = newShownBox("apple", "banana", "cherry");
+            box.setSelectionMode(SelectionMode.MULTIPLE);
+            box.show();
+            box.setSearchText("ban");
+            box.clearAndSelectItems(List.of("cherry", "apple"));
+
+            assertEquals(List.of("apple", "cherry"), box.getSelectedItems());
+            assertEquals("apple", box.getSelectedItem());
+            assertEquals(List.of("banana"), popupList().getItems());
+            assertTrue(box.isShowing());
+        });
+    }
+
+    @Test
     public void selectAllAddsOnlyTheRowsTheSearchShows() throws InterruptedException {
         runOnFx(() -> {
             RXSelectBox<String> box = newShownBox("apple", "apricot", "banana", "cherry");
