@@ -8,6 +8,7 @@
     -sampler-accent-soft: derive(-fx-accent, 85%);
     -sampler-accent-text: derive(-fx-accent, -25%);
     -sampler-nav-background: -fx-control-inner-background;
+    -sampler-nav-selection: derive(-fx-accent, 70%);
     -sampler-count-background: derive(-fx-background, -5%);
 }
 
@@ -15,6 +16,7 @@
     -sampler-accent-soft: -color-accent-subtle;
     -sampler-accent-text: -color-accent-fg;
     -sampler-nav-background: -color-bg-default;
+    -sampler-nav-selection: -color-accent-muted;
     -sampler-count-background: -color-neutral-muted;
 }
 
@@ -111,13 +113,26 @@
     -fx-shape: "M1 2.4L2.4 1L6 4.6L9.6 1L11 2.4L7.4 6L11 9.6L9.6 11L6 7.4L2.4 11L1 9.6L4.6 6Z";
 }
 
+.sampler-nav .item {
+    -fx-background-radius: 0;
+}
+
+.sampler-nav .item:selected,
+.sampler-nav:mini .item:child-selected {
+    -fx-background-color: -sampler-nav-selection;
+}
+
 .sampler-nav .item > .graphic {
     -fx-background-color: -showcase-caption-color;
 }
 
-.sampler-nav .item:selected > .graphic,
 .sampler-nav .item:child-selected > .graphic {
     -fx-background-color: -sampler-accent-text;
+}
+
+.sampler-nav .item:selected > .graphic,
+.sampler-nav:mini .item:child-selected > .graphic {
+    -fx-background-color: -rx-on-surface;
 }
 
 .sampler-nav .item > .trailing-slot > .label {
