@@ -443,8 +443,10 @@ final class SamplerHome extends ScrollPane {
         roles.getStyleClass().add("roles");
         roles.setHgap(6.0);
         roles.setVgap(6.0);
+        Hyperlink email = link(SampleAuthor.EMAIL, "mailto:" + SampleAuthor.EMAIL);
+        email.setGraphic(glyph("mail-glyph"));
         VBox about = new VBox(8.0, heading, roles,
-                wrapped(SampleAuthor.ROLE + " available for freelance projects and consulting.", "lead"));
+                wrapped(SampleAuthor.ROLE + " available for freelance projects and consulting.", "lead"), email);
         about.setMinWidth(0.0);
         HBox.setHgrow(about, Priority.ALWAYS);
         HBox person = new HBox(18.0, avatar, about);
