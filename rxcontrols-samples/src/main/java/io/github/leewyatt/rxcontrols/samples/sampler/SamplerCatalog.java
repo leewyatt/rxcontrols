@@ -744,12 +744,16 @@ final class SamplerCatalog {
                 .withSamples(RXPlaceholderSamples::create));
         list.add(single(c, RXStatePane.class, RXStatePaneShowcase::new, RXStatePaneDemo.class)
                 .withSamples(RXStatePaneSamples::create));
-        list.add(single(c, RXSnackbarHost.class, RXSnackbarHostShowcase::new, RXSnackbarHostDemo.class)
-                .withSamples(RXSnackbarHostSamples::create));
+
+        c = SamplerCategory.OVERLAYS;
         list.add(single(c, RXDialog.class, RXDialogShowcase::new, RXDialogDemo.class)
                 .withSamples(RXDialogSamples::create));
         list.add(single(c, RXPopover.class, RXPopoverShowcase::new, null)
                 .withSamples(RXPopoverSamples::create));
+        list.add(single(c, RXDrawerPane.class, RXDrawerPaneShowcase::new, RXDrawerPaneDemo.class)
+                .withSamples(RXDrawerPaneSamples::create));
+        list.add(single(c, RXSnackbarHost.class, RXSnackbarHostShowcase::new, RXSnackbarHostDemo.class)
+                .withSamples(RXSnackbarHostSamples::create));
         list.add(single(c, RXTour.class, RXTourShowcase::new, RXTourDemo.class)
                 .withSamples(RXTourSamples::create));
         list.add(single(c, RXBackdrop.class, RXBackdropShowcase::new, RXBackdropDemo.class)
@@ -774,8 +778,6 @@ final class SamplerCatalog {
                 .withSamples(RXAccordionSamples::create));
         list.add(single(c, RXTitledPane.class, RXTitledPaneShowcase::new, RXTitledPaneDemo.class)
                 .withSamples(RXTitledPaneSamples::create));
-        list.add(single(c, RXDrawerPane.class, RXDrawerPaneShowcase::new, RXDrawerPaneDemo.class)
-                .withSamples(RXDrawerPaneSamples::create));
         list.add(single(c, RXDualPane.class, RXDualPaneShowcase::new, null)
                 .withSamples(RXDualPaneSamples::create));
         list.add(single(c, RXCarousel.class, RXCarouselShowcase::new,
