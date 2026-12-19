@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
 import static io.github.leewyatt.rxcontrols.TransferTestSupport.*;
@@ -46,6 +47,24 @@ class RXTransferViewStyleTest {
             assertEquals("Design", page.left.getText());
             assertEquals(List.of(0, 2), page.source.getSelectionModel().getSelectedIndices());
             assertEquals(ASSIGNED, page.view.getTargetKeys());
+        });
+    }
+
+    @Test
+    void selectAllDoesNotResizeTheListsWhenTheCountGrowsToFiveDigits() throws Exception {
+        runFx(() -> {
+            var view = new RXTransferView<String, String>(Function.identity());
+            view.load(IntStream.range(0, 10_000).mapToObj(Integer::toString).toList(), List.of());
+            var page = new TransferTestSupport<>(view);
+            double preferred = view.prefWidth(-1);
+            double width = page.source.getWidth();
+            for (var button : List.of(page.allSource, page.add, page.allTarget)) {
+                button.fire();
+                page.layout();
+                assertEquals(preferred, view.prefWidth(-1), 1);
+                assertEquals(width, page.source.getWidth(), 1);
+            }
+            assertEquals(10_000, page.target.getSelectionModel().getSelectedIndices().size());
         });
     }
 

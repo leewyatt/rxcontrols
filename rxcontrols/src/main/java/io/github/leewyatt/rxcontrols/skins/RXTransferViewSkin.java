@@ -34,6 +34,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.Text;
 import javafx.util.StringConverter;
 
 import java.util.ArrayList;
@@ -52,6 +53,8 @@ import java.util.function.Predicate;
  */
 public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
+    // Reserve five digits and the local grouping separator so marking rows keeps both lists in place.
+    private static final int RESERVED_COUNT = 88_888;
     private static final PseudoClass RESTRICTED = PseudoClass.getPseudoClass("restricted");
     private final InvalidationListener skinListener = ignored -> activate();
     private final TransferModel<T, K> model;
@@ -59,8 +62,8 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
     private final GridPane container = new GridPane();
     private final TilePane actions = new TilePane();
     private final HBox orderActions = new HBox();
-    private final RXButton addButton = new RXButton();
-    private final RXButton removeButton = new RXButton();
+    private final RXButton addButton = transferButton(Translations.format("RXTransferView.add", RESERVED_COUNT));
+    private final RXButton removeButton = transferButton(Translations.format("RXTransferView.remove", RESERVED_COUNT));
     private final RXButton upButton = new RXButton(Translations.text("RXTransferView.up"));
     private final RXButton downButton = new RXButton(Translations.text("RXTransferView.down"));
     private final Label message = new Label();
@@ -138,6 +141,21 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
     }
 
     // ==================== Layout ====================
+
+    private static RXButton transferButton(String reservedCaption) {
+        return new RXButton() {
+            private final Text measure = new Text(reservedCaption);
+
+            /** {@inheritDoc} */
+            @Override
+            protected double computePrefWidth(double height) {
+                measure.setFont(getFont());
+                double reserved = snappedLeftInset() + getLabelPadding().getLeft()
+                        + measure.getLayoutBounds().getWidth() + getLabelPadding().getRight() + snappedRightInset();
+                return Math.max(super.computePrefWidth(height), reserved);
+            }
+        };
+    }
 
     private void arrange() {
         boolean vertical = getSkinnable().getOrientation() == Orientation.VERTICAL;
