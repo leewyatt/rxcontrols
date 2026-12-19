@@ -2,7 +2,7 @@
 
 中文 | [English](README.md)
 
-RXControls 是面向桌面应用的 JavaFX 17+ 控件库，包含 **124 个 UI 组件** 和 **8 个布局组件**。你可以用它实现可搜索的多选框、日期范围选择器、虚拟化看板和可编辑的仪表盘。
+RXControls 是面向桌面应用的 JavaFX 17+ 控件库，包含 **126 个 UI 组件** 和 **8 个布局组件**。你可以用它实现可搜索的多选框、日期范围选择器、虚拟化看板和可编辑的仪表盘。
 
 [运行 Sampler](#运行-sampler) · [安装](#安装) · [快速开始](#快速开始) · [组件目录](#组件目录) · [公开 API](#完整公开-api-索引)
 
@@ -313,6 +313,8 @@ workModes.clearAndSelectItems(List.of("Remote", "Hybrid"));
 | `RXDigit` | 纯展示的单个七段数码字形。 |
 | `RXImageView` | 支持 contain/cover/fill、insets 和圆角的 Region 图片显示区。 |
 | `RXImagePane` | 同时承载图片背景和普通子内容的 Region。 |
+| `RXZoomPane` | [缩放和平移](#缩放与导航)图片或带交互控件的图表，按节点定位。 |
+| `RXZoomNavigator` | 可选的导航图，可拖动可见框，支持轮廓和单次截图。 |
 | `RXClipPathImageView` | 使用内置或自定义 SVG path 裁剪的 cover-fit 图片。 |
 | `RXAvatar` | 带图片、首字母和默认图标回退的圆形/圆角头像。 |
 | `RXTextView` | 可选择、可复制、自动换行的只读文本。 |
@@ -563,7 +565,7 @@ backButton.setOnAction(event -> pages.transitionTo(inbox, TransitionDirection.BA
 - 文本和数字字段：`RXAutoCompleteFieldSkin`、`RXFilterFieldSkin`、`RXMaterialPasswordFieldSkin`、`RXMaterialTextFieldSkin`、`RXPasswordFieldSkin`、`RXSearchFieldSkin`、`RXTextFieldSkin`。
 - 日期时间控件：`RXCalendarViewSkin`、`RXDatePickerSkin`、`RXDateRangePickerSkin`、`RXDateRangeViewSkin`、`RXDateTimePickerSkin`、`RXDateTimeRangePickerSkin`、`RXDateTimeViewSkin`、`RXMonthPickerSkin`、`RXMonthRangePickerSkin`、`RXMonthRangeViewSkin`、`RXMonthViewSkin`、`RXQuarterPickerSkin`、`RXQuarterRangePickerSkin`、`RXQuarterRangeViewSkin`、`RXQuarterViewSkin`、`RXTimePickerSkin`、`RXTimeRangePickerSkin`、`RXTimeViewSkin`、`RXWeekPickerSkin`、`RXWeekRangePickerSkin`、`RXWeekRangeViewSkin`、`RXWeekViewSkin`、`RXYearPickerSkin`、`RXYearRangePickerSkin`、`RXYearRangeViewSkin`、`RXYearViewSkin`。
 - 数据视图与 Cell：`RXCascaderCellSkin`、`RXCascaderSkin`、`RXCascaderViewSkin`、`RXKanbanCardCellSkin`、`RXKanbanViewSkin`、`RXListCellSkin`、`RXListSectionHeaderCellSkin`、`RXListViewSkin`、`RXMasonryViewSkin`、`RXTileViewSkin`。
-- 媒体、文本、转场与数值控件：`RXHighlightTextViewSkin`、`RXLrcLineViewSkin`、`RXLrcViewSkin`、`RXColorPickerSkin`、`RXColorViewSkin`、`RXRangeSliderSkin`、`RXRatingSkin`、`RXSeekBarSkin`、`RXSegmentedProgressBarSkin`、`RXSegmentedStepIndicatorSkin`、`RXSliderSkin`、`RXTextViewSkin`、`RXTransitionPaneSkin`、`RXWaveProgressIndicatorSkin`。
+- 媒体、文本、转场与数值控件：`RXHighlightTextViewSkin`、`RXLrcLineViewSkin`、`RXLrcViewSkin`、`RXColorPickerSkin`、`RXColorViewSkin`、`RXRangeSliderSkin`、`RXRatingSkin`、`RXSeekBarSkin`、`RXSegmentedProgressBarSkin`、`RXSegmentedStepIndicatorSkin`、`RXSliderSkin`、`RXTextViewSkin`、`RXTransitionPaneSkin`、`RXWaveProgressIndicatorSkin`、`RXZoomNavigatorSkin`、`RXZoomPaneSkin`。
 
 ### 工具与主题集成
 
@@ -576,6 +578,22 @@ backButton.setOnAction(event -> pages.transitionTo(inbox, TransitionDirection.BA
 - `RXStyles` —— style class 与 stylesheet 列表辅助方法。
 - `RXTreeShowingProperty` —— 观察节点通过祖先、Scene 和 Window 链是否实际显示。
 - `RXAtlantaFXThemeBridge` —— 可选的逐 Scene AtlantaFX 颜色 token 桥。
+
+### 缩放与导航
+
+把照片放进 `RXZoomPane`，按住 Ctrl（macOS 上为 Command）滚动即可围绕指针缩放。拖动照片平移，或拖动右下角导航图的可见框定位。
+
+```java
+RXZoomPane viewer = new RXZoomPane(new ImageView(image));
+RXZoomNavigator map = new RXZoomNavigator(viewer);
+map.setPreviewMode(RXZoomNavigator.PreviewMode.SNAPSHOT);
+StackPane preview = new StackPane(viewer, map);
+StackPane.setAlignment(map, Pos.BOTTOM_RIGHT);
+```
+
+导航图默认显示轮廓，适合内容持续变化的画布。`SNAPSHOT` 为当前内容拍一次全图，缩放和平移只更新可见框。复用同一个 `ImageView` 换图后，可调用 `map.refreshPreview()` 更新底图。
+
+图表布局完成后，用 `viewer.centerOn(card)` 按当前倍率定位屏外卡片，用 `viewer.zoomTo(card)` 让卡片尽量填满视口。`viewer.fitToViewport()` 回到全图。
 
 ### 平滑滚动
 

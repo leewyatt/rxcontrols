@@ -120,6 +120,8 @@ import io.github.leewyatt.rxcontrols.RXYearPicker;
 import io.github.leewyatt.rxcontrols.RXYearRangePicker;
 import io.github.leewyatt.rxcontrols.RXYearRangeView;
 import io.github.leewyatt.rxcontrols.RXYearView;
+import io.github.leewyatt.rxcontrols.RXZoomNavigator;
+import io.github.leewyatt.rxcontrols.RXZoomPane;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import io.github.leewyatt.rxcontrols.layout.RXDashboardPane;
@@ -242,6 +244,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXYearPickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXYearRangePickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXYearRangeViewDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXYearViewDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXZoomPaneDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.AutoPlayProgressDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.CarouselAppDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.carousel.CustomNavigatorDemo;
@@ -378,6 +381,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWeekRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXWeekSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXYearRangeSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXYearSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXZoomPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXAccordionShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXAudioSpectrumShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXAutoCompleteFieldShowcase;
@@ -504,6 +508,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXYearPickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXYearRangePickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXYearRangeViewShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXYearViewShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXZoomPaneShowcase;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.utils.RXTreeShowingProperty;
 import io.github.leewyatt.rxcontrols.utils.stream.RXStreams;
@@ -800,6 +805,10 @@ final class SamplerCatalog {
                 .withSamples(RXImageViewSamples::create));
         list.add(single(c, RXImagePane.class, RXImagePaneShowcase::new, RXImagePaneDemo.class)
                 .withSamples(RXImagePaneSamples::create));
+        list.add(family(c, "RXZoomPane",
+                variant("Viewport", RXZoomPane.class, RXZoomPaneShowcase::new, RXZoomPaneDemo.class),
+                variant("Navigator", RXZoomNavigator.class, () -> new RXZoomPaneShowcase(true), RXZoomPaneDemo.class))
+                .withSamples(RXZoomPaneSamples::create));
         list.add(single(c, RXClipPathImageView.class, RXClipPathImageViewShowcase::new,
                 RXClipPathImageViewDemo.class)
                 .withSamples(RXClipPathImageViewSamples::create));

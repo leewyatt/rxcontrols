@@ -1,0 +1,96 @@
+.example-card .photo-viewport {
+    -fx-background-color: -sampler-count-background;
+    -fx-background-radius: 8px;
+}
+
+.example-card .photo-choice {
+    -fx-background-color: -sampler-count-background;
+    -fx-background-radius: 5px;
+    -fx-padding: 3px;
+}
+
+.example-card .photo-choice:hover,
+.example-card .photo-choice:focused {
+    -fx-background-color: -sampler-accent-text;
+}
+
+.example-card .photo-choice:selected {
+    -fx-background-color: -fx-accent;
+}
+
+.team-directory .rx-zoom-pane > .viewport,
+.team-directory .team-overview {
+    -fx-background-color: -sampler-count-background;
+    -fx-background-radius: 8px;
+}
+
+.team-directory .team-overview {
+    -fx-padding: 12px;
+}
+
+.team-directory .map-title,
+.team-chart .person-name {
+    -fx-font-weight: bold;
+}
+
+.team-chart > Line {
+    -fx-stroke: -fx-text-base-color;
+    -fx-opacity: 0.32;
+    -fx-stroke-width: 1.5px;
+}
+
+.team-chart > .person {
+    -fx-padding: 12px;
+    -fx-background-color: -fx-control-inner-background;
+    -fx-background-insets: 0;
+    -fx-background-radius: 10px;
+    -fx-border-color: transparent;
+    -fx-border-width: 2px;
+    -fx-border-radius: 9px;
+    -fx-alignment: center-left;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.12), 5, 0, 0, 2);
+}
+
+.team-chart > .person:hover,
+.team-chart > .person:focused {
+    -fx-border-color: -sampler-accent-text;
+}
+
+.team-chart > .person:selected {
+    -fx-background-color: -sampler-accent-soft;
+    -fx-border-color: -fx-accent;
+}
+
+.team-chart .person-name,
+.team-chart .job {
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.team-chart .job {
+    -fx-font-size: 12px;
+    -fx-opacity: 0.8;
+}
+
+.team-chart .initials {
+    -fx-alignment: center;
+    -fx-text-fill: white;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 50%;
+    -fx-min-width: 36px;
+    -fx-pref-width: 36px;
+    -fx-pref-height: 36px;
+    -fx-max-height: 36px;
+}
+
+.team-chart .initials.violet {
+    -fx-background-color: #7953d6;
+}
+
+.team-chart .initials.teal {
+    -fx-background-color: #087e76;
+}
+
+.team-chart .initials.blue {
+    -fx-background-color: #3169c7;
+}

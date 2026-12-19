@@ -34,7 +34,7 @@
 .rx-tab-pane, .rx-tile-pane, .rx-tile-view, .rx-titled-pane, .rx-time-picker, .rx-time-range-picker, .rx-time-view, .rx-timeline-view, .rx-toggle-button, .rx-tour, .rx-transition-button,
 .rx-transition-label, .rx-transition-pane, .rx-wave-progress-indicator, .rx-week-picker, .rx-week-range-picker,
 .rx-week-range-view, .rx-week-view, .rx-year-picker, .rx-year-range-picker, .rx-year-range-view,
-.rx-year-view {
+.rx-year-view, .rx-zoom-navigator, .rx-zoom-pane {
     /* brand / primary: the Modena accent, so RX controls follow an application that
        recolors -fx-accent. White text on it is 3.38:1, below WCAG AA; override
        -rx-primary with a darker color where AA text contrast is required. */
@@ -355,7 +355,11 @@
 .rx-theme-atlantafx .rx-year-range-view,
 .rx-theme-atlantafx.rx-year-range-view,
 .rx-theme-atlantafx .rx-year-view,
-.rx-theme-atlantafx.rx-year-view {
+.rx-theme-atlantafx.rx-year-view,
+.rx-theme-atlantafx .rx-zoom-navigator,
+.rx-theme-atlantafx.rx-zoom-navigator,
+.rx-theme-atlantafx .rx-zoom-pane,
+.rx-theme-atlantafx.rx-zoom-pane {
     /* brand / primary */
     -rx-primary: -color-accent-emphasis;
     -rx-primary-hover: derive(-color-accent-emphasis, 8%);
@@ -1184,6 +1188,39 @@
     -rx-image-fit: cover;
     -rx-image-insets: 0;
     -rx-image-radius: 0;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXZoomPane                                                                  *
+ *                                                                             *
+ ******************************************************************************/
+.rx-zoom-pane:focused {
+    -fx-border-color: -rx-focus;
+    -fx-border-width: 2;
+    -fx-border-insets: -2;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXZoomNavigator                                                             *
+ *                                                                             *
+ ******************************************************************************/
+.rx-zoom-navigator > .container {
+    -fx-background-color: -rx-surface;
+    -fx-background-radius: 5px;
+    -fx-border-color: -rx-outline;
+    -fx-border-radius: 5px;
+}
+.rx-zoom-navigator > .container > .outline {
+    -fx-background-color: -rx-surface-variant;
+    -fx-border-color: -rx-outline;
+}
+.rx-zoom-navigator > .container > .frame {
+    -fx-background-color: -rx-focus-bg;
+    -fx-border-color: -rx-primary, -rx-surface;
+    -fx-border-insets: 0, 2px;
+    -fx-border-width: 2px, 1px;
 }
 
 /*******************************************************************************
