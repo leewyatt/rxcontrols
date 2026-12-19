@@ -99,6 +99,19 @@ class RXZoomPaneTest {
     }
 
     @Test
+    void reversingAZoomStepRestoresFitAcrossResize() throws Exception {
+        runFx(() -> {
+            RXZoomPane pane = pane(new Rectangle(1800, 1000));
+            pane.zoomIn();
+            pane.zoomOut();
+            assertTrue(pane.getView().fitting());
+            pane.resize(400, 300);
+            pane.layout();
+            assertEquals(pane.getView().contentBounds(), pane.getView().visibleBounds());
+        });
+    }
+
+    @Test
     void limitsBothAxesAndIgnoresInvalidInputs() throws Exception {
         runFx(() -> {
             RXZoomPane pane = pane(new Rectangle(200, 150));

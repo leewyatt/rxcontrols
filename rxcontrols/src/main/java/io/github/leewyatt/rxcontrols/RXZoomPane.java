@@ -46,6 +46,7 @@ public class RXZoomPane extends Control {
 
     private static final String DEFAULT_STYLE_CLASS = "rx-zoom-pane";
     private static final double TARGET_MARGIN = 24;
+    private static final int FIT_ROUNDING_ULPS = 8;
 
     static {
         ZoomPaneAccess.install(RXZoomPane::measure);
@@ -272,7 +273,9 @@ public class RXZoomPane extends Control {
         if (v == null || !Double.isFinite(zoom) || zoom <= 0) {
             return;
         }
-        if (zoom <= v.minZoom()) {
+        // Reversing a series of zoom steps can leave a few rounding units above fit.
+        double minimum = v.minZoom();
+        if (zoom <= minimum + FIT_ROUNDING_ULPS * Math.ulp(minimum)) {
             fitToViewport();
             return;
         }
