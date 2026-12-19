@@ -54,7 +54,7 @@ public final class RXZoomPaneSamples {
                                         + " and scroll to zoom. Drag the photo or the frame. Double-click to switch between detail and fit.",
                                 photo()).forType(RXZoomPane.class),
                         SampleCard.canvas("Find a teammate",
-                                "Search to zoom to a card. In Snapshot mode, select another person and refresh the map to capture the new highlight.",
+                                "Click a card to zoom in, then use Find to jump to Mina Park. In Snapshot mode, refresh the map to update the highlight.",
                                 team()).forType(RXZoomNavigator.class)),
                 RXZoomPaneSamples.class.getResource("rx-zoom-samples.css").toExternalForm());
     }
@@ -99,7 +99,7 @@ public final class RXZoomPaneSamples {
         chart.setPrefSize(4 * COLUMN, 2 * TOP + 2 * ROW + CARD_HEIGHT);
         chart.getStyleClass().add("team-chart");
         ToggleGroup selection = new ToggleGroup();
-        person(chart, cards, selection, 2, 0, "Ada Chen", "Director", "violet").setSelected(true);
+        person(chart, cards, selection, 2, 0, "Ada Chen", "Director", "violet");
         person(chart, cards, selection, 1, 1, "Jon Bell", "Design lead", "teal");
         person(chart, cards, selection, 3, 1, "Mia Lee", "Product lead", "blue");
         person(chart, cards, selection, 0.5, 2, "Eli Ross", "Illustration", "teal");
@@ -112,6 +112,15 @@ public final class RXZoomPaneSamples {
 
         RXZoomPane pane = new RXZoomPane(chart);
         pane.setPrefHeight(chart.getPrefHeight());
+        for (ToggleButton card : cards.values()) {
+            card.setOnAction(event -> {
+                if (card.isSelected()) {
+                    pane.zoomTo(card);
+                } else {
+                    pane.fitToViewport();
+                }
+            });
+        }
         RXZoomNavigator map = new RXZoomNavigator(pane);
         map.setPrefSize(168, 84);
         CheckBox snapshot = new CheckBox("Snapshot");
@@ -168,8 +177,8 @@ public final class RXZoomPaneSamples {
         return new VBox(12, tools, body);
     }
 
-    private static ToggleButton person(Pane chart, Map<String, ToggleButton> cards, ToggleGroup selection,
-                                       double column, int row, String name, String role, String color) {
+    private static void person(Pane chart, Map<String, ToggleButton> cards, ToggleGroup selection,
+                               double column, int row, String name, String role, String color) {
         Label initials = new Label(name.substring(0, 1) + name.charAt(name.indexOf(' ') + 1));
         initials.getStyleClass().addAll("initials", color);
         Label title = new Label(name);
@@ -186,7 +195,6 @@ public final class RXZoomPaneSamples {
         card.relocate(column * COLUMN - CARD_WIDTH / 2, TOP + row * ROW);
         chart.getChildren().add(card);
         cards.put(name.toLowerCase(Locale.ROOT), card);
-        return card;
     }
 
     private static void branch(Pane chart, double column, int row, double span) {
