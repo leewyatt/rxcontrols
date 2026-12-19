@@ -32,6 +32,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.LogRecord;
@@ -191,7 +192,9 @@ public class RxControlsThemeBaselineTest {
             for (Map.Entry<String, String> entry : roots.entrySet()) {
                 try {
                     Class<?> type = Class.forName(entry.getValue());
-                    Node control = (Node) type.getDeclaredConstructor().newInstance();
+                    Node control = type == RXTransferView.class
+                            ? new RXTransferView<String, String>(Function.identity())
+                            : (Node) type.getDeclaredConstructor().newInstance();
                     host.getChildren().setAll(control);
                     host.applyCss();
                     host.layout();

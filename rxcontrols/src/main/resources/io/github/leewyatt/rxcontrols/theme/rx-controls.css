@@ -31,7 +31,7 @@
 .rx-slider, .rx-range-slider,
 .rx-skeleton, .rx-skeleton-pane, .rx-state-pane, .rx-switch-button, .rx-task-button, .rx-text-field, .rx-text-view,
 .rx-kanban-view, .rx-list-view, .rx-menu-button, .rx-menu-list,
-.rx-tab-pane, .rx-tile-pane, .rx-tile-view, .rx-titled-pane, .rx-time-picker, .rx-time-range-picker, .rx-time-view, .rx-timeline-view, .rx-toggle-button, .rx-tour, .rx-transition-button,
+.rx-tab-pane, .rx-tile-pane, .rx-tile-view, .rx-titled-pane, .rx-time-picker, .rx-time-range-picker, .rx-time-view, .rx-timeline-view, .rx-toggle-button, .rx-tour, .rx-transfer-view, .rx-transition-button,
 .rx-transition-label, .rx-transition-pane, .rx-wave-progress-indicator, .rx-week-picker, .rx-week-range-picker,
 .rx-week-range-view, .rx-week-view, .rx-year-picker, .rx-year-range-picker, .rx-year-range-view,
 .rx-year-view, .rx-zoom-navigator, .rx-zoom-pane {
@@ -336,6 +336,8 @@
 .rx-theme-atlantafx.rx-transition-button,
 .rx-theme-atlantafx .rx-transition-label,
 .rx-theme-atlantafx.rx-transition-label,
+.rx-theme-atlantafx .rx-transfer-view,
+.rx-theme-atlantafx.rx-transfer-view,
 .rx-theme-atlantafx .rx-transition-pane,
 .rx-theme-atlantafx.rx-transition-pane,
 .rx-theme-atlantafx .rx-wave-progress-indicator,
@@ -2407,6 +2409,8 @@
     -fx-padding: 0 8px 0 0;
 }
 
+.rx-transfer-view > .container > .source > .header > .rx-text-field > .trailing-slot > .search-icon,
+.rx-transfer-view > .container > .target > .header > .rx-text-field > .trailing-slot > .search-icon,
 .rx-search-field > .leading-slot > .container > .search-icon-wrapper > .search-icon,
 .rx-filter-field > .leading-slot > .container > .history-button > .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
@@ -5257,6 +5261,163 @@
 .rx-placeholder > .content > .actions {
     -fx-spacing: 8;
     -fx-padding: 8 0 0 0;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXTransferView                                                              *
+ *                                                                             *
+ ******************************************************************************/
+.rx-transfer-view > .container {
+    -fx-hgap: 1em;
+    -fx-vgap: 0.666667em;
+}
+
+.rx-transfer-view > .container > .source,
+.rx-transfer-view > .container > .target {
+    -fx-pref-width: 22em;
+    -fx-background-color: -fx-control-inner-background;
+    -fx-border-color: -rx-outline;
+}
+
+.rx-transfer-view > .container > .source > .header,
+.rx-transfer-view > .container > .target > .header {
+    -fx-spacing: 0.666667em;
+    -fx-padding: 0.75em;
+    -fx-border-color: -rx-outline;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.rx-transfer-view > .container > .source > .header > .heading,
+.rx-transfer-view > .container > .target > .header > .heading {
+    -fx-min-height: 1.5em;
+    -fx-spacing: 0.5em;
+}
+
+.rx-transfer-view > .container > .source > .header > .heading > .title,
+.rx-transfer-view > .container > .target > .header > .heading > .title {
+    -fx-font-weight: bold;
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-transfer-view > .container > .source > .header > .heading > .summary,
+.rx-transfer-view > .container > .target > .header > .heading > .summary {
+    -fx-font-size: 0.916667em;
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-transfer-view > .container > .source > .header > .rx-text-field > .trailing-slot,
+.rx-transfer-view > .container > .target > .header > .rx-text-field > .trailing-slot {
+    -fx-padding: 0 0.75em 0 0; /* 0 9 0 0 */
+}
+
+.rx-transfer-view > .container > .source > .rx-list-view,
+.rx-transfer-view > .container > .target > .rx-list-view {
+    -fx-min-height: 4em;
+    -fx-pref-height: 17em;
+    -fx-fixed-cell-size: 2.666667em;
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-padding: 0;
+}
+
+.rx-transfer-view > .container > .source > .rx-list-view:focused:no-cursor,
+.rx-transfer-view > .container > .target > .rx-list-view:focused:no-cursor {
+    -fx-background-color: -rx-surface-variant;
+}
+
+.rx-transfer-view > .container > .source > .rx-list-view > .viewport,
+.rx-transfer-view > .container > .target > .rx-list-view > .viewport {
+    -fx-background-color: transparent;
+}
+
+.rx-transfer-view:vertical > .container > .source > .rx-list-view,
+.rx-transfer-view:vertical > .container > .target > .rx-list-view {
+    -fx-pref-height: 10em;
+}
+
+.rx-transfer-view > .container > .source > .rx-list-view > .viewport > .content > .rx-list-cell,
+.rx-transfer-view > .container > .target > .rx-list-view > .viewport > .content > .rx-list-cell {
+    -fx-padding: 0 0.5em;
+}
+
+.rx-transfer-view > .container > .source > .rx-list-view:focused > .viewport > .content > .rx-list-cell:focused,
+.rx-transfer-view > .container > .target > .rx-list-view:focused > .viewport > .content > .rx-list-cell:focused {
+    -fx-background-color: -rx-focus-bg;
+    -fx-background-insets: 0;
+}
+
+.rx-transfer-view > .container > .source > .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused,
+.rx-transfer-view > .container > .target > .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused {
+    -fx-background-color: -fx-background, -rx-focus-bg;
+}
+
+.rx-transfer-view > .container > .source > .rx-list-view > .viewport > .content > .rx-list-cell:restricted,
+.rx-transfer-view > .container > .target > .rx-list-view > .viewport > .content > .rx-list-cell:restricted {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-transfer-view > .container > .actions {
+    -fx-hgap: 0.583333em;
+    -fx-vgap: 0.583333em;
+    -fx-alignment: center;
+}
+
+.rx-transfer-view > .container > .actions > .rx-button {
+    -fx-pref-width: 2.583333em; /* 31 */
+    -fx-pref-height: 2.583333em; /* 31 */
+    -fx-padding: 0;
+    -fx-background-color: -rx-outline, -rx-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 0.416667em, 0.333333em;
+    -fx-border-width: 0;
+    -fx-effect: null;
+}
+
+.rx-transfer-view > .container > .actions > .rx-button:focused {
+    -fx-background-color: -rx-focus, -rx-surface;
+    -fx-background-insets: 0, 2;
+}
+
+.rx-transfer-view > .container > .actions > .rx-button > .icon {
+    -fx-background-color: -rx-on-surface;
+    -fx-pref-width: 0.583333em; /* 7 */
+    -fx-pref-height: 1em; /* 12 */
+    -fx-shape: "M0 1.5 L1.5 0 L7.5 6 L1.5 12 L0 10.5 L4.5 6 Z";
+}
+
+.rx-transfer-view > .container > .actions > .add-all-button > .icon,
+.rx-transfer-view > .container > .actions > .remove-all-button > .icon,
+.rx-transfer-view > .container > .actions > .top-button > .icon,
+.rx-transfer-view > .container > .actions > .bottom-button > .icon {
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-shape: "M0 1.5 L1.5 0 L7.5 6 L1.5 12 L0 10.5 L4.5 6 Z M6.5 1.5 L8 0 L14 6 L8 12 L6.5 10.5 L11 6 Z";
+}
+
+.rx-transfer-view > .container > .actions > .remove-button > .icon,
+.rx-transfer-view > .container > .actions > .remove-all-button > .icon {
+    -fx-rotate: 180;
+}
+
+.rx-transfer-view > .container > .actions > .up-button > .icon,
+.rx-transfer-view > .container > .actions > .top-button > .icon,
+.rx-transfer-view:vertical > .container > .actions > .remove-button > .icon,
+.rx-transfer-view:vertical > .container > .actions > .remove-all-button > .icon {
+    -fx-rotate: -90;
+}
+
+.rx-transfer-view > .container > .actions > .down-button > .icon,
+.rx-transfer-view > .container > .actions > .bottom-button > .icon,
+.rx-transfer-view:vertical > .container > .actions > .add-button > .icon,
+.rx-transfer-view:vertical > .container > .actions > .add-all-button > .icon {
+    -fx-rotate: 90;
+}
+
+.rx-transfer-view > .container > .message {
+    -fx-text-fill: -rx-on-surface;
+    -fx-pref-width: 0;
+    -fx-min-height: 1.5em;
 }
 
 /*******************************************************************************

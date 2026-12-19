@@ -25,6 +25,7 @@ import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -51,7 +52,8 @@ public class ControlSkinReplacementTest {
     // Controls without a public no-argument constructor. A new one fails the
     // test until it is added here.
     private static final Map<Class<?>, Supplier<Control>> FACTORIES = Map.of(
-            RXCascaderCell.class, () -> new RXCascaderCell<>(new RXCascaderView<>()));
+            RXCascaderCell.class, () -> new RXCascaderCell<>(new RXCascaderView<>()),
+            RXTransferView.class, () -> new RXTransferView<String, String>(Function.identity()));
 
     /**
      * Starts the JavaFX toolkit before loading Control subclasses.
