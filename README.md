@@ -2,7 +2,7 @@
 
 [中文](README_zh.md) | English
 
-RXControls is a JavaFX 17+ library for desktop applications. It includes **124 UI components** and **8 layout components**, from searchable selection fields and date range pickers to virtualized Kanban boards and editable dashboards.
+RXControls is a JavaFX 17+ library for desktop applications. It includes **126 UI components** and **8 layout components**, from searchable selection fields and date range pickers to virtualized Kanban boards and editable dashboards.
 
 [Run the Sampler](#run-the-sampler) · [Installation](#installation) · [Quick start](#quick-start) · [Component catalog](#component-catalog) · [Public API](#complete-public-api-index)
 
@@ -313,6 +313,8 @@ The views and search field also expose these cell types for custom rendering. Th
 | `RXDigit` | Decorative single seven-segment numeric glyph. |
 | `RXImageView` | Region-based image presentation with contain/cover/fill, insets, and rounded corners. |
 | `RXImagePane` | Image-backed Region that also lays out ordinary child content. |
+| `RXZoomPane` | [Zoom and pan](#zoom-and-navigation) a photo or interactive diagram and locate individual nodes. |
+| `RXZoomNavigator` | Optional overview with a draggable viewport frame over an outline or a single snapshot. |
 | `RXClipPathImageView` | Cover-fit image clipped by a built-in or custom SVG path. |
 | `RXAvatar` | Circular or rounded avatar with image, initials, and default-icon fallback. |
 | `RXTextView` | Selectable and copyable wrapping read-only text. |
@@ -563,7 +565,7 @@ Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so appli
 - Text and number fields: `RXAutoCompleteFieldSkin`, `RXFilterFieldSkin`, `RXMaterialPasswordFieldSkin`, `RXMaterialTextFieldSkin`, `RXPasswordFieldSkin`, `RXSearchFieldSkin`, `RXTextFieldSkin`.
 - Date/time controls: `RXCalendarViewSkin`, `RXDatePickerSkin`, `RXDateRangePickerSkin`, `RXDateRangeViewSkin`, `RXDateTimePickerSkin`, `RXDateTimeRangePickerSkin`, `RXDateTimeViewSkin`, `RXMonthPickerSkin`, `RXMonthRangePickerSkin`, `RXMonthRangeViewSkin`, `RXMonthViewSkin`, `RXQuarterPickerSkin`, `RXQuarterRangePickerSkin`, `RXQuarterRangeViewSkin`, `RXQuarterViewSkin`, `RXTimePickerSkin`, `RXTimeRangePickerSkin`, `RXTimeViewSkin`, `RXWeekPickerSkin`, `RXWeekRangePickerSkin`, `RXWeekRangeViewSkin`, `RXWeekViewSkin`, `RXYearPickerSkin`, `RXYearRangePickerSkin`, `RXYearRangeViewSkin`, `RXYearViewSkin`.
 - Data views and cells: `RXCascaderCellSkin`, `RXCascaderSkin`, `RXCascaderViewSkin`, `RXKanbanCardCellSkin`, `RXKanbanViewSkin`, `RXListCellSkin`, `RXListSectionHeaderCellSkin`, `RXListViewSkin`, `RXMasonryViewSkin`, `RXTileViewSkin`.
-- Media, text, transition, and value controls: `RXHighlightTextViewSkin`, `RXLrcLineViewSkin`, `RXLrcViewSkin`, `RXColorPickerSkin`, `RXColorViewSkin`, `RXRangeSliderSkin`, `RXRatingSkin`, `RXSeekBarSkin`, `RXSegmentedProgressBarSkin`, `RXSegmentedStepIndicatorSkin`, `RXSliderSkin`, `RXTextViewSkin`, `RXTransitionPaneSkin`, `RXWaveProgressIndicatorSkin`.
+- Media, text, transition, and value controls: `RXHighlightTextViewSkin`, `RXLrcLineViewSkin`, `RXLrcViewSkin`, `RXColorPickerSkin`, `RXColorViewSkin`, `RXRangeSliderSkin`, `RXRatingSkin`, `RXSeekBarSkin`, `RXSegmentedProgressBarSkin`, `RXSegmentedStepIndicatorSkin`, `RXSliderSkin`, `RXTextViewSkin`, `RXTransitionPaneSkin`, `RXWaveProgressIndicatorSkin`, `RXZoomNavigatorSkin`, `RXZoomPaneSkin`.
 
 ### Utilities and theme integration
 
@@ -576,6 +578,22 @@ Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so appli
 - `RXStyles` — style-class and stylesheet list helpers.
 - `RXTreeShowingProperty` — observes whether a node is effectively showing through its ancestor/Scene/Window chain.
 - `RXAtlantaFXThemeBridge` — optional per-Scene AtlantaFX color-token bridge.
+
+### Zoom and navigation
+
+Hold Ctrl (Command on macOS) and scroll to zoom around the pointer. Drag the photo to pan or move the frame in the bottom-right overview.
+
+```java
+RXZoomPane viewer = new RXZoomPane(new ImageView(image));
+RXZoomNavigator map = new RXZoomNavigator(viewer);
+map.setPreviewMode(RXZoomNavigator.PreviewMode.SNAPSHOT);
+StackPane preview = new StackPane(viewer, map);
+StackPane.setAlignment(map, Pos.BOTTOM_RIGHT);
+```
+
+The navigator defaults to an outline for changing content. `SNAPSHOT` captures the whole picture once per content node. Panning and zooming move the frame without recapturing the image. Call `map.refreshPreview()` after changing the picture in the same `ImageView`.
+
+In a diagram, use `viewer.centerOn(card)` after layout to find an offscreen card at the current zoom, `viewer.zoomTo(card)` to fit the card, and `viewer.fitToViewport()` to return to the whole diagram.
 
 ### Smooth scrolling
 
