@@ -2,7 +2,7 @@
 
 [中文](README_zh.md) | English
 
-RXControls is a JavaFX 17+ library for desktop applications. It includes **126 UI components** and **8 layout components**, from searchable selection fields and date range pickers to virtualized Kanban boards and editable dashboards.
+RXControls is a JavaFX 17+ library for desktop applications. It includes **127 UI components** and **8 layout components**, from searchable selection fields and date range pickers to virtualized Kanban boards and editable dashboards.
 
 [Run the Sampler](#run-the-sampler) · [Installation](#installation) · [Quick start](#quick-start) · [Component catalog](#component-catalog) · [Public API](#complete-public-api-index)
 
@@ -113,6 +113,8 @@ public class HelloRxControls extends Application {
 The example wraps the root in an [`RXOverlayPane`](#dialogs-and-overlays) so the scene can host dialogs, snackbars and validation messages. For a list and a button alone, you can use the `BorderPane` directly.
 
 ## Themes and CSS
+
+Open the [CSS reference](rxcontrols-samples/src/main/resources/html/css-reference.html) in a local browser to search by control, property or selector and copy rules into your stylesheet.
 
 Every component exposes its root and substructure through JavaFX style classes. Custom styleable properties use the `-rx-*` prefix; standard JavaFX properties retain `-fx-*` names, and so does a property that matches a JavaFX one in name, type and meaning (for example `-fx-hgap` on `RXFlowPane`, as on `FlowPane`).
 
@@ -291,11 +293,23 @@ Embed a view directly in a page or use a picker for text entry and a popup. The 
 | Component | Purpose |
 |---|---|
 | `RXListView<T>` | Single-column virtualized list with variable-height rows, sections, sticky/collapsible headers, and multiple selection. |
+| `RXTransferView<T, K>` | Move items between two searchable lists, reorder either side and save the target order by key. |
 | `RXTileView<T>` | Row-virtualized tile grid with sections, marquee selection, and animated column-count changes. |
 | `RXMasonryView<T>` | Virtualized masonry view for unequal-height cells. |
 | `RXKanbanView<T>` | Column-and-card Kanban view with card actions and movement events. |
 | `RXCascaderView<T>` | Inline multi-column hierarchy browser with selection, checks, disabled inheritance, and lazy loading. |
 | `RXCascader<T>` | Field and popup shell around `RXCascaderView<T>`. |
+
+In the [CSV export example](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTransferViewDemo.java), each field name serves as its own key. Pass the full catalog and the saved column order to `load`. Here the source order stays fixed while users can reorder the export columns.
+
+```java
+var columns = new RXTransferView<String, String>(field -> field);
+columns.setTargetHeaderText("Export order");
+columns.setSourceReorderable(false);
+columns.load(List.of("name", "email", "city"), List.of("email", "name"));
+```
+
+Single arrows move marked rows. Double arrows move all eligible matches, including rows outside the viewport. Filtering and marking leave the export order unchanged. Save the immutable list from `getTargetKeys()` or observe `targetKeysProperty()` for changes. The [project members example](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTransferViewSamples.java) uses stable IDs for people with the same name and customizes search with `setFilterFactory`.
 
 The [Sampler overview](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/HomeTiles.java) pairs a Kanban board and a masonry photo wall with a calendar, a wave indicator and a digital clock.
 
@@ -564,7 +578,7 @@ Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so appli
 - Buttons and choices: `RXButtonSkin`, `RXCheckBoxSkin`, `RXChipSkin`, `RXChipInputSkin`, `RXChipSetSkin`, `RXCopyButtonSkin`, `RXFillButtonSkin`, `RXFillLabelSkin`, `RXFloatingActionButtonSkin`, `RXHoldButtonSkin`, `RXLineButtonSkin`, `RXLineLabelSkin`, `RXMenuButtonSkin`, `RXMenuListSkin`, `RXNavigationMenuSkin`, `RXRadioButtonSkin`, `RXReactionButtonSkin`, `RXSegmentedControlSkin`, `RXSelectBoxSkin`, `RXSidebarSkin`, `RXSpeedDialSkin`, `RXSwitchButtonSkin`, `RXTabPaneSkin`, `RXTaskButtonSkin`, `RXToggleButtonSkin`, `RXTransitionButtonSkin`, `RXTransitionLabelSkin`.
 - Text and number fields: `RXAutoCompleteFieldSkin`, `RXFilterFieldSkin`, `RXMaterialPasswordFieldSkin`, `RXMaterialTextFieldSkin`, `RXPasswordFieldSkin`, `RXSearchFieldSkin`, `RXTextFieldSkin`.
 - Date/time controls: `RXCalendarViewSkin`, `RXDatePickerSkin`, `RXDateRangePickerSkin`, `RXDateRangeViewSkin`, `RXDateTimePickerSkin`, `RXDateTimeRangePickerSkin`, `RXDateTimeViewSkin`, `RXMonthPickerSkin`, `RXMonthRangePickerSkin`, `RXMonthRangeViewSkin`, `RXMonthViewSkin`, `RXQuarterPickerSkin`, `RXQuarterRangePickerSkin`, `RXQuarterRangeViewSkin`, `RXQuarterViewSkin`, `RXTimePickerSkin`, `RXTimeRangePickerSkin`, `RXTimeViewSkin`, `RXWeekPickerSkin`, `RXWeekRangePickerSkin`, `RXWeekRangeViewSkin`, `RXWeekViewSkin`, `RXYearPickerSkin`, `RXYearRangePickerSkin`, `RXYearRangeViewSkin`, `RXYearViewSkin`.
-- Data views and cells: `RXCascaderCellSkin`, `RXCascaderSkin`, `RXCascaderViewSkin`, `RXKanbanCardCellSkin`, `RXKanbanViewSkin`, `RXListCellSkin`, `RXListSectionHeaderCellSkin`, `RXListViewSkin`, `RXMasonryViewSkin`, `RXTileViewSkin`.
+- Data views and cells: `RXCascaderCellSkin`, `RXCascaderSkin`, `RXCascaderViewSkin`, `RXKanbanCardCellSkin`, `RXKanbanViewSkin`, `RXListCellSkin`, `RXListSectionHeaderCellSkin`, `RXListViewSkin`, `RXMasonryViewSkin`, `RXTileViewSkin`, `RXTransferViewSkin`.
 - Media, text, transition, and value controls: `RXHighlightTextViewSkin`, `RXLrcLineViewSkin`, `RXLrcViewSkin`, `RXColorPickerSkin`, `RXColorViewSkin`, `RXRangeSliderSkin`, `RXRatingSkin`, `RXSeekBarSkin`, `RXSegmentedProgressBarSkin`, `RXSegmentedStepIndicatorSkin`, `RXSliderSkin`, `RXTextViewSkin`, `RXTransitionPaneSkin`, `RXWaveProgressIndicatorSkin`, `RXZoomNavigatorSkin`, `RXZoomPaneSkin`.
 
 ### Utilities and theme integration
