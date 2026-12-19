@@ -128,13 +128,22 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
         CheckBox cells = new CheckBox("Number the target rows");
         cells.selectedProperty().addListener((o, old, checked) ->
                 view.setCellFactory(checked ? side -> side == Side.TARGET ? new OrderCell() : null : null));
+        CheckBox sourcePlaceholder = new CheckBox("Source");
+        CheckBox targetPlaceholder = new CheckBox("Target");
+        Label noAvailableFields = new Label("No available fields to show");
+        Label noExportFields = new Label("No export fields to show");
+        sourcePlaceholder.selectedProperty().addListener((o, old, checked) ->
+                view.setSourcePlaceholder(checked ? noAvailableFields : null));
+        targetPlaceholder.selectedProperty().addListener((o, old, checked) ->
+                view.setTargetPlaceholder(checked ? noExportFields : null));
 
         return List.of(
                 section("Layout", createGrid(row("Orientation", orientation), row("Source title", source),
                         row("Target title", target), row(new HBox(12, search, selectAll)),
                         row(new HBox(12, sourceOrder, targetOrder)), row(transferOnDoubleClick), row(disabled))),
                 section("Rules and presentation", createGrid(row(restrictAdd), row(restrictReturn),
-                        row(identifiers), row(suffix), row(cells))),
+                        row(identifiers), row(suffix), row(cells),
+                        row("Custom placeholder", new HBox(12, sourcePlaceholder, targetPlaceholder)))),
                 section("Catalog", catalogControls()));
     }
 

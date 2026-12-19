@@ -19,6 +19,7 @@ import javafx.css.StyleableObjectProperty;
 import javafx.css.StyleableProperty;
 import javafx.css.converter.EnumConverter;
 import javafx.geometry.Orientation;
+import javafx.scene.Node;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 import javafx.util.Callback;
@@ -461,6 +462,54 @@ public class RXTransferView<T, K> extends Control {
     /** @param value the target title */
     public final void setTargetHeaderText(String value) {
         targetHeaderText.set(value);
+    }
+
+    // ==================== Source Placeholder ====================
+
+    private final ObjectProperty<Node> sourcePlaceholder = new SimpleObjectProperty<>(this, "sourcePlaceholder");
+
+    /**
+     * Node shown when the source list is empty, including when no items match its search.
+     * The default, {@code null}, uses a localized message for each case.
+     * Use a separate node for each side since both lists can be empty at once.
+     * @return the sourcePlaceholder property
+     */
+    public final ObjectProperty<Node> sourcePlaceholderProperty() {
+        return sourcePlaceholder;
+    }
+
+    /** @return the custom source placeholder, or {@code null} for the default messages */
+    public final Node getSourcePlaceholder() {
+        return sourcePlaceholder.get();
+    }
+
+    /** @param value the source placeholder, or {@code null} to restore the default messages */
+    public final void setSourcePlaceholder(Node value) {
+        sourcePlaceholder.set(value);
+    }
+
+    // ==================== Target Placeholder ====================
+
+    private final ObjectProperty<Node> targetPlaceholder = new SimpleObjectProperty<>(this, "targetPlaceholder");
+
+    /**
+     * Node shown when the target list is empty, including when no items match its search.
+     * The default, {@code null}, uses a localized message for each case.
+     * Use a separate node for each side since both lists can be empty at once.
+     * @return the targetPlaceholder property
+     */
+    public final ObjectProperty<Node> targetPlaceholderProperty() {
+        return targetPlaceholder;
+    }
+
+    /** @return the custom target placeholder, or {@code null} for the default messages */
+    public final Node getTargetPlaceholder() {
+        return targetPlaceholder.get();
+    }
+
+    /** @param value the target placeholder, or {@code null} to restore the default messages */
+    public final void setTargetPlaceholder(Node value) {
+        targetPlaceholder.set(value);
     }
 
     // ==================== Orientation ====================

@@ -1,6 +1,9 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.skins.RXTransferViewSkin;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.scene.Node;
+import javafx.scene.control.Label;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -17,6 +20,57 @@ class RXTransferViewSkinTest {
     @BeforeAll
     static void start() throws InterruptedException {
         PulseTestSupport.startToolkit();
+    }
+
+    @Test
+    void placeholdersFollowEachListAndRestoreTheCurrentEmptyMessage() throws Exception {
+        runFx(() -> {
+            var page = fields();
+            var source = new Label("No available fields");
+            var target = new RXPlaceholder("No export fields");
+            var custom = new SimpleObjectProperty<Node>(source);
+            page.view.sourcePlaceholderProperty().bind(custom);
+            page.view.setTargetPlaceholder(target);
+            assertNull(source.getParent());
+            assertNull(target.getParent());
+
+            page.view.replaceTargetKeys(List.of());
+            page.left.setText("missing");
+            assertSame(page.source.lookup(".placeholder"), source.getParent());
+            assertSame(page.target.lookup(".placeholder"), target.getParent());
+
+            custom.set(null);
+            assertNull(source.getParent());
+            assertEquals("No matches", ((Label) page.source.getPlaceholder()).getText());
+            assertSame(target, page.target.getPlaceholder());
+            page.view.setTargetPlaceholder(null);
+            assertNull(target.getParent());
+            assertEquals("No items", ((Label) page.target.getPlaceholder()).getText());
+        });
+    }
+
+    @Test
+    void replacingTheSkinReleasesAndReattachesBothPlaceholders() throws Exception {
+        runFx(() -> {
+            var view = new RXTransferView<String, String>(item -> item);
+            var source = new Label("Nothing available");
+            var target = new Label("Nothing assigned");
+            view.setSourcePlaceholder(source);
+            view.setTargetPlaceholder(target);
+            var first = new TransferTestSupport<>(view);
+            assertSame(first.source.getScene(), source.getScene());
+            assertSame(first.target.getScene(), target.getScene());
+
+            view.setSkin(null);
+            assertNull(source.getParent());
+            assertNull(target.getParent());
+            assertNull(first.source.getPlaceholder());
+            assertNull(first.target.getPlaceholder());
+            view.setSkin(new RXTransferViewSkin<>(view));
+            var next = new TransferTestSupport<>(view);
+            assertSame(next.source.lookup(".placeholder"), source.getParent());
+            assertSame(next.target.lookup(".placeholder"), target.getParent());
+        });
     }
 
     @Test

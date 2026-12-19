@@ -15,6 +15,7 @@ import io.github.leewyatt.rxcontrols.internal.transfer.TransferModel.Order;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.geometry.HPos;
@@ -46,6 +47,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -349,7 +351,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         private final RXTextField query = new RXTextField();
         private final CheckBox selectAll = new CheckBox();
         private final RXListView<T> list = new RXListView<>();
-        private final Label placeholder = new Label();
+        private final Label defaultPlaceholder = new Label();
         private final Label summary = new Label();
         private final TransferSelectionModel<T> selection = new TransferSelectionModel<>(list);
         private List<K> keys = List.of();
@@ -399,7 +401,13 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             list.setMinWidth(0);
             list.setSelectionModel(selection);
             list.setSelectionMode(SelectionMode.MULTIPLE);
-            list.setPlaceholder(placeholder);
+            var custom = side == Side.SOURCE ? view.sourcePlaceholderProperty() : view.targetPlaceholderProperty();
+            var placeholder = Bindings.createObjectBinding(
+                    () -> Objects.requireNonNullElse(custom.get(), defaultPlaceholder), custom);
+            disposer.registerDisposeTask(placeholder::dispose);
+            // Unbinding retains the last node. Release it after the binding is removed.
+            disposer.registerDisposeTask(() -> list.setPlaceholder(null));
+            disposer.registerBinding(list.placeholderProperty(), placeholder);
             list.pseudoClassStateChanged(NO_CURSOR, list.getFocusedIndex() < 0);
             disposer.registerListener(list.focusedIndexProperty(),
                     () -> list.pseudoClassStateChanged(NO_CURSOR, list.getFocusedIndex() < 0));
@@ -497,7 +505,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
                 if (index >= 0 && index < keys.size()) {
                     move(this, Set.of(keys.get(index)));
                 } else {
-                    message.setText(keys.isEmpty() ? placeholder.getText() : Translations.text("RXTransferView.choose"));
+                    message.setText(keys.isEmpty() ? defaultPlaceholder.getText() : Translations.text("RXTransferView.choose"));
                 }
             } else if (actions.isVisible() && event.isAltDown()
                     && (key == KeyCode.UP || key == KeyCode.DOWN)) {
@@ -704,7 +712,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             summary.setAccessibleText(details);
             summary.getTooltip().setText(details);
             summary.setText(Translations.format("RXTransferView.count", count, eligible));
-            placeholder.setText(total == 0 ? Translations.text("RXTransferView.empty")
+            defaultPlaceholder.setText(total == 0 ? Translations.text("RXTransferView.empty")
                     : Translations.text("RXTransferView.noMatches"));
             return count;
         }

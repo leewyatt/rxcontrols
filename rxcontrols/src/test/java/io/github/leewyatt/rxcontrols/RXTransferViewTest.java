@@ -35,6 +35,8 @@ class RXTransferViewTest {
             assertTrue(view.isSourceReorderable());
             assertTrue(view.isTargetReorderable());
             assertEquals(Orientation.HORIZONTAL, view.getOrientation());
+            assertNull(view.getSourcePlaceholder());
+            assertNull(view.getTargetPlaceholder());
             assertNull(view.getCellFactory());
             assertNull(view.getConverter());
             assertNull(view.getFilterFactory());
