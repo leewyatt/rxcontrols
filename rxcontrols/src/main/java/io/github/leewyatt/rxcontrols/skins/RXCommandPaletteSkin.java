@@ -53,7 +53,7 @@ import java.util.List;
  */
 public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
 
-    private final InvalidationListener skinListener = observable -> install();
+    private final InvalidationListener skinListener = observable -> activate();
     private final CommandPaletteModel model;
 
     private final VBox container = new VBox();
@@ -69,7 +69,7 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
     // Every cell the list has asked for, to take the graphics of the commands out of them.
     private final List<CommandCell> cells = new ArrayList<>();
 
-    private boolean installed;
+    private boolean activated;
     private List<Row> rows = List.of();
     private Row pressedRow;
     private boolean activeCellMissing;
@@ -91,14 +91,15 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
         disposer.registerDisposeTask(() -> control.skinProperty().removeListener(weakSkinListener));
     }
 
-    // ==================== Install ====================
+    // ==================== Activation ====================
 
-    private void install() {
+    // Not install(): since JavaFX 20, Skin has a method of that name.
+    private void activate() {
         RXCommandPalette palette = getSkinnable();
-        if (installed || palette == null || palette.getSkin() != this) {
+        if (activated || palette == null || palette.getSkin() != this) {
             return;
         }
-        installed = true;
+        activated = true;
         buildHeader();
         buildList();
         buildFooter();
@@ -189,7 +190,7 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
      */
     @Override
     protected void disposeSkin() {
-        if (installed) {
+        if (activated) {
             clearCells();
             getChildren().remove(container);
         }
