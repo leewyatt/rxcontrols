@@ -61,6 +61,26 @@ class RXTransferViewInteractionTest {
     }
 
     @Test
+    void shiftArrowsMoveTheCursorAcrossRestrictedRowsInBothDirections() throws Exception {
+        runFx(() -> {
+            var view = new RXTransferView<String, String>(Function.identity());
+            view.setAddValidator(item -> !item.equals("2"));
+            view.load(List.of("1", "2", "3", "4"), List.of());
+            var page = new TransferTestSupport<>(view);
+            for (boolean reverse : List.of(true, false)) {
+                key(page.source, reverse ? KeyCode.END : KeyCode.HOME);
+                KeyCode arrow = reverse ? KeyCode.UP : KeyCode.DOWN;
+                for (int step = 1; step <= 3; step++) {
+                    page.source.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", arrow, true, false, false, false));
+                    assertEquals(reverse ? 3 - step : step, page.source.getFocusedIndex());
+                    assertFalse(page.source.getSelectionModel().isSelected(1));
+                }
+                assertEquals(List.of(0, 2, 3), page.source.getSelectionModel().getSelectedIndices());
+            }
+        });
+    }
+
+    @Test
     void actualButtonsRetainMarkedKeysForEverySubsetAndDirection() throws Exception {
         runFx(() -> {
             var page = fields();

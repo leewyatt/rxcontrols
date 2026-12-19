@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXIndexedSelectionModel;
 import io.github.leewyatt.rxcontrols.RXListView;
+import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
 
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -65,6 +66,19 @@ final class TransferSelectionModel<T> extends RXIndexedSelectionModel<T> {
     @Override
     public void selectAll() {
         super.clearAndSelectIndices(eligible.stream().boxed().toList(), eligible.length() - 1);
+    }
+
+    /** {@inheritDoc} */
+    @Override
+    public void clearAndSelectRange(int start, int end) {
+        // Shift gestures have already placed the cursor. As with an items change,
+        // a fallback selection lead must not pull it off a restricted endpoint.
+        IndexedSelectionMutationGuard.enter(this);
+        try {
+            super.clearAndSelectRange(start, end);
+        } finally {
+            IndexedSelectionMutationGuard.exit(this);
+        }
     }
 
     /** {@inheritDoc} */
