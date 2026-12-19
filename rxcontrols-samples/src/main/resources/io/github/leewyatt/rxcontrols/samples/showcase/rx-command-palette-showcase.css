@@ -1,0 +1,51 @@
+.preview-page {
+    -fx-padding: 32;
+}
+
+.preview-heading {
+    -fx-font-size: 1.666667em; /* 20 */
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.command-icon {
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-pref-height: 1.166667em; /* 14 */
+}
+
+.command-icon.file-icon {
+    -fx-background-insets: 0 0.125em; /* 1.5 */
+    -fx-shape: "M0 0H7L11 4V14H0Z M6 1.5V5H9.5Z";
+}
+
+.command-icon.folder-icon {
+    -fx-pref-height: 0.916667em; /* 11 */
+    -fx-shape: "M0 0H5L6.5 1.5H14V11H0Z";
+}
+
+.command-icon.save-icon {
+    -fx-shape: "M0 0H11L14 3V14H0Z M3 1.5V5H10V1.5Z M4 8V12.5H10V8Z";
+}
+
+.command-icon.sync-icon {
+    -fx-shape: "M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z";
+}
+
+.command-icon.export-icon {
+    -fx-shape: "M7 0L11 4H8.5V9H5.5V4H3Z M0 8H2V12H12V8H14V14H0Z";
+}
+
+.command-icon.sidebar-icon {
+    -fx-pref-height: 0.916667em; /* 11 */
+    -fx-shape: "M0 0H4V11H0Z M5.5 0H14V11H5.5Z";
+}
+
+.command-icon.zoom-icon {
+    -fx-shape: "M6 0H8V6H14V8H8V14H6V8H0V6H6Z";
+}
+
+.command-icon.keyboard-icon {
+    -fx-pref-height: 0.75em; /* 9 */
+    -fx-shape: "M0 0H14V9H0Z M2 2V3.5H3.5V2Z M5 2V3.5H6.5V2Z M8 2V3.5H9.5V2Z M11 2V3.5H12.5V2Z M3 5.5V7H11V5.5Z";
+}
