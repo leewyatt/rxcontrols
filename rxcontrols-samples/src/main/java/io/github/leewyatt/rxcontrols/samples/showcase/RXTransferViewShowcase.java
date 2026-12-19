@@ -1,0 +1,192 @@
+package io.github.leewyatt.rxcontrols.samples.showcase;
+
+import io.github.leewyatt.rxcontrols.RXListCell;
+import io.github.leewyatt.rxcontrols.RXTransferView;
+import io.github.leewyatt.rxcontrols.RXTransferView.Side;
+import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import javafx.geometry.Orientation;
+import javafx.scene.Node;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
+import javafx.util.StringConverter;
+
+import java.util.List;
+import java.util.function.Predicate;
+import java.util.stream.IntStream;
+
+/** Demonstrates key-based reloading, filtering, directional restrictions and target ordering. */
+public class RXTransferViewShowcase extends RXShowcaseApplication {
+
+    private record Field(int id, String name) {
+        @Override
+        public String toString() {
+            return name;
+        }
+    }
+
+    private static final int LARGE_CATALOG = 10_000;
+    private static final int PREVIEW_LIMIT = 8;
+    private static final Field IDENTIFIER = new Field(1, "Account ID");
+    private static final Field EMAIL = new Field(2, "Email");
+    private static final Field NOTES = new Field(3, "Private notes");
+    private static final List<Field> FIELDS = List.of(IDENTIFIER, EMAIL, NOTES, new Field(4, "First name"),
+            new Field(5, "Last name"), new Field(6, "Phone"), new Field(7, "Department"),
+            new Field(8, "Country"), new Field(9, "Creation date"));
+    private static final List<Integer> SAVED = List.of(EMAIL.id(), IDENTIFIER.id());
+
+    private RXTransferView<Field, Integer> view;
+    private List<Field> catalog;
+    private int changes;
+
+    @Override
+    protected String title() {
+        return "RXTransferView";
+    }
+
+    @Override
+    protected String subtitle() {
+        return "Filter two lists and edit one ordered assignment";
+    }
+
+    @Override
+    protected double sceneWidth() {
+        return 1190;
+    }
+
+    @Override
+    protected double sceneHeight() {
+        return 780;
+    }
+
+    @Override
+    protected Node createPreview() {
+        view = new RXTransferView<>(Field::id);
+        view.setTargetReorderable(true);
+        view.setSourceHeaderText("Available fields");
+        view.setTargetHeaderText("Export order");
+        catalog = FIELDS;
+        view.load(catalog, SAVED);
+        changes = 0;
+        Label results = new Label(describe());
+        results.setMinWidth(0);
+        view.targetKeysProperty().addListener((o, old, keys) -> {
+            changes++;
+            results.setText(describe());
+        });
+        VBox preview = new VBox(12, view, results);
+        VBox.setVgrow(view, Priority.ALWAYS);
+        return preview;
+    }
+
+    private String describe() {
+        List<Integer> keys = view.getTargetKeys();
+        String text = keys.size() <= PREVIEW_LIMIT ? keys.toString()
+                : keys.subList(0, PREVIEW_LIMIT) + " … (" + keys.size() + " total)";
+        return "Result changes: " + changes + "     Target keys: " + text;
+    }
+
+    @Override
+    protected List<Section> createSections() {
+        ComboBox<Orientation> orientation = new ComboBox<>();
+        orientation.getItems().setAll(Orientation.values());
+        orientation.valueProperty().bindBidirectional(view.orientationProperty());
+        TextField source = new TextField();
+        source.textProperty().bindBidirectional(view.sourceHeaderTextProperty());
+        TextField target = new TextField();
+        target.textProperty().bindBidirectional(view.targetHeaderTextProperty());
+        CheckBox search = new CheckBox("Searchable");
+        search.selectedProperty().bindBidirectional(view.searchableProperty());
+        CheckBox sorting = new CheckBox("Reorder target");
+        sorting.selectedProperty().bindBidirectional(view.targetReorderableProperty());
+        CheckBox disabled = new CheckBox("Disabled");
+        view.disableProperty().bind(disabled.selectedProperty());
+
+        CheckBox restrictAdd = new CheckBox("Prevent adding field " + NOTES.id());
+        restrictAdd.selectedProperty().addListener((o, old, checked) ->
+                view.setAddValidator(checked ? field -> field.id() != NOTES.id() : null));
+        CheckBox restrictReturn = new CheckBox("Keep field " + IDENTIFIER.id() + " assigned");
+        restrictReturn.selectedProperty().addListener((o, old, checked) ->
+                view.setRemoveValidator(checked ? field -> field.id() != IDENTIFIER.id() : null));
+        CheckBox identifiers = new CheckBox("Include IDs in labels");
+        identifiers.selectedProperty().addListener((o, old, checked) ->
+                view.setConverter(checked ? new FieldConverter() : null));
+        identifiers.setSelected(true);
+        CheckBox suffix = new CheckBox("Search by ID suffix only");
+        suffix.selectedProperty().addListener((o, old, checked) ->
+                view.setFilterFactory(checked ? term -> field -> Integer.toString(field.id()).endsWith(term) : null));
+        CheckBox cells = new CheckBox("Number the target rows");
+        cells.selectedProperty().addListener((o, old, checked) ->
+                view.setCellFactory(checked ? side -> side == Side.TARGET ? new OrderCell() : null : null));
+
+        return List.of(
+                section("Layout", createGrid(row("Orientation", orientation), row("Source title", source),
+                        row("Target title", target), row(new HBox(12, search, sorting)), row(disabled))),
+                section("Rules and presentation", createGrid(row(restrictAdd), row(restrictReturn),
+                        row(identifiers), row(suffix), row(cells))),
+                section("Catalog", catalogControls()));
+    }
+
+    private Node catalogControls() {
+        Button reset = new Button("Reset");
+        reset.setOnAction(event -> {
+            catalog = FIELDS;
+            view.load(catalog, SAVED);
+        });
+        Button empty = new Button("Empty");
+        empty.setOnAction(event -> {
+            catalog = List.of();
+            view.load(catalog, List.of());
+        });
+        Button large = new Button("10,000 fields");
+        large.setOnAction(event -> {
+            catalog = IntStream.rangeClosed(1, LARGE_CATALOG).mapToObj(i -> new Field(i, "Field " + i)).toList();
+            view.load(catalog, List.of());
+        });
+        Button rename = new Button("Rename field " + EMAIL.id() + " without changing its key");
+        rename.setOnAction(event -> {
+            catalog = catalog.stream().map(field -> field.id() == EMAIL.id()
+                    ? new Field(field.id(), "Business email") : field).toList();
+            view.load(catalog, view.getTargetKeys());
+        });
+        Label hint = new Label("Load 10,000 fields, turn on ID suffix search and type 7 to match 1,000 rows.");
+        hint.setWrapText(true);
+        return new VBox(10, new HBox(8, reset, empty, large), rename, hint);
+    }
+
+    private static class FieldConverter extends StringConverter<Field> {
+        @Override
+        public String toString(Field field) {
+            return field.id() + " · " + field.name();
+        }
+
+        @Override
+        public Field fromString(String text) {
+            throw new UnsupportedOperationException();
+        }
+    }
+
+    private final class OrderCell extends RXListCell<Field> {
+        @Override
+        protected void updateItem(Field field, boolean empty) {
+            super.updateItem(field, empty);
+            setGraphic(null);
+            if (empty) {
+                setText(null);
+                return;
+            }
+            Predicate<Field> allowed = view.getRemoveValidator();
+            String note = allowed != null && !allowed.test(field) ? " (required)" : "";
+            setText((getIndex() + 1) + ".  " + primaryText(field) + note);
+        }
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
+}
