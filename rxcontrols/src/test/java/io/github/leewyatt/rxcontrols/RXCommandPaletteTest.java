@@ -307,6 +307,25 @@ class RXCommandPaletteTest {
     }
 
     @Test
+    void aPaletteShownAgainByTheHandlerStartsWithThatCommand() throws Exception {
+        runFx(() -> {
+            var page = new CommandPaletteTestSupport();
+            page.add("Settings");
+            page.palette.getCommands().add(new RXCommand("Again", event -> page.palette.show(page.owner)));
+            page.add("Third");
+            page.show();
+            page.key(KeyCode.DOWN);
+            page.key(KeyCode.ENTER);
+            assertEquals(List.of("Again", "Settings", "Third"), page.texts());
+            assertEquals("Again", page.active());
+            // The heading that came with the first recent command is in view.
+            assertTrue(page.cell("Again").getBoundsInParent().getMinY() > 0.0);
+            page.key(KeyCode.ENTER);
+            assertEquals("Again", page.active());
+        });
+    }
+
+    @Test
     void aFailingHandlerIsReportedAndNotRemembered() throws Exception {
         runFx(() -> {
             var page = new CommandPaletteTestSupport();

@@ -356,7 +356,13 @@ public final class CommandPaletteModel {
         next.add(0, row.command());
         recentHandlers.put(row.command(), row.handler());
         setRecents(next);
-        refresh();
+        if (open && level == null && query.isEmpty()) {
+            // The handler has shown the palette again: start with this command, like the
+            // next time the palette opens.
+            showFirst(Kind.OPEN);
+        } else {
+            refresh();
+        }
     }
 
     /**
