@@ -101,6 +101,19 @@ class RXZoomNavigatorTest {
     }
 
     @Test
+    void draggingOnlyMovesTheAxisThatOverflows() throws Exception {
+        runFx(() -> {
+            MapView v = new MapView(new Rectangle(1600, 400));
+            v.pane.zoomTo(1);
+            v.frame(45, 37.5, 90, 45);
+            v.mouse(MouseEvent.MOUSE_PRESSED, 90, 60);
+            v.mouse(MouseEvent.MOUSE_DRAGGED, 108, 75);
+            assertEquals(new Point2D(960, 200), v.pane.getView().center());
+            v.frame(63, 37.5, 90, 45);
+        });
+    }
+
+    @Test
     void tinyFrameHasALargerGrabAreaAndReversesAtTheBoundary() throws Exception {
         runFx(() -> {
             MapView v = new MapView(new Rectangle(16000, 9000));

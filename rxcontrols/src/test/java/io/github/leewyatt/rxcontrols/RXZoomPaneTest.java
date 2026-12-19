@@ -204,6 +204,26 @@ class RXZoomPaneTest {
     }
 
     @Test
+    void movingFocusRevealsOnlyTheHiddenPartAndCommandsKeepFocus() throws Exception {
+        runFx(() -> {
+            Button target = new Button("Details");
+            target.setPrefSize(100, 40);
+            target.relocate(1300, 230);
+            Pane board = new Pane(target);
+            board.setPrefSize(1600, 900);
+            RXZoomPane pane = pane(board);
+            pane.zoomTo(1);
+            pane.centerOn(Point2D.ZERO);
+            target.requestFocus();
+            assertSame(target, pane.getScene().getFocusOwner());
+            assertEquals(new Rectangle2D(600, 0, 800, 600), pane.getView().visibleBounds());
+            pane.zoomTo(target);
+            assertSame(target, pane.getScene().getFocusOwner());
+            assertTrue(pane.getView().zoom() > 1);
+        });
+    }
+
+    @Test
     void onlyClaimedWheelEventsStopAtTheViewport() throws Exception {
         runFx(() -> {
             Pane content = new Pane();
