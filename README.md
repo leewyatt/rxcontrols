@@ -2,7 +2,7 @@
 
 [中文](README_zh.md) | English
 
-RXControls is a JavaFX 17+ library for desktop applications. It includes **127 UI components** and **8 layout components**, from searchable selection fields and date range pickers to virtualized Kanban boards and editable dashboards.
+RXControls is a JavaFX 17+ library for desktop applications. It includes **128 UI components** and **8 layout components**, from searchable selection fields and date range pickers to virtualized Kanban boards and editable dashboards.
 
 [Run the Sampler](#run-the-sampler) · [Installation](#installation) · [Quick start](#quick-start) · [Component catalog](#component-catalog) · [Public API](#complete-public-api-index)
 
@@ -146,6 +146,8 @@ Run these commands from the repository root to launch [RXSampler](rxcontrols-sam
 mvn -pl rxcontrols -am install -DskipTests
 mvn -pl rxcontrols-samples javafx:run
 ```
+
+Press **Ctrl+Shift+P** (**⌘⇧P** on macOS) to open the command palette. Type `switch` to open a page, `dark` to pick a dark theme and `fade` to change how pages move, and press **Enter** after each. The palette is an [`RXCommandPalette`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/SamplerCommands.java) like the one you can add to your own window.
 
 Press **Ctrl+K** (**⌘K** on macOS) to search by component or category. Where available, **Open demo** launches a standalone example and **Open showcase** lets you experiment with properties.
 
@@ -406,6 +408,7 @@ paged.setPaginationHalignment(HPos.CENTER);
 | `RXDialog<R>` | Modal-by-default dialog shown inside an `RXOverlayPane`, with vetoable close and asynchronous result delivery. |
 | `RXDialogContent` | Ready-made title/body content for `RXDialog`. |
 | `RXDialogContentBase` | Dialog-aware base Region for custom dialog content. |
+| `RXCommandPalette` | Searchable list of an application's commands, shown over the nearest `RXOverlayPane` and driven by the keyboard. |
 | `RXSnackbarHost` | Queues, displays, replaces and dismisses snackbars. |
 | `RXTour` | Step-by-step guided tour that dims an `RXOverlayPane`, leaves each step's target uncovered, and shows a step card beside it. |
 
@@ -413,13 +416,33 @@ Use `RXDialogs` for common dialogs and `RXSnackbars` for brief notifications. `R
 
 `RXDialogs.busy(owner, indicator, message)` accepts a custom display-only node and an optional message. For interactive content such as a Cancel button, use `RXDialog` directly.
 
+**Command palette**
+
+Keep one `RXCommandPalette` per window and open it with a button and a key. After the user picks a command, the palette closes, gives the focus back and then calls the handler.
+
+```java
+var palette = new RXCommandPalette();
+var theme = new RXCommand("Change theme");
+theme.getChildren().addAll(
+        new RXCommand("Light", event -> useLightTheme()),
+        new RXCommand("Dark", event -> useDarkTheme()));
+var settings = new RXCommand("Open settings", event -> openSettings());
+settings.getKeywords().addAll("preferences", "options");
+palette.getCommands().addAll(settings, theme);
+
+var scene = new Scene(new RXOverlayPane(root));
+scene.getAccelerators().put(KeyCombination.valueOf("Shortcut+Shift+P"), () -> palette.show(root));
+```
+
+The [editor example](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXCommandPaletteDemo.java) shares one action between a menu and the palette. Commands can be added, disabled or removed at any time. `getRecentCommands()` lists the last ones run, which come first while the search field is empty.
+
 **Choosing a host**
 
 Wrap the scene root in an `RXOverlayPane` for window-wide overlays. Wrap a smaller region to keep overlays local. The search starts at the owner and uses the nearest pane. To target the outermost pane, use `RXOverlayPane.findOutermost(owner)` and pass the resulting pane, if present, as the owner. Validation hints inside a dialog stay above that dialog and below any later modal dialog.
 
-Dialogs, snackbars and tours can follow a popup's owner to an outer pane. Bursts, navigation menu panels and validation feedback need a host in their own window.
+Dialogs, command palettes, snackbars and tours can follow a popup's owner to an outer pane. Bursts, navigation menu panels and validation feedback need a host in their own window.
 
-If no host is available, showing a dialog or snackbar, starting a tour or calling `RXNavigationMenu.show(item)` throws `IllegalStateException`. Bursts, user-triggered navigation panels and validation hints log a warning and stay hidden.
+If no host is available, showing a dialog, command palette or snackbar, starting a tour or calling `RXNavigationMenu.show(item)` throws `IllegalStateException`. Bursts, user-triggered navigation panels and validation hints log a warning and stay hidden.
 
 ## Complete public API index
 
@@ -430,6 +453,7 @@ The component catalog above together with the sections below lists every public 
 - Animation and display configuration: `RXAnimationTrigger`, `RXImageFit`, `RXItemsJustify`, `RXPlacement`, `RXSliderIndicatorDisplay`, `RXSliderIndicatorPosition`.
 - Scrolling configuration: `RXScrollAlignment`, `RXScrollAxis`, `RXScrollBoundaryPolicy`, `RXSmoothScrollMode`, `RXSmoothScrollOptions`, `RXSmoothScrollSupport`, `RXSmoothScroller`.
 - Dialog configuration and facade: `RXDialogAware`, `RXDialogs`.
+- Command palette model: `RXCommand`.
 - Date/time values: `RXDateRange`, `RXDateTimeRange`, `RXMonthRange`, `RXQuarterRange`, `RXTimeRange`, `RXYearQuarter`, `RXYearRange`.
 - Virtual-view support: `RXIndexedSelectionModel`, `RXListSection`, `RXTileSection`.
 - Cascader models: `RXCascaderItem`, `RXCascaderPath`.
@@ -574,7 +598,7 @@ Package `io.github.leewyatt.rxcontrols.event`:
 Package `io.github.leewyatt.rxcontrols.skins` exports the default skins so applications can subclass or replace them when necessary:
 
 - Infrastructure and bases: `RXSkinBase`, `RXSkinDisposer`, `RXFieldBaseSkin`, `RXMaterialFieldBaseSkin`.
-- General controls: `RXAccordionSkin`, `RXAudioSpectrumSkin`, `RXAvatarSkin`, `RXBadgeSkin`, `RXBarSpinnerSkin`, `RXBorderBeamSkin`, `RXBreadcrumbBarSkin`, `RXCarouselSkin`, `RXCircularProgressIndicatorSkin`, `RXDialogSkin`, `RXDigitSkin`, `RXDotPulseSkin`, `RXDrawerPaneSkin`, `RXDualPaneSkin`, `RXPagedPaneSkin`, `RXPaginationSkin`, `RXPlaceholderSkin`, `RXRibbonBadgeSkin`, `RXSkeletonSkin`, `RXSnackbarHostSkin`, `RXStatePaneSkin`, `RXStepperSkin`, `RXTimelineViewSkin`, `RXTitledPaneSkin`, `RXTourSkin`.
+- General controls: `RXAccordionSkin`, `RXAudioSpectrumSkin`, `RXAvatarSkin`, `RXBadgeSkin`, `RXBarSpinnerSkin`, `RXBorderBeamSkin`, `RXBreadcrumbBarSkin`, `RXCarouselSkin`, `RXCircularProgressIndicatorSkin`, `RXCommandPaletteSkin`, `RXDialogSkin`, `RXDigitSkin`, `RXDotPulseSkin`, `RXDrawerPaneSkin`, `RXDualPaneSkin`, `RXPagedPaneSkin`, `RXPaginationSkin`, `RXPlaceholderSkin`, `RXRibbonBadgeSkin`, `RXSkeletonSkin`, `RXSnackbarHostSkin`, `RXStatePaneSkin`, `RXStepperSkin`, `RXTimelineViewSkin`, `RXTitledPaneSkin`, `RXTourSkin`.
 - Buttons and choices: `RXButtonSkin`, `RXCheckBoxSkin`, `RXChipSkin`, `RXChipInputSkin`, `RXChipSetSkin`, `RXCopyButtonSkin`, `RXFillButtonSkin`, `RXFillLabelSkin`, `RXFloatingActionButtonSkin`, `RXHoldButtonSkin`, `RXLineButtonSkin`, `RXLineLabelSkin`, `RXMenuButtonSkin`, `RXMenuListSkin`, `RXNavigationMenuSkin`, `RXRadioButtonSkin`, `RXReactionButtonSkin`, `RXSegmentedControlSkin`, `RXSelectBoxSkin`, `RXSidebarSkin`, `RXSpeedDialSkin`, `RXSwitchButtonSkin`, `RXTabPaneSkin`, `RXTaskButtonSkin`, `RXToggleButtonSkin`, `RXTransitionButtonSkin`, `RXTransitionLabelSkin`.
 - Text and number fields: `RXAutoCompleteFieldSkin`, `RXFilterFieldSkin`, `RXMaterialPasswordFieldSkin`, `RXMaterialTextFieldSkin`, `RXPasswordFieldSkin`, `RXSearchFieldSkin`, `RXTextFieldSkin`.
 - Date/time controls: `RXCalendarViewSkin`, `RXDatePickerSkin`, `RXDateRangePickerSkin`, `RXDateRangeViewSkin`, `RXDateTimePickerSkin`, `RXDateTimeRangePickerSkin`, `RXDateTimeViewSkin`, `RXMonthPickerSkin`, `RXMonthRangePickerSkin`, `RXMonthRangeViewSkin`, `RXMonthViewSkin`, `RXQuarterPickerSkin`, `RXQuarterRangePickerSkin`, `RXQuarterRangeViewSkin`, `RXQuarterViewSkin`, `RXTimePickerSkin`, `RXTimeRangePickerSkin`, `RXTimeViewSkin`, `RXWeekPickerSkin`, `RXWeekRangePickerSkin`, `RXWeekRangeViewSkin`, `RXWeekViewSkin`, `RXYearPickerSkin`, `RXYearRangePickerSkin`, `RXYearRangeViewSkin`, `RXYearViewSkin`.
