@@ -83,7 +83,14 @@ public final class CommandPaletteModel {
     public record Row(RXCommand command, RXCommand parent, boolean branch, EventHandler<ActionEvent> handler,
                       boolean available, boolean titleHit, Object section) {
 
-        private boolean sameTarget(Row other) {
+        /**
+         * Returns whether choosing either row does the same.
+         *
+         * @param other the other row
+         * @return whether both stand for the same command in the same place, with the
+         *         same handler
+         */
+        public boolean sameTarget(Row other) {
             return command == other.command && parent == other.parent
                     && branch == other.branch && handler == other.handler;
         }
