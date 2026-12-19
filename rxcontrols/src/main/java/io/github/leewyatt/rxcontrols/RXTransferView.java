@@ -41,10 +41,12 @@ import java.util.function.Predicate;
  * fields.setSourceReorderable(false);
  * }</pre>
  *
- * <p>Click or press Space to mark rows. The header selects eligible matches,
+ * <p>Click or press Space to mark rows. When select all is enabled, clicking
+ * a header check box or its title toggles all eligible matches on that side,
  * including those outside the viewport. A row that no longer matches loses
  * its mark. Single arrows transfer marked rows and double arrows transfer all
- * eligible matches. Enter and double-click transfer only the current row.
+ * eligible matches. Enter transfers the focused row. Double-click transfer
+ * is opt-in through {@link #transferOnDoubleClickProperty()}.
  * Additions follow the current source order at the end of the target.
  * Returned items resume their positions in the current catalog.
  *
@@ -321,7 +323,7 @@ public class RXTransferView<T, K> extends Control {
             new SimpleBooleanProperty(this, "selectAllEnabled", true);
 
     /**
-     * Enables the header check boxes and the list select-all shortcut on both
+     * Enables the header check boxes, clickable titles and list select-all shortcut on both
      * sides. Initially true. Turning this off preserves existing marks, individual
      * and range selection, text selection in searches and the transfer-all buttons.
      * @return the selectAllEnabled property
@@ -338,6 +340,30 @@ public class RXTransferView<T, K> extends Control {
     /** @param value whether selecting all matches is enabled */
     public final void setSelectAllEnabled(boolean value) {
         selectAllEnabled.set(value);
+    }
+
+    // ==================== Transfer On Double Click ====================
+
+    private final BooleanProperty transferOnDoubleClick =
+            new SimpleBooleanProperty(this, "transferOnDoubleClick", false);
+
+    /**
+     * Whether double-clicking an eligible row transfers just that row to the other side.
+     * Initially false. This setting does not affect Enter or the transfer buttons.
+     * @return the transferOnDoubleClick property
+     */
+    public final BooleanProperty transferOnDoubleClickProperty() {
+        return transferOnDoubleClick;
+    }
+
+    /** @return whether a double-click transfers a row */
+    public final boolean isTransferOnDoubleClick() {
+        return transferOnDoubleClick.get();
+    }
+
+    /** @param value whether a double-click transfers a row */
+    public final void setTransferOnDoubleClick(boolean value) {
+        transferOnDoubleClick.set(value);
     }
 
     // ==================== Source Reorderable ====================

@@ -2,8 +2,11 @@ package io.github.leewyatt.rxcontrols;
 
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
+import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.scene.control.Label;
+import javafx.scene.layout.CornerRadii;
+import javafx.scene.layout.Region;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -60,7 +63,7 @@ class RXTransferViewStyleTest {
                 var button = (RXButton) node;
                 assertTrue(button.getText().isEmpty());
                 assertFalse(button.getAccessibleText().isBlank());
-                assertEquals(button.getAccessibleText(), button.getTooltip().getText());
+                assertNull(button.getTooltip());
                 assertEquals(button.getWidth(), button.getHeight(), 1);
                 assertNotNull(button.getGraphic().lookup(".icon"));
             }
@@ -85,13 +88,69 @@ class RXTransferViewStyleTest {
     }
 
     @Test
+    void actionGroupsStayOnOneLineAtMinimumSize() throws Exception {
+        runFx(() -> {
+            var page = members();
+            var view = page.view;
+            for (Orientation orientation : Orientation.values()) {
+                view.setOrientation(orientation);
+                page.layout();
+                view.getScene().getRoot().resize(view.minWidth(-1), view.minHeight(-1));
+                page.layout();
+                var groups = view.lookupAll(".container > .actions");
+                assertEquals(3, groups.size());
+                for (var group : groups) {
+                    assertEquals(group.prefWidth(-1), group.getLayoutBounds().getWidth(), 1);
+                    assertEquals(group.prefHeight(-1), group.getLayoutBounds().getHeight(), 1);
+                }
+            }
+        });
+    }
+
+    @Test
+    void listsFillTheirPanelsBelowTheHeaderWithOrWithoutSearch() throws Exception {
+        runFx(() -> {
+            var page = fields();
+            for (boolean searchable : List.of(true, false)) {
+                page.view.setSearchable(searchable);
+                page.layout();
+                for (var list : List.of(page.source, page.target)) {
+                    var panel = (Region) list.getParent();
+                    var header = panel.lookup(".header");
+                    assertEquals(Insets.EMPTY, panel.getPadding());
+                    assertEquals(Insets.EMPTY, list.getPadding());
+                    assertEquals(header.getBoundsInParent().getMaxY(), list.getLayoutY(), 1);
+                    assertEquals(panel.getInsets().getLeft(), list.getLayoutX(), 1);
+                    assertEquals(panel.getWidth() - panel.getInsets().getRight(), list.getBoundsInParent().getMaxX(), 1);
+                    assertEquals(panel.getHeight() - panel.getInsets().getBottom(), list.getBoundsInParent().getMaxY(), 1);
+                    assertTrue(list.getInsets().getTop() > 0);
+                    assertEquals(0, list.getInsets().getLeft());
+                    assertEquals(0, list.getInsets().getRight());
+                }
+            }
+        });
+    }
+
+    @Test
+    void adjacentSelectedRowsHaveSquareCorners() throws Exception {
+        runFx(() -> {
+            var page = fields();
+            page.source.getSelectionModel().selectIndices(0, 1);
+            page.layout();
+            var cell = first(page.source);
+            assertTrue(cell.isSelected());
+            assertEquals(CornerRadii.EMPTY, cell.getBackground().getFills().get(0).getRadii());
+        });
+    }
+
+    @Test
     void longHeaderTruncatesBeforeTheCount() throws Exception {
         runFx(() -> {
             var page = members();
             page.view.setSourceHeaderText("Available members of the engineering department");
             page.layout();
-            Label title = (Label) page.view.lookup(".source > .header > .title");
-            Label summary = (Label) page.view.lookup(".source > .header > .summary");
+            Label title = (Label) page.view.lookup(".source > .header > .heading > .title");
+            Label summary = (Label) page.view.lookup(".source > .header > .heading > .summary");
             assertTrue(title.getWidth() < title.prefWidth(-1));
             assertEquals(page.view.getSourceHeaderText(), title.getTooltip().getText());
             assertEquals(summary.prefWidth(-1), summary.getWidth(), 1);
@@ -122,10 +181,10 @@ class RXTransferViewStyleTest {
         runFx(() -> {
             var page = fields();
             page.view.setSourceHeaderText("");
-            assertFalse(page.view.lookup(".source > .header > .title").isManaged());
+            assertFalse(page.view.lookup(".source > .header > .heading > .title").isManaged());
             assertFalse(page.source.getAccessibleText().isBlank());
             page.view.setSourceHeaderText(null);
-            assertTrue(page.view.lookup(".source > .header > .title").isManaged());
+            assertTrue(page.view.lookup(".source > .header > .heading > .title").isManaged());
             page.view.replaceTargetKeys(List.of());
             page.left.setText("not a field");
             assertEquals("No matches", ((Label) page.source.getPlaceholder()).getText());
@@ -139,6 +198,8 @@ class RXTransferViewStyleTest {
             var view = new RXTransferView<String, String>(Function.identity());
             view.load(List.of("one", "two"), List.of("two"));
             var page = new TransferTestSupport<>(view);
+            assertNull(first(page.source).getTooltip());
+            assertNull(first(page.target).getTooltip());
             view.setAddValidator(s -> false);
             view.setCellFactory(side -> side == RXTransferView.Side.SOURCE ? null : new RXListCell<>() {
                 @Override

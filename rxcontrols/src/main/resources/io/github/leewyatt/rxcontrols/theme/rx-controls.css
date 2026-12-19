@@ -2409,8 +2409,8 @@
     -fx-padding: 0 8px 0 0;
 }
 
-.rx-transfer-view > .container > .source > .rx-text-field > .trailing-slot > .search-icon,
-.rx-transfer-view > .container > .target > .rx-text-field > .trailing-slot > .search-icon,
+.rx-transfer-view > .container > .source > .header > .rx-text-field > .trailing-slot > .search-icon,
+.rx-transfer-view > .container > .target > .header > .rx-text-field > .trailing-slot > .search-icon,
 .rx-search-field > .leading-slot > .container > .search-icon-wrapper > .search-icon,
 .rx-filter-field > .leading-slot > .container > .history-button > .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
@@ -5276,34 +5276,41 @@
 .rx-transfer-view > .container > .source,
 .rx-transfer-view > .container > .target {
     -fx-pref-width: 22em;
-    -fx-spacing: 0.666667em;
-    -fx-padding: 0.916667em 0.833333em 0.5em;
-    -fx-background-color: -rx-outline, -fx-control-inner-background;
-    -fx-background-insets: 0, 1;
-    -fx-background-radius: 0.5em, 0.416667em;
+    -fx-background-color: -fx-control-inner-background;
+    -fx-border-color: -rx-outline;
 }
 
 .rx-transfer-view > .container > .source > .header,
 .rx-transfer-view > .container > .target > .header {
-    -fx-min-height: 1.5em;
-    -fx-spacing: 0.5em;
-    -fx-padding: 0 0.416667em;
+    -fx-spacing: 0.666667em;
+    -fx-padding: 0.75em;
 }
 
-.rx-transfer-view > .container > .source > .header > .title,
-.rx-transfer-view > .container > .target > .header > .title {
+.rx-transfer-view > .container > .source > .header > .heading,
+.rx-transfer-view > .container > .target > .header > .heading {
+    -fx-min-height: 1.5em;
+    -fx-spacing: 0.5em;
+}
+
+.rx-transfer-view > .container > .source > .header > .heading > .title,
+.rx-transfer-view > .container > .target > .header > .heading > .title {
     -fx-font-weight: bold;
     -fx-text-fill: -rx-on-surface;
 }
 
-.rx-transfer-view > .container > .source > .header > .summary,
-.rx-transfer-view > .container > .target > .header > .summary {
+.rx-transfer-view > .container > .source > .header > .heading > .title:selectable,
+.rx-transfer-view > .container > .target > .header > .heading > .title:selectable {
+    -fx-cursor: hand;
+}
+
+.rx-transfer-view > .container > .source > .header > .heading > .summary,
+.rx-transfer-view > .container > .target > .header > .heading > .summary {
     -fx-font-size: 0.916667em;
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
-.rx-transfer-view > .container > .source > .rx-text-field > .trailing-slot,
-.rx-transfer-view > .container > .target > .rx-text-field > .trailing-slot {
+.rx-transfer-view > .container > .source > .header > .rx-text-field > .trailing-slot,
+.rx-transfer-view > .container > .target > .header > .rx-text-field > .trailing-slot {
     -fx-padding: 0 0.75em 0 0; /* 0 9 0 0 */
 }
 
@@ -5313,14 +5320,16 @@
     -fx-pref-height: 17em;
     -fx-fixed-cell-size: 2.666667em;
     -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: -rx-outline;
+    -fx-border-width: 1px 0 0 0;
     -fx-padding: 0;
 }
 
-.rx-transfer-view > .container > .source > .rx-list-view:focused,
-.rx-transfer-view > .container > .target > .rx-list-view:focused {
-    -fx-background-color: -rx-focus, -fx-control-inner-background;
-    -fx-background-insets: -3px, -2px;
-    -fx-background-radius: 0.5em, 0.416667em;
+.rx-transfer-view > .container > .source > .rx-list-view:focused:no-cursor,
+.rx-transfer-view > .container > .target > .rx-list-view:focused:no-cursor {
+    -fx-background-color: -rx-surface-variant;
 }
 
 .rx-transfer-view > .container > .source > .rx-list-view > .viewport,
@@ -5335,8 +5344,18 @@
 
 .rx-transfer-view > .container > .source > .rx-list-view > .viewport > .content > .rx-list-cell,
 .rx-transfer-view > .container > .target > .rx-list-view > .viewport > .content > .rx-list-cell {
-    -fx-background-radius: 0.333333em;
-    -fx-padding: 0 0.333333em;
+    -fx-padding: 0 0.5em;
+}
+
+.rx-transfer-view > .container > .source > .rx-list-view:focused > .viewport > .content > .rx-list-cell:focused,
+.rx-transfer-view > .container > .target > .rx-list-view:focused > .viewport > .content > .rx-list-cell:focused {
+    -fx-background-color: -rx-focus-bg;
+    -fx-background-insets: 0;
+}
+
+.rx-transfer-view > .container > .source > .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused,
+.rx-transfer-view > .container > .target > .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused {
+    -fx-background-color: -fx-background, -rx-focus-bg;
 }
 
 .rx-transfer-view > .container > .source > .rx-list-view > .viewport > .content > .rx-list-cell:restricted,

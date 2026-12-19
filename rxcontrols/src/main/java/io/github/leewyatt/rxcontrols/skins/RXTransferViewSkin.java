@@ -28,6 +28,8 @@ import javafx.scene.control.SelectionMode;
 import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -56,6 +58,8 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
     private static final int ACTIONS_PER_GROUP = 4;
     private static final PseudoClass RESTRICTED = PseudoClass.getPseudoClass("restricted");
+    private static final PseudoClass SELECTABLE = PseudoClass.getPseudoClass("selectable");
+    private static final PseudoClass NO_CURSOR = PseudoClass.getPseudoClass("no-cursor");
     private final InvalidationListener skinListener = ignored -> activate();
     private final TransferModel<T, K> model;
 
@@ -142,13 +146,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         RXButton button = new RXButton("", icon);
         button.getStyleClass().add(styleClass);
         RXSizing.lockToPrefSize(button);
-        button.setTooltip(new Tooltip());
         return button;
-    }
-
-    private static void describeButton(RXButton button, String text) {
-        button.setAccessibleText(text);
-        button.getTooltip().setText(text);
     }
 
     private void arrange() {
@@ -165,7 +163,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
                 group.setOrientation(vertical ? Orientation.HORIZONTAL : Orientation.VERTICAL);
                 group.setPrefColumns(vertical ? ACTIONS_PER_GROUP : 1);
                 group.setPrefRows(vertical ? 1 : ACTIONS_PER_GROUP);
-                group.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+                RXSizing.lockToPrefSize(group);
             }
             GridPane.setConstraints(child, vertical ? 0 : position, vertical ? position : 0,
                     1, 1, HPos.CENTER, VPos.CENTER);
@@ -238,8 +236,10 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
     private void updateSelectAll() {
         boolean enabled = getSkinnable().isSelectAllEnabled();
-        show(source.selectAll, enabled);
-        show(target.selectAll, enabled);
+        for (SideView side : List.of(source, target)) {
+            show(side.selectAll, enabled);
+            side.title.setLabelFor(enabled ? side.selectAll : null);
+        }
         updateActions();
     }
 
@@ -290,10 +290,10 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
     private void updateActions() {
         int additions = source.describe();
         int removals = target.describe();
-        describeButton(addButton, Translations.format("RXTransferView.add", additions));
-        describeButton(removeButton, Translations.format("RXTransferView.remove", removals));
-        describeButton(addAllButton, Translations.format("RXTransferView.addAll", source.eligible));
-        describeButton(removeAllButton, Translations.format("RXTransferView.removeAll", target.eligible));
+        addButton.setAccessibleText(Translations.format("RXTransferView.add", additions));
+        removeButton.setAccessibleText(Translations.format("RXTransferView.remove", removals));
+        addAllButton.setAccessibleText(Translations.format("RXTransferView.addAll", source.eligible));
+        removeAllButton.setAccessibleText(Translations.format("RXTransferView.removeAll", target.eligible));
         addButton.setDisable(additions == 0);
         removeButton.setDisable(removals == 0);
         addAllButton.setDisable(source.eligible == 0);
@@ -363,10 +363,10 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             getStyleClass().add(side == Side.SOURCE ? "source" : "target");
             actions.getStyleClass().addAll("actions", side == Side.SOURCE ? "source-order" : "target-order");
             actions.getChildren().addAll(upButton, topButton, downButton, bottomButton);
-            describeButton(upButton, Translations.text("RXTransferView.up"));
-            describeButton(topButton, Translations.text("RXTransferView.top"));
-            describeButton(downButton, Translations.text("RXTransferView.down"));
-            describeButton(bottomButton, Translations.text("RXTransferView.bottom"));
+            upButton.setAccessibleText(Translations.text("RXTransferView.up"));
+            topButton.setAccessibleText(Translations.text("RXTransferView.top"));
+            downButton.setAccessibleText(Translations.text("RXTransferView.down"));
+            bottomButton.setAccessibleText(Translations.text("RXTransferView.bottom"));
             disposer.registerEventHandler(upButton, ActionEvent.ACTION, e -> reorder(Order.UP));
             disposer.registerEventHandler(topButton, ActionEvent.ACTION, e -> reorder(Order.TOP));
             disposer.registerEventHandler(downButton, ActionEvent.ACTION, e -> reorder(Order.DOWN));
@@ -374,16 +374,19 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
             title.getStyleClass().add("title");
             title.setTooltip(new Tooltip());
-            summary.getStyleClass().add("summary");
             title.setMinWidth(0);
-            title.setMaxWidth(Double.MAX_VALUE);
+            summary.getStyleClass().add("summary");
             summary.setMinWidth(Region.USE_PREF_SIZE);
+            summary.setMaxWidth(Double.MAX_VALUE);
+            summary.setAlignment(Pos.CENTER_RIGHT);
             summary.setTooltip(new Tooltip());
             selectAll.setTooltip(new Tooltip());
-            HBox header = new HBox(selectAll, title, summary);
+            HBox heading = new HBox(selectAll, title, summary);
+            heading.getStyleClass().add("heading");
+            heading.setAlignment(Pos.CENTER_LEFT);
+            HBox.setHgrow(summary, Priority.ALWAYS);
+            VBox header = new VBox(heading, query);
             header.getStyleClass().add("header");
-            header.setAlignment(Pos.CENTER_LEFT);
-            HBox.setHgrow(title, Priority.ALWAYS);
             Region searchIcon = new Region();
             searchIcon.getStyleClass().add("search-icon");
             RXSizing.lockToPrefSize(searchIcon);
@@ -397,8 +400,11 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             list.setSelectionModel(selection);
             list.setSelectionMode(SelectionMode.MULTIPLE);
             list.setPlaceholder(placeholder);
+            list.pseudoClassStateChanged(NO_CURSOR, list.getFocusedIndex() < 0);
+            disposer.registerListener(list.focusedIndexProperty(),
+                    () -> list.pseudoClassStateChanged(NO_CURSOR, list.getFocusedIndex() < 0));
             VBox.setVgrow(list, Priority.ALWAYS);
-            getChildren().addAll(header, query, list);
+            getChildren().addAll(header, list);
             updateTitle();
             updateFactory();
             disposer.registerListener(side == Side.SOURCE ? view.sourceHeaderTextProperty()
@@ -419,6 +425,13 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             disposer.registerEventHandler(query, ActionEvent.ACTION, event -> {
                 event.consume();
                 list.requestFocus();
+            });
+            disposer.registerEventHandler(title, MouseEvent.MOUSE_CLICKED, event -> {
+                if (event.getButton() == MouseButton.PRIMARY && !selectAll.isDisabled()) {
+                    event.consume();
+                    selectAll.requestFocus();
+                    selectAll.fire();
+                }
             });
             disposer.registerEventHandler(selectAll, ActionEvent.ACTION, event -> {
                 if (selectAll.isSelected()) {
@@ -453,7 +466,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         }
 
         private final class TextCell extends RXListCell<T> {
-            private final Tooltip fullText = new Tooltip();
 
             /** {@inheritDoc} */
             @Override
@@ -468,8 +480,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
                 }
                 setText(text);
                 setGraphic(null);
-                fullText.setText(text);
-                setTooltip(empty ? null : fullText);
             }
         }
 
@@ -480,10 +490,15 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             KeyCode key = event.getCode();
             if (key == KeyCode.A && event.isShortcutDown() && !getSkinnable().isSelectAllEnabled()) {
                 event.consume();
-            } else if (key == KeyCode.ENTER && (list.getFocusedIndex() < 0 || list.getFocusedIndex() >= keys.size())) {
-                // Otherwise Enter could invoke the surrounding dialog's default button.
+            } else if (key == KeyCode.ENTER) {
+                // The list emits the same activation event for Enter and a double-click.
                 event.consume();
-                message.setText(keys.isEmpty() ? placeholder.getText() : Translations.text("RXTransferView.choose"));
+                int index = list.getFocusedIndex();
+                if (index >= 0 && index < keys.size()) {
+                    move(this, Set.of(keys.get(index)));
+                } else {
+                    message.setText(keys.isEmpty() ? placeholder.getText() : Translations.text("RXTransferView.choose"));
+                }
             } else if (actions.isVisible() && event.isAltDown()
                     && (key == KeyCode.UP || key == KeyCode.DOWN)) {
                 event.consume();
@@ -493,7 +508,8 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
         private void activateRow(RXListViewActionEvent<T> event) {
             int index = event.getIndex();
-            if (event.getListView() == list && index >= 0 && index < keys.size()
+            if (getSkinnable().isTransferOnDoubleClick() && event.getListView() == list
+                    && index >= 0 && index < keys.size()
                     && list.getItems().get(index) == event.getItem()) {
                 move(this, Set.of(keys.get(index)));
             }
@@ -679,7 +695,9 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             String allText = Translations.format("RXTransferView.selectAll", eligible);
             selectAll.setAccessibleText(allText);
             selectAll.getTooltip().setText(allText);
-            selectAll.setDisable(!selectAll.isVisible() || eligible == 0);
+            boolean selectable = selectAll.isVisible() && eligible > 0;
+            selectAll.setDisable(!selectable);
+            title.pseudoClassStateChanged(SELECTABLE, selectable);
             selectAll.setSelected(eligible > 0 && count == eligible);
             selectAll.setIndeterminate(count > 0 && count < eligible);
             String details = Translations.format("RXTransferView.summary", count, keys.size(), total);

@@ -31,6 +31,7 @@ class RXTransferViewTest {
             var view = new RXTransferView<String, String>(Function.identity());
             assertTrue(view.isSearchable());
             assertTrue(view.isSelectAllEnabled());
+            assertFalse(view.isTransferOnDoubleClick());
             assertTrue(view.isSourceReorderable());
             assertTrue(view.isTargetReorderable());
             assertEquals(Orientation.HORIZONTAL, view.getOrientation());

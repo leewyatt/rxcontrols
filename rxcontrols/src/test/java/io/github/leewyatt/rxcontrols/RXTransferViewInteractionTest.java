@@ -31,9 +31,25 @@ class RXTransferViewInteractionTest {
     }
 
     @Test
+    void doubleClickLeavesTheAssignmentAloneByDefault() throws Exception {
+        runFx(() -> {
+            var page = members();
+            doubleClick(cell(page.source, 1));
+            assertEquals(ASSIGNED, page.view.getTargetKeys());
+            doubleClick(cell(page.target, 1));
+            assertEquals(ASSIGNED, page.view.getTargetKeys());
+            key(page.source, KeyCode.HOME);
+            key(page.source, KeyCode.ENTER);
+            assertEquals(List.of("05", "06", "01"), page.view.getTargetKeys());
+        });
+    }
+
+    @Test
     void activationOnlyMovesTheCurrentRowAndRangeSkipsIneligibleItems() throws Exception {
         runFx(() -> {
             var page = members();
+            var doubleClickEnabled = new SimpleBooleanProperty(true);
+            page.view.transferOnDoubleClickProperty().bind(doubleClickEnabled);
             key(page.source, KeyCode.HOME);
             key(page.source, KeyCode.SPACE);
             key(page.source, KeyCode.DOWN);
@@ -55,6 +71,10 @@ class RXTransferViewInteractionTest {
             doubleClick(cell(page.source, 2));
             assertEquals(List.of("05", "06", "02", "04"), page.view.getTargetKeys());
             assertEquals(List.of(0), page.source.getSelectionModel().getSelectedIndices());
+            page.layout();
+            doubleClickEnabled.set(false);
+            doubleClick(cell(page.target, 3));
+            assertEquals(List.of("05", "06", "02", "04"), page.view.getTargetKeys());
             key(page.target, KeyCode.HOME);
             key(page.target, KeyCode.ENTER);
             assertEquals("05", page.view.getTargetKeys().get(0));
@@ -133,6 +153,29 @@ class RXTransferViewInteractionTest {
             assertFalse(page.up.isDisabled());
             page.up.fire();
             assertEquals(List.of("email", "phone", "name", "city", "dept"), page.view.getTargetKeys());
+        });
+    }
+
+    @Test
+    void titleClicksToggleOnlyEligibleMatchesOnThatSide() throws Exception {
+        runFx(() -> {
+            var page = members();
+            var sourceTitle = page.view.lookup(".source .title");
+            var targetTitle = page.view.lookup(".target .title");
+            page.left.setText("Design");
+            page.source.getSelectionModel().select(0);
+            assertTrue(page.allSource.isIndeterminate());
+            click(sourceTitle, MouseButton.PRIMARY, 1);
+            assertEquals(List.of(0, 2), page.source.getSelectionModel().getSelectedIndices());
+            click(targetTitle, MouseButton.PRIMARY, 1);
+            assertEquals(List.of(1), page.target.getSelectionModel().getSelectedIndices());
+            click(sourceTitle, MouseButton.PRIMARY, 1);
+            assertTrue(page.source.getSelectionModel().isEmpty());
+            click(targetTitle, MouseButton.SECONDARY, 1);
+            page.view.setSelectAllEnabled(false);
+            click(targetTitle, MouseButton.PRIMARY, 1);
+            assertEquals(List.of(1), page.target.getSelectionModel().getSelectedIndices());
+            assertEquals(ASSIGNED, page.view.getTargetKeys());
         });
     }
 
@@ -302,7 +345,11 @@ class RXTransferViewInteractionTest {
     }
 
     private static void doubleClick(Node target) {
-        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 5, 5, 5, 5, MouseButton.PRIMARY, 2,
+        click(target, MouseButton.PRIMARY, 2);
+    }
+
+    private static void click(Node target, MouseButton button, int count) {
+        target.fireEvent(new MouseEvent(MouseEvent.MOUSE_CLICKED, 5, 5, 5, 5, button, count,
                 false, false, false, false, false, false, false, false, false, true,
                 new PickResult(target, 5, 5)));
     }

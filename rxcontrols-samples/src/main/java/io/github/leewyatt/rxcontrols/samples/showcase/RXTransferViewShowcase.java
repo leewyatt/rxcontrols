@@ -107,6 +107,8 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
         sourceOrder.selectedProperty().bindBidirectional(view.sourceReorderableProperty());
         CheckBox targetOrder = new CheckBox("Reorder target");
         targetOrder.selectedProperty().bindBidirectional(view.targetReorderableProperty());
+        CheckBox transferOnDoubleClick = new CheckBox("Transfer on double-click");
+        transferOnDoubleClick.selectedProperty().bindBidirectional(view.transferOnDoubleClickProperty());
         CheckBox disabled = new CheckBox("Disabled");
         view.disableProperty().bind(disabled.selectedProperty());
 
@@ -130,7 +132,7 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
         return List.of(
                 section("Layout", createGrid(row("Orientation", orientation), row("Source title", source),
                         row("Target title", target), row(new HBox(12, search, selectAll)),
-                        row(new HBox(12, sourceOrder, targetOrder)), row(disabled))),
+                        row(new HBox(12, sourceOrder, targetOrder)), row(transferOnDoubleClick), row(disabled))),
                 section("Rules and presentation", createGrid(row(restrictAdd), row(restrictReturn),
                         row(identifiers), row(suffix), row(cells))),
                 section("Catalog", catalogControls()));

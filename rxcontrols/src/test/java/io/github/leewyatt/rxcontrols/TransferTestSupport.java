@@ -48,10 +48,10 @@ final class TransferTestSupport<T> {
         layout();
         source = (RXListView<T>) view.lookup(".source > .rx-list-view");
         target = (RXListView<T>) view.lookup(".target > .rx-list-view");
-        left = (RXTextField) view.lookup(".source > .rx-text-field");
-        right = (RXTextField) view.lookup(".target > .rx-text-field");
-        allSource = (CheckBox) view.lookup(".source > .header > .check-box");
-        allTarget = (CheckBox) view.lookup(".target > .header > .check-box");
+        left = (RXTextField) view.lookup(".source > .header > .rx-text-field");
+        right = (RXTextField) view.lookup(".target > .header > .rx-text-field");
+        allSource = (CheckBox) view.lookup(".source > .header > .heading > .check-box");
+        allTarget = (CheckBox) view.lookup(".target > .header > .heading > .check-box");
         add = (RXButton) view.lookup(".add-button");
         remove = (RXButton) view.lookup(".remove-button");
         addAll = (RXButton) view.lookup(".add-all-button");
