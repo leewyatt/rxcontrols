@@ -260,6 +260,7 @@ public class SamplerCommandsTest {
             RXCommandPalette palette = sampler.palette();
             sampler.stage.hide();
             assertFalse(palette.isShowing());
+            assertTrue(palette.getCommands().isEmpty());
             assertNull(sampler.stage.getScene().getAccelerators().get(COMMAND_KEYS));
             assertNotNull(sampler.stage.getScene().getAccelerators().get(SEARCH_KEYS));
         }));

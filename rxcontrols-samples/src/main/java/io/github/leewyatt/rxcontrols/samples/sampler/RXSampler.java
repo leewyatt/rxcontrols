@@ -143,6 +143,7 @@ public class RXSampler extends Application {
         stage.setOnHidden(event -> {
             scene.getAccelerators().remove(COMMAND_KEYS, showPalette);
             palette.close();
+            palette.getCommands().clear();
             pages.values().forEach(RXSampler::dispose);
         });
         stage.setScene(scene);
