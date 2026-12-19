@@ -1,0 +1,371 @@
+package io.github.leewyatt.rxcontrols.samples.sampler;
+
+import io.github.leewyatt.rxcontrols.RXCommand;
+import io.github.leewyatt.rxcontrols.RXCommandPalette;
+import io.github.leewyatt.rxcontrols.RXHighlightTextView;
+import io.github.leewyatt.rxcontrols.RXOverlayPane;
+import io.github.leewyatt.rxcontrols.RXTransitionPane;
+import io.github.leewyatt.rxcontrols.animation.page.AnimCards;
+import io.github.leewyatt.rxcontrols.animation.page.AnimFade;
+import io.github.leewyatt.rxcontrols.samples.support.ShowcaseThemes;
+import javafx.application.Platform;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
+import javafx.scene.layout.BorderPane;
+import javafx.stage.Stage;
+import javafx.util.Duration;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The commands of the sampler window: what the catalog, the themes and the transitions
+ * become, what a search lists first, and that running one does the same as the controls of
+ * the window do, with its keys and its navigation search left as they were.
+ */
+public class SamplerCommandsTest {
+
+    private static final KeyCombination COMMAND_KEYS =
+            new KeyCodeCombination(KeyCode.P, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN);
+    private static final KeyCombination SEARCH_KEYS =
+            new KeyCodeCombination(KeyCode.K, KeyCombination.SHORTCUT_DOWN);
+
+    private static ShowcaseThemes.ThemeChoice themeBefore;
+
+    @BeforeAll
+    public static void startToolkit() throws InterruptedException {
+        // Closing a sampler window must not end the toolkit for the next test.
+        Platform.setImplicitExit(false);
+        CountDownLatch latch = new CountDownLatch(1);
+        try {
+            Platform.startup(latch::countDown);
+        } catch (IllegalStateException alreadyRunning) {
+            latch.countDown();
+        }
+        if (!latch.await(5, TimeUnit.SECONDS)) {
+            throw new AssertionError("JavaFX toolkit did not start");
+        }
+        themeBefore = ShowcaseThemes.getCurrent();
+    }
+
+    @AfterEach
+    public void restoreTheme() throws Exception {
+        runOnFx(() -> ShowcaseThemes.apply(themeBefore));
+    }
+
+    // ==================== Catalog ====================
+
+    /** Every page is one command, in order, followed by the two commands with choices. */
+    @Test
+    public void everyPageThemeAndTransitionIsACommand() {
+        List<String> selected = new ArrayList<>();
+        Map<String, Runnable> transitions = new LinkedHashMap<>();
+        for (String name : List.of("Cards", "Fade", "None")) {
+            transitions.put(name, () -> selected.add(name));
+        }
+        List<SamplerEntry> opened = new ArrayList<>();
+        List<SamplerEntry> entries = SamplerCatalog.entries();
+        List<RXCommand> commands = SamplerCommands.create(entries, opened::add, transitions);
+
+        assertEquals(entries.size() + 2, commands.size());
+        for (int i = 0; i < entries.size(); i++) {
+            RXCommand page = commands.get(i);
+            assertEquals(entries.get(i).name(), page.getText());
+            assertEquals("Navigation", page.getSection());
+            assertTrue(page.getKeywords().contains(entries.get(i).category().title()));
+            for (SamplerVariant variant : entries.get(i).variants()) {
+                assertTrue(page.getKeywords().contains(variant.typeName()));
+            }
+        }
+        commands.get(3).getOnAction().handle(null);
+        assertEquals(List.of(entries.get(3)), opened);
+
+        RXCommand theme = commands.get(entries.size());
+        assertEquals(ShowcaseThemes.all().size(), theme.getChildren().size());
+        assertEquals(List.of("Switch to Primer Dark", "Switch to Nord Dark", "Switch to Cupertino Dark"),
+                theme.getChildren().stream().filter(command -> command.getKeywords().contains("night"))
+                        .map(RXCommand::getText).toList());
+
+        RXCommand transition = commands.get(entries.size() + 1);
+        assertEquals(List.copyOf(transitions.keySet()),
+                transition.getChildren().stream().map(RXCommand::getText).toList());
+        transition.getChildren().get(1).getOnAction().handle(null);
+        assertEquals(List.of("Fade"), selected);
+    }
+
+    /** The first letters of the words of a name, where it has several. */
+    @Test
+    public void aPageIsFoundByItsInitials() {
+        Map<String, List<String>> keywords = new LinkedHashMap<>();
+        for (RXCommand command : SamplerCommands.create(SamplerCatalog.entries(), entry -> { }, Map.of())) {
+            keywords.put(command.getText(), command.getKeywords());
+        }
+        assertTrue(keywords.get("RXSegmentedStepIndicator").contains("ssi"));
+        assertTrue(keywords.get("RXSwitchButton").contains("sb"));
+        assertFalse(keywords.get("RXButton").contains("b"));
+        assertFalse(keywords.get("Overview").contains("o"));
+    }
+
+    // ==================== Searching ====================
+
+    /** The queries the palette is meant to be good at, with the real catalog. */
+    @Test
+    public void aSearchListsWhatIsMeantFirst() throws Exception {
+        runOnFx(() -> withSampler(sampler -> {
+            sampler.openPalette();
+            Map<String, String> first = new LinkedHashMap<>();
+            first.put("switch", "RXSwitchButton");
+            first.put("swb", "RXSwitchButton");
+            first.put("开关", "RXSwitchButton");
+            first.put("sb", "RXSwitchButton");
+            first.put("看板", "RXDashboardPane");
+            first.put("ssi", "RXSegmentedStepIndicator");
+            first.put("dark", "Switch to Primer Dark");
+            first.put("night", "Switch to Primer Dark");
+            first.put("theme", "Change theme");
+            first.put("主题", "Change theme");
+            first.put("fade", "Fade");
+            first.put("淡入淡出", "Fade");
+            first.put("动画", "Change page transition");
+            Map<String, String> found = new LinkedHashMap<>();
+            first.forEach((query, title) -> {
+                sampler.type(query);
+                found.put(query, sampler.titles().get(0));
+            });
+            assertEquals(first, found);
+        }));
+    }
+
+    // ==================== Running ====================
+
+    /** A page, a theme and a transition one after the other, each as with its own control. */
+    @Test
+    public void runningACommandDoesWhatTheWindowDoes() throws Exception {
+        runOnFx(() -> withSampler(sampler -> {
+            ShowcaseThemes.apply(ShowcaseThemes.all().get(1));
+            sampler.run("cards");
+            assertInstanceOf(AnimCards.class, sampler.host.getAnimation());
+            Button transitionButton = (Button) sampler.root.lookup(".transition-button");
+            assertEquals("Page transition · Cards", transitionButton.getAccessibleText());
+            Duration effect = sampler.host.getAnimationDuration();
+            sampler.host.setAnimated(false);
+
+            sampler.run("switch");
+            SamplerEntry page = entry("RXSwitchButton");
+            assertSame(page, sampler.nav.currentProperty().get());
+            assertEquals("RXSwitchButton", sampler.nav.getSelectedItem().getText());
+            assertTrue(sampler.position().startsWith((SamplerCatalog.entries().indexOf(page) + 1) + " / "));
+            Node content = sampler.host.getContent();
+
+            sampler.run("dark");
+            assertEquals("AtlantaFX — Primer Dark", ShowcaseThemes.getCurrent().label());
+            assertSame(content, sampler.host.getContent());
+
+            sampler.run("fade");
+            assertInstanceOf(AnimFade.class, sampler.host.getAnimation());
+            assertTrue(sampler.host.getAnimationDuration().lessThan(effect));
+            assertEquals("Page transition · Fade", transitionButton.getAccessibleText());
+            assertEquals("Page transition · Fade", transitionButton.getTooltip().getText());
+
+            sampler.run("看板");
+            assertSame(entry("RXDashboardPane"), sampler.nav.currentProperty().get());
+
+            sampler.openPalette();
+            assertEquals(List.of("RXDashboardPane", "Fade", "Switch to Primer Dark"),
+                    sampler.palette().getRecentCommands().stream().map(RXCommand::getText).toList());
+        }));
+    }
+
+    /** Only a page that the navigation search leaves out clears that search. */
+    @Test
+    public void theNavigationSearchIsClearedOnlyForAPageItHides() throws Exception {
+        runOnFx(() -> withSampler(sampler -> {
+            sampler.host.setAnimated(false);
+            TextField search = (TextField) sampler.nav.lookup(".rx-text-field");
+            search.setText("button");
+            sampler.run("dark");
+            assertEquals("button", search.getText());
+            sampler.run("switch");
+            assertEquals("button", search.getText());
+            sampler.openPalette();
+            sampler.type("badge");
+            sampler.key(KeyCode.ESCAPE);
+            assertEquals("button", search.getText());
+
+            sampler.run("badge");
+            assertEquals("", search.getText());
+            assertNull(sampler.nav.getFilter());
+            assertSame(entry("RXBadge"), sampler.nav.currentProperty().get());
+
+            // Already the current page, but not to be seen in the navigation.
+            search.setText("button");
+            sampler.run("badge");
+            assertEquals("", search.getText());
+        }));
+    }
+
+    // ==================== Keys and window ====================
+
+    /** The search of the navigation keeps its keys, except while the palette is open. */
+    @Test
+    public void theSearchKeysRestWhileThePaletteIsOpen() throws Exception {
+        runOnFx(() -> withSampler(sampler -> {
+            Scene scene = sampler.stage.getScene();
+            Label keys = (Label) sampler.root.lookup(".commands-button .keys");
+            assertTrue(keys.isVisible());
+            assertEquals(COMMAND_KEYS.getDisplayText(), keys.getText());
+
+            sampler.openPalette();
+            Node field = scene.getFocusOwner();
+            scene.getAccelerators().get(SEARCH_KEYS).run();
+            assertSame(field, scene.getFocusOwner());
+            sampler.key(KeyCode.ESCAPE);
+
+            scene.getAccelerators().get(SEARCH_KEYS).run();
+            assertSame(sampler.nav.lookup(".rx-text-field"), scene.getFocusOwner());
+            ((Button) sampler.root.lookup(".commands-button")).fire();
+            assertTrue(sampler.palette().isShowing());
+        }));
+    }
+
+    /** Closing the window closes the palette and gives its keys back. */
+    @Test
+    public void closingTheWindowEndsThePalette() throws Exception {
+        runOnFx(() -> withSampler(sampler -> {
+            sampler.openPalette();
+            RXCommandPalette palette = sampler.palette();
+            sampler.stage.hide();
+            assertFalse(palette.isShowing());
+            assertNull(sampler.stage.getScene().getAccelerators().get(COMMAND_KEYS));
+            assertNotNull(sampler.stage.getScene().getAccelerators().get(SEARCH_KEYS));
+        }));
+    }
+
+    // ==================== Helpers ====================
+
+    private static SamplerEntry entry(String name) {
+        return SamplerCatalog.entries().stream().filter(entry -> entry.name().equals(name)).findFirst().orElseThrow();
+    }
+
+    private static void withSampler(Consumer<RunningSampler> action) {
+        Stage stage = new Stage();
+        stage.setOpacity(0.0);
+        new RXSampler().start(stage);
+        try {
+            action.accept(new RunningSampler(stage));
+        } finally {
+            stage.hide();
+        }
+    }
+
+    /** Drives the palette of a started sampler with its keys. */
+    private static final class RunningSampler {
+
+        private final Stage stage;
+        private final RXOverlayPane root;
+        private final SamplerNav nav;
+        private final RXTransitionPane host;
+        private RXCommandPalette palette;
+
+        private RunningSampler(Stage stage) {
+            this.stage = stage;
+            root = (RXOverlayPane) stage.getScene().getRoot();
+            BorderPane page = (BorderPane) root.getContent();
+            nav = (SamplerNav) page.getLeft();
+            host = (RXTransitionPane) page.lookup(".page-host");
+            layout();
+        }
+
+        private void layout() {
+            root.applyCss();
+            root.layout();
+        }
+
+        private RXCommandPalette palette() {
+            return palette;
+        }
+
+        private void openPalette() {
+            stage.getScene().getAccelerators().get(COMMAND_KEYS).run();
+            layout();
+            palette = (RXCommandPalette) root.lookup(".rx-command-palette");
+            assertTrue(palette.isShowing());
+        }
+
+        private void type(String text) {
+            ((TextField) palette.lookup(".query-field")).setText(text);
+            layout();
+        }
+
+        private void key(KeyCode code) {
+            stage.getScene().getFocusOwner().fireEvent(
+                    new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+            layout();
+        }
+
+        private void run(String query) {
+            openPalette();
+            type(query);
+            key(KeyCode.ENTER);
+            assertFalse(palette.isShowing(), query);
+        }
+
+        private List<String> titles() {
+            return palette.lookupAll(".rx-list-cell").stream()
+                    .filter(Node::isVisible)
+                    .sorted(Comparator.comparingDouble(cell -> cell.localToScene(0.0, 0.0).getY()))
+                    .map(cell -> cell.lookup(".title"))
+                    .filter(RXHighlightTextView.class::isInstance)
+                    .map(title -> ((RXHighlightTextView) title).getText())
+                    .toList();
+        }
+
+        private String position() {
+            return ((Label) root.lookup(".pager-position")).getText();
+        }
+    }
+
+    private static void runOnFx(Runnable action) throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        Throwable[] error = new Throwable[1];
+        Platform.runLater(() -> {
+            try {
+                action.run();
+            } catch (Throwable throwable) {
+                error[0] = throwable;
+            } finally {
+                latch.countDown();
+            }
+        });
+        if (!latch.await(60, TimeUnit.SECONDS)) {
+            throw new AssertionError("FX task timed out");
+        }
+        if (error[0] != null) {
+            throw new AssertionError(error[0]);
+        }
+    }
+}

@@ -214,6 +214,20 @@
     -fx-shape: "M10 2Q10 0 12 1L23 8.5Q25 10 23 11.5L12 19Q10 20 10 18ZM0 4H8V6H0ZM3 9H8V11H3ZM0 14H8V16H0Z";
 }
 
+.top-bar > .commands-button > .container {
+    -fx-alignment: center-left;
+    -fx-spacing: 0.5em; /* 6 */
+}
+
+.top-bar > .commands-button > .container > .label {
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.top-bar > .commands-button > .container > .keys {
+    -fx-font-size: 0.916667em; /* 11 */
+    -fx-text-fill: -showcase-caption-color;
+}
+
 .transition-panel > .header > .title {
     -fx-font-size: 1.083333em; /* 13 */
     -fx-font-weight: bold;
@@ -333,12 +347,19 @@
 }
 
 .theme-switcher .family-button,
+.top-bar > .commands-button,
 .top-bar > .transition-button,
 .top-bar > .snapshot-button {
     -fx-background-color: -fx-text-box-border, -fx-control-inner-background;
     -fx-background-insets: 0, 1px;
     -fx-background-radius: 7px, 6px;
     -fx-padding: 6px 10px;
+}
+
+.top-bar > .commands-button {
+    -fx-pref-height: 2.166667em; /* 26 */
+    -fx-padding: 0 10px;
+    -fx-effect: null;
 }
 
 .top-bar > .transition-button {
@@ -349,12 +370,14 @@
 }
 
 .theme-switcher .family-button:hover,
+.top-bar > .commands-button:hover,
 .top-bar > .transition-button:hover,
 .top-bar > .snapshot-button:hover {
     -fx-background-color: -fx-text-box-border, -fx-hover-base;
 }
 
 .theme-switcher .family-button:focused,
+.top-bar > .commands-button:focused,
 .top-bar > .transition-button:focused {
     -fx-background-color: -fx-focus-color, -fx-control-inner-background;
 }
