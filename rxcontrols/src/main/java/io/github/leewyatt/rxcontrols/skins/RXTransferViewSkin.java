@@ -15,7 +15,6 @@ import io.github.leewyatt.rxcontrols.internal.transfer.TransferModel.Order;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
-import javafx.beans.binding.Bindings;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.geometry.HPos;
@@ -26,7 +25,6 @@ import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.SelectionMode;
-import javafx.scene.control.Tooltip;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -47,7 +45,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -107,8 +104,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         message.getStyleClass().add("message");
         message.setMinWidth(0);
         message.setMaxWidth(Double.MAX_VALUE);
-        message.setTooltip(new Tooltip());
-        disposer.registerBinding(message.getTooltip().textProperty(), message.textProperty());
         actions.getChildren().addAll(addButton, addAllButton, removeButton, removeAllButton);
         container.getChildren().addAll(source.actions, source, actions, target, target.actions, message);
         getChildren().add(container);
@@ -122,10 +117,8 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         disposer.registerListener(view.searchableProperty(), this::updateSearch);
         disposer.registerListener(view.selectAllEnabledProperty(), this::updateHeaders);
         disposer.registerListener(view.summaryVisibleProperty(), this::updateHeaders);
-        disposer.registerListener(view.sourceHeaderTextProperty(), this::updateHeaders);
-        disposer.registerListener(view.targetHeaderTextProperty(), this::updateHeaders);
-        disposer.registerListener(view.sourceHeaderGraphicProperty(), this::updateHeaders);
-        disposer.registerListener(view.targetHeaderGraphicProperty(), this::updateHeaders);
+        disposer.registerListener(source.title.visibleProperty(), this::updateHeaders);
+        disposer.registerListener(target.title.visibleProperty(), this::updateHeaders);
         disposer.registerListener(view.sourceReorderableProperty(), this::updateSorting);
         disposer.registerListener(view.targetReorderableProperty(), this::updateSorting);
         disposer.registerListener(view.addValidatorProperty(), () -> refresh(source));
@@ -243,10 +236,8 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
     private void updateHeaders() {
         RXTransferView<T, K> view = getSkinnable();
-        source.updateTitle(view.getSourceHeaderText(), view.getSourceHeaderGraphic());
-        target.updateTitle(view.getTargetHeaderText(), view.getTargetHeaderGraphic());
         boolean selectAll = view.isSelectAllEnabled();
-        boolean heading = selectAll || view.isSummaryVisible() || source.title.isManaged() || target.title.isManaged();
+        boolean heading = selectAll || view.isSummaryVisible() || source.title.isVisible() || target.title.isVisible();
         for (SideView side : List.of(source, target)) {
             show(side.selectAll, selectAll);
             side.title.setLabelFor(selectAll ? side.selectAll : null);
@@ -355,6 +346,8 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
     private final class Heading extends HBox {
         private void watchTitle(Label otherTitle) {
+            // Replacing the graphic can change the shared height while the title already needs layout.
+            disposer.registerListener(otherTitle.graphicProperty(), this::requestLayout);
             // A graphic can change size without being replaced, e.g. when an image loads.
             disposer.registerListener(otherTitle.needsLayoutProperty(), (o, old, needsLayout) -> {
                 if (needsLayout) {
@@ -385,7 +378,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         private final RXTextField query = new RXTextField();
         private final CheckBox selectAll = new CheckBox();
         private final RXListView<T> list = new RXListView<>();
-        private final Label defaultPlaceholder = new Label();
         private final Label summary = new Label();
         private final Heading heading = new Heading();
         private final VBox header = new VBox(heading, query);
@@ -411,14 +403,20 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             disposer.registerEventHandler(bottomButton, ActionEvent.ACTION, e -> reorder(Order.BOTTOM));
 
             title.getStyleClass().add("title");
-            title.setTooltip(new Tooltip());
+            var text = side == Side.SOURCE ? view.sourceHeaderTextProperty() : view.targetHeaderTextProperty();
+            var graphic = side == Side.SOURCE ? view.sourceHeaderGraphicProperty() : view.targetHeaderGraphicProperty();
+            disposer.registerBinding(title.textProperty(), text);
             disposer.registerDisposeTask(() -> title.setGraphic(null));
+            disposer.registerBinding(title.graphicProperty(), graphic);
+            disposer.registerBinding(title.visibleProperty(), text.isNotEmpty().or(graphic.isNotNull()));
+            disposer.registerBinding(title.managedProperty(), title.visibleProperty());
+            disposer.registerListener(title.textProperty(), this::updateAccessibleNames);
+            updateAccessibleNames();
+
             summary.getStyleClass().add("summary");
             summary.setMinWidth(Region.USE_PREF_SIZE);
             summary.setMaxWidth(Double.MAX_VALUE);
             summary.setAlignment(Pos.CENTER_RIGHT);
-            summary.setTooltip(new Tooltip());
-            selectAll.setTooltip(new Tooltip());
             heading.getChildren().addAll(selectAll, title, summary);
             heading.getStyleClass().add("heading");
             heading.setAlignment(Pos.CENTER_LEFT);
@@ -437,13 +435,9 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             list.setMinWidth(0);
             list.setSelectionModel(selection);
             list.setSelectionMode(SelectionMode.MULTIPLE);
-            var custom = side == Side.SOURCE ? view.sourcePlaceholderProperty() : view.targetPlaceholderProperty();
-            var placeholder = Bindings.createObjectBinding(
-                    () -> Objects.requireNonNullElse(custom.get(), defaultPlaceholder), custom);
-            disposer.registerDisposeTask(placeholder::dispose);
-            // Unbinding retains the last node. Release it after the binding is removed.
             disposer.registerDisposeTask(() -> list.setPlaceholder(null));
-            disposer.registerBinding(list.placeholderProperty(), placeholder);
+            disposer.registerBinding(list.placeholderProperty(),
+                    side == Side.SOURCE ? view.sourcePlaceholderProperty() : view.targetPlaceholderProperty());
             list.pseudoClassStateChanged(NO_CURSOR, list.getFocusedIndex() < 0);
             disposer.registerListener(list.focusedIndexProperty(),
                     () -> list.pseudoClassStateChanged(NO_CURSOR, list.getFocusedIndex() < 0));
@@ -485,15 +479,11 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             disposer.registerEventHandler(list, RXListViewActionEvent.<T>actionType(), this::activateRow);
         }
 
-        private void updateTitle(String text, Node graphic) {
-            String name = text == null || text.isEmpty()
-                    ? Translations.text(side == Side.SOURCE ? "RXTransferView.source" : "RXTransferView.target")
-                    : text;
-            title.setGraphic(graphic);
-            title.setText(text == null ? name : text);
-            title.setMinWidth(graphic == null ? 0 : Region.USE_COMPUTED_SIZE);
-            title.getTooltip().setText(name);
-            show(title, graphic != null || !title.getText().isEmpty());
+        private void updateAccessibleNames() {
+            String name = title.textProperty().getValueSafe();
+            if (name.isEmpty()) {
+                name = Translations.text(side == Side.SOURCE ? "RXTransferView.source" : "RXTransferView.target");
+            }
             list.setAccessibleText(name);
             query.setAccessibleText(Translations.format("RXTransferView.searchIn", name));
         }
@@ -537,8 +527,10 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
                 int index = list.getFocusedIndex();
                 if (index >= 0 && index < keys.size()) {
                     move(this, Set.of(keys.get(index)));
+                } else if (keys.isEmpty()) {
+                    message.setText(Translations.text(total == 0 ? "RXTransferView.empty" : "RXTransferView.noMatches"));
                 } else {
-                    message.setText(keys.isEmpty() ? defaultPlaceholder.getText() : Translations.text("RXTransferView.choose"));
+                    message.setText(Translations.text("RXTransferView.choose"));
                 }
             } else if (actions.isVisible() && event.isAltDown()
                     && (key == KeyCode.UP || key == KeyCode.DOWN)) {
@@ -739,18 +731,12 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             downButton.setDisable(atEnd);
             bottomButton.setDisable(atEnd);
 
-            String allText = Translations.format("RXTransferView.selectAll", eligible);
-            selectAll.setAccessibleText(allText);
-            selectAll.getTooltip().setText(allText);
+            selectAll.setAccessibleText(Translations.format("RXTransferView.selectAll", eligible));
             updateSelectAll();
             selectAll.setSelected(eligible > 0 && count == eligible);
             selectAll.setIndeterminate(count > 0 && count < eligible);
-            String details = Translations.format("RXTransferView.summary", count, keys.size(), total);
-            summary.setAccessibleText(details);
-            summary.getTooltip().setText(details);
+            summary.setAccessibleText(Translations.format("RXTransferView.summary", count, keys.size(), total));
             summary.setText(Translations.format("RXTransferView.count", count, eligible));
-            defaultPlaceholder.setText(total == 0 ? Translations.text("RXTransferView.empty")
-                    : Translations.text("RXTransferView.noMatches"));
             return count;
         }
 

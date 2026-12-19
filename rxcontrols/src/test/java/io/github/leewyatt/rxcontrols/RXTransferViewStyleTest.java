@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
@@ -22,7 +23,7 @@ import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
 import static io.github.leewyatt.rxcontrols.TransferTestSupport.*;
 import static org.junit.jupiter.api.Assertions.*;
 
-/** Checks live layout changes, cell customization and the two distinct empty states. */
+/** Checks live layout changes, header content and cell customization. */
 class RXTransferViewStyleTest {
 
     @BeforeAll
@@ -151,9 +152,13 @@ class RXTransferViewStyleTest {
             var page = fields();
             var source = (Label) page.view.lookup(".source > .header > .heading > .title");
             var target = (Label) page.view.lookup(".target > .header > .heading > .title");
-            var icon = new Rectangle(28, 28);
-            var graphic = new SimpleObjectProperty<Node>(icon);
+            var graphic = new SimpleObjectProperty<Node>(new Rectangle(16, 16));
             page.view.sourceHeaderGraphicProperty().bind(graphic);
+            page.layout();
+            var icon = new Rectangle(28, 28);
+            graphic.set(icon);
+            page.layout();
+            assertEquals(page.source.getLayoutY(), page.target.getLayoutY(), 1);
             page.view.setSourceHeaderText("");
             page.layout();
             assertSame(icon, source.getGraphic());
@@ -238,7 +243,10 @@ class RXTransferViewStyleTest {
             Label title = (Label) page.view.lookup(".source > .header > .heading > .title");
             Label summary = (Label) page.view.lookup(".source > .header > .heading > .summary");
             assertTrue(title.getWidth() < title.prefWidth(-1));
-            assertEquals(page.view.getSourceHeaderText(), title.getTooltip().getText());
+            assertNull(title.getTooltip());
+            assertNull(summary.getTooltip());
+            assertNull(page.allSource.getTooltip());
+            assertNull(page.message.getTooltip());
             assertEquals(summary.prefWidth(-1), summary.getWidth(), 1);
             assertEquals(page.source.getWidth(), page.target.getWidth(), 1);
         });
@@ -263,18 +271,30 @@ class RXTransferViewStyleTest {
     }
 
     @Test
-    void emptyAndUnmatchedAreDistinctAndHiddenTitlesKeepNames() throws Exception {
+    void nullAndEmptyTitlesHideTheTextAndKeepTheListsAccessible() throws Exception {
         runFx(() -> {
             var page = fields();
-            page.view.setSourceHeaderText("");
-            assertFalse(page.view.lookup(".source > .header > .heading > .title").isManaged());
+            var source = (Label) page.view.lookup(".source > .header > .heading > .title");
+            var target = (Label) page.view.lookup(".target > .header > .heading > .title");
+            assertFalse(source.getText().isEmpty());
+            assertFalse(target.getText().isEmpty());
+            var text = new SimpleStringProperty();
+            page.view.sourceHeaderTextProperty().bind(text);
+            page.view.setTargetHeaderText("");
+            assertNull(source.getText());
+            assertEquals("", target.getText());
+            assertFalse(source.isManaged());
+            assertFalse(target.isManaged());
             assertFalse(page.source.getAccessibleText().isBlank());
-            page.view.setSourceHeaderText(null);
-            assertTrue(page.view.lookup(".source > .header > .heading > .title").isManaged());
-            page.view.replaceTargetKeys(List.of());
-            page.left.setText("not a field");
-            assertEquals("No matches", ((Label) page.source.getPlaceholder()).getText());
-            assertEquals("No items", ((Label) page.target.getPlaceholder()).getText());
+            assertFalse(page.target.getAccessibleText().isBlank());
+            text.set("Available fields");
+            assertTrue(source.isManaged());
+            assertEquals(text.get(), source.getText());
+            assertEquals(text.get(), page.source.getAccessibleText());
+            page.view.setTargetHeaderText(null);
+            page.view.setTargetHeaderGraphic(new Rectangle(16, 16));
+            assertTrue(target.isManaged());
+            assertNull(target.getText());
         });
     }
 

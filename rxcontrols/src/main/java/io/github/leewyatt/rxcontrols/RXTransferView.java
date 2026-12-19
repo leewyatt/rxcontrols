@@ -426,8 +426,8 @@ public class RXTransferView<T, K> extends Control {
             new SimpleStringProperty(this, "sourceHeaderText", Translations.text("RXTransferView.source"));
 
     /**
-     * Title for available items. Null uses the initial localized title. An empty string
-     * hides the text but keeps any {@link #sourceHeaderGraphicProperty() graphic}.
+     * Title for available items. Initially localized. Null or an empty string hides
+     * the text but keeps any {@link #sourceHeaderGraphicProperty() graphic}.
      * @return the sourceHeaderText property
      */
     public final StringProperty sourceHeaderTextProperty() {
@@ -472,8 +472,8 @@ public class RXTransferView<T, K> extends Control {
             new SimpleStringProperty(this, "targetHeaderText", Translations.text("RXTransferView.target"));
 
     /**
-     * Title for assigned items. Null uses the initial localized title. An empty string
-     * hides the text but keeps any {@link #targetHeaderGraphicProperty() graphic}.
+     * Title for assigned items. Initially localized. Null or an empty string hides
+     * the text but keeps any {@link #targetHeaderGraphicProperty() graphic}.
      * @return the targetHeaderText property
      */
     public final StringProperty targetHeaderTextProperty() {
@@ -541,7 +541,7 @@ public class RXTransferView<T, K> extends Control {
 
     /**
      * Node shown when the source list is empty, including when no items match its search.
-     * The default, {@code null}, uses a localized message for each case.
+     * The default, {@code null}, leaves the list blank.
      * Use a separate node for each side since both lists can be empty at once.
      * @return the sourcePlaceholder property
      */
@@ -549,12 +549,12 @@ public class RXTransferView<T, K> extends Control {
         return sourcePlaceholder;
     }
 
-    /** @return the custom source placeholder, or {@code null} for the default messages */
+    /** @return the source placeholder, or {@code null} if absent */
     public final Node getSourcePlaceholder() {
         return sourcePlaceholder.get();
     }
 
-    /** @param value the source placeholder, or {@code null} to restore the default messages */
+    /** @param value the source placeholder, or {@code null} to remove it */
     public final void setSourcePlaceholder(Node value) {
         sourcePlaceholder.set(value);
     }
@@ -565,7 +565,7 @@ public class RXTransferView<T, K> extends Control {
 
     /**
      * Node shown when the target list is empty, including when no items match its search.
-     * The default, {@code null}, uses a localized message for each case.
+     * The default, {@code null}, leaves the list blank.
      * Use a separate node for each side since both lists can be empty at once.
      * @return the targetPlaceholder property
      */
@@ -573,12 +573,12 @@ public class RXTransferView<T, K> extends Control {
         return targetPlaceholder;
     }
 
-    /** @return the custom target placeholder, or {@code null} for the default messages */
+    /** @return the target placeholder, or {@code null} if absent */
     public final Node getTargetPlaceholder() {
         return targetPlaceholder.get();
     }
 
-    /** @param value the target placeholder, or {@code null} to restore the default messages */
+    /** @param value the target placeholder, or {@code null} to remove it */
     public final void setTargetPlaceholder(Node value) {
         targetPlaceholder.set(value);
     }

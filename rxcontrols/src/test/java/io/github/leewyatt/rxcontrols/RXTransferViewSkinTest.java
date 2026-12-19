@@ -23,9 +23,11 @@ class RXTransferViewSkinTest {
     }
 
     @Test
-    void placeholdersFollowEachListAndRestoreTheCurrentEmptyMessage() throws Exception {
+    void nullPlaceholdersLeaveEmptyAndFilteredListsBlank() throws Exception {
         runFx(() -> {
             var page = fields();
+            assertNull(page.source.getPlaceholder());
+            assertNull(page.target.getPlaceholder());
             var source = new Label("No available fields");
             var target = new RXPlaceholder("No export fields");
             var custom = new SimpleObjectProperty<Node>(source);
@@ -41,11 +43,11 @@ class RXTransferViewSkinTest {
 
             custom.set(null);
             assertNull(source.getParent());
-            assertEquals("No matches", ((Label) page.source.getPlaceholder()).getText());
+            assertNull(page.source.getPlaceholder());
             assertSame(target, page.target.getPlaceholder());
             page.view.setTargetPlaceholder(null);
             assertNull(target.getParent());
-            assertEquals("No items", ((Label) page.target.getPlaceholder()).getText());
+            assertNull(page.target.getPlaceholder());
         });
     }
 
