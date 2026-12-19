@@ -29,7 +29,7 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
     private final ImageView preview = new ImageView();
     private final Region frame = new Region();
 
-    private final InvalidationListener skinListener = observable -> install();
+    private final InvalidationListener skinListener = observable -> activate();
     private final InvalidationListener viewListener = observable -> updateView();
     private final InvalidationListener contentListener = observable -> resetPreview();
     private final WeakInvalidationListener weakView = new WeakInvalidationListener(viewListener);
@@ -55,7 +55,7 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
         disposer.registerDisposeTask(() -> control.skinProperty().removeListener(weak));
     }
 
-    private void install() {
+    private void activate() {
         RXZoomNavigator nav = getSkinnable();
         if (installed || nav.getSkin() != this) {
             return;

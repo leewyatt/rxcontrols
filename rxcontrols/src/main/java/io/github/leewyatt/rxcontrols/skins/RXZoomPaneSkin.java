@@ -36,7 +36,7 @@ public class RXZoomPaneSkin extends RXSkinBase<RXZoomPane> {
     private final Rectangle clip = new Rectangle();
     private final Affine transform = new Affine();
 
-    private final InvalidationListener skinListener = observable -> install();
+    private final InvalidationListener skinListener = observable -> activate();
     private final InvalidationListener geometryListener = observable -> getSkinnable().requestLayout();
     private final WeakInvalidationListener weakGeometry = new WeakInvalidationListener(geometryListener);
     private final ChangeListener<Node> focusListener = (observable, old, target) -> reveal(target);
@@ -61,7 +61,7 @@ public class RXZoomPaneSkin extends RXSkinBase<RXZoomPane> {
         disposer.registerDisposeTask(() -> control.skinProperty().removeListener(weak));
     }
 
-    private void install() {
+    private void activate() {
         RXZoomPane pane = getSkinnable();
         if (installed || pane.getSkin() != this) {
             return;
