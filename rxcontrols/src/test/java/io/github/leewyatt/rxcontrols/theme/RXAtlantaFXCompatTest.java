@@ -13,6 +13,7 @@ import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
 import io.github.leewyatt.rxcontrols.RXTileView;
+import io.github.leewyatt.rxcontrols.RXTransferView;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
@@ -49,6 +50,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.logging.Handler;
 import java.util.logging.Level;
@@ -220,7 +222,10 @@ public class RXAtlantaFXCompatTest {
                 int count = 0;
                 for (Map.Entry<String, String> root : roots.entrySet()) {
                     try {
-                        Node control = (Node) Class.forName(root.getValue()).getDeclaredConstructor().newInstance();
+                        Class<?> type = Class.forName(root.getValue());
+                        Node control = type == RXTransferView.class
+                                ? new RXTransferView<String, String>(Function.identity())
+                                : (Node) type.getDeclaredConstructor().newInstance();
                         StackPane host = new StackPane(control);
                         RXAtlantaFXThemeBridge.install(new Scene(host, 400, 400));
                         host.applyCss();

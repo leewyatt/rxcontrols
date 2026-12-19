@@ -1,0 +1,163 @@
+package io.github.leewyatt.rxcontrols;
+
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.scene.control.Label;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+
+import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
+import static io.github.leewyatt.rxcontrols.TransferTestSupport.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** Verifies the membership, permission and filtering rules through the real list models. */
+class RXTransferViewSelectionTest {
+
+    @BeforeAll
+    static void start() throws InterruptedException {
+        PulseTestSupport.startToolkit();
+    }
+
+    @Test
+    void marksSurviveOnlyWhileVisibleAndEligible() throws Exception {
+        runFx(() -> {
+            var page = members();
+            var selection = page.source.getSelectionModel();
+            selection.select(0);
+            page.left.setText("  DESIGN ");
+            assertTrue(selection.isEmpty());
+            selection.select(0);
+            assertTrue(page.allSource.isIndeterminate());
+            page.left.setText("Sales");
+            page.left.setText("Design");
+            assertTrue(selection.isEmpty());
+            page.left.clear();
+            selection.selectIndices(0, 1, 2, 3);
+            page.left.setText("design");
+            assertEquals(List.of(MEMBERS.get(1), MEMBERS.get(3)), selection.getSelectedItems());
+            assertTrue(page.allSource.isSelected());
+            assertFalse(page.allSource.isIndeterminate());
+            page.allSource.fire();
+            assertTrue(selection.isEmpty());
+            selection.clearAndSelect(1);
+            assertTrue(selection.isEmpty());
+            selection.select(0);
+            page.add.fire();
+            assertEquals(List.of("05", "06", "02"), page.view.getTargetKeys());
+        });
+    }
+
+    @Test
+    void headerAndBatchOnlyIncludeAllowedMatchesAndReportHiddenAdditions() throws Exception {
+        runFx(() -> {
+            var page = members();
+            List<List<String>> changes = new ArrayList<>();
+            page.view.targetKeysProperty().addListener((o, old, keys) -> changes.add(keys));
+            page.source.getSelectionModel().select(0);
+            page.left.setText("Design");
+            page.right.setText("Sales");
+            page.source.getSelectionModel().select(0);
+            assertTrue(page.allSource.isIndeterminate());
+            page.allSource.fire();
+            assertTrue(changes.isEmpty());
+            assertEquals("Add (2)", page.add.getText());
+            assertTrue(page.allSource.isSelected());
+            page.add.fire();
+            assertEquals(List.of(MEMBERS.get(2)), page.source.getItems());
+            assertTrue(page.allSource.isDisabled());
+            assertFalse(page.allSource.isIndeterminate());
+            assertEquals(List.of(MEMBERS.get(4)), page.target.getItems());
+            assertEquals("0 marked · 1 of 4 shown", ((Label) page.view.lookup(".target > .summary")).getText());
+            assertEquals("Added 2 · 2 hidden by the destination filter", page.message.getText());
+            page.right.clear();
+            page.allTarget.fire();
+            assertEquals("Return (3)", page.remove.getText());
+            page.remove.fire();
+            assertEquals(List.of(List.of("05", "06", "02", "04"), List.of("05")), changes);
+            assertEquals(List.of(MEMBERS.get(1), MEMBERS.get(2), MEMBERS.get(3), MEMBERS.get(5)),
+                    page.source.getItems());
+            assertTrue(page.remove.isDisabled());
+        });
+    }
+
+    @Test
+    void changingPoliciesRepairsMarksAndClosingSearchNeverRevivesThem() throws Exception {
+        runFx(() -> {
+            var page = members();
+            page.allSource.fire();
+            page.allTarget.fire();
+            var policy = new SimpleObjectProperty<Predicate<Member>>(item -> item.name().equals("Alex"));
+            page.view.addValidatorProperty().bind(policy);
+            assertEquals(List.of(0, 1), page.source.getSelectionModel().getSelectedIndices());
+            page.left.setText("Sales");
+            page.right.setText("Design");
+            page.view.setSearchable(false);
+            assertFalse(page.left.isManaged());
+            assertEquals("", page.right.getText());
+            assertEquals(List.of(0), page.source.getSelectionModel().getSelectedIndices());
+            assertEquals(List.of(1), page.target.getSelectionModel().getSelectedIndices());
+            policy.set(item -> false);
+            assertTrue(page.add.isDisabled());
+            assertFalse(page.remove.isDisabled());
+            page.view.addValidatorProperty().unbind();
+            page.view.setAddValidator(null);
+            page.allSource.fire();
+            assertEquals(4, page.source.getSelectionModel().getSelectedItems().size());
+        });
+    }
+
+    @Test
+    void rechecksPermissionsAtTheTimeOfTheCommand() throws Exception {
+        runFx(() -> {
+            var page = members();
+            var approved = new ArrayList<>(List.of("01", "02"));
+            page.view.setAddValidator(member -> approved.contains(member.id()));
+            page.allSource.fire();
+            approved.remove("01");
+            page.add.fire();
+            assertEquals(List.of("05", "06", "02"), page.view.getTargetKeys());
+            assertTrue(page.source.getSelectionModel().isEmpty());
+        });
+    }
+
+    private record Slot(String id, String label) {
+        @Override
+        public boolean equals(Object obj) {
+            return obj instanceof Slot slot && label.equals(slot.label);
+        }
+
+        @Override
+        public int hashCode() {
+            return label.hashCode();
+        }
+    }
+
+    @Test
+    void equalItemsWithDistinctKeysNeverMergeDuringRemovalOrFiltering() throws Exception {
+        runFx(() -> {
+            var first = new Slot("slot1", "Tax");
+            var second = new Slot("slot2", "Tax");
+            var view = new RXTransferView<Slot, String>(Slot::id);
+            view.load(List.of(first, second), List.of());
+            var page = new TransferTestSupport<>(view);
+            page.source.getSelectionModel().select(1);
+            page.add.fire();
+            assertEquals(List.of("slot2"), view.getTargetKeys());
+            assertEquals(1, page.source.getItems().size());
+            assertSame(first, page.source.getItems().get(0));
+            assertSame(second, page.target.getItems().get(0));
+            page.allTarget.fire();
+            page.remove.fire();
+            view.setFilterFactory(query -> slot -> slot.id().equals(query));
+            page.left.setText("slot2");
+            page.allSource.fire();
+            page.left.clear();
+            assertEquals(List.of(1), page.source.getSelectionModel().getSelectedIndices());
+            page.add.fire();
+            assertEquals(List.of("slot2"), view.getTargetKeys());
+        });
+    }
+}
