@@ -58,7 +58,7 @@ final class SamplerCommands {
             commands.add(page);
         }
 
-        RXCommand theme = new RXCommand("Change theme", null);
+        RXCommand theme = new RXCommand("Change theme");
         theme.setSection(APPEARANCE);
         theme.getKeywords().add("主题");
         for (ThemeChoice choice : ShowcaseThemes.all()) {
@@ -71,7 +71,7 @@ final class SamplerCommands {
         }
         commands.add(theme);
 
-        RXCommand transition = new RXCommand("Change page transition", null);
+        RXCommand transition = new RXCommand("Change page transition");
         transition.setSection(APPEARANCE);
         transition.getKeywords().add("动画");
         transitions.forEach((name, select) -> transition.getChildren().add(command(name, select)));
