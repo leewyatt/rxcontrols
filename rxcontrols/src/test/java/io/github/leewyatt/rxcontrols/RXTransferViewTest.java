@@ -31,6 +31,9 @@ class RXTransferViewTest {
             var view = new RXTransferView<String, String>(Function.identity());
             assertTrue(view.isSearchable());
             assertTrue(view.isSelectAllEnabled());
+            assertTrue(view.isSummaryVisible());
+            assertNull(view.getSourceHeaderGraphic());
+            assertNull(view.getTargetHeaderGraphic());
             assertFalse(view.isTransferOnDoubleClick());
             assertTrue(view.isSourceReorderable());
             assertTrue(view.isTargetReorderable());

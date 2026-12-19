@@ -5284,6 +5284,8 @@
 .rx-transfer-view > .container > .target > .header {
     -fx-spacing: 0.666667em;
     -fx-padding: 0.75em;
+    -fx-border-color: -rx-outline;
+    -fx-border-width: 0 0 1px 0;
 }
 
 .rx-transfer-view > .container > .source > .header > .heading,
@@ -5296,11 +5298,6 @@
 .rx-transfer-view > .container > .target > .header > .heading > .title {
     -fx-font-weight: bold;
     -fx-text-fill: -rx-on-surface;
-}
-
-.rx-transfer-view > .container > .source > .header > .heading > .title:selectable,
-.rx-transfer-view > .container > .target > .header > .heading > .title:selectable {
-    -fx-cursor: hand;
 }
 
 .rx-transfer-view > .container > .source > .header > .heading > .summary,
@@ -5322,8 +5319,6 @@
     -fx-background-color: transparent;
     -fx-background-insets: 0;
     -fx-background-radius: 0;
-    -fx-border-color: -rx-outline;
-    -fx-border-width: 1px 0 0 0;
     -fx-padding: 0;
 }
 

@@ -250,9 +250,13 @@ public class RXTransferView<T, K> extends Control {
             new SimpleObjectProperty<>(this, "filterFactory");
 
     /**
-     * Builds a matcher for a nonblank query with surrounding whitespace removed. A missing
-     * factory (the default) or null predicate uses case-insensitive containment in the
-     * converted text.
+     * Builds a matcher for each side's nonblank query with surrounding whitespace removed.
+     * A missing factory (the default) or null predicate uses case-insensitive containment in
+     * the text from the {@link #converterProperty() converter} or the item's {@code toString()}.
+     * A blank query shows all items on that side without calling the factory.
+     * <pre>{@code
+     * fields.setFilterFactory(term -> field -> Integer.toString(field.id()).endsWith(term));
+     * }</pre>
      * @return the filterFactory property
      */
     public final ObjectProperty<Function<String, Predicate<T>>> filterFactoryProperty() {
@@ -423,7 +427,7 @@ public class RXTransferView<T, K> extends Control {
 
     /**
      * Title for available items. Null uses the initial localized title. An empty string
-     * hides the title.
+     * hides the text but keeps any {@link #sourceHeaderGraphicProperty() graphic}.
      * @return the sourceHeaderText property
      */
     public final StringProperty sourceHeaderTextProperty() {
@@ -440,6 +444,28 @@ public class RXTransferView<T, K> extends Control {
         sourceHeaderText.set(value);
     }
 
+    // ==================== Source Header Graphic ====================
+
+    private final ObjectProperty<Node> sourceHeaderGraphic = new SimpleObjectProperty<>(this, "sourceHeaderGraphic");
+
+    /**
+     * Graphic beside the source title. Initially null. Use a separate node for each header.
+     * @return the sourceHeaderGraphic property
+     */
+    public final ObjectProperty<Node> sourceHeaderGraphicProperty() {
+        return sourceHeaderGraphic;
+    }
+
+    /** @return the source title graphic, or {@code null} if absent */
+    public final Node getSourceHeaderGraphic() {
+        return sourceHeaderGraphic.get();
+    }
+
+    /** @param value the source title graphic, or {@code null} to remove it */
+    public final void setSourceHeaderGraphic(Node value) {
+        sourceHeaderGraphic.set(value);
+    }
+
     // ==================== Target Header Text ====================
 
     private final StringProperty targetHeaderText =
@@ -447,7 +473,7 @@ public class RXTransferView<T, K> extends Control {
 
     /**
      * Title for assigned items. Null uses the initial localized title. An empty string
-     * hides the title.
+     * hides the text but keeps any {@link #targetHeaderGraphicProperty() graphic}.
      * @return the targetHeaderText property
      */
     public final StringProperty targetHeaderTextProperty() {
@@ -462,6 +488,51 @@ public class RXTransferView<T, K> extends Control {
     /** @param value the target title */
     public final void setTargetHeaderText(String value) {
         targetHeaderText.set(value);
+    }
+
+    // ==================== Target Header Graphic ====================
+
+    private final ObjectProperty<Node> targetHeaderGraphic = new SimpleObjectProperty<>(this, "targetHeaderGraphic");
+
+    /**
+     * Graphic beside the target title. Initially null. Use a separate node for each header.
+     * @return the targetHeaderGraphic property
+     */
+    public final ObjectProperty<Node> targetHeaderGraphicProperty() {
+        return targetHeaderGraphic;
+    }
+
+    /** @return the target title graphic, or {@code null} if absent */
+    public final Node getTargetHeaderGraphic() {
+        return targetHeaderGraphic.get();
+    }
+
+    /** @param value the target title graphic, or {@code null} to remove it */
+    public final void setTargetHeaderGraphic(Node value) {
+        targetHeaderGraphic.set(value);
+    }
+
+    // ==================== Summary Visible ====================
+
+    private final BooleanProperty summaryVisible = new SimpleBooleanProperty(this, "summaryVisible", true);
+
+    /**
+     * Shows the number of marked rows and eligible matches in both headers.
+     * Initially true. Hiding the counts leaves searches and selections unchanged.
+     * @return the summaryVisible property
+     */
+    public final BooleanProperty summaryVisibleProperty() {
+        return summaryVisible;
+    }
+
+    /** @return whether both headers show their counts */
+    public final boolean isSummaryVisible() {
+        return summaryVisible.get();
+    }
+
+    /** @param value whether to show the counts in both headers */
+    public final void setSummaryVisible(boolean value) {
+        summaryVisible.set(value);
     }
 
     // ==================== Source Placeholder ====================

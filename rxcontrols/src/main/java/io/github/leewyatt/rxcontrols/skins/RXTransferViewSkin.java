@@ -100,6 +100,8 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         active = true;
         source = new SideView(Side.SOURCE);
         target = new SideView(Side.TARGET);
+        source.heading.watchTitle(target.title);
+        target.heading.watchTitle(source.title);
         container.getStyleClass().add("container");
         actions.getStyleClass().add("actions");
         message.getStyleClass().add("message");
@@ -118,14 +120,18 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         disposer.registerListener(model.updateProperty(), (o, old, update) -> sync(update.kind()));
         disposer.registerListener(view.orientationProperty(), this::arrange);
         disposer.registerListener(view.searchableProperty(), this::updateSearch);
-        disposer.registerListener(view.selectAllEnabledProperty(), this::updateSelectAll);
+        disposer.registerListener(view.selectAllEnabledProperty(), this::updateHeaders);
+        disposer.registerListener(view.summaryVisibleProperty(), this::updateHeaders);
+        disposer.registerListener(view.sourceHeaderTextProperty(), this::updateHeaders);
+        disposer.registerListener(view.targetHeaderTextProperty(), this::updateHeaders);
+        disposer.registerListener(view.sourceHeaderGraphicProperty(), this::updateHeaders);
+        disposer.registerListener(view.targetHeaderGraphicProperty(), this::updateHeaders);
         disposer.registerListener(view.sourceReorderableProperty(), this::updateSorting);
         disposer.registerListener(view.targetReorderableProperty(), this::updateSorting);
         disposer.registerListener(view.addValidatorProperty(), () -> refresh(source));
         disposer.registerListener(view.removeValidatorProperty(), () -> refresh(target));
         disposer.registerListener(view.converterProperty(), () -> refresh(null));
         disposer.registerListener(view.filterFactoryProperty(), () -> refresh(null));
-        updateSelectAll();
         updateSorting();
         updateSearch();
     }
@@ -218,8 +224,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
     private void updateSearch() {
         boolean enabled = getSkinnable().isSearchable();
-        show(source.query, enabled);
-        show(target.query, enabled);
+        updateHeaders();
         if (!enabled) {
             clearQueries();
         }
@@ -236,13 +241,21 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         }
     }
 
-    private void updateSelectAll() {
-        boolean enabled = getSkinnable().isSelectAllEnabled();
+    private void updateHeaders() {
+        RXTransferView<T, K> view = getSkinnable();
+        source.updateTitle(view.getSourceHeaderText(), view.getSourceHeaderGraphic());
+        target.updateTitle(view.getTargetHeaderText(), view.getTargetHeaderGraphic());
+        boolean selectAll = view.isSelectAllEnabled();
+        boolean heading = selectAll || view.isSummaryVisible() || source.title.isManaged() || target.title.isManaged();
         for (SideView side : List.of(source, target)) {
-            show(side.selectAll, enabled);
-            side.title.setLabelFor(enabled ? side.selectAll : null);
+            show(side.selectAll, selectAll);
+            side.title.setLabelFor(selectAll ? side.selectAll : null);
+            side.updateSelectAll();
+            show(side.summary, view.isSummaryVisible());
+            show(side.heading, heading);
+            show(side.query, view.isSearchable());
+            show(side.header, heading || view.isSearchable());
         }
-        updateActions();
     }
 
     private void updateSorting() {
@@ -340,6 +353,27 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
     // ==================== One side ====================
 
+    private final class Heading extends HBox {
+        private void watchTitle(Label otherTitle) {
+            // A graphic can change size without being replaced, e.g. when an image loads.
+            disposer.registerListener(otherTitle.needsLayoutProperty(), (o, old, needsLayout) -> {
+                if (needsLayout) {
+                    requestLayout();
+                }
+            });
+        }
+
+        private double contentHeight(double width) {
+            return super.computePrefHeight(width);
+        }
+
+        @Override
+        protected double computePrefHeight(double width) {
+            // Keep searches and list edges aligned even when only one title has a graphic.
+            return Math.max(source.heading.contentHeight(width), target.heading.contentHeight(width));
+        }
+    }
+
     private final class SideView extends VBox {
         private final Side side;
         private final TilePane actions = new TilePane();
@@ -353,6 +387,8 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         private final RXListView<T> list = new RXListView<>();
         private final Label defaultPlaceholder = new Label();
         private final Label summary = new Label();
+        private final Heading heading = new Heading();
+        private final VBox header = new VBox(heading, query);
         private final TransferSelectionModel<T> selection = new TransferSelectionModel<>(list);
         private List<K> keys = List.of();
         private int total;
@@ -376,19 +412,19 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
             title.getStyleClass().add("title");
             title.setTooltip(new Tooltip());
-            title.setMinWidth(0);
+            disposer.registerDisposeTask(() -> title.setGraphic(null));
             summary.getStyleClass().add("summary");
             summary.setMinWidth(Region.USE_PREF_SIZE);
             summary.setMaxWidth(Double.MAX_VALUE);
             summary.setAlignment(Pos.CENTER_RIGHT);
             summary.setTooltip(new Tooltip());
             selectAll.setTooltip(new Tooltip());
-            HBox heading = new HBox(selectAll, title, summary);
+            heading.getChildren().addAll(selectAll, title, summary);
             heading.getStyleClass().add("heading");
             heading.setAlignment(Pos.CENTER_LEFT);
             HBox.setHgrow(summary, Priority.ALWAYS);
-            VBox header = new VBox(heading, query);
             header.getStyleClass().add("header");
+            header.setMinHeight(Region.USE_PREF_SIZE);
             Region searchIcon = new Region();
             searchIcon.getStyleClass().add("search-icon");
             RXSizing.lockToPrefSize(searchIcon);
@@ -413,10 +449,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
                     () -> list.pseudoClassStateChanged(NO_CURSOR, list.getFocusedIndex() < 0));
             VBox.setVgrow(list, Priority.ALWAYS);
             getChildren().addAll(header, list);
-            updateTitle();
             updateFactory();
-            disposer.registerListener(side == Side.SOURCE ? view.sourceHeaderTextProperty()
-                    : view.targetHeaderTextProperty(), this::updateTitle);
             disposer.registerBinding(list.converterProperty(), view.converterProperty());
             disposer.registerListener(view.cellFactoryProperty(), this::updateFactory);
             disposer.registerListener(query.textProperty(), () -> {
@@ -452,15 +485,15 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             disposer.registerEventHandler(list, RXListViewActionEvent.<T>actionType(), this::activateRow);
         }
 
-        private void updateTitle() {
-            RXTransferView<T, K> view = getSkinnable();
-            String text = side == Side.SOURCE ? view.getSourceHeaderText() : view.getTargetHeaderText();
+        private void updateTitle(String text, Node graphic) {
             String name = text == null || text.isEmpty()
                     ? Translations.text(side == Side.SOURCE ? "RXTransferView.source" : "RXTransferView.target")
                     : text;
-            title.setText(name);
+            title.setGraphic(graphic);
+            title.setText(text == null ? name : text);
+            title.setMinWidth(graphic == null ? 0 : Region.USE_COMPUTED_SIZE);
             title.getTooltip().setText(name);
-            show(title, text == null || !text.isEmpty());
+            show(title, graphic != null || !title.getText().isEmpty());
             list.setAccessibleText(name);
             query.setAccessibleText(Translations.format("RXTransferView.searchIn", name));
         }
@@ -689,6 +722,12 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             list.getItems().setAll(items);
         }
 
+        private void updateSelectAll() {
+            boolean selectable = selectAll.isVisible() && eligible > 0;
+            selectAll.setDisable(!selectable);
+            title.pseudoClassStateChanged(SELECTABLE, selectable);
+        }
+
         int describe() {
             List<Integer> indices = selection.getSelectedIndices();
             int count = indices.size();
@@ -703,9 +742,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             String allText = Translations.format("RXTransferView.selectAll", eligible);
             selectAll.setAccessibleText(allText);
             selectAll.getTooltip().setText(allText);
-            boolean selectable = selectAll.isVisible() && eligible > 0;
-            selectAll.setDisable(!selectable);
-            title.pseudoClassStateChanged(SELECTABLE, selectable);
+            updateSelectAll();
             selectAll.setSelected(eligible > 0 && count == eligible);
             selectAll.setIndeterminate(count > 0 && count < eligible);
             String details = Translations.format("RXTransferView.summary", count, keys.size(), total);

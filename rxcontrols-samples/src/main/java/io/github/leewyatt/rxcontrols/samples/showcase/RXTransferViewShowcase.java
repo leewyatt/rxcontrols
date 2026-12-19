@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXTransferView;
 import io.github.leewyatt.rxcontrols.RXTransferView.Side;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
+import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -13,6 +14,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -65,6 +67,11 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
     }
 
     @Override
+    protected String stylesheetPath() {
+        return getClass().getResource("rx-transfer-view-showcase.css").toExternalForm();
+    }
+
+    @Override
     protected Node createPreview() {
         view = new RXTransferView<>(Field::id);
         view.setSourceHeaderText("Available fields");
@@ -99,6 +106,16 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
         source.textProperty().bindBidirectional(view.sourceHeaderTextProperty());
         TextField target = new TextField();
         target.textProperty().bindBidirectional(view.targetHeaderTextProperty());
+        CheckBox sourceIcon = new CheckBox("Source icon");
+        CheckBox targetIcon = new CheckBox("Target icon");
+        Region fieldsIcon = headerIcon("fields-icon");
+        Region orderIcon = headerIcon("order-icon");
+        sourceIcon.selectedProperty().addListener((o, old, checked) ->
+                view.setSourceHeaderGraphic(checked ? fieldsIcon : null));
+        targetIcon.selectedProperty().addListener((o, old, checked) ->
+                view.setTargetHeaderGraphic(checked ? orderIcon : null));
+        CheckBox counts = new CheckBox("Counts");
+        counts.selectedProperty().bindBidirectional(view.summaryVisibleProperty());
         CheckBox search = new CheckBox("Searchable");
         search.selectedProperty().bindBidirectional(view.searchableProperty());
         CheckBox selectAll = new CheckBox("Select all");
@@ -139,12 +156,21 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
 
         return List.of(
                 section("Layout", createGrid(row("Orientation", orientation), row("Source title", source),
-                        row("Target title", target), row(new HBox(12, search, selectAll)),
+                        row("Target title", target), row(new HBox(12, sourceIcon, targetIcon)),
+                        row(new HBox(12, search, selectAll, counts)),
                         row(new HBox(12, sourceOrder, targetOrder)), row(transferOnDoubleClick), row(disabled))),
                 section("Rules and presentation", createGrid(row(restrictAdd), row(restrictReturn),
                         row(identifiers), row(suffix), row(cells),
                         row("Custom placeholder", new HBox(12, sourcePlaceholder, targetPlaceholder)))),
                 section("Catalog", catalogControls()));
+    }
+
+    private static Region headerIcon(String styleClass) {
+        Region icon = new Region();
+        icon.getStyleClass().add(styleClass);
+        RXSizing.lockToPrefSize(icon);
+        icon.setMouseTransparent(true);
+        return icon;
     }
 
     private Node catalogControls() {

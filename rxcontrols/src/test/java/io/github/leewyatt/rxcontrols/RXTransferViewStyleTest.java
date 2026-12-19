@@ -1,12 +1,15 @@
 package io.github.leewyatt.rxcontrols;
 
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.css.PseudoClass;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
+import javafx.scene.shape.Rectangle;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -116,16 +119,15 @@ class RXTransferViewStyleTest {
                 page.layout();
                 for (var list : List.of(page.source, page.target)) {
                     var panel = (Region) list.getParent();
-                    var header = panel.lookup(".header");
+                    var header = (Region) panel.lookup(".header");
                     assertEquals(Insets.EMPTY, panel.getPadding());
                     assertEquals(Insets.EMPTY, list.getPadding());
                     assertEquals(header.getBoundsInParent().getMaxY(), list.getLayoutY(), 1);
                     assertEquals(panel.getInsets().getLeft(), list.getLayoutX(), 1);
                     assertEquals(panel.getWidth() - panel.getInsets().getRight(), list.getBoundsInParent().getMaxX(), 1);
                     assertEquals(panel.getHeight() - panel.getInsets().getBottom(), list.getBoundsInParent().getMaxY(), 1);
-                    assertTrue(list.getInsets().getTop() > 0);
-                    assertEquals(0, list.getInsets().getLeft());
-                    assertEquals(0, list.getInsets().getRight());
+                    assertTrue(header.getInsets().getBottom() > header.getPadding().getBottom());
+                    assertEquals(Insets.EMPTY, list.getInsets());
                 }
             }
         });
@@ -140,6 +142,90 @@ class RXTransferViewStyleTest {
             var cell = first(page.source);
             assertTrue(cell.isSelected());
             assertEquals(CornerRadii.EMPTY, cell.getBackground().getFills().get(0).getRadii());
+        });
+    }
+
+    @Test
+    void headerGraphicsCanStandAloneAndKeepTheListsAligned() throws Exception {
+        runFx(() -> {
+            var page = fields();
+            var source = (Label) page.view.lookup(".source > .header > .heading > .title");
+            var target = (Label) page.view.lookup(".target > .header > .heading > .title");
+            var icon = new Rectangle(28, 28);
+            var graphic = new SimpleObjectProperty<Node>(icon);
+            page.view.sourceHeaderGraphicProperty().bind(graphic);
+            page.view.setSourceHeaderText("");
+            page.layout();
+            assertSame(icon, source.getGraphic());
+            assertTrue(source.getText().isEmpty());
+            assertTrue(source.isManaged());
+            assertFalse(page.source.getAccessibleText().isBlank());
+            assertNull(target.getGraphic());
+            assertEquals(page.source.getLayoutY(), page.target.getLayoutY(), 1);
+
+            icon.setHeight(36);
+            page.layout();
+            assertEquals(page.source.getLayoutY(), page.target.getLayoutY(), 1);
+
+            graphic.set(null);
+            page.view.setTargetHeaderGraphic(icon);
+            page.layout();
+            assertFalse(source.isManaged());
+            assertSame(icon, target.getGraphic());
+            assertEquals(page.source.getLayoutY(), page.target.getLayoutY(), 1);
+            page.view.setSkin(null);
+            assertNull(icon.getParent());
+            assertNull(target.getGraphic());
+        });
+    }
+
+    @Test
+    void listsFillBothPanelsWhenAllHeaderContentIsHidden() throws Exception {
+        runFx(() -> {
+            var page = fields();
+            page.view.setSelectAllEnabled(false);
+            page.view.setSummaryVisible(false);
+            page.view.setSourceHeaderText("");
+            page.view.setTargetHeaderText("");
+            page.view.setSearchable(false);
+            page.layout();
+            for (var list : List.of(page.source, page.target)) {
+                var panel = (Region) list.getParent();
+                assertFalse(panel.lookup(".header").isManaged());
+                assertEquals(panel.getInsets().getTop(), list.getLayoutY() + list.getInsets().getTop());
+            }
+        });
+    }
+
+    @Test
+    void hiddenSummariesReleaseTitleSpaceAndKeepCountingMatches() throws Exception {
+        runFx(() -> {
+            var page = members();
+            var visible = new SimpleBooleanProperty(true);
+            page.view.summaryVisibleProperty().bind(visible);
+            page.view.setSourceHeaderText("Available members of the engineering department");
+            page.left.setText("Design");
+            page.layout();
+            var title = (Label) page.view.lookup(".source > .header > .heading > .title");
+            var source = (Label) page.view.lookup(".source > .header > .heading > .summary");
+            var target = (Label) page.view.lookup(".target > .header > .heading > .summary");
+            double width = title.getWidth();
+            visible.set(false);
+            page.layout();
+            assertFalse(source.isVisible());
+            assertFalse(target.isVisible());
+            assertFalse(source.isManaged());
+            assertFalse(target.isManaged());
+            assertTrue(title.getWidth() > width);
+            page.allSource.fire();
+            visible.set(true);
+            page.layout();
+            assertTrue(source.isManaged());
+            assertTrue(target.isVisible());
+            assertEquals("2 / 2", source.getText());
+            assertEquals("0 / 1", target.getText());
+            assertEquals("Design", page.left.getText());
+            assertEquals(ASSIGNED, page.view.getTargetKeys());
         });
     }
 
