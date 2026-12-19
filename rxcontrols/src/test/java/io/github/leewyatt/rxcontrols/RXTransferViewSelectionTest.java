@@ -63,18 +63,18 @@ class RXTransferViewSelectionTest {
             assertTrue(page.allSource.isIndeterminate());
             page.allSource.fire();
             assertTrue(changes.isEmpty());
-            assertEquals("Add (2)", page.add.getText());
+            assertEquals("Add (2)", page.add.getAccessibleText());
             assertTrue(page.allSource.isSelected());
             page.add.fire();
             assertEquals(List.of(MEMBERS.get(2)), page.source.getItems());
             assertTrue(page.allSource.isDisabled());
             assertFalse(page.allSource.isIndeterminate());
             assertEquals(List.of(MEMBERS.get(4)), page.target.getItems());
-            assertEquals("0 marked · 1 of 4 shown", ((Label) page.view.lookup(".target > .summary")).getText());
+            assertEquals("0 marked · 1 of 4 shown", ((Label) page.view.lookup(".target > .header > .summary")).getAccessibleText());
             assertEquals("Added 2 · 2 hidden by the destination filter", page.message.getText());
             page.right.clear();
             page.allTarget.fire();
-            assertEquals("Return (3)", page.remove.getText());
+            assertEquals("Return (3)", page.remove.getAccessibleText());
             page.remove.fire();
             assertEquals(List.of(List.of("05", "06", "02", "04"), List.of("05")), changes);
             assertEquals(List.of(MEMBERS.get(1), MEMBERS.get(2), MEMBERS.get(3), MEMBERS.get(5)),

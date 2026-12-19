@@ -23,7 +23,12 @@ public final class TransferModel<T, K> {
 
     /** Determines which temporary view state survives a command. */
     public enum Kind {
-        LOAD, REPLACE, MOVE, REORDER
+        LOAD, REPLACE, MOVE, REORDER_SOURCE, REORDER_TARGET
+    }
+
+    /** The four order actions available on either side. */
+    public enum Order {
+        UP, TOP, DOWN, BOTTOM
     }
 
     /**
@@ -51,7 +56,7 @@ public final class TransferModel<T, K> {
         targetKeys = new ReadOnlyObjectWrapper<>(owner, "targetKeys", List.of());
     }
 
-    /** @return the immutable catalog in input order */
+    /** @return the immutable catalog in its current order */
     public Map<K, T> catalog() {
         return catalog;
     }
@@ -125,7 +130,7 @@ public final class TransferModel<T, K> {
     // ==================== User commands ====================
 
     /**
-     * Moves eligible keys in their original partition order.
+     * Appends in current source order or returns keys to their catalog positions.
      * @param adding true to append to the target
      * @param requested keys approved by the current view
      */
@@ -147,24 +152,58 @@ public final class TransferModel<T, K> {
     }
 
     /**
-     * Moves each marked run past at most one unmarked neighbor.
-     * @param marked marked target keys
-     * @param up true to move toward the beginning
+     * Reorders eligible rows on one side, retaining the relative order of marked rows.
+     * @param source true to reorder available rows
+     * @param marked keys of marked rows
+     * @param order requested movement
      */
-    public void reorder(Set<K> marked, boolean up) {
-        List<K> next = new ArrayList<>(targetKeys());
+    public void reorder(boolean source, Set<K> marked, Order order) {
+        Set<K> assigned = source ? new HashSet<>(targetKeys()) : Set.of();
+        List<K> current = source ? catalog.keySet().stream().filter(key -> !assigned.contains(key)).toList()
+                : targetKeys();
+        List<K> next = reordered(current, marked, order);
+        if (current.equals(next)) {
+            return;
+        }
+        if (source) {
+            // Keep assigned slots in place so returning a row still restores its catalog position.
+            Map<K, T> reordered = new LinkedHashMap<>();
+            int index = 0;
+            for (K key : catalog.keySet()) {
+                K replacement = assigned.contains(key) ? key : next.get(index++);
+                reordered.put(replacement, catalog.get(replacement));
+            }
+            catalog = Collections.unmodifiableMap(reordered);
+            publish(Kind.REORDER_SOURCE, targetKeys());
+        } else {
+            publish(Kind.REORDER_TARGET, List.copyOf(next));
+        }
+    }
+
+    private List<K> reordered(List<K> current, Set<K> marked, Order order) {
+        if (order == Order.TOP || order == Order.BOTTOM) {
+            List<K> first = new ArrayList<>();
+            List<K> last = new ArrayList<>();
+            for (K key : current) {
+                if (marked.contains(key) == (order == Order.TOP)) {
+                    first.add(key);
+                } else {
+                    last.add(key);
+                }
+            }
+            first.addAll(last);
+            return first;
+        }
+        List<K> next = new ArrayList<>(current);
+        boolean up = order == Order.UP;
         int step = up ? 1 : -1;
-        boolean moved = false;
         for (int i = up ? 1 : next.size() - 2; i >= 0 && i < next.size(); i += step) {
             int neighbor = i - step;
             if (marked.contains(next.get(i)) && !marked.contains(next.get(neighbor))) {
                 Collections.swap(next, i, neighbor);
-                moved = true;
             }
         }
-        if (moved) {
-            publish(Kind.REORDER, List.copyOf(next));
-        }
+        return next;
     }
 
     private void publish(Kind kind, List<K> keys) {

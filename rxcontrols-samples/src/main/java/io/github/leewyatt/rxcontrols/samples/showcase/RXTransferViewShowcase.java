@@ -20,7 +20,7 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
-/** Demonstrates key-based reloading, filtering, directional restrictions and target ordering. */
+/** Demonstrates key-based reloading, filtering, directional restrictions and independent ordering. */
 public class RXTransferViewShowcase extends RXShowcaseApplication {
 
     private record Field(int id, String name) {
@@ -67,7 +67,6 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
     @Override
     protected Node createPreview() {
         view = new RXTransferView<>(Field::id);
-        view.setTargetReorderable(true);
         view.setSourceHeaderText("Available fields");
         view.setTargetHeaderText("Export order");
         catalog = FIELDS;
@@ -102,8 +101,12 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
         target.textProperty().bindBidirectional(view.targetHeaderTextProperty());
         CheckBox search = new CheckBox("Searchable");
         search.selectedProperty().bindBidirectional(view.searchableProperty());
-        CheckBox sorting = new CheckBox("Reorder target");
-        sorting.selectedProperty().bindBidirectional(view.targetReorderableProperty());
+        CheckBox selectAll = new CheckBox("Select all");
+        selectAll.selectedProperty().bindBidirectional(view.selectAllEnabledProperty());
+        CheckBox sourceOrder = new CheckBox("Reorder source");
+        sourceOrder.selectedProperty().bindBidirectional(view.sourceReorderableProperty());
+        CheckBox targetOrder = new CheckBox("Reorder target");
+        targetOrder.selectedProperty().bindBidirectional(view.targetReorderableProperty());
         CheckBox disabled = new CheckBox("Disabled");
         view.disableProperty().bind(disabled.selectedProperty());
 
@@ -126,7 +129,8 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
 
         return List.of(
                 section("Layout", createGrid(row("Orientation", orientation), row("Source title", source),
-                        row("Target title", target), row(new HBox(12, search, sorting)), row(disabled))),
+                        row("Target title", target), row(new HBox(12, search, selectAll)),
+                        row(new HBox(12, sourceOrder, targetOrder)), row(disabled))),
                 section("Rules and presentation", createGrid(row(restrictAdd), row(restrictReturn),
                         row(identifiers), row(suffix), row(cells))),
                 section("Catalog", catalogControls()));

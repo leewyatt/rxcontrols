@@ -38,6 +38,8 @@ public final class RXTransferViewSamples {
         var view = new RXTransferView<Member, String>(Member::id);
         view.setSourceHeaderText("Available people");
         view.setTargetHeaderText("Project members");
+        view.setSourceReorderable(false);
+        view.setTargetReorderable(false);
         view.setAddValidator(member -> !member.id().equals(INELIGIBLE));
         view.setRemoveValidator(member -> !member.id().equals(OWNER));
         view.setConverter(new StringConverter<>() {
@@ -71,7 +73,7 @@ public final class RXTransferViewSamples {
         HBox header = new HBox(16, result, reset);
         header.setAlignment(Pos.CENTER_LEFT);
         Label instructions = new Label("Search Sales in Project members. Mark Alex from Sales in Available people, "
-                + "then search Design there. Select all eligible people and add them.");
+                + "then search Design there. Check the header box and use the single right arrow.");
         instructions.setWrapText(true);
         VBox example = new VBox(14, header, instructions, view);
         VBox.setVgrow(view, Priority.ALWAYS);

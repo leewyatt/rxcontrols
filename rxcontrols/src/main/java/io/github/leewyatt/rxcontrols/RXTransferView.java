@@ -38,14 +38,20 @@ import java.util.function.Predicate;
  * <pre>{@code
  * var fields = new RXTransferView<String, String>(Function.identity());
  * fields.load(List.of("name", "email", "city"), List.of("email", "name"));
- * fields.setTargetReorderable(true);
+ * fields.setSourceReorderable(false);
  * }</pre>
  *
  * <p>Click or press Space to mark rows. The header selects eligible matches,
  * including those outside the viewport. A row that no longer matches loses
- * its mark. The buttons move marked rows, while Enter and double-click move
- * only the current row. Additions follow catalog order at the end of the
- * target. Returned items resume their original catalog positions.
+ * its mark. Single arrows transfer marked rows and double arrows transfer all
+ * eligible matches. Enter and double-click transfer only the current row.
+ * Additions follow the current source order at the end of the target.
+ * Returned items resume their positions in the current catalog.
+ *
+ * <p>Each side can independently move marked rows up, to the top, down or
+ * to the bottom. Reordering preserves the relative order of marked rows.
+ * A nonblank search suspends reordering on that side only. Alt+Up and
+ * Alt+Down move each marked block by one position.
  *
  * <p>Observe {@link #targetKeysProperty()} for a complete result after each
  * change. Searching, marking and focusing do not change it. For an editor,
@@ -309,14 +315,64 @@ public class RXTransferView<T, K> extends Control {
         searchable.set(value);
     }
 
+    // ==================== Select All Enabled ====================
+
+    private final BooleanProperty selectAllEnabled =
+            new SimpleBooleanProperty(this, "selectAllEnabled", true);
+
+    /**
+     * Enables the header check boxes and the list select-all shortcut on both
+     * sides. Initially true. Turning this off preserves existing marks, individual
+     * and range selection, text selection in searches and the transfer-all buttons.
+     * @return the selectAllEnabled property
+     */
+    public final BooleanProperty selectAllEnabledProperty() {
+        return selectAllEnabled;
+    }
+
+    /** @return whether selecting all matches is enabled */
+    public final boolean isSelectAllEnabled() {
+        return selectAllEnabled.get();
+    }
+
+    /** @param value whether selecting all matches is enabled */
+    public final void setSelectAllEnabled(boolean value) {
+        selectAllEnabled.set(value);
+    }
+
+    // ==================== Source Reorderable ====================
+
+    private final BooleanProperty sourceReorderable =
+            new SimpleBooleanProperty(this, "sourceReorderable", true);
+
+    /**
+     * Enables source ordering, initially true. Reordering changes the available
+     * items' catalog positions while keeping assigned positions intact. It leaves
+     * the target keys unchanged. Loading a catalog resets the source order.
+     * @return the sourceReorderable property
+     */
+    public final BooleanProperty sourceReorderableProperty() {
+        return sourceReorderable;
+    }
+
+    /** @return whether source ordering is enabled */
+    public final boolean isSourceReorderable() {
+        return sourceReorderable.get();
+    }
+
+    /** @param value whether source ordering is enabled */
+    public final void setSourceReorderable(boolean value) {
+        sourceReorderable.set(value);
+    }
+
     // ==================== Target Reorderable ====================
 
     private final BooleanProperty targetReorderable =
-            new SimpleBooleanProperty(this, "targetReorderable", false);
+            new SimpleBooleanProperty(this, "targetReorderable", true);
 
     /**
-     * Enables target ordering with the buttons or Alt+Up and Alt+Down. Each marked block
-     * moves one position. A nonblank target query prevents reordering. Initially false.
+     * Enables target ordering, initially true. Turning it off preserves the
+     * current order. Each change of order publishes one new target snapshot.
      * @return the targetReorderable property
      */
     public final BooleanProperty targetReorderableProperty() {

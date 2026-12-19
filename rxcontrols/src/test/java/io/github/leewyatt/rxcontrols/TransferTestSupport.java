@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import javafx.scene.Scene;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.util.StringConverter;
@@ -28,10 +29,12 @@ final class TransferTestSupport<T> {
     final RXListView<T> target;
     final RXTextField left;
     final RXTextField right;
-    final RXCheckBox allSource;
-    final RXCheckBox allTarget;
+    final CheckBox allSource;
+    final CheckBox allTarget;
     final RXButton add;
     final RXButton remove;
+    final RXButton addAll;
+    final RXButton removeAll;
     final RXButton up;
     final RXButton down;
     final Label message;
@@ -47,12 +50,14 @@ final class TransferTestSupport<T> {
         target = (RXListView<T>) view.lookup(".target > .rx-list-view");
         left = (RXTextField) view.lookup(".source > .rx-text-field");
         right = (RXTextField) view.lookup(".target > .rx-text-field");
-        allSource = (RXCheckBox) view.lookup(".source > .rx-check-box");
-        allTarget = (RXCheckBox) view.lookup(".target > .rx-check-box");
+        allSource = (CheckBox) view.lookup(".source > .header > .check-box");
+        allTarget = (CheckBox) view.lookup(".target > .header > .check-box");
         add = (RXButton) view.lookup(".add-button");
         remove = (RXButton) view.lookup(".remove-button");
-        up = (RXButton) view.lookup(".up-button");
-        down = (RXButton) view.lookup(".down-button");
+        addAll = (RXButton) view.lookup(".add-all-button");
+        removeAll = (RXButton) view.lookup(".remove-all-button");
+        up = (RXButton) view.lookup(".target-order > .up-button");
+        down = (RXButton) view.lookup(".target-order > .down-button");
         message = (Label) view.lookup(".container > .message");
     }
 

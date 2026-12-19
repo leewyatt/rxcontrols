@@ -28,7 +28,6 @@ public class RXTransferViewDemo extends Application {
         var columns = new RXTransferView<String, String>(Function.identity());
         columns.setSourceHeaderText("Available fields");
         columns.setTargetHeaderText("Export order");
-        columns.setTargetReorderable(true);
         columns.setSearchable(false);
         columns.load(FIELDS, saved);
 

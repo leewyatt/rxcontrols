@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols.internal.transfer;
 
+import io.github.leewyatt.rxcontrols.internal.transfer.TransferModel.Order;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -75,7 +76,7 @@ class TransferModelTest {
         model.move(true, Set.of("country"));
         model.move(false, Set.of("country", "id"));
         model.move(false, Set.of("country"));
-        model.reorder(Set.of("phone"), true);
+        model.reorder(false, Set.of("phone"), Order.UP);
         assertEquals(List.of(List.of("email", "name", "dept", "phone", "country"),
                 List.of("email", "name", "dept", "phone"), List.of("email", "name", "phone", "dept")), changes);
     }
@@ -96,12 +97,46 @@ class TransferModelTest {
             for (boolean up : List.of(true, false)) {
                 model.load(start, start);
                 changes.clear();
-                model.reorder(marked, up);
+                model.reorder(false, marked, up ? Order.UP : Order.DOWN);
                 var expected = moveRuns(start, marked, up);
                 assertEquals(expected, model.targetKeys(), marked + " up=" + up);
                 assertEquals(expected.equals(start) ? List.of() : List.of(expected), changes);
             }
         }
+    }
+
+    @Test
+    void sourceReorderPreservesAssignedSlotsAndReloadRestoresOriginalOrder() {
+        var items = List.of("a", "b", "c", "d", "e", "f");
+        var model = new TransferModel<String, String>(this, Function.identity());
+        model.load(items, List.of("d", "b"));
+        var original = model.targetKeys();
+        model.reorder(true, Set.of("e", "a"), Order.BOTTOM);
+        assertEquals(List.of("c", "b", "f", "d", "a", "e"), List.copyOf(model.catalog().keySet()));
+        assertSame(original, model.targetKeys());
+        model.reorder(true, Set.of("e", "a"), Order.UP);
+        assertEquals(List.of("c", "b", "a", "d", "e", "f"), List.copyOf(model.catalog().keySet()));
+        model.move(true, Set.of("e", "c"));
+        assertEquals(List.of("d", "b", "c", "e"), model.targetKeys());
+        model.move(false, Set.of("d", "b", "c", "e"));
+        assertEquals(List.of("c", "b", "a", "d", "e", "f"), List.copyOf(model.catalog().keySet()));
+        model.load(items, List.of());
+        assertEquals(items, List.copyOf(model.catalog().keySet()));
+    }
+
+    @Test
+    void topAndBottomAreStableForDisjointMarksAndDoNotRepublishAtBoundary() {
+        var model = new TransferModel<String, String>(this, Function.identity());
+        List<String> items = List.of("a", "b", "c", "d", "e");
+        model.load(items, items);
+        var marks = Set.of("d", "b");
+        model.reorder(false, marks, Order.TOP);
+        assertEquals(List.of("b", "d", "a", "c", "e"), model.targetKeys());
+        var update = model.updateProperty().get();
+        model.reorder(false, marks, Order.TOP);
+        assertSame(update, model.updateProperty().get());
+        model.reorder(false, marks, Order.BOTTOM);
+        assertEquals(List.of("a", "c", "e", "b", "d"), model.targetKeys());
     }
 
     private List<String> moveRuns(List<String> start, Set<String> marked, boolean up) {

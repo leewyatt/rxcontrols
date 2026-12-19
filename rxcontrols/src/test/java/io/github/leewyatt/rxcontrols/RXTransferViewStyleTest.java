@@ -51,6 +51,55 @@ class RXTransferViewStyleTest {
     }
 
     @Test
+    void symmetricToolbarsAndHeaderTogglesKeepListEdgesAligned() throws Exception {
+        runFx(() -> {
+            var page = members();
+            var buttons = page.view.lookupAll(".actions > .rx-button");
+            assertEquals(12, buttons.size());
+            for (var node : buttons) {
+                var button = (RXButton) node;
+                assertTrue(button.getText().isEmpty());
+                assertFalse(button.getAccessibleText().isBlank());
+                assertEquals(button.getAccessibleText(), button.getTooltip().getText());
+                assertEquals(button.getWidth(), button.getHeight(), 1);
+                assertNotNull(button.getGraphic().lookup(".icon"));
+            }
+            double initial = page.source.getWidth();
+            assertEquals(initial, page.target.getWidth(), 1);
+            page.view.setSourceReorderable(false);
+            page.layout();
+            assertTrue(page.source.getWidth() > initial);
+            page.view.setSourceHeaderText("");
+            page.view.setSelectAllEnabled(false);
+            page.view.setSearchable(false);
+            page.layout();
+            assertEquals(page.source.getWidth(), page.target.getWidth(), 1);
+            assertEquals(page.source.getHeight(), page.target.getHeight(), 1);
+            assertEquals(page.source.localToScene(0, 0).getY(), page.target.localToScene(0, 0).getY(), 1);
+            assertEquals(0, page.add.getGraphic().getRotate());
+            page.view.setOrientation(Orientation.VERTICAL);
+            page.layout();
+            assertEquals(90, page.add.getGraphic().getRotate());
+            assertEquals(-90, page.removeAll.getGraphic().getRotate());
+        });
+    }
+
+    @Test
+    void longHeaderTruncatesBeforeTheCount() throws Exception {
+        runFx(() -> {
+            var page = members();
+            page.view.setSourceHeaderText("Available members of the engineering department");
+            page.layout();
+            Label title = (Label) page.view.lookup(".source > .header > .title");
+            Label summary = (Label) page.view.lookup(".source > .header > .summary");
+            assertTrue(title.getWidth() < title.prefWidth(-1));
+            assertEquals(page.view.getSourceHeaderText(), title.getTooltip().getText());
+            assertEquals(summary.prefWidth(-1), summary.getWidth(), 1);
+            assertEquals(page.source.getWidth(), page.target.getWidth(), 1);
+        });
+    }
+
+    @Test
     void selectAllDoesNotResizeTheListsWhenTheCountGrowsToFiveDigits() throws Exception {
         runFx(() -> {
             var view = new RXTransferView<String, String>(Function.identity());
@@ -73,10 +122,10 @@ class RXTransferViewStyleTest {
         runFx(() -> {
             var page = fields();
             page.view.setSourceHeaderText("");
-            assertFalse(page.view.lookup(".source > .title").isManaged());
+            assertFalse(page.view.lookup(".source > .header > .title").isManaged());
             assertFalse(page.source.getAccessibleText().isBlank());
             page.view.setSourceHeaderText(null);
-            assertTrue(page.view.lookup(".source > .title").isManaged());
+            assertTrue(page.view.lookup(".source > .header > .title").isManaged());
             page.view.replaceTargetKeys(List.of());
             page.left.setText("not a field");
             assertEquals("No matches", ((Label) page.source.getPlaceholder()).getText());

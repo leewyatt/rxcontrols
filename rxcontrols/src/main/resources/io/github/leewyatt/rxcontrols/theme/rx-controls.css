@@ -2409,6 +2409,8 @@
     -fx-padding: 0 8px 0 0;
 }
 
+.rx-transfer-view > .container > .source > .rx-text-field > .trailing-slot > .search-icon,
+.rx-transfer-view > .container > .target > .rx-text-field > .trailing-slot > .search-icon,
 .rx-search-field > .leading-slot > .container > .search-icon-wrapper > .search-icon,
 .rx-filter-field > .leading-slot > .container > .history-button > .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
@@ -5273,41 +5275,129 @@
 
 .rx-transfer-view > .container > .source,
 .rx-transfer-view > .container > .target {
-    -fx-spacing: 0.5em;
     -fx-pref-width: 22em;
+    -fx-spacing: 0.666667em;
+    -fx-padding: 0.916667em 0.833333em 0.5em;
+    -fx-background-color: -rx-outline, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 0.5em, 0.416667em;
 }
 
-.rx-transfer-view > .container > .source > .title,
-.rx-transfer-view > .container > .target > .title {
+.rx-transfer-view > .container > .source > .header,
+.rx-transfer-view > .container > .target > .header {
+    -fx-min-height: 1.5em;
+    -fx-spacing: 0.5em;
+    -fx-padding: 0 0.416667em;
+}
+
+.rx-transfer-view > .container > .source > .header > .title,
+.rx-transfer-view > .container > .target > .header > .title {
     -fx-font-weight: bold;
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-transfer-view > .container > .source > .header > .summary,
+.rx-transfer-view > .container > .target > .header > .summary {
+    -fx-font-size: 0.916667em;
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-transfer-view > .container > .source > .rx-text-field > .trailing-slot,
+.rx-transfer-view > .container > .target > .rx-text-field > .trailing-slot {
+    -fx-padding: 0 0.75em 0 0; /* 0 9 0 0 */
 }
 
 .rx-transfer-view > .container > .source > .rx-list-view,
 .rx-transfer-view > .container > .target > .rx-list-view {
     -fx-min-height: 4em;
-    -fx-pref-height: 15em;
+    -fx-pref-height: 17em;
+    -fx-fixed-cell-size: 2.666667em;
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.rx-transfer-view > .container > .source > .rx-list-view:focused,
+.rx-transfer-view > .container > .target > .rx-list-view:focused {
+    -fx-background-color: -rx-focus, -fx-control-inner-background;
+    -fx-background-insets: -3px, -2px;
+    -fx-background-radius: 0.5em, 0.416667em;
+}
+
+.rx-transfer-view > .container > .source > .rx-list-view > .viewport,
+.rx-transfer-view > .container > .target > .rx-list-view > .viewport {
+    -fx-background-color: transparent;
 }
 
 .rx-transfer-view:vertical > .container > .source > .rx-list-view,
 .rx-transfer-view:vertical > .container > .target > .rx-list-view {
-    -fx-pref-height: 9em;
+    -fx-pref-height: 10em;
 }
 
-.rx-transfer-view > .container > .actions {
-    -fx-hgap: 0.666667em;
-    -fx-vgap: 0.666667em;
+.rx-transfer-view > .container > .source > .rx-list-view > .viewport > .content > .rx-list-cell,
+.rx-transfer-view > .container > .target > .rx-list-view > .viewport > .content > .rx-list-cell {
+    -fx-background-radius: 0.333333em;
+    -fx-padding: 0 0.333333em;
 }
 
-.rx-transfer-view > .container > .target > .actions {
-    -fx-spacing: 0.5em;
-    -fx-alignment: center;
-}
-
-.rx-transfer-view > .container > .source > .summary,
-.rx-transfer-view > .container > .target > .summary,
 .rx-transfer-view > .container > .source > .rx-list-view > .viewport > .content > .rx-list-cell:restricted,
 .rx-transfer-view > .container > .target > .rx-list-view > .viewport > .content > .rx-list-cell:restricted {
     -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-transfer-view > .container > .actions {
+    -fx-hgap: 0.583333em;
+    -fx-vgap: 0.583333em;
+    -fx-alignment: center;
+}
+
+.rx-transfer-view > .container > .actions > .rx-button {
+    -fx-pref-width: 2.583333em; /* 31 */
+    -fx-pref-height: 2.583333em; /* 31 */
+    -fx-padding: 0;
+    -fx-background-color: -rx-outline, -rx-surface;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 0.416667em, 0.333333em;
+    -fx-border-width: 0;
+    -fx-effect: null;
+}
+
+.rx-transfer-view > .container > .actions > .rx-button:focused {
+    -fx-background-color: -rx-focus, -rx-surface;
+    -fx-background-insets: 0, 2;
+}
+
+.rx-transfer-view > .container > .actions > .rx-button > .icon {
+    -fx-background-color: -rx-on-surface;
+    -fx-pref-width: 0.583333em; /* 7 */
+    -fx-pref-height: 1em; /* 12 */
+    -fx-shape: "M0 1.5 L1.5 0 L7.5 6 L1.5 12 L0 10.5 L4.5 6 Z";
+}
+
+.rx-transfer-view > .container > .actions > .add-all-button > .icon,
+.rx-transfer-view > .container > .actions > .remove-all-button > .icon,
+.rx-transfer-view > .container > .actions > .top-button > .icon,
+.rx-transfer-view > .container > .actions > .bottom-button > .icon {
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-shape: "M0 1.5 L1.5 0 L7.5 6 L1.5 12 L0 10.5 L4.5 6 Z M6.5 1.5 L8 0 L14 6 L8 12 L6.5 10.5 L11 6 Z";
+}
+
+.rx-transfer-view > .container > .actions > .remove-button > .icon,
+.rx-transfer-view > .container > .actions > .remove-all-button > .icon {
+    -fx-rotate: 180;
+}
+
+.rx-transfer-view > .container > .actions > .up-button > .icon,
+.rx-transfer-view > .container > .actions > .top-button > .icon,
+.rx-transfer-view:vertical > .container > .actions > .remove-button > .icon,
+.rx-transfer-view:vertical > .container > .actions > .remove-all-button > .icon {
+    -fx-rotate: -90;
+}
+
+.rx-transfer-view > .container > .actions > .down-button > .icon,
+.rx-transfer-view > .container > .actions > .bottom-button > .icon,
+.rx-transfer-view:vertical > .container > .actions > .add-button > .icon,
+.rx-transfer-view:vertical > .container > .actions > .add-all-button > .icon {
+    -fx-rotate: 90;
 }
 
 .rx-transfer-view > .container > .message {
