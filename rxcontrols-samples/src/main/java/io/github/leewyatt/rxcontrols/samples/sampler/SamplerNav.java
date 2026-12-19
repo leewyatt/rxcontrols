@@ -79,6 +79,13 @@ final class SamplerNav extends RXSidebar {
         search.selectAll();
     }
 
+    /** Clears the search if it leaves out a page that is opened from elsewhere. */
+    void reveal(SamplerEntry entry) {
+        if (!entry.matches(queryOf(search.getText()))) {
+            search.clear();
+        }
+    }
+
     // ==================== Parts ====================
 
     private List<RXSidebarItemBase> buildItems() {
@@ -198,10 +205,14 @@ final class SamplerNav extends RXSidebar {
     // A group is not asked for a match of its own: a query naming a category matches
     // every page of it.
     private void applyFilter(String text) {
-        String query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
+        String query = queryOf(text);
         setFilter(query.isEmpty() ? null
                 : item -> item.getUserData() instanceof SamplerEntry entry && entry.matches(query));
         updateCount(query);
+    }
+
+    private static String queryOf(String text) {
+        return text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
     }
 
     private void updateCount(String query) {

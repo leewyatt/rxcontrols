@@ -16,7 +16,7 @@
  ******************************************************************************/
 .rx-accordion, .rx-audio-spectrum, .rx-auto-complete-field, .rx-avatar, .rx-backdrop, .rx-badge, .rx-bar-spinner, .rx-border-beam, .rx-box, .rx-breadcrumb-bar, .rx-button,
 .rx-calendar-view, .rx-carousel, .rx-cascader, .rx-cascader-view, .rx-check-box, .rx-chip, .rx-chip-set, .rx-chip-input, .rx-circular-progress-indicator,
-.rx-clip-path-image-view, .rx-col, .rx-color-picker, .rx-color-view, .rx-content-pane, .rx-copy-button, .rx-dashboard-card, .rx-dashboard-pane, .rx-dialog, .rx-dialog-content, .rx-digit, .rx-dot-pulse, .rx-drawer-pane,
+.rx-clip-path-image-view, .rx-col, .rx-color-picker, .rx-color-view, .rx-command-palette, .rx-content-pane, .rx-copy-button, .rx-dashboard-card, .rx-dashboard-pane, .rx-dialog, .rx-dialog-content, .rx-digit, .rx-dot-pulse, .rx-drawer-pane,
 .rx-date-picker, .rx-date-range-picker, .rx-date-range-view, .rx-date-time-picker, .rx-date-time-range-picker, .rx-date-time-view, .rx-dual-pane, .rx-fill-button, .rx-fill-label, .rx-filter-field, .rx-flow-pane,
 .rx-decimal-field, .rx-double-field, .rx-floating-action-button, .rx-highlight-text-view, .rx-hold-button,
 .rx-image-pane, .rx-image-view, .rx-integer-field,
@@ -140,6 +140,8 @@
 .rx-theme-atlantafx.rx-color-picker,
 .rx-theme-atlantafx .rx-color-view,
 .rx-theme-atlantafx.rx-color-view,
+.rx-theme-atlantafx .rx-command-palette,
+.rx-theme-atlantafx.rx-command-palette,
 .rx-theme-atlantafx .rx-content-pane,
 .rx-theme-atlantafx.rx-content-pane,
 .rx-theme-atlantafx .rx-copy-button,
@@ -3325,6 +3327,184 @@
 
 .rx-dialog.error .rx-dialog-content > .container > .heading > .title {
     -fx-text-fill: -rx-danger;
+}
+
+/*******************************************************************************
+ *                                                                             *
+ * RXCommandPalette                                                            *
+ *                                                                             *
+ ******************************************************************************/
+
+.rx-command-palette > .container {
+    -fx-pref-width: 46em; /* 552 */
+}
+
+/* The lines, the level and the hover fill are translucent, so they show on the lifted card
+   of a dark host too. */
+.rx-command-palette > .container > .header {
+    -fx-alignment: center-left;
+    -fx-spacing: 0.5em; /* 6 */
+    -fx-padding: 0.5em 1em; /* 6 12 */
+    -fx-border-color: -rx-focus-bg;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.rx-command-palette > .container > .header > .search-icon {
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-pref-width: 1.166667em; /* 14 */
+    -fx-pref-height: 1.166667em; /* 14 */
+    -fx-shape: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z";
+}
+
+/* An icon in the place of the search icon, not a button with a frame. */
+.rx-command-palette > .container > .header > .back-button {
+    -fx-pref-width: 2em; /* 24 */
+    -fx-pref-height: 2em; /* 24 */
+    -fx-padding: 0.5em; /* 6 */
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 50%;
+    -fx-effect: null;
+    -fx-cursor: hand;
+}
+
+.rx-command-palette > .container > .header > .back-button:hover {
+    -fx-background-color: -rx-focus-bg;
+}
+
+.rx-command-palette > .container > .header > .back-button:focused {
+    -fx-background-color: -rx-focus, -rx-surface-variant;
+    -fx-background-insets: 0, 1px;
+}
+
+.rx-command-palette > .container > .header > .back-button > .icon {
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-pref-width: 0.583333em; /* 7 */
+    -fx-pref-height: 0.916667em; /* 11 */
+    -fx-shape: "M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z";
+}
+
+.rx-command-palette > .container > .header > .level {
+    -fx-max-width: 14em; /* 168 */
+    -fx-padding: 0.166667em 0.5em; /* 2 6 */
+    -fx-background-color: -rx-focus-bg;
+    -fx-background-radius: 3;
+    -fx-text-fill: -rx-on-surface;
+}
+
+/* No frame: the field always has the focus, and the card is the frame. The prompt stays,
+   as nothing else says what to type. */
+.rx-command-palette > .container > .header > .query-field {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-effect: null;
+    -fx-padding: 0.333333em 0; /* 4 0 */
+    -fx-font-size: 1.166667em; /* 14 */
+    -fx-text-fill: -rx-on-surface;
+    -fx-prompt-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-command-palette > .container > .rx-list-view {
+    -fx-pref-height: 28em; /* 336 */
+    -fx-padding: 0.5em; /* 6 */
+    -rx-section-header-height: 2.333333em; /* 28 */
+}
+
+/* The card draws the surface. */
+.rx-command-palette > .container > .rx-list-view,
+.rx-command-palette > .container > .rx-list-view > .viewport {
+    -fx-background-color: transparent;
+}
+
+.rx-command-palette > .container > .rx-list-view > .placeholder > .placeholder {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-command-palette > .container > .rx-list-view > .viewport > .content > .rx-list-section-header-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 0.666667em 0.5em 0.333333em 0.5em; /* 8 6 4 6 */
+    -fx-font-size: 0.916667em; /* 11 */
+}
+
+.rx-command-palette > .container > .rx-list-view > .viewport > .content > .rx-list-cell {
+    -fx-label-padding: 0.5em; /* 6 */
+    -fx-background-radius: 4;
+    /* The pointer activates the row it is on, and a click closes the palette. */
+    -rx-ripple-enabled: false;
+    -rx-state-overlay-enabled: false;
+}
+
+/* A tint, not the solid selection: the graphics of the commands and the highlighted
+   text keep their colors on it. The colors in the row follow -fx-background, which the
+   list sets to its selection bar; this is Modena's own value again. */
+.rx-command-palette > .container > .rx-list-view > .viewport > .content > .rx-list-cell:selected {
+    -fx-background: derive(-fx-base, 26.4%);
+    /* On a dark host the translucent selection is as light as the card. */
+    -fx-background-color: ladder(-fx-background, -rx-primary-bg 45%, -rx-selection 46%);
+}
+
+/* Here the primary tint is the one that can hardly be told from the card. */
+.rx-theme-atlantafx .rx-command-palette > .container > .rx-list-view > .viewport > .content > .rx-list-cell:selected {
+    -fx-background-color: -rx-selection;
+}
+
+.rx-command-palette > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .container {
+    -fx-alignment: center-left;
+    -fx-spacing: 0.666667em; /* 8 */
+}
+
+.rx-command-palette > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .container > .label {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-command-palette > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .container > .arrow {
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-pref-width: 0.416667em; /* 5 */
+    -fx-pref-height: 0.666667em; /* 8 */
+    -fx-shape: "M 0 0 L 5 4 L 0 8 Z";
+}
+
+/* The muted text color is too close to the tint of a dark theme. */
+.rx-command-palette > .container > .rx-list-view > .viewport > .content > .rx-list-cell:selected > .container > .label {
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-command-palette > .container > .rx-list-view > .viewport > .content > .rx-list-cell:selected > .container > .arrow {
+    -fx-background-color: -rx-on-surface;
+}
+
+/* Only what the command is: the word for why it cannot be chosen stays readable. */
+.rx-command-palette > .container > .rx-list-view > .viewport > .content > .rx-list-cell:disabled > .container > * {
+    -fx-opacity: 0.5;
+}
+
+.rx-command-palette > .container > .rx-list-view > .viewport > .content > .rx-list-cell:disabled > .container > .unavailable {
+    -fx-opacity: 1;
+}
+
+.rx-command-palette > .container > .footer {
+    -fx-alignment: center-left;
+    -fx-spacing: 1.333333em; /* 16 */
+    -fx-padding: 0.5em 1em; /* 6 12 */
+    -fx-border-color: -rx-focus-bg;
+    -fx-border-width: 1px 0 0 0;
+}
+
+.rx-command-palette > .container > .footer > .hint {
+    -fx-alignment: center-left;
+    -fx-spacing: 0.416667em; /* 5 */
+}
+
+.rx-command-palette > .container > .footer > .hint > .label {
+    -fx-font-size: 0.916667em; /* 11 */
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-command-palette > .container > .footer > .hint > .key {
+    -fx-padding: 0 0.363636em; /* 0 4 */
+    -fx-border-color: -rx-focus-bg;
+    -fx-border-radius: 3;
 }
 
 /*******************************************************************************

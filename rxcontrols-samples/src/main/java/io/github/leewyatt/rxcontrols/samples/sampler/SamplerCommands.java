@@ -1,0 +1,100 @@
+package io.github.leewyatt.rxcontrols.samples.sampler;
+
+import io.github.leewyatt.rxcontrols.RXCommand;
+import io.github.leewyatt.rxcontrols.samples.support.ShowcaseThemes;
+import io.github.leewyatt.rxcontrols.samples.support.ShowcaseThemes.ThemeChoice;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+/**
+ * The commands of the sampler window: one for every page, and the themes and the page
+ * transitions behind a command each. Keywords let a page be found by its category, by the
+ * types it merges, by the first letters of the words of its name, and by a few other words
+ * a user may know it under.
+ */
+final class SamplerCommands {
+
+    private static final String NAVIGATION = "Navigation";
+    private static final String APPEARANCE = "Appearance";
+
+    private static final Pattern PLAIN_NAME = Pattern.compile("[A-Za-z0-9]+");
+    private static final Pattern WORD = Pattern.compile("[A-Z][a-z0-9]*|[a-z0-9]+");
+    private static final String PREFIX = "RX";
+
+    private static final Map<String, List<String>> OTHER_WORDS = Map.of(
+            "RXSwitchButton", List.of("toggle", "开关"),
+            "RXDashboardPane", List.of("board", "看板"),
+            "Fade", List.of("淡入淡出"));
+
+    private SamplerCommands() {
+    }
+
+    /**
+     * Creates the commands.
+     *
+     * @param entries     the pages in navigation order
+     * @param open        opens a page
+     * @param transitions what selects a page transition, by its name, in order
+     * @return the commands in the order they are listed
+     */
+    static List<RXCommand> create(List<SamplerEntry> entries, Consumer<SamplerEntry> open,
+                                  Map<String, Runnable> transitions) {
+        List<RXCommand> commands = new ArrayList<>();
+        for (SamplerEntry entry : entries) {
+            RXCommand page = command(entry.name(), () -> open.accept(entry));
+            page.setSection(NAVIGATION);
+            page.getKeywords().add(entry.category().title());
+            entry.variants().forEach(variant -> page.getKeywords().add(variant.typeName()));
+            String initials = initials(entry.name());
+            if (initials != null) {
+                page.getKeywords().add(initials);
+            }
+            commands.add(page);
+        }
+
+        RXCommand theme = new RXCommand("Change theme");
+        theme.setSection(APPEARANCE);
+        theme.getKeywords().add("主题");
+        for (ThemeChoice choice : ShowcaseThemes.all()) {
+            String name = choice.label().replaceFirst("^AtlantaFX — ", "");
+            RXCommand option = command("Switch to " + name, () -> ShowcaseThemes.apply(choice));
+            if (name.endsWith("Dark")) {
+                option.getKeywords().addAll("night", "深色");
+            }
+            theme.getChildren().add(option);
+        }
+        commands.add(theme);
+
+        RXCommand transition = new RXCommand("Change page transition");
+        transition.setSection(APPEARANCE);
+        transition.getKeywords().add("动画");
+        transitions.forEach((name, select) -> transition.getChildren().add(command(name, select)));
+        commands.add(transition);
+        return commands;
+    }
+
+    private static RXCommand command(String text, Runnable action) {
+        RXCommand command = new RXCommand(text, event -> action.run());
+        command.getKeywords().addAll(OTHER_WORDS.getOrDefault(text, List.of()));
+        return command;
+    }
+
+    // RXSegmentedStepIndicator -> ssi. A name of one word or with other characters has none.
+    private static String initials(String name) {
+        if (!PLAIN_NAME.matcher(name).matches()) {
+            return null;
+        }
+        StringBuilder initials = new StringBuilder();
+        Matcher words = WORD.matcher(name.startsWith(PREFIX) ? name.substring(PREFIX.length()) : name);
+        while (words.find()) {
+            initials.append(words.group().charAt(0));
+        }
+        return initials.length() < 2 ? null : initials.toString().toLowerCase(Locale.ROOT);
+    }
+}

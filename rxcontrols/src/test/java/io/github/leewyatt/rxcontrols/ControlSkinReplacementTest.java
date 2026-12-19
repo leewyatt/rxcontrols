@@ -8,6 +8,7 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 import java.io.File;
@@ -19,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +31,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -80,6 +83,30 @@ public class ControlSkinReplacementTest {
         assertTrue(controls.contains(RXButton.class), "control scan found " + controls);
         return controls.stream().map(type -> DynamicTest.dynamicTest(type.getSimpleName(),
                 () -> runOnFx(() -> assertReplacementSkinKeepsItsNodes(type))));
+    }
+
+    /**
+     * Since JavaFX 20, {@code Skin} has an {@code install()} method, which the control calls
+     * on its new skin. A private method of that name in a skin compiled against JavaFX 17
+     * makes that call fail with an {@code AbstractMethodError}, and another one would run at
+     * a time that depends on the version.
+     */
+    @Test
+    public void noDefaultSkinHasAnInstallMethod() throws Exception {
+        List<Class<? extends Control>> controls = findControls();
+        runOnFx(() -> {
+            for (Class<? extends Control> type : controls) {
+                Control control = create(type);
+                StackPane root = new StackPane(control);
+                new Scene(root, 320.0, 200.0);
+                root.applyCss();
+                for (Class<?> skin = control.getSkin().getClass(); skin.getName().startsWith(CONTROL_PACKAGE);
+                        skin = skin.getSuperclass()) {
+                    assertFalse(Arrays.stream(skin.getDeclaredMethods()).anyMatch(method ->
+                            method.getName().equals("install") && method.getParameterCount() == 0), skin.getName());
+                }
+            }
+        });
     }
 
     private static void assertReplacementSkinKeepsItsNodes(Class<? extends Control> type) {

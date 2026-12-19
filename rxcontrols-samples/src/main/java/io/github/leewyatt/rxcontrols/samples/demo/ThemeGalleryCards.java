@@ -1,6 +1,8 @@
 package io.github.leewyatt.rxcontrols.samples.demo;
 
 import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
+import io.github.leewyatt.rxcontrols.RXCommand;
+import io.github.leewyatt.rxcontrols.RXCommandPalette;
 import io.github.leewyatt.rxcontrols.RXImageFit;
 import io.github.leewyatt.rxcontrols.RXItemsJustify;
 import io.github.leewyatt.rxcontrols.RXAccordion;
@@ -242,6 +244,7 @@ final class ThemeGalleryCards {
         list.add(card("RXChipSet", "Wrapping group of selectable chips.", buildRXChipSet()));
         list.add(card("RXCircularProgressIndicator", "Ring progress with centered text.", buildRXCircularProgressIndicator()));
         list.add(card("RXClipPathImageView", "Image clipped to an SVG path.", buildRXClipPathImageView()));
+        list.add(card("RXCommandPalette", "Commands found by typing, over the window.", buildRXCommandPalette()));
         list.add(card("RXCopyButton", "Copies to the clipboard and confirms with a check.", buildRXCopyButton()));
         list.add(wide("RXDashboardPane", "Grid of cards the user drags and resizes.", buildRXDashboardPane()));
         list.add(card("RXDatePicker", "Text field with a popup calendar.", buildRXDatePicker()));
@@ -1760,6 +1763,27 @@ final class ThemeGalleryCards {
             dialog.show(open);
         });
         return open;
+    }
+
+    private static Node buildRXCommandPalette() {
+        Label last = new Label("Nothing run yet");
+        RXCommandPalette palette = new RXCommandPalette();
+        for (String text : List.of("New file", "Open file", "Save", "Print")) {
+            RXCommand command = new RXCommand(text, event -> last.setText("Last run: " + text));
+            command.setSection("File");
+            palette.getCommands().add(command);
+        }
+        RXCommand align = new RXCommand("Align text");
+        align.setSection("Format");
+        for (String text : List.of("Left", "Center", "Right")) {
+            align.getChildren().add(new RXCommand(text, event -> last.setText("Last run: " + text)));
+        }
+        palette.getCommands().add(align);
+        Button open = new Button("Open command palette");
+        open.setOnAction(event -> palette.show(open));
+        VBox box = new VBox(10.0, open, last);
+        box.setAlignment(Pos.CENTER);
+        return box;
     }
 
     private static Node buildRXSnackbarHost() {

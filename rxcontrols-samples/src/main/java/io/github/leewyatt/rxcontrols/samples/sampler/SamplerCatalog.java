@@ -24,6 +24,7 @@ import io.github.leewyatt.rxcontrols.RXChipInput;
 import io.github.leewyatt.rxcontrols.RXChipSet;
 import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXClipPathImageView;
+import io.github.leewyatt.rxcontrols.RXCommandPalette;
 import io.github.leewyatt.rxcontrols.RXCopyButton;
 import io.github.leewyatt.rxcontrols.RXDatePicker;
 import io.github.leewyatt.rxcontrols.RXDateRangePicker;
@@ -147,6 +148,7 @@ import io.github.leewyatt.rxcontrols.samples.demo.RXCheckBoxDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXChipInputDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXCircularProgressIndicatorDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXClipPathImageViewDemo;
+import io.github.leewyatt.rxcontrols.samples.demo.RXCommandPaletteDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXCopyButtonDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDatePickerDemo;
 import io.github.leewyatt.rxcontrols.samples.demo.RXDateRangePickerDemo;
@@ -297,6 +299,7 @@ import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXChipSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXChipSetSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXCircularProgressIndicatorSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXClipPathImageViewSamples;
+import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXCommandPaletteSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXCopyButtonSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDashboardPaneSamples;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.RXDateRangeSamples;
@@ -409,6 +412,7 @@ import io.github.leewyatt.rxcontrols.samples.showcase.RXChipSetShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXChipShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXCircularProgressIndicatorShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXClipPathImageViewShowcase;
+import io.github.leewyatt.rxcontrols.samples.showcase.RXCommandPaletteShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXCopyButtonShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXDatePickerShowcase;
 import io.github.leewyatt.rxcontrols.samples.showcase.RXDateRangePickerShowcase;
@@ -759,6 +763,8 @@ final class SamplerCatalog {
         c = SamplerCategory.OVERLAYS;
         list.add(single(c, RXDialog.class, RXDialogShowcase::new, RXDialogDemo.class)
                 .withSamples(RXDialogSamples::create));
+        list.add(single(c, RXCommandPalette.class, RXCommandPaletteShowcase::new, RXCommandPaletteDemo.class)
+                .withSamples(RXCommandPaletteSamples::create));
         list.add(single(c, RXPopover.class, RXPopoverShowcase::new, null)
                 .withSamples(RXPopoverSamples::create));
         list.add(single(c, RXDrawerPane.class, RXDrawerPaneShowcase::new, RXDrawerPaneDemo.class)

@@ -2,7 +2,7 @@
 
 中文 | [English](README.md)
 
-RXControls 是面向桌面应用的 JavaFX 17+ 控件库，包含 **127 个 UI 组件** 和 **8 个布局组件**。你可以用它实现可搜索的多选框、日期范围选择器、虚拟化看板和可编辑的仪表盘。
+RXControls 是面向桌面应用的 JavaFX 17+ 控件库，包含 **128 个 UI 组件** 和 **8 个布局组件**。你可以用它实现可搜索的多选框、日期范围选择器、虚拟化看板和可编辑的仪表盘。
 
 [运行 Sampler](#运行-sampler) · [安装](#安装) · [快速开始](#快速开始) · [组件目录](#组件目录) · [公开 API](#完整公开-api-索引)
 
@@ -146,6 +146,8 @@ RXAtlantaFXThemeBridge.install(scene);
 mvn -pl rxcontrols -am install -DskipTests
 mvn -pl rxcontrols-samples javafx:run
 ```
+
+按 **Ctrl+Shift+P**（macOS 上为 **⌘⇧P**）可以打开命令面板。依次输入 `switch` 打开页面、`dark` 选择深色主题、`fade` 更换页面转场，每次按 **Enter** 确认。它就是一个 [`RXCommandPalette`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/SamplerCommands.java)，你也可以加到自己的窗口里。
 
 按 **Ctrl+K**（macOS 上为 **⌘K**）可以按组件名或分类名搜索。提供 **Open demo** 的页面可以打开独立示例，提供 **Open showcase** 的页面可以交互式调整属性。
 
@@ -406,6 +408,7 @@ paged.setPaginationHalignment(HPos.CENTER);
 | `RXDialog<R>` | 显示在 `RXOverlayPane` 内的对话框，默认开启模态，支持否决关闭请求和异步接收结果。 |
 | `RXDialogContent` | 为 `RXDialog` 提供带标题和正文的标准内容区。 |
 | `RXDialogContentBase` | 可访问所属对话框的 `Region`，用于自定义对话框内容。 |
+| `RXCommandPalette` | 命令面板，列出应用的全部命令供搜索，显示在最近的 `RXOverlayPane` 内，可全程用键盘操作。 |
 | `RXSnackbarHost` | 管理消息条的显示、排队、替换和关闭。 |
 | `RXTour` | 提供分步引导，在 `RXOverlayPane` 上加遮罩，露出每一步的目标节点，并在旁边显示步骤卡片。 |
 
@@ -413,13 +416,33 @@ paged.setPaginationHalignment(HPos.CENTER);
 
 `RXDialogs.busy(owner, indicator, message)` 支持自定义的忙碌指示节点，消息可以留空。指示节点仅用于展示，需要取消按钮等交互内容时请直接使用 `RXDialog`。
 
+**命令面板**
+
+每个窗口保留一个 `RXCommandPalette`，用按钮和快捷键打开。用户选定命令后，面板先关闭并归还焦点，再调用命令的处理器。
+
+```java
+var palette = new RXCommandPalette();
+var theme = new RXCommand("切换主题");
+theme.getChildren().addAll(
+        new RXCommand("浅色", event -> useLightTheme()),
+        new RXCommand("深色", event -> useDarkTheme()));
+var settings = new RXCommand("打开设置", event -> openSettings());
+settings.getKeywords().addAll("偏好", "选项");
+palette.getCommands().addAll(settings, theme);
+
+var scene = new Scene(new RXOverlayPane(root));
+scene.getAccelerators().put(KeyCombination.valueOf("Shortcut+Shift+P"), () -> palette.show(root));
+```
+
+[编辑器示例](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXCommandPaletteDemo.java)演示菜单和面板共用一个动作。命令可以随时添加、禁用或移除。`getRecentCommands()` 返回最近执行的命令，搜索框为空时它们排在最前面。
+
 **选择宿主**
 
 将场景根节点包进 `RXOverlayPane`，覆盖层即可铺满窗口。也可以只包住页面的某个区域。查找从发起请求的节点自身开始，优先使用最近的宿主。如需在最外层显示，可用 `RXOverlayPane.findOutermost(owner)` 查找最外层宿主，找到后将该宿主作为 owner 传入。对话框内的验证提示位于所属对话框上方，后续弹出的模态框会遮住这些提示。
 
-对话框、消息条和引导可以沿弹窗的 owner 继续查找外部宿主。粒子效果、导航菜单面板和验证反馈需要在自身窗口内找到宿主。
+对话框、命令面板、消息条和引导可以沿弹窗的 owner 继续查找外部宿主。粒子效果、导航菜单面板和验证反馈需要在自身窗口内找到宿主。
 
-找不到宿主时，显示对话框或消息条、启动引导、调用 `RXNavigationMenu.show(item)` 会抛出 `IllegalStateException`。粒子效果、用户操作触发的导航菜单面板和验证提示会记录警告并保持隐藏。
+找不到宿主时，显示对话框、命令面板或消息条、启动引导、调用 `RXNavigationMenu.show(item)` 会抛出 `IllegalStateException`。粒子效果、用户操作触发的导航菜单面板和验证提示会记录警告并保持隐藏。
 
 ## 完整公开 API 索引
 
@@ -430,6 +453,7 @@ paged.setPaginationHalignment(HPos.CENTER);
 - 动画和显示配置：`RXAnimationTrigger`、`RXImageFit`、`RXItemsJustify`、`RXPlacement`、`RXSliderIndicatorDisplay`、`RXSliderIndicatorPosition`。
 - 滚动配置：`RXScrollAlignment`、`RXScrollAxis`、`RXScrollBoundaryPolicy`、`RXSmoothScrollMode`、`RXSmoothScrollOptions`、`RXSmoothScrollSupport`、`RXSmoothScroller`。
 - Dialog 配置和 facade：`RXDialogAware`、`RXDialogs`。
+- 命令面板模型：`RXCommand`。
 - 日期时间值：`RXDateRange`、`RXDateTimeRange`、`RXMonthRange`、`RXQuarterRange`、`RXTimeRange`、`RXYearQuarter`、`RXYearRange`。
 - 虚拟视图支持：`RXIndexedSelectionModel`、`RXListSection`、`RXTileSection`。
 - Cascader 模型：`RXCascaderItem`、`RXCascaderPath`。
@@ -574,7 +598,7 @@ backButton.setOnAction(event -> pages.transitionTo(inbox, TransitionDirection.BA
 包 `io.github.leewyatt.rxcontrols.skins` 导出默认 Skin，应用可以在确有需要时继承或替换：
 
 - 基础设施与基类：`RXSkinBase`、`RXSkinDisposer`、`RXFieldBaseSkin`、`RXMaterialFieldBaseSkin`。
-- 通用控件：`RXAccordionSkin`、`RXAudioSpectrumSkin`、`RXAvatarSkin`、`RXBadgeSkin`、`RXBarSpinnerSkin`、`RXBorderBeamSkin`、`RXBreadcrumbBarSkin`、`RXCarouselSkin`、`RXCircularProgressIndicatorSkin`、`RXDialogSkin`、`RXDigitSkin`、`RXDotPulseSkin`、`RXDrawerPaneSkin`、`RXDualPaneSkin`、`RXPagedPaneSkin`、`RXPaginationSkin`、`RXPlaceholderSkin`、`RXRibbonBadgeSkin`、`RXSkeletonSkin`、`RXSnackbarHostSkin`、`RXStatePaneSkin`、`RXStepperSkin`、`RXTimelineViewSkin`、`RXTitledPaneSkin`、`RXTourSkin`。
+- 通用控件：`RXAccordionSkin`、`RXAudioSpectrumSkin`、`RXAvatarSkin`、`RXBadgeSkin`、`RXBarSpinnerSkin`、`RXBorderBeamSkin`、`RXBreadcrumbBarSkin`、`RXCarouselSkin`、`RXCircularProgressIndicatorSkin`、`RXCommandPaletteSkin`、`RXDialogSkin`、`RXDigitSkin`、`RXDotPulseSkin`、`RXDrawerPaneSkin`、`RXDualPaneSkin`、`RXPagedPaneSkin`、`RXPaginationSkin`、`RXPlaceholderSkin`、`RXRibbonBadgeSkin`、`RXSkeletonSkin`、`RXSnackbarHostSkin`、`RXStatePaneSkin`、`RXStepperSkin`、`RXTimelineViewSkin`、`RXTitledPaneSkin`、`RXTourSkin`。
 - 按钮与选择：`RXButtonSkin`、`RXCheckBoxSkin`、`RXChipSkin`、`RXChipInputSkin`、`RXChipSetSkin`、`RXCopyButtonSkin`、`RXFillButtonSkin`、`RXFillLabelSkin`、`RXFloatingActionButtonSkin`、`RXHoldButtonSkin`、`RXLineButtonSkin`、`RXLineLabelSkin`、`RXMenuButtonSkin`、`RXMenuListSkin`、`RXNavigationMenuSkin`、`RXRadioButtonSkin`、`RXReactionButtonSkin`、`RXSegmentedControlSkin`、`RXSelectBoxSkin`、`RXSidebarSkin`、`RXSpeedDialSkin`、`RXSwitchButtonSkin`、`RXTabPaneSkin`、`RXTaskButtonSkin`、`RXToggleButtonSkin`、`RXTransitionButtonSkin`、`RXTransitionLabelSkin`。
 - 文本和数字字段：`RXAutoCompleteFieldSkin`、`RXFilterFieldSkin`、`RXMaterialPasswordFieldSkin`、`RXMaterialTextFieldSkin`、`RXPasswordFieldSkin`、`RXSearchFieldSkin`、`RXTextFieldSkin`。
 - 日期时间控件：`RXCalendarViewSkin`、`RXDatePickerSkin`、`RXDateRangePickerSkin`、`RXDateRangeViewSkin`、`RXDateTimePickerSkin`、`RXDateTimeRangePickerSkin`、`RXDateTimeViewSkin`、`RXMonthPickerSkin`、`RXMonthRangePickerSkin`、`RXMonthRangeViewSkin`、`RXMonthViewSkin`、`RXQuarterPickerSkin`、`RXQuarterRangePickerSkin`、`RXQuarterRangeViewSkin`、`RXQuarterViewSkin`、`RXTimePickerSkin`、`RXTimeRangePickerSkin`、`RXTimeViewSkin`、`RXWeekPickerSkin`、`RXWeekRangePickerSkin`、`RXWeekRangeViewSkin`、`RXWeekViewSkin`、`RXYearPickerSkin`、`RXYearRangePickerSkin`、`RXYearRangeViewSkin`、`RXYearViewSkin`。

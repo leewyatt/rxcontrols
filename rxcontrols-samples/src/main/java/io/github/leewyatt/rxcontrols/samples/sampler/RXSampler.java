@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler;
 
 import atlantafx.base.theme.PrimerDark;
 import io.github.leewyatt.rxcontrols.RXBreadcrumbBar;
+import io.github.leewyatt.rxcontrols.RXCommandPalette;
 import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.RXPlacement;
 import io.github.leewyatt.rxcontrols.RXPopover;
@@ -68,6 +69,10 @@ public class RXSampler extends Application {
     // A quick fade keeps navigation snappy. The other effects need more time to read.
     private static final Duration FADE_DURATION = Duration.millis(180.0);
     private static final Duration EFFECT_DURATION = Duration.millis(520.0);
+    private static final KeyCombination SEARCH_KEYS =
+            new KeyCodeCombination(KeyCode.K, KeyCombination.SHORTCUT_DOWN);
+    private static final KeyCombination COMMAND_KEYS =
+            new KeyCodeCombination(KeyCode.P, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN);
 
     private final List<SamplerEntry> entries = SamplerCatalog.entries();
     // In access order the eldest page is never the one on display or the one fading out,
@@ -89,6 +94,10 @@ public class RXSampler extends Application {
     private final Button previous = new Button();
     private final Button next = new Button();
     private final Label position = new Label();
+    private final RXCommandPalette palette = new RXCommandPalette();
+    private final Button commandsButton = new Button();
+    private final Label commandKeys = new Label(COMMAND_KEYS.getDisplayText());
+    private final Map<String, Runnable> transitions = new LinkedHashMap<>();
 
     private SamplerNav nav;
     private SamplerEntry current;
@@ -117,11 +126,26 @@ public class RXSampler extends Application {
                 RXSampler.class.getResource("rx-sampler.css").toExternalForm());
         // Some page animations of the carousel showcase rotate in 3D.
         scene.setCamera(new PerspectiveCamera());
-        scene.getAccelerators().put(new KeyCodeCombination(KeyCode.K, KeyCombination.SHORTCUT_DOWN),
-                nav::focusSearch);
+        // Scene accelerators also run while the palette is open, over the page.
+        scene.getAccelerators().put(SEARCH_KEYS, () -> {
+            if (!palette.isShowing()) {
+                nav.focusSearch();
+            }
+        });
+        palette.getCommands().setAll(SamplerCommands.create(entries, this::openFromPalette, transitions));
+        Runnable showPalette = () -> palette.show(commandsButton);
+        // Taken keys stay with what took them, and the button does not name them.
+        boolean keysFree = scene.getAccelerators().putIfAbsent(COMMAND_KEYS, showPalette) == null;
+        commandKeys.setVisible(keysFree);
+        commandKeys.setManaged(keysFree);
 
         show(entries.get(0));
-        stage.setOnHidden(event -> pages.values().forEach(RXSampler::dispose));
+        stage.setOnHidden(event -> {
+            scene.getAccelerators().remove(COMMAND_KEYS, showPalette);
+            palette.close();
+            palette.getCommands().clear();
+            pages.values().forEach(RXSampler::dispose);
+        });
         stage.setScene(scene);
         stage.setTitle("RXControls Sampler");
         stage.setMinWidth(960.0);
@@ -151,12 +175,28 @@ public class RXSampler extends Application {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox bar = new HBox(10.0, crumbs, spacer, buildTransitionButton(),
+        // In a narrow window only the path gives way: it folds into a menu.
+        SamplerThemeSwitcher themes = new SamplerThemeSwitcher();
+        themes.setMinWidth(Region.USE_PREF_SIZE);
+        HBox bar = new HBox(10.0, crumbs, spacer, buildCommandsButton(), buildTransitionButton(),
                 // buildSnapshotButton(),
-                new SamplerThemeSwitcher());
+                themes);
         bar.getStyleClass().add("top-bar");
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
+    }
+
+    private Button buildCommandsButton() {
+        commandKeys.getStyleClass().add("keys");
+        HBox content = new HBox(glyph("search-glyph"), new Label("Commands"), commandKeys);
+        content.getStyleClass().add("container");
+        commandsButton.getStyleClass().add("commands-button");
+        commandsButton.setContentDisplay(ContentDisplay.GRAPHIC_ONLY);
+        commandsButton.setGraphic(content);
+        commandsButton.setMinWidth(Region.USE_PREF_SIZE);
+        commandsButton.setAccessibleText("Commands");
+        commandsButton.setOnAction(event -> palette.show(commandsButton));
+        return commandsButton;
     }
 
     private Button buildTransitionButton() {
@@ -197,6 +237,7 @@ public class RXSampler extends Application {
                 popover.hide();
             });
             options.getChildren().add(option);
+            transitions.put(transition.name(), () -> selectTransition(button, option, transition));
             if (transition == fade) {
                 selectTransition(button, option, transition);
             }
@@ -305,6 +346,11 @@ public class RXSampler extends Application {
         previous.setText(before.name());
         next.setText(after.name());
         position.setText((to + 1) + " / " + entries.size());
+    }
+
+    private void openFromPalette(SamplerEntry entry) {
+        nav.reveal(entry);
+        show(entry);
     }
 
     private List<Object> crumbChildren(List<Object> path) {

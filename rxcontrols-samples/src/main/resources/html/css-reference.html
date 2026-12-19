@@ -573,13 +573,14 @@ tr.found td { background: var(--tint); }
 <a href="#rxSkeletonPane">RXSkeletonPane</a>
 </section>
 <section>
-<h2>Dialogs &amp; overlays<small>8</small></h2>
+<h2>Dialogs &amp; overlays<small>9</small></h2>
 <a href="#rxOverlayPane">RXOverlayPane</a>
 <a href="#rxBackdrop">RXBackdrop</a>
 <a href="#rxDrawerPane">RXDrawerPane</a>
 <a href="#rxDialog">RXDialog</a>
 <a href="#rxDialogContent">RXDialogContent</a>
 <a href="#rxDialogContentBase">RXDialogContentBase</a>
+<a href="#rxCommandPalette">RXCommandPalette</a>
 <a href="#rxSnackbarHost">RXSnackbarHost</a>
 <a href="#rxTour">RXTour</a>
 </section>
@@ -624,7 +625,7 @@ tr.found td { background: var(--tint); }
 <article id="intro" data-group="Essentials">
 <header><div class="over">Essentials</div><h1 tabindex="-1">CSS reference</h1>
 <p class="lead">Find a JavaFX selector, check its initial value and copy a rule into your application stylesheet.</p></header>
-<div class="stats"><span><b>135</b> controls &amp; layouts</span><span><b>8</b> cells</span><a href="#propertyIndex"><b>210</b> property names</a><a href="#colorTokens"><b>24</b> color tokens</a></div>
+<div class="stats"><span><b>136</b> controls &amp; layouts</span><span><b>8</b> cells</span><a href="#propertyIndex"><b>210</b> property names</a><a href="#colorTokens"><b>24</b> color tokens</a></div>
 <section class="demo" aria-label="Selector example">
 <div class="preview">
 <div class="example-title">Selected track</div>
@@ -670,7 +671,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <section><h3>Content &amp; motion</h3><div><a href="#rxContentPane">RXContentPane</a> <a href="#rxTransitionPane">RXTransitionPane</a> <a href="#rxDualPane">RXDualPane</a> <a href="#rxCarousel">RXCarousel</a> <a href="#rxStatePane">RXStatePane</a> <a href="#rxPlaceholder">RXPlaceholder</a> <a href="#rxRipplePane">RXRipplePane</a> <a href="#rxBorderBeam">RXBorderBeam</a></div></section>
 <section><h3>Text &amp; media</h3><div><a href="#rxTextView">RXTextView</a> <a href="#rxHighlightTextView">RXHighlightTextView</a> <a href="#rxFillLabel">RXFillLabel</a> <a href="#rxLineLabel">RXLineLabel</a> <a href="#rxTransitionLabel">RXTransitionLabel</a> <a href="#rxDigit">RXDigit</a> <a href="#rxAvatar">RXAvatar</a> <a href="#rxImageView">RXImageView</a> <a href="#rxImagePane">RXImagePane</a> <a href="#rxZoomPane">RXZoomPane</a> <a href="#rxZoomNavigator">RXZoomNavigator</a> <a href="#rxClipPathImageView">RXClipPathImageView</a> <a href="#rxAudioSpectrum">RXAudioSpectrum</a> <a href="#rxLrcView">RXLrcView</a> <a href="#rxLrcLineView">RXLrcLineView</a></div></section>
 <section><h3>Progress &amp; feedback</h3><div><a href="#rxBadge">RXBadge</a> <a href="#rxRibbonBadge">RXRibbonBadge</a> <a href="#rxCircularProgressIndicator">RXCircularProgressIndicator</a> <a href="#rxWaveProgressIndicator">RXWaveProgressIndicator</a> <a href="#rxSegmentedProgressBar">RXSegmentedProgressBar</a> <a href="#rxSegmentedStepIndicator">RXSegmentedStepIndicator</a> <a href="#rxBarSpinner">RXBarSpinner</a> <a href="#rxDotPulse">RXDotPulse</a> <a href="#rxSkeleton">RXSkeleton</a> <a href="#rxSkeletonPane">RXSkeletonPane</a></div></section>
-<section><h3>Dialogs &amp; overlays</h3><div><a href="#rxOverlayPane">RXOverlayPane</a> <a href="#rxBackdrop">RXBackdrop</a> <a href="#rxDrawerPane">RXDrawerPane</a> <a href="#rxDialog">RXDialog</a> <a href="#rxDialogContent">RXDialogContent</a> <a href="#rxDialogContentBase">RXDialogContentBase</a> <a href="#rxSnackbarHost">RXSnackbarHost</a> <a href="#rxTour">RXTour</a></div></section>
+<section><h3>Dialogs &amp; overlays</h3><div><a href="#rxOverlayPane">RXOverlayPane</a> <a href="#rxBackdrop">RXBackdrop</a> <a href="#rxDrawerPane">RXDrawerPane</a> <a href="#rxDialog">RXDialog</a> <a href="#rxDialogContent">RXDialogContent</a> <a href="#rxDialogContentBase">RXDialogContentBase</a> <a href="#rxCommandPalette">RXCommandPalette</a> <a href="#rxSnackbarHost">RXSnackbarHost</a> <a href="#rxTour">RXTour</a></div></section>
 <section><h3>Cells &amp; headers</h3><div><a href="#rxListCell">RXListCell</a> <a href="#rxListSectionHeaderCell">RXListSectionHeaderCell</a> <a href="#rxTileCell">RXTileCell</a> <a href="#rxTileSectionHeaderCell">RXTileSectionHeaderCell</a> <a href="#rxMasonryCell">RXMasonryCell</a> <a href="#rxKanbanCardCell">RXKanbanCardCell</a> <a href="#rxCascaderCell">RXCascaderCell</a> <a href="#rxSearchFieldCell">RXSearchFieldCell</a></div></section>
 <section><h3>Shared layers</h3><div><a href="#rxPopup">PopupCard</a> <a href="#rippleLayer">RippleLayer</a> <a href="#stateOverlay">StateOverlay</a> <a href="#burstLayer">BurstLayer</a></div></section>
 </div>
@@ -978,7 +979,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-elevation-umbra-color</code><span class="help">Shadow color</span></td><td><span class="ink" style="background-color:rgba(0, 0, 0, 0.2)"></span><code>rgba(0, 0, 0, 0.2)</code></td><td><code>ladder(-rx-surface, rgba(0, 0, 0, 0.5) 45%, -color-shadow-default 46%)</code></td></tr>
 </tbody></table></div>
 <details><summary>Where the roles are defined</summary>
-<div class="options"><code>.rx-accordion</code> <code>.rx-audio-spectrum</code> <code>.rx-auto-complete-field</code> <code>.rx-avatar</code> <code>.rx-backdrop</code> <code>.rx-badge</code> <code>.rx-bar-spinner</code> <code>.rx-border-beam</code> <code>.rx-box</code> <code>.rx-breadcrumb-bar</code> <code>.rx-button</code> <code>.rx-calendar-view</code> <code>.rx-carousel</code> <code>.rx-cascader</code> <code>.rx-cascader-view</code> <code>.rx-check-box</code> <code>.rx-chip</code> <code>.rx-chip-set</code> <code>.rx-chip-input</code> <code>.rx-circular-progress-indicator</code> <code>.rx-clip-path-image-view</code> <code>.rx-col</code> <code>.rx-color-picker</code> <code>.rx-color-view</code> <code>.rx-content-pane</code> <code>.rx-copy-button</code> <code>.rx-dashboard-card</code> <code>.rx-dashboard-pane</code> <code>.rx-dialog</code> <code>.rx-dialog-content</code> <code>.rx-digit</code> <code>.rx-dot-pulse</code> <code>.rx-drawer-pane</code> <code>.rx-date-picker</code> <code>.rx-date-range-picker</code> <code>.rx-date-range-view</code> <code>.rx-date-time-picker</code> <code>.rx-date-time-range-picker</code> <code>.rx-date-time-view</code> <code>.rx-dual-pane</code> <code>.rx-fill-button</code> <code>.rx-fill-label</code> <code>.rx-filter-field</code> <code>.rx-flow-pane</code> <code>.rx-decimal-field</code> <code>.rx-double-field</code> <code>.rx-floating-action-button</code> <code>.rx-highlight-text-view</code> <code>.rx-hold-button</code> <code>.rx-image-pane</code> <code>.rx-image-view</code> <code>.rx-integer-field</code> <code>.rx-line-button</code> <code>.rx-line-label</code> <code>.rx-long-field</code> <code>.rx-lrc-line-view</code> <code>.rx-lrc-view</code> <code>.rx-masonry-pane</code> <code>.rx-masonry-view</code> <code>.rx-month-picker</code> <code>.rx-month-range-picker</code> <code>.rx-month-range-view</code> <code>.rx-month-view</code> <code>.rx-material-decimal-field</code> <code>.rx-material-double-field</code> <code>.rx-material-integer-field</code> <code>.rx-material-long-field</code> <code>.rx-material-text-field</code> <code>.rx-material-password-field</code> <code>.rx-navigation-menu</code> <code>.rx-overlay-pane</code> <code>.rx-paged-pane</code> <code>.rx-pagination</code> <code>.rx-password-field</code> <code>.rx-placeholder</code> <code>.popup-card</code> <code>.rx-quarter-picker</code> <code>.rx-quarter-range-picker</code> <code>.rx-quarter-range-view</code> <code>.rx-quarter-view</code> <code>.rx-radio-button</code> <code>.rx-radio-toggle-button</code> <code>.rx-rating</code> <code>.rx-reaction-button</code> <code>.rx-ribbon-badge</code> <code>.rx-ripple-pane</code> <code>.rx-row</code> <code>.rx-search-field</code> <code>.rx-seek-bar</code> <code>.rx-segmented-control</code> <code>.rx-segmented-progress-bar</code> <code>.rx-segmented-step-indicator</code> <code>.rx-select-box</code> <code>.rx-sidebar</code> <code>.rx-snackbar-host</code> <code>.rx-speed-dial</code> <code>.rx-stepper</code> <code>.rx-slider</code> <code>.rx-range-slider</code> <code>.rx-skeleton</code> <code>.rx-skeleton-pane</code> <code>.rx-state-pane</code> <code>.rx-switch-button</code> <code>.rx-task-button</code> <code>.rx-text-field</code> <code>.rx-text-view</code> <code>.rx-kanban-view</code> <code>.rx-list-view</code> <code>.rx-menu-button</code> <code>.rx-menu-list</code> <code>.rx-tab-pane</code> <code>.rx-tile-pane</code> <code>.rx-tile-view</code> <code>.rx-titled-pane</code> <code>.rx-time-picker</code> <code>.rx-time-range-picker</code> <code>.rx-time-view</code> <code>.rx-timeline-view</code> <code>.rx-toggle-button</code> <code>.rx-tour</code> <code>.rx-transfer-view</code> <code>.rx-transition-button</code> <code>.rx-transition-label</code> <code>.rx-transition-pane</code> <code>.rx-wave-progress-indicator</code> <code>.rx-week-picker</code> <code>.rx-week-range-picker</code> <code>.rx-week-range-view</code> <code>.rx-week-view</code> <code>.rx-year-picker</code> <code>.rx-year-range-picker</code> <code>.rx-year-range-view</code> <code>.rx-year-view</code></div></details>
+<div class="options"><code>.rx-accordion</code> <code>.rx-audio-spectrum</code> <code>.rx-auto-complete-field</code> <code>.rx-avatar</code> <code>.rx-backdrop</code> <code>.rx-badge</code> <code>.rx-bar-spinner</code> <code>.rx-border-beam</code> <code>.rx-box</code> <code>.rx-breadcrumb-bar</code> <code>.rx-button</code> <code>.rx-calendar-view</code> <code>.rx-carousel</code> <code>.rx-cascader</code> <code>.rx-cascader-view</code> <code>.rx-check-box</code> <code>.rx-chip</code> <code>.rx-chip-set</code> <code>.rx-chip-input</code> <code>.rx-circular-progress-indicator</code> <code>.rx-clip-path-image-view</code> <code>.rx-col</code> <code>.rx-color-picker</code> <code>.rx-color-view</code> <code>.rx-command-palette</code> <code>.rx-content-pane</code> <code>.rx-copy-button</code> <code>.rx-dashboard-card</code> <code>.rx-dashboard-pane</code> <code>.rx-dialog</code> <code>.rx-dialog-content</code> <code>.rx-digit</code> <code>.rx-dot-pulse</code> <code>.rx-drawer-pane</code> <code>.rx-date-picker</code> <code>.rx-date-range-picker</code> <code>.rx-date-range-view</code> <code>.rx-date-time-picker</code> <code>.rx-date-time-range-picker</code> <code>.rx-date-time-view</code> <code>.rx-dual-pane</code> <code>.rx-fill-button</code> <code>.rx-fill-label</code> <code>.rx-filter-field</code> <code>.rx-flow-pane</code> <code>.rx-decimal-field</code> <code>.rx-double-field</code> <code>.rx-floating-action-button</code> <code>.rx-highlight-text-view</code> <code>.rx-hold-button</code> <code>.rx-image-pane</code> <code>.rx-image-view</code> <code>.rx-integer-field</code> <code>.rx-line-button</code> <code>.rx-line-label</code> <code>.rx-long-field</code> <code>.rx-lrc-line-view</code> <code>.rx-lrc-view</code> <code>.rx-masonry-pane</code> <code>.rx-masonry-view</code> <code>.rx-month-picker</code> <code>.rx-month-range-picker</code> <code>.rx-month-range-view</code> <code>.rx-month-view</code> <code>.rx-material-decimal-field</code> <code>.rx-material-double-field</code> <code>.rx-material-integer-field</code> <code>.rx-material-long-field</code> <code>.rx-material-text-field</code> <code>.rx-material-password-field</code> <code>.rx-navigation-menu</code> <code>.rx-overlay-pane</code> <code>.rx-paged-pane</code> <code>.rx-pagination</code> <code>.rx-password-field</code> <code>.rx-placeholder</code> <code>.popup-card</code> <code>.rx-quarter-picker</code> <code>.rx-quarter-range-picker</code> <code>.rx-quarter-range-view</code> <code>.rx-quarter-view</code> <code>.rx-radio-button</code> <code>.rx-radio-toggle-button</code> <code>.rx-rating</code> <code>.rx-reaction-button</code> <code>.rx-ribbon-badge</code> <code>.rx-ripple-pane</code> <code>.rx-row</code> <code>.rx-search-field</code> <code>.rx-seek-bar</code> <code>.rx-segmented-control</code> <code>.rx-segmented-progress-bar</code> <code>.rx-segmented-step-indicator</code> <code>.rx-select-box</code> <code>.rx-sidebar</code> <code>.rx-snackbar-host</code> <code>.rx-speed-dial</code> <code>.rx-stepper</code> <code>.rx-slider</code> <code>.rx-range-slider</code> <code>.rx-skeleton</code> <code>.rx-skeleton-pane</code> <code>.rx-state-pane</code> <code>.rx-switch-button</code> <code>.rx-task-button</code> <code>.rx-text-field</code> <code>.rx-text-view</code> <code>.rx-kanban-view</code> <code>.rx-list-view</code> <code>.rx-menu-button</code> <code>.rx-menu-list</code> <code>.rx-tab-pane</code> <code>.rx-tile-pane</code> <code>.rx-tile-view</code> <code>.rx-titled-pane</code> <code>.rx-time-picker</code> <code>.rx-time-range-picker</code> <code>.rx-time-view</code> <code>.rx-timeline-view</code> <code>.rx-toggle-button</code> <code>.rx-tour</code> <code>.rx-transfer-view</code> <code>.rx-transition-button</code> <code>.rx-transition-label</code> <code>.rx-transition-pane</code> <code>.rx-wave-progress-indicator</code> <code>.rx-week-picker</code> <code>.rx-week-range-picker</code> <code>.rx-week-range-view</code> <code>.rx-week-view</code> <code>.rx-year-picker</code> <code>.rx-year-range-picker</code> <code>.rx-year-range-view</code> <code>.rx-year-view</code></div></details>
 <h2>Local lookups and properties</h2><p>Some controls introduce smaller palettes. For example, <code>-rx-bar-fill</code> is a color lookup on <a href="#rxBarSpinner">RXBarSpinner</a> and <a href="#rxSeekBar">RXSeekBar</a>, but a styleable paint on <a href="#rxAudioSpectrum">RXAudioSpectrum</a>. Use the last one for a gradient across the spectrum bars.</p><div class="related"><strong>See also</strong> <a href="#themes">Themes &amp; CSS scope</a> <a href="#rxBadge">RXBadge</a> <a href="#rxRating">RXRating</a> <a href="#rxSlider">RXSlider</a> <a href="#rxDialog">RXDialog</a></div>
 </article>
 
@@ -1120,6 +1121,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <h2>In-scene layers</h2><div class="table"><table class=""><thead><tr><th scope="col">Entry point</th><th scope="col">Style target</th></tr></thead>
 <tbody>
 <tr><td><a href="#rxDialog">RXDialog</a> / RXDialogs</td><td><code>.rx-dialog &gt; .panel</code> draws the dialog surface. Use <a href="#rxDialogContent">RXDialogContent</a> to style the standard heading and body.</td></tr>
+<tr><td><a href="#rxCommandPalette">RXCommandPalette</a></td><td><code>.rx-command-palette</code> styles the search field and the list. The card around them belongs to an <a href="#rxDialog">RXDialog</a>, so <code>.rx-dialog &gt; .panel</code> draws its surface. Put the stylesheet on the scene or overlay host.</td></tr>
 <tr><td><a href="#rxNavigationMenu">RXNavigationMenu</a></td><td><code>.rx-navigation-menu &gt; .morph-card</code> uses the menu as its styleable parent. Put the stylesheet on the scene or overlay host. Reopen the panel after changing the menu’s classes.</td></tr>
 <tr><td><a href="#rxTour">RXTour</a></td><td><code>.rx-tour &gt; .morph-card</code> styles the floating step. The application node receives <code>:tour-target</code>.</td></tr>
 <tr><td><a href="#rxSnackbarHost">RXSnackbarHost</a> / RXSnackbars</td><td><code>.rx-snackbar-host &gt; .snackbar:warning</code> targets one severity on the active bar.</td></tr>
@@ -13127,6 +13129,221 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 }</code></pre></figure>
 <p class="hint">This type adds no CSS properties beyond <code>Region</code>. Use JavaFX properties on the matching nodes.</p>
 <div class="related"><strong>See also</strong> <a href="#rxDialogContent">RXDialogContent</a> <a href="#rxDialog">RXDialog</a></div>
+</article>
+
+<article id="rxCommandPalette" data-group="Dialogs &amp; overlays">
+<header><div class="over">Dialogs &amp; overlays</div><h1 tabindex="-1">RXCommandPalette</h1>
+<p class="lead">Style the search field, the rows and the key hints here. The card around them is the panel of an <a href="#rxDialog">RXDialog</a>.</p></header>
+<dl class="spec">
+<dt>Style classes</dt><dd><code class="pill">.rx-command-palette</code></dd>
+<dt>Extends</dt><dd><code>Control</code></dd>
+</dl>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-command-palette &gt; .container</b> {
+    <i>-fx-pref-width</i>: 38em;
+}
+
+<b>.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:selected</b> {
+    <i>-fx-background-color</i>: -rx-primary-bg;
+}</code></pre></figure>
+<p class="hint">This type adds no CSS properties beyond <code>Control</code>. Use JavaFX properties on the matching nodes.</p>
+<h2>Pseudo-classes</h2>
+<div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell</code></td><td><code class="pill">:selected</code><span class="help">The active command, which Enter runs.</span> <code class="pill">:disabled</code><span class="help">A command that cannot be run now.</span></td></tr>
+</tbody></table></div>
+<h2>Parts of a row</h2>
+<p>Each is a child of <code>.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell &gt; .container</code> and is hidden when the command does not need it.</p>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
+<tbody>
+<tr><td><code>.graphic-slot</code></td><td>Graphic of the command</td></tr>
+<tr><td><code>.title</code></td><td>Text, with the matching characters highlighted</td></tr>
+<tr><td><code>.path</code></td><td>Name of the command that contains this one</td></tr>
+<tr><td><code>.unavailable</code></td><td>Says that the command is disabled</td></tr>
+<tr><td><code>.accelerator</code></td><td>Key hint</td></tr>
+<tr><td><code>.arrow</code></td><td>The command opens a list of its own</td></tr>
+</tbody></table></div>
+<h2>Default skin paths</h2>
+<p>The search icon gives way to the back button and the name of the opened command while its children are listed.</p>
+<div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
+<tbody>
+<tr><td><code>.rx-command-palette &gt; .container</code></td><td>VBox</td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .header</code></td><td>HBox</td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .header &gt; .search-icon</code></td><td>Region</td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .header &gt; .back-button</code></td><td>Button</td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .header &gt; .back-button &gt; .icon</code></td><td>Region</td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .header &gt; .level</code></td><td>Label</td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .header &gt; .query-field</code></td><td>TextField</td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .rx-list-view</code></td><td><a href="#rxListView">RXListView</a></td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .placeholder &gt; .placeholder</code></td><td>Label</td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-section-header-cell</code></td><td><a href="#rxListSectionHeaderCell">RXListSectionHeaderCell</a></td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell</code></td><td><a href="#rxListCell">RXListCell</a></td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell &gt; .container</code></td><td>HBox</td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .footer</code></td><td>HBox</td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .footer &gt; .hint</code></td><td>HBox</td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .footer &gt; .hint &gt; .key</code></td><td>Label</td></tr>
+<tr><td><code>.rx-command-palette &gt; .container &gt; .footer &gt; .hint &gt; .caption</code></td><td>Label</td></tr>
+</tbody></table></div>
+<details><summary>Theme rules <small>27</small></summary>
+<h3>rx-controls.css</h3>
+<pre class="rules"><code>.rx-command-palette &gt; .container {
+    -fx-pref-width: 46em;
+}
+
+.rx-command-palette &gt; .container &gt; .header {
+    -fx-alignment: center-left;
+    -fx-spacing: 0.5em;
+    -fx-padding: 0.5em 1em;
+    -fx-border-color: -rx-focus-bg;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.rx-command-palette &gt; .container &gt; .header &gt; .search-icon {
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-pref-width: 1.166667em;
+    -fx-pref-height: 1.166667em;
+    -fx-shape: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z";
+}
+
+.rx-command-palette &gt; .container &gt; .header &gt; .back-button {
+    -fx-pref-width: 2em;
+    -fx-pref-height: 2em;
+    -fx-padding: 0.5em;
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 50%;
+    -fx-effect: null;
+    -fx-cursor: hand;
+}
+
+.rx-command-palette &gt; .container &gt; .header &gt; .back-button:hover {
+    -fx-background-color: -rx-focus-bg;
+}
+
+.rx-command-palette &gt; .container &gt; .header &gt; .back-button:focused {
+    -fx-background-color: -rx-focus, -rx-surface-variant;
+    -fx-background-insets: 0, 1px;
+}
+
+.rx-command-palette &gt; .container &gt; .header &gt; .back-button &gt; .icon {
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-pref-width: 0.583333em;
+    -fx-pref-height: 0.916667em;
+    -fx-shape: "M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z";
+}
+
+.rx-command-palette &gt; .container &gt; .header &gt; .level {
+    -fx-max-width: 14em;
+    -fx-padding: 0.166667em 0.5em;
+    -fx-background-color: -rx-focus-bg;
+    -fx-background-radius: 3;
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-command-palette &gt; .container &gt; .header &gt; .query-field {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-effect: null;
+    -fx-padding: 0.333333em 0;
+    -fx-font-size: 1.166667em;
+    -fx-text-fill: -rx-on-surface;
+    -fx-prompt-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-command-palette &gt; .container &gt; .rx-list-view {
+    -fx-pref-height: 28em;
+    -fx-padding: 0.5em;
+    -rx-section-header-height: 2.333333em;
+}
+
+.rx-command-palette &gt; .container &gt; .rx-list-view,
+.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport {
+    -fx-background-color: transparent;
+}
+
+.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .placeholder &gt; .placeholder {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-section-header-cell {
+    -fx-background-color: transparent;
+    -fx-padding: 0.666667em 0.5em 0.333333em 0.5em;
+    -fx-font-size: 0.916667em;
+}
+
+.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell {
+    -fx-label-padding: 0.5em;
+    -fx-background-radius: 4;
+    -rx-ripple-enabled: false;
+    -rx-state-overlay-enabled: false;
+}
+
+.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:selected {
+    -fx-background: derive(-fx-base, 26.4%);
+    -fx-background-color: ladder(-fx-background, -rx-primary-bg 45%, -rx-selection 46%);
+}
+
+.rx-theme-atlantafx .rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:selected {
+    -fx-background-color: -rx-selection;
+}
+
+.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell &gt; .container {
+    -fx-alignment: center-left;
+    -fx-spacing: 0.666667em;
+}
+
+.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell &gt; .container &gt; .label {
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell &gt; .container &gt; .arrow {
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-pref-width: 0.416667em;
+    -fx-pref-height: 0.666667em;
+    -fx-shape: "M 0 0 L 5 4 L 0 8 Z";
+}
+
+.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:selected &gt; .container &gt; .label {
+    -fx-text-fill: -rx-on-surface;
+}
+
+.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:selected &gt; .container &gt; .arrow {
+    -fx-background-color: -rx-on-surface;
+}
+
+.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:disabled &gt; .container &gt; * {
+    -fx-opacity: 0.5;
+}
+
+.rx-command-palette &gt; .container &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:disabled &gt; .container &gt; .unavailable {
+    -fx-opacity: 1;
+}
+
+.rx-command-palette &gt; .container &gt; .footer {
+    -fx-alignment: center-left;
+    -fx-spacing: 1.333333em;
+    -fx-padding: 0.5em 1em;
+    -fx-border-color: -rx-focus-bg;
+    -fx-border-width: 1px 0 0 0;
+}
+
+.rx-command-palette &gt; .container &gt; .footer &gt; .hint {
+    -fx-alignment: center-left;
+    -fx-spacing: 0.416667em;
+}
+
+.rx-command-palette &gt; .container &gt; .footer &gt; .hint &gt; .label {
+    -fx-font-size: 0.916667em;
+    -fx-text-fill: -rx-on-surface-secondary;
+}
+
+.rx-command-palette &gt; .container &gt; .footer &gt; .hint &gt; .key {
+    -fx-padding: 0 0.363636em;
+    -fx-border-color: -rx-focus-bg;
+    -fx-border-radius: 3;
+}</code></pre>
+</details>
+<div class="related"><strong>See also</strong> <a href="#rxDialog">RXDialog</a> <a href="#rxOverlayPane">RXOverlayPane</a> <a href="#rxListView">RXListView</a> <a href="#colorTokens">Color tokens</a></div>
 </article>
 
 <article id="rxSnackbarHost" data-group="Dialogs &amp; overlays">
