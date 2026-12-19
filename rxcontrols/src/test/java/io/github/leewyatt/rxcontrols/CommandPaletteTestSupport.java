@@ -1,13 +1,18 @@
 package io.github.leewyatt.rxcontrols;
 
+import com.sun.javafx.scene.SceneHelper;
 import io.github.leewyatt.rxcontrols.internal.CommandPaletteModel.Row;
 import javafx.event.EventType;
 import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.TextField;
+import javafx.scene.input.InputMethodEvent;
+import javafx.scene.input.InputMethodHighlight;
+import javafx.scene.input.InputMethodTextRun;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
@@ -110,6 +115,38 @@ final class CommandPaletteTestSupport {
 
     void press(Node target, KeyCode code) {
         target.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+        layout();
+    }
+
+    /** An input method shows this text in the field, not committed yet. */
+    void compose(String composed) {
+        List<InputMethodTextRun> runs = composed.isEmpty()
+                ? List.of() : List.of(new InputMethodTextRun(composed, InputMethodHighlight.UNSELECTED_RAW));
+        field().fireEvent(new InputMethodEvent(
+                InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, runs, "", composed.length()));
+        layout();
+    }
+
+    void commit(String text) {
+        field().fireEvent(new InputMethodEvent(
+                InputMethodEvent.INPUT_METHOD_TEXT_CHANGED, List.of(), text, text.length()));
+        layout();
+    }
+
+    /** The pointer at the center of a node: the scene picks the target itself. */
+    void pointer(Node node, EventType<MouseEvent> type, MouseButton button) {
+        Bounds bounds = node.getLayoutBounds();
+        Point2D at = node.localToScene(bounds.getCenterX(), bounds.getCenterY());
+        boolean down = type == MouseEvent.MOUSE_PRESSED;
+        SceneHelper.processMouseEvent(scene, new MouseEvent(type, at.getX(), at.getY(), at.getX(), at.getY(),
+                button, button == MouseButton.NONE ? 0 : 1, false, false, false, false,
+                down && button == MouseButton.PRIMARY, false, down && button == MouseButton.SECONDARY,
+                false, false, false, null));
+    }
+
+    void pointerClick(Node node, MouseButton button) {
+        pointer(node, MouseEvent.MOUSE_PRESSED, button);
+        pointer(node, MouseEvent.MOUSE_RELEASED, button);
         layout();
     }
 

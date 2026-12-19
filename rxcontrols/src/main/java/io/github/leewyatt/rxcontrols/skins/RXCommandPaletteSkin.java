@@ -53,9 +53,6 @@ import java.util.List;
  */
 public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
 
-    // Wide enough for a command, its parent and its keys; grows with the font.
-    private static final int QUERY_COLUMNS = 40;
-
     private final InvalidationListener skinListener = observable -> install();
     private final CommandPaletteModel model;
 
@@ -142,7 +139,6 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
 
         level.getStyleClass().add("level");
         queryField.getStyleClass().add("query-field");
-        queryField.setPrefColumnCount(QUERY_COLUMNS);
         queryField.setAccessibleText(Translations.text("RXCommandPalette.query"));
         HBox.setHgrow(queryField, Priority.ALWAYS);
 
@@ -208,8 +204,10 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
             queryField.requestFocus();
             return;
         }
-        if (kind == Kind.BACK && backButton.isFocused()) {
-            // Before the button goes.
+        if (kind == Kind.BACK && backButton.getScene() != null
+                && backButton.getScene().getFocusOwner() == backButton) {
+            // Before the button goes. Not isFocused(): a command that becomes unavailable
+            // ends the level in a window in the background too.
             queryField.requestFocus();
         }
         if (fresh || kind == Kind.OPEN || kind == Kind.ENTER || kind == Kind.BACK || kind == Kind.CLOSE) {
@@ -254,11 +252,11 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
             boolean sectioned = !rows.isEmpty() && rows.get(0).section() != null;
             list.setSectionKeyFactory(sectioned ? Row::section : null);
             list.getItems().setAll(rows);
-            String empty = !rows.isEmpty() ? null : Translations.text(snapshot.query().isBlank()
-                    ? "RXCommandPalette.noCommands" : "RXCommandPalette.noMatches");
-            placeholder.setText(empty);
-            queryField.setAccessibleHelp(empty);
         }
+        String empty = !rows.isEmpty() ? null : Translations.text(snapshot.query().isBlank()
+                ? "RXCommandPalette.noCommands" : "RXCommandPalette.noMatches");
+        placeholder.setText(empty);
+        queryField.setAccessibleHelp(empty);
         if (snapshot.active() < 0) {
             list.getSelectionModel().clearSelection();
         } else if (list.getSelectionModel().getSelectedIndex() != snapshot.active()) {
@@ -387,7 +385,7 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
                 }
             }
             case BACK_SPACE -> {
-                if (!composing && queryField.getText().isEmpty() && model.back()) {
+                if (queryField.getText().isEmpty() && model.back()) {
                     event.consume();
                 }
             }
@@ -432,8 +430,8 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
         CommandCell cell = cellAt(event.getTarget());
         Row pressed = pressedRow;
         pressedRow = null;
-        if (cell != null && pressed != null && event.getButton() == MouseButton.PRIMARY
-                && event.getClickCount() == 1 && cell.getItem().sameTarget(pressed)) {
+        if (cell != null && pressed != null && event.getClickCount() == 1
+                && cell.getItem().sameTarget(pressed)) {
             run(cell.getItem());
         }
     }
@@ -627,7 +625,7 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
         @Override
         public void executeAccessibleAction(AccessibleAction action, Object... parameters) {
             if (action == AccessibleAction.FIRE) {
-                if (getItem() != null && !isDisabled()) {
+                if (getItem() != null) {
                     run(getItem());
                 }
             } else {
