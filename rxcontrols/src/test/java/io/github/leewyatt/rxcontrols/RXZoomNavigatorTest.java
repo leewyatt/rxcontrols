@@ -9,9 +9,11 @@ import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
@@ -171,7 +173,7 @@ class RXZoomNavigatorTest {
             return stage;
         });
         try {
-            Image first = awaitPreview(v, null);
+            Image first = awaitPreview(v.preview, null);
             runFx(() -> {
                 assertEquals(180, first.getWidth());
                 assertEquals(102, first.getHeight());
@@ -188,7 +190,7 @@ class RXZoomNavigatorTest {
                 assertSame(first, v.preview.getImage());
                 v.map.refreshPreview();
             });
-            Image refreshed = awaitPreview(v, first);
+            Image refreshed = awaitPreview(v.preview, first);
             runFx(() -> {
                 assertEquals(Color.LIME, refreshed.getPixelReader().getColor(20, 50));
                 left.setX(-300);
@@ -199,7 +201,7 @@ class RXZoomNavigatorTest {
                 v.pane.setContent(new Rectangle(800, 600, Color.PURPLE));
                 v.layout();
             });
-            Image replaced = awaitPreview(v, null);
+            Image replaced = awaitPreview(v.preview, null);
             runFx(() -> {
                 assertEquals(Color.PURPLE, replaced.getPixelReader().getColor(30, 30));
                 v.map.refreshPreview();
@@ -213,9 +215,37 @@ class RXZoomNavigatorTest {
         }
     }
 
-    private static Image awaitPreview(MapView v, Image previous) throws Exception {
+    @Test
+    void refreshUsesNewImageSizeWhenTheNavigatorIsLaidOutFirst() throws Exception {
+        ImageView photo = new ImageView(new WritableImage(1600, 900));
+        RXZoomPane pane = onFx(() -> new RXZoomPane(photo));
+        RXZoomNavigator map = onFx(() -> new RXZoomNavigator(pane));
+        Stage window = onFx(() -> {
+            map.setPreviewMode(PreviewMode.SNAPSHOT);
+            Stage stage = new Stage();
+            stage.setScene(new Scene(new HBox(map, pane), 900, 500));
+            stage.show();
+            return stage;
+        });
+        try {
+            ImageView preview = onFx(() -> (ImageView) map.lookup(".preview"));
+            Image landscape = awaitPreview(preview, null);
+            runFx(() -> {
+                photo.setImage(new WritableImage(900, 1600));
+                pane.fitToViewport();
+                map.refreshPreview();
+            });
+            Image portrait = awaitPreview(preview, landscape);
+            assertEquals(68, portrait.getWidth());
+            assertEquals(120, portrait.getHeight());
+        } finally {
+            runFx(window::close);
+        }
+    }
+
+    private static Image awaitPreview(ImageView preview, Image previous) throws Exception {
         for (int i = 0; i < 100; i++) {
-            Image image = onFx(v.preview::getImage);
+            Image image = onFx(preview::getImage);
             if (image != null && image != previous) {
                 return image;
             }

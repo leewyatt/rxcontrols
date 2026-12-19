@@ -140,6 +140,14 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
     @Override
     protected void layoutChildren(double x, double y, double w, double h) {
         container.resizeRelocate(x, y, w, h);
+        if (captureRequested && pane != null && pane.isNeedsLayout()) {
+            // A navigator before the pane can otherwise freeze the previous
+            // image dimensions into the one-shot snapshot parameters.
+            pane.layout();
+            if (!installed) {
+                return;
+            }
+        }
         draw();
         if (captureRequested && container.isVisible()) {
             capture();
