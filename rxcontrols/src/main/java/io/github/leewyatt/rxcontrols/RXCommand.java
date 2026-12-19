@@ -46,6 +46,12 @@ public class RXCommand {
     // ==================== Constructors ====================
 
     /**
+     * Creates an empty command. It is not shown until it has a text.
+     */
+    public RXCommand() {
+    }
+
+    /**
      * Creates a command without a handler: the start of a command with
      * {@link #getChildren() children}.
      *
