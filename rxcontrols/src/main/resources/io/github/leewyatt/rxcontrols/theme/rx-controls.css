@@ -5457,6 +5457,7 @@
  *                                                                             *
  ******************************************************************************/
 .rx-transfer-view {
+    -rx-selected-fill: -rx-primary-bg;
     -fx-background-color: -rx-outline, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
@@ -5465,6 +5466,7 @@
 
 .rx-theme-atlantafx .rx-transfer-view,
 .rx-theme-atlantafx.rx-transfer-view {
+    -rx-selected-fill: -fx-selection-bar-non-focused;
     -fx-background-color: -rx-outline, -rx-surface-variant;
 }
 
@@ -5534,13 +5536,21 @@
     -fx-padding: 0 0.5em;
 }
 
+/* The check box already marks the row, so a pale tint replaces the solid selection bar.
+   The colors in the row follow -fx-background, which the list sets to that bar; this is
+   the color behind the tint. */
+.rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell:selected {
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: -rx-selected-fill;
+}
+
 .rx-transfer-view > .container > .side > .content > .rx-list-view:focused > .viewport > .content > .rx-list-cell:focused {
     -fx-background-color: -rx-focus-bg;
     -fx-background-insets: 0;
 }
 
 .rx-transfer-view > .container > .side > .content > .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused {
-    -fx-background-color: -fx-background, -rx-focus-bg;
+    -fx-background-color: -rx-selected-fill, -rx-focus-bg;
 }
 
 .rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell:restricted {

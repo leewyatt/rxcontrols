@@ -8629,7 +8629,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .down-button</code></td><td>Move down</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button</code></td><td>Move to the bottom</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>29</small></summary>
+<details><summary>Theme rules <small>30</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
@@ -8639,6 +8639,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 }
 
 .rx-transfer-view {
+    -rx-selected-fill: -rx-primary-bg;
     -fx-background-color: -rx-outline, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
@@ -8647,6 +8648,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 
 .rx-theme-atlantafx .rx-transfer-view,
 .rx-theme-atlantafx.rx-transfer-view {
+    -rx-selected-fill: -fx-selection-bar-non-focused;
     -fx-background-color: -rx-outline, -rx-surface-variant;
 }
 
@@ -8716,13 +8718,18 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-padding: 0 0.5em;
 }
 
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:selected {
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: -rx-selected-fill;
+}
+
 .rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:focused {
     -fx-background-color: -rx-focus-bg;
     -fx-background-insets: 0;
 }
 
 .rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused {
-    -fx-background-color: -fx-background, -rx-focus-bg;
+    -fx-background-color: -rx-selected-fill, -rx-focus-bg;
 }
 
 .rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:restricted {
