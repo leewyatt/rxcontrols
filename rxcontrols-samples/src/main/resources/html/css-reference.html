@@ -8581,7 +8581,6 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
 <tbody>
 <tr><td><code>.rx-transfer-view</code></td><td><code class="pill">:horizontal</code> <code class="pill">:vertical</code></td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view</code></td><td><code class="pill">:no-cursor</code><span class="help">No row has keyboard focus.</span></td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell</code></td><td><code class="pill">:restricted</code><span class="help">The validator refuses to move this item to the other side. Every cell gets this state, including those from <code>cellFactory</code>.</span></td></tr>
 </tbody></table></div>
 <h2>Default skin paths</h2>
@@ -8630,7 +8629,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .down-button</code></td><td>Move down</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button</code></td><td>Move to the bottom</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>30</small></summary>
+<details><summary>Theme rules <small>29</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
@@ -8703,10 +8702,6 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-background-insets: 0;
     -fx-background-radius: 0;
     -fx-padding: 0;
-}
-
-.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:focused:no-cursor {
-    -fx-background-color: -rx-surface-variant;
 }
 
 .rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport {

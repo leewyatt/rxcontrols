@@ -5522,10 +5522,6 @@
     -fx-padding: 0;
 }
 
-.rx-transfer-view > .container > .side > .content > .rx-list-view:focused:no-cursor {
-    -fx-background-color: -rx-surface-variant;
-}
-
 .rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport {
     -fx-background-color: transparent;
 }

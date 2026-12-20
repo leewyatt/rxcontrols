@@ -55,7 +55,6 @@ import java.util.function.Predicate;
 public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
     private static final PseudoClass RESTRICTED = PseudoClass.getPseudoClass("restricted");
-    private static final PseudoClass NO_CURSOR = PseudoClass.getPseudoClass("no-cursor");
     private final InvalidationListener skinListener = ignored -> activate();
     private final TransferModel<T, K> model;
 
@@ -384,9 +383,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             disposer.registerDisposeTask(() -> list.setPlaceholder(null));
             disposer.registerBinding(list.placeholderProperty(),
                     side == Side.SOURCE ? view.sourcePlaceholderProperty() : view.targetPlaceholderProperty());
-            list.pseudoClassStateChanged(NO_CURSOR, list.getFocusedIndex() < 0);
-            disposer.registerListener(list.focusedIndexProperty(),
-                    () -> list.pseudoClassStateChanged(NO_CURSOR, list.getFocusedIndex() < 0));
             updateFactory();
             disposer.registerBinding(list.converterProperty(), view.converterProperty());
             disposer.registerListener(view.cellFactoryProperty(), this::updateFactory);
