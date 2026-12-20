@@ -71,6 +71,18 @@ public final class TransferModel<T, K> {
         return targetKeys.getReadOnlyProperty();
     }
 
+    /** @return an immutable snapshot of the unassigned items in catalog order */
+    public List<T> sourceItems() {
+        Map<K, T> available = new LinkedHashMap<>(catalog);
+        targetKeys().forEach(available::remove);
+        return List.copyOf(available.values());
+    }
+
+    /** @return an immutable snapshot of the assigned items in target order */
+    public List<T> targetItems() {
+        return targetKeys().stream().map(catalog::get).toList();
+    }
+
     /** @return the last completed command for the installed skin */
     public ReadOnlyObjectProperty<Update> updateProperty() {
         return update.getReadOnlyProperty();

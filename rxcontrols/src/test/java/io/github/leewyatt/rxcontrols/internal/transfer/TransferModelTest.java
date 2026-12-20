@@ -22,6 +22,23 @@ class TransferModelTest {
     private record Member(int id, String name) {
     }
 
+    /** Equal by name alone, so that only the key tells two slots apart. */
+    private record Slot(int id, String name) {
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Slot slot && name.equals(slot.name);
+        }
+
+        @Override
+        public int hashCode() {
+            return name.hashCode();
+        }
+    }
+
+    private static List<Integer> ids(List<Slot> slots) {
+        return slots.stream().map(Slot::id).toList();
+    }
+
     private final TransferModel<Member, Integer> members = new TransferModel<>(this, Member::id);
     private final List<Member> directory = List.of(new Member(1, "Alex"), new Member(2, "Alex"));
 
@@ -123,6 +140,48 @@ class TransferModelTest {
         assertEquals(List.of("c", "b", "a", "d", "e", "f"), List.copyOf(model.catalog().keySet()));
         model.load(items, List.of());
         assertEquals(items, List.copyOf(model.catalog().keySet()));
+    }
+
+    @Test
+    void itemSnapshotsFollowTheCurrentOrdersAndCanBeLoadedAgain() {
+        TransferModel<Slot, Integer> model = new TransferModel<>(this, Slot::id);
+        assertEquals(List.of(), model.sourceItems());
+        assertEquals(List.of(), model.targetItems());
+        model.load(List.of(new Slot(1, "Tax"), new Slot(2, "Name"), new Slot(3, "Tax"), new Slot(4, "City"),
+                new Slot(5, "Phone")), List.of(4, 3));
+        List<Slot> source = model.sourceItems();
+        List<Slot> target = model.targetItems();
+        assertEquals(List.of(1, 2, 5), ids(source));
+        assertEquals(List.of(4, 3), ids(target));
+        assertThrows(UnsupportedOperationException.class, source::clear);
+        assertThrows(UnsupportedOperationException.class, target::clear);
+
+        model.reorder(true, Set.of(5), Order.TOP);
+        model.reorder(false, Set.of(3), Order.TOP);
+        assertEquals(List.of(1, 2, 5), ids(source));
+        assertEquals(List.of(4, 3), ids(target));
+        assertEquals(List.of(5, 1, 2), ids(model.sourceItems()));
+        assertEquals(List.of(3, 4), ids(model.targetItems()));
+
+        List<Slot> saved = new ArrayList<>(model.sourceItems());
+        saved.addAll(model.targetItems());
+        model.load(saved, model.targetKeys());
+        assertEquals(List.of(5, 1, 2), ids(model.sourceItems()));
+        assertEquals(List.of(3, 4), ids(model.targetItems()));
+    }
+
+    @Test
+    void resultObserversSeeBothSidesOfTheSameChange() {
+        members.load(directory, List.of(2));
+        List<List<Member>> seen = new ArrayList<>();
+        members.targetKeysProperty().addListener((o, old, keys) -> {
+            seen.add(members.sourceItems());
+            seen.add(members.targetItems());
+        });
+        members.move(true, Set.of(1));
+        members.load(List.of(new Member(3, "Lin"), new Member(4, "Kim")), List.of(4));
+        assertEquals(List.of(List.of(), List.of(directory.get(1), directory.get(0)),
+                List.of(new Member(3, "Lin")), List.of(new Member(4, "Kim"))), seen);
     }
 
     @Test

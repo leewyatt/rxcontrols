@@ -311,7 +311,7 @@ columns.setSourceReorderable(false);
 columns.load(List.of("name", "email", "city"), List.of("email", "name"));
 ```
 
-Single arrows move marked rows. Double arrows move all eligible matches, including rows outside the viewport. Filtering and marking leave the export order unchanged. Save the immutable list from `getTargetKeys()` or observe `targetKeysProperty()` for changes. The [project members example](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTransferViewSamples.java) uses stable IDs for people with the same name and customizes search with `setFilterFactory`.
+Single arrows move marked rows. Double arrows move all eligible matches, including rows outside the viewport. Filtering and marking leave the export order unchanged. Save the immutable list from `getTargetKeys()` or observe `targetKeysProperty()` for changes. `getSourceItems()` and `getTargetItems()` return the items of each side in their current order. The [project members example](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTransferViewSamples.java) uses stable IDs for people with the same name and customizes search with `setFilterFactory`.
 
 The [Sampler overview](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/HomeTiles.java) pairs a Kanban board and a masonry photo wall with a calendar, a wave indicator and a digital clock.
 

@@ -346,6 +346,10 @@ class RXTransferViewInteractionTest {
             assertEquals(ORDER, page.view.getTargetKeys());
             page.view.setFilterFactory(query -> query::contains);
             page.right.setText("email|phone|dept");
+            assertEquals(List.of("id"), page.source.getItems());
+            assertEquals(3, page.target.getItems().size());
+            assertEquals(FIELDS.stream().filter(field -> !ORDER.contains(field)).toList(), page.view.getSourceItems());
+            assertEquals(ORDER, page.view.getTargetItems());
             assertTrue(page.down.isDisabled());
             assertTrue(page.up.isDisabled());
             alt(page.target, KeyCode.UP);

@@ -176,6 +176,25 @@ public class RXTransferView<T, K> extends Control {
         return model.targetKeys();
     }
 
+    /**
+     * Returns the available items in their current order, including those a search
+     * hides. Reordering them does not change the target keys, so an application that
+     * keeps this order has to read it here.
+     * @return an immutable snapshot that later changes do not affect
+     */
+    public final List<T> getSourceItems() {
+        return model.sourceItems();
+    }
+
+    /**
+     * Returns the assigned items in target order, including those a search hides.
+     * They match {@link #getTargetKeys()} one by one.
+     * @return an immutable snapshot that later changes do not affect
+     */
+    public final List<T> getTargetItems() {
+        return model.targetItems();
+    }
+
     // ==================== Add Validator ====================
 
     private final ObjectProperty<Predicate<T>> addValidator =
@@ -389,7 +408,8 @@ public class RXTransferView<T, K> extends Control {
     /**
      * Enables source ordering, initially true. Reordering changes the available
      * items' catalog positions while keeping assigned positions intact. It leaves
-     * the target keys unchanged. Loading a catalog resets the source order.
+     * the target keys unchanged. {@link #getSourceItems()} returns the new order,
+     * and loading a catalog resets it.
      * @return the sourceReorderable property
      */
     public final BooleanProperty sourceReorderableProperty() {
