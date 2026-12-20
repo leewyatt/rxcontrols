@@ -4,9 +4,12 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.css.PseudoClass;
+import javafx.geometry.BoundingBox;
+import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
+import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
@@ -112,6 +115,49 @@ class RXTransferViewStyleTest {
     }
 
     @Test
+    void actionGroupsAreCenteredUntilCssAlignsThem() throws Exception {
+        runFx(() -> {
+            var page = members();
+            var panel = page.source.getParent();
+            var groups = page.view.lookupAll(".container > .actions");
+            assertEquals(3, groups.size());
+            for (Orientation orientation : Orientation.values()) {
+                boolean vertical = orientation == Orientation.VERTICAL;
+                page.view.setOrientation(orientation);
+                page.layout();
+                var area = panel.localToScene(panel.getLayoutBounds());
+                for (var group : groups) {
+                    var buttons = buttonBounds(group);
+                    if (vertical) {
+                        assertEquals(area.getCenterX(), buttons.getCenterX(), 1);
+                    } else {
+                        assertEquals(area.getCenterY(), buttons.getCenterY(), 1);
+                    }
+                    group.setStyle(vertical ? "-fx-alignment: center-right;" : "-fx-alignment: top-center;");
+                }
+                page.layout();
+                for (var group : groups) {
+                    var buttons = buttonBounds(group);
+                    if (vertical) {
+                        assertEquals(area.getMaxX(), buttons.getMaxX(), 1);
+                    } else {
+                        assertEquals(area.getMinY(), buttons.getMinY(), 1);
+                    }
+                    group.setStyle("");
+                }
+            }
+        });
+    }
+
+    private static Bounds buttonBounds(Node group) {
+        var buttons = ((Parent) group).getChildrenUnmodifiable();
+        var first = buttons.get(0).localToScene(buttons.get(0).getLayoutBounds());
+        var last = buttons.get(buttons.size() - 1).localToScene(buttons.get(buttons.size() - 1).getLayoutBounds());
+        return new BoundingBox(first.getMinX(), first.getMinY(),
+                last.getMaxX() - first.getMinX(), last.getMaxY() - first.getMinY());
+    }
+
+    @Test
     void listsFillTheirPanelsBelowTheHeaderWithOrWithoutSearch() throws Exception {
         runFx(() -> {
             var page = fields();
@@ -147,18 +193,22 @@ class RXTransferViewStyleTest {
     }
 
     @Test
-    void headerGraphicsCanStandAloneAndKeepTheListsAligned() throws Exception {
+    void headerGraphicsCanStandAloneAndOnlySizeTheirOwnSide() throws Exception {
         runFx(() -> {
             var page = fields();
             var source = (Label) page.view.lookup(".source > .header > .heading > .title");
             var target = (Label) page.view.lookup(".target > .header > .heading > .title");
-            var graphic = new SimpleObjectProperty<Node>(new Rectangle(16, 16));
+            page.layout();
+            double plain = page.target.getLayoutY();
+            var icon = new Rectangle(48, 48);
+            var graphic = new SimpleObjectProperty<Node>(icon);
             page.view.sourceHeaderGraphicProperty().bind(graphic);
-            page.layout();
-            var icon = new Rectangle(28, 28);
-            graphic.set(icon);
-            page.layout();
-            assertEquals(page.source.getLayoutY(), page.target.getLayoutY(), 1);
+            for (Orientation orientation : Orientation.values()) {
+                page.view.setOrientation(orientation);
+                page.layout();
+                assertTrue(page.source.getLayoutY() > plain);
+                assertEquals(plain, page.target.getLayoutY(), 1);
+            }
             page.view.setSourceHeaderText("");
             page.layout();
             assertSame(icon, source.getGraphic());
@@ -166,18 +216,12 @@ class RXTransferViewStyleTest {
             assertTrue(source.isManaged());
             assertFalse(page.source.getAccessibleText().isBlank());
             assertNull(target.getGraphic());
-            assertEquals(page.source.getLayoutY(), page.target.getLayoutY(), 1);
-
-            icon.setHeight(36);
-            page.layout();
-            assertEquals(page.source.getLayoutY(), page.target.getLayoutY(), 1);
 
             graphic.set(null);
             page.view.setTargetHeaderGraphic(icon);
             page.layout();
             assertFalse(source.isManaged());
             assertSame(icon, target.getGraphic());
-            assertEquals(page.source.getLayoutY(), page.target.getLayoutY(), 1);
             page.view.setSkin(null);
             assertNull(icon.getParent());
             assertNull(target.getGraphic());

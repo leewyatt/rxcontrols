@@ -12,15 +12,14 @@ import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.internal.transfer.TransferModel;
 import io.github.leewyatt.rxcontrols.internal.transfer.TransferModel.Kind;
 import io.github.leewyatt.rxcontrols.internal.transfer.TransferModel.Order;
+import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
-import javafx.geometry.HPos;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
-import javafx.geometry.VPos;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
@@ -29,13 +28,10 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
-import javafx.scene.layout.RowConstraints;
-import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 import javafx.util.StringConverter;
 
@@ -55,7 +51,6 @@ import java.util.function.Predicate;
  */
 public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
-    private static final int ACTIONS_PER_GROUP = 4;
     private static final PseudoClass RESTRICTED = PseudoClass.getPseudoClass("restricted");
     private static final PseudoClass SELECTABLE = PseudoClass.getPseudoClass("selectable");
     private static final PseudoClass NO_CURSOR = PseudoClass.getPseudoClass("no-cursor");
@@ -63,7 +58,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
     private final TransferModel<T, K> model;
 
     private final GridPane container = new GridPane();
-    private final TilePane actions = new TilePane();
+    private final RXBox actions = new RXBox();
     private final RXButton addButton = actionButton("add-button");
     private final RXButton addAllButton = actionButton("add-all-button");
     private final RXButton removeButton = actionButton("remove-button");
@@ -73,7 +68,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
     private SideView target;
     private boolean active;
     private boolean clearingQueries;
-    private long projection;
 
     // ==================== Installation ====================
 
@@ -97,8 +91,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         active = true;
         source = new SideView(Side.SOURCE);
         target = new SideView(Side.TARGET);
-        source.heading.watchTitle(target.title);
-        target.heading.watchTitle(source.title);
         container.getStyleClass().add("container");
         actions.getStyleClass().add("actions");
         message.getStyleClass().add("message");
@@ -133,7 +125,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
     @Override
     protected void disposeSkin() {
         active = false;
-        projection++;
         getChildren().remove(container);
     }
 
@@ -152,48 +143,17 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
     private void arrange() {
         boolean vertical = getSkinnable().getOrientation() == Orientation.VERTICAL;
-        container.getColumnConstraints().clear();
-        container.getRowConstraints().clear();
         int position = 0;
         for (Node child : List.of(source.actions, source, actions, target, target.actions)) {
-            if (!child.isManaged()) {
-                continue;
-            }
-            boolean toolbar = child instanceof TilePane;
-            if (child instanceof TilePane group) {
+            if (child instanceof RXBox group) {
                 group.setOrientation(vertical ? Orientation.HORIZONTAL : Orientation.VERTICAL);
-                group.setPrefColumns(vertical ? ACTIONS_PER_GROUP : 1);
-                group.setPrefRows(vertical ? 1 : ACTIONS_PER_GROUP);
-                RXSizing.lockToPrefSize(group);
             }
-            GridPane.setConstraints(child, vertical ? 0 : position, vertical ? position : 0,
-                    1, 1, HPos.CENTER, VPos.CENTER);
-            if (vertical) {
-                container.getRowConstraints().add(toolbar ? new RowConstraints() : listRow());
-            } else {
-                container.getColumnConstraints().add(toolbar ? new ColumnConstraints() : listColumn());
+            if (child.isManaged()) {
+                GridPane.setConstraints(child, vertical ? 0 : position, vertical ? position : 0);
+                position++;
             }
-            position++;
-        }
-        if (vertical) {
-            container.getColumnConstraints().add(listColumn());
-        } else {
-            container.getRowConstraints().add(listRow());
         }
         GridPane.setConstraints(message, 0, vertical ? position : 1, GridPane.REMAINING, 1);
-        container.getRowConstraints().add(new RowConstraints());
-    }
-
-    private ColumnConstraints listColumn() {
-        ColumnConstraints column = new ColumnConstraints();
-        column.setHgrow(Priority.ALWAYS);
-        return column;
-    }
-
-    private RowConstraints listRow() {
-        RowConstraints row = new RowConstraints();
-        row.setVgrow(Priority.ALWAYS);
-        return row;
     }
 
     private static void show(Node node, boolean visible) {
@@ -280,22 +240,21 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
     }
 
     private void project(SideView side, boolean reset) {
-        long current = ++projection;
         if (side != target) {
-            source.project(reset, current);
+            source.project(reset);
         }
-        if (current == projection && side != source) {
-            target.project(reset, current);
+        if (side != source) {
+            target.project(reset);
         }
-        if (current == projection) {
-            updateActions();
-            showOrderingHint();
-        }
+        updateActions();
+        showOrderingHint();
     }
 
     private void updateActions() {
-        int additions = source.describe();
-        int removals = target.describe();
+        source.updateState();
+        target.updateState();
+        int additions = source.selection.getSelectedIndices().size();
+        int removals = target.selection.getSelectedIndices().size();
         addButton.setAccessibleText(Translations.format("RXTransferView.add", additions));
         removeButton.setAccessibleText(Translations.format("RXTransferView.remove", removals));
         addAllButton.setAccessibleText(Translations.format("RXTransferView.addAll", source.eligible));
@@ -344,32 +303,9 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
     // ==================== One side ====================
 
-    private final class Heading extends HBox {
-        private void watchTitle(Label otherTitle) {
-            // Replacing the graphic can change the shared height while the title already needs layout.
-            disposer.registerListener(otherTitle.graphicProperty(), this::requestLayout);
-            // A graphic can change size without being replaced, e.g. when an image loads.
-            disposer.registerListener(otherTitle.needsLayoutProperty(), (o, old, needsLayout) -> {
-                if (needsLayout) {
-                    requestLayout();
-                }
-            });
-        }
-
-        private double contentHeight(double width) {
-            return super.computePrefHeight(width);
-        }
-
-        @Override
-        protected double computePrefHeight(double width) {
-            // Keep searches and list edges aligned even when only one title has a graphic.
-            return Math.max(source.heading.contentHeight(width), target.heading.contentHeight(width));
-        }
-    }
-
     private final class SideView extends VBox {
         private final Side side;
-        private final TilePane actions = new TilePane();
+        private final RXBox actions = new RXBox();
         private final RXButton upButton = actionButton("up-button");
         private final RXButton topButton = actionButton("top-button");
         private final RXButton downButton = actionButton("down-button");
@@ -379,7 +315,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         private final CheckBox selectAll = new CheckBox();
         private final RXListView<T> list = new RXListView<>();
         private final Label summary = new Label();
-        private final Heading heading = new Heading();
+        private final HBox heading = new HBox(selectAll, title, summary);
         private final VBox header = new VBox(heading, query);
         private final TransferSelectionModel<T> selection = new TransferSelectionModel<>(list);
         private List<K> keys = List.of();
@@ -417,7 +353,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             summary.setMinWidth(Region.USE_PREF_SIZE);
             summary.setMaxWidth(Double.MAX_VALUE);
             summary.setAlignment(Pos.CENTER_RIGHT);
-            heading.getChildren().addAll(selectAll, title, summary);
             heading.getStyleClass().add("heading");
             heading.setAlignment(Pos.CENTER_LEFT);
             HBox.setHgrow(summary, Priority.ALWAYS);
@@ -430,7 +365,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             query.setTrailing(searchIcon);
             query.setMinWidth(0);
             query.setPromptText(Translations.text("RXTransferView.search"));
-            selectAll.setAllowIndeterminate(false);
             selectAll.setMinWidth(Region.USE_PREF_SIZE);
             list.setMinWidth(0);
             list.setSelectionModel(selection);
@@ -443,6 +377,8 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
                     () -> list.pseudoClassStateChanged(NO_CURSOR, list.getFocusedIndex() < 0));
             VBox.setVgrow(list, Priority.ALWAYS);
             getChildren().addAll(header, list);
+            GridPane.setHgrow(this, Priority.ALWAYS);
+            GridPane.setVgrow(this, Priority.ALWAYS);
             updateFactory();
             disposer.registerBinding(list.converterProperty(), view.converterProperty());
             disposer.registerListener(view.cellFactoryProperty(), this::updateFactory);
@@ -613,36 +549,23 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         }
 
         private Set<K> approve(Set<K> requested) {
-            long current = projection;
             Predicate<T> allowed = validator();
-            Predicate<T> matches = matcher();
             Set<K> approved = new HashSet<>();
             for (K key : requested) {
-                if (current != projection) {
-                    return Set.of();
-                }
-                T item = model.catalog().get(key);
-                if (item != null && matches.test(item) && current == projection
-                        && (allowed == null || allowed.test(item))) {
+                if (allowed == null || allowed.test(model.catalog().get(key))) {
                     approved.add(key);
                 }
             }
-            if (current != projection) {
-                return Set.of();
-            }
             if (approved.size() != requested.size()) {
                 refresh(this);
-                if (projection != current + 1) {
-                    return Set.of();
-                }
-                if (approved.isEmpty() && active) {
+                if (approved.isEmpty()) {
                     message.setText(Translations.text("RXTransferView.noEligible"));
                 }
             }
             return approved;
         }
 
-        private void project(boolean reset, long current) {
+        private void project(boolean reset) {
             Map<K, T> catalog = model.catalog();
             List<K> assigned = model.targetKeys();
             boolean available = side == Side.SOURCE;
@@ -653,23 +576,17 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             List<K> next = new ArrayList<>();
             BitSet eligibleIndices = new BitSet();
             for (K key : available ? catalog.keySet() : assigned) {
-                if (current != projection) {
-                    return;
-                }
                 if (excluded.contains(key)) {
                     continue;
                 }
                 T item = catalog.get(key);
-                if (matches.test(item) && current == projection) {
+                if (matches.test(item)) {
                     if (allowed == null || allowed.test(item)) {
                         eligibleIndices.set(next.size());
                     }
                     next.add(key);
                     items.add(item);
                 }
-            }
-            if (current != projection) {
-                return;
             }
             Set<K> retained = reset ? Set.of() : marked();
             int cursor = list.getFocusedIndex();
@@ -720,7 +637,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             title.pseudoClassStateChanged(SELECTABLE, selectable);
         }
 
-        int describe() {
+        private void updateState() {
             List<Integer> indices = selection.getSelectedIndices();
             int count = indices.size();
             boolean blocked = !actions.isVisible() || sortingFiltered() || count == 0;
@@ -737,7 +654,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             selectAll.setIndeterminate(count > 0 && count < eligible);
             summary.setAccessibleText(Translations.format("RXTransferView.summary", count, keys.size(), total));
             summary.setText(Translations.format("RXTransferView.count", count, eligible));
-            return count;
         }
 
         void focusAfterMove(SideView destination) {

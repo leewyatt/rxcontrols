@@ -8585,7 +8585,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .source</code></td><td>SideView</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .target</code></td><td>SideView</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header</code></td><td>VBox</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .heading</code></td><td>Heading</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .heading</code></td><td>HBox</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .heading &gt; .check-box</code></td><td>CheckBox</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .heading &gt; .title</code></td><td>Label</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .heading &gt; .summary</code></td><td>Label</td></tr>
@@ -8593,7 +8593,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon</code></td><td>Region</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .rx-list-view</code></td><td><a href="#rxListView">RXListView</a></td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .rx-list-view &gt; .placeholder</code></td><td>StackPane</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .actions</code></td><td>TilePane</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .actions</code></td><td><a href="#rxBox">RXBox</a></td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button</code></td><td><a href="#rxButton">RXButton</a></td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button &gt; .icon</code></td><td>Region</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .message</code></td><td>Label</td></tr>
@@ -8713,8 +8713,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 }
 
 .rx-transfer-view &gt; .container &gt; .actions {
-    -fx-hgap: 0.583333em;
-    -fx-vgap: 0.583333em;
+    -fx-spacing: 0.583333em;
     -fx-alignment: center;
 }
 
