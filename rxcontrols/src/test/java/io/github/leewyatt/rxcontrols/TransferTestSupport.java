@@ -2,7 +2,6 @@ package io.github.leewyatt.rxcontrols;
 
 import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.util.StringConverter;
 
@@ -37,7 +36,6 @@ final class TransferTestSupport<T> {
     final RXButton removeAll;
     final RXButton up;
     final RXButton down;
-    final Label message;
 
     @SuppressWarnings("unchecked")
     TransferTestSupport(RXTransferView<T, String> view) {
@@ -46,19 +44,18 @@ final class TransferTestSupport<T> {
             new Scene(new StackPane(view), 840, 510);
         }
         layout();
-        source = (RXListView<T>) view.lookup(".source > .rx-list-view");
-        target = (RXListView<T>) view.lookup(".target > .rx-list-view");
-        left = (RXTextField) view.lookup(".source > .header > .rx-text-field");
-        right = (RXTextField) view.lookup(".target > .header > .rx-text-field");
-        allSource = (CheckBox) view.lookup(".source > .header > .heading > .check-box");
-        allTarget = (CheckBox) view.lookup(".target > .header > .heading > .check-box");
+        source = (RXListView<T>) view.lookup(".source > .content > .rx-list-view");
+        target = (RXListView<T>) view.lookup(".target > .content > .rx-list-view");
+        left = (RXTextField) view.lookup(".source > .content > .header > .rx-text-field");
+        right = (RXTextField) view.lookup(".target > .content > .header > .rx-text-field");
+        allSource = (CheckBox) view.lookup(".source > .content > .header > .heading > .check-box");
+        allTarget = (CheckBox) view.lookup(".target > .content > .header > .heading > .check-box");
         add = (RXButton) view.lookup(".add-button");
         remove = (RXButton) view.lookup(".remove-button");
         addAll = (RXButton) view.lookup(".add-all-button");
         removeAll = (RXButton) view.lookup(".remove-all-button");
-        up = (RXButton) view.lookup(".target-order > .up-button");
-        down = (RXButton) view.lookup(".target-order > .down-button");
-        message = (Label) view.lookup(".container > .message");
+        up = (RXButton) view.lookup(".target > .actions > .up-button");
+        down = (RXButton) view.lookup(".target > .actions > .down-button");
     }
 
     void layout() {
@@ -67,14 +64,14 @@ final class TransferTestSupport<T> {
     }
 
     static TransferTestSupport<String> fields() {
-        var view = new RXTransferView<String, String>(Function.identity());
+        RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
         view.setTargetReorderable(true);
         view.load(FIELDS, ORDER);
         return new TransferTestSupport<>(view);
     }
 
     static TransferTestSupport<Member> members() {
-        var view = new RXTransferView<Member, String>(Member::id);
+        RXTransferView<Member, String> view = new RXTransferView<>(Member::id);
         view.setAddValidator(member -> !member.id().equals("03"));
         view.setRemoveValidator(member -> !member.id().equals("05"));
         view.setConverter(new StringConverter<>() {
@@ -90,5 +87,14 @@ final class TransferTestSupport<T> {
         });
         view.load(MEMBERS, ASSIGNED);
         return new TransferTestSupport<>(view);
+    }
+
+    /** The members with both orders fixed, so the two refused ones cannot be marked. */
+    static TransferTestSupport<Member> fixedOrderMembers() {
+        TransferTestSupport<Member> page = members();
+        page.view.setSourceReorderable(false);
+        page.view.setTargetReorderable(false);
+        page.layout();
+        return page;
     }
 }

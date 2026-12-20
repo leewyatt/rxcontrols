@@ -62,7 +62,7 @@ class RXCommandPaletteTest {
     @Test
     void thePromptMayBeLeftOut() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             page.palette.setPromptText(null);
             page.show();
             assertNull(page.field().getPromptText());
@@ -75,7 +75,7 @@ class RXCommandPaletteTest {
     @Test
     void recentCommandsAreReadOnlyAndKeptByTheirOwnPalette() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             RXCommand open = page.add("Open");
             RXCommand save = page.add("Save");
             page.show();
@@ -132,7 +132,7 @@ class RXCommandPaletteTest {
     @Test
     void showingItAgainOnlyMovesTheFocusToTheField() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             RXCommand theme = new RXCommand("Change theme");
             theme.getChildren().addAll(page.command("Dark"), page.command("Darker"));
             page.palette.getCommands().add(theme);
@@ -154,7 +154,7 @@ class RXCommandPaletteTest {
     @Test
     void everySessionStartsAtTheRootWithAnEmptyQuery() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             page.add("Open");
             page.add("Save");
             page.show();
@@ -171,7 +171,7 @@ class RXCommandPaletteTest {
     @Test
     void withoutCommandsItStillOpensAndEnterDoesNothing() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             page.owner.setDefaultButton(true);
             page.owner.setOnAction(event -> page.log.add("default button"));
             page.show();
@@ -190,7 +190,7 @@ class RXCommandPaletteTest {
     @Test
     void escapeTheBackdropAndCloseRunNothing() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             page.add("Open");
             page.show();
             page.key(KeyCode.ESCAPE);
@@ -216,7 +216,7 @@ class RXCommandPaletteTest {
     @Test
     void aCommandRunsOnceAfterThePaletteHasClosed() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             AtomicReference<ActionEvent> received = new AtomicReference<>();
             RXCommand open = new RXCommand("Open", event -> {
                 received.set(event);
@@ -244,7 +244,7 @@ class RXCommandPaletteTest {
     @Test
     void aClosedPaletteKeepsNeitherItsOwnerNorTheCommand() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             page.add("Open");
             page.show();
             RXDialog<?> dialog = page.dialog();
@@ -259,7 +259,7 @@ class RXCommandPaletteTest {
     @Test
     void aStylesheetCannotPutATransitionBeforeTheCommand() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             page.root.getStylesheets().add("data:text/css,"
                     + ".rx-dialog%20%7B%20-fx-animated:%20true;%20-rx-close-button-visible:%20true;%20%7D");
             RXDialog<?> other = new RXDialog<>();
@@ -280,7 +280,7 @@ class RXCommandPaletteTest {
     @Test
     void theHandlerMayShowTheNextDialogOrThePaletteAgain() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             Button inside = new Button("OK");
             RXDialog<Object> next = new RXDialog<>();
             next.setAnimated(false);
@@ -309,7 +309,7 @@ class RXCommandPaletteTest {
     @Test
     void aPaletteShownAgainByTheHandlerStartsWithThatCommand() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             page.add("Settings");
             page.palette.getCommands().add(new RXCommand("Again", event -> page.palette.show(page.owner)));
             page.add("Third");
@@ -328,7 +328,7 @@ class RXCommandPaletteTest {
     @Test
     void aFailingHandlerIsReportedAndNotRemembered() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             RuntimeException failure = new IllegalStateException("not now");
             RXCommand broken = new RXCommand("Broken", event -> {
                 throw failure;
@@ -360,7 +360,7 @@ class RXCommandPaletteTest {
     @Test
     void aConsumedCloseRequestKeepsThePaletteAndForgetsTheCommand() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             page.add("Open");
             EventHandler<RXDialogEvent> veto = Event::consume;
             page.root.addEventHandler(RXDialogEvent.CLOSE_REQUEST, veto);
@@ -408,7 +408,7 @@ class RXCommandPaletteTest {
     }
 
     private static void assertNothingRuns(Change change) {
-        var page = new CommandPaletteTestSupport();
+        CommandPaletteTestSupport page = new CommandPaletteTestSupport();
         RXCommand open = page.add("Open");
         page.add("Save");
         page.root.addEventHandler(RXDialogEvent.CLOSE_REQUEST, event -> change.apply(page, open));
@@ -422,7 +422,7 @@ class RXCommandPaletteTest {
     @Test
     void aCommandOnlyRenamedWhileClosingRuns() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             RXCommand open = page.add("Open");
             page.root.addEventHandler(RXDialogEvent.CLOSE_REQUEST, event -> open.setText("Open file"));
             page.show();
@@ -437,7 +437,7 @@ class RXCommandPaletteTest {
     @Test
     void aClickRunsTheCommandItBeganOn() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             page.add("Open");
             page.add("Save");
             page.show();

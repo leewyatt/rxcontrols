@@ -305,13 +305,13 @@ workModes.clearAndSelectItems(List.of("Remote", "Hybrid"));
 [CSV 导出示例](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTransferViewDemo.java)直接用字段名作为键。调用 `load` 时传入完整字段列表和已保存的导出列顺序。下面的配置固定了来源栏顺序，用户仍可调整导出列的顺序。
 
 ```java
-var columns = new RXTransferView<String, String>(field -> field);
+RXTransferView<String, String> columns = new RXTransferView<>(field -> field);
 columns.setTargetHeaderText("Export order");
 columns.setSourceReorderable(false);
 columns.load(List.of("name", "email", "city"), List.of("email", "name"));
 ```
 
-单箭头移动已勾选的行，双箭头移动所有匹配且允许移动的行，包括需要滚动才能看到的行。搜索和勾选都不会改变导出顺序。保存时读取 `getTargetKeys()` 返回的不可变列表，也可以监听 `targetKeysProperty()` 获取变更。[项目成员示例](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTransferViewSamples.java)用稳定的 ID 区分同名成员，并通过 `setFilterFactory` 自定义搜索规则。
+单箭头移动已勾选的行，双箭头移动所有匹配且允许移动的行，包括需要滚动才能看到的行。搜索和勾选都不会改变导出顺序。保存时读取 `getTargetKeys()` 返回的不可变列表，也可以监听 `targetKeysProperty()` 获取变更。`getSourceItems()` 和 `getTargetItems()` 按当前顺序返回两栏的全部条目。[项目成员示例](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTransferViewSamples.java)用稳定的 ID 区分同名成员，并通过 `setFilterFactory` 自定义搜索规则。
 
 [Sampler 首页](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/HomeTiles.java)将看板、瀑布流照片墙、日历、波浪进度指示器和数字时钟放在同一页展示。
 
@@ -421,16 +421,16 @@ paged.setPaginationHalignment(HPos.CENTER);
 每个窗口保留一个 `RXCommandPalette`，用按钮和快捷键打开。用户选定命令后，面板先关闭并归还焦点，再调用命令的处理器。
 
 ```java
-var palette = new RXCommandPalette();
-var theme = new RXCommand("切换主题");
+RXCommandPalette palette = new RXCommandPalette();
+RXCommand theme = new RXCommand("切换主题");
 theme.getChildren().addAll(
         new RXCommand("浅色", event -> useLightTheme()),
         new RXCommand("深色", event -> useDarkTheme()));
-var settings = new RXCommand("打开设置", event -> openSettings());
+RXCommand settings = new RXCommand("打开设置", event -> openSettings());
 settings.getKeywords().addAll("偏好", "选项");
 palette.getCommands().addAll(settings, theme);
 
-var scene = new Scene(new RXOverlayPane(root));
+Scene scene = new Scene(new RXOverlayPane(root));
 scene.getAccelerators().put(KeyCombination.valueOf("Shortcut+Shift+P"), () -> palette.show(root));
 ```
 

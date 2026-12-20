@@ -5,6 +5,7 @@ import io.github.leewyatt.rxcontrols.internal.ripple.RippleLayer;
 import io.github.leewyatt.rxcontrols.skins.RXCascaderCellSkin;
 import javafx.application.Platform;
 import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.css.CssMetaData;
 import javafx.css.PseudoClass;
 import javafx.event.EventType;
@@ -29,6 +30,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -379,7 +381,7 @@ public class RXCascaderViewSkinTest {
             relayout(scene);
             ListView<?> column = (ListView<?>) view.lookup(".column0");
             Node original = filledCell(column, entry).lookup(".text-label");
-            var children = original.getParent().getChildrenUnmodifiable();
+            ObservableList<Node> children = original.getParent().getChildrenUnmodifiable();
             entry.setValue("alternate");
             assertEquals(1, children.size());
             assertEquals("alternate", ((Label) children.get(0)).getText());
@@ -640,7 +642,7 @@ public class RXCascaderViewSkinTest {
             assertEquals(1, view.lookupAll(".column2").size(),
                     "columns expand down to the selected leaf's column");
 
-            var checks = view.lookupAll(".rx-cascader-cell > .container > .check");
+            Set<Node> checks = view.lookupAll(".rx-cascader-cell > .container > .check");
             assertEquals(1, checks.stream().filter(Node::isVisible).count(),
                     "the revealed selected leaf shows its selection mark");
         });
@@ -781,7 +783,7 @@ public class RXCascaderViewSkinTest {
             scene.getRoot().applyCss();
             scene.getRoot().layout();
 
-            var checks = view.lookupAll(".rx-cascader-cell > .container > .check");
+            Set<Node> checks = view.lookupAll(".rx-cascader-cell > .container > .check");
             assertFalse(checks.isEmpty(), "check nodes should be present");
             assertEquals(1, checks.stream().filter(Node::isVisible).count(),
                     "only the selected leaf shows the check mark");
@@ -809,7 +811,7 @@ public class RXCascaderViewSkinTest {
             scene.getRoot().applyCss();
             scene.getRoot().layout();
 
-            var checks = view.lookupAll(".rx-cascader-cell > .container > .check");
+            Set<Node> checks = view.lookupAll(".rx-cascader-cell > .container > .check");
             assertFalse(checks.isEmpty(), "check nodes should be present");
             assertTrue(checks.stream().noneMatch(Node::isVisible),
                     "no check mark in multiple mode");

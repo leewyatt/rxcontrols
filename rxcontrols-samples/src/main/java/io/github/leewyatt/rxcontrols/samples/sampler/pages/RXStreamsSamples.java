@@ -378,7 +378,7 @@ public final class RXStreamsSamples {
             } else {
                 name.setText(item.name());
                 String keyword = query.get();
-                var keywords = name.getKeywords();
+                ObservableList<String> keywords = name.getKeywords();
                 if (keyword.isEmpty()) {
                     if (!keywords.isEmpty()) {
                         keywords.clear();

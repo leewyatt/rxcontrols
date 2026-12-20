@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.support;
 
 import io.github.leewyatt.rxcontrols.RXZoomPane;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -25,7 +26,7 @@ public final class ZoomControls extends HBox {
         larger.setOnAction(event -> pane.zoomIn());
         fit.setOnAction(event -> pane.fitToViewport());
 
-        var state = pane.viewProperty();
+        ReadOnlyObjectProperty<RXZoomPane.View> state = pane.viewProperty();
         percent.textProperty().bind(Bindings.createStringBinding(() ->
                 state.get() == null ? "—" : "%.0f%%".formatted(100 * state.get().zoom()), state));
         smaller.disableProperty().bind(Bindings.createBooleanBinding(() ->

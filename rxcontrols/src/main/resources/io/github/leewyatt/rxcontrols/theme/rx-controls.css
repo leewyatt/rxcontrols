@@ -2411,8 +2411,7 @@
     -fx-padding: 0 8px 0 0;
 }
 
-.rx-transfer-view > .container > .source > .header > .rx-text-field > .trailing-slot > .search-icon,
-.rx-transfer-view > .container > .target > .header > .rx-text-field > .trailing-slot > .search-icon,
+.rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .trailing-slot > .search-icon,
 .rx-search-field > .leading-slot > .container > .search-icon-wrapper > .search-icon,
 .rx-filter-field > .leading-slot > .container > .history-button > .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
@@ -4446,6 +4445,15 @@
     -fx-background-radius: 0;
 }
 
+.rx-list-view:disabled {
+    -fx-opacity: 0.4;
+}
+
+/* Prevent opacity being applied twice for JDK-8152392 */
+.rx-list-view:disabled > .viewport > .content > .rx-list-cell > .selection-indicator > .check-box {
+    -fx-opacity: 1;
+}
+
 .rx-list-view > .viewport {
     -fx-background-color: -rx-surface;
 }
@@ -5448,51 +5456,67 @@
  * RXTransferView                                                              *
  *                                                                             *
  ******************************************************************************/
-.rx-transfer-view > .container {
-    -fx-hgap: 1em;
-    -fx-vgap: 0.666667em;
+.rx-transfer-view {
+    -rx-selected-fill: -rx-primary-bg;
+    /* Softer than the focus color, which a dark row needs at full strength. */
+    -rx-focus-line: ladder(-fx-background, -rx-focus 45%, derive(-rx-focus, 60%) 46%);
+    -fx-background-color: -rx-outline, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+    -fx-padding: 1em;
 }
 
-.rx-transfer-view > .container > .source,
-.rx-transfer-view > .container > .target {
+.rx-theme-atlantafx .rx-transfer-view,
+.rx-theme-atlantafx.rx-transfer-view {
+    -rx-selected-fill: -fx-selection-bar-non-focused;
+    -fx-background-color: -rx-outline, -rx-surface-variant;
+}
+
+.rx-transfer-view > .container {
+    -fx-spacing: 1em;
+}
+
+.rx-transfer-view:vertical > .container {
+    -fx-spacing: 0.666667em;
+}
+
+.rx-transfer-view > .container > .side {
+    -fx-spacing: 1em;
+}
+
+.rx-transfer-view > .container > .side > .content {
     -fx-pref-width: 22em;
     -fx-background-color: -fx-control-inner-background;
     -fx-border-color: -rx-outline;
 }
 
-.rx-transfer-view > .container > .source > .header,
-.rx-transfer-view > .container > .target > .header {
+.rx-transfer-view > .container > .side > .content > .header {
     -fx-spacing: 0.666667em;
     -fx-padding: 0.75em;
     -fx-border-color: -rx-outline;
     -fx-border-width: 0 0 1px 0;
 }
 
-.rx-transfer-view > .container > .source > .header > .heading,
-.rx-transfer-view > .container > .target > .header > .heading {
+.rx-transfer-view > .container > .side > .content > .header > .heading {
     -fx-min-height: 1.5em;
     -fx-spacing: 0.5em;
 }
 
-.rx-transfer-view > .container > .source > .header > .heading > .title,
-.rx-transfer-view > .container > .target > .header > .heading > .title {
+.rx-transfer-view > .container > .side > .content > .header > .heading > .title {
     -fx-font-weight: bold;
     -fx-text-fill: -rx-on-surface;
 }
 
-.rx-transfer-view > .container > .source > .header > .heading > .summary,
-.rx-transfer-view > .container > .target > .header > .heading > .summary {
+.rx-transfer-view > .container > .side > .content > .header > .heading > .summary {
     -fx-font-size: 0.916667em;
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
-.rx-transfer-view > .container > .source > .header > .rx-text-field > .trailing-slot,
-.rx-transfer-view > .container > .target > .header > .rx-text-field > .trailing-slot {
+.rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .trailing-slot {
     -fx-padding: 0 0.75em 0 0; /* 0 9 0 0 */
 }
 
-.rx-transfer-view > .container > .source > .rx-list-view,
-.rx-transfer-view > .container > .target > .rx-list-view {
+.rx-transfer-view > .container > .side > .content > .rx-list-view {
     -fx-min-height: 4em;
     -fx-pref-height: 17em;
     -fx-fixed-cell-size: 2.666667em;
@@ -5502,51 +5526,69 @@
     -fx-padding: 0;
 }
 
-.rx-transfer-view > .container > .source > .rx-list-view:focused:no-cursor,
-.rx-transfer-view > .container > .target > .rx-list-view:focused:no-cursor {
-    -fx-background-color: -rx-surface-variant;
-}
-
-.rx-transfer-view > .container > .source > .rx-list-view > .viewport,
-.rx-transfer-view > .container > .target > .rx-list-view > .viewport {
+.rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport {
     -fx-background-color: transparent;
 }
 
-.rx-transfer-view:vertical > .container > .source > .rx-list-view,
-.rx-transfer-view:vertical > .container > .target > .rx-list-view {
+.rx-transfer-view:vertical > .container > .side > .content > .rx-list-view {
     -fx-pref-height: 10em;
 }
 
-.rx-transfer-view > .container > .source > .rx-list-view > .viewport > .content > .rx-list-cell,
-.rx-transfer-view > .container > .target > .rx-list-view > .viewport > .content > .rx-list-cell {
+.rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell {
     -fx-padding: 0 0.5em;
 }
 
-.rx-transfer-view > .container > .source > .rx-list-view:focused > .viewport > .content > .rx-list-cell:focused,
-.rx-transfer-view > .container > .target > .rx-list-view:focused > .viewport > .content > .rx-list-cell:focused {
-    -fx-background-color: -rx-focus-bg;
-    -fx-background-insets: 0;
+/* The check box already marks the row, so a pale tint replaces the solid selection bar.
+   The colors in the row follow -fx-background, which the list sets to that bar; this is
+   the color behind the tint. */
+.rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell:selected {
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: -rx-selected-fill;
 }
 
-.rx-transfer-view > .container > .source > .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused,
-.rx-transfer-view > .container > .target > .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused {
-    -fx-background-color: -fx-background, -rx-focus-bg;
+/* The fill means marked, so the keyboard cursor is a line. */
+.rx-transfer-view > .container > .side > .content > .rx-list-view:focused > .viewport > .content > .rx-list-cell:focused {
+    -fx-background-color: -rx-focus-line, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
 }
 
-.rx-transfer-view > .container > .source > .rx-list-view > .viewport > .content > .rx-list-cell:restricted,
-.rx-transfer-view > .container > .target > .rx-list-view > .viewport > .content > .rx-list-cell:restricted {
-    -fx-text-fill: -rx-on-surface-secondary;
+.rx-transfer-view > .container > .side > .content > .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused {
+    -fx-background-color: -rx-focus-line, -rx-selected-fill;
 }
 
-.rx-transfer-view > .container > .actions {
-    -fx-hgap: 0.583333em;
-    -fx-vgap: 0.583333em;
+.rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell:unmarkable {
+    -rx-ripple-enabled: false;
+    -rx-state-overlay-enabled: false;
+}
+
+/* On the children, so the keyboard cursor keeps its strength. */
+.rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell:unmarkable > * {
+    -fx-opacity: 0.4;
+}
+
+/* The disabled list has already faded the whole row. */
+.rx-transfer-view > .container > .side > .content > .rx-list-view:disabled > .viewport > .content > .rx-list-cell:unmarkable > * {
+    -fx-opacity: 1;
+}
+
+.rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell > .lock-icon {
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-pref-width: 0.666667em; /* 8 */
+    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-shape: "M4 0 C2.3 0 1.2 1.2 1.2 2.8 V4.4 H0.8 C0.3 4.4 0 4.7 0 5.2 V9.2 C0 9.7 0.3 10 0.8 10 H7.2 C7.7 10 8 9.7 8 9.2 V5.2 C8 4.7 7.7 4.4 7.2 4.4 H6.8 V2.8 C6.8 1.2 5.7 0 4 0 Z M4 1.1 C5 1.1 5.7 1.8 5.7 2.8 V4.4 H2.3 V2.8 C2.3 1.8 3 1.1 4 1.1 Z";
+}
+
+.rx-transfer-view > .container > .actions,
+.rx-transfer-view > .container > .side > .actions {
+    -fx-spacing: 0.583333em;
     -fx-alignment: center;
 }
 
-.rx-transfer-view > .container > .actions > .rx-button {
-    -fx-pref-width: 2.583333em; /* 31 */
-    -fx-pref-height: 2.583333em; /* 31 */
+.rx-transfer-view > .container > .actions > .rx-button,
+.rx-transfer-view > .container > .side > .actions > .rx-button {
+    -rx-focus-fill: -rx-surface;
+    -fx-pref-width: 2em; /* 24 */
+    -fx-pref-height: 2em; /* 24 */
     -fx-padding: 0;
     -fx-background-color: -rx-outline, -rx-surface;
     -fx-background-insets: 0, 1;
@@ -5555,24 +5597,20 @@
     -fx-effect: null;
 }
 
-.rx-transfer-view > .container > .actions > .rx-button:focused {
-    -fx-background-color: -rx-focus, -rx-surface;
-    -fx-background-insets: 0, 2;
-}
-
-.rx-transfer-view > .container > .actions > .rx-button > .icon {
+.rx-transfer-view > .container > .actions > .rx-button > .icon,
+.rx-transfer-view > .container > .side > .actions > .rx-button > .icon {
     -fx-background-color: -rx-on-surface;
-    -fx-pref-width: 0.583333em; /* 7 */
-    -fx-pref-height: 1em; /* 12 */
-    -fx-shape: "M0 1.5 L1.5 0 L7.5 6 L1.5 12 L0 10.5 L4.5 6 Z";
+    -fx-pref-width: 0.5em; /* 6 */
+    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-shape: "M0 1 L1 0 L6 5 L1 10 L0 9 L4 5 Z";
 }
 
 .rx-transfer-view > .container > .actions > .add-all-button > .icon,
 .rx-transfer-view > .container > .actions > .remove-all-button > .icon,
-.rx-transfer-view > .container > .actions > .top-button > .icon,
-.rx-transfer-view > .container > .actions > .bottom-button > .icon {
-    -fx-pref-width: 1.166667em; /* 14 */
-    -fx-shape: "M0 1.5 L1.5 0 L7.5 6 L1.5 12 L0 10.5 L4.5 6 Z M6.5 1.5 L8 0 L14 6 L8 12 L6.5 10.5 L11 6 Z";
+.rx-transfer-view > .container > .side > .actions > .top-button > .icon,
+.rx-transfer-view > .container > .side > .actions > .bottom-button > .icon {
+    -fx-pref-width: 0.916667em; /* 11 */
+    -fx-shape: "M0 1 L1 0 L6 5 L1 10 L0 9 L4 5 Z M5 1 L6 0 L11 5 L6 10 L5 9 L9 5 Z";
 }
 
 .rx-transfer-view > .container > .actions > .remove-button > .icon,
@@ -5580,24 +5618,18 @@
     -fx-rotate: 180;
 }
 
-.rx-transfer-view > .container > .actions > .up-button > .icon,
-.rx-transfer-view > .container > .actions > .top-button > .icon,
+.rx-transfer-view > .container > .side > .actions > .up-button > .icon,
+.rx-transfer-view > .container > .side > .actions > .top-button > .icon,
 .rx-transfer-view:vertical > .container > .actions > .remove-button > .icon,
 .rx-transfer-view:vertical > .container > .actions > .remove-all-button > .icon {
     -fx-rotate: -90;
 }
 
-.rx-transfer-view > .container > .actions > .down-button > .icon,
-.rx-transfer-view > .container > .actions > .bottom-button > .icon,
+.rx-transfer-view > .container > .side > .actions > .down-button > .icon,
+.rx-transfer-view > .container > .side > .actions > .bottom-button > .icon,
 .rx-transfer-view:vertical > .container > .actions > .add-button > .icon,
 .rx-transfer-view:vertical > .container > .actions > .add-all-button > .icon {
     -fx-rotate: 90;
-}
-
-.rx-transfer-view > .container > .message {
-    -fx-text-fill: -rx-on-surface;
-    -fx-pref-width: 0;
-    -fx-min-height: 1.5em;
 }
 
 /*******************************************************************************
@@ -7535,13 +7567,20 @@
 .rx-hold-button:focused,
 .rx-chip:focused,
 .rx-chip:selectable:selected:focused,
-.rx-segmented-control:focused {
+.rx-segmented-control:focused,
+.rx-transfer-view > .container > .actions > .rx-button:focused,
+.rx-transfer-view > .container > .side > .actions > .rx-button:focused {
     -fx-background-color: -fx-focus-color, -rx-focus-fill, -fx-faint-focus-color, -rx-focus-fill;
     -fx-background-insets: -0.2, 1, -1.4, 2.6;
 }
 
 .rx-hold-button:focused {
     -fx-background-radius: 4, 3, 5, 2;
+}
+
+.rx-transfer-view > .container > .actions > .rx-button:focused,
+.rx-transfer-view > .container > .side > .actions > .rx-button:focused {
+    -fx-background-radius: 0.416667em, 0.333333em, 0.5em, 0.25em;
 }
 
 /* The ring takes the place of the resting outline, as on the chip. */
@@ -7733,6 +7772,15 @@
 }
 
 /* As AtlantaFX's own buttons, the border turns to the accent color. */
+.rx-theme-atlantafx .rx-transfer-view > .container > .actions > .rx-button:focused,
+.rx-theme-atlantafx.rx-transfer-view > .container > .actions > .rx-button:focused,
+.rx-theme-atlantafx .rx-transfer-view > .container > .side > .actions > .rx-button:focused,
+.rx-theme-atlantafx.rx-transfer-view > .container > .side > .actions > .rx-button:focused {
+    -fx-background-color: -rx-focus, -rx-focus-fill;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 0.416667em, 0.333333em;
+}
+
 .rx-theme-atlantafx .rx-pagination > .container > .previous-button:focused,
 .rx-theme-atlantafx.rx-pagination > .container > .previous-button:focused,
 .rx-theme-atlantafx .rx-pagination > .container > .next-button:focused,

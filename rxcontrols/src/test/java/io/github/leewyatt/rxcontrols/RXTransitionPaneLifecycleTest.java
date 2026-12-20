@@ -747,12 +747,7 @@ public class RXTransitionPaneLifecycleTest {
         onFx(() -> {
             TextField a = new TextField();
             RXTransitionPane pane = laidOutPane(a);
-            var flip = new AnimFlip() {
-                void advanceToSwap() {
-                    Animation animation = getCurrentAnimation();
-                    animation.jumpTo(animation.getTotalDuration().divide(2));
-                }
-            };
+            SteppedFlip flip = new SteppedFlip();
             pane.setAnimation(flip);
             pane.setContent(new Label("B"));
             assertNull(pane.getScene().getFocusOwner());
@@ -1438,6 +1433,15 @@ public class RXTransitionPaneLifecycleTest {
 
         @Override
         public void dispose() {
+        }
+    }
+
+    /** A flip that can be moved to the moment its two pages swap. */
+    private static final class SteppedFlip extends AnimFlip {
+
+        void advanceToSwap() {
+            Animation animation = getCurrentAnimation();
+            animation.jumpTo(animation.getTotalDuration().divide(2));
         }
     }
 }

@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.samples.support.ZoomControls;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
@@ -90,7 +91,7 @@ public class RXZoomPaneShowcase extends RXShowcaseApplication {
         Label area = new Label();
         pane.viewProperty().addListener((obs, old, view) -> {
             if (view != null) {
-                var b = view.visibleBounds();
+                Rectangle2D b = view.visibleBounds();
                 area.setText("%.0f × %.0f at (%.0f, %.0f)".formatted(
                         b.getWidth(), b.getHeight(), b.getMinX(), b.getMinY()));
             } else {

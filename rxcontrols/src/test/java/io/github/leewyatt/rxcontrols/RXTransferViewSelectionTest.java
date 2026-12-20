@@ -1,7 +1,11 @@
 package io.github.leewyatt.rxcontrols;
 
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.control.Label;
+import javafx.scene.control.MultipleSelectionModel;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -24,8 +28,8 @@ class RXTransferViewSelectionTest {
     @Test
     void marksSurviveOnlyWhileVisibleAndEligible() throws Exception {
         runFx(() -> {
-            var page = members();
-            var selection = page.source.getSelectionModel();
+            TransferTestSupport<Member> page = fixedOrderMembers();
+            MultipleSelectionModel<Member> selection = page.source.getSelectionModel();
             selection.select(0);
             page.left.setText("  DESIGN ");
             assertTrue(selection.isEmpty());
@@ -35,14 +39,16 @@ class RXTransferViewSelectionTest {
             page.left.setText("Design");
             assertTrue(selection.isEmpty());
             page.left.clear();
-            selection.selectIndices(0, 1, 2, 3);
+            for (int index = 0; index < 4; index++) {
+                selection.select(index);
+            }
             page.left.setText("design");
             assertEquals(List.of(MEMBERS.get(1), MEMBERS.get(3)), selection.getSelectedItems());
             assertTrue(page.allSource.isSelected());
             assertFalse(page.allSource.isIndeterminate());
             page.allSource.fire();
             assertTrue(selection.isEmpty());
-            selection.clearAndSelect(1);
+            selection.select(1);
             assertTrue(selection.isEmpty());
             selection.select(0);
             page.add.fire();
@@ -51,9 +57,9 @@ class RXTransferViewSelectionTest {
     }
 
     @Test
-    void headerAndBatchOnlyIncludeAllowedMatchesAndReportHiddenAdditions() throws Exception {
+    void headerAndBatchOnlyIncludeAllowedMatches() throws Exception {
         runFx(() -> {
-            var page = members();
+            TransferTestSupport<Member> page = fixedOrderMembers();
             List<List<String>> changes = new ArrayList<>();
             page.view.targetKeysProperty().addListener((o, old, keys) -> changes.add(keys));
             page.source.getSelectionModel().select(0);
@@ -70,8 +76,7 @@ class RXTransferViewSelectionTest {
             assertTrue(page.allSource.isDisabled());
             assertFalse(page.allSource.isIndeterminate());
             assertEquals(List.of(MEMBERS.get(4)), page.target.getItems());
-            assertEquals("0 marked · 1 of 4 shown", ((Label) page.view.lookup(".target > .header > .heading > .summary")).getAccessibleText());
-            assertEquals("Added 2 · 2 hidden by the destination filter", page.message.getText());
+            assertEquals("0 marked · 1 of 4 shown", ((Label) page.view.lookup(".target > .content > .header > .heading > .summary")).getAccessibleText());
             page.right.clear();
             page.allTarget.fire();
             assertEquals("Return (3)", page.remove.getAccessibleText());
@@ -86,10 +91,11 @@ class RXTransferViewSelectionTest {
     @Test
     void changingPoliciesRepairsMarksAndClosingSearchNeverRevivesThem() throws Exception {
         runFx(() -> {
-            var page = members();
+            TransferTestSupport<Member> page = fixedOrderMembers();
             page.allSource.fire();
             page.allTarget.fire();
-            var policy = new SimpleObjectProperty<Predicate<Member>>(item -> item.name().equals("Alex"));
+            ObjectProperty<Predicate<Member>> policy =
+                    new SimpleObjectProperty<>(item -> item.name().equals("Alex"));
             page.view.addValidatorProperty().bind(policy);
             assertEquals(List.of(0, 1), page.source.getSelectionModel().getSelectedIndices());
             page.left.setText("Sales");
@@ -112,8 +118,8 @@ class RXTransferViewSelectionTest {
     @Test
     void rechecksPermissionsAtTheTimeOfTheCommand() throws Exception {
         runFx(() -> {
-            var page = members();
-            var approved = new ArrayList<>(List.of("01", "02"));
+            TransferTestSupport<Member> page = fixedOrderMembers();
+            List<String> approved = new ArrayList<>(List.of("01", "02"));
             page.view.setAddValidator(member -> approved.contains(member.id()));
             page.allSource.fire();
             approved.remove("01");
@@ -136,13 +142,48 @@ class RXTransferViewSelectionTest {
     }
 
     @Test
+    void enterOnARefusedItemNeverReachesAnEqualOne() throws Exception {
+        runFx(() -> {
+            RXTransferView<Slot, String> view = new RXTransferView<>(Slot::id);
+            view.setRemoveValidator(slot -> !slot.id().equals("slot2"));
+            List<String> keys = List.of("slot1", "name", "slot2", "city");
+            view.load(List.of(new Slot("slot1", "Tax"), new Slot("name", "Name"), new Slot("slot2", "Tax"),
+                    new Slot("city", "City")), keys);
+            TransferTestSupport<Slot> page = new TransferTestSupport<>(view);
+            for (KeyCode code : List.of(KeyCode.END, KeyCode.SPACE, KeyCode.UP, KeyCode.ENTER, KeyCode.ENTER)) {
+                page.target.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+            }
+            assertEquals(2, page.target.getFocusedIndex());
+            assertEquals(keys, view.getTargetKeys());
+        });
+    }
+
+    @Test
+    void theCursorStaysOnItsKeyAmongEqualItems() throws Exception {
+        runFx(() -> {
+            RXTransferView<Slot, String> view = new RXTransferView<>(Slot::id);
+            view.load(List.of(new Slot("slot1", "Tax"), new Slot("name", "Name"), new Slot("slot2", "Tax"),
+                    new Slot("city", "City")), List.of("slot1", "name", "slot2", "city"));
+            TransferTestSupport<Slot> page = new TransferTestSupport<>(view);
+            for (KeyCode code : List.of(KeyCode.END, KeyCode.SPACE, KeyCode.HOME, KeyCode.DOWN, KeyCode.SPACE,
+                    KeyCode.DOWN)) {
+                page.target.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+            }
+            page.remove.fire();
+            assertEquals(List.of("slot1", "slot2"), view.getTargetKeys());
+            assertEquals(1, page.target.getFocusedIndex());
+            assertEquals(List.of(), page.target.getSelectionModel().getSelectedIndices());
+        });
+    }
+
+    @Test
     void equalItemsWithDistinctKeysNeverMergeDuringRemovalOrFiltering() throws Exception {
         runFx(() -> {
-            var first = new Slot("slot1", "Tax");
-            var second = new Slot("slot2", "Tax");
-            var view = new RXTransferView<Slot, String>(Slot::id);
+            Slot first = new Slot("slot1", "Tax");
+            Slot second = new Slot("slot2", "Tax");
+            RXTransferView<Slot, String> view = new RXTransferView<>(Slot::id);
             view.load(List.of(first, second), List.of());
-            var page = new TransferTestSupport<>(view);
+            TransferTestSupport<Slot> page = new TransferTestSupport<>(view);
             page.source.getSelectionModel().select(1);
             page.add.fire();
             assertEquals(List.of("slot2"), view.getTargetKeys());

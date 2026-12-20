@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.skins.RXTransferViewSkin;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
@@ -25,12 +26,12 @@ class RXTransferViewSkinTest {
     @Test
     void nullPlaceholdersLeaveEmptyAndFilteredListsBlank() throws Exception {
         runFx(() -> {
-            var page = fields();
+            TransferTestSupport<String> page = fields();
             assertNull(page.source.getPlaceholder());
             assertNull(page.target.getPlaceholder());
-            var source = new Label("No available fields");
-            var target = new RXPlaceholder("No export fields");
-            var custom = new SimpleObjectProperty<Node>(source);
+            Label source = new Label("No available fields");
+            RXPlaceholder target = new RXPlaceholder("No export fields");
+            ObjectProperty<Node> custom = new SimpleObjectProperty<>(source);
             page.view.sourcePlaceholderProperty().bind(custom);
             page.view.setTargetPlaceholder(target);
             assertNull(source.getParent());
@@ -54,12 +55,12 @@ class RXTransferViewSkinTest {
     @Test
     void replacingTheSkinReleasesAndReattachesBothPlaceholders() throws Exception {
         runFx(() -> {
-            var view = new RXTransferView<String, String>(item -> item);
-            var source = new Label("Nothing available");
-            var target = new Label("Nothing assigned");
+            RXTransferView<String, String> view = new RXTransferView<>(item -> item);
+            Label source = new Label("Nothing available");
+            Label target = new Label("Nothing assigned");
             view.setSourcePlaceholder(source);
             view.setTargetPlaceholder(target);
-            var first = new TransferTestSupport<>(view);
+            TransferTestSupport<String> first = new TransferTestSupport<>(view);
             assertSame(first.source.getScene(), source.getScene());
             assertSame(first.target.getScene(), target.getScene());
 
@@ -69,7 +70,7 @@ class RXTransferViewSkinTest {
             assertNull(first.source.getPlaceholder());
             assertNull(first.target.getPlaceholder());
             view.setSkin(new RXTransferViewSkin<>(view));
-            var next = new TransferTestSupport<>(view);
+            TransferTestSupport<String> next = new TransferTestSupport<>(view);
             assertSame(next.source.lookup(".placeholder"), source.getParent());
             assertSame(next.target.lookup(".placeholder"), target.getParent());
         });
@@ -78,8 +79,8 @@ class RXTransferViewSkinTest {
     @Test
     void sameResultRefreshesNewObjectsAndHasDistinctResetSemantics() throws Exception {
         runFx(() -> {
-            var page = members();
-            var view = page.view;
+            TransferTestSupport<Member> page = members();
+            RXTransferView<Member, String> view = page.view;
             AtomicInteger count = new AtomicInteger();
             view.targetKeysProperty().addListener((o, old, keys) -> count.incrementAndGet());
             page.left.setText("Alex");
@@ -96,7 +97,7 @@ class RXTransferViewSkinTest {
             assertFalse(page.allSource.isSelected());
             assertTrue(page.remove.isDisabled());
             page.allSource.fire();
-            var renamed = new Member("02", "Alexa", "Design");
+            Member renamed = new Member("02", "Alexa", "Design");
             view.load(List.of(MEMBERS.get(4), MEMBERS.get(5), renamed), ASSIGNED);
             assertEquals("", page.left.getText());
             assertEquals("", page.right.getText());
@@ -109,13 +110,13 @@ class RXTransferViewSkinTest {
     @Test
     void onlyAnInstalledSkinMayMoveItems() throws Exception {
         runFx(() -> {
-            var page = fields();
-            var view = page.view;
-            var replacement = new RXTransferViewSkin<>(view) {};
+            TransferTestSupport<String> page = fields();
+            RXTransferView<String, String> view = page.view;
+            RXTransferViewSkin<String, String> replacement = new RXTransferViewSkin<>(view) {};
             assertEquals(1, view.lookupAll(".rx-transfer-view > .container").size());
             page.allSource.fire();
             view.setSkin(replacement);
-            var next = new TransferTestSupport<>(view);
+            TransferTestSupport<String> next = new TransferTestSupport<>(view);
             page.add.fire();
             assertEquals(ORDER, view.getTargetKeys());
             next.allSource.fire();
@@ -124,7 +125,7 @@ class RXTransferViewSkinTest {
             view.setSkin(null);
             view.load(FIELDS, ORDER);
             view.setSkin(new RXTransferViewSkin<>(view));
-            var last = new TransferTestSupport<>(view);
+            TransferTestSupport<String> last = new TransferTestSupport<>(view);
             assertEquals(ORDER, last.target.getItems());
             assertTrue(last.source.getSelectionModel().isEmpty());
         });
@@ -133,7 +134,7 @@ class RXTransferViewSkinTest {
     @Test
     void loadingAnotherProjectFromAResultListenerWins() throws Exception {
         runFx(() -> {
-            var page = fields();
+            TransferTestSupport<String> page = fields();
             page.view.targetKeysProperty().addListener((o, old, keys) -> {
                 if (keys.contains("id")) {
                     page.view.load(List.of("tax", "amount"), List.of("amount"));
@@ -145,7 +146,6 @@ class RXTransferViewSkinTest {
             assertEquals(List.of("amount"), page.view.getTargetKeys());
             assertEquals(List.of("amount"), page.target.getItems());
             assertEquals(List.of("tax"), page.source.getItems());
-            assertEquals("", page.message.getText());
             assertEquals("", page.left.getText());
         });
     }

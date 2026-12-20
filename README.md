@@ -305,13 +305,13 @@ Embed a view directly in a page or use a picker for text entry and a popup. The 
 In the [CSV export example](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTransferViewDemo.java), each field name serves as its own key. Pass the full catalog and the saved column order to `load`. Here the source order stays fixed while users can reorder the export columns.
 
 ```java
-var columns = new RXTransferView<String, String>(field -> field);
+RXTransferView<String, String> columns = new RXTransferView<>(field -> field);
 columns.setTargetHeaderText("Export order");
 columns.setSourceReorderable(false);
 columns.load(List.of("name", "email", "city"), List.of("email", "name"));
 ```
 
-Single arrows move marked rows. Double arrows move all eligible matches, including rows outside the viewport. Filtering and marking leave the export order unchanged. Save the immutable list from `getTargetKeys()` or observe `targetKeysProperty()` for changes. The [project members example](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTransferViewSamples.java) uses stable IDs for people with the same name and customizes search with `setFilterFactory`.
+Single arrows move marked rows. Double arrows move all eligible matches, including rows outside the viewport. Filtering and marking leave the export order unchanged. Save the immutable list from `getTargetKeys()` or observe `targetKeysProperty()` for changes. `getSourceItems()` and `getTargetItems()` return the items of each side in their current order. The [project members example](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/pages/RXTransferViewSamples.java) uses stable IDs for people with the same name and customizes search with `setFilterFactory`.
 
 The [Sampler overview](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/HomeTiles.java) pairs a Kanban board and a masonry photo wall with a calendar, a wave indicator and a digital clock.
 
@@ -421,16 +421,16 @@ Use `RXDialogs` for common dialogs and `RXSnackbars` for brief notifications. `R
 Keep one `RXCommandPalette` per window and open it with a button and a key. After the user picks a command, the palette closes, gives the focus back and then calls the handler.
 
 ```java
-var palette = new RXCommandPalette();
-var theme = new RXCommand("Change theme");
+RXCommandPalette palette = new RXCommandPalette();
+RXCommand theme = new RXCommand("Change theme");
 theme.getChildren().addAll(
         new RXCommand("Light", event -> useLightTheme()),
         new RXCommand("Dark", event -> useDarkTheme()));
-var settings = new RXCommand("Open settings", event -> openSettings());
+RXCommand settings = new RXCommand("Open settings", event -> openSettings());
 settings.getKeywords().addAll("preferences", "options");
 palette.getCommands().addAll(settings, theme);
 
-var scene = new Scene(new RXOverlayPane(root));
+Scene scene = new Scene(new RXOverlayPane(root));
 scene.getAccelerators().put(KeyCombination.valueOf("Shortcut+Shift+P"), () -> palette.show(root));
 ```
 

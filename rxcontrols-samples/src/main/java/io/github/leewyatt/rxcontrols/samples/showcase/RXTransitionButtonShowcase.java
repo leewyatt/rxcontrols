@@ -20,6 +20,7 @@ import io.github.leewyatt.rxcontrols.RXAnimationTrigger;
 import io.github.leewyatt.rxcontrols.samples.support.RXShowcaseApplication;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.binding.Bindings;
+import javafx.beans.binding.ObjectBinding;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -174,7 +175,7 @@ public class RXTransitionButtonShowcase extends RXShowcaseApplication {
 
         Slider durationSlider = createSlider(80.0, 800.0,
                 RXAnimatedButton.DEFAULT_ANIMATION_DURATION.toMillis());
-        var durationBinding = Bindings.createObjectBinding(
+        ObjectBinding<Duration> durationBinding = Bindings.createObjectBinding(
                 () -> Duration.millis(durationSlider.getValue()),
                 durationSlider.valueProperty());
         navButton.animationDurationProperty().bind(durationBinding);

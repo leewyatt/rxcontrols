@@ -7,6 +7,7 @@ import io.github.leewyatt.rxcontrols.RXOverlayPane;
 import io.github.leewyatt.rxcontrols.internal.DialogLayer;
 import io.github.leewyatt.rxcontrols.internal.ValidationHintLayer;
 import javafx.application.Platform;
+import javafx.event.EventType;
 import javafx.geometry.Bounds;
 import javafx.geometry.Insets;
 import javafx.geometry.NodeOrientation;
@@ -687,7 +688,7 @@ class RXValidationIconTest {
     // Let the scene pick the target so that a covering dialog can intercept the press.
     private static void clickAt(Region icon) {
         Point2D center = icon.localToScene(icon.getWidth() / 2.0, icon.getHeight() / 2.0);
-        for (var type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
+        for (EventType<MouseEvent> type : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_RELEASED)) {
             SceneHelper.processMouseEvent(icon.getScene(), new MouseEvent(type, center.getX(), center.getY(), 0, 0,
                     MouseButton.PRIMARY, 1, false, false, false, false, type == MouseEvent.MOUSE_PRESSED,
                     false, false, false, false, false, null));

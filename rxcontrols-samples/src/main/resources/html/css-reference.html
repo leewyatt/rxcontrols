@@ -8440,7 +8440,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-list-view &gt; .viewport &gt; .scroll-bar</code></td><td>ScrollBar</td></tr>
 <tr><td><code>.rx-list-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>20</small></summary>
+<details><summary>Theme rules <small>22</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-list-view {
     -rx-focus-fill: -rx-surface;
@@ -8454,6 +8454,14 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 0;
+}
+
+.rx-list-view:disabled {
+    -fx-opacity: 0.4;
+}
+
+.rx-list-view:disabled &gt; .viewport &gt; .content &gt; .rx-list-cell &gt; .selection-indicator &gt; .check-box {
+    -fx-opacity: 1;
 }
 
 .rx-list-view &gt; .viewport {
@@ -8549,7 +8557,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 
 <article id="rxTransferView" data-group="Data views">
 <header><div class="over">Data views</div><h1 tabindex="-1">RXTransferView</h1>
-<p class="lead">Use <code>.source</code> for available items and <code>.target</code> for assigned items. The same selectors work when the lists are stacked vertically.</p></header>
+<p class="lead">Use <code>.side</code> for both lists, <code>.source</code> for available items and <code>.target</code> for assigned items. The same selectors work when the lists are stacked vertically.</p></header>
 <dl class="spec">
 <dt>Style classes</dt><dd><code class="pill">.rx-transfer-view</code></dd>
 <dt>Extends</dt><dd><code>Control</code></dd>
@@ -8558,7 +8566,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     <i>-fx-orientation</i>: vertical;
 }
 
-<b>.rx-transfer-view &gt; .container &gt; .target &gt; .header &gt; .heading &gt; .summary</b> {
+<b>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .heading &gt; .summary</b> {
     <i>-fx-text-fill</i>: -rx-primary;
     <i>-fx-font-weight</i>: bold;
 }</code></pre></figure>
@@ -8569,104 +8577,128 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr id="rxTransferView-fx-orientation"><td><code>-fx-orientation</code><span class="meta">orientation · Keyword</span><span class="help">Place the source beside the target or above it.</span><div class="options"><code>horizontal</code> <code>vertical</code></div></td><td><code>horizontal</code></td><td><code>horizontal</code></td></tr>
 </tbody></table></div>
 <h2>Pseudo-classes</h2>
-<p>Replace <code>.source</code> with <code>.target</code> in any list or header path to style the other side.</p>
+<p>Write <code>.side.source</code> or <code>.side.target</code> in any path to style one side only.</p>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
 <tbody>
 <tr><td><code>.rx-transfer-view</code></td><td><code class="pill">:horizontal</code> <code class="pill">:vertical</code></td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .heading &gt; .title</code></td><td><code class="pill">:selectable</code><span class="help">Clicking the title toggles all eligible matches.</span></td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .rx-list-view</code></td><td><code class="pill">:no-cursor</code><span class="help">No row has keyboard focus.</span></td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell</code></td><td><code class="pill">:restricted</code><span class="help">The default cell marks an item that the validator prevents from moving to the other side.</span></td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell</code></td><td><code class="pill">:restricted</code><span class="help">The validator refuses to move this item to the other side. Every cell gets this state, including those from <code>cellFactory</code>.</span> <code class="pill">:unmarkable</code><span class="help">The row is restricted and its side cannot be reordered, so it cannot be marked either.</span></td></tr>
 </tbody></table></div>
 <h2>Default skin paths</h2>
-<p>Each header shows <code>marked rows / eligible matches</code>. Use <code>setSummaryVisible(false)</code> to hide both counts. The <code>searchable</code> and <code>selectAllEnabled</code> Java properties control the search fields and header check boxes independently.</p>
+<p>Each header shows <code>marked rows / matches that can be marked</code>. Use <code>setSummaryVisible(false)</code> to hide both counts. The <code>searchable</code> and <code>selectAllEnabled</code> Java properties control the search fields and header check boxes independently.</p>
 <div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
 <tbody>
-<tr><td><code>.rx-transfer-view &gt; .container</code></td><td>GridPane</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source</code></td><td>SideView</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .target</code></td><td>SideView</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header</code></td><td>VBox</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .heading</code></td><td>Heading</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .heading &gt; .check-box</code></td><td>CheckBox</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .heading &gt; .title</code></td><td>Label</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .heading &gt; .summary</code></td><td>Label</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .rx-text-field</code></td><td><a href="#rxTextField">RXTextField</a></td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon</code></td><td>Region</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .rx-list-view</code></td><td><a href="#rxListView">RXListView</a></td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source &gt; .rx-list-view &gt; .placeholder</code></td><td>StackPane</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .actions</code></td><td>TilePane</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container</code></td><td><a href="#rxBox">RXBox</a></td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side</code></td><td>SideView</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions</code></td><td>VBox</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content</code></td><td>VBox</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header</code></td><td>VBox</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .heading</code></td><td>HBox</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .heading &gt; .check-box</code></td><td>CheckBox</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .heading &gt; .title</code></td><td>Label</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .heading &gt; .summary</code></td><td>Label</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field</code></td><td><a href="#rxTextField">RXTextField</a></td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon</code></td><td>Region</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view</code></td><td><a href="#rxListView">RXListView</a></td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell &gt; .lock-icon</code></td><td>Region</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .placeholder</code></td><td>StackPane</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .actions</code></td><td><a href="#rxBox">RXBox</a></td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button</code></td><td><a href="#rxButton">RXButton</a></td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button &gt; .icon</code></td><td>Region</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .message</code></td><td>Label</td></tr>
 </tbody></table></div>
 <p class="hint">The title labels display <code>sourceHeaderGraphic</code> and <code>targetHeaderGraphic</code>. Supply a separate node for each side. Empty lists stay blank until you set <code>sourcePlaceholder</code> or <code>targetPlaceholder</code>.</p>
+<h2>Frame</h2>
+<p>The theme draws a frame around both lists and the buttons. Remove it when the view already sits in a card or dialog:</p>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-transfer-view</b> {
+    <i>-fx-background-color</i>: transparent;
+    <i>-fx-padding</i>: 0;
+}</code></pre></figure>
 <h2>Action buttons</h2>
-<p>All three groups use <code>.actions</code>. Target one ordering group with <code>.source-order</code> or <code>.target-order</code>. The two groups share the same four button classes.</p>
+<p>The buttons between the lists transfer rows. Each side keeps its own ordering buttons beside the list. All three groups use <code>.actions</code>, and <code>-fx-alignment</code> positions the buttons within a group:</p>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-transfer-view &gt; .container &gt; .actions,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions</b> {
+    <i>-fx-alignment</i>: top-right;
+}</code></pre></figure>
+<p>Set <code>-fx-spacing</code> on <code>.container</code> for the gap between the three areas, on <code>.side</code> for the gap between ordering buttons and list, and on <code>.actions</code> for the gap between buttons.</p>
 <div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Role</th></tr></thead>
 <tbody>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .add-button</code></td><td>Add marked rows</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .add-all-button</code></td><td>Add all eligible matches</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .remove-button</code></td><td>Return marked rows</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .remove-all-button</code></td><td>Return all eligible matches</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source-order &gt; .up-button</code></td><td>Move up</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source-order &gt; .top-button</code></td><td>Move to the top</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source-order &gt; .down-button</code></td><td>Move down</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .source-order &gt; .bottom-button</code></td><td>Move to the bottom</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .up-button</code></td><td>Move up</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .top-button</code></td><td>Move to the top</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .down-button</code></td><td>Move down</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button</code></td><td>Move to the bottom</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>25</small></summary>
+<details><summary>Theme rules <small>33</small></summary>
 <h3>rx-controls.css</h3>
-<pre class="rules"><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon,
-.rx-transfer-view &gt; .container &gt; .target &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon {
+<pre class="rules"><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
     -fx-pref-width: 1.166667em;
     -fx-pref-height: 1.166667em;
     -fx-shape: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z";
 }
 
-.rx-transfer-view &gt; .container {
-    -fx-hgap: 1em;
-    -fx-vgap: 0.666667em;
+.rx-transfer-view {
+    -rx-selected-fill: -rx-primary-bg;
+    -rx-focus-line: ladder(-fx-background, -rx-focus 45%, derive(-rx-focus, 60%) 46%);
+    -fx-background-color: -rx-outline, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+    -fx-padding: 1em;
 }
 
-.rx-transfer-view &gt; .container &gt; .source,
-.rx-transfer-view &gt; .container &gt; .target {
+.rx-theme-atlantafx .rx-transfer-view,
+.rx-theme-atlantafx.rx-transfer-view {
+    -rx-selected-fill: -fx-selection-bar-non-focused;
+    -fx-background-color: -rx-outline, -rx-surface-variant;
+}
+
+.rx-transfer-view &gt; .container {
+    -fx-spacing: 1em;
+}
+
+.rx-transfer-view:vertical &gt; .container {
+    -fx-spacing: 0.666667em;
+}
+
+.rx-transfer-view &gt; .container &gt; .side {
+    -fx-spacing: 1em;
+}
+
+.rx-transfer-view &gt; .container &gt; .side &gt; .content {
     -fx-pref-width: 22em;
     -fx-background-color: -fx-control-inner-background;
     -fx-border-color: -rx-outline;
 }
 
-.rx-transfer-view &gt; .container &gt; .source &gt; .header,
-.rx-transfer-view &gt; .container &gt; .target &gt; .header {
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header {
     -fx-spacing: 0.666667em;
     -fx-padding: 0.75em;
     -fx-border-color: -rx-outline;
     -fx-border-width: 0 0 1px 0;
 }
 
-.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .heading,
-.rx-transfer-view &gt; .container &gt; .target &gt; .header &gt; .heading {
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .heading {
     -fx-min-height: 1.5em;
     -fx-spacing: 0.5em;
 }
 
-.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .heading &gt; .title,
-.rx-transfer-view &gt; .container &gt; .target &gt; .header &gt; .heading &gt; .title {
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .heading &gt; .title {
     -fx-font-weight: bold;
     -fx-text-fill: -rx-on-surface;
 }
 
-.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .heading &gt; .summary,
-.rx-transfer-view &gt; .container &gt; .target &gt; .header &gt; .heading &gt; .summary {
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .heading &gt; .summary {
     -fx-font-size: 0.916667em;
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
-.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .rx-text-field &gt; .trailing-slot,
-.rx-transfer-view &gt; .container &gt; .target &gt; .header &gt; .rx-text-field &gt; .trailing-slot {
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field &gt; .trailing-slot {
     -fx-padding: 0 0.75em 0 0;
 }
 
-.rx-transfer-view &gt; .container &gt; .source &gt; .rx-list-view,
-.rx-transfer-view &gt; .container &gt; .target &gt; .rx-list-view {
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view {
     -fx-min-height: 4em;
     -fx-pref-height: 17em;
     -fx-fixed-cell-size: 2.666667em;
@@ -8676,51 +8708,63 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-padding: 0;
 }
 
-.rx-transfer-view &gt; .container &gt; .source &gt; .rx-list-view:focused:no-cursor,
-.rx-transfer-view &gt; .container &gt; .target &gt; .rx-list-view:focused:no-cursor {
-    -fx-background-color: -rx-surface-variant;
-}
-
-.rx-transfer-view &gt; .container &gt; .source &gt; .rx-list-view &gt; .viewport,
-.rx-transfer-view &gt; .container &gt; .target &gt; .rx-list-view &gt; .viewport {
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport {
     -fx-background-color: transparent;
 }
 
-.rx-transfer-view:vertical &gt; .container &gt; .source &gt; .rx-list-view,
-.rx-transfer-view:vertical &gt; .container &gt; .target &gt; .rx-list-view {
+.rx-transfer-view:vertical &gt; .container &gt; .side &gt; .content &gt; .rx-list-view {
     -fx-pref-height: 10em;
 }
 
-.rx-transfer-view &gt; .container &gt; .source &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell,
-.rx-transfer-view &gt; .container &gt; .target &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell {
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell {
     -fx-padding: 0 0.5em;
 }
 
-.rx-transfer-view &gt; .container &gt; .source &gt; .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:focused,
-.rx-transfer-view &gt; .container &gt; .target &gt; .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:focused {
-    -fx-background-color: -rx-focus-bg;
-    -fx-background-insets: 0;
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:selected {
+    -fx-background: -fx-control-inner-background;
+    -fx-background-color: -rx-selected-fill;
 }
 
-.rx-transfer-view &gt; .container &gt; .source &gt; .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused,
-.rx-transfer-view &gt; .container &gt; .target &gt; .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused {
-    -fx-background-color: -fx-background, -rx-focus-bg;
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:focused {
+    -fx-background-color: -rx-focus-line, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
 }
 
-.rx-transfer-view &gt; .container &gt; .source &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:restricted,
-.rx-transfer-view &gt; .container &gt; .target &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:restricted {
-    -fx-text-fill: -rx-on-surface-secondary;
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused {
+    -fx-background-color: -rx-focus-line, -rx-selected-fill;
 }
 
-.rx-transfer-view &gt; .container &gt; .actions {
-    -fx-hgap: 0.583333em;
-    -fx-vgap: 0.583333em;
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:unmarkable {
+    -rx-ripple-enabled: false;
+    -rx-state-overlay-enabled: false;
+}
+
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:unmarkable &gt; * {
+    -fx-opacity: 0.4;
+}
+
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:disabled &gt; .viewport &gt; .content &gt; .rx-list-cell:unmarkable &gt; * {
+    -fx-opacity: 1;
+}
+
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell &gt; .lock-icon {
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-pref-width: 0.666667em; /* 8 */
+    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-shape: "M4 0 C2.3 0 1.2 1.2 1.2 2.8 V4.4 H0.8 C0.3 4.4 0 4.7 0 5.2 V9.2 C0 9.7 0.3 10 0.8 10 H7.2 C7.7 10 8 9.7 8 9.2 V5.2 C8 4.7 7.7 4.4 7.2 4.4 H6.8 V2.8 C6.8 1.2 5.7 0 4 0 Z M4 1.1 C5 1.1 5.7 1.8 5.7 2.8 V4.4 H2.3 V2.8 C2.3 1.8 3 1.1 4 1.1 Z";
+}
+
+.rx-transfer-view &gt; .container &gt; .actions,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions {
+    -fx-spacing: 0.583333em;
     -fx-alignment: center;
 }
 
-.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button {
-    -fx-pref-width: 2.583333em;
-    -fx-pref-height: 2.583333em;
+.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button {
+    -rx-focus-fill: -rx-surface;
+    -fx-pref-width: 2em;
+    -fx-pref-height: 2em;
     -fx-padding: 0;
     -fx-background-color: -rx-outline, -rx-surface;
     -fx-background-insets: 0, 1;
@@ -8729,24 +8773,20 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-effect: null;
 }
 
-.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button:focused {
-    -fx-background-color: -rx-focus, -rx-surface;
-    -fx-background-insets: 0, 2;
-}
-
-.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button &gt; .icon {
+.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button &gt; .icon,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button &gt; .icon {
     -fx-background-color: -rx-on-surface;
-    -fx-pref-width: 0.583333em;
-    -fx-pref-height: 1em;
-    -fx-shape: "M0 1.5 L1.5 0 L7.5 6 L1.5 12 L0 10.5 L4.5 6 Z";
+    -fx-pref-width: 0.5em;
+    -fx-pref-height: 0.833333em;
+    -fx-shape: "M0 1 L1 0 L6 5 L1 10 L0 9 L4 5 Z";
 }
 
 .rx-transfer-view &gt; .container &gt; .actions &gt; .add-all-button &gt; .icon,
 .rx-transfer-view &gt; .container &gt; .actions &gt; .remove-all-button &gt; .icon,
-.rx-transfer-view &gt; .container &gt; .actions &gt; .top-button &gt; .icon,
-.rx-transfer-view &gt; .container &gt; .actions &gt; .bottom-button &gt; .icon {
-    -fx-pref-width: 1.166667em;
-    -fx-shape: "M0 1.5 L1.5 0 L7.5 6 L1.5 12 L0 10.5 L4.5 6 Z M6.5 1.5 L8 0 L14 6 L8 12 L6.5 10.5 L11 6 Z";
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .top-button &gt; .icon,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button &gt; .icon {
+    -fx-pref-width: 0.916667em;
+    -fx-shape: "M0 1 L1 0 L6 5 L1 10 L0 9 L4 5 Z M5 1 L6 0 L11 5 L6 10 L5 9 L9 5 Z";
 }
 
 .rx-transfer-view &gt; .container &gt; .actions &gt; .remove-button &gt; .icon,
@@ -8754,24 +8794,38 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-rotate: 180;
 }
 
-.rx-transfer-view &gt; .container &gt; .actions &gt; .up-button &gt; .icon,
-.rx-transfer-view &gt; .container &gt; .actions &gt; .top-button &gt; .icon,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .up-button &gt; .icon,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .top-button &gt; .icon,
 .rx-transfer-view:vertical &gt; .container &gt; .actions &gt; .remove-button &gt; .icon,
 .rx-transfer-view:vertical &gt; .container &gt; .actions &gt; .remove-all-button &gt; .icon {
     -fx-rotate: -90;
 }
 
-.rx-transfer-view &gt; .container &gt; .actions &gt; .down-button &gt; .icon,
-.rx-transfer-view &gt; .container &gt; .actions &gt; .bottom-button &gt; .icon,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .down-button &gt; .icon,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button &gt; .icon,
 .rx-transfer-view:vertical &gt; .container &gt; .actions &gt; .add-button &gt; .icon,
 .rx-transfer-view:vertical &gt; .container &gt; .actions &gt; .add-all-button &gt; .icon {
     -fx-rotate: 90;
 }
 
-.rx-transfer-view &gt; .container &gt; .message {
-    -fx-text-fill: -rx-on-surface;
-    -fx-pref-width: 0;
-    -fx-min-height: 1.5em;
+.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button:focused,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button:focused {
+    -fx-background-color: -fx-focus-color, -rx-focus-fill, -fx-faint-focus-color, -rx-focus-fill;
+    -fx-background-insets: -0.2, 1, -1.4, 2.6;
+}
+
+.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button:focused,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button:focused {
+    -fx-background-radius: 0.416667em, 0.333333em, 0.5em, 0.25em;
+}
+
+.rx-theme-atlantafx .rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button:focused,
+.rx-theme-atlantafx.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button:focused,
+.rx-theme-atlantafx .rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button:focused,
+.rx-theme-atlantafx.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button:focused {
+    -fx-background-color: -rx-focus, -rx-focus-fill;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 0.416667em, 0.333333em;
 }</code></pre>
 </details>
 <div class="related"><strong>See also</strong> <a href="#rxListView">RXListView</a> <a href="#rxListCell">RXListCell</a> <a href="#rxSelectBox">RXSelectBox</a> <a href="#rxTextField">RXTextField</a> <a href="#rxButton">RXButton</a></div>

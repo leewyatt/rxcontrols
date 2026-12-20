@@ -37,30 +37,36 @@ import java.util.function.Predicate;
  * independently. Only the target keys need to be saved.
  *
  * <pre>{@code
- * var fields = new RXTransferView<String, String>(Function.identity());
+ * RXTransferView<String, String> fields = new RXTransferView<>(Function.identity());
  * fields.load(List.of("name", "email", "city"), List.of("email", "name"));
  * fields.setSourceReorderable(false);
  * }</pre>
  *
  * <p>Click or press Space to mark rows. When select all is enabled, clicking
- * a header check box or its title toggles all eligible matches on that side,
+ * a header check box or its title marks or unmarks all matches on that side,
  * including those outside the viewport. A row that no longer matches loses
  * its mark. Single arrows transfer marked rows and double arrows transfer all
- * eligible matches. Enter transfers the focused row. Double-click transfer
- * is opt-in through {@link #transferOnDoubleClickProperty()}.
+ * matches, except for rows a validator refuses. Enter transfers the focused
+ * row. Double-click transfer is opt-in through
+ * {@link #transferOnDoubleClickProperty()}.
  * Additions follow the current source order at the end of the target.
- * Returned items resume their positions in the current catalog.
+ * Removed items go back to their positions in the current catalog.
  *
  * <p>Each side can independently move marked rows up, to the top, down or
  * to the bottom. Reordering preserves the relative order of marked rows.
  * A nonblank search suspends reordering on that side only. Alt+Up and
  * Alt+Down move each marked block by one position.
  *
+ * <p>An {@link #addValidatorProperty() add} or {@link #removeValidatorProperty()
+ * remove} validator keeps the items it refuses on their side, where the default
+ * cell shows a lock beside them. Such a row can still be marked and reordered.
+ * On a side that cannot be reordered it cannot be marked.
+ *
  * <p>Observe {@link #targetKeysProperty()} for a complete result after each
  * change. Searching, marking and focusing do not change it. For an editor,
  * retain the saved keys separately and commit only on confirmation:
  * <pre>{@code
- * var members = new RXTransferView<Member, Long>(Member::id);
+ * RXTransferView<Member, Long> members = new RXTransferView<>(Member::id);
  * members.setAddValidator(Member::eligible);
  * members.setRemoveValidator(member -> !member.owner());
  * members.load(directory, saved);
@@ -170,6 +176,25 @@ public class RXTransferView<T, K> extends Control {
         return model.targetKeys();
     }
 
+    /**
+     * Returns the available items in their current order, including those a search
+     * hides. Reordering them does not change the target keys, so an application that
+     * keeps this order has to read it here.
+     * @return an immutable snapshot that later changes do not affect
+     */
+    public final List<T> getSourceItems() {
+        return model.sourceItems();
+    }
+
+    /**
+     * Returns the assigned items in target order, including those a search hides.
+     * They match {@link #getTargetKeys()} one by one.
+     * @return an immutable snapshot that later changes do not affect
+     */
+    public final List<T> getTargetItems() {
+        return model.targetItems();
+    }
+
     // ==================== Add Validator ====================
 
     private final ObjectProperty<Predicate<T>> addValidator =
@@ -177,7 +202,8 @@ public class RXTransferView<T, K> extends Control {
 
     /**
      * Allows a source item to be added when the predicate returns true. Initially null,
-     * allowing every item.
+     * allowing every item. A refused item can be marked only to reorder it, while the
+     * source is {@link #sourceReorderableProperty() reorderable}.
      * @return the addValidator property
      */
     public final ObjectProperty<Predicate<T>> addValidatorProperty() {
@@ -200,21 +226,21 @@ public class RXTransferView<T, K> extends Control {
             new SimpleObjectProperty<>(this, "removeValidator");
 
     /**
-     * Allows a target item to be marked or returned when the predicate returns true.
-     * Initially null, allowing every item. A restricted row can still change position when
-     * other rows move past it.
+     * Allows a target item to be removed when the predicate returns true. Initially null,
+     * allowing every item. A refused item can be marked only to reorder it, while the
+     * target is {@link #targetReorderableProperty() reorderable}.
      * @return the removeValidator property
      */
     public final ObjectProperty<Predicate<T>> removeValidatorProperty() {
         return removeValidator;
     }
 
-    /** @return the return validator */
+    /** @return the remove validator */
     public final Predicate<T> getRemoveValidator() {
         return removeValidator.get();
     }
 
-    /** @param value the return validator */
+    /** @param value the remove validator */
     public final void setRemoveValidator(Predicate<T> value) {
         removeValidator.set(value);
     }
@@ -281,7 +307,10 @@ public class RXTransferView<T, K> extends Control {
     /**
      * Creates a fresh reusable display cell for the requested side. A null factory (the
      * default) or null result uses a text cell. Cells must not alter the list, items or
-     * selection model. Interactive children must handle their own input.
+     * selection model. Interactive children must handle their own input. A row that its
+     * validator refuses has the {@code :restricted} pseudo-class, whichever cell shows it,
+     * and {@code :unmarkable} as well if it cannot be marked. Only the default text cell
+     * shows a lock. The shown cells are updated again when a validator changes.
      * @return the cellFactory property
      */
     public final ObjectProperty<Callback<Side, RXListCell<T>>> cellFactoryProperty() {
@@ -379,7 +408,8 @@ public class RXTransferView<T, K> extends Control {
     /**
      * Enables source ordering, initially true. Reordering changes the available
      * items' catalog positions while keeping assigned positions intact. It leaves
-     * the target keys unchanged. Loading a catalog resets the source order.
+     * the target keys unchanged. {@link #getSourceItems()} returns the new order,
+     * and loading a catalog resets it.
      * @return the sourceReorderable property
      */
     public final BooleanProperty sourceReorderableProperty() {
@@ -517,7 +547,7 @@ public class RXTransferView<T, K> extends Control {
     private final BooleanProperty summaryVisible = new SimpleBooleanProperty(this, "summaryVisible", true);
 
     /**
-     * Shows the number of marked rows and eligible matches in both headers.
+     * Shows the number of marked rows and of matches that can be marked in both headers.
      * Initially true. Hiding the counts leaves searches and selections unchanged.
      * @return the summaryVisible property
      */
@@ -589,7 +619,6 @@ public class RXTransferView<T, K> extends Control {
         @Override
         protected void invalidated() {
             updateOrientation();
-            requestLayout();
         }
 
         /** {@inheritDoc} */
