@@ -291,7 +291,7 @@ public class RXTransferView<T, K> extends Control {
      * selection model. Interactive children must handle their own input. A row that its
      * validator refuses has the {@code :restricted} pseudo-class, whichever cell shows it,
      * and {@code :unmarkable} as well if it cannot be marked. Only the default text cell
-     * shows a lock.
+     * shows a lock. The shown cells are updated again when a validator changes.
      * @return the cellFactory property
      */
     public final ObjectProperty<Callback<Side, RXListCell<T>>> cellFactoryProperty() {

@@ -165,6 +165,35 @@ class RXTransferViewInteractionTest {
     }
 
     @Test
+    void emptyingASideWithoutSearchTakesTheOtherCursorToTheMovedRows() throws Exception {
+        runFx(() -> {
+            List<String> items = IntStream.range(0, 100).mapToObj(i -> "K" + i).toList();
+            RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
+            view.setSearchable(false);
+            view.load(items, items.subList(0, 95));
+            TransferTestSupport<String> page = new TransferTestSupport<>(view);
+            page.addAll.fire();
+            page.layout();
+            // A list whose cursor was never placed stays without one, so a repeated Enter stops here.
+            assertEquals(-1, page.target.getFocusedIndex());
+            assertTrue(page.target.getVisibleRange().lastIndex() >= 95);
+
+            view.replaceTargetKeys(items.subList(0, 95));
+            key(page.target, KeyCode.HOME);
+            key(page.target, KeyCode.SPACE);
+            page.layout();
+            page.addAll.fire();
+            page.layout();
+            assertEquals(95, page.target.getFocusedIndex());
+            assertEquals(List.of(0), page.target.getSelectionModel().getSelectedIndices());
+            assertTrue(page.target.getVisibleRange().firstIndex() <= 95);
+            assertTrue(page.target.getVisibleRange().lastIndex() >= 95);
+            key(page.target, KeyCode.ENTER);
+            assertEquals(List.of("K95"), page.source.getItems());
+        });
+    }
+
+    @Test
     void changingPermissionsKeepsTheShiftAnchor() throws Exception {
         runFx(() -> {
             TransferTestSupport<String> page = fields();

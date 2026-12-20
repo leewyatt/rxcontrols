@@ -267,13 +267,14 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             return;
         }
         SideView destination = from == source ? target : source;
-        for (int i = 0; i < destination.keys.size(); i++) {
-            if (approved.contains(destination.keys.get(i))) {
-                destination.list.scrollTo(i);
-                break;
-            }
+        int first = 0;
+        while (first < destination.keys.size() && !approved.contains(destination.keys.get(first))) {
+            first++;
         }
-        from.focusAfterMove(destination);
+        if (first < destination.keys.size()) {
+            destination.list.scrollTo(first);
+        }
+        from.focusAfterMove(destination, first);
     }
 
     // ==================== One side ====================
@@ -581,6 +582,11 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
                 keys = next;
                 movable.set(permitted);
                 replaceRows(previous, items, reset);
+                int lead = next.indexOf(focused);
+                if (lead >= 0) {
+                    // The list looks for its cursor by equality, which keys may tell apart.
+                    focusRow(lead);
+                }
                 if (!retained.isEmpty()) {
                     List<Integer> indices = new ArrayList<>();
                     for (int i = 0; i < next.size(); i++) {
@@ -588,7 +594,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
                             indices.add(i);
                         }
                     }
-                    int lead = next.indexOf(focused);
                     if (reordered || indices.contains(lead)) {
                         selection.clearAndSelectIndices(indices, lead);
                     } else {
@@ -603,8 +608,11 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         private void replaceRows(List<K> previous, List<T> items, boolean reset) {
             List<K> next = keys;
             if (!reset && next.equals(previous)) {
-                // Setting the same rows again would drop the Shift anchor, and could move
-                // the cursor to an equal item.
+                // Setting the same rows again would drop the Shift anchor. A custom cell may
+                // still show what its validator says.
+                if (list.getSkin() instanceof RXListViewSkin<?> skin) {
+                    skin.requestLayoutPass();
+                }
                 return;
             }
             int removed = previous.size() - next.size();
@@ -646,13 +654,23 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             summary.setText(Translations.format("RXTransferView.count", count, markable));
         }
 
-        void focusAfterMove(SideView destination) {
+        void focusAfterMove(SideView destination, int moved) {
             if (!keys.isEmpty()) {
                 focusList();
             } else if (query.isVisible()) {
                 query.requestFocus();
             } else {
                 destination.list.requestFocus();
+                // Enter must not act on a row that scrolling to the moved ones left behind.
+                if (destination.list.getFocusedIndex() >= 0) {
+                    destination.focusRow(moved);
+                }
+            }
+        }
+
+        private void focusRow(int index) {
+            if (list.getSkin() instanceof RXListViewSkin<?> skin) {
+                skin.focusItem(index);
             }
         }
 

@@ -159,6 +159,24 @@ class RXTransferViewSelectionTest {
     }
 
     @Test
+    void theCursorStaysOnItsKeyAmongEqualItems() throws Exception {
+        runFx(() -> {
+            RXTransferView<Slot, String> view = new RXTransferView<>(Slot::id);
+            view.load(List.of(new Slot("slot1", "Tax"), new Slot("name", "Name"), new Slot("slot2", "Tax"),
+                    new Slot("city", "City")), List.of("slot1", "name", "slot2", "city"));
+            TransferTestSupport<Slot> page = new TransferTestSupport<>(view);
+            for (KeyCode code : List.of(KeyCode.END, KeyCode.SPACE, KeyCode.HOME, KeyCode.DOWN, KeyCode.SPACE,
+                    KeyCode.DOWN)) {
+                page.target.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+            }
+            page.remove.fire();
+            assertEquals(List.of("slot1", "slot2"), view.getTargetKeys());
+            assertEquals(1, page.target.getFocusedIndex());
+            assertEquals(List.of(), page.target.getSelectionModel().getSelectedIndices());
+        });
+    }
+
+    @Test
     void equalItemsWithDistinctKeysNeverMergeDuringRemovalOrFiltering() throws Exception {
         runFx(() -> {
             Slot first = new Slot("slot1", "Tax");

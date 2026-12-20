@@ -251,7 +251,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     // Dirties the viewport (forcing a re-fill) and, by propagation, the control
     // (so the skin rebuilds the row plan and republishes the metrics).
-    private void requestLayoutPass() {
+    // Updates the shown cells again as well, even those whose item stays the same.
+    void requestLayoutPass() {
         viewport.requestLayout();
     }
 
@@ -1054,6 +1055,11 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
             focusModel.focus(lead);
         }
         syncFocusSelectionLead();
+    }
+
+    // Moves the keyboard cursor and leaves the selection alone.
+    void focusItem(int index) {
+        focusModel.focus(index);
     }
 
     // Runs a selection change from a gesture that leaves the focus where it is: toggling

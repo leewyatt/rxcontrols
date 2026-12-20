@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
@@ -373,6 +374,31 @@ class RXTransferViewStyleTest {
             page.view.setTargetHeaderGraphic(new Rectangle(16, 16));
             assertTrue(target.isManaged());
             assertNull(target.getText());
+        });
+    }
+
+    @Test
+    void customCellsMayReadTheValidatorWhenTheyUpdate() throws Exception {
+        runFx(() -> {
+            RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
+            view.load(List.of("one", "two"), List.of("two"));
+            view.setCellFactory(side -> new RXListCell<>() {
+                @Override
+                protected void updateItem(String item, boolean empty) {
+                    super.updateItem(item, empty);
+                    Predicate<String> allowed = view.getRemoveValidator();
+                    boolean required = !empty && allowed != null && !allowed.test(item);
+                    setText(empty ? null : item + (required ? " (required)" : ""));
+                }
+            });
+            TransferTestSupport<String> page = new TransferTestSupport<>(view);
+            assertEquals("two", first(page.target).getText());
+            view.setRemoveValidator(item -> false);
+            page.layout();
+            assertEquals("two (required)", first(page.target).getText());
+            view.setRemoveValidator(null);
+            page.layout();
+            assertEquals("two", first(page.target).getText());
         });
     }
 
