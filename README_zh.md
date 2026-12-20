@@ -305,7 +305,7 @@ workModes.clearAndSelectItems(List.of("Remote", "Hybrid"));
 [CSV 导出示例](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTransferViewDemo.java)直接用字段名作为键。调用 `load` 时传入完整字段列表和已保存的导出列顺序。下面的配置固定了来源栏顺序，用户仍可调整导出列的顺序。
 
 ```java
-var columns = new RXTransferView<String, String>(field -> field);
+RXTransferView<String, String> columns = new RXTransferView<>(field -> field);
 columns.setTargetHeaderText("Export order");
 columns.setSourceReorderable(false);
 columns.load(List.of("name", "email", "city"), List.of("email", "name"));

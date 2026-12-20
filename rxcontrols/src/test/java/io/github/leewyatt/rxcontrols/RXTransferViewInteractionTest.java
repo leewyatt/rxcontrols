@@ -1,14 +1,17 @@
 package io.github.leewyatt.rxcontrols;
 
+import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.scene.Node;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.StackPane;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -33,7 +36,7 @@ class RXTransferViewInteractionTest {
     @Test
     void doubleClickLeavesTheAssignmentAloneByDefault() throws Exception {
         runFx(() -> {
-            var page = members();
+            TransferTestSupport<Member> page = members();
             doubleClick(cell(page.source, 1));
             assertEquals(ASSIGNED, page.view.getTargetKeys());
             doubleClick(cell(page.target, 1));
@@ -47,8 +50,8 @@ class RXTransferViewInteractionTest {
     @Test
     void activationOnlyMovesTheCurrentRowAndRangeSkipsIneligibleItems() throws Exception {
         runFx(() -> {
-            var page = members();
-            var doubleClickEnabled = new SimpleBooleanProperty(true);
+            TransferTestSupport<Member> page = members();
+            BooleanProperty doubleClickEnabled = new SimpleBooleanProperty(true);
             page.view.transferOnDoubleClickProperty().bind(doubleClickEnabled);
             key(page.source, KeyCode.HOME);
             key(page.source, KeyCode.SPACE);
@@ -84,10 +87,10 @@ class RXTransferViewInteractionTest {
     @Test
     void shiftArrowsMoveTheCursorAcrossRestrictedRowsInBothDirections() throws Exception {
         runFx(() -> {
-            var view = new RXTransferView<String, String>(Function.identity());
+            RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
             view.setAddValidator(item -> !item.equals("2"));
             view.load(List.of("1", "2", "3", "4"), List.of());
-            var page = new TransferTestSupport<>(view);
+            TransferTestSupport<String> page = new TransferTestSupport<>(view);
             for (boolean reverse : List.of(true, false)) {
                 key(page.source, reverse ? KeyCode.END : KeyCode.HOME);
                 KeyCode arrow = reverse ? KeyCode.UP : KeyCode.DOWN;
@@ -104,8 +107,8 @@ class RXTransferViewInteractionTest {
     @Test
     void actualButtonsRetainMarkedKeysForEverySubsetAndDirection() throws Exception {
         runFx(() -> {
-            var page = fields();
-            var selection = page.target.getSelectionModel();
+            TransferTestSupport<String> page = fields();
+            MultipleSelectionModel<String> selection = page.target.getSelectionModel();
             AtomicInteger updates = new AtomicInteger();
             page.view.targetKeysProperty().addListener((o, old, value) -> updates.incrementAndGet());
             for (int mask = 0; mask < (1 << ORDER.size()); mask++) {
@@ -134,7 +137,7 @@ class RXTransferViewInteractionTest {
     @Test
     void sortingIsLocalPreservesTheLeadAndStopsWhileFiltering() throws Exception {
         runFx(() -> {
-            var page = fields();
+            TransferTestSupport<String> page = fields();
             page.left.setText("id");
             page.target.getSelectionModel().selectIndices(1, 2);
             alt(page.target, KeyCode.UP);
@@ -159,9 +162,9 @@ class RXTransferViewInteractionTest {
     @Test
     void titleClicksToggleOnlyEligibleMatchesOnThatSide() throws Exception {
         runFx(() -> {
-            var page = members();
-            var sourceTitle = page.view.lookup(".source .title");
-            var targetTitle = page.view.lookup(".target .title");
+            TransferTestSupport<Member> page = members();
+            Node sourceTitle = page.view.lookup(".source .title");
+            Node targetTitle = page.view.lookup(".target .title");
             page.left.setText("Design");
             page.source.getSelectionModel().select(0);
             assertTrue(page.allSource.isIndeterminate());
@@ -182,8 +185,8 @@ class RXTransferViewInteractionTest {
     @Test
     void selectAllCanBeDisabledWithoutLosingMarksOrOtherActions() throws Exception {
         runFx(() -> {
-            var page = members();
-            var enabled = new SimpleBooleanProperty(true);
+            TransferTestSupport<Member> page = members();
+            BooleanProperty enabled = new SimpleBooleanProperty(true);
             page.view.selectAllEnabledProperty().bind(enabled);
             page.source.getSelectionModel().select(1);
             enabled.set(false);
@@ -212,7 +215,7 @@ class RXTransferViewInteractionTest {
     @Test
     void doubleArrowsMoveOnlyEligibleMatchesRegardlessOfMarks() throws Exception {
         runFx(() -> {
-            var page = members();
+            TransferTestSupport<Member> page = members();
             List<List<String>> snapshots = new ArrayList<>();
             page.view.targetKeysProperty().addListener((o, old, keys) -> snapshots.add(keys));
             page.view.setSelectAllEnabled(false);
@@ -237,9 +240,9 @@ class RXTransferViewInteractionTest {
     @Test
     void eachToolbarOrdersItsOwnListAndOnlyTargetChangesNotify() throws Exception {
         runFx(() -> {
-            var page = fields();
-            var sourceOrder = new SimpleBooleanProperty(true);
-            var targetOrder = new SimpleBooleanProperty(true);
+            TransferTestSupport<String> page = fields();
+            BooleanProperty sourceOrder = new SimpleBooleanProperty(true);
+            BooleanProperty targetOrder = new SimpleBooleanProperty(true);
             page.view.sourceReorderableProperty().bind(sourceOrder);
             page.view.targetReorderableProperty().bind(targetOrder);
             List<List<String>> snapshots = new ArrayList<>();
@@ -280,9 +283,9 @@ class RXTransferViewInteractionTest {
         runFx(() -> {
             StackPane anchor = new StackPane();
             RXOverlayPane host = new RXOverlayPane(anchor);
-            var stage = PulseTestSupport.show(host);
+            Stage stage = PulseTestSupport.show(host);
             try {
-                var view = new RXTransferView<String, String>(Function.identity());
+                RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
                 view.load(FIELDS, ORDER);
                 RXDialogContent content = new RXDialogContent();
                 content.setContent(view);
@@ -292,7 +295,7 @@ class RXTransferViewInteractionTest {
                 dialog.getButtonTypes().setAll(ButtonType.CANCEL, ButtonType.OK);
                 dialog.setResultConverter(type -> type);
                 dialog.show(anchor);
-                var page = new TransferTestSupport<>(view);
+                TransferTestSupport<String> page = new TransferTestSupport<>(view);
                 page.left.requestFocus();
                 page.left.setText("missing");
                 key(page.left, KeyCode.ENTER);
@@ -313,11 +316,11 @@ class RXTransferViewInteractionTest {
         runFx(() -> {
             List<String> items = IntStream.range(10000, 20000).mapToObj(i -> "P" + i).toList();
             List<String> hits = items.stream().filter(s -> s.endsWith("7")).toList();
-            var view = new RXTransferView<String, String>(Function.identity());
+            RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
             view.setFilterFactory(term -> item -> item.endsWith(term));
             view.setTargetReorderable(true);
             view.load(items, List.of());
-            var page = new TransferTestSupport<>(view);
+            TransferTestSupport<String> page = new TransferTestSupport<>(view);
             List<List<String>> snapshots = new ArrayList<>();
             view.targetKeysProperty().addListener((o, old, next) -> snapshots.add(next));
             page.left.setText("7");

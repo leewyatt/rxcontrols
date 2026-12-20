@@ -1,8 +1,12 @@
 package io.github.leewyatt.rxcontrols;
 
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
+import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
 import javafx.geometry.BoundingBox;
 import javafx.geometry.Bounds;
@@ -10,6 +14,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
@@ -19,6 +24,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.IntStream;
 
@@ -37,7 +43,7 @@ class RXTransferViewStyleTest {
     @Test
     void orientationFollowsCssUnlessBoundAndKeepsTheSameEditingContext() throws Exception {
         runFx(() -> {
-            var page = members();
+            TransferTestSupport<Member> page = members();
             page.left.setText("Design");
             page.allSource.fire();
             page.view.setStyle("-fx-orientation: vertical;");
@@ -45,7 +51,7 @@ class RXTransferViewStyleTest {
             assertEquals(Orientation.VERTICAL, page.view.getOrientation());
             assertTrue(page.source.localToScene(0, page.source.getHeight()).getY()
                     < page.target.localToScene(0, 0).getY());
-            var orientation = new SimpleObjectProperty<>(Orientation.HORIZONTAL);
+            ObjectProperty<Orientation> orientation = new SimpleObjectProperty<>(Orientation.HORIZONTAL);
             page.view.orientationProperty().bind(orientation);
             page.layout();
             assertTrue(page.source.localToScene(page.source.getWidth(), 0).getX()
@@ -63,11 +69,11 @@ class RXTransferViewStyleTest {
     @Test
     void symmetricToolbarsAndHeaderTogglesKeepListEdgesAligned() throws Exception {
         runFx(() -> {
-            var page = members();
-            var buttons = page.view.lookupAll(".actions > .rx-button");
+            TransferTestSupport<Member> page = members();
+            Set<Node> buttons = page.view.lookupAll(".actions > .rx-button");
             assertEquals(12, buttons.size());
-            for (var node : buttons) {
-                var button = (RXButton) node;
+            for (Node node : buttons) {
+                RXButton button = (RXButton) node;
                 assertTrue(button.getText().isEmpty());
                 assertFalse(button.getAccessibleText().isBlank());
                 assertNull(button.getTooltip());
@@ -97,16 +103,16 @@ class RXTransferViewStyleTest {
     @Test
     void actionGroupsKeepTheirFullSizeAtMinimumSize() throws Exception {
         runFx(() -> {
-            var page = members();
-            var view = page.view;
+            TransferTestSupport<Member> page = members();
+            RXTransferView<Member, String> view = page.view;
             for (Orientation orientation : Orientation.values()) {
                 view.setOrientation(orientation);
                 page.layout();
                 view.getScene().getRoot().resize(view.minWidth(-1), view.minHeight(-1));
                 page.layout();
-                var groups = view.lookupAll(".actions");
+                Set<Node> groups = view.lookupAll(".actions");
                 assertEquals(3, groups.size());
-                for (var group : groups) {
+                for (Node group : groups) {
                     assertTrue(group.getLayoutBounds().getWidth() >= group.prefWidth(-1) - 1);
                     assertTrue(group.getLayoutBounds().getHeight() >= group.prefHeight(-1) - 1);
                 }
@@ -117,17 +123,17 @@ class RXTransferViewStyleTest {
     @Test
     void orderButtonsStayBesideTheirOwnList() throws Exception {
         runFx(() -> {
-            var page = fields();
+            TransferTestSupport<String> page = fields();
             page.target.getSelectionModel().select(1);
             page.up.requestFocus();
             for (Orientation orientation : List.of(Orientation.HORIZONTAL, Orientation.VERTICAL, Orientation.HORIZONTAL)) {
                 page.view.setOrientation(orientation);
                 page.layout();
                 assertSame(page.up, page.view.getScene().getFocusOwner());
-                var sourceList = bounds(page.source.getParent());
-                var targetList = bounds(page.target.getParent());
-                var sourceButtons = buttonBounds(page.view.lookup(".source > .actions"));
-                var targetButtons = buttonBounds(page.view.lookup(".target > .actions"));
+                Bounds sourceList = bounds(page.source.getParent());
+                Bounds targetList = bounds(page.target.getParent());
+                Bounds sourceButtons = buttonBounds(page.view.lookup(".source > .actions"));
+                Bounds targetButtons = buttonBounds(page.view.lookup(".target > .actions"));
                 assertTrue(sourceButtons.getMaxX() < sourceList.getMinX());
                 if (orientation == Orientation.VERTICAL) {
                     assertTrue(targetButtons.getMaxX() < targetList.getMinX());
@@ -144,16 +150,16 @@ class RXTransferViewStyleTest {
     @Test
     void actionButtonsAreCenteredUntilCssAlignsThem() throws Exception {
         runFx(() -> {
-            var page = members();
-            var order = page.view.lookup(".source > .actions");
-            var transfer = page.view.lookup(".container > .actions");
+            TransferTestSupport<Member> page = members();
+            Node order = page.view.lookup(".source > .actions");
+            Node transfer = page.view.lookup(".container > .actions");
             for (Orientation orientation : Orientation.values()) {
                 page.view.setOrientation(orientation);
                 order.setStyle("");
                 transfer.setStyle("");
                 page.layout();
-                var list = bounds(page.source.getParent());
-                var whole = bounds(page.view);
+                Bounds list = bounds(page.source.getParent());
+                Bounds whole = bounds(page.view);
                 assertEquals(list.getCenterY(), buttonBounds(order).getCenterY(), 1);
                 if (orientation == Orientation.VERTICAL) {
                     assertEquals(whole.getCenterX(), buttonBounds(transfer).getCenterX(), 1);
@@ -178,9 +184,9 @@ class RXTransferViewStyleTest {
     }
 
     private static Bounds buttonBounds(Node group) {
-        var buttons = ((Parent) group).getChildrenUnmodifiable();
-        var first = bounds(buttons.get(0));
-        var last = bounds(buttons.get(buttons.size() - 1));
+        ObservableList<Node> buttons = ((Parent) group).getChildrenUnmodifiable();
+        Bounds first = bounds(buttons.get(0));
+        Bounds last = bounds(buttons.get(buttons.size() - 1));
         return new BoundingBox(first.getMinX(), first.getMinY(),
                 last.getMaxX() - first.getMinX(), last.getMaxY() - first.getMinY());
     }
@@ -188,13 +194,13 @@ class RXTransferViewStyleTest {
     @Test
     void listsFillTheirPanelsBelowTheHeaderWithOrWithoutSearch() throws Exception {
         runFx(() -> {
-            var page = fields();
+            TransferTestSupport<String> page = fields();
             for (boolean searchable : List.of(true, false)) {
                 page.view.setSearchable(searchable);
                 page.layout();
-                for (var list : List.of(page.source, page.target)) {
-                    var panel = (Region) list.getParent();
-                    var header = (Region) panel.lookup(".header");
+                for (RXListView<String> list : List.of(page.source, page.target)) {
+                    Region panel = (Region) list.getParent();
+                    Region header = (Region) panel.lookup(".header");
                     assertEquals(Insets.EMPTY, panel.getPadding());
                     assertEquals(Insets.EMPTY, list.getPadding());
                     assertEquals(header.getBoundsInParent().getMaxY(), list.getLayoutY(), 1);
@@ -211,10 +217,10 @@ class RXTransferViewStyleTest {
     @Test
     void adjacentSelectedRowsHaveSquareCorners() throws Exception {
         runFx(() -> {
-            var page = fields();
+            TransferTestSupport<String> page = fields();
             page.source.getSelectionModel().selectIndices(0, 1);
             page.layout();
-            var cell = first(page.source);
+            RXListCell<?> cell = first(page.source);
             assertTrue(cell.isSelected());
             assertEquals(CornerRadii.EMPTY, cell.getBackground().getFills().get(0).getRadii());
         });
@@ -223,13 +229,13 @@ class RXTransferViewStyleTest {
     @Test
     void headerGraphicsCanStandAloneAndOnlySizeTheirOwnSide() throws Exception {
         runFx(() -> {
-            var page = fields();
-            var source = (Label) page.view.lookup(".source > .content > .header > .heading > .title");
-            var target = (Label) page.view.lookup(".target > .content > .header > .heading > .title");
+            TransferTestSupport<String> page = fields();
+            Label source = (Label) page.view.lookup(".source > .content > .header > .heading > .title");
+            Label target = (Label) page.view.lookup(".target > .content > .header > .heading > .title");
             page.layout();
             double plain = page.target.getLayoutY();
-            var icon = new Rectangle(48, 48);
-            var graphic = new SimpleObjectProperty<Node>(icon);
+            Rectangle icon = new Rectangle(48, 48);
+            ObjectProperty<Node> graphic = new SimpleObjectProperty<>(icon);
             page.view.sourceHeaderGraphicProperty().bind(graphic);
             for (Orientation orientation : Orientation.values()) {
                 page.view.setOrientation(orientation);
@@ -259,15 +265,15 @@ class RXTransferViewStyleTest {
     @Test
     void listsFillBothPanelsWhenAllHeaderContentIsHidden() throws Exception {
         runFx(() -> {
-            var page = fields();
+            TransferTestSupport<String> page = fields();
             page.view.setSelectAllEnabled(false);
             page.view.setSummaryVisible(false);
             page.view.setSourceHeaderText("");
             page.view.setTargetHeaderText("");
             page.view.setSearchable(false);
             page.layout();
-            for (var list : List.of(page.source, page.target)) {
-                var panel = (Region) list.getParent();
+            for (RXListView<String> list : List.of(page.source, page.target)) {
+                Region panel = (Region) list.getParent();
                 assertFalse(panel.lookup(".header").isManaged());
                 assertEquals(panel.getInsets().getTop(), list.getLayoutY() + list.getInsets().getTop());
             }
@@ -277,15 +283,15 @@ class RXTransferViewStyleTest {
     @Test
     void hiddenSummariesReleaseTitleSpaceAndKeepCountingMatches() throws Exception {
         runFx(() -> {
-            var page = members();
-            var visible = new SimpleBooleanProperty(true);
+            TransferTestSupport<Member> page = members();
+            BooleanProperty visible = new SimpleBooleanProperty(true);
             page.view.summaryVisibleProperty().bind(visible);
             page.view.setSourceHeaderText("Available members of the engineering department");
             page.left.setText("Design");
             page.layout();
-            var title = (Label) page.view.lookup(".source > .content > .header > .heading > .title");
-            var source = (Label) page.view.lookup(".source > .content > .header > .heading > .summary");
-            var target = (Label) page.view.lookup(".target > .content > .header > .heading > .summary");
+            Label title = (Label) page.view.lookup(".source > .content > .header > .heading > .title");
+            Label source = (Label) page.view.lookup(".source > .content > .header > .heading > .summary");
+            Label target = (Label) page.view.lookup(".target > .content > .header > .heading > .summary");
             double width = title.getWidth();
             visible.set(false);
             page.layout();
@@ -309,7 +315,7 @@ class RXTransferViewStyleTest {
     @Test
     void longHeaderTruncatesBeforeTheCount() throws Exception {
         runFx(() -> {
-            var page = members();
+            TransferTestSupport<Member> page = members();
             page.view.setSourceHeaderText("Available members of the engineering department");
             page.layout();
             Label title = (Label) page.view.lookup(".source > .content > .header > .heading > .title");
@@ -326,12 +332,12 @@ class RXTransferViewStyleTest {
     @Test
     void selectAllDoesNotResizeTheListsWhenTheCountGrowsToFiveDigits() throws Exception {
         runFx(() -> {
-            var view = new RXTransferView<String, String>(Function.identity());
+            RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
             view.load(IntStream.range(0, 10_000).mapToObj(Integer::toString).toList(), List.of());
-            var page = new TransferTestSupport<>(view);
+            TransferTestSupport<String> page = new TransferTestSupport<>(view);
             double preferred = view.prefWidth(-1);
             double width = page.source.getWidth();
-            for (var button : List.of(page.allSource, page.add, page.allTarget)) {
+            for (ButtonBase button : List.of(page.allSource, page.add, page.allTarget)) {
                 button.fire();
                 page.layout();
                 assertEquals(preferred, view.prefWidth(-1), 1);
@@ -344,12 +350,12 @@ class RXTransferViewStyleTest {
     @Test
     void nullAndEmptyTitlesHideTheTextAndKeepTheListsAccessible() throws Exception {
         runFx(() -> {
-            var page = fields();
-            var source = (Label) page.view.lookup(".source > .content > .header > .heading > .title");
-            var target = (Label) page.view.lookup(".target > .content > .header > .heading > .title");
+            TransferTestSupport<String> page = fields();
+            Label source = (Label) page.view.lookup(".source > .content > .header > .heading > .title");
+            Label target = (Label) page.view.lookup(".target > .content > .header > .heading > .title");
             assertFalse(source.getText().isEmpty());
             assertFalse(target.getText().isEmpty());
-            var text = new SimpleStringProperty();
+            StringProperty text = new SimpleStringProperty();
             page.view.sourceHeaderTextProperty().bind(text);
             page.view.setTargetHeaderText("");
             assertNull(source.getText());
@@ -372,9 +378,9 @@ class RXTransferViewStyleTest {
     @Test
     void changingFactoryConverterAndRestrictionsUpdatesReusedCells() throws Exception {
         runFx(() -> {
-            var view = new RXTransferView<String, String>(Function.identity());
+            RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
             view.load(List.of("one", "two"), List.of("two"));
-            var page = new TransferTestSupport<>(view);
+            TransferTestSupport<String> page = new TransferTestSupport<>(view);
             assertNull(first(page.source).getTooltip());
             assertNull(first(page.target).getTooltip());
             view.setAddValidator(s -> false);

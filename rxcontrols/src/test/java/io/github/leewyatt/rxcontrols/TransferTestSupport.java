@@ -64,14 +64,14 @@ final class TransferTestSupport<T> {
     }
 
     static TransferTestSupport<String> fields() {
-        var view = new RXTransferView<String, String>(Function.identity());
+        RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
         view.setTargetReorderable(true);
         view.load(FIELDS, ORDER);
         return new TransferTestSupport<>(view);
     }
 
     static TransferTestSupport<Member> members() {
-        var view = new RXTransferView<Member, String>(Member::id);
+        RXTransferView<Member, String> view = new RXTransferView<>(Member::id);
         view.setAddValidator(member -> !member.id().equals("03"));
         view.setRemoveValidator(member -> !member.id().equals("05"));
         view.setConverter(new StringConverter<>() {

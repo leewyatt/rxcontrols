@@ -37,7 +37,7 @@ import java.util.function.Predicate;
  * independently. Only the target keys need to be saved.
  *
  * <pre>{@code
- * var fields = new RXTransferView<String, String>(Function.identity());
+ * RXTransferView<String, String> fields = new RXTransferView<>(Function.identity());
  * fields.load(List.of("name", "email", "city"), List.of("email", "name"));
  * fields.setSourceReorderable(false);
  * }</pre>
@@ -60,7 +60,7 @@ import java.util.function.Predicate;
  * change. Searching, marking and focusing do not change it. For an editor,
  * retain the saved keys separately and commit only on confirmation:
  * <pre>{@code
- * var members = new RXTransferView<Member, Long>(Member::id);
+ * RXTransferView<Member, Long> members = new RXTransferView<>(Member::id);
  * members.setAddValidator(Member::eligible);
  * members.setRemoveValidator(member -> !member.owner());
  * members.load(directory, saved);

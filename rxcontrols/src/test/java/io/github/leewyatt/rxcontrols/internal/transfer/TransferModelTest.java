@@ -8,6 +8,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -27,9 +28,9 @@ class TransferModelTest {
     @Test
     void invalidInputsLeaveBothSnapshotsIntact() {
         members.load(directory, List.of(2));
-        var catalog = members.catalog();
-        var assignment = members.targetKeys();
-        var update = members.updateProperty().get();
+        Map<Integer, Member> catalog = members.catalog();
+        List<Integer> assignment = members.targetKeys();
+        TransferModel.Update update = members.updateProperty().get();
         assertThrows(NullPointerException.class, () -> members.load(null, List.of()));
         assertThrows(NullPointerException.class, () -> members.load(Arrays.asList(directory.get(0), null), List.of()));
         assertThrows(NullPointerException.class, () -> members.replaceTargetKeys(null));
@@ -50,8 +51,8 @@ class TransferModelTest {
         List<TransferModel.Kind> commands = new ArrayList<>();
         members.targetKeysProperty().addListener((o, old, keys) -> results.add(keys));
         members.updateProperty().addListener((o, old, update) -> commands.add(update.kind()));
-        var input = new ArrayList<>(directory);
-        var keys = new ArrayList<>(List.of(2, 1));
+        List<Member> input = new ArrayList<>(directory);
+        List<Integer> keys = new ArrayList<>(List.of(2, 1));
         members.load(input, keys);
         input.clear();
         keys.clear();
@@ -68,7 +69,7 @@ class TransferModelTest {
 
     @Test
     void movesOnceInCatalogOrderAndIgnoresAlreadyAssignedKeys() {
-        var model = new TransferModel<String, String>(this, Function.identity());
+        TransferModel<String, String> model = new TransferModel<>(this, Function.identity());
         model.load(List.of("id", "name", "email", "phone", "dept", "country"), List.of("email", "name", "dept"));
         List<List<String>> changes = new ArrayList<>();
         model.targetKeysProperty().addListener((o, old, keys) -> changes.add(keys));
@@ -84,7 +85,7 @@ class TransferModelTest {
     @Test
     void everySubsetMovesAsStableRunsInBothDirections() {
         List<String> start = List.of("email", "name", "phone", "city", "dept");
-        var model = new TransferModel<String, String>(this, Function.identity());
+        TransferModel<String, String> model = new TransferModel<>(this, Function.identity());
         List<List<String>> changes = new ArrayList<>();
         model.targetKeysProperty().addListener((o, old, keys) -> changes.add(keys));
         for (int mask = 0; mask < (1 << start.size()); mask++) {
@@ -98,7 +99,7 @@ class TransferModelTest {
                 model.load(start, start);
                 changes.clear();
                 model.reorder(false, marked, up ? Order.UP : Order.DOWN);
-                var expected = moveRuns(start, marked, up);
+                List<String> expected = moveRuns(start, marked, up);
                 assertEquals(expected, model.targetKeys(), marked + " up=" + up);
                 assertEquals(expected.equals(start) ? List.of() : List.of(expected), changes);
             }
@@ -107,10 +108,10 @@ class TransferModelTest {
 
     @Test
     void sourceReorderPreservesAssignedSlotsAndReloadRestoresOriginalOrder() {
-        var items = List.of("a", "b", "c", "d", "e", "f");
-        var model = new TransferModel<String, String>(this, Function.identity());
+        List<String> items = List.of("a", "b", "c", "d", "e", "f");
+        TransferModel<String, String> model = new TransferModel<>(this, Function.identity());
         model.load(items, List.of("d", "b"));
-        var original = model.targetKeys();
+        List<String> original = model.targetKeys();
         model.reorder(true, Set.of("e", "a"), Order.BOTTOM);
         assertEquals(List.of("c", "b", "f", "d", "a", "e"), List.copyOf(model.catalog().keySet()));
         assertSame(original, model.targetKeys());
@@ -126,13 +127,13 @@ class TransferModelTest {
 
     @Test
     void topAndBottomAreStableForDisjointMarksAndDoNotRepublishAtBoundary() {
-        var model = new TransferModel<String, String>(this, Function.identity());
+        TransferModel<String, String> model = new TransferModel<>(this, Function.identity());
         List<String> items = List.of("a", "b", "c", "d", "e");
         model.load(items, items);
-        var marks = Set.of("d", "b");
+        Set<String> marks = Set.of("d", "b");
         model.reorder(false, marks, Order.TOP);
         assertEquals(List.of("b", "d", "a", "c", "e"), model.targetKeys());
-        var update = model.updateProperty().get();
+        TransferModel.Update update = model.updateProperty().get();
         model.reorder(false, marks, Order.TOP);
         assertSame(update, model.updateProperty().get());
         model.reorder(false, marks, Order.BOTTOM);
@@ -140,7 +141,7 @@ class TransferModelTest {
     }
 
     private List<String> moveRuns(List<String> start, Set<String> marked, boolean up) {
-        var result = new ArrayList<>(start);
+        List<String> result = new ArrayList<>(start);
         if (!up) {
             Collections.reverse(result);
         }

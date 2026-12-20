@@ -16,6 +16,8 @@ import io.github.leewyatt.rxcontrols.layout.RXBox;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.StringProperty;
 import javafx.css.PseudoClass;
 import javafx.event.ActionEvent;
 import javafx.geometry.Orientation;
@@ -32,6 +34,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.util.Callback;
 import javafx.util.StringConverter;
 
 import java.util.ArrayList;
@@ -41,6 +44,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -310,8 +314,10 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             disposer.registerEventHandler(bottomButton, ActionEvent.ACTION, e -> reorder(Order.BOTTOM));
 
             title.getStyleClass().add("title");
-            var text = side == Side.SOURCE ? view.sourceHeaderTextProperty() : view.targetHeaderTextProperty();
-            var graphic = side == Side.SOURCE ? view.sourceHeaderGraphicProperty() : view.targetHeaderGraphicProperty();
+            StringProperty text = side == Side.SOURCE
+                    ? view.sourceHeaderTextProperty() : view.targetHeaderTextProperty();
+            ObjectProperty<Node> graphic = side == Side.SOURCE
+                    ? view.sourceHeaderGraphicProperty() : view.targetHeaderGraphicProperty();
             disposer.registerBinding(title.textProperty(), text);
             disposer.registerDisposeTask(() -> title.setGraphic(null));
             disposer.registerBinding(title.graphicProperty(), graphic);
@@ -396,7 +402,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         }
 
         private void updateFactory() {
-            var factory = getSkinnable().getCellFactory();
+            Callback<Side, RXListCell<T>> factory = getSkinnable().getCellFactory();
             list.setCellFactory(owner -> {
                 RXListCell<T> cell = factory == null ? null : factory.call(side);
                 return cell != null ? cell : new TextCell();
@@ -457,7 +463,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
                 return item -> true;
             }
             RXTransferView<T, K> view = getSkinnable();
-            var factory = view.getFilterFactory();
+            Function<String, Predicate<T>> factory = view.getFilterFactory();
             StringConverter<T> converter = view.getConverter();
             if (factory != null) {
                 Predicate<T> custom = factory.apply(term);

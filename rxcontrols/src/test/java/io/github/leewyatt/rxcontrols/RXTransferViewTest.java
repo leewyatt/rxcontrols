@@ -25,10 +25,10 @@ class RXTransferViewTest {
     void catalogAndResultWorkBeforeSkinInstallation() throws Exception {
         runFx(() -> {
             assertThrows(NullPointerException.class, () -> new RXTransferView<>(null));
-            var noKey = new RXTransferView<String, String>(item -> null);
+            RXTransferView<String, String> noKey = new RXTransferView<>(item -> null);
             assertThrows(NullPointerException.class, () -> noKey.load(FIELDS, List.of()));
 
-            var view = new RXTransferView<String, String>(Function.identity());
+            RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
             assertTrue(view.isSearchable());
             assertTrue(view.isSelectAllEnabled());
             assertTrue(view.isSummaryVisible());

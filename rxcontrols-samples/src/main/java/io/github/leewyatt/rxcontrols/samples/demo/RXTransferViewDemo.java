@@ -25,7 +25,7 @@ public class RXTransferViewDemo extends Application {
 
     @Override
     public void start(Stage stage) {
-        var columns = new RXTransferView<String, String>(Function.identity());
+        RXTransferView<String, String> columns = new RXTransferView<>(Function.identity());
         columns.setSourceHeaderText("Available fields");
         columns.setTargetHeaderText("Export order");
         columns.setSearchable(false);

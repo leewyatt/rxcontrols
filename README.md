@@ -305,7 +305,7 @@ Embed a view directly in a page or use a picker for text entry and a popup. The 
 In the [CSV export example](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXTransferViewDemo.java), each field name serves as its own key. Pass the full catalog and the saved column order to `load`. Here the source order stays fixed while users can reorder the export columns.
 
 ```java
-var columns = new RXTransferView<String, String>(field -> field);
+RXTransferView<String, String> columns = new RXTransferView<>(field -> field);
 columns.setTargetHeaderText("Export order");
 columns.setSourceReorderable(false);
 columns.load(List.of("name", "email", "city"), List.of("email", "name"));

@@ -35,7 +35,7 @@ public final class RXTransferViewSamples {
 
     /** @return a project assignment example with a live list of assigned IDs */
     public static SampleContent create() {
-        var view = new RXTransferView<Member, String>(Member::id);
+        RXTransferView<Member, String> view = new RXTransferView<>(Member::id);
         view.setSourceHeaderText("Available people");
         view.setTargetHeaderText("Project members");
         view.setSourceReorderable(false);
