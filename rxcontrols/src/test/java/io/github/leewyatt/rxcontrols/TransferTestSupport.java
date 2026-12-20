@@ -44,18 +44,18 @@ final class TransferTestSupport<T> {
             new Scene(new StackPane(view), 840, 510);
         }
         layout();
-        source = (RXListView<T>) view.lookup(".source > .rx-list-view");
-        target = (RXListView<T>) view.lookup(".target > .rx-list-view");
-        left = (RXTextField) view.lookup(".source > .header > .rx-text-field");
-        right = (RXTextField) view.lookup(".target > .header > .rx-text-field");
-        allSource = (CheckBox) view.lookup(".source > .header > .heading > .check-box");
-        allTarget = (CheckBox) view.lookup(".target > .header > .heading > .check-box");
+        source = (RXListView<T>) view.lookup(".source > .content > .rx-list-view");
+        target = (RXListView<T>) view.lookup(".target > .content > .rx-list-view");
+        left = (RXTextField) view.lookup(".source > .content > .header > .rx-text-field");
+        right = (RXTextField) view.lookup(".target > .content > .header > .rx-text-field");
+        allSource = (CheckBox) view.lookup(".source > .content > .header > .heading > .check-box");
+        allTarget = (CheckBox) view.lookup(".target > .content > .header > .heading > .check-box");
         add = (RXButton) view.lookup(".add-button");
         remove = (RXButton) view.lookup(".remove-button");
         addAll = (RXButton) view.lookup(".add-all-button");
         removeAll = (RXButton) view.lookup(".remove-all-button");
-        up = (RXButton) view.lookup(".target-order > .up-button");
-        down = (RXButton) view.lookup(".target-order > .down-button");
+        up = (RXButton) view.lookup(".target > .actions > .up-button");
+        down = (RXButton) view.lookup(".target > .actions > .down-button");
     }
 
     void layout() {

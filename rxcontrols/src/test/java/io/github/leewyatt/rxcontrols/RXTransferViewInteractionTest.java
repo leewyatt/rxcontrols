@@ -244,8 +244,8 @@ class RXTransferViewInteractionTest {
             page.view.targetReorderableProperty().bind(targetOrder);
             List<List<String>> snapshots = new ArrayList<>();
             page.view.targetKeysProperty().addListener((o, old, keys) -> snapshots.add(keys));
-            RXButton sourceTop = (RXButton) page.view.lookup(".source-order > .top-button");
-            RXButton targetBottom = (RXButton) page.view.lookup(".target-order > .bottom-button");
+            RXButton sourceTop = (RXButton) page.view.lookup(".source > .actions > .top-button");
+            RXButton targetBottom = (RXButton) page.view.lookup(".target > .actions > .bottom-button");
             page.source.getSelectionModel().select(2);
             page.target.getSelectionModel().selectIndices(0, 2);
             sourceOrder.set(false);

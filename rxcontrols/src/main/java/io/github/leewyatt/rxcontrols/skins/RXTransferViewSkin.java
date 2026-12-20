@@ -28,7 +28,6 @@ import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -57,7 +56,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
     private final InvalidationListener skinListener = ignored -> activate();
     private final TransferModel<T, K> model;
 
-    private final GridPane container = new GridPane();
+    private final RXBox container = new RXBox();
     private final RXBox actions = new RXBox();
     private final RXButton addButton = actionButton("add-button");
     private final RXButton addAllButton = actionButton("add-all-button");
@@ -93,7 +92,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         container.getStyleClass().add("container");
         actions.getStyleClass().add("actions");
         actions.getChildren().addAll(addButton, addAllButton, removeButton, removeAllButton);
-        container.getChildren().addAll(source.actions, source, actions, target, target.actions);
+        container.getChildren().addAll(source, actions, target);
         getChildren().add(container);
 
         disposer.registerEventHandler(addButton, ActionEvent.ACTION, e -> move(source, source.marked()));
@@ -113,6 +112,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         disposer.registerListener(view.removeValidatorProperty(), () -> refresh(target));
         disposer.registerListener(view.converterProperty(), () -> refresh(null));
         disposer.registerListener(view.filterFactoryProperty(), () -> refresh(null));
+        arrange();
         updateSorting();
         updateSearch();
     }
@@ -139,15 +139,13 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
     private void arrange() {
         boolean vertical = getSkinnable().getOrientation() == Orientation.VERTICAL;
-        int position = 0;
-        for (Node child : List.of(source.actions, source, actions, target, target.actions)) {
-            if (child instanceof RXBox group) {
-                group.setOrientation(vertical ? Orientation.HORIZONTAL : Orientation.VERTICAL);
-            }
-            if (child.isManaged()) {
-                GridPane.setConstraints(child, vertical ? 0 : position, vertical ? position : 0);
-                position++;
-            }
+        container.setOrientation(vertical ? Orientation.VERTICAL : Orientation.HORIZONTAL);
+        actions.setOrientation(vertical ? Orientation.HORIZONTAL : Orientation.VERTICAL);
+        // Order buttons sit at the outer edge side by side, and share the leading edge when stacked.
+        if (vertical) {
+            target.actions.toBack();
+        } else {
+            target.actions.toFront();
         }
     }
 
@@ -207,7 +205,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
     private void updateSorting() {
         show(source.actions, getSkinnable().isSourceReorderable());
         show(target.actions, getSkinnable().isTargetReorderable());
-        arrange();
         updateActions();
     }
 
@@ -277,13 +274,13 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
     // ==================== One side ====================
 
-    private final class SideView extends VBox {
+    private final class SideView extends HBox {
         private final Side side;
-        private final RXBox actions = new RXBox();
         private final RXButton upButton = actionButton("up-button");
         private final RXButton topButton = actionButton("top-button");
         private final RXButton downButton = actionButton("down-button");
         private final RXButton bottomButton = actionButton("bottom-button");
+        private final VBox actions = new VBox(upButton, topButton, downButton, bottomButton);
         private final Label title = new Label();
         private final RXTextField query = new RXTextField();
         private final CheckBox selectAll = new CheckBox();
@@ -291,6 +288,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         private final Label summary = new Label();
         private final HBox heading = new HBox(selectAll, title, summary);
         private final VBox header = new VBox(heading, query);
+        private final VBox content = new VBox(header, list);
         private final TransferSelectionModel<T> selection = new TransferSelectionModel<>(list);
         private List<K> keys = List.of();
         private int total;
@@ -301,8 +299,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             this.side = side;
             RXTransferView<T, K> view = getSkinnable();
             getStyleClass().add(side == Side.SOURCE ? "source" : "target");
-            actions.getStyleClass().addAll("actions", side == Side.SOURCE ? "source-order" : "target-order");
-            actions.getChildren().addAll(upButton, topButton, downButton, bottomButton);
+            actions.getStyleClass().add("actions");
             upButton.setAccessibleText(Translations.text("RXTransferView.up"));
             topButton.setAccessibleText(Translations.text("RXTransferView.top"));
             downButton.setAccessibleText(Translations.text("RXTransferView.down"));
@@ -350,9 +347,10 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             disposer.registerListener(list.focusedIndexProperty(),
                     () -> list.pseudoClassStateChanged(NO_CURSOR, list.getFocusedIndex() < 0));
             VBox.setVgrow(list, Priority.ALWAYS);
-            getChildren().addAll(header, list);
-            GridPane.setHgrow(this, Priority.ALWAYS);
-            GridPane.setVgrow(this, Priority.ALWAYS);
+            content.getStyleClass().add("content");
+            HBox.setHgrow(content, Priority.ALWAYS);
+            getChildren().addAll(actions, content);
+            RXBox.setGrow(this, Priority.ALWAYS);
             updateFactory();
             disposer.registerBinding(list.converterProperty(), view.converterProperty());
             disposer.registerListener(view.cellFactoryProperty(), this::updateFactory);

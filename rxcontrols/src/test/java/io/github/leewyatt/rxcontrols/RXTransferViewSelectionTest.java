@@ -70,7 +70,7 @@ class RXTransferViewSelectionTest {
             assertTrue(page.allSource.isDisabled());
             assertFalse(page.allSource.isIndeterminate());
             assertEquals(List.of(MEMBERS.get(4)), page.target.getItems());
-            assertEquals("0 marked · 1 of 4 shown", ((Label) page.view.lookup(".target > .header > .heading > .summary")).getAccessibleText());
+            assertEquals("0 marked · 1 of 4 shown", ((Label) page.view.lookup(".target > .content > .header > .heading > .summary")).getAccessibleText());
             page.right.clear();
             page.allTarget.fire();
             assertEquals("Return (3)", page.remove.getAccessibleText());

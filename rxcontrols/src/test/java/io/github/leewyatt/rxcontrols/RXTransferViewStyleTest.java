@@ -95,7 +95,7 @@ class RXTransferViewStyleTest {
     }
 
     @Test
-    void actionGroupsStayOnOneLineAtMinimumSize() throws Exception {
+    void actionGroupsKeepTheirFullSizeAtMinimumSize() throws Exception {
         runFx(() -> {
             var page = members();
             var view = page.view;
@@ -104,55 +104,83 @@ class RXTransferViewStyleTest {
                 page.layout();
                 view.getScene().getRoot().resize(view.minWidth(-1), view.minHeight(-1));
                 page.layout();
-                var groups = view.lookupAll(".container > .actions");
+                var groups = view.lookupAll(".actions");
                 assertEquals(3, groups.size());
                 for (var group : groups) {
-                    assertEquals(group.prefWidth(-1), group.getLayoutBounds().getWidth(), 1);
-                    assertEquals(group.prefHeight(-1), group.getLayoutBounds().getHeight(), 1);
+                    assertTrue(group.getLayoutBounds().getWidth() >= group.prefWidth(-1) - 1);
+                    assertTrue(group.getLayoutBounds().getHeight() >= group.prefHeight(-1) - 1);
                 }
             }
         });
     }
 
     @Test
-    void actionGroupsAreCenteredUntilCssAlignsThem() throws Exception {
+    void orderButtonsStayBesideTheirOwnList() throws Exception {
         runFx(() -> {
-            var page = members();
-            var panel = page.source.getParent();
-            var groups = page.view.lookupAll(".container > .actions");
-            assertEquals(3, groups.size());
-            for (Orientation orientation : Orientation.values()) {
-                boolean vertical = orientation == Orientation.VERTICAL;
+            var page = fields();
+            page.target.getSelectionModel().select(1);
+            page.up.requestFocus();
+            for (Orientation orientation : List.of(Orientation.HORIZONTAL, Orientation.VERTICAL, Orientation.HORIZONTAL)) {
                 page.view.setOrientation(orientation);
                 page.layout();
-                var area = panel.localToScene(panel.getLayoutBounds());
-                for (var group : groups) {
-                    var buttons = buttonBounds(group);
-                    if (vertical) {
-                        assertEquals(area.getCenterX(), buttons.getCenterX(), 1);
-                    } else {
-                        assertEquals(area.getCenterY(), buttons.getCenterY(), 1);
-                    }
-                    group.setStyle(vertical ? "-fx-alignment: center-right;" : "-fx-alignment: top-center;");
+                assertSame(page.up, page.view.getScene().getFocusOwner());
+                var sourceList = bounds(page.source.getParent());
+                var targetList = bounds(page.target.getParent());
+                var sourceButtons = buttonBounds(page.view.lookup(".source > .actions"));
+                var targetButtons = buttonBounds(page.view.lookup(".target > .actions"));
+                assertTrue(sourceButtons.getMaxX() < sourceList.getMinX());
+                if (orientation == Orientation.VERTICAL) {
+                    assertTrue(targetButtons.getMaxX() < targetList.getMinX());
+                    assertEquals(sourceList.getMinX(), targetList.getMinX(), 1);
+                } else {
+                    assertTrue(targetButtons.getMinX() > targetList.getMaxX());
                 }
+                assertEquals(sourceList.getWidth(), targetList.getWidth(), 1);
+                assertEquals(sourceList.getHeight(), targetList.getHeight(), 1);
+            }
+        });
+    }
+
+    @Test
+    void actionButtonsAreCenteredUntilCssAlignsThem() throws Exception {
+        runFx(() -> {
+            var page = members();
+            var order = page.view.lookup(".source > .actions");
+            var transfer = page.view.lookup(".container > .actions");
+            for (Orientation orientation : Orientation.values()) {
+                page.view.setOrientation(orientation);
+                order.setStyle("");
+                transfer.setStyle("");
                 page.layout();
-                for (var group : groups) {
-                    var buttons = buttonBounds(group);
-                    if (vertical) {
-                        assertEquals(area.getMaxX(), buttons.getMaxX(), 1);
-                    } else {
-                        assertEquals(area.getMinY(), buttons.getMinY(), 1);
-                    }
-                    group.setStyle("");
+                var list = bounds(page.source.getParent());
+                var whole = bounds(page.view);
+                assertEquals(list.getCenterY(), buttonBounds(order).getCenterY(), 1);
+                if (orientation == Orientation.VERTICAL) {
+                    assertEquals(whole.getCenterX(), buttonBounds(transfer).getCenterX(), 1);
+                } else {
+                    assertEquals(list.getCenterY(), buttonBounds(transfer).getCenterY(), 1);
+                }
+                order.setStyle("-fx-alignment: top-right;");
+                transfer.setStyle("-fx-alignment: top-right;");
+                page.layout();
+                assertEquals(list.getMinY(), buttonBounds(order).getMinY(), 1);
+                if (orientation == Orientation.VERTICAL) {
+                    assertEquals(whole.getMaxX(), buttonBounds(transfer).getMaxX(), 1);
+                } else {
+                    assertEquals(list.getMinY(), buttonBounds(transfer).getMinY(), 1);
                 }
             }
         });
     }
 
+    private static Bounds bounds(Node node) {
+        return node.localToScene(node.getLayoutBounds());
+    }
+
     private static Bounds buttonBounds(Node group) {
         var buttons = ((Parent) group).getChildrenUnmodifiable();
-        var first = buttons.get(0).localToScene(buttons.get(0).getLayoutBounds());
-        var last = buttons.get(buttons.size() - 1).localToScene(buttons.get(buttons.size() - 1).getLayoutBounds());
+        var first = bounds(buttons.get(0));
+        var last = bounds(buttons.get(buttons.size() - 1));
         return new BoundingBox(first.getMinX(), first.getMinY(),
                 last.getMaxX() - first.getMinX(), last.getMaxY() - first.getMinY());
     }
@@ -196,8 +224,8 @@ class RXTransferViewStyleTest {
     void headerGraphicsCanStandAloneAndOnlySizeTheirOwnSide() throws Exception {
         runFx(() -> {
             var page = fields();
-            var source = (Label) page.view.lookup(".source > .header > .heading > .title");
-            var target = (Label) page.view.lookup(".target > .header > .heading > .title");
+            var source = (Label) page.view.lookup(".source > .content > .header > .heading > .title");
+            var target = (Label) page.view.lookup(".target > .content > .header > .heading > .title");
             page.layout();
             double plain = page.target.getLayoutY();
             var icon = new Rectangle(48, 48);
@@ -255,9 +283,9 @@ class RXTransferViewStyleTest {
             page.view.setSourceHeaderText("Available members of the engineering department");
             page.left.setText("Design");
             page.layout();
-            var title = (Label) page.view.lookup(".source > .header > .heading > .title");
-            var source = (Label) page.view.lookup(".source > .header > .heading > .summary");
-            var target = (Label) page.view.lookup(".target > .header > .heading > .summary");
+            var title = (Label) page.view.lookup(".source > .content > .header > .heading > .title");
+            var source = (Label) page.view.lookup(".source > .content > .header > .heading > .summary");
+            var target = (Label) page.view.lookup(".target > .content > .header > .heading > .summary");
             double width = title.getWidth();
             visible.set(false);
             page.layout();
@@ -284,8 +312,8 @@ class RXTransferViewStyleTest {
             var page = members();
             page.view.setSourceHeaderText("Available members of the engineering department");
             page.layout();
-            Label title = (Label) page.view.lookup(".source > .header > .heading > .title");
-            Label summary = (Label) page.view.lookup(".source > .header > .heading > .summary");
+            Label title = (Label) page.view.lookup(".source > .content > .header > .heading > .title");
+            Label summary = (Label) page.view.lookup(".source > .content > .header > .heading > .summary");
             assertTrue(title.getWidth() < title.prefWidth(-1));
             assertNull(title.getTooltip());
             assertNull(summary.getTooltip());
@@ -317,8 +345,8 @@ class RXTransferViewStyleTest {
     void nullAndEmptyTitlesHideTheTextAndKeepTheListsAccessible() throws Exception {
         runFx(() -> {
             var page = fields();
-            var source = (Label) page.view.lookup(".source > .header > .heading > .title");
-            var target = (Label) page.view.lookup(".target > .header > .heading > .title");
+            var source = (Label) page.view.lookup(".source > .content > .header > .heading > .title");
+            var target = (Label) page.view.lookup(".target > .content > .header > .heading > .title");
             assertFalse(source.getText().isEmpty());
             assertFalse(target.getText().isEmpty());
             var text = new SimpleStringProperty();
