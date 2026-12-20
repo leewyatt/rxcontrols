@@ -1,9 +1,11 @@
 package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 
-import io.github.leewyatt.rxcontrols.RXButton;
+import io.github.leewyatt.rxcontrols.RXCheckBox;
 import io.github.leewyatt.rxcontrols.RXTransferView;
 import javafx.beans.binding.Bindings;
+import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -12,8 +14,9 @@ import javafx.util.StringConverter;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 
-/** Assigns project members with different rules for adding and returning people. */
+/** Shows project members in a horizontal layout and a meeting agenda in a vertical layout. */
 public final class RXTransferViewSamples {
 
     private record Member(String id, String name, String department) {
@@ -26,31 +29,35 @@ public final class RXTransferViewSamples {
             new Member("04", "Lin", "Design"),
             new Member("05", "Bo", "Sales"),
             new Member("06", "Sam", "Design"));
-    private static final List<String> ORIGINAL = List.of("05", "06");
-    private static final String INELIGIBLE = "03";
-    private static final String OWNER = "05";
 
     private RXTransferViewSamples() {
     }
 
-    /** @return a project assignment example with a live list of assigned IDs */
+    /** @return the project membership and meeting agenda examples */
     public static SampleContent create() {
+        return new SampleContent(
+                "Move items between two lists and reorder each list independently.",
+                List.of("Use two lists when people need to compare available and assigned items.",
+                        "Use a select box for a compact form that does not need independent ordering."),
+                List.of(
+                        SampleCard.canvas("Project members",
+                                "Search by name or department. Clear a list's search to reorder it.",
+                                projectMembers()),
+                        SampleCard.wide("Vertical layout",
+                                "Use the middle arrows to move any topic into or out of the agenda. "
+                                        + "Use the arrows beside each list to reorder it.",
+                                meetingAgenda())),
+                null);
+    }
+
+    private static Node projectMembers() {
         RXTransferView<Member, String> view = new RXTransferView<>(Member::id);
         view.setSourceHeaderText("Available people");
         view.setTargetHeaderText("Project members");
-        view.setSourceReorderable(false);
-        view.setTargetReorderable(false);
-        view.setAddValidator(member -> !member.id().equals(INELIGIBLE));
-        view.setRemoveValidator(member -> !member.id().equals(OWNER));
         view.setConverter(new StringConverter<>() {
             @Override
             public String toString(Member member) {
-                String role = switch (member.id()) {
-                    case INELIGIBLE -> " · On leave";
-                    case OWNER -> " · Project owner";
-                    default -> "";
-                };
-                return member.id() + " · " + member.name() + " / " + member.department() + role;
+                return member.id() + " · " + member.name() + " / " + member.department();
             }
 
             @Override
@@ -63,26 +70,36 @@ public final class RXTransferViewSamples {
             return member -> member.name().toLowerCase(Locale.ROOT).contains(term)
                     || member.department().toLowerCase(Locale.ROOT).contains(term);
         });
-        view.load(DIRECTORY, ORIGINAL);
+        view.load(DIRECTORY, List.of("05", "06"));
 
         Label result = new Label();
         result.textProperty().bind(Bindings.createStringBinding(
                 () -> "Assigned IDs   " + String.join(", ", view.getTargetKeys()), view.targetKeysProperty()));
-        RXButton reset = new RXButton("Reset");
-        reset.setOnAction(event -> view.load(DIRECTORY, ORIGINAL));
-        HBox header = new HBox(16, result, reset);
+        result.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(result, Priority.ALWAYS);
+        RXCheckBox showReorderButtons = new RXCheckBox("Show reorder buttons");
+        showReorderButtons.setSelected(true);
+        view.sourceReorderableProperty().bind(showReorderButtons.selectedProperty());
+        view.targetReorderableProperty().bind(showReorderButtons.selectedProperty());
+        HBox header = new HBox(16, result, showReorderButtons);
         header.setAlignment(Pos.CENTER_LEFT);
-        Label instructions = new Label("Search Sales in Project members. Mark Alex from Sales in Available people, "
-                + "then search Design there. Check the header box and use the single right arrow.");
+        Label instructions = new Label("Use the middle arrows to move selected people between lists. "
+                + "The optional outer arrows change their order.");
         instructions.setWrapText(true);
         VBox example = new VBox(14, header, instructions, view);
         VBox.setVgrow(view, Priority.ALWAYS);
-        return new SampleContent(
-                "Move people between two searchable lists and keep the assigned IDs in one ordered result.",
-                List.of("Use two lists when people need to compare available and assigned items.",
-                        "Use a select box for a compact form that does not need independent ordering."),
-                List.of(SampleCard.canvas("Project members",
-                        "Only 02 and 04 are added. Clear the Sales filter to see them, "
-                                + "then return everyone eligible. Bo stays as the project owner.", example)), null);
+        return example;
+    }
+
+    private static Node meetingAgenda() {
+        RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
+        view.setOrientation(Orientation.VERTICAL);
+        view.setSourceHeaderText("Available topics");
+        view.setTargetHeaderText("Meeting agenda");
+        view.setSearchable(false);
+        view.load(List.of("Project updates", "Customer feedback", "Design review",
+                        "Release plan", "Budget", "Next steps"),
+                List.of("Project updates", "Release plan", "Next steps"));
+        return view;
     }
 }
