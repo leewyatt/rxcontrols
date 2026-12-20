@@ -5544,13 +5544,14 @@
     -fx-background-color: -rx-selected-fill;
 }
 
+/* The fill means marked, so the keyboard cursor is a line, as in a Modena ListView. */
 .rx-transfer-view > .container > .side > .content > .rx-list-view:focused > .viewport > .content > .rx-list-cell:focused {
-    -fx-background-color: -rx-focus-bg;
-    -fx-background-insets: 0;
+    -fx-background-color: -fx-control-inner-background, -rx-focus, -fx-control-inner-background;
+    -fx-background-insets: 0, 1, 2;
 }
 
 .rx-transfer-view > .container > .side > .content > .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused {
-    -fx-background-color: -rx-selected-fill, -rx-focus-bg;
+    -fx-background-color: -rx-selected-fill, -rx-focus, -rx-selected-fill;
 }
 
 .rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell:restricted {
@@ -5558,7 +5559,7 @@
     -rx-state-overlay-enabled: false;
 }
 
-/* On the children, so the keyboard cursor behind them keeps its strength. */
+/* On the children, so the keyboard cursor keeps its strength. */
 .rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell:restricted > * {
     -fx-opacity: 0.4;
 }

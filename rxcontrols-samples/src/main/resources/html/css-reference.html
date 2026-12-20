@@ -8724,12 +8724,12 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 }
 
 .rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:focused {
-    -fx-background-color: -rx-focus-bg;
-    -fx-background-insets: 0;
+    -fx-background-color: -fx-control-inner-background, -rx-focus, -fx-control-inner-background;
+    -fx-background-insets: 0, 1, 2;
 }
 
 .rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused {
-    -fx-background-color: -rx-selected-fill, -rx-focus-bg;
+    -fx-background-color: -rx-selected-fill, -rx-focus, -rx-selected-fill;
 }
 
 .rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:restricted {
