@@ -167,7 +167,11 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
         if (full == null) {
             return insets + MAP_HEIGHT;
         }
-        double mapWidth = (width < 0 ? getSkinnable().prefWidth(-1) : width)
+        double pref = getSkinnable().prefWidth(-1);
+        // Some parents round the preferred width up to a whole pixel first. For a tall
+        // map that fraction would add many pixels to the height.
+        boolean rounded = width > pref && width < pref + 1;
+        double mapWidth = (width < 0 || rounded ? pref : width)
                 - left - container.snappedLeftInset() - container.snappedRightInset() - right;
         return insets + Math.max(0, mapWidth) * full.getHeight() / full.getWidth();
     }

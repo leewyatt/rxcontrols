@@ -14,6 +14,7 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
+import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
@@ -176,7 +177,7 @@ class RXZoomNavigatorTest {
     }
 
     @Test
-    void mapKeepsItsProportionsInANarrowColumn() throws Exception {
+    void mapFollowsTheWidthOfAColumn() throws Exception {
         runFx(() -> {
             MapView v = new MapView(new Rectangle(1600, 800));
             VBox column = new VBox(v.map);
@@ -188,6 +189,20 @@ class RXZoomNavigatorTest {
             v.size(mapWidth, mapWidth / 2);
             assertEquals(100, v.map.getWidth());
             assertEquals(mapWidth / 2 + padding.getTop() + padding.getBottom(), v.map.getHeight(), EPSILON);
+            column.setMaxWidth(300);
+            v.map.setMaxWidth(Double.MAX_VALUE);
+            v.layout();
+            v.size(290, 145);
+        });
+    }
+
+    @Test
+    void roundingTheWidthDoesNotStretchATallMap() throws Exception {
+        runFx(() -> {
+            MapView v = new MapView(new Rectangle(100, 10000));
+            v.root.getChildren().add(new AnchorPane(v.map));
+            v.layout();
+            v.size(1.2, 120);
         });
     }
 
