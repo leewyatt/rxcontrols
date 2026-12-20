@@ -415,6 +415,45 @@ class RXTransferViewInteractionTest {
     }
 
     @Test
+    void clearButtonsResetOnlyTheirOwnSearch() throws Exception {
+        runFx(() -> {
+            TransferTestSupport<Member> page = members();
+            Node left = page.left.lookup(".trailing-slot > .clear-button");
+            Node right = page.right.lookup(".trailing-slot > .clear-button");
+            assertNotNull(left);
+            assertNotNull(right);
+            assertFalse(left.isVisible());
+            assertFalse(right.isVisible());
+
+            page.left.setText("Alex");
+            page.right.setText("Sam");
+            page.layout();
+            assertTrue(left.isVisible());
+            assertTrue(right.isVisible());
+            assertEquals(2, page.source.getItems().size());
+            assertEquals(1, page.target.getItems().size());
+            click(left, MouseButton.SECONDARY, 1);
+            assertEquals("Alex", page.left.getText());
+
+            press(left, false);
+            click(left, MouseButton.PRIMARY, 1);
+            assertEquals("", page.left.getText());
+            assertFalse(left.isVisible());
+            assertSame(page.left, page.view.getScene().getFocusOwner());
+            assertEquals(page.view.getSourceItems(), page.source.getItems());
+            assertEquals("Sam", page.right.getText());
+            assertEquals(1, page.target.getItems().size());
+
+            press(right, false);
+            click(right, MouseButton.PRIMARY, 1);
+            assertFalse(right.isVisible());
+            assertSame(page.right, page.view.getScene().getFocusOwner());
+            assertEquals(page.view.getTargetItems(), page.target.getItems());
+            assertEquals(ASSIGNED, page.view.getTargetKeys());
+        });
+    }
+
+    @Test
     void doubleArrowsMoveOnlyEligibleMatchesRegardlessOfMarks() throws Exception {
         runFx(() -> {
             TransferTestSupport<Member> page = members();

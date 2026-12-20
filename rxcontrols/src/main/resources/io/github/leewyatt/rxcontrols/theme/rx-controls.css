@@ -2391,11 +2391,14 @@
  ******************************************************************************/
 /* The slots start at the field's border: the icons keep the gap the field's padding
    gives the text, as the pickers' leading slot does. */
+.rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .leading-slot,
 .rx-search-field > .leading-slot,
 .rx-filter-field > .leading-slot {
     -fx-padding: 0 0 0 0.583333em; /* 0 0 0 7 */
 }
 
+.rx-theme-atlantafx .rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .leading-slot,
+.rx-theme-atlantafx.rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .leading-slot,
 .rx-theme-atlantafx .rx-search-field > .leading-slot,
 .rx-theme-atlantafx.rx-search-field > .leading-slot,
 .rx-theme-atlantafx .rx-filter-field > .leading-slot,
@@ -2403,11 +2406,14 @@
     -fx-padding: 0 0 0 12px;
 }
 
+.rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .trailing-slot,
 .rx-search-field > .trailing-slot,
 .rx-filter-field > .trailing-slot {
     -fx-padding: 0 0.25em 0 0; /* 0 3 0 0 */
 }
 
+.rx-theme-atlantafx .rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .trailing-slot,
+.rx-theme-atlantafx.rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .trailing-slot,
 .rx-theme-atlantafx .rx-search-field > .trailing-slot,
 .rx-theme-atlantafx.rx-search-field > .trailing-slot,
 .rx-theme-atlantafx .rx-filter-field > .trailing-slot,
@@ -2415,7 +2421,7 @@
     -fx-padding: 0 8px 0 0;
 }
 
-.rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .trailing-slot > .search-icon,
+.rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .leading-slot > .search-icon,
 .rx-search-field > .leading-slot > .container > .search-icon-wrapper > .search-icon,
 .rx-filter-field > .leading-slot > .container > .history-button > .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
@@ -2431,6 +2437,7 @@
     -rx-progress-stroke-width: 2px;
 }
 
+.rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .trailing-slot > .clear-button,
 .rx-search-field > .trailing-slot > .container > .builtin-clear-button,
 .rx-filter-field > .trailing-slot > .container > .builtin-clear-button {
     -fx-background-color: transparent;
@@ -2438,6 +2445,7 @@
     -fx-cursor: hand;
 }
 
+.rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .trailing-slot > .clear-button > .clear-icon,
 .rx-search-field > .trailing-slot > .container > .builtin-clear-button > .clear-icon,
 .rx-filter-field > .trailing-slot > .container > .builtin-clear-button > .clear-icon {
     -fx-pref-width: 0.75em; /* 9 */
@@ -2446,6 +2454,7 @@
     -fx-shape: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
 }
 
+.rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .trailing-slot > .clear-button:hover > .clear-icon,
 .rx-search-field > .trailing-slot > .container > .builtin-clear-button:hover > .clear-icon,
 .rx-filter-field > .trailing-slot > .container > .builtin-clear-button:hover > .clear-icon {
     -fx-background-color: -rx-on-surface;
@@ -5461,6 +5470,7 @@
  *                                                                             *
  ******************************************************************************/
 .rx-transfer-view {
+    -rx-odd-row-fill: -fx-control-inner-background-alt;
     -rx-selected-fill: -rx-primary-bg;
     /* Softer than the focus color, which a dark row needs at full strength. */
     -rx-focus-line: ladder(-fx-background, -rx-focus 45%, derive(-rx-focus, 60%) 46%);
@@ -5472,6 +5482,7 @@
 
 .rx-theme-atlantafx .rx-transfer-view,
 .rx-theme-atlantafx.rx-transfer-view {
+    -rx-odd-row-fill: transparent;
     -rx-selected-fill: -fx-selection-bar-non-focused;
     -fx-background-color: -rx-outline, -rx-surface-variant;
 }
@@ -5516,10 +5527,6 @@
     -fx-text-fill: -rx-on-surface-secondary;
 }
 
-.rx-transfer-view > .container > .side > .content > .header > .rx-text-field > .trailing-slot {
-    -fx-padding: 0 0.75em 0 0; /* 0 9 0 0 */
-}
-
 .rx-transfer-view > .container > .side > .content > .rx-list-view {
     -fx-min-height: 4em;
     -fx-pref-height: 17em;
@@ -5540,6 +5547,10 @@
 
 .rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell {
     -fx-padding: 0 0.5em;
+}
+
+.rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell:odd {
+    -fx-background-color: -rx-odd-row-fill;
 }
 
 /* The check box already marks the row, so a pale tint replaces the solid selection bar.
@@ -5590,10 +5601,16 @@
 
 .rx-transfer-view > .container > .actions > .rx-button,
 .rx-transfer-view > .container > .side > .actions > .rx-button {
-    -rx-focus-fill: -rx-surface;
     -fx-pref-width: 2em; /* 24 */
     -fx-pref-height: 2em; /* 24 */
     -fx-padding: 0;
+}
+
+.rx-theme-atlantafx .rx-transfer-view > .container > .actions > .rx-button,
+.rx-theme-atlantafx.rx-transfer-view > .container > .actions > .rx-button,
+.rx-theme-atlantafx .rx-transfer-view > .container > .side > .actions > .rx-button,
+.rx-theme-atlantafx.rx-transfer-view > .container > .side > .actions > .rx-button {
+    -rx-focus-fill: -rx-surface;
     -fx-background-color: -rx-outline, -rx-surface;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 0.416667em, 0.333333em;
@@ -7571,20 +7588,13 @@
 .rx-hold-button:focused,
 .rx-chip:focused,
 .rx-chip:selectable:selected:focused,
-.rx-segmented-control:focused,
-.rx-transfer-view > .container > .actions > .rx-button:focused,
-.rx-transfer-view > .container > .side > .actions > .rx-button:focused {
+.rx-segmented-control:focused {
     -fx-background-color: -fx-focus-color, -rx-focus-fill, -fx-faint-focus-color, -rx-focus-fill;
     -fx-background-insets: -0.2, 1, -1.4, 2.6;
 }
 
 .rx-hold-button:focused {
     -fx-background-radius: 4, 3, 5, 2;
-}
-
-.rx-transfer-view > .container > .actions > .rx-button:focused,
-.rx-transfer-view > .container > .side > .actions > .rx-button:focused {
-    -fx-background-radius: 0.416667em, 0.333333em, 0.5em, 0.25em;
 }
 
 /* The ring takes the place of the resting outline, as on the chip. */

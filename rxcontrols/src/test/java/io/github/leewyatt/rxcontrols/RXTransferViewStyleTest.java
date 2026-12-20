@@ -14,11 +14,14 @@ import javafx.geometry.Insets;
 import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.shape.Rectangle;
 import javafx.util.StringConverter;
 import org.junit.jupiter.api.BeforeAll;
@@ -194,6 +197,18 @@ class RXTransferViewStyleTest {
     }
 
     @Test
+    void bothSearchFieldsShowALeadingIcon() throws Exception {
+        runFx(() -> {
+            TransferTestSupport<String> page = fields();
+            for (RXTextField field : List.of(page.left, page.right)) {
+                Region icon = assertInstanceOf(Region.class, field.lookup(".leading-slot > .search-icon"));
+                assertNotNull(icon.getShape());
+                assertTrue(icon.getWidth() > 0);
+            }
+        });
+    }
+
+    @Test
     void listsFillTheirPanelsBelowTheHeaderWithOrWithoutSearch() throws Exception {
         runFx(() -> {
             TransferTestSupport<String> page = fields();
@@ -213,6 +228,47 @@ class RXTransferViewStyleTest {
                     assertEquals(Insets.EMPTY, list.getInsets());
                 }
             }
+        });
+    }
+
+    @Test
+    void transferAndOrderButtonsFollowModenaInEachState() throws Exception {
+        runFx(() -> {
+            TransferTestSupport<String> page = fields();
+            page.target.getSelectionModel().select(1);
+            Button reference = new Button();
+            ((StackPane) page.view.getScene().getRoot()).getChildren().add(reference);
+            for (String state : List.of("hover", "armed", "focused")) {
+                PseudoClass pseudo = PseudoClass.getPseudoClass(state);
+                for (boolean active : List.of(true, false)) {
+                    for (Button button : List.of(reference, page.addAll, page.up)) {
+                        button.pseudoClassStateChanged(pseudo, active);
+                    }
+                    page.layout();
+                    assertEquals(reference.getBackground(), page.addAll.getBackground(), state);
+                    assertEquals(reference.getBackground(), page.up.getBackground(), state);
+                }
+            }
+        });
+    }
+
+    @Test
+    void modenaOddRowsFollowListCellsAndYieldToSelection() throws Exception {
+        runFx(() -> {
+            TransferTestSupport<String> page = fields();
+            ListCell<String> reference = new ListCell<>();
+            reference.updateIndex(1);
+            ((StackPane) page.view.getScene().getRoot()).getChildren().add(reference);
+            page.layout();
+            RXListCell<?> odd = cellAt(page.source, 1);
+            assertEquals(reference.getBackground(), odd.getBackground());
+            assertNotEquals(first(page.source).getBackground(), odd.getBackground());
+            page.source.getSelectionModel().selectIndices(0, 1);
+            page.layout();
+            assertEquals(first(page.source).getBackground(), odd.getBackground());
+            page.source.getSelectionModel().clearSelection();
+            page.layout();
+            assertEquals(reference.getBackground(), odd.getBackground());
         });
     }
 
@@ -588,8 +644,12 @@ class RXTransferViewStyleTest {
     }
 
     private RXListCell<?> first(RXListView<?> list) {
+        return cellAt(list, 0);
+    }
+
+    private RXListCell<?> cellAt(RXListView<?> list, int index) {
         return (RXListCell<?>) list.lookupAll(".rx-list-cell").stream()
-                .filter(node -> node instanceof RXListCell<?> cell && cell.getIndex() == 0)
+                .filter(node -> node instanceof RXListCell<?> cell && cell.getIndex() == index)
                 .findFirst().orElseThrow();
     }
 }

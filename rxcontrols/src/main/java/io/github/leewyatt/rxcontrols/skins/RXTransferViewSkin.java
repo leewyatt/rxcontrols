@@ -35,6 +35,7 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.util.Callback;
 import javafx.util.StringConverter;
@@ -375,7 +376,8 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             searchIcon.getStyleClass().add("search-icon");
             RXSizing.lockToPrefSize(searchIcon);
             searchIcon.setMouseTransparent(true);
-            query.setTrailing(searchIcon);
+            query.setLeading(searchIcon);
+            query.setTrailing(createClearButton());
             query.setMinWidth(0);
             query.setPromptText(Translations.text("RXTransferView.search"));
             disposer.registerListener(query.textProperty(), () -> refresh(this));
@@ -383,6 +385,31 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
                 event.consume();
                 list.requestFocus();
             });
+        }
+
+        private StackPane createClearButton() {
+            Region clearIcon = new Region();
+            clearIcon.getStyleClass().add("clear-icon");
+            RXSizing.lockToPrefSize(clearIcon);
+            clearIcon.setMouseTransparent(true);
+            StackPane clearButton = new StackPane(clearIcon);
+            clearButton.getStyleClass().add("clear-button");
+            // Reserve the button's width even when the query is empty.
+            disposer.registerBinding(clearButton.visibleProperty(), query.textProperty().isNotEmpty());
+            disposer.registerEventHandler(clearButton, MouseEvent.MOUSE_PRESSED, event -> {
+                // Let the field gain focus, but keep an existing selection intact until the click.
+                if (query.getScene() != null && query.getScene().getFocusOwner() == query) {
+                    event.consume();
+                }
+            });
+            disposer.registerEventHandler(clearButton, MouseEvent.MOUSE_DRAGGED, MouseEvent::consume);
+            disposer.registerEventHandler(clearButton, MouseEvent.MOUSE_CLICKED, event -> {
+                if (event.getButton() == MouseButton.PRIMARY) {
+                    event.consume();
+                    query.clear();
+                }
+            });
+            return clearButton;
         }
 
         private void initList() {

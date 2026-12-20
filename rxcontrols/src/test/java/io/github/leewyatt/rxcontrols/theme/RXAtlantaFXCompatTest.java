@@ -84,10 +84,8 @@ public class RXAtlantaFXCompatTest {
     private static final Pattern DEFAULT_STYLE_CLASS =
             Pattern.compile("DEFAULT_STYLE_CLASS\\s*=\\s*\"(rx-[a-z0-9-]+)\"");
 
-    // The color picker frame, the menu button and select box bodies, and the popup menu
-    // rows copy Modena's own controls; under the bridge every rule reading these is
-    // overridden, and supplying them in the compat block would recolor plain JavaFX controls
-    // placed inside RX containers.
+    // The bridge overrides these Modena colors locally. Defining them on every RX
+    // container would also recolor plain JavaFX controls placed inside it.
     private static final String MODENA_ONLY = "read only by Modena rules the AtlantaFX scope overrides";
 
     /**
@@ -95,6 +93,7 @@ public class RXAtlantaFXCompatTest {
      * no reference is resolved under the bridge.
      */
     private static final Map<String, String> EXCEPTIONS = Map.of(
+            "-fx-control-inner-background-alt", MODENA_ONLY,
             "-fx-outer-border", MODENA_ONLY,
             "-fx-shadow-highlight-color", MODENA_ONLY,
             "-fx-mark-color", MODENA_ONLY,
@@ -223,9 +222,14 @@ public class RXAtlantaFXCompatTest {
                 for (Map.Entry<String, String> root : roots.entrySet()) {
                     try {
                         Class<?> type = Class.forName(root.getValue());
-                        Node control = type == RXTransferView.class
-                                ? new RXTransferView<String, String>(Function.identity())
-                                : (Node) type.getDeclaredConstructor().newInstance();
+                        Node control;
+                        if (type == RXTransferView.class) {
+                            RXTransferView<String, String> transfer = new RXTransferView<>(Function.identity());
+                            transfer.load(List.of("a", "b"), List.of());
+                            control = transfer;
+                        } else {
+                            control = (Node) type.getDeclaredConstructor().newInstance();
+                        }
                         StackPane host = new StackPane(control);
                         RXAtlantaFXThemeBridge.install(new Scene(host, 400, 400));
                         host.applyCss();
