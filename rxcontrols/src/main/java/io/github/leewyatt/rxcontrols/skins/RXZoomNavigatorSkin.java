@@ -203,10 +203,11 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
             resizePending = true;
             // The pane measures its content during layout, when a common parent has already
             // sized this control and ignores further requests. Ask again once that pass is over.
-            RXZoomNavigator nav = getSkinnable();
             Platform.runLater(() -> {
                 resizePending = false;
-                nav.requestLayout();
+                if (installed) {
+                    getSkinnable().requestLayout();
+                }
             });
         }
         draw();

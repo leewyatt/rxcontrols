@@ -4,6 +4,7 @@ import io.github.leewyatt.rxcontrols.internal.Resources;
 import io.github.leewyatt.rxcontrols.skins.RXZoomNavigatorSkin;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.geometry.Orientation;
 import javafx.scene.control.Control;
 import javafx.scene.control.Skin;
 
@@ -19,8 +20,9 @@ import javafx.scene.control.Skin;
  *
  * <p>By default the map takes the proportions of the content, up to 180 by
  * 120 units without the padding around it. To resize it, set the preferred
- * width or height and the other side follows. Setting both fixes the size
- * and centers the map within it.
+ * width or height and the other side follows. In a narrower parent the
+ * height follows the width as well, unless the preferred height is set.
+ * Setting both fixes the size and centers the map within it.
  */
 public class RXZoomNavigator extends Control {
 
@@ -51,6 +53,14 @@ public class RXZoomNavigator extends Control {
         setPickOnBounds(false);
         setMaxSize(USE_PREF_SIZE, USE_PREF_SIZE);
         setZoomPane(pane);
+    }
+
+    // ==================== Layout ====================
+
+    /** {@inheritDoc} */
+    @Override
+    public Orientation getContentBias() {
+        return Orientation.HORIZONTAL;
     }
 
     // ==================== Zoom pane ====================

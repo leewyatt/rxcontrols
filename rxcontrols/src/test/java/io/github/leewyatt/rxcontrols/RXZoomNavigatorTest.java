@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXZoomNavigator.PreviewMode;
 import javafx.event.EventType;
+import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Pos;
 import javafx.scene.Group;
@@ -17,6 +18,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.Rectangle;
@@ -174,6 +176,22 @@ class RXZoomNavigatorTest {
     }
 
     @Test
+    void mapKeepsItsProportionsInANarrowColumn() throws Exception {
+        runFx(() -> {
+            MapView v = new MapView(new Rectangle(1600, 800));
+            VBox column = new VBox(v.map);
+            column.setMaxWidth(100);
+            v.root.getChildren().add(column);
+            v.layout();
+            Insets padding = v.container.getInsets();
+            double mapWidth = 100 - padding.getLeft() - padding.getRight();
+            v.size(mapWidth, mapWidth / 2);
+            assertEquals(100, v.map.getWidth());
+            assertEquals(mapWidth / 2 + padding.getTop() + padding.getBottom(), v.map.getHeight(), EPSILON);
+        });
+    }
+
+    @Test
     void mapFollowsContentThatIsOnlySizedByThePaneLayout() throws Exception {
         Pane board = new Pane();
         board.setPrefSize(800, 1600);
@@ -188,6 +206,19 @@ class RXZoomNavigatorTest {
             v.layout();
             v.size(180, 45);
         });
+    }
+
+    @Test
+    void removedSkinRequestsNoLayout() throws Exception {
+        MapView v = onFx(() -> {
+            MapView view = new MapView(new Rectangle(1600, 800));
+            view.map.setSkin(null);
+            // Applying CSS would install a new default skin.
+            view.root.layout();
+            assertFalse(view.map.isNeedsLayout());
+            return view;
+        });
+        runFx(() -> assertFalse(v.map.isNeedsLayout()));
     }
 
     @Test
