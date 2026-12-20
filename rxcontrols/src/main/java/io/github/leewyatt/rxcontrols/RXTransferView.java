@@ -46,8 +46,9 @@ import java.util.function.Predicate;
  * a header check box or its title marks or unmarks all matches on that side,
  * including those outside the viewport. A row that no longer matches loses
  * its mark. Single arrows transfer marked rows and double arrows transfer all
- * matches. Enter transfers the focused row. Double-click transfer
- * is opt-in through {@link #transferOnDoubleClickProperty()}.
+ * matches, except for rows a validator refuses. Enter transfers the focused
+ * row. Double-click transfer is opt-in through
+ * {@link #transferOnDoubleClickProperty()}.
  * Additions follow the current source order at the end of the target.
  * Removed items go back to their positions in the current catalog.
  *

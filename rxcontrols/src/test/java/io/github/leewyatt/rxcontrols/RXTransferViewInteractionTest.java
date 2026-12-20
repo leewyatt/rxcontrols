@@ -137,11 +137,46 @@ class RXTransferViewInteractionTest {
             assertEquals(1, page.target.getFocusedIndex());
             alt(page.target, KeyCode.UP);
             assertEquals(List.of("email", "city", "dept", "name"), page.view.getTargetKeys());
-            assertEquals(3, page.target.getFocusedIndex());
+            assertEquals(2, page.target.getFocusedIndex());
+            key(page.target, KeyCode.DOWN);
             key(page.target, KeyCode.SPACE);
             page.view.setTargetReorderable(false);
             assertEquals(3, page.target.getFocusedIndex());
             assertEquals(List.of("city", "dept"), page.target.getSelectionModel().getSelectedItems());
+        });
+    }
+
+    @Test
+    void reorderingTakesTheCursorAndTheViewportToTheMovedRow() throws Exception {
+        runFx(() -> {
+            List<String> items = IntStream.range(0, 100).mapToObj(i -> "K" + i).toList();
+            RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
+            view.load(items, items);
+            TransferTestSupport<String> page = new TransferTestSupport<>(view);
+            key(page.target, KeyCode.HOME);
+            key(page.target, KeyCode.SPACE);
+            key(page.target, KeyCode.DOWN);
+            ((RXButton) view.lookup(".target > .actions > .bottom-button")).fire();
+            page.layout();
+            assertEquals("K0", page.target.getItems().get(99));
+            assertEquals(99, page.target.getFocusedIndex());
+            assertEquals(99, page.target.getVisibleRange().lastIndex());
+        });
+    }
+
+    @Test
+    void changingPermissionsKeepsTheShiftAnchor() throws Exception {
+        runFx(() -> {
+            TransferTestSupport<String> page = fields();
+            key(page.target, KeyCode.HOME);
+            shift(page.target, KeyCode.DOWN);
+            shift(page.target, KeyCode.DOWN);
+            page.view.setTargetReorderable(false);
+            shift(page.target, KeyCode.DOWN);
+            assertEquals(List.of(0, 1, 2, 3), page.target.getSelectionModel().getSelectedIndices());
+            page.view.setRemoveValidator(item -> !item.equals("name"));
+            shift(page.target, KeyCode.DOWN);
+            assertEquals(List.of(0, 2, 3, 4), page.target.getSelectionModel().getSelectedIndices());
         });
     }
 
@@ -167,8 +202,10 @@ class RXTransferViewInteractionTest {
             doubleClick(cell(page.target, 2));
             assertEquals(5, page.view.getTargetKeys().size());
 
+            int cursor = page.target.getFocusedIndex();
             page.allTarget.fire();
             assertTrue(page.allTarget.isSelected());
+            assertEquals(cursor, page.target.getFocusedIndex());
             assertEquals(5, marks.getSelectedItems().size());
             assertEquals("Return (3)", page.remove.getAccessibleText());
             page.remove.fire();
@@ -499,6 +536,10 @@ class RXTransferViewInteractionTest {
 
     private static void selectAllShortcut(Node target) {
         target.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.A, false, true, false, true));
+    }
+
+    private static void shift(Node target, KeyCode key) {
+        target.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", key, true, false, false, false));
     }
 
     private static void alt(Node target, KeyCode key) {

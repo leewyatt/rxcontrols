@@ -2,7 +2,6 @@ package io.github.leewyatt.rxcontrols.skins;
 
 import io.github.leewyatt.rxcontrols.RXIndexedSelectionModel;
 import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
 
 import java.util.Collection;
 import java.util.List;
@@ -36,26 +35,25 @@ final class TransferSelectionModel<T> extends RXIndexedSelectionModel<T> {
 
     /** {@inheritDoc} */
     @Override
+    public void clearAndSelectRange(int start, int end) {
+        // The gesture has placed the cursor on the end of the range, which may be unmarkable.
+        keepingCursor(() -> super.clearAndSelectRange(start, end));
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public void clearAndSelectIndices(Collection<Integer> indices, int lead) {
         List<Integer> filtered = indices == null ? List.of() :
                 indices.stream().filter(i -> i != null && markable.test(i)).toList();
         super.clearAndSelectIndices(filtered, lead);
     }
 
-    /**
-     * Marks rows again after an items change. The list has already placed the keyboard
-     * cursor, which follows only a marked row.
-     */
-    void restore(List<Integer> indices, int cursor) {
-        if (indices.contains(cursor)) {
-            clearAndSelectIndices(indices, cursor);
-            return;
-        }
-        IndexedSelectionMutationGuard.enter(this);
-        try {
-            clearAndSelectIndices(indices, cursor);
-        } finally {
-            IndexedSelectionMutationGuard.exit(this);
+    /** Changes the marks without moving the keyboard cursor to one of them. */
+    void keepingCursor(Runnable change) {
+        if (list.getSkin() instanceof RXListViewSkin<?> skin) {
+            skin.keepingFocus(change);
+        } else {
+            change.run();
         }
     }
 }

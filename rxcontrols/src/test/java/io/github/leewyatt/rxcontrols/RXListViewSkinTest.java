@@ -2568,6 +2568,31 @@ public class RXListViewSkinTest {
     }
 
     @Test
+    public void focusFollowsASelectionListenerThatRedirectsARange() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = items(8);
+            MultipleSelectionModel<String> sm = view.getSelectionModel();
+            sm.setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 300, 600);
+            pump(root);
+            sm.selectedIndexProperty().addListener((o, old, index) -> {
+                if (index.intValue() == 5) {
+                    sm.clearAndSelect(3);
+                }
+            });
+            press(cellByIndex(view, 1), false, false);
+            press(cellByIndex(view, 5), true, false);
+            assertEquals(List.of(3), sm.getSelectedIndices());
+            assertEquals(3, view.getFocusedIndex());
+            key(view, KeyCode.HOME, false, false);
+            for (int i = 0; i < 5; i++) {
+                key(view, KeyCode.DOWN, true, false);
+            }
+            assertEquals(3, view.getFocusedIndex());
+        });
+    }
+
+    @Test
     public void aDisabledListFadesItsRowsAndCheckBoxesOnce() throws Exception {
         onFx(() -> {
             RXListView<String> view = items(2);

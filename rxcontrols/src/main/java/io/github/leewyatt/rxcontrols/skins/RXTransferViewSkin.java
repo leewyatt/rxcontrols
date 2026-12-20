@@ -220,19 +220,19 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             case REORDER_TARGET -> target;
             default -> null;
         };
-        project(changed, reset);
+        project(changed, reset, changed != null);
     }
 
     private void refresh(SideView side) {
-        project(side, false);
+        project(side, false, false);
     }
 
-    private void project(SideView side, boolean reset) {
+    private void project(SideView side, boolean reset, boolean reordered) {
         if (side != target) {
-            source.project(reset);
+            source.project(reset, reordered);
         }
         if (side != source) {
-            target.project(reset);
+            target.project(reset, reordered);
         }
         updateActions();
     }
@@ -513,8 +513,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             long revision = model.revision();
             model.reorder(side == Side.SOURCE, marked(), order);
             if (active && model.revision() == revision + 1) {
-                list.requestFocus();
-                list.scrollTo(selection.getSelectedIndex());
+                focusList();
             }
         }
 
@@ -546,7 +545,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             return approved;
         }
 
-        private void project(boolean reset) {
+        private void project(boolean reset, boolean reordered) {
             Map<K, T> catalog = model.catalog();
             List<K> assigned = model.targetKeys();
             boolean available = side == Side.SOURCE;
@@ -589,7 +588,12 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
                             indices.add(i);
                         }
                     }
-                    selection.restore(indices, next.indexOf(focused));
+                    int lead = next.indexOf(focused);
+                    if (reordered || indices.contains(lead)) {
+                        selection.clearAndSelectIndices(indices, lead);
+                    } else {
+                        selection.keepingCursor(() -> selection.clearAndSelectIndices(indices, lead));
+                    }
                 }
             } finally {
                 updating = false;
@@ -598,6 +602,11 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
 
         private void replaceRows(List<K> previous, List<T> items, boolean reset) {
             List<K> next = keys;
+            if (!reset && next.equals(previous)) {
+                // Setting the same rows again would drop the Shift anchor, and could move
+                // the cursor to an equal item.
+                return;
+            }
             int removed = previous.size() - next.size();
             if (!reset && removed > 0) {
                 // A pure removal lets the list retain its cursor and scroll position.

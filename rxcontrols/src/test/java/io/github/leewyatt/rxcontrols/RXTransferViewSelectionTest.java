@@ -4,6 +4,8 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.scene.control.Label;
 import javafx.scene.control.MultipleSelectionModel;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -137,6 +139,23 @@ class RXTransferViewSelectionTest {
         public int hashCode() {
             return label.hashCode();
         }
+    }
+
+    @Test
+    void enterOnARefusedItemNeverReachesAnEqualOne() throws Exception {
+        runFx(() -> {
+            RXTransferView<Slot, String> view = new RXTransferView<>(Slot::id);
+            view.setRemoveValidator(slot -> !slot.id().equals("slot2"));
+            List<String> keys = List.of("slot1", "name", "slot2", "city");
+            view.load(List.of(new Slot("slot1", "Tax"), new Slot("name", "Name"), new Slot("slot2", "Tax"),
+                    new Slot("city", "City")), keys);
+            TransferTestSupport<Slot> page = new TransferTestSupport<>(view);
+            for (KeyCode code : List.of(KeyCode.END, KeyCode.SPACE, KeyCode.UP, KeyCode.ENTER, KeyCode.ENTER)) {
+                page.target.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", code, false, false, false, false));
+            }
+            assertEquals(2, page.target.getFocusedIndex());
+            assertEquals(keys, view.getTargetKeys());
+        });
     }
 
     @Test
