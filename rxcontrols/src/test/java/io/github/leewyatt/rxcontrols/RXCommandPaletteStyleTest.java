@@ -10,10 +10,12 @@ import atlantafx.base.theme.PrimerLight;
 import atlantafx.base.theme.Theme;
 import io.github.leewyatt.rxcontrols.theme.RXAtlantaFXThemeBridge;
 import javafx.application.Application;
+import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.control.Labeled;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCombination;
+import javafx.scene.layout.BackgroundFill;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.Paint;
@@ -60,7 +62,7 @@ class RXCommandPaletteStyleTest {
     }
 
     private static CommandPaletteTestSupport page(double fontSize) {
-        var page = new CommandPaletteTestSupport();
+        CommandPaletteTestSupport page = new CommandPaletteTestSupport();
         page.root.setStyle("-fx-font-size: " + fontSize + "px;");
         RXCommand save = page.add("Save");
         save.setSection("File");
@@ -81,12 +83,12 @@ class RXCommandPaletteStyleTest {
     @Test
     void theCardAndTheFieldStayInPlaceWhateverIsFound() throws Exception {
         runFx(() -> {
-            var page = page(SMALL_FONT);
+            CommandPaletteTestSupport page = page(SMALL_FONT);
             for (int i = 0; i < 40; i++) {
                 page.add("Item " + i).setSection("File");
             }
             page.show();
-            var card = page.card().localToScene(page.card().getLayoutBounds());
+            Bounds card = page.card().localToScene(page.card().getLayoutBounds());
             double fieldY = page.field().localToScene(0.0, 0.0).getY();
             for (String query : List.of("item 1", "save", "zzz")) {
                 page.type(query);
@@ -104,7 +106,7 @@ class RXCommandPaletteStyleTest {
     void thePartsGrowWithTheFont() throws Exception {
         runFx(() -> {
             for (double font : List.of(SMALL_FONT, LARGE_FONT)) {
-                var page = page(font);
+                CommandPaletteTestSupport page = page(font);
                 page.show();
                 assertSize(page.palette.lookup(".search-icon"), 1.166667 * font, 1.166667 * font);
                 assertSize(page.cell("Change theme").lookup(".arrow"), 0.416667 * font, 0.666667 * font);
@@ -130,7 +132,7 @@ class RXCommandPaletteStyleTest {
     @Test
     void aLongTextWrapsWhereTheWindowIsNarrow() throws Exception {
         runFx(() -> {
-            var page = page(SMALL_FONT);
+            CommandPaletteTestSupport page = page(SMALL_FONT);
             String text = "Reveal the file in the project tree of the window that had the focus before";
             page.palette.getCommands().get(0).setText(text);
             page.scene.getRoot().resize(300.0, 400.0);
@@ -162,7 +164,7 @@ class RXCommandPaletteStyleTest {
         runFx(() -> themes.forEach((name, theme) -> {
             Application.setUserAgentStylesheet(theme == null
                     ? Application.STYLESHEET_MODENA : theme.getUserAgentStylesheet());
-            var page = page(SMALL_FONT);
+            CommandPaletteTestSupport page = page(SMALL_FONT);
             if (name.equals("Modena dark")) {
                 page.root.setStyle("-fx-base: #2b2b2b;");
             }
@@ -195,7 +197,7 @@ class RXCommandPaletteStyleTest {
 
     private static Color fill(Region region, Color behind) {
         Color color = behind;
-        for (var fill : region.getBackground().getFills()) {
+        for (BackgroundFill fill : region.getBackground().getFills()) {
             color = over(fill.getFill(), color);
         }
         return color;
@@ -223,7 +225,7 @@ class RXCommandPaletteStyleTest {
     @Test
     void onlyTheCardDrawsASurface() throws Exception {
         runFx(() -> {
-            var page = page(SMALL_FONT);
+            CommandPaletteTestSupport page = page(SMALL_FONT);
             page.show();
             for (String part : List.of(".query-field", ".rx-list-view", ".viewport", ".rx-list-section-header-cell")) {
                 Region region = (Region) page.palette.lookup(part);

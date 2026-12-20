@@ -421,16 +421,16 @@ Use `RXDialogs` for common dialogs and `RXSnackbars` for brief notifications. `R
 Keep one `RXCommandPalette` per window and open it with a button and a key. After the user picks a command, the palette closes, gives the focus back and then calls the handler.
 
 ```java
-var palette = new RXCommandPalette();
-var theme = new RXCommand("Change theme");
+RXCommandPalette palette = new RXCommandPalette();
+RXCommand theme = new RXCommand("Change theme");
 theme.getChildren().addAll(
         new RXCommand("Light", event -> useLightTheme()),
         new RXCommand("Dark", event -> useDarkTheme()));
-var settings = new RXCommand("Open settings", event -> openSettings());
+RXCommand settings = new RXCommand("Open settings", event -> openSettings());
 settings.getKeywords().addAll("preferences", "options");
 palette.getCommands().addAll(settings, theme);
 
-var scene = new Scene(new RXOverlayPane(root));
+Scene scene = new Scene(new RXOverlayPane(root));
 scene.getAccelerators().put(KeyCombination.valueOf("Shortcut+Shift+P"), () -> palette.show(root));
 ```
 

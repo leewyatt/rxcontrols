@@ -421,16 +421,16 @@ paged.setPaginationHalignment(HPos.CENTER);
 每个窗口保留一个 `RXCommandPalette`，用按钮和快捷键打开。用户选定命令后，面板先关闭并归还焦点，再调用命令的处理器。
 
 ```java
-var palette = new RXCommandPalette();
-var theme = new RXCommand("切换主题");
+RXCommandPalette palette = new RXCommandPalette();
+RXCommand theme = new RXCommand("切换主题");
 theme.getChildren().addAll(
         new RXCommand("浅色", event -> useLightTheme()),
         new RXCommand("深色", event -> useDarkTheme()));
-var settings = new RXCommand("打开设置", event -> openSettings());
+RXCommand settings = new RXCommand("打开设置", event -> openSettings());
 settings.getKeywords().addAll("偏好", "选项");
 palette.getCommands().addAll(settings, theme);
 
-var scene = new Scene(new RXOverlayPane(root));
+Scene scene = new Scene(new RXOverlayPane(root));
 scene.getAccelerators().put(KeyCombination.valueOf("Shortcut+Shift+P"), () -> palette.show(root));
 ```
 

@@ -52,7 +52,7 @@ class RXCommandPaletteInteractionTest {
 
     // Three commands, the one in the middle disabled, and one with children.
     private static CommandPaletteTestSupport files() {
-        var page = new CommandPaletteTestSupport();
+        CommandPaletteTestSupport page = new CommandPaletteTestSupport();
         page.add("Open");
         page.add("Export").setDisable(true);
         page.add("Save");
@@ -67,7 +67,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void theArrowsSkipWhatCannotBeChosenAndStopAtTheEnds() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             page.show();
             assertEquals("Open", page.active());
             page.key(KeyCode.UP);
@@ -86,7 +86,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void keysWithModifiersAndTheEditingKeysStayWithTheField() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             page.show();
             page.type("e");
             page.field().end();
@@ -109,7 +109,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void enterOnTheBackButtonIsNotEnterOnTheActiveCommand() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             page.show();
             page.type("theme");
             page.key(KeyCode.ENTER);
@@ -153,7 +153,7 @@ class RXCommandPaletteInteractionTest {
     }
 
     private static void assertReturns(Consumer<CommandPaletteTestSupport> way, int up) {
-        var page = new CommandPaletteTestSupport();
+        CommandPaletteTestSupport page = new CommandPaletteTestSupport();
         for (int i = 0; i < MANY; i++) {
             RXCommand command = page.add("Item " + i);
             command.getChildren().addAll(page.command("Child A"), page.command("Child B"));
@@ -199,7 +199,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void theActiveRowStaysInViewWhileTheKeysMoveIt() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             for (int i = 0; i < MANY; i++) {
                 page.add("Item " + i).setSection(i < MANY / 2 ? "First" : "Second");
             }
@@ -234,7 +234,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void composedTextIsNoQueryAndItsKeysAreNotForThePalette() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             List<String> queries = queries(page);
             page.show();
             page.type("sa");
@@ -271,7 +271,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void cancellingAnInputMethodInALevelDoesNotLeaveIt() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             page.show();
             page.type("theme");
             page.key(KeyCode.ENTER);
@@ -289,7 +289,7 @@ class RXCommandPaletteInteractionTest {
 
     @Test
     void textLeftByAnInputMethodThatLosesTheFieldIsTheQuery() throws Exception {
-        var page = onFx(RXCommandPaletteInteractionTest::files);
+        CommandPaletteTestSupport page = onFx(RXCommandPaletteInteractionTest::files);
         Stage stage = onFx(() -> {
             Stage window = new Stage();
             window.setScene(page.scene);
@@ -335,7 +335,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void onlyThePrimaryButtonOnACommandThatCanBeChosenDoesSomething() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             page.show();
             page.pointerClick(page.cell("Export"), MouseButton.PRIMARY);
             page.pointerClick(page.cell("Save"), MouseButton.SECONDARY);
@@ -354,7 +354,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void theActiveRowFollowsThePointerOnlyWhileItMoves() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             page.show();
             page.pointer(page.cell("Save"), MouseEvent.MOUSE_MOVED, MouseButton.NONE);
             assertEquals("Save", page.active());
@@ -371,7 +371,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void movingThePointerToACutRowDoesNotScroll() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             for (int i = 0; i < MANY; i++) {
                 page.add("Item " + i);
             }
@@ -388,7 +388,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void aDoubleClickOnACommandWithChildrenOnlyOpensThem() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             page.show();
             page.pointerClick(page.cell("Change theme"), MouseButton.PRIMARY);
             assertEquals(List.of("Light", "Dark"), page.texts());
@@ -408,7 +408,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void aRowShowsOnlyWhatItsCommandHas() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             RXCommand save = page.palette.getCommands().get(2);
             save.setAccelerator(KeyCombination.valueOf("Ctrl+S"));
             save.setGraphic(new Rectangle(8, 8));
@@ -441,7 +441,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void theQueryIsHighlightedOnlyWhereTheTextHasIt() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             page.palette.getCommands().get(0).getKeywords().add("export file");
             page.show();
             page.type(" EXPORT ");
@@ -464,11 +464,11 @@ class RXCommandPaletteInteractionTest {
     @Test
     void anEmptyListSaysWhy() throws Exception {
         runFx(() -> {
-            var empty = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport empty = new CommandPaletteTestSupport();
             empty.show();
             assertEquals("No commands", ((Label) empty.list().getPlaceholder()).getText());
 
-            var page = files();
+            CommandPaletteTestSupport page = files();
             page.show();
             page.type("zzz");
             Label placeholder = (Label) page.list().getPlaceholder();
@@ -486,7 +486,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void aGraphicIsInTheRowOfItsCommandAndReleasedAfterwards() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             List<Node> graphics = new ArrayList<>();
             for (int i = 0; i < MANY; i++) {
                 Node graphic = new Rectangle(8, 8);
@@ -519,7 +519,7 @@ class RXCommandPaletteInteractionTest {
     }
 
     private static void assertGraphicsInPlace(CommandPaletteTestSupport page, List<Node> graphics) {
-        var range = page.list().getVisibleRange();
+        RXListView.VisibleRange range = page.list().getVisibleRange();
         for (int i = range.firstIndex(); i <= range.lastIndex(); i++) {
             RXCommand command = page.list().getItems().get(i).command();
             Node graphic = command.getGraphic();
@@ -535,7 +535,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void withTheActiveCommandGoneEnterRunsNoOtherOne() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             page.show();
             page.palette.getCommands().remove(0);
             page.layout();
@@ -556,7 +556,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void changesOfACommandShowInItsRow() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             page.show();
             RXCommand open = page.palette.getCommands().get(0);
             open.setText("Open file");
@@ -578,7 +578,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void aLevelWhoseCommandGoesReturnsToTheRoot() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             page.show();
             page.type("theme");
             page.key(KeyCode.ENTER);
@@ -596,7 +596,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void theFieldReportsTheRowThatIsActive() throws Exception {
         runFx(() -> {
-            var page = new CommandPaletteTestSupport();
+            CommandPaletteTestSupport page = new CommandPaletteTestSupport();
             for (int i = 0; i < MANY; i++) {
                 page.add("Item " + i);
             }
@@ -632,7 +632,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void rowsAreDescribedAndCanBeRunByAScreenReader() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             page.show();
             assertEquals("Export, Unavailable", page.cell("Export").getAccessibleText());
             assertEquals("Change theme, opens more commands", page.cell("Change theme").getAccessibleText());
@@ -651,7 +651,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void aSkinThatIsNotInstalledTakesNothing() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             Node graphic = new Rectangle(8, 8);
             page.palette.getCommands().get(0).setGraphic(graphic);
             page.show();
@@ -675,7 +675,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void anotherSkinGoesOnWhereTheFirstOneStopped() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             Node graphic = new Rectangle(8, 8);
             page.palette.getCommands().get(3).getChildren().get(1).setGraphic(graphic);
             page.show();
@@ -707,7 +707,7 @@ class RXCommandPaletteInteractionTest {
     @Test
     void withoutASkinNothingOfTheOldOneIsLeft() throws Exception {
         runFx(() -> {
-            var page = files();
+            CommandPaletteTestSupport page = files();
             Node graphic = new Rectangle(8, 8);
             page.palette.getCommands().get(0).setGraphic(graphic);
             page.show();

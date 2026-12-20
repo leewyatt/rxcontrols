@@ -1,5 +1,6 @@
 package io.github.leewyatt.rxcontrols;
 
+import javafx.beans.property.Property;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
@@ -38,8 +39,9 @@ class RXCommandTest {
         assertFalse(command.isDisable());
         assertTrue(command.getKeywords().isEmpty());
         assertTrue(command.getChildren().isEmpty());
-        for (var property : List.of(command.textProperty(), command.sectionProperty(), command.graphicProperty(),
-                command.acceleratorProperty(), command.disableProperty(), command.onActionProperty())) {
+        for (Property<?> property : List.of(command.textProperty(), command.sectionProperty(),
+                command.graphicProperty(), command.acceleratorProperty(),
+                command.disableProperty(), command.onActionProperty())) {
             assertSame(command, property.getBean(), property.getName());
         }
     }
