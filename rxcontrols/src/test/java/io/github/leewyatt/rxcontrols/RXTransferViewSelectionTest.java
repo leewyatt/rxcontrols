@@ -37,14 +37,16 @@ class RXTransferViewSelectionTest {
             page.left.setText("Design");
             assertTrue(selection.isEmpty());
             page.left.clear();
-            selection.selectIndices(0, 1, 2, 3);
+            for (int index = 0; index < 4; index++) {
+                selection.select(index);
+            }
             page.left.setText("design");
             assertEquals(List.of(MEMBERS.get(1), MEMBERS.get(3)), selection.getSelectedItems());
             assertTrue(page.allSource.isSelected());
             assertFalse(page.allSource.isIndeterminate());
             page.allSource.fire();
             assertTrue(selection.isEmpty());
-            selection.clearAndSelect(1);
+            selection.select(1);
             assertTrue(selection.isEmpty());
             selection.select(0);
             page.add.fire();

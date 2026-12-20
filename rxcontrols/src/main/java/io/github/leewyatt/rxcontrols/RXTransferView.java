@@ -49,7 +49,7 @@ import java.util.function.Predicate;
  * eligible matches. Enter transfers the focused row. Double-click transfer
  * is opt-in through {@link #transferOnDoubleClickProperty()}.
  * Additions follow the current source order at the end of the target.
- * Returned items resume their positions in the current catalog.
+ * Removed items go back to their positions in the current catalog.
  *
  * <p>Each side can independently move marked rows up, to the top, down or
  * to the bottom. Reordering preserves the relative order of marked rows.
@@ -176,8 +176,8 @@ public class RXTransferView<T, K> extends Control {
             new SimpleObjectProperty<>(this, "addValidator");
 
     /**
-     * Allows a source item to be added when the predicate returns true. Initially null,
-     * allowing every item.
+     * Allows a source item to be marked or added when the predicate returns true.
+     * Initially null, allowing every item.
      * @return the addValidator property
      */
     public final ObjectProperty<Predicate<T>> addValidatorProperty() {
@@ -200,7 +200,7 @@ public class RXTransferView<T, K> extends Control {
             new SimpleObjectProperty<>(this, "removeValidator");
 
     /**
-     * Allows a target item to be marked or returned when the predicate returns true.
+     * Allows a target item to be marked or removed when the predicate returns true.
      * Initially null, allowing every item. A restricted row can still change position when
      * other rows move past it.
      * @return the removeValidator property
@@ -209,12 +209,12 @@ public class RXTransferView<T, K> extends Control {
         return removeValidator;
     }
 
-    /** @return the return validator */
+    /** @return the remove validator */
     public final Predicate<T> getRemoveValidator() {
         return removeValidator.get();
     }
 
-    /** @param value the return validator */
+    /** @param value the remove validator */
     public final void setRemoveValidator(Predicate<T> value) {
         removeValidator.set(value);
     }
@@ -281,7 +281,8 @@ public class RXTransferView<T, K> extends Control {
     /**
      * Creates a fresh reusable display cell for the requested side. A null factory (the
      * default) or null result uses a text cell. Cells must not alter the list, items or
-     * selection model. Interactive children must handle their own input.
+     * selection model. Interactive children must handle their own input. A row that its
+     * validator refuses has the {@code :restricted} pseudo-class, whichever cell shows it.
      * @return the cellFactory property
      */
     public final ObjectProperty<Callback<Side, RXListCell<T>>> cellFactoryProperty() {
@@ -589,7 +590,6 @@ public class RXTransferView<T, K> extends Control {
         @Override
         protected void invalidated() {
             updateOrientation();
-            requestLayout();
         }
 
         /** {@inheritDoc} */

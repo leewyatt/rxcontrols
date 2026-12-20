@@ -135,6 +135,21 @@ class RXTransferViewInteractionTest {
     }
 
     @Test
+    void aMoveThatCanContinueNeverDisablesItsButton() throws Exception {
+        runFx(() -> {
+            TransferTestSupport<String> page = fields();
+            page.target.getSelectionModel().select(3);
+            List<Boolean> changes = new ArrayList<>();
+            page.up.disabledProperty().addListener((o, old, disabled) -> changes.add(disabled));
+            page.up.fire();
+            page.up.fire();
+            assertEquals(List.of(), changes);
+            page.up.fire();
+            assertEquals(List.of(true), changes);
+        });
+    }
+
+    @Test
     void sortingIsLocalPreservesTheLeadAndStopsWhileFiltering() throws Exception {
         runFx(() -> {
             TransferTestSupport<String> page = fields();

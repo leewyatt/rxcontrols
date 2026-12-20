@@ -159,7 +159,7 @@ class RXTransferViewStyleTest {
                 transfer.setStyle("");
                 page.layout();
                 Bounds list = bounds(page.source.getParent());
-                Bounds whole = bounds(page.view);
+                Bounds whole = bounds(page.view.lookup(".container"));
                 assertEquals(list.getCenterY(), buttonBounds(order).getCenterY(), 1);
                 if (orientation == Orientation.VERTICAL) {
                     assertEquals(whole.getCenterX(), buttonBounds(transfer).getCenterX(), 1);
@@ -393,8 +393,12 @@ class RXTransferViewStyleTest {
                 }
             });
             page.layout();
-            assertEquals("one (cannot add)", first(page.source).getText());
+            assertEquals("one", first(page.source).getText());
+            assertTrue(isRestricted(first(page.source)));
             assertEquals("Assigned two", first(page.target).getText());
+            assertFalse(isRestricted(first(page.target)));
+            view.setRemoveValidator(s -> false);
+            assertTrue(isRestricted(first(page.target)));
             view.setAddValidator(null);
             view.setCellFactory(null);
             view.setConverter(new StringConverter<>() {
@@ -412,9 +416,91 @@ class RXTransferViewStyleTest {
             page.left.setText("first");
             page.layout();
             assertEquals("First", first(page.source).getText());
-            assertFalse(first(page.source).getPseudoClassStates().contains(PseudoClass.getPseudoClass("restricted")));
+            assertFalse(isRestricted(first(page.source)));
             assertEquals("", first(page.target).getText());
         });
+    }
+
+    @Test
+    void recycledCellsFollowTheRestrictionOfTheirRow() throws Exception {
+        runFx(() -> {
+            RXTransferView<Integer, String> view = new RXTransferView<>(Object::toString);
+            view.setAddValidator(number -> number % 3 != 0);
+            view.load(IntStream.range(0, 300).boxed().toList(), List.of());
+            TransferTestSupport<Integer> page = new TransferTestSupport<>(view);
+            for (int row : List.of(0, 100, 299, 50)) {
+                page.source.scrollTo(row);
+                page.layout();
+                int shown = 0;
+                for (Node node : page.source.lookupAll(".rx-list-cell")) {
+                    RXListCell<?> cell = (RXListCell<?>) node;
+                    assertEquals(!cell.isEmpty() && cell.getIndex() % 3 == 0, isRestricted(cell));
+                    shown += cell.isEmpty() ? 0 : 1;
+                }
+                assertTrue(shown > 3);
+            }
+        });
+    }
+
+    @Test
+    void restrictedRowsFadeOnceEvenInADisabledView() throws Exception {
+        runFx(() -> {
+            TransferTestSupport<Member> page = members();
+            RXListCell<?> allowed = first(page.source);
+            RXListCell<?> restricted = first(page.target);
+            assertEquals(1, fade(allowed, ".check-box"), 0.001);
+            assertEquals(1, restricted.getOpacity());
+            assertEquals(0.4, fade(restricted, ".text"), 0.001);
+            assertEquals(0.4, fade(restricted, ".check-box"), 0.001);
+            page.view.setDisable(true);
+            page.layout();
+            for (RXListCell<?> cell : List.of(allowed, restricted)) {
+                assertEquals(0.4, fade(cell, ".text"), 0.001);
+                assertEquals(0.4, fade(cell, ".check-box"), 0.001);
+            }
+        });
+    }
+
+    private static double fade(RXListCell<?> cell, String selector) {
+        double opacity = 1;
+        for (Node node = cell.lookup(selector); node != null; node = node.getParent()) {
+            opacity *= node.getOpacity();
+        }
+        return opacity;
+    }
+
+    @Test
+    void aSideWithoutHeaderContentHasNoEmptyHeader() throws Exception {
+        runFx(() -> {
+            TransferTestSupport<String> page = fields();
+            page.view.setSelectAllEnabled(false);
+            page.view.setSummaryVisible(false);
+            page.view.setSearchable(false);
+            page.view.setTargetHeaderText(null);
+            page.layout();
+            assertTrue(page.source.getParent().lookup(".header").isManaged());
+            assertFalse(page.target.getParent().lookup(".header").isManaged());
+            page.view.setTargetHeaderText("Export order");
+            page.layout();
+            assertTrue(page.target.getParent().lookup(".header").isManaged());
+        });
+    }
+
+    @Test
+    void paddingAddsToThePreferredSize() throws Exception {
+        runFx(() -> {
+            TransferTestSupport<String> page = fields();
+            page.view.setPadding(Insets.EMPTY);
+            double width = page.view.prefWidth(-1);
+            double height = page.view.prefHeight(-1);
+            page.view.setPadding(new Insets(20));
+            assertEquals(width + 40, page.view.prefWidth(-1), 1);
+            assertEquals(height + 40, page.view.prefHeight(-1), 1);
+        });
+    }
+
+    private static boolean isRestricted(RXListCell<?> cell) {
+        return cell.getPseudoClassStates().contains(PseudoClass.getPseudoClass("restricted"));
     }
 
     private RXListCell<?> first(RXListView<?> list) {

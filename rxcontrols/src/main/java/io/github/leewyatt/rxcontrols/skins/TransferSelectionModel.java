@@ -3,8 +3,10 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXIndexedSelectionModel;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
 
-import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.Collection;
 import java.util.List;
@@ -12,18 +14,22 @@ import java.util.List;
 /** Restricts marking without preventing keyboard navigation to a restricted row. */
 final class TransferSelectionModel<T> extends RXIndexedSelectionModel<T> {
 
-    private BitSet eligible = new BitSet();
+    private final ObjectProperty<BitSet> eligible = new SimpleObjectProperty<>(new BitSet());
 
     TransferSelectionModel(RXListView<T> list) {
         super(list.itemsProperty());
     }
 
+    ReadOnlyObjectProperty<BitSet> eligibleProperty() {
+        return eligible;
+    }
+
     void replaceEligibility(BitSet indices) {
-        eligible = indices;
+        eligible.set(indices);
     }
 
     boolean allows(int index) {
-        return index >= 0 && eligible.get(index);
+        return index >= 0 && eligible.get().get(index);
     }
 
     /** {@inheritDoc} */
@@ -36,36 +42,9 @@ final class TransferSelectionModel<T> extends RXIndexedSelectionModel<T> {
 
     /** {@inheritDoc} */
     @Override
-    public void clearAndSelect(int index) {
-        if (allows(index)) {
-            super.clearAndSelect(index);
-        }
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public void selectIndices(int index, int... indices) {
-        List<Integer> next = new ArrayList<>(getSelectedIndices());
-        int lead = getSelectedIndex();
-        if (allows(index)) {
-            next.add(index);
-            lead = index;
-        }
-        if (indices != null) {
-            for (int candidate : indices) {
-                if (allows(candidate)) {
-                    next.add(candidate);
-                    lead = candidate;
-                }
-            }
-        }
-        super.clearAndSelectIndices(next, lead);
-    }
-
-    /** {@inheritDoc} */
-    @Override
     public void selectAll() {
-        super.clearAndSelectIndices(eligible.stream().boxed().toList(), eligible.length() - 1);
+        BitSet indices = eligible.get();
+        super.clearAndSelectIndices(indices.stream().boxed().toList(), indices.length() - 1);
     }
 
     /** {@inheritDoc} */
