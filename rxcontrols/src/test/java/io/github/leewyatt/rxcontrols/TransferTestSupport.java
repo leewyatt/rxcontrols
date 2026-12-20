@@ -2,7 +2,6 @@ package io.github.leewyatt.rxcontrols;
 
 import javafx.scene.Scene;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
 import javafx.util.StringConverter;
 
@@ -37,7 +36,6 @@ final class TransferTestSupport<T> {
     final RXButton removeAll;
     final RXButton up;
     final RXButton down;
-    final Label message;
 
     @SuppressWarnings("unchecked")
     TransferTestSupport(RXTransferView<T, String> view) {
@@ -58,7 +56,6 @@ final class TransferTestSupport<T> {
         removeAll = (RXButton) view.lookup(".remove-all-button");
         up = (RXButton) view.lookup(".target-order > .up-button");
         down = (RXButton) view.lookup(".target-order > .down-button");
-        message = (Label) view.lookup(".container > .message");
     }
 
     void layout() {

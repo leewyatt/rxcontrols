@@ -221,7 +221,6 @@ class RXTransferViewInteractionTest {
             page.source.getSelectionModel().select(0);
             page.addAll.fire();
             assertEquals(List.of("05", "06", "02", "04"), page.view.getTargetKeys());
-            assertEquals("Added 2 · 2 hidden by the destination filter", page.message.getText());
             assertTrue(page.addAll.isDisabled());
             assertTrue(page.removeAll.isDisabled());
             page.right.setText("Lin");
@@ -300,7 +299,6 @@ class RXTransferViewInteractionTest {
                 assertSame(page.source, view.getScene().getFocusOwner());
                 key(page.source, KeyCode.ENTER);
                 assertTrue(dialog.isShowing());
-                assertEquals("No matches", page.message.getText());
                 assertEquals(ORDER, view.getTargetKeys());
                 key(page.source, KeyCode.ESCAPE);
                 assertFalse(dialog.isShowing());

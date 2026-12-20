@@ -51,7 +51,7 @@ class RXTransferViewSelectionTest {
     }
 
     @Test
-    void headerAndBatchOnlyIncludeAllowedMatchesAndReportHiddenAdditions() throws Exception {
+    void headerAndBatchOnlyIncludeAllowedMatches() throws Exception {
         runFx(() -> {
             var page = members();
             List<List<String>> changes = new ArrayList<>();
@@ -71,7 +71,6 @@ class RXTransferViewSelectionTest {
             assertFalse(page.allSource.isIndeterminate());
             assertEquals(List.of(MEMBERS.get(4)), page.target.getItems());
             assertEquals("0 marked · 1 of 4 shown", ((Label) page.view.lookup(".target > .header > .heading > .summary")).getAccessibleText());
-            assertEquals("Added 2 · 2 hidden by the destination filter", page.message.getText());
             page.right.clear();
             page.allTarget.fire();
             assertEquals("Return (3)", page.remove.getAccessibleText());

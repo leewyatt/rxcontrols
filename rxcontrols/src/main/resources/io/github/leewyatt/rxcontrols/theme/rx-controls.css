@@ -5593,12 +5593,6 @@
     -fx-rotate: 90;
 }
 
-.rx-transfer-view > .container > .message {
-    -fx-text-fill: -rx-on-surface;
-    -fx-pref-width: 0;
-    -fx-min-height: 1.5em;
-}
-
 /*******************************************************************************
  *                                                                             *
  * RXSelectBox                                                                 *

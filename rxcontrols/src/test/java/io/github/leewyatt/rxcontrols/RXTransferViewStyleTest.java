@@ -290,7 +290,6 @@ class RXTransferViewStyleTest {
             assertNull(title.getTooltip());
             assertNull(summary.getTooltip());
             assertNull(page.allSource.getTooltip());
-            assertNull(page.message.getTooltip());
             assertEquals(summary.prefWidth(-1), summary.getWidth(), 1);
             assertEquals(page.source.getWidth(), page.target.getWidth(), 1);
         });

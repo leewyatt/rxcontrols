@@ -63,7 +63,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
     private final RXButton addAllButton = actionButton("add-all-button");
     private final RXButton removeButton = actionButton("remove-button");
     private final RXButton removeAllButton = actionButton("remove-all-button");
-    private final Label message = new Label();
     private SideView source;
     private SideView target;
     private boolean active;
@@ -93,11 +92,8 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         target = new SideView(Side.TARGET);
         container.getStyleClass().add("container");
         actions.getStyleClass().add("actions");
-        message.getStyleClass().add("message");
-        message.setMinWidth(0);
-        message.setMaxWidth(Double.MAX_VALUE);
         actions.getChildren().addAll(addButton, addAllButton, removeButton, removeAllButton);
-        container.getChildren().addAll(source.actions, source, actions, target, target.actions, message);
+        container.getChildren().addAll(source.actions, source, actions, target, target.actions);
         getChildren().add(container);
 
         disposer.registerEventHandler(addButton, ActionEvent.ACTION, e -> move(source, source.marked()));
@@ -153,7 +149,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
                 position++;
             }
         }
-        GridPane.setConstraints(message, 0, vertical ? position : 1, GridPane.REMAINING, 1);
     }
 
     private static void show(Node node, boolean visible) {
@@ -214,12 +209,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         show(target.actions, getSkinnable().isTargetReorderable());
         arrange();
         updateActions();
-        showOrderingHint();
-    }
-
-    private void showOrderingHint() {
-        message.setText(source.sortingFiltered() || target.sortingFiltered()
-                ? Translations.text("RXTransferView.clearFilter") : "");
     }
 
     private void sync(Kind kind) {
@@ -247,7 +236,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             target.project(reset);
         }
         updateActions();
-        showOrderingHint();
     }
 
     private void updateActions() {
@@ -278,25 +266,11 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             return;
         }
         SideView destination = from == source ? target : source;
-        int hidden = approved.size();
-        int first = -1;
         for (int i = 0; i < destination.keys.size(); i++) {
             if (approved.contains(destination.keys.get(i))) {
-                hidden--;
-                if (first < 0) {
-                    first = i;
-                }
+                destination.list.scrollTo(i);
+                break;
             }
-        }
-        if (hidden == 0) {
-            message.setText(from == source ? Translations.format("RXTransferView.added", approved.size())
-                    : Translations.format("RXTransferView.removed", approved.size()));
-        } else {
-            message.setText(from == source ? Translations.format("RXTransferView.addedHidden", approved.size(), hidden)
-                    : Translations.format("RXTransferView.removedHidden", approved.size(), hidden));
-        }
-        if (first >= 0) {
-            destination.list.scrollTo(first);
         }
         from.focusAfterMove(destination);
     }
@@ -390,7 +364,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             disposer.registerListener(selection.getSelectedItems(), () -> {
                 if (!updating) {
                     updateActions();
-                    showOrderingHint();
                 }
             });
             disposer.registerEventHandler(query, ActionEvent.ACTION, event -> {
@@ -463,10 +436,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
                 int index = list.getFocusedIndex();
                 if (index >= 0 && index < keys.size()) {
                     move(this, Set.of(keys.get(index)));
-                } else if (keys.isEmpty()) {
-                    message.setText(Translations.text(total == 0 ? "RXTransferView.empty" : "RXTransferView.noMatches"));
-                } else {
-                    message.setText(Translations.text("RXTransferView.choose"));
                 }
             } else if (actions.isVisible() && event.isAltDown()
                     && (key == KeyCode.UP || key == KeyCode.DOWN)) {
@@ -508,10 +477,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         private Predicate<T> validator() {
             RXTransferView<T, K> view = getSkinnable();
             return side == Side.SOURCE ? view.getAddValidator() : view.getRemoveValidator();
-        }
-
-        private boolean sortingFiltered() {
-            return actions.isVisible() && !query.getText().isBlank();
         }
 
         private void reorder(Order order) {
@@ -558,9 +523,6 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             }
             if (approved.size() != requested.size()) {
                 refresh(this);
-                if (approved.isEmpty()) {
-                    message.setText(Translations.text("RXTransferView.noEligible"));
-                }
             }
             return approved;
         }
@@ -640,7 +602,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         private void updateState() {
             List<Integer> indices = selection.getSelectedIndices();
             int count = indices.size();
-            boolean blocked = !actions.isVisible() || sortingFiltered() || count == 0;
+            boolean blocked = !actions.isVisible() || !query.getText().isBlank() || count == 0;
             boolean atStart = blocked || indices.get(count - 1) == count - 1;
             boolean atEnd = blocked || indices.get(0) == keys.size() - count;
             upButton.setDisable(atStart);

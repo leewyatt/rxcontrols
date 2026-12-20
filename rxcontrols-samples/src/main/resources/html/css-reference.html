@@ -8596,7 +8596,6 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions</code></td><td><a href="#rxBox">RXBox</a></td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button</code></td><td><a href="#rxButton">RXButton</a></td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button &gt; .icon</code></td><td>Region</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .message</code></td><td>Label</td></tr>
 </tbody></table></div>
 <p class="hint">The title labels display <code>sourceHeaderGraphic</code> and <code>targetHeaderGraphic</code>. Supply a separate node for each side. Empty lists stay blank until you set <code>sourcePlaceholder</code> or <code>targetPlaceholder</code>.</p>
 <h2>Action buttons</h2>
@@ -8612,7 +8611,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .source-order &gt; .down-button</code></td><td>Move down</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .source-order &gt; .bottom-button</code></td><td>Move to the bottom</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>25</small></summary>
+<details><summary>Theme rules <small>24</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-transfer-view &gt; .container &gt; .source &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon,
 .rx-transfer-view &gt; .container &gt; .target &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon {
@@ -8765,12 +8764,6 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 .rx-transfer-view:vertical &gt; .container &gt; .actions &gt; .add-button &gt; .icon,
 .rx-transfer-view:vertical &gt; .container &gt; .actions &gt; .add-all-button &gt; .icon {
     -fx-rotate: 90;
-}
-
-.rx-transfer-view &gt; .container &gt; .message {
-    -fx-text-fill: -rx-on-surface;
-    -fx-pref-width: 0;
-    -fx-min-height: 1.5em;
 }</code></pre>
 </details>
 <div class="related"><strong>See also</strong> <a href="#rxListView">RXListView</a> <a href="#rxListCell">RXListCell</a> <a href="#rxSelectBox">RXSelectBox</a> <a href="#rxTextField">RXTextField</a> <a href="#rxButton">RXButton</a></div>

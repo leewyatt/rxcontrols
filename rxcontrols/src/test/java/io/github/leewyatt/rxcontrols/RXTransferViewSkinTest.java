@@ -145,7 +145,6 @@ class RXTransferViewSkinTest {
             assertEquals(List.of("amount"), page.view.getTargetKeys());
             assertEquals(List.of("amount"), page.target.getItems());
             assertEquals(List.of("tax"), page.source.getItems());
-            assertEquals("", page.message.getText());
             assertEquals("", page.left.getText());
         });
     }
