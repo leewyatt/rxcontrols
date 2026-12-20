@@ -1211,6 +1211,7 @@
  *                                                                             *
  ******************************************************************************/
 .rx-zoom-navigator > .container {
+    -fx-padding: 4px;
     -fx-background-color: -rx-surface;
     -fx-background-radius: 5px;
     -fx-border-color: -rx-outline;
@@ -1220,8 +1221,11 @@
     -fx-background-color: -rx-surface-variant;
     -fx-border-color: -rx-outline;
 }
+.rx-zoom-navigator > .container > .mask {
+    -fx-fill: rgba(0, 0, 0, 0.32);
+    -fx-stroke: null;
+}
 .rx-zoom-navigator > .container > .frame {
-    -fx-background-color: -rx-focus-bg;
     -fx-border-color: -rx-primary, -rx-surface;
     -fx-border-insets: 0, 2px;
     -fx-border-width: 2px, 1px;

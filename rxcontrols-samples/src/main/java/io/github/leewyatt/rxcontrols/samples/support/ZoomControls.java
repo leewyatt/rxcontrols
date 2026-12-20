@@ -32,7 +32,7 @@ public final class ZoomControls extends HBox {
         smaller.disableProperty().bind(Bindings.createBooleanBinding(() ->
                 state.get() == null || state.get().zoom() <= state.get().minZoom(), state));
         larger.disableProperty().bind(Bindings.createBooleanBinding(() ->
-                state.get() == null || state.get().zoom() >= RXZoomPane.MAX_ZOOM, state));
+                state.get() == null || state.get().zoom() >= state.get().maxZoom(), state));
         fit.disableProperty().bind(state.isNull());
         getChildren().addAll(smaller, percent, larger, fit);
     }

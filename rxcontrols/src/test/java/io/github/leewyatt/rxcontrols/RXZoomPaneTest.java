@@ -89,9 +89,8 @@ class RXZoomPaneTest {
             pane.resize(600, 600);
             pane.layout();
             assertEquals(manual, pane.getView());
-            pane.zoomTo(0.1);
+            pane.zoomTo(0.375);
             assertTrue(pane.getView().fitting());
-            assertEquals(0.375, pane.getView().zoom());
             pane.resize(800, 600);
             pane.layout();
             assertEquals(0.5, pane.getView().zoom());
@@ -112,12 +111,87 @@ class RXZoomPaneTest {
     }
 
     @Test
+    void zoomsOutToAQuarterOfFitAndKeepsThatZoomOnResize() throws Exception {
+        runFx(() -> {
+            RXZoomPane pane = pane(new Rectangle(1600, 900));
+            pane.zoomTo(0.01);
+            RXZoomPane.View small = pane.getView();
+            assertFalse(small.fitting());
+            assertEquals(0.5, small.fitZoom());
+            assertEquals(0.125, small.minZoom());
+            assertEquals(0.125, small.zoom());
+            assertEquals(small.contentBounds(), small.visibleBounds());
+            pane.centerOn(Point2D.ZERO);
+            assertEquals(new Point2D(800, 450), pane.getView().center());
+            pane.zoomTo(0.2);
+            pane.resize(600, 600);
+            pane.layout();
+            assertEquals(0.2, pane.getView().zoom());
+            pane.fitToViewport();
+            assertEquals(0.375, pane.getView().zoom());
+
+            RXZoomPane icon = pane(new Rectangle(200, 150));
+            icon.zoomOut();
+            assertEquals(0.8, icon.getView().zoom(), EPSILON);
+        });
+    }
+
+    @Test
+    void stepsAndWheelPauseAtFitInBothDirections() throws Exception {
+        runFx(() -> {
+            Rectangle node = new Rectangle(1600, 900);
+            RXZoomPane pane = pane(node);
+            pane.zoomTo(0.55);
+            pane.zoomOut();
+            assertTrue(pane.getView().fitting());
+            pane.zoomOut();
+            assertEquals(0.4, pane.getView().zoom(), EPSILON);
+            pane.zoomTo(0.45);
+            pane.zoomIn();
+            assertTrue(pane.getView().fitting());
+            pane.zoomTo(0.55);
+            wheel(node, true, false);
+            assertTrue(pane.getView().fitting());
+            wheel(node, true, false);
+            assertEquals(0.4, pane.getView().zoom(), EPSILON);
+            pane.zoomTo(0.55);
+            pane.zoomTo(0.45);
+            assertEquals(0.45, pane.getView().zoom());
+        });
+    }
+
+    @Test
+    void maxZoomLimitsTheViewButNeverPreventsFit() throws Exception {
+        runFx(() -> {
+            RXZoomPane pane = pane(new Rectangle(1600, 900));
+            pane.zoomTo(6);
+            pane.centerOn(new Point2D(700, 400));
+            pane.setMaxZoom(2);
+            assertEquals(2, pane.getView().zoom());
+            assertEquals(new Point2D(700, 400), pane.getView().center());
+            pane.zoomIn();
+            assertEquals(2, pane.getView().zoom());
+            pane.fitToViewport();
+            pane.setMaxZoom(0.2);
+            assertTrue(pane.getView().fitting());
+            assertEquals(0.5, pane.getView().zoom());
+            assertEquals(0.5, pane.getView().maxZoom());
+            pane.zoomIn();
+            assertTrue(pane.getView().fitting());
+            for (double invalid : new double[]{0, -1, Double.NaN, Double.POSITIVE_INFINITY}) {
+                pane.setMaxZoom(invalid);
+                assertEquals(8, pane.getView().maxZoom());
+            }
+        });
+    }
+
+    @Test
     void limitsBothAxesAndIgnoresInvalidInputs() throws Exception {
         runFx(() -> {
             RXZoomPane pane = pane(new Rectangle(200, 150));
             assertEquals(1, pane.getView().zoom());
             pane.zoomTo(100);
-            assertEquals(RXZoomPane.MAX_ZOOM, pane.getView().zoom());
+            assertEquals(8, pane.getView().zoom());
             pane.centerOn(Point2D.ZERO);
             assertEquals(new Rectangle2D(0, 0, 100, 75), pane.getView().visibleBounds());
             pane.centerOn(new Point2D(300, 300));

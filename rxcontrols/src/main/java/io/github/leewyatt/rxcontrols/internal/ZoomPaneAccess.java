@@ -2,16 +2,17 @@ package io.github.leewyatt.rxcontrols.internal;
 
 import io.github.leewyatt.rxcontrols.RXZoomPane;
 import javafx.geometry.Bounds;
+import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.transform.Affine;
 import javafx.scene.transform.Transform;
 
-/** Connects viewport measurements and descendant geometry to the zoom pane. */
+/** Connects viewport measurements, gestures and descendant geometry to the zoom pane. */
 public final class ZoomPaneAccess {
 
-    /** Receives measurements from the installed skin. */
+    /** Receives measurements and gestures from the installed skin. */
     public interface Bridge {
         /**
          * Updates the available geometry without exposing a writable view.
@@ -20,6 +21,14 @@ public final class ZoomPaneAccess {
          * @param viewport the viewport, or null if unavailable
          */
         void measure(RXZoomPane pane, Rectangle2D content, Rectangle2D viewport);
+
+        /**
+         * Scales the current magnification, stopping at fit instead of passing it.
+         * @param pane the zoom pane
+         * @param factor the relative magnification
+         * @param anchor the point relative to the inner viewport origin
+         */
+        void zoomBy(RXZoomPane pane, double factor, Point2D anchor);
     }
 
     private static Bridge bridge;
@@ -28,7 +37,7 @@ public final class ZoomPaneAccess {
     }
 
     /**
-     * Registers the control's measurement entry point.
+     * Registers the control's entry points.
      * @param value the bridge
      */
     public static void install(Bridge value) {
@@ -43,6 +52,16 @@ public final class ZoomPaneAccess {
      */
     public static void measure(RXZoomPane pane, Rectangle2D content, Rectangle2D viewport) {
         bridge.measure(pane, content, viewport);
+    }
+
+    /**
+     * Applies one increment of a zoom gesture.
+     * @param pane the zoom pane
+     * @param factor the relative magnification
+     * @param anchor the point relative to the inner viewport origin
+     */
+    public static void zoomBy(RXZoomPane pane, double factor, Point2D anchor) {
+        bridge.zoomBy(pane, factor, anchor);
     }
 
     /**

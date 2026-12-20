@@ -16,6 +16,11 @@ import javafx.scene.control.Skin;
  * <p>The default outline tracks the visible area without rendering the
  * content again. For static pictures, choose {@link PreviewMode#SNAPSHOT}
  * to include a thumbnail. The frame is live in both modes.
+ *
+ * <p>By default the map takes the proportions of the content, up to 180 by
+ * 120 units without the padding around it. To resize it, set the preferred
+ * width or height and the other side follows. Setting both fixes the size
+ * and centers the map within it.
  */
 public class RXZoomNavigator extends Control {
 

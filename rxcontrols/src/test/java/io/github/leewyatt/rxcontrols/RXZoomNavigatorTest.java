@@ -14,9 +14,11 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.PickResult;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.Path;
 import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
@@ -41,6 +43,8 @@ class RXZoomNavigatorTest {
         final RXZoomNavigator map = new RXZoomNavigator(pane);
         final StackPane root = new StackPane(pane, map);
         final Region container;
+        final Region outline;
+        final Path mask;
         final Region frame;
         final ImageView preview;
 
@@ -50,6 +54,8 @@ class RXZoomNavigatorTest {
             new Scene(root, 800, 600);
             layout();
             container = (Region) map.lookup(".container");
+            outline = (Region) map.lookup(".outline");
+            mask = (Path) map.lookup(".mask");
             frame = (Region) map.lookup(".frame");
             preview = (ImageView) map.lookup(".preview");
         }
@@ -59,18 +65,29 @@ class RXZoomNavigatorTest {
             root.layout();
         }
 
+        /** Coordinates are relative to the top left of the map, inside the padding. */
         void mouse(EventType<MouseEvent> type, double x, double y) {
-            Point2D p = container.localToScene(x, y);
+            Point2D p = outline.localToScene(x, y);
             container.fireEvent(new MouseEvent(type, p.getX(), p.getY(), p.getX(), p.getY(),
                     MouseButton.PRIMARY, 1, false, false, false, false, type != MouseEvent.MOUSE_RELEASED,
                     false, false, false, false, false, new PickResult(container, p.getX(), p.getY())));
         }
 
         void frame(double x, double y, double width, double height) {
-            assertEquals(x, frame.getLayoutX(), EPSILON);
-            assertEquals(y, frame.getLayoutY(), EPSILON);
+            assertEquals(x, frame.getLayoutX() - outline.getLayoutX(), EPSILON);
+            assertEquals(y, frame.getLayoutY() - outline.getLayoutY(), EPSILON);
             assertEquals(width, frame.getWidth(), EPSILON);
             assertEquals(height, frame.getHeight(), EPSILON);
+        }
+
+        /** The card hugs the map, apart from rounding the size up to whole pixels. */
+        void size(double mapWidth, double mapHeight) {
+            assertEquals(mapWidth, outline.getWidth(), 1);
+            assertEquals(mapHeight, outline.getHeight(), 1);
+            assertEquals(outline.getWidth() + 10, map.getWidth(), 1);
+            assertEquals(outline.getHeight() + 10, map.getHeight(), 1);
+            assertEquals(5, outline.getLayoutX(), 0.5);
+            assertEquals(5, outline.getLayoutY(), 0.5);
         }
     }
 
@@ -80,25 +97,25 @@ class RXZoomNavigatorTest {
             MapView v = new MapView(new Rectangle(1600, 900));
             assertEquals(PreviewMode.OUTLINE, v.map.getPreviewMode());
             assertNull(v.preview.getImage());
-            assertEquals(620, v.map.getLayoutX());
-            assertEquals(480, v.map.getLayoutY());
-            v.frame(0, 9.375, 180, 101.25);
+            assertEquals(800, v.map.getLayoutX() + v.map.getWidth());
+            assertEquals(600, v.map.getLayoutY() + v.map.getHeight());
+            v.frame(0, 0, 180, 101.25);
             v.pane.zoomTo(1, new Point2D(560, 210));
-            v.frame(63, 16.125, 90, 67.5);
+            v.frame(63, 6.75, 90, 67.5);
             v.pane.centerOn(new Point2D(880, 400));
-            v.mouse(MouseEvent.MOUSE_PRESSED, 66, 28.625);
-            v.frame(54, 20.625, 90, 67.5);
-            v.mouse(MouseEvent.MOUSE_DRAGGED, 84, 37.625);
-            v.frame(72, 29.625, 90, 67.5);
+            v.mouse(MouseEvent.MOUSE_PRESSED, 66, 19.25);
+            v.frame(54, 11.25, 90, 67.5);
+            v.mouse(MouseEvent.MOUSE_DRAGGED, 84, 28.25);
+            v.frame(72, 20.25, 90, 67.5);
             assertEquals(new Point2D(1040, 480), v.pane.getView().center());
-            v.mouse(MouseEvent.MOUSE_RELEASED, 84, 37.625);
+            v.mouse(MouseEvent.MOUSE_RELEASED, 84, 28.25);
             v.root.resize(600, 600);
             v.layout();
-            v.frame(83.25, 29.625, 67.5, 67.5);
-            v.mouse(MouseEvent.MOUSE_PRESSED, 4, 4);
-            v.frame(83.25, 29.625, 67.5, 67.5);
-            v.mouse(MouseEvent.MOUSE_PRESSED, 5, 10);
-            v.frame(0, 9.375, 67.5, 67.5);
+            v.frame(83.25, 20.25, 67.5, 67.5);
+            v.mouse(MouseEvent.MOUSE_PRESSED, 4, -2);
+            v.frame(83.25, 20.25, 67.5, 67.5);
+            v.mouse(MouseEvent.MOUSE_PRESSED, 5, 1);
+            v.frame(0, 0, 67.5, 67.5);
         });
     }
 
@@ -107,11 +124,11 @@ class RXZoomNavigatorTest {
         runFx(() -> {
             MapView v = new MapView(new Rectangle(1600, 400));
             v.pane.zoomTo(1);
-            v.frame(45, 37.5, 90, 45);
-            v.mouse(MouseEvent.MOUSE_PRESSED, 90, 60);
-            v.mouse(MouseEvent.MOUSE_DRAGGED, 108, 75);
+            v.frame(45, 0, 90, 45);
+            v.mouse(MouseEvent.MOUSE_PRESSED, 90, 22.5);
+            v.mouse(MouseEvent.MOUSE_DRAGGED, 108, 37.5);
             assertEquals(new Point2D(960, 200), v.pane.getView().center());
-            v.frame(63, 37.5, 90, 45);
+            v.frame(63, 0, 90, 45);
         });
     }
 
@@ -119,13 +136,76 @@ class RXZoomNavigatorTest {
     void tinyFrameHasALargerGrabAreaAndReversesAtTheBoundary() throws Exception {
         runFx(() -> {
             MapView v = new MapView(new Rectangle(16000, 9000));
-            v.pane.zoomTo(RXZoomPane.MAX_ZOOM);
-            v.mouse(MouseEvent.MOUSE_PRESSED, 95, 60);
-            v.frame(89.4375, 59.578125, 1.125, 0.84375);
-            v.mouse(MouseEvent.MOUSE_DRAGGED, -20, 60);
-            v.frame(0, 59.578125, 1.125, 0.84375);
-            v.mouse(MouseEvent.MOUSE_DRAGGED, -19, 60);
-            v.frame(1, 59.578125, 1.125, 0.84375);
+            v.pane.zoomTo(8);
+            v.mouse(MouseEvent.MOUSE_PRESSED, 95, 50.625);
+            v.frame(89.4375, 50.203125, 1.125, 0.84375);
+            v.mouse(MouseEvent.MOUSE_DRAGGED, -20, 50.625);
+            v.frame(0, 50.203125, 1.125, 0.84375);
+            v.mouse(MouseEvent.MOUSE_DRAGGED, -19, 50.625);
+            v.frame(1, 50.203125, 1.125, 0.84375);
+        });
+    }
+
+    @Test
+    void mapFollowsTheProportionsOfTheContentAndOnePreferredSide() throws Exception {
+        runFx(() -> {
+            MapView v = new MapView(new Rectangle(1600, 800));
+            v.size(180, 90);
+            v.pane.setContent(new Rectangle(800, 1600));
+            v.layout();
+            v.size(60, 120);
+            // A second pass leaves both preferred sizes cached.
+            v.map.requestLayout();
+            v.layout();
+            v.map.setPrefWidth(50);
+            v.layout();
+            v.size(40, 80);
+            v.map.setPrefWidth(Region.USE_COMPUTED_SIZE);
+            v.map.setPrefHeight(210);
+            v.layout();
+            v.size(100, 200);
+            v.map.setPrefSize(150, 110);
+            v.layout();
+            assertEquals(150, v.map.getWidth());
+            assertEquals(110, v.map.getHeight());
+            v.frame(0, 0, 50, 100);
+            assertEquals(50, v.outline.getLayoutX(), EPSILON);
+        });
+    }
+
+    @Test
+    void mapFollowsContentThatIsOnlySizedByThePaneLayout() throws Exception {
+        Pane board = new Pane();
+        board.setPrefSize(800, 1600);
+        MapView v = onFx(() -> new MapView(board));
+        runFx(() -> {
+            v.layout();
+            v.size(60, 120);
+            board.setPrefSize(1600, 400);
+            v.layout();
+        });
+        runFx(() -> {
+            v.layout();
+            v.size(180, 45);
+        });
+    }
+
+    @Test
+    void maskDimsOnlyTheHiddenPartOfTheMap() throws Exception {
+        runFx(() -> {
+            MapView v = new MapView(new Rectangle(1600, 800));
+            double x = v.outline.getLayoutX();
+            double y = v.outline.getLayoutY();
+            assertFalse(v.mask.contains(x + 10, y + 45));
+            v.pane.zoomTo(2);
+            v.pane.centerOn(new Point2D(1600, 400));
+            assertTrue(v.mask.contains(x + 10, y + 45));
+            assertFalse(v.mask.contains(x + 170, y + 45));
+            assertFalse(v.mask.contains(x - 2, y + 45));
+            v.pane.fitToViewport();
+            v.pane.zoomOut();
+            v.frame(0, 0, 180, 90);
+            assertFalse(v.mask.contains(x + 10, y + 45));
         });
     }
 
@@ -238,6 +318,37 @@ class RXZoomNavigatorTest {
             Image portrait = awaitPreview(preview, landscape);
             assertEquals(68, portrait.getWidth());
             assertEquals(120, portrait.getHeight());
+        } finally {
+            runFx(window::close);
+        }
+    }
+
+    @Test
+    void snapshotWaitsForTheFinalMapSize() throws Exception {
+        Pane board = onFx(Pane::new);
+        MapView v = onFx(() -> {
+            board.setPrefSize(1600, 900);
+            MapView view = new MapView(board);
+            view.map.setPrefWidth(400);
+            view.map.setPreviewMode(PreviewMode.SNAPSHOT);
+            return view;
+        });
+        Stage window = onFx(() -> {
+            Stage stage = new Stage();
+            stage.setScene(v.root.getScene());
+            stage.show();
+            return stage;
+        });
+        try {
+            Image wide = awaitPreview(v.preview, null);
+            assertEquals(390, wide.getWidth());
+            runFx(() -> {
+                v.map.setPrefWidth(Region.USE_COMPUTED_SIZE);
+                board.setPrefSize(400, 1600);
+                v.map.refreshPreview();
+            });
+            Image tall = awaitPreview(v.preview, wide);
+            assertEquals(120, tall.getHeight());
         } finally {
             runFx(window::close);
         }
