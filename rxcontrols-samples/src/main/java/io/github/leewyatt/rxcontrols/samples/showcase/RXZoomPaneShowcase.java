@@ -13,6 +13,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.Slider;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
@@ -86,6 +87,8 @@ public class RXZoomPaneShowcase extends RXShowcaseApplication {
             picture = new ImageView(images.get(next));
             pane.setContent(picture);
         });
+        Slider maxZoom = createSlider(1, 32, pane.getMaxZoom());
+        pane.maxZoomProperty().bind(maxZoom.valueProperty());
         Button actual = new Button("100%");
         actual.setOnAction(event -> pane.zoomTo(1));
         Label area = new Label();
@@ -99,7 +102,7 @@ public class RXZoomPaneShowcase extends RXShowcaseApplication {
             }
         });
         Section viewport = section("Viewport", createGrid(row("Wheel zoom", wheel),
-                row("Content", replace), row("Size", actual), row("Visible", area)));
+                row("Max zoom", maxZoom, createValueLabel(maxZoom, "%.1f×")), row("Content", replace), row("Size", actual), row("Visible", area)));
 
         ComboBox<PreviewMode> modes = new ComboBox<>();
         modes.getItems().setAll(PreviewMode.values());

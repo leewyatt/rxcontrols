@@ -5,9 +5,11 @@ import io.github.leewyatt.rxcontrols.internal.ZoomPaneAccess;
 import io.github.leewyatt.rxcontrols.skins.RXZoomPaneSkin;
 import io.github.leewyatt.rxcontrols.utils.RXMath;
 import javafx.beans.DefaultProperty;
+import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
@@ -25,6 +27,8 @@ import javafx.scene.control.Skin;
  * Double-click the background or a picture to alternate between detail and
  * fit. Use the platform shortcut with the wheel to zoom around the pointer.
  * With the pane focused, plus, minus and zero zoom in, zoom out and fit.
+ * Zooming out may continue to a quarter of the fit scale, with the content
+ * centered. Steps and gestures pause at fit on the way, in either direction.
  * A child that handles its own drag should consume its press and drag events.
  *
  * <p>Commands operate synchronously on the FX thread. Until a layout has
@@ -38,18 +42,28 @@ import javafx.scene.control.Skin;
 @DefaultProperty("content")
 public class RXZoomPane extends Control {
 
-    /** The highest supported magnification, relative to natural size. */
-    public static final double MAX_ZOOM = 8.0;
-
     /** The factor for one discrete zoom step. */
     public static final double ZOOM_STEP = 1.25;
 
     private static final String DEFAULT_STYLE_CLASS = "rx-zoom-pane";
+    private static final double DEFAULT_MAX_ZOOM = 8;
+    // Relative to fit: a fixed floor would leave no room below fit on a huge canvas.
+    private static final double MIN_ZOOM_TO_FIT = 0.25;
     private static final double TARGET_MARGIN = 24;
     private static final int FIT_ROUNDING_ULPS = 8;
 
     static {
-        ZoomPaneAccess.install(RXZoomPane::measure);
+        ZoomPaneAccess.install(new ZoomPaneAccess.Bridge() {
+            @Override
+            public void measure(RXZoomPane pane, Rectangle2D content, Rectangle2D viewport) {
+                pane.measure(content, viewport);
+            }
+
+            @Override
+            public void zoomBy(RXZoomPane pane, double factor, Point2D anchor) {
+                pane.zoomBy(factor, anchor);
+            }
+        });
     }
 
     /** Determines which indirect vertical scroll events zoom the content. */
@@ -70,18 +84,27 @@ public class RXZoomPane extends Control {
      * @param contentBounds the full content in its unscaled parent coordinates
      * @param viewportBounds the usable rectangle in the pane's local coordinates
      * @param zoom the displayed magnification
+     * @param maxZoom the highest magnification available, never below fit
      * @param center the content point at the center of the viewport
      * @param fitting whether the view continues to fit on resize
      */
     public record View(Rectangle2D contentBounds, Rectangle2D viewportBounds,
-                       double zoom, Point2D center, boolean fitting) {
+                       double zoom, double maxZoom, Point2D center, boolean fitting) {
+
+        /**
+         * Returns the magnification that shows the entire content.
+         * @return the fit scale, capped at one
+         */
+        public double fitZoom() {
+            return fitScale(contentBounds, viewportBounds);
+        }
 
         /**
          * Returns the lowest magnification for these dimensions.
-         * @return the fit scale, capped at one
+         * @return a quarter of the fit scale
          */
         public double minZoom() {
-            return fitScale(contentBounds, viewportBounds);
+            return fitZoom() * MIN_ZOOM_TO_FIT;
         }
 
         /**
@@ -199,6 +222,50 @@ public class RXZoomPane extends Control {
         wheelZoom.set(value);
     }
 
+    // ==================== Max zoom ====================
+
+    private final DoubleProperty maxZoom = new SimpleDoubleProperty(this, "maxZoom", DEFAULT_MAX_ZOOM) {
+        @Override
+        protected void invalidated() {
+            View v = getView();
+            if (v != null) {
+                measure(v.contentBounds(), v.viewportBounds());
+            }
+        }
+    };
+
+    /**
+     * The highest magnification relative to natural size, initially 8. A lower
+     * value reduces the current magnification if necessary. Showing the entire
+     * content always remains possible, even when that needs a higher value.
+     * A nonpositive or nonfinite value selects the default.
+     * @return the maximum zoom property
+     */
+    public final DoubleProperty maxZoomProperty() {
+        return maxZoom;
+    }
+
+    /**
+     * Returns the configured maximum. {@link View#maxZoom()} is the effective one.
+     * @return the maximum magnification
+     */
+    public final double getMaxZoom() {
+        return maxZoom.get();
+    }
+
+    /**
+     * Sets the maximum magnification.
+     * @param value the maximum relative to natural size
+     */
+    public final void setMaxZoom(double value) {
+        maxZoom.set(value);
+    }
+
+    private double maxZoomOrDefault() {
+        double value = getMaxZoom();
+        return Double.isFinite(value) && value > 0 ? value : DEFAULT_MAX_ZOOM;
+    }
+
     // ==================== View ====================
 
     private final ReadOnlyObjectWrapper<View> view = new ReadOnlyObjectWrapper<>(this, "view");
@@ -234,22 +301,35 @@ public class RXZoomPane extends Control {
         }
     }
 
-    /** Magnifies by a factor of 1.25 around the viewport center. */
+    /**
+     * Magnifies by a factor of 1.25 around the viewport center. A step that
+     * would pass the fit scale stops there.
+     */
     public final void zoomIn() {
-        if (getView() != null) {
-            zoomTo(getView().zoom() * ZOOM_STEP);
-        }
+        zoomBy(ZOOM_STEP, null);
     }
 
-    /** Divides the current magnification by 1.25 around the viewport center. */
+    /**
+     * Divides the current magnification by 1.25 around the viewport center.
+     * A step that would pass the fit scale stops there.
+     */
     public final void zoomOut() {
-        if (getView() != null) {
-            zoomTo(getView().zoom() / ZOOM_STEP);
+        zoomBy(1 / ZOOM_STEP, null);
+    }
+
+    private void zoomBy(double factor, Point2D anchor) {
+        View v = getView();
+        if (v != null) {
+            double fit = v.fitZoom();
+            double target = v.zoom() * factor;
+            boolean passesFit = (v.zoom() - fit) * (target - fit) < 0;
+            changeZoom(passesFit ? fit : target, anchor);
         }
     }
 
     /**
-     * Zooms around the viewport center. Reaching the lower limit restores fit.
+     * Zooms around the viewport center, between the limits of the current
+     * {@link View}. The fit scale itself restores continuous fit.
      * @param zoom the absolute magnification, ignored if nonpositive or nonfinite
      */
     public final void zoomTo(double zoom) {
@@ -273,13 +353,13 @@ public class RXZoomPane extends Control {
         if (v == null || !Double.isFinite(zoom) || zoom <= 0) {
             return;
         }
-        // Reversing a series of zoom steps can leave a few rounding units above fit.
-        double minimum = v.minZoom();
-        if (zoom <= minimum + FIT_ROUNDING_ULPS * Math.ulp(minimum)) {
+        double z = RXMath.clamp(zoom, v.minZoom(), v.maxZoom());
+        // Reversing a series of zoom steps can end a few rounding units away from fit.
+        double fit = v.fitZoom();
+        if (Math.abs(z - fit) <= FIT_ROUNDING_ULPS * Math.ulp(fit)) {
             fitToViewport();
             return;
         }
-        double z = Math.min(zoom, MAX_ZOOM);
         Point2D center = v.center();
         if (anchor != null) {
             Point2D point = v.toContent(anchor);
@@ -327,12 +407,12 @@ public class RXZoomPane extends Control {
             return;
         }
         Rectangle2D area = v.viewportBounds();
-        double z = Math.min((area.getWidth() - 2 * TARGET_MARGIN) / bounds.getWidth(),
-                (area.getHeight() - 2 * TARGET_MARGIN) / bounds.getHeight());
-        if (z <= v.minZoom()) {
+        double z = Math.min(v.maxZoom(), Math.min((area.getWidth() - 2 * TARGET_MARGIN) / bounds.getWidth(),
+                (area.getHeight() - 2 * TARGET_MARGIN) / bounds.getHeight()));
+        if (z <= v.fitZoom()) {
             fitToViewport();
         } else {
-            display(v.contentBounds(), area, Math.min(z, MAX_ZOOM), midpoint(bounds), false);
+            display(v.contentBounds(), area, z, midpoint(bounds), false);
         }
     }
 
@@ -344,7 +424,7 @@ public class RXZoomPane extends Control {
         } else if (retained == null || retained.fitting()) {
             fit(bounds, area);
         } else {
-            display(bounds, area, Math.max(fitScale(bounds, area), retained.zoom()), retained.center(), false);
+            display(bounds, area, retained.zoom(), retained.center(), false);
         }
     }
 
@@ -353,9 +433,12 @@ public class RXZoomPane extends Control {
     }
 
     private void display(Rectangle2D bounds, Rectangle2D area, double zoom, Point2D center, boolean fitting) {
-        double x = constrain(center.getX(), bounds.getMinX(), bounds.getWidth(), area.getWidth() / zoom);
-        double y = constrain(center.getY(), bounds.getMinY(), bounds.getHeight(), area.getHeight() / zoom);
-        View next = new View(bounds, area, zoom, new Point2D(x, y), fitting);
+        double fit = fitScale(bounds, area);
+        double max = Math.max(fit, maxZoomOrDefault());
+        double z = RXMath.clamp(zoom, fit * MIN_ZOOM_TO_FIT, max);
+        double x = constrain(center.getX(), bounds.getMinX(), bounds.getWidth(), area.getWidth() / z);
+        double y = constrain(center.getY(), bounds.getMinY(), bounds.getHeight(), area.getHeight() / z);
+        View next = new View(bounds, area, z, max, new Point2D(x, y), fitting);
         if (!next.equals(getView())) {
             retained = next;
             view.set(next);

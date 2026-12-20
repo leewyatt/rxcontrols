@@ -119,7 +119,7 @@ class RXZoomNavigatorTest {
     void tinyFrameHasALargerGrabAreaAndReversesAtTheBoundary() throws Exception {
         runFx(() -> {
             MapView v = new MapView(new Rectangle(16000, 9000));
-            v.pane.zoomTo(RXZoomPane.MAX_ZOOM);
+            v.pane.zoomTo(8);
             v.mouse(MouseEvent.MOUSE_PRESSED, 95, 60);
             v.frame(89.4375, 59.578125, 1.125, 0.84375);
             v.mouse(MouseEvent.MOUSE_DRAGGED, -20, 60);

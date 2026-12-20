@@ -213,7 +213,7 @@ public class RXZoomPaneSkin extends RXSkinBase<RXZoomPane> {
         event.consume();
         if (!event.isInertia()) {
             double factor = Math.pow(RXZoomPane.ZOOM_STEP, event.getDeltaY() / SCROLL_UNITS_PER_STEP);
-            pane.zoomTo(view.zoom() * factor, viewport.sceneToLocal(event.getSceneX(), event.getSceneY()));
+            ZoomPaneAccess.zoomBy(pane, factor, viewport.sceneToLocal(event.getSceneX(), event.getSceneY()));
         }
     }
 
@@ -223,7 +223,7 @@ public class RXZoomPaneSkin extends RXSkinBase<RXZoomPane> {
         if (view != null && !event.isDirect()) {
             event.consume();
             if (!event.isInertia()) {
-                pane.zoomTo(view.zoom() * event.getZoomFactor(),
+                ZoomPaneAccess.zoomBy(pane, event.getZoomFactor(),
                         viewport.sceneToLocal(event.getSceneX(), event.getSceneY()));
             }
         }
