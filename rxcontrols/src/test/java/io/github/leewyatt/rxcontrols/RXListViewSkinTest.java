@@ -2568,6 +2568,24 @@ public class RXListViewSkinTest {
     }
 
     @Test
+    public void aDisabledListFadesItsRowsAndCheckBoxesOnce() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = items(2);
+            view.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+            StackPane root = host(view, 200, 120);
+            pump(root);
+            RXListCell<?> row = cellByIndex(view, 0);
+            Node checkBox = row.lookup(".check-box");
+            assertEquals(1, view.getOpacity());
+            view.setDisable(true);
+            pump(root);
+            assertEquals(0.4, view.getOpacity(), 0.001);
+            assertEquals(1, row.getOpacity());
+            assertEquals(1, checkBox.getOpacity());
+        });
+    }
+
+    @Test
     public void shortcutDeselectKeepsFocusOnTheClickedRow() throws Exception {
         onFx(() -> {
             RXListView<String> view = items(20);

@@ -4446,6 +4446,15 @@
     -fx-background-radius: 0;
 }
 
+.rx-list-view:disabled {
+    -fx-opacity: 0.4;
+}
+
+/* Prevent opacity being applied twice for JDK-8152392 */
+.rx-list-view:disabled > .viewport > .content > .rx-list-cell > .selection-indicator > .check-box {
+    -fx-opacity: 1;
+}
+
 .rx-list-view > .viewport {
     -fx-background-color: -rx-surface;
 }

@@ -8440,7 +8440,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-list-view &gt; .viewport &gt; .scroll-bar</code></td><td>ScrollBar</td></tr>
 <tr><td><code>.rx-list-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>20</small></summary>
+<details><summary>Theme rules <small>22</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-list-view {
     -rx-focus-fill: -rx-surface;
@@ -8454,6 +8454,14 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-background-color: -fx-box-border, -rx-surface;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 0;
+}
+
+.rx-list-view:disabled {
+    -fx-opacity: 0.4;
+}
+
+.rx-list-view:disabled &gt; .viewport &gt; .content &gt; .rx-list-cell &gt; .selection-indicator &gt; .check-box {
+    -fx-opacity: 1;
 }
 
 .rx-list-view &gt; .viewport {
