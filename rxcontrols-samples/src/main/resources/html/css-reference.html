@@ -8630,7 +8630,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .down-button</code></td><td>Move down</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button</code></td><td>Move to the bottom</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>29</small></summary>
+<details><summary>Theme rules <small>30</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
@@ -8640,10 +8640,15 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 }
 
 .rx-transfer-view {
-    -fx-background-color: -rx-outline, -rx-surface-variant;
+    -fx-background-color: -rx-outline, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
     -fx-padding: 1em;
+}
+
+.rx-theme-atlantafx .rx-transfer-view,
+.rx-theme-atlantafx.rx-transfer-view {
+    -fx-background-color: -rx-outline, -rx-surface-variant;
 }
 
 .rx-transfer-view &gt; .container {
@@ -8746,8 +8751,8 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 
 .rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button,
 .rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button {
-    -fx-pref-width: 2.583333em;
-    -fx-pref-height: 2.583333em;
+    -fx-pref-width: 2em;
+    -fx-pref-height: 2em;
     -fx-padding: 0;
     -fx-background-color: -rx-outline, -rx-surface;
     -fx-background-insets: 0, 1;
@@ -8765,17 +8770,17 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 .rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button &gt; .icon,
 .rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button &gt; .icon {
     -fx-background-color: -rx-on-surface;
-    -fx-pref-width: 0.583333em;
-    -fx-pref-height: 1em;
-    -fx-shape: "M0 1 L1 0 L7 6 L1 12 L0 11 L5 6 Z";
+    -fx-pref-width: 0.5em;
+    -fx-pref-height: 0.833333em;
+    -fx-shape: "M0 1 L1 0 L6 5 L1 10 L0 9 L4 5 Z";
 }
 
 .rx-transfer-view &gt; .container &gt; .actions &gt; .add-all-button &gt; .icon,
 .rx-transfer-view &gt; .container &gt; .actions &gt; .remove-all-button &gt; .icon,
 .rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .top-button &gt; .icon,
 .rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button &gt; .icon {
-    -fx-pref-width: 1.166667em;
-    -fx-shape: "M0 1 L1 0 L7 6 L1 12 L0 11 L5 6 Z M7 1 L8 0 L14 6 L8 12 L7 11 L12 6 Z";
+    -fx-pref-width: 0.916667em;
+    -fx-shape: "M0 1 L1 0 L6 5 L1 10 L0 9 L4 5 Z M5 1 L6 0 L11 5 L6 10 L5 9 L9 5 Z";
 }
 
 .rx-transfer-view &gt; .container &gt; .actions &gt; .remove-button &gt; .icon,
