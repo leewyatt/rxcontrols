@@ -8629,7 +8629,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .down-button</code></td><td>Move down</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button</code></td><td>Move to the bottom</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>30</small></summary>
+<details><summary>Theme rules <small>32</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
@@ -8754,6 +8754,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 
 .rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button,
 .rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button {
+    -rx-focus-fill: -rx-surface;
     -fx-pref-width: 2em;
     -fx-pref-height: 2em;
     -fx-padding: 0;
@@ -8762,12 +8763,6 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-background-radius: 0.416667em, 0.333333em;
     -fx-border-width: 0;
     -fx-effect: null;
-}
-
-.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button:focused,
-.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button:focused {
-    -fx-background-color: -rx-focus, -rx-surface;
-    -fx-background-insets: 0, 2;
 }
 
 .rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button &gt; .icon,
@@ -8803,6 +8798,26 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 .rx-transfer-view:vertical &gt; .container &gt; .actions &gt; .add-button &gt; .icon,
 .rx-transfer-view:vertical &gt; .container &gt; .actions &gt; .add-all-button &gt; .icon {
     -fx-rotate: 90;
+}
+
+.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button:focused,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button:focused {
+    -fx-background-color: -fx-focus-color, -rx-focus-fill, -fx-faint-focus-color, -rx-focus-fill;
+    -fx-background-insets: -0.2, 1, -1.4, 2.6;
+}
+
+.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button:focused,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button:focused {
+    -fx-background-radius: 0.416667em, 0.333333em, 0.5em, 0.25em;
+}
+
+.rx-theme-atlantafx .rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button:focused,
+.rx-theme-atlantafx.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button:focused,
+.rx-theme-atlantafx .rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button:focused,
+.rx-theme-atlantafx.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .rx-button:focused {
+    -fx-background-color: -rx-focus, -rx-focus-fill;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 0.416667em, 0.333333em;
 }</code></pre>
 </details>
 <div class="related"><strong>See also</strong> <a href="#rxListView">RXListView</a> <a href="#rxListCell">RXListCell</a> <a href="#rxSelectBox">RXSelectBox</a> <a href="#rxTextField">RXTextField</a> <a href="#rxButton">RXButton</a></div>

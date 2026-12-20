@@ -5579,6 +5579,7 @@
 
 .rx-transfer-view > .container > .actions > .rx-button,
 .rx-transfer-view > .container > .side > .actions > .rx-button {
+    -rx-focus-fill: -rx-surface;
     -fx-pref-width: 2em; /* 24 */
     -fx-pref-height: 2em; /* 24 */
     -fx-padding: 0;
@@ -5587,12 +5588,6 @@
     -fx-background-radius: 0.416667em, 0.333333em;
     -fx-border-width: 0;
     -fx-effect: null;
-}
-
-.rx-transfer-view > .container > .actions > .rx-button:focused,
-.rx-transfer-view > .container > .side > .actions > .rx-button:focused {
-    -fx-background-color: -rx-focus, -rx-surface;
-    -fx-background-insets: 0, 2;
 }
 
 .rx-transfer-view > .container > .actions > .rx-button > .icon,
@@ -7565,13 +7560,20 @@
 .rx-hold-button:focused,
 .rx-chip:focused,
 .rx-chip:selectable:selected:focused,
-.rx-segmented-control:focused {
+.rx-segmented-control:focused,
+.rx-transfer-view > .container > .actions > .rx-button:focused,
+.rx-transfer-view > .container > .side > .actions > .rx-button:focused {
     -fx-background-color: -fx-focus-color, -rx-focus-fill, -fx-faint-focus-color, -rx-focus-fill;
     -fx-background-insets: -0.2, 1, -1.4, 2.6;
 }
 
 .rx-hold-button:focused {
     -fx-background-radius: 4, 3, 5, 2;
+}
+
+.rx-transfer-view > .container > .actions > .rx-button:focused,
+.rx-transfer-view > .container > .side > .actions > .rx-button:focused {
+    -fx-background-radius: 0.416667em, 0.333333em, 0.5em, 0.25em;
 }
 
 /* The ring takes the place of the resting outline, as on the chip. */
@@ -7763,6 +7765,15 @@
 }
 
 /* As AtlantaFX's own buttons, the border turns to the accent color. */
+.rx-theme-atlantafx .rx-transfer-view > .container > .actions > .rx-button:focused,
+.rx-theme-atlantafx.rx-transfer-view > .container > .actions > .rx-button:focused,
+.rx-theme-atlantafx .rx-transfer-view > .container > .side > .actions > .rx-button:focused,
+.rx-theme-atlantafx.rx-transfer-view > .container > .side > .actions > .rx-button:focused {
+    -fx-background-color: -rx-focus, -rx-focus-fill;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 0.416667em, 0.333333em;
+}
+
 .rx-theme-atlantafx .rx-pagination > .container > .previous-button:focused,
 .rx-theme-atlantafx.rx-pagination > .container > .previous-button:focused,
 .rx-theme-atlantafx .rx-pagination > .container > .next-button:focused,
