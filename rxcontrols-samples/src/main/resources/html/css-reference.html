@@ -8606,6 +8606,12 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button &gt; .icon</code></td><td>Region</td></tr>
 </tbody></table></div>
 <p class="hint">The title labels display <code>sourceHeaderGraphic</code> and <code>targetHeaderGraphic</code>. Supply a separate node for each side. Empty lists stay blank until you set <code>sourcePlaceholder</code> or <code>targetPlaceholder</code>.</p>
+<h2>Frame</h2>
+<p>The theme draws a frame around both lists and the buttons. Remove it when the view already sits in a card or dialog:</p>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-transfer-view</b> {
+    <i>-fx-background-color</i>: transparent;
+    <i>-fx-padding</i>: 0;
+}</code></pre></figure>
 <h2>Action buttons</h2>
 <p>The buttons between the lists transfer rows. Each side keeps its own ordering buttons beside the list. All three groups use <code>.actions</code>, and <code>-fx-alignment</code> positions the buttons within a group:</p>
 <figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-transfer-view &gt; .container &gt; .actions,
@@ -8624,13 +8630,20 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .down-button</code></td><td>Move down</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button</code></td><td>Move to the bottom</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>28</small></summary>
+<details><summary>Theme rules <small>29</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
     -fx-pref-width: 1.166667em;
     -fx-pref-height: 1.166667em;
     -fx-shape: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z";
+}
+
+.rx-transfer-view {
+    -fx-background-color: -rx-outline, -rx-surface-variant;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+    -fx-padding: 1em;
 }
 
 .rx-transfer-view &gt; .container {
@@ -8754,7 +8767,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-background-color: -rx-on-surface;
     -fx-pref-width: 0.583333em;
     -fx-pref-height: 1em;
-    -fx-shape: "M0 1.5 L1.5 0 L7.5 6 L1.5 12 L0 10.5 L4.5 6 Z";
+    -fx-shape: "M0 1 L1 0 L7 6 L1 12 L0 11 L5 6 Z";
 }
 
 .rx-transfer-view &gt; .container &gt; .actions &gt; .add-all-button &gt; .icon,
@@ -8762,7 +8775,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 .rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .top-button &gt; .icon,
 .rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button &gt; .icon {
     -fx-pref-width: 1.166667em;
-    -fx-shape: "M0 1.5 L1.5 0 L7.5 6 L1.5 12 L0 10.5 L4.5 6 Z M6.5 1.5 L8 0 L14 6 L8 12 L6.5 10.5 L11 6 Z";
+    -fx-shape: "M0 1 L1 0 L7 6 L1 12 L0 11 L5 6 Z M7 1 L8 0 L14 6 L8 12 L7 11 L12 6 Z";
 }
 
 .rx-transfer-view &gt; .container &gt; .actions &gt; .remove-button &gt; .icon,

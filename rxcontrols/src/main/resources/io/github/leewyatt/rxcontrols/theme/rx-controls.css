@@ -5456,6 +5456,13 @@
  * RXTransferView                                                              *
  *                                                                             *
  ******************************************************************************/
+.rx-transfer-view {
+    -fx-background-color: -rx-outline, -rx-surface-variant;
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 3, 2;
+    -fx-padding: 1em;
+}
+
 .rx-transfer-view > .container {
     -fx-spacing: 1em;
 }
@@ -5579,7 +5586,7 @@
     -fx-background-color: -rx-on-surface;
     -fx-pref-width: 0.583333em; /* 7 */
     -fx-pref-height: 1em; /* 12 */
-    -fx-shape: "M0 1.5 L1.5 0 L7.5 6 L1.5 12 L0 10.5 L4.5 6 Z";
+    -fx-shape: "M0 1 L1 0 L7 6 L1 12 L0 11 L5 6 Z";
 }
 
 .rx-transfer-view > .container > .actions > .add-all-button > .icon,
@@ -5587,7 +5594,7 @@
 .rx-transfer-view > .container > .side > .actions > .top-button > .icon,
 .rx-transfer-view > .container > .side > .actions > .bottom-button > .icon {
     -fx-pref-width: 1.166667em; /* 14 */
-    -fx-shape: "M0 1.5 L1.5 0 L7.5 6 L1.5 12 L0 10.5 L4.5 6 Z M6.5 1.5 L8 0 L14 6 L8 12 L6.5 10.5 L11 6 Z";
+    -fx-shape: "M0 1 L1 0 L7 6 L1 12 L0 11 L5 6 Z M7 1 L8 0 L14 6 L8 12 L7 11 L12 6 Z";
 }
 
 .rx-transfer-view > .container > .actions > .remove-button > .icon,
