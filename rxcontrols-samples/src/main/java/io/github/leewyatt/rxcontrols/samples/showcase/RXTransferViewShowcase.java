@@ -86,6 +86,7 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
             results.setText(describe());
         });
         VBox preview = new VBox(12, view, results);
+        preview.getStyleClass().add("transfer-view-preview");
         VBox.setVgrow(view, Priority.ALWAYS);
         return preview;
     }

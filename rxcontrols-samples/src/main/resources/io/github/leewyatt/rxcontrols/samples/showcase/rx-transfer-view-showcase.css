@@ -1,3 +1,11 @@
+.transfer-view-preview {
+    -fx-alignment: center;
+}
+
+.rx-transfer-view {
+    -fx-max-height: 380px;
+}
+
 .rx-transfer-view > .container > .source > .content > .header > .heading > .title > .fields-icon,
 .rx-transfer-view > .container > .target > .content > .header > .heading > .title > .order-icon {
     -fx-background-color: -rx-on-surface-secondary;
