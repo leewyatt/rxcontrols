@@ -8640,6 +8640,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 
 .rx-transfer-view {
     -rx-selected-fill: -rx-primary-bg;
+    -rx-focus-line: ladder(-fx-background, -rx-focus 45%, derive(-rx-focus, 60%) 46%);
     -fx-background-color: -rx-outline, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
     -fx-background-radius: 3, 2;
@@ -8724,12 +8725,12 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 }
 
 .rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:focused {
-    -fx-background-color: -fx-control-inner-background, -rx-focus, -fx-control-inner-background;
-    -fx-background-insets: 0, 1, 2;
+    -fx-background-color: -rx-focus-line, -fx-control-inner-background;
+    -fx-background-insets: 0, 1;
 }
 
 .rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused {
-    -fx-background-color: -rx-selected-fill, -rx-focus, -rx-selected-fill;
+    -fx-background-color: -rx-focus-line, -rx-selected-fill;
 }
 
 .rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:restricted {
