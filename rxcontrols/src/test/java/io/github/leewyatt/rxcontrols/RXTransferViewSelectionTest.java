@@ -26,7 +26,7 @@ class RXTransferViewSelectionTest {
     @Test
     void marksSurviveOnlyWhileVisibleAndEligible() throws Exception {
         runFx(() -> {
-            TransferTestSupport<Member> page = members();
+            TransferTestSupport<Member> page = fixedOrderMembers();
             MultipleSelectionModel<Member> selection = page.source.getSelectionModel();
             selection.select(0);
             page.left.setText("  DESIGN ");
@@ -57,7 +57,7 @@ class RXTransferViewSelectionTest {
     @Test
     void headerAndBatchOnlyIncludeAllowedMatches() throws Exception {
         runFx(() -> {
-            TransferTestSupport<Member> page = members();
+            TransferTestSupport<Member> page = fixedOrderMembers();
             List<List<String>> changes = new ArrayList<>();
             page.view.targetKeysProperty().addListener((o, old, keys) -> changes.add(keys));
             page.source.getSelectionModel().select(0);
@@ -89,7 +89,7 @@ class RXTransferViewSelectionTest {
     @Test
     void changingPoliciesRepairsMarksAndClosingSearchNeverRevivesThem() throws Exception {
         runFx(() -> {
-            TransferTestSupport<Member> page = members();
+            TransferTestSupport<Member> page = fixedOrderMembers();
             page.allSource.fire();
             page.allTarget.fire();
             ObjectProperty<Predicate<Member>> policy =
@@ -116,7 +116,7 @@ class RXTransferViewSelectionTest {
     @Test
     void rechecksPermissionsAtTheTimeOfTheCommand() throws Exception {
         runFx(() -> {
-            TransferTestSupport<Member> page = members();
+            TransferTestSupport<Member> page = fixedOrderMembers();
             List<String> approved = new ArrayList<>(List.of("01", "02"));
             page.view.setAddValidator(member -> approved.contains(member.id()));
             page.allSource.fire();

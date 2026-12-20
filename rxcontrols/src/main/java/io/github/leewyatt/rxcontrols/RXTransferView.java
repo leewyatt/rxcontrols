@@ -43,10 +43,10 @@ import java.util.function.Predicate;
  * }</pre>
  *
  * <p>Click or press Space to mark rows. When select all is enabled, clicking
- * a header check box or its title toggles all eligible matches on that side,
+ * a header check box or its title marks or unmarks all matches on that side,
  * including those outside the viewport. A row that no longer matches loses
  * its mark. Single arrows transfer marked rows and double arrows transfer all
- * eligible matches. Enter transfers the focused row. Double-click transfer
+ * matches. Enter transfers the focused row. Double-click transfer
  * is opt-in through {@link #transferOnDoubleClickProperty()}.
  * Additions follow the current source order at the end of the target.
  * Removed items go back to their positions in the current catalog.
@@ -55,6 +55,11 @@ import java.util.function.Predicate;
  * to the bottom. Reordering preserves the relative order of marked rows.
  * A nonblank search suspends reordering on that side only. Alt+Up and
  * Alt+Down move each marked block by one position.
+ *
+ * <p>An {@link #addValidatorProperty() add} or {@link #removeValidatorProperty()
+ * remove} validator keeps the items it refuses on their side, where the default
+ * cell shows a lock beside them. Such a row can still be marked and reordered.
+ * On a side that cannot be reordered it cannot be marked.
  *
  * <p>Observe {@link #targetKeysProperty()} for a complete result after each
  * change. Searching, marking and focusing do not change it. For an editor,
@@ -176,8 +181,9 @@ public class RXTransferView<T, K> extends Control {
             new SimpleObjectProperty<>(this, "addValidator");
 
     /**
-     * Allows a source item to be marked or added when the predicate returns true.
-     * Initially null, allowing every item.
+     * Allows a source item to be added when the predicate returns true. Initially null,
+     * allowing every item. A refused item can be marked only to reorder it, while the
+     * source is {@link #sourceReorderableProperty() reorderable}.
      * @return the addValidator property
      */
     public final ObjectProperty<Predicate<T>> addValidatorProperty() {
@@ -200,9 +206,9 @@ public class RXTransferView<T, K> extends Control {
             new SimpleObjectProperty<>(this, "removeValidator");
 
     /**
-     * Allows a target item to be marked or removed when the predicate returns true.
-     * Initially null, allowing every item. A restricted row can still change position when
-     * other rows move past it.
+     * Allows a target item to be removed when the predicate returns true. Initially null,
+     * allowing every item. A refused item can be marked only to reorder it, while the
+     * target is {@link #targetReorderableProperty() reorderable}.
      * @return the removeValidator property
      */
     public final ObjectProperty<Predicate<T>> removeValidatorProperty() {
@@ -282,7 +288,9 @@ public class RXTransferView<T, K> extends Control {
      * Creates a fresh reusable display cell for the requested side. A null factory (the
      * default) or null result uses a text cell. Cells must not alter the list, items or
      * selection model. Interactive children must handle their own input. A row that its
-     * validator refuses has the {@code :restricted} pseudo-class, whichever cell shows it.
+     * validator refuses has the {@code :restricted} pseudo-class, whichever cell shows it,
+     * and {@code :unmarkable} as well if it cannot be marked. Only the default text cell
+     * shows a lock.
      * @return the cellFactory property
      */
     public final ObjectProperty<Callback<Side, RXListCell<T>>> cellFactoryProperty() {
@@ -518,7 +526,7 @@ public class RXTransferView<T, K> extends Control {
     private final BooleanProperty summaryVisible = new SimpleBooleanProperty(this, "summaryVisible", true);
 
     /**
-     * Shows the number of marked rows and eligible matches in both headers.
+     * Shows the number of marked rows and of matches that can be marked in both headers.
      * Initially true. Hiding the counts leaves searches and selections unchanged.
      * @return the summaryVisible property
      */

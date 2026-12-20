@@ -8581,10 +8581,10 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
 <tbody>
 <tr><td><code>.rx-transfer-view</code></td><td><code class="pill">:horizontal</code> <code class="pill">:vertical</code></td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell</code></td><td><code class="pill">:restricted</code><span class="help">The validator refuses to move this item to the other side. Every cell gets this state, including those from <code>cellFactory</code>.</span></td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell</code></td><td><code class="pill">:restricted</code><span class="help">The validator refuses to move this item to the other side. Every cell gets this state, including those from <code>cellFactory</code>.</span> <code class="pill">:unmarkable</code><span class="help">The row is restricted and its side cannot be reordered, so it cannot be marked either.</span></td></tr>
 </tbody></table></div>
 <h2>Default skin paths</h2>
-<p>Each header shows <code>marked rows / eligible matches</code>. Use <code>setSummaryVisible(false)</code> to hide both counts. The <code>searchable</code> and <code>selectAllEnabled</code> Java properties control the search fields and header check boxes independently.</p>
+<p>Each header shows <code>marked rows / matches that can be marked</code>. Use <code>setSummaryVisible(false)</code> to hide both counts. The <code>searchable</code> and <code>selectAllEnabled</code> Java properties control the search fields and header check boxes independently.</p>
 <div class="table"><table class="parts"><thead><tr><th scope="col">Selector</th><th scope="col">Node</th></tr></thead>
 <tbody>
 <tr><td><code>.rx-transfer-view &gt; .container</code></td><td><a href="#rxBox">RXBox</a></td></tr>
@@ -8599,6 +8599,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field</code></td><td><a href="#rxTextField">RXTextField</a></td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon</code></td><td>Region</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view</code></td><td><a href="#rxListView">RXListView</a></td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell &gt; .lock-icon</code></td><td>Region</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions</code></td><td><a href="#rxBox">RXBox</a></td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button</code></td><td><a href="#rxButton">RXButton</a></td></tr>
@@ -8629,7 +8630,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .down-button</code></td><td>Move down</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button</code></td><td>Move to the bottom</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>32</small></summary>
+<details><summary>Theme rules <small>33</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field &gt; .trailing-slot &gt; .search-icon {
     -fx-background-color: -rx-on-surface-secondary;
@@ -8733,17 +8734,24 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-background-color: -rx-focus-line, -rx-selected-fill;
 }
 
-.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:restricted {
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:unmarkable {
     -rx-ripple-enabled: false;
     -rx-state-overlay-enabled: false;
 }
 
-.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:restricted &gt; * {
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:unmarkable &gt; * {
     -fx-opacity: 0.4;
 }
 
-.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:disabled &gt; .viewport &gt; .content &gt; .rx-list-cell:restricted &gt; * {
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:disabled &gt; .viewport &gt; .content &gt; .rx-list-cell:unmarkable &gt; * {
     -fx-opacity: 1;
+}
+
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell &gt; .lock-icon {
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-pref-width: 0.666667em; /* 8 */
+    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-shape: "M4 0 C2.3 0 1.2 1.2 1.2 2.8 V4.4 H0.8 C0.3 4.4 0 4.7 0 5.2 V9.2 C0 9.7 0.3 10 0.8 10 H7.2 C7.7 10 8 9.7 8 9.2 V5.2 C8 4.7 7.7 4.4 7.2 4.4 H6.8 V2.8 C6.8 1.2 5.7 0 4 0 Z M4 1.1 C5 1.1 5.7 1.8 5.7 2.8 V4.4 H2.3 V2.8 C2.3 1.8 3 1.1 4 1.1 Z";
 }
 
 .rx-transfer-view &gt; .container &gt; .actions,

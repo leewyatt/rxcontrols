@@ -152,7 +152,7 @@ public final class TransferModel<T, K> {
     }
 
     /**
-     * Reorders eligible rows on one side, retaining the relative order of marked rows.
+     * Reorders marked rows on one side, retaining their relative order.
      * @param source true to reorder available rows
      * @param marked keys of marked rows
      * @param order requested movement

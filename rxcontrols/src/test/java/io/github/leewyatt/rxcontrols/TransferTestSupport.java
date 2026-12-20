@@ -88,4 +88,13 @@ final class TransferTestSupport<T> {
         view.load(MEMBERS, ASSIGNED);
         return new TransferTestSupport<>(view);
     }
+
+    /** The members with both orders fixed, so the two refused ones cannot be marked. */
+    static TransferTestSupport<Member> fixedOrderMembers() {
+        TransferTestSupport<Member> page = members();
+        page.view.setSourceReorderable(false);
+        page.view.setTargetReorderable(false);
+        page.layout();
+        return page;
+    }
 }

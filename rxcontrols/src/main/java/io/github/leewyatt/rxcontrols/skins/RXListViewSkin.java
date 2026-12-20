@@ -1057,7 +1057,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     }
 
     // Runs a selection change from a gesture that leaves the focus where it is: toggling
-    // an item off or selecting everything moves the selection lead, not the focus.
+    // an item off or selecting everything moves the selection lead, not the focus. A range
+    // gesture has already focused its end, which a restricting model may leave unselected.
     private void keepingFocus(Runnable selectionChange) {
         keepFocus = true;
         try {
@@ -1429,7 +1430,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
             // Persist the fallback anchor so consecutive Shift-extends keep growing
             // from the same origin (mirrors ListViewBehavior.alsoSelectNextRow).
             setAnchor(anchor);
-            clearAndSelectRange(sm, anchor, target);
+            keepingFocus(() -> clearAndSelectRange(sm, anchor, target));
         } else if (accumulate) {
             // Move focus only; selection is unchanged.
             setAnchor(target);
@@ -1648,7 +1649,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
             setAnchor(index);
         } else if (event.isShiftDown() && sm.getSelectionMode() == SelectionMode.MULTIPLE) {
             setAnchor(anchor);
-            clearAndSelectRange(sm, anchor, index);
+            keepingFocus(() -> clearAndSelectRange(sm, anchor, index));
         } else if (accumulate) {
             toggleAt(sm, index);
             setAnchor(index);

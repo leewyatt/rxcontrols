@@ -5556,19 +5556,26 @@
     -fx-background-color: -rx-focus-line, -rx-selected-fill;
 }
 
-.rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell:restricted {
+.rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell:unmarkable {
     -rx-ripple-enabled: false;
     -rx-state-overlay-enabled: false;
 }
 
 /* On the children, so the keyboard cursor keeps its strength. */
-.rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell:restricted > * {
+.rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell:unmarkable > * {
     -fx-opacity: 0.4;
 }
 
 /* The disabled list has already faded the whole row. */
-.rx-transfer-view > .container > .side > .content > .rx-list-view:disabled > .viewport > .content > .rx-list-cell:restricted > * {
+.rx-transfer-view > .container > .side > .content > .rx-list-view:disabled > .viewport > .content > .rx-list-cell:unmarkable > * {
     -fx-opacity: 1;
+}
+
+.rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell > .lock-icon {
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-pref-width: 0.666667em; /* 8 */
+    -fx-pref-height: 0.833333em; /* 10 */
+    -fx-shape: "M4 0 C2.3 0 1.2 1.2 1.2 2.8 V4.4 H0.8 C0.3 4.4 0 4.7 0 5.2 V9.2 C0 9.7 0.3 10 0.8 10 H7.2 C7.7 10 8 9.7 8 9.2 V5.2 C8 4.7 7.7 4.4 7.2 4.4 H6.8 V2.8 C6.8 1.2 5.7 0 4 0 Z M4 1.1 C5 1.1 5.7 1.8 5.7 2.8 V4.4 H2.3 V2.8 C2.3 1.8 3 1.1 4 1.1 Z";
 }
 
 .rx-transfer-view > .container > .actions,

@@ -3,39 +3,27 @@ package io.github.leewyatt.rxcontrols.skins;
 import io.github.leewyatt.rxcontrols.RXIndexedSelectionModel;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.internal.IndexedSelectionMutationGuard;
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.ReadOnlyObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
 
-import java.util.BitSet;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.IntPredicate;
 
-/** Restricts marking without preventing keyboard navigation to a restricted row. */
+/** Leaves out the rows that cannot be marked. The keyboard cursor still reaches them. */
 final class TransferSelectionModel<T> extends RXIndexedSelectionModel<T> {
 
-    private final ObjectProperty<BitSet> eligible = new SimpleObjectProperty<>(new BitSet());
+    private final RXListView<T> list;
+    private final IntPredicate markable;
 
-    TransferSelectionModel(RXListView<T> list) {
+    TransferSelectionModel(RXListView<T> list, IntPredicate markable) {
         super(list.itemsProperty());
-    }
-
-    ReadOnlyObjectProperty<BitSet> eligibleProperty() {
-        return eligible;
-    }
-
-    void replaceEligibility(BitSet indices) {
-        eligible.set(indices);
-    }
-
-    boolean allows(int index) {
-        return index >= 0 && eligible.get().get(index);
+        this.list = list;
+        this.markable = markable;
     }
 
     /** {@inheritDoc} */
     @Override
     public void select(int index) {
-        if (index < 0 || allows(index)) {
+        if (index < 0 || markable.test(index)) {
             super.select(index);
         }
     }
@@ -43,28 +31,31 @@ final class TransferSelectionModel<T> extends RXIndexedSelectionModel<T> {
     /** {@inheritDoc} */
     @Override
     public void selectAll() {
-        BitSet indices = eligible.get();
-        super.clearAndSelectIndices(indices.stream().boxed().toList(), indices.length() - 1);
-    }
-
-    /** {@inheritDoc} */
-    @Override
-    public void clearAndSelectRange(int start, int end) {
-        // Shift gestures have already placed the cursor. As with an items change,
-        // a fallback selection lead must not pull it off a restricted endpoint.
-        IndexedSelectionMutationGuard.enter(this);
-        try {
-            super.clearAndSelectRange(start, end);
-        } finally {
-            IndexedSelectionMutationGuard.exit(this);
-        }
+        clearAndSelectRange(0, list.getItems().size());
     }
 
     /** {@inheritDoc} */
     @Override
     public void clearAndSelectIndices(Collection<Integer> indices, int lead) {
         List<Integer> filtered = indices == null ? List.of() :
-                indices.stream().filter(i -> i != null && allows(i)).toList();
+                indices.stream().filter(i -> i != null && markable.test(i)).toList();
         super.clearAndSelectIndices(filtered, lead);
+    }
+
+    /**
+     * Marks rows again after an items change. The list has already placed the keyboard
+     * cursor, which follows only a marked row.
+     */
+    void restore(List<Integer> indices, int cursor) {
+        if (indices.contains(cursor)) {
+            clearAndSelectIndices(indices, cursor);
+            return;
+        }
+        IndexedSelectionMutationGuard.enter(this);
+        try {
+            clearAndSelectIndices(indices, cursor);
+        } finally {
+            IndexedSelectionMutationGuard.exit(this);
+        }
     }
 }

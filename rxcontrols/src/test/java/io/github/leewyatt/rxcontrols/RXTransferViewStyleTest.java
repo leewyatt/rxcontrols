@@ -16,6 +16,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.Label;
+import javafx.scene.control.MultipleSelectionModel;
 import javafx.scene.layout.CornerRadii;
 import javafx.scene.layout.Region;
 import javafx.scene.shape.Rectangle;
@@ -43,7 +44,7 @@ class RXTransferViewStyleTest {
     @Test
     void orientationFollowsCssUnlessBoundAndKeepsTheSameEditingContext() throws Exception {
         runFx(() -> {
-            TransferTestSupport<Member> page = members();
+            TransferTestSupport<Member> page = fixedOrderMembers();
             page.left.setText("Design");
             page.allSource.fire();
             page.view.setStyle("-fx-orientation: vertical;");
@@ -305,8 +306,8 @@ class RXTransferViewStyleTest {
             page.layout();
             assertTrue(source.isManaged());
             assertTrue(target.isVisible());
-            assertEquals("2 / 2", source.getText());
-            assertEquals("0 / 1", target.getText());
+            assertEquals("3 / 3", source.getText());
+            assertEquals("0 / 2", target.getText());
             assertEquals("Design", page.left.getText());
             assertEquals(ASSIGNED, page.view.getTargetKeys());
         });
@@ -434,7 +435,10 @@ class RXTransferViewStyleTest {
                 int shown = 0;
                 for (Node node : page.source.lookupAll(".rx-list-cell")) {
                     RXListCell<?> cell = (RXListCell<?>) node;
-                    assertEquals(!cell.isEmpty() && cell.getIndex() % 3 == 0, isRestricted(cell));
+                    boolean refused = !cell.isEmpty() && cell.getIndex() % 3 == 0;
+                    assertEquals(refused, isRestricted(cell));
+                    assertEquals(refused, cell.lookup(".lock-icon") != null);
+                    assertFalse(isUnmarkable(cell));
                     shown += cell.isEmpty() ? 0 : 1;
                 }
                 assertTrue(shown > 3);
@@ -445,7 +449,7 @@ class RXTransferViewStyleTest {
     @Test
     void restrictedRowsFadeOnceEvenInADisabledView() throws Exception {
         runFx(() -> {
-            TransferTestSupport<Member> page = members();
+            TransferTestSupport<Member> page = fixedOrderMembers();
             RXListCell<?> allowed = first(page.source);
             RXListCell<?> restricted = first(page.target);
             assertEquals(1, fade(allowed, ".check-box"), 0.001);
@@ -458,6 +462,56 @@ class RXTransferViewStyleTest {
                 assertEquals(0.4, fade(cell, ".text"), 0.001);
                 assertEquals(0.4, fade(cell, ".check-box"), 0.001);
             }
+        });
+    }
+
+    @Test
+    void cellStatesFollowTheirItemsThroughMovesAndReorders() throws Exception {
+        runFx(() -> {
+            TransferTestSupport<String> page = fields();
+            page.view.setRemoveValidator(item -> !item.equals("phone"));
+            MultipleSelectionModel<String> marks = page.target.getSelectionModel();
+            marks.select(2);
+            for (RXButton button : List.of(page.up, page.up, page.down, page.add, page.remove)) {
+                if (button == page.add) {
+                    page.source.getSelectionModel().select(0);
+                } else if (button == page.remove) {
+                    marks.select(0);
+                }
+                button.fire();
+                for (Node node : page.target.lookupAll(".rx-list-cell")) {
+                    RXListCell<?> cell = (RXListCell<?>) node;
+                    int index = cell.getIndex();
+                    boolean refused = index >= 0 && index < page.target.getItems().size()
+                            && page.target.getItems().get(index).equals("phone");
+                    assertEquals(refused, isRestricted(cell));
+                }
+            }
+            assertEquals(List.of("phone", "name", "city", "dept", "id"), page.view.getTargetKeys());
+        });
+    }
+
+    @Test
+    void refusedRowsKeepTheirStrengthWhileTheyCanBeReordered() throws Exception {
+        runFx(() -> {
+            TransferTestSupport<Member> page = fixedOrderMembers();
+            RXListCell<?> refused = first(page.target);
+            assertTrue(isUnmarkable(refused));
+            page.view.setTargetReorderable(true);
+            page.layout();
+            refused = first(page.target);
+            assertTrue(isRestricted(refused));
+            assertFalse(isUnmarkable(refused));
+            for (String part : List.of(".text", ".check-box", ".lock-icon")) {
+                assertEquals(1, fade(refused, part), 0.001);
+            }
+            page.view.setTargetReorderable(false);
+            page.layout();
+            assertEquals(0.4, fade(first(page.target), ".lock-icon"), 0.001);
+            page.view.setRemoveValidator(null);
+            page.layout();
+            assertNull(first(page.target).lookup(".lock-icon"));
+            assertFalse(isUnmarkable(first(page.target)));
         });
     }
 
@@ -501,6 +555,10 @@ class RXTransferViewStyleTest {
 
     private static boolean isRestricted(RXListCell<?> cell) {
         return cell.getPseudoClassStates().contains(PseudoClass.getPseudoClass("restricted"));
+    }
+
+    private static boolean isUnmarkable(RXListCell<?> cell) {
+        return cell.getPseudoClassStates().contains(PseudoClass.getPseudoClass("unmarkable"));
     }
 
     private RXListCell<?> first(RXListView<?> list) {
