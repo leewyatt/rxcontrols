@@ -11934,13 +11934,15 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 
 <article id="rxZoomNavigator" data-group="Text &amp; media">
 <header><div class="over">Text &amp; media</div><h1 tabindex="-1">RXZoomNavigator</h1>
-<p class="lead">The outline represents the full content. The draggable frame marks the visible area. Snapshot mode places a cached image between them. Style the container to preserve mouse pass-through when the view is empty.</p></header>
+<p class="lead">The outline represents the full content. The draggable frame marks the visible area and the mask dims the rest. Snapshot mode places a cached image above the outline. The container padding sets the border around the map. Style the container to preserve mouse pass-through when the view is empty.</p></header>
 <dl class="spec">
 <dt>Style classes</dt><dd><code class="pill">.rx-zoom-navigator</code></dd>
 <dt>Extends</dt><dd><code>Control</code></dd>
 </dl>
-<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-zoom-navigator &gt; .container &gt; .frame</b> {
-    <i>-fx-background-color</i>: rgba(27, 128, 210, 0.18);
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-zoom-navigator &gt; .container &gt; .mask</b> {
+    <i>-fx-fill</i>: rgba(27, 128, 210, 0.4);
+}
+<b>.rx-zoom-navigator &gt; .container &gt; .frame</b> {
     <i>-fx-border-color</i>: #1b80d2;
 }</code></pre></figure>
 <h2>Default skin paths</h2>
@@ -11949,11 +11951,13 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-zoom-navigator &gt; .container</code></td><td>Pane</td></tr>
 <tr><td><code>.rx-zoom-navigator &gt; .container &gt; .outline</code></td><td>Region</td></tr>
 <tr><td><code>.rx-zoom-navigator &gt; .container &gt; .preview</code></td><td>ImageView</td></tr>
+<tr><td><code>.rx-zoom-navigator &gt; .container &gt; .mask</code></td><td>Path</td></tr>
 <tr><td><code>.rx-zoom-navigator &gt; .container &gt; .frame</code></td><td>Region</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>3</small></summary>
+<details><summary>Theme rules <small>4</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-zoom-navigator &gt; .container {
+    -fx-padding: 4px;
     -fx-background-color: -rx-surface;
     -fx-background-radius: 5px;
     -fx-border-color: -rx-outline;
@@ -11963,8 +11967,11 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
     -fx-background-color: -rx-surface-variant;
     -fx-border-color: -rx-outline;
 }
+.rx-zoom-navigator &gt; .container &gt; .mask {
+    -fx-fill: rgba(0, 0, 0, 0.32);
+    -fx-stroke: null;
+}
 .rx-zoom-navigator &gt; .container &gt; .frame {
-    -fx-background-color: -rx-focus-bg;
     -fx-border-color: -rx-primary, -rx-surface;
     -fx-border-insets: 0, 2px;
     -fx-border-width: 2px, 1px;

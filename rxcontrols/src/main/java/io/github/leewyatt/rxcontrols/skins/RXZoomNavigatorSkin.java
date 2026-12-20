@@ -4,6 +4,8 @@ import io.github.leewyatt.rxcontrols.RXZoomNavigator;
 import io.github.leewyatt.rxcontrols.RXZoomNavigator.PreviewMode;
 import io.github.leewyatt.rxcontrols.RXZoomPane;
 import io.github.leewyatt.rxcontrols.RXZoomPane.View;
+import io.github.leewyatt.rxcontrols.internal.ZoomPaneAccess;
+import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
 import javafx.geometry.Point2D;
@@ -16,17 +18,28 @@ import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
 import javafx.scene.paint.Color;
+import javafx.scene.shape.ClosePath;
+import javafx.scene.shape.FillRule;
+import javafx.scene.shape.HLineTo;
+import javafx.scene.shape.MoveTo;
+import javafx.scene.shape.Path;
+import javafx.scene.shape.VLineTo;
 import javafx.scene.transform.Affine;
+
+import java.util.Objects;
 
 /** Maps the live visible area onto an outline or a cached thumbnail. */
 public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
 
+    private static final double MAP_WIDTH = 180;
+    private static final double MAP_HEIGHT = 120;
     private static final double MIN_HIT_SIZE = 12;
     private static final double MAX_PREVIEW_SIDE = 1024;
 
     private final Pane container = new Pane();
     private final Region outline = new Region();
     private final ImageView preview = new ImageView();
+    private final Path mask = new Path();
     private final Region frame = new Region();
 
     private final InvalidationListener skinListener = observable -> activate();
@@ -38,6 +51,8 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
     private boolean installed;
     private boolean captureRequested;
     private SnapshotParameters pending;
+    private Rectangle2D sizedFor;
+    private boolean resizePending;
     private Rectangle2D previewBounds;
     private View grabbed;
     private Point2D previous;
@@ -64,8 +79,10 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
         container.getStyleClass().add("container");
         outline.getStyleClass().add("outline");
         preview.getStyleClass().add("preview");
+        mask.getStyleClass().add("mask");
+        mask.setFillRule(FillRule.EVEN_ODD);
         frame.getStyleClass().add("frame");
-        container.getChildren().addAll(outline, preview, frame);
+        container.getChildren().addAll(outline, preview, mask, frame);
         for (Node child : container.getChildren()) {
             child.setManaged(false);
             child.setMouseTransparent(true);
@@ -74,6 +91,9 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
         disposer.registerListener(nav.zoomPaneProperty(), this::connect);
         disposer.registerListener(nav.previewModeProperty(), this::resetPreview);
         disposer.registerListener(nav.sceneProperty(), () -> previous = null);
+        // Either preferred size determines the other, and the region caches both.
+        disposer.registerListener(nav.prefWidthProperty(), nav::requestLayout);
+        disposer.registerListener(nav.prefHeightProperty(), nav::requestLayout);
         disposer.registerEventHandler(container, MouseEvent.MOUSE_PRESSED, this::press);
         disposer.registerEventHandler(container, MouseEvent.MOUSE_DRAGGED, this::drag);
         disposer.registerEventHandler(container, MouseEvent.MOUSE_RELEASED, event -> previous = null);
@@ -127,13 +147,33 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
     /** {@inheritDoc} */
     @Override
     protected double computePrefWidth(double height, double top, double right, double bottom, double left) {
-        return left + 180 + right;
+        Rectangle2D full = contentBounds();
+        double insets = left + container.snappedLeftInset() + container.snappedRightInset() + right;
+        if (full == null) {
+            return insets + MAP_WIDTH;
+        }
+        double fixed = getSkinnable().getPrefHeight();
+        double mapHeight = fixed < 0 ? MAP_HEIGHT
+                : fixed - top - container.snappedTopInset() - container.snappedBottomInset() - bottom;
+        double mapWidth = Math.max(0, mapHeight) * full.getWidth() / full.getHeight();
+        return insets + (fixed < 0 ? Math.min(MAP_WIDTH, mapWidth) : mapWidth);
     }
 
     /** {@inheritDoc} */
     @Override
     protected double computePrefHeight(double width, double top, double right, double bottom, double left) {
-        return top + 120 + bottom;
+        Rectangle2D full = contentBounds();
+        double insets = top + container.snappedTopInset() + container.snappedBottomInset() + bottom;
+        if (full == null) {
+            return insets + MAP_HEIGHT;
+        }
+        double mapWidth = (width < 0 ? getSkinnable().prefWidth(-1) : width)
+                - left - container.snappedLeftInset() - container.snappedRightInset() - right;
+        return insets + Math.max(0, mapWidth) * full.getHeight() / full.getWidth();
+    }
+
+    private Rectangle2D contentBounds() {
+        return pane == null ? null : ZoomPaneAccess.bounds(pane, pane.getContent());
     }
 
     /** {@inheritDoc} */
@@ -149,12 +189,26 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
             }
         }
         draw();
-        if (captureRequested && container.isVisible()) {
+        // The thumbnail is taken at the size of the map, so wait until that is final.
+        if (captureRequested && !resizePending && container.isVisible()) {
             capture();
         }
     }
 
     private void updateView() {
+        View view = pane == null ? null : pane.getView();
+        Rectangle2D full = view == null ? null : view.contentBounds();
+        if (!Objects.equals(full, sizedFor)) {
+            sizedFor = full;
+            resizePending = true;
+            // The pane measures its content during layout, when a common parent has already
+            // sized this control and ignores further requests. Ask again once that pass is over.
+            RXZoomNavigator nav = getSkinnable();
+            Platform.runLater(() -> {
+                resizePending = false;
+                nav.requestLayout();
+            });
+        }
         draw();
         if (captureRequested && container.isVisible()) {
             getSkinnable().requestLayout();
@@ -163,8 +217,10 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
 
     private void draw() {
         View view = pane == null ? null : pane.getView();
-        double width = container.getWidth();
-        double height = container.getHeight();
+        double left = container.snappedLeftInset();
+        double top = container.snappedTopInset();
+        double width = container.getWidth() - left - container.snappedRightInset();
+        double height = container.getHeight() - top - container.snappedBottomInset();
         if (view == null || width <= 0 || height <= 0) {
             container.setVisible(false);
             previous = null;
@@ -176,8 +232,8 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
         double k = Math.min(width / full.getWidth(), height / full.getHeight());
         double w = k * full.getWidth();
         double h = k * full.getHeight();
-        double x = (width - w) / 2;
-        double y = (height - h) / 2;
+        double x = left + (width - w) / 2;
+        double y = top + (height - h) / 2;
         if (previous != null && (k != scale || !full.equals(grabbed.contentBounds())
                 || !view.viewportBounds().equals(grabbed.viewportBounds()))) {
             previous = null;
@@ -187,9 +243,15 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
         preview.setFitWidth(w);
         preview.setFitHeight(h);
         preview.relocate(x, y);
-        frame.resizeRelocate(x + (visible.getMinX() - full.getMinX()) * k,
-                y + (visible.getMinY() - full.getMinY()) * k,
-                visible.getWidth() * k, visible.getHeight() * k);
+        double frameX = x + (visible.getMinX() - full.getMinX()) * k;
+        double frameY = y + (visible.getMinY() - full.getMinY()) * k;
+        double frameW = visible.getWidth() * k;
+        double frameH = visible.getHeight() * k;
+        frame.resizeRelocate(frameX, frameY, frameW, frameH);
+        mask.getElements().setAll(
+                new MoveTo(x, y), new HLineTo(x + w), new VLineTo(y + h), new HLineTo(x), new ClosePath(),
+                new MoveTo(frameX, frameY), new HLineTo(frameX + frameW), new VLineTo(frameY + frameH),
+                new HLineTo(frameX), new ClosePath());
         if (previewBounds != null && !previewBounds.equals(full)) {
             clearPreview();
         }
@@ -207,6 +269,7 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
     private void resetPreview() {
         clearPreview();
         captureRequested = getSkinnable().getPreviewMode() == PreviewMode.SNAPSHOT;
+        getSkinnable().requestLayout();
         updateView();
     }
 

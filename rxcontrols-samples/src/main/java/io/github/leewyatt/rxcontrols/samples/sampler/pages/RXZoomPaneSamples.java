@@ -64,7 +64,7 @@ public final class RXZoomPaneSamples {
         RXZoomPane pane = new RXZoomPane(new ImageView(photos.get(0)));
         RXZoomNavigator map = new RXZoomNavigator(pane);
         map.setPreviewMode(PreviewMode.SNAPSHOT);
-        map.setPrefSize(144, 84);
+        map.setPrefWidth(144);
         StackPane viewport = new StackPane(pane, map);
         viewport.getStyleClass().add("photo-viewport");
         viewport.setPrefHeight(332);
@@ -122,7 +122,7 @@ public final class RXZoomPaneSamples {
             });
         }
         RXZoomNavigator map = new RXZoomNavigator(pane);
-        map.setPrefSize(168, 84);
+        map.setPrefWidth(168);
         CheckBox snapshot = new CheckBox("Snapshot");
         Button refresh = new Button("Refresh map");
         refresh.disableProperty().bind(snapshot.selectedProperty().not());
