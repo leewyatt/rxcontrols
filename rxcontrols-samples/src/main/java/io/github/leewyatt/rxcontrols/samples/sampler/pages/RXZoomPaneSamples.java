@@ -143,9 +143,9 @@ public final class RXZoomPaneSamples {
             });
         }
         RXZoomNavigator map = new RXZoomNavigator(pane);
-        map.setPreviewMode(PreviewMode.OUTLINE);
         map.setPrefWidth(168);
         CheckBox snapshot = new CheckBox("Snapshot");
+        snapshot.setSelected(true);
         Button refresh = new Button("Refresh map");
         refresh.disableProperty().bind(snapshot.selectedProperty().not());
         refresh.setOnAction(event -> map.refreshPreview());
