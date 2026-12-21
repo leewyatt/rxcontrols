@@ -1,0 +1,31 @@
+/* Fixed application palettes for the default-style tests. Every Modena token the
+   defaults read is set explicitly so the results do not depend on Modena's own
+   derivations or on the samples' CSS. */
+.root.dark-palette,
+.dark-region {
+    -fx-base: #2b2c3a;
+    -fx-background: #1e1f2b;
+    -fx-control-inner-background: #2a2c3a;
+    -fx-dark-text-color: black;
+    -fx-light-text-color: white;
+    -fx-mid-text-color: #a6a8b5;
+    /* Modena derives a near-black text-box border on a dark background; dark
+       palettes set their own, as standard text fields need it too. */
+    -fx-text-box-border: #4d5166;
+    -fx-accent: #7c86ff;
+    -fx-focus-color: #7c86ff;
+}
+
+.light-region {
+    -fx-base: #ececec;
+    -fx-background: #f4f4f4;
+    -fx-control-inner-background: white;
+    -fx-dark-text-color: black;
+    -fx-light-text-color: white;
+    -fx-mid-text-color: #333333;
+    /* The dark palette sets this derived token explicitly, so a light container
+       has to restore Modena's own formula. */
+    -fx-text-box-border: ladder(-fx-background, black 10%, derive(-fx-background, -15%) 30%);
+    -fx-accent: #0096c9;
+    -fx-focus-color: #039ed3;
+}

@@ -1,0 +1,20 @@
+.filter-field-preview {
+    -fx-alignment: top-left;
+    -fx-padding: 16px;
+}
+
+.filter-field-preview > .field-readout {
+    -fx-text-fill: -showcase-caption-color;
+    -fx-font-size: 12px;
+    -fx-line-spacing: 4px;
+}
+
+.hint {
+    -fx-text-fill: -showcase-caption-color;
+    -fx-font-size: 11px;
+}
+
+.match-count {
+    -fx-font-size: 0.916667em; /* 11 */
+    -fx-opacity: 0.7;
+}

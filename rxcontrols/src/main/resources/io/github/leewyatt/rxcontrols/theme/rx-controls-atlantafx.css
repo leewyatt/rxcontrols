@@ -1,0 +1,45 @@
+/*******************************************************************************
+ *                                                                             *
+ * RxControls x AtlantaFX bridge (author stylesheet)                           *
+ *                                                                             *
+ * Author-origin overrides for the parts that must beat AtlantaFX's own button *
+ * rules. Those include state, compound and context selectors                  *
+ * (.button:focused:armed, .button.left-pill:hover,                            *
+ * .tool-bar > .container > .button:hover, ...). A user-agent selector would   *
+ * only win by padding its specificity past whatever the AtlantaFX version in  *
+ * use ships; author origin beats them all.                                    *
+ *                                                                             *
+ * Text color and opacity stay in the user-agent scope rules: AtlantaFX sets   *
+ * them only on plain .button states, and an author rule would also override   *
+ * values the application sets in code (a fade animation on opacity).          *
+ *                                                                             *
+ * Everything else is NOT here: the -rx-* <- -color-* token mapping, the       *
+ * Modena -fx-* compat block and the per-control AtlantaFX rules live in       *
+ * rx-controls.css under the .rx-theme-atlantafx scope class, so they keep     *
+ * user-agent origin. RXAtlantaFXThemeBridge.install puts the scope class on   *
+ * the scene and adds this stylesheet; -color-* resolves from the AtlantaFX    *
+ * theme set as the Application user-agent stylesheet.                         *
+ *                                                                             *
+ ******************************************************************************/
+/* AtlantaFX repaints the button body on :hover / :armed / :focused and their pairs,
+   outranking the default control rules; author origin beats all of them at once. */
+.rx-fill-button,
+.rx-line-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 4px;
+}
+
+/* The burst layer of an overlay pane in a popup has no scope ancestor, so
+   its accent mapping is unscoped here, where the bridge's author sheet
+   reaches every window of the scene. */
+.burst-layer {
+    -rx-burst-color: -color-accent-emphasis;
+}
+
+/* The same for the flat reaction button. */
+.rx-reaction-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 999px;
+}

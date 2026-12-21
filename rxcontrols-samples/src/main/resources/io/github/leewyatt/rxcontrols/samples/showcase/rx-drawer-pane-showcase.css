@@ -1,0 +1,40 @@
+.drawer-frame {
+    -fx-border-color: -fx-text-box-border;
+}
+
+/* The application's window surface, so the raised drawer reads against it. */
+.preview-content {
+    -fx-padding: 32;
+    -fx-background-color: -rx-surface;
+}
+
+.preview-heading {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.preview-hint {
+    -fx-font-size: 13px;
+    -fx-text-fill: -showcase-caption-color;
+    -fx-max-width: 320;
+}
+
+.preview-action {
+    -fx-padding: 8 16;
+}
+
+.drawer-panel {
+    -fx-padding: 24;
+}
+
+.drawer-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.drawer-description {
+    -fx-font-size: 13px;
+    -fx-text-fill: -showcase-caption-color;
+}

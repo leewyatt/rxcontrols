@@ -1,0 +1,98 @@
+/*
+ * Showcase shell chrome. Colors are expressed through the Modena base looked-up
+ * vars (-fx-background, -fx-control-inner-background, -fx-text-base-color,
+ * -fx-mid-text-color, -fx-text-box-border, -fx-accent) so the chrome and the
+ * showcases' own stylesheets follow the active theme.
+ * AtlantaFX does not define these vars, so the .rx-theme-atlantafx block maps them
+ * to -color-*; the scope class is present while RXAtlantaFXThemeBridge is installed
+ * on the scene. The editing controls (sliders, buttons, combos, check boxes) are
+ * intentionally left unstyled so they pick up the active theme natively. Preview
+ * captions read -showcase-caption-color: a muted gray under Modena (whose own
+ * -fx-mid-text-color is near-black), the theme's muted text color under AtlantaFX.
+ */
+
+.root {
+    -showcase-caption-color: #667085;
+}
+
+.root.rx-theme-atlantafx {
+    -fx-background: -color-bg-default;
+    -fx-control-inner-background: -color-bg-subtle;
+    -fx-text-base-color: -color-fg-default;
+    -fx-mid-text-color: -color-fg-muted;
+    -showcase-caption-color: -fx-mid-text-color;
+    -fx-text-box-border: -color-border-default;
+    -fx-accent: -color-accent-emphasis;
+    -fx-focus-color: -color-accent-emphasis;
+    -fx-hover-base: -color-neutral-muted;
+}
+
+.preview-pane {
+    -fx-background-color: -fx-control-inner-background;
+    -fx-padding: 40px;
+}
+
+.control-pane {
+    -fx-background-color: -fx-background;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-width: 0 0 0 1px;
+    -fx-padding: 0;
+}
+
+.control-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+.control-panel {
+    -fx-padding: 18px;
+}
+
+.control-pane .label {
+    -fx-font-size: 13px;
+}
+
+.control-pane .header-block {
+    -fx-padding: 0 0 4px 0;
+}
+
+.control-pane .title-label {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.control-pane .subtitle-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -fx-mid-text-color;
+}
+
+.control-pane .section {
+    -fx-background-color: -fx-control-inner-background;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 13px 14px 14px 14px;
+}
+
+.root.rx-theme-atlantafx .control-pane .section {
+    -fx-background-color: -color-bg-default;
+}
+
+.control-pane .section-label {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-mid-text-color;
+}
+
+.control-pane .value-label {
+    -fx-text-fill: -fx-mid-text-color;
+    -fx-font-family: "Menlo", "Consolas", monospace;
+    -fx-font-size: 12px;
+}
+
+.control-pane .slider {
+    -fx-padding: 8px 0;
+}
+
+.control-pane .toggle-row {
+    -fx-padding: 1px 0 0 0;
+}

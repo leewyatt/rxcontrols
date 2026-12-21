@@ -1,0 +1,31 @@
+.preview-pane {
+    -fx-padding: 24px;
+}
+
+.live-preview {
+    -fx-alignment: center;
+}
+
+.image-frame {
+    -fx-padding: 16px;
+    -fx-background-color: #eaf2fb;
+    -fx-background-radius: 8px;
+    -fx-border-color: #c9d9ea;
+    -fx-border-radius: 8px;
+}
+
+.showcase-image {
+    -fx-background-color: white;
+    -fx-border-color: #98abc2;
+    -fx-border-radius: 4px;
+    -fx-effect: dropshadow(gaussian, rgba(29, 45, 65, 0.20), 18, 0, 0, 7);
+}
+
+.size-label {
+    -fx-padding: 5px 12px;
+    -fx-background-color: #1d2433;
+    -fx-background-radius: 6px;
+    -fx-text-fill: white;
+    -fx-font-family: "Menlo", "Consolas", monospace;
+    -fx-font-size: 12px;
+}

@@ -1,0 +1,20 @@
+.field-readout {
+    -fx-text-fill: derive(-fx-text-base-color, 18%);
+    -fx-font-size: 12px;
+    -fx-line-spacing: 4px;
+}
+
+.hint {
+    -fx-text-fill: derive(-fx-text-base-color, 45%);
+    -fx-font-size: 11px;
+}
+
+.cascader-preview {
+    -fx-alignment: top-center;
+    -fx-padding: 16px;
+}
+
+.demo-cell-dot {
+    -fx-background-color: -fx-accent;
+    -fx-background-radius: 50%;
+}

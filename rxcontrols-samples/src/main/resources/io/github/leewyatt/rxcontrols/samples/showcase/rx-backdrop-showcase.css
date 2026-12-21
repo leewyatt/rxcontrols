@@ -1,0 +1,41 @@
+.backdrop-preview {
+    -fx-padding: 28px;
+}
+
+.dashboard {
+    -fx-padding: 26px;
+    -fx-background-color: -fx-background;
+    -fx-background-radius: 8px;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 8px;
+    -fx-pref-width: 520px;
+    -fx-pref-height: 360px;
+}
+
+.dashboard-title {
+    -fx-font-size: 25px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.dashboard-subtitle,
+.dialog-copy {
+    -fx-font-size: 13px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+/* The RXDialog card look: a raised surface, with a 1px outline edge on a dark host. */
+.dialog-card {
+    -fx-padding: 22px;
+    -fx-background-color: ladder(-rx-surface, -rx-outline 45%, -fx-control-inner-background 46%),
+        ladder(-rx-surface, -rx-surface-variant 45%, -fx-control-inner-background 46%);
+    -fx-background-insets: 0, 1;
+    -fx-background-radius: 8, 7;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.3), 16, 0, 0, 8);
+}
+
+.dialog-title {
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}

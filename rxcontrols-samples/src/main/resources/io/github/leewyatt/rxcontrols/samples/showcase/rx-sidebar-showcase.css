@@ -1,0 +1,182 @@
+/* Showcase-only styling for RXSidebar: the app frame, the demo page, and the
+   shape-backed item / header icons. The sidebar's own chrome comes from
+   the library user-agent stylesheet (rx-controls.css). */
+
+.app-frame {
+    -fx-background-color: -fx-background;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-width: 1;
+}
+
+.content-area {
+    -fx-padding: 24 24 24 24;
+    -fx-spacing: 6;
+    -fx-background-color: -fx-background;
+}
+
+.content-area > .page-path {
+    -fx-text-fill: -showcase-caption-color;
+    -fx-font-size: 12px;
+}
+
+.content-area > .page-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.content-area > .page-description {
+    -fx-text-fill: -showcase-caption-color;
+    -fx-font-size: 13px;
+}
+
+.content-area > .tips-card {
+    -fx-padding: 14 16 14 16;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.content-area > .tips-card > .tips-title {
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-accent;
+}
+
+.content-area > .tips-card > .tip > .dot {
+    -fx-pref-width: 4;
+    -fx-pref-height: 4;
+    -fx-background-radius: 50%;
+    -fx-background-color: -showcase-caption-color;
+}
+
+.rx-sidebar > .container > .header {
+    -fx-border-color: transparent transparent -rx-outline-variant transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.rx-sidebar > .container > .footer {
+    -fx-border-color: -rx-outline-variant transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+    -fx-padding: 12 12 12 12;
+}
+
+.rx-sidebar > .container > .header .collapse-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-effect: null;
+    -fx-padding: 10 12 10 13;
+    -fx-cursor: hand;
+}
+
+.rx-sidebar > .container > .header .collapse-button:hover {
+    -fx-background-color: -fx-hover-base;
+}
+
+.rx-sidebar > .container > .header .collapse-button:armed {
+    -fx-background-color: -fx-pressed-base;
+}
+
+.rx-sidebar > .container > .header .collapse-button > .chevron {
+    -fx-pref-width: 7;
+    -fx-pref-height: 12;
+    -fx-background-color: -rx-on-surface-secondary;
+    -fx-shape: "M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z";
+}
+
+.rx-sidebar:mini > .container > .header .collapse-button > .chevron {
+    -fx-rotate: 180;
+}
+
+.rx-sidebar > .container > .header .search .slot-icon {
+    -fx-padding: 0 4 0 10;
+}
+
+.rx-sidebar > .container > .header .search .slot-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-effect: null;
+    -fx-padding: 0 10 0 8;
+    -fx-cursor: hand;
+}
+
+.rx-sidebar > .container > .header .search .glyph {
+    -fx-background-color: -rx-on-surface-secondary;
+}
+
+.rx-sidebar > .container > .header .search .slot-button:hover .glyph {
+    -fx-background-color: -rx-on-surface;
+}
+
+.rx-sidebar > .container > .header .search .search-glyph {
+    -fx-pref-width: 14;
+    -fx-pref-height: 14;
+    -fx-shape: "M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.012 1.012 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z";
+}
+
+.rx-sidebar > .container > .header .search .clear-glyph {
+    -fx-pref-width: 9;
+    -fx-pref-height: 9;
+    -fx-shape: "M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z";
+}
+
+.rx-sidebar > .container > .header .search {
+    -fx-pref-height: 32;
+}
+
+.rx-sidebar > .container > .footer .footer-text {
+    -fx-text-fill: -rx-on-surface-secondary;
+    -fx-font-size: 11px;
+}
+
+.rx-sidebar .item .count {
+    -fx-padding: 0 7 0 7;
+    -fx-background-radius: 999;
+    -fx-background-color: -rx-outline-variant;
+    -fx-text-fill: -rx-on-surface-secondary;
+    -fx-font-size: 11px;
+}
+
+.rx-sidebar .item > .graphic {
+    -fx-background-color: -rx-on-surface-secondary;
+}
+
+.rx-sidebar .item:selected > .graphic {
+    -fx-background-color: -fx-accent;
+}
+
+.rx-sidebar .item > .graphic.favorites {
+    -fx-shape: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z";
+}
+
+.rx-sidebar .item > .graphic.dashboard {
+    -fx-shape: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z";
+}
+
+.rx-sidebar .item > .graphic.inbox {
+    -fx-shape: "M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z";
+}
+
+.rx-sidebar .item > .graphic.files {
+    -fx-shape: "M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z";
+}
+
+.rx-sidebar .item > .graphic.reports {
+    -fx-shape: "M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z";
+}
+
+.rx-sidebar .item > .graphic.archive {
+    -fx-shape: "M20.54 5.23l-1.39-1.68C18.88 3.21 18.47 3 18 3H6c-.47 0-.88.21-1.16.55L3.46 5.23C3.17 5.57 3 6.02 3 6.5V19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6.5c0-.48-.17-.93-.46-1.27zM12 17.5L6.5 12H10v-2h4v2h3.5L12 17.5zM5.12 5l.81-1h12l.94 1H5.12z";
+}
+
+.rx-sidebar .item > .graphic.about {
+    -fx-shape: "M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z";
+}
+
+.rx-sidebar .item > .graphic.help {
+    -fx-shape: "M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z";
+}

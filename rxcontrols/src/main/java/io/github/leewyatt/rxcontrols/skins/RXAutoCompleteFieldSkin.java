@@ -1,0 +1,73 @@
+package io.github.leewyatt.rxcontrols.skins;
+
+import io.github.leewyatt.rxcontrols.RXAutoCompleteField;
+import io.github.leewyatt.rxcontrols.event.RXAutoCompleteEvent;
+import io.github.leewyatt.rxcontrols.internal.AutoCompleteFieldAccess;
+import io.github.leewyatt.rxcontrols.internal.popup.AutoCompletionSupport;
+
+/**
+ * Default skin for {@link RXAutoCompleteField}. Extends the text-field skin with a
+ * dropdown of suggestions: text changes filter (debounced) and open / close the
+ * dropdown; Down / Up / Enter / Escape drive the highlight cursor with focus kept in
+ * the editor; a chosen item runs the control's {@code completionHandler} write-back
+ * and fires {@link RXAutoCompleteEvent#COMPLETED}.
+ */
+public class RXAutoCompleteFieldSkin extends RXTextFieldSkin {
+
+    // ==================== Fields ====================
+
+    private final AutoCompletionSupport<String> support;
+
+    // ==================== Constructor ====================
+
+    /**
+     * Creates the skin for the given autocomplete field.
+     *
+     * @param control the autocomplete field
+     */
+    public RXAutoCompleteFieldSkin(RXAutoCompleteField control) {
+        super(control);
+        // Field-version strategy seams: the default filter and the default write-back
+        // act on the raw suggestion string itself; only row text goes through the
+        // converter (inside the popup's cell).
+        support = new AutoCompletionSupport<>(control,
+                control::getFilterFactory,
+                RXAutoCompleteField.DEFAULT_FILTER_FACTORY,
+                control::getCompletionHandler,
+                item -> item);
+
+        support.setSuggestions(control.getSuggestions());
+        support.setConverter(control.getConverter());
+        support.setCellFactory(control.getSuggestionCellFactory());
+        support.setVisibleRowCount(control.getVisibleRowCount());
+
+        disposer.registerListener(control.filterFactoryProperty(), support::requestRefilter);
+        disposer.registerListener(control.converterProperty(),
+                () -> support.setConverter(control.getConverter()));
+        disposer.registerListener(control.suggestionCellFactoryProperty(),
+                () -> support.setCellFactory(control.getSuggestionCellFactory()));
+        disposer.registerListener(control.visibleRowCountProperty(),
+                () -> support.setVisibleRowCount(control.getVisibleRowCount()));
+        disposer.registerListener(support.popupShowingProperty(),
+                () -> AutoCompleteFieldAccess.setPopupShowing(control, support.isPopupShowing()));
+        // Registered after the showing listener, so it runs before that listener is
+        // removed: closing the popup still reaches the control's popupShowing.
+        disposer.registerDisposeTask(support::dispose);
+    }
+
+    // ==================== Programmatic show / hide ====================
+
+    /**
+     * Opens the suggestion popup (used by {@link RXAutoCompleteField#showSuggestions()}).
+     */
+    public void showSuggestions() {
+        support.showSuggestions();
+    }
+
+    /**
+     * Closes the suggestion popup (used by {@link RXAutoCompleteField#hideSuggestions()}).
+     */
+    public void hideSuggestions() {
+        support.hideSuggestions();
+    }
+}

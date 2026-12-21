@@ -1,0 +1,30 @@
+.highlight-text-view-preview {
+    -fx-padding: 24px;
+}
+
+.highlight-text-view-preview .showcase-highlight-text-view {
+    -fx-padding: 16px;
+    -fx-background-color: -rx-surface-variant;
+    -fx-border-color: -rx-outline;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-font-size: 15px;
+}
+
+.highlight-text-view-preview .showcase-highlight-text-view > .text-flow > .plain {
+    -fx-font-smoothing-type: lcd;
+}
+
+.highlight-text-view-preview .status-label {
+    -fx-text-fill: -showcase-caption-color;
+    -fx-font-family: "Menlo", "Consolas", monospace;
+}
+
+.control-pane .text-area {
+    -fx-font-family: "Menlo", "Consolas", monospace;
+    -fx-font-size: 12px;
+}
+
+.control-pane .matched-label {
+    -fx-font-family: "Menlo", "Consolas", monospace;
+}

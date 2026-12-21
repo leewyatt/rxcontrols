@@ -1,0 +1,87 @@
+.preview-pane {
+    -fx-padding: 24px;
+}
+
+.live-preview {
+    -fx-alignment: center;
+}
+
+.image-frame {
+    -fx-padding: 16px;
+    -fx-background-color: -fx-background;
+    -fx-background-radius: 8px;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 8px;
+}
+
+.showcase-image-pane {
+    -fx-background-color: -fx-control-inner-background;
+    -fx-background-radius: 6px;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 6px;
+    -rx-image-radius: 22px;
+    -fx-effect: dropshadow(gaussian, rgba(25, 38, 56, 0.22), 18, 0, 0, 7);
+}
+
+/* Text sits straight on the photo, so it keeps fixed light colors and a shadow
+   for contrast instead of following the theme. */
+.title-overlay {
+    -fx-padding: 0;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.75), 8, 0.3, 0, 1);
+}
+
+.overlay-eyebrow {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #d9f2ff;
+}
+
+.overlay-title {
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.overlay-copy {
+    -fx-font-size: 12px;
+    -fx-text-fill: rgba(255, 255, 255, 0.86);
+}
+
+.badge-overlay {
+    -fx-padding: 6px 10px;
+    -fx-background-color: #ff4d6d;
+    -fx-background-radius: 6px;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+
+.action-chip {
+    -fx-padding: 7px 14px;
+    -fx-background-radius: 6px;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.action-primary {
+    -fx-background-color: #ffffff;
+    -fx-text-fill: #172033;
+}
+
+.action-secondary {
+    -fx-background-color: rgba(23, 32, 51, 0.66);
+    -fx-border-color: rgba(255, 255, 255, 0.72);
+    -fx-border-radius: 6px;
+    -fx-text-fill: white;
+}
+
+.size-label {
+    -fx-padding: 5px 12px;
+    -fx-background-color: -fx-background;
+    -fx-background-radius: 6px;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 6px;
+    -fx-text-fill: -fx-text-base-color;
+    -fx-font-family: "Menlo", "Consolas", monospace;
+    -fx-font-size: 12px;
+}

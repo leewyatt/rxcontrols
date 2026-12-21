@@ -1,0 +1,101 @@
+.responsive-preview {
+    -fx-alignment: center;
+}
+
+.status-strip {
+    -fx-padding: 0 0 2px 0;
+}
+
+.status-label {
+    -fx-padding: 5px 10px;
+    -fx-background-color: #1d2433;
+    -fx-background-radius: 6px;
+    -fx-text-fill: white;
+    -fx-font-family: "Menlo", "Consolas", monospace;
+    -fx-font-size: 12px;
+}
+
+.row-scroll {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    /* Not -fx-text-box-border: Modena derives it from -fx-background, which is transparent here. */
+    -fx-border-color: derive(-fx-control-inner-background, -10%);
+}
+
+.rx-theme-atlantafx .row-scroll {
+    -fx-border-color: -fx-text-box-border;
+}
+
+.row-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.row-frame {
+    -fx-background-color: -fx-background;
+}
+
+.showcase-row:xs {
+    -fx-background-color: #fff7ed;
+}
+
+.showcase-row:sm {
+    -fx-background-color: #ecfdf3;
+}
+
+.showcase-row:md {
+    -fx-background-color: #eff6ff;
+}
+
+.showcase-row:lg {
+    -fx-background-color: #f8fafc;
+}
+
+.showcase-row:xl,
+.showcase-row:xxl,
+.showcase-row:xxxl {
+    -fx-background-color: #f5f3ff;
+}
+
+.tile {
+    -fx-min-height: 148px;
+    -fx-padding: 12px;
+    -fx-background-color: white;
+    -fx-background-radius: 8px;
+    -fx-border-color: #d8dee8;
+    -fx-border-radius: 8px;
+}
+
+.tile-header {
+    -fx-alignment: center-left;
+}
+
+.tile-title {
+    -fx-text-fill: #253041;
+    -fx-font-weight: bold;
+}
+
+/* Tiles keep a fixed white fill in every theme, so their text keeps fixed colors. */
+.order-label {
+    -fx-text-fill: #667085;
+    -fx-font-size: 11px;
+    -fx-font-family: "Menlo", "Consolas", monospace;
+}
+
+.tile-body {
+    -fx-min-height: 96px;
+    -fx-alignment: center;
+}
+
+.bar-region {
+    -fx-background-color: linear-gradient(to right, #42b883, #2f80ed);
+    -fx-background-radius: 8px;
+}
+
+.status-button {
+    -fx-min-width: 120px;
+}
+
+.hint {
+    -fx-text-fill: derive(-fx-text-base-color, 45%);
+    -fx-font-size: 11px;
+}

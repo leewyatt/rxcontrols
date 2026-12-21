@@ -1,0 +1,19 @@
+.preview-content {
+    -fx-padding: 32;
+}
+
+.preview-heading {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.preview-hint {
+    -fx-font-size: 13px;
+    -fx-text-fill: -showcase-caption-color;
+    -fx-max-width: 340;
+}
+
+.preview-action {
+    -fx-padding: 8 16;
+}

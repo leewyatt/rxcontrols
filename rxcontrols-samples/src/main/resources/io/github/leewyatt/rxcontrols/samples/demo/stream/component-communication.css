@@ -1,0 +1,158 @@
+.main-window {
+    -rx-paper: #ffffff;
+    -rx-sidebar: #f5f8f8;
+    -rx-divider: #e0e7e7;
+    -rx-ink: #21333a;
+    -rx-muted: #5e737c;
+    -rx-accent-ink: #126e60;
+    -rx-accent-surface: #d9f1e9;
+    -fx-background-color: -rx-paper;
+}
+
+.main-window.rx-theme-atlantafx {
+    -rx-paper: -color-bg-default;
+    -rx-sidebar: -color-bg-subtle;
+    -rx-divider: -color-border-default;
+    -rx-ink: -color-fg-default;
+    -rx-muted: -color-fg-muted;
+    -rx-accent-ink: -color-accent-fg;
+    -rx-accent-surface: -color-accent-subtle;
+}
+
+.main-window > .header {
+    -fx-padding: 18 24;
+    -fx-border-color: -rx-divider;
+    -fx-border-width: 0 0 1 0;
+}
+
+.main-window > .header > .notebook-icon {
+    -fx-pref-width: 2.333333em; /* 28 */
+    -fx-pref-height: 2.666667em; /* 32 */
+    -fx-background-color: -rx-accent-ink;
+    -fx-shape: "M4 0 H25 Q28 0 28 3 V29 Q28 32 25 32 H4 Q0 32 0 28 V4 Q0 0 4 0 Z M3 27 V28 Q3 29 5 29 H25 V26 H5 Q3 26 3 27 Z M6 18 H23 L17 8 L13 14 L10 11 Z";
+}
+
+.main-window > .header > .heading > .title,
+.main-window > .editor-view > .title {
+    -fx-font-size: 1.46em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rx-ink;
+}
+
+.main-window > .header > .heading > .description,
+.main-window > .status-bar > .label {
+    -fx-text-fill: -rx-muted;
+}
+
+.main-window > .header > .scope {
+    -fx-padding: 5 11;
+    -fx-background-radius: 999px;
+    -fx-background-color: -rx-accent-surface;
+    -fx-text-fill: -rx-accent-ink;
+    -fx-font-size: 0.92em;
+    -fx-font-weight: bold;
+}
+
+.main-window > .sidebar {
+    -fx-pref-width: 246px;
+    -fx-background-color: -rx-sidebar;
+    -fx-border-color: -rx-divider;
+    -fx-border-width: 0 1 0 0;
+}
+
+.main-window > .sidebar > .title {
+    -fx-padding: 21 20 10 20;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rx-muted;
+}
+
+.main-window > .sidebar > .file-tree-view {
+    -fx-padding: 0 10 8 10;
+    -fx-border-width: 0;
+    -fx-background-color: transparent;
+    -fx-fixed-cell-size: 2.583333em; /* 31 */
+}
+
+.file-tree-view > .virtual-flow > .clipped-container > .sheet > .tree-cell {
+    -fx-background-color: transparent;
+    -fx-background-insets: 1 0;
+    -fx-background-radius: 6px;
+    -fx-text-fill: -rx-ink;
+    -fx-indent: 1.166667em; /* 14 */
+    -fx-graphic-text-gap: 0.666667em; /* 8 */
+    -fx-padding: 0 6 0 2;
+    -fx-alignment: center-left;
+}
+
+.file-tree-view > .virtual-flow > .clipped-container > .sheet > .tree-cell:filled:hover {
+    -fx-background-color: -rx-divider;
+}
+
+.file-tree-view > .virtual-flow > .clipped-container > .sheet > .tree-cell:filled:selected {
+    -fx-background-color: -rx-accent-surface;
+    -fx-text-fill: -rx-accent-ink;
+    -fx-font-weight: bold;
+}
+
+.file-tree-view > .virtual-flow > .clipped-container > .sheet > .tree-cell > .tree-disclosure-node {
+    -fx-padding: 0.916667em 0.5em; /* 11 6 */
+    -fx-background-color: transparent;
+}
+
+.file-tree-view > .virtual-flow > .clipped-container > .sheet > .tree-cell > .tree-disclosure-node > .arrow {
+    -fx-background-color: -rx-muted;
+}
+
+.file-tree-view > .virtual-flow > .clipped-container > .sheet > .tree-cell > .folder-icon {
+    -fx-pref-width: 1.25em; /* 15 */
+    -fx-pref-height: 1em; /* 12 */
+    -fx-background-color: #e6a340;
+    -fx-shape: "M0 2 Q0 0 2 0 H8 L11 3 H22 Q24 3 24 5 V17 Q24 19 22 19 H2 Q0 19 0 17 Z";
+}
+
+.file-tree-view > .virtual-flow > .clipped-container > .sheet > .tree-cell > .file-icon {
+    -fx-pref-width: 1em; /* 12 */
+    -fx-pref-height: 1.25em; /* 15 */
+    -fx-background-color: -rx-accent-ink;
+    -fx-shape: "M2 0 H11 L18 7 V20 Q18 22 16 22 H2 Q0 22 0 20 V2 Q0 0 2 0 Z M2 2 V20 H16 V8 H10 V2 Z M4 11 H13 V13 H4 Z M4 15 H11 V17 H4 Z";
+}
+
+.main-window > .editor-view {
+    -fx-padding: 20 24 16 26;
+}
+
+.main-window > .editor-view > .title {
+    -fx-padding: 0 0 14 0;
+}
+
+.main-window > .editor-view > .text-area {
+    -fx-font-size: 1.083333em;
+    -fx-text-fill: -rx-ink;
+    -fx-prompt-text-fill: -rx-muted;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0;
+}
+
+.main-window > .editor-view > .text-area > .scroll-pane,
+.main-window > .editor-view > .text-area > .scroll-pane > .viewport,
+.main-window > .editor-view > .text-area > .scroll-pane > .viewport > * > .content {
+    -fx-background-color: -rx-paper;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
+.main-window > .status-bar {
+    -fx-padding: 9 22 9 16;
+    -fx-background-color: -rx-sidebar;
+    -fx-border-color: -rx-divider;
+    -fx-border-width: 1 0 0 0;
+}
+
+.main-window > .status-bar > .rx-breadcrumb-bar > .item {
+    -fx-text-fill: -rx-accent-ink;
+}
+
+.main-window > .status-bar > .rx-breadcrumb-bar > .item:current {
+    -fx-text-fill: -rx-ink;
+}

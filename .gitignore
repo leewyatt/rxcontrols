@@ -6,4 +6,7 @@
 *.iml
 out
 gen
-/target/
+target/
+/devdoc/
+.DS_Store
+/AGENTS.md

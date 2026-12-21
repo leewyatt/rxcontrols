@@ -1,0 +1,50 @@
+.lrc-line-preview {
+    -fx-padding: 22px;
+    -fx-background-color: -fx-background;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.10), 16, 0, 0, 5);
+}
+
+.lrc-line-preview .showcase-lrc-line-view {
+    -fx-background-color: -fx-control-inner-background;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 12px;
+}
+
+.lrc-line-preview .showcase-lrc-line-view > .pages > .line > .label {
+    -fx-font-size: 18px;
+}
+
+.lrc-line-preview .showcase-lrc-line-view > .placeholder {
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.lrc-line-preview .time-label {
+    -fx-text-fill: -showcase-caption-color;
+    -fx-font-family: "Menlo", "Consolas", monospace;
+}
+
+.lrc-line-preview .current-line-label {
+    -fx-text-fill: -fx-text-base-color;
+    -fx-font-size: 13px;
+    -fx-padding: 2px 0 0 0;
+}
+
+.lrc-line-preview .play-button {
+    -fx-min-width: 6.5em;
+}
+
+.lrc-line-preview .play-button > .icon {
+    -fx-pref-width: 10px;
+    -fx-pref-height: 12px;
+    -fx-background-color: -fx-text-base-color;
+    -fx-shape: "M0 0 L12 7 L0 14 Z";
+}
+
+.lrc-line-preview .play-button:playing > .icon {
+    -fx-shape: "M0 0 H4 V14 H0 Z M8 0 H12 V14 H8 Z";
+}

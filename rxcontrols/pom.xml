@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>io.github.leewyatt</groupId>
+        <artifactId>rxcontrols-parent</artifactId>
+        <version>1.0.0</version>
+    </parent>
+
+    <artifactId>rxcontrols</artifactId>
+    <packaging>jar</packaging>
+
+    <name>RXControls</name>
+    <description>130+ controls and layouts for JavaFX 17+ desktop applications.</description>
+
+    <dependencies>
+        <!-- Provided: the application chooses its own JavaFX version -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-fxml</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+        </dependency>
+        <!-- Test-only: the AtlantaFX theme-bridge regression suite installs a real
+             PrimerLight Application UA. Core production code never depends on AtlantaFX. -->
+        <dependency>
+            <groupId>io.github.mkpaz</groupId>
+            <artifactId>atlantafx-base</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- The jar carries the license and the third-party notices: it contains code
+                 derived from BSD and MIT licensed sources, whose notices must travel with
+                 binary copies. The files live once, at the repository root. -->
+            <resource>
+                <directory>${project.basedir}/..</directory>
+                <targetPath>META-INF</targetPath>
+                <includes>
+                    <include>LICENSE</include>
+                    <include>NOTICE</include>
+                    <include>licenses/*.txt</include>
+                </includes>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <executions>
+                    <!-- The tests are compiled into the rxcontrols module. Some send mouse
+                         events through the scene's own dispatch (SceneHelper), which only
+                         the test code may reach; the main compilation stays as it is. -->
+                    <execution>
+                        <id>default-testCompile</id>
+                        <configuration>
+                            <compilerArgs>
+                                <arg>--add-exports</arg>
+                                <arg>javafx.graphics/com.sun.javafx.scene=rxcontrols</arg>
+                            </compilerArgs>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>${maven-surefire-plugin.version}</version>
+                <configuration>
+                    <!-- JavaFX tests are sensitive to Toolkit / Platform state leakage.
+                         Run up to five test classes concurrently, each in a fresh forked JVM. -->
+                    <forkCount>5</forkCount>
+                    <reuseForks>false</reuseForks>
+                    <runOrder>alphabetical</runOrder>
+                    <forkedProcessTimeoutInSeconds>600</forkedProcessTimeoutInSeconds>
+                    <forkedProcessExitTimeoutInSeconds>30</forkedProcessExitTimeoutInSeconds>
+                    <parallel>none</parallel>
+                    <properties>
+                        <configurationParameters>
+                            junit.jupiter.execution.parallel.enabled = false
+                        </configurationParameters>
+                    </properties>
+                    <!-- Test-scoped javafx-fxml runs from the classpath; its internal
+                         helpers need explicit access to JavaFX internals. The tests
+                         themselves run inside the rxcontrols module and reach
+                         com.sun.javafx.scene, as at test compilation.
+                         Tests run in en_US whatever the machine's locale, so the default
+                         texts they assert are English. macOS also passes its script
+                         (e.g. Hans) to the JVM; user.script is cleared to get plain en_US. -->
+                    <argLine>
+                        -Duser.language=en -Duser.country=US -Duser.script=
+                        --add-exports javafx.graphics/com.sun.javafx.util=ALL-UNNAMED
+                        --add-exports javafx.base/com.sun.javafx.reflect=ALL-UNNAMED
+                        --add-exports javafx.base/com.sun.javafx.beans=ALL-UNNAMED
+                        --add-exports javafx.graphics/com.sun.javafx.scene=rxcontrols
+                    </argLine>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

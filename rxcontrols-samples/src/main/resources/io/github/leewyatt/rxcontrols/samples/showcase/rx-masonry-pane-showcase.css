@@ -1,0 +1,34 @@
+.masonry-scroll {
+    -fx-background-color: -fx-background;
+    -fx-background-radius: 8px;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 8px;
+    -fx-padding: 0;
+}
+
+.masonry-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.showcase-masonry {
+    -fx-background-color: -fx-background;
+    -fx-background-radius: 8px;
+}
+
+.masonry-card {
+    -fx-background-radius: 8px;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.18), 8, 0.1, 0, 2);
+}
+
+.masonry-card-label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+    -fx-text-alignment: center;
+}
+
+.resolved-label {
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+    -fx-padding: 6px 0 0 0;
+}

@@ -1,0 +1,29 @@
+.site-header {
+    -fx-background-color: -fx-control-inner-background;
+    -fx-border-color: transparent transparent derive(-fx-background, -12%) transparent;
+}
+
+.location {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 6px 0;
+}
+
+.menu-links > .link {
+    -fx-padding: 8px 10px;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+}
+
+.menu-links > .link:hover {
+    -fx-background-color: ladder(-rx-surface, rgba(255, 255, 255, 0.1) 45%, rgba(0, 0, 0, 0.06) 46%);
+}
+
+.menu-links > .link .title {
+    -fx-font-weight: bold;
+    -fx-text-fill: -rx-on-surface;
+}
+
+.menu-links > .link .description {
+    -fx-text-fill: -rx-on-surface-secondary;
+}

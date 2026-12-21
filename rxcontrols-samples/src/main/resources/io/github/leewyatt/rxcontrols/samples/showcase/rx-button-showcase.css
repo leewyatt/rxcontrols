@@ -1,0 +1,23 @@
+.live-preview {
+    -fx-padding: 28px;
+}
+
+.showcase-button {
+    -fx-font-size: 15px;
+    -fx-padding: 10px 26px;
+}
+
+/* Oversized px radii normalize to min(w,h)/2 per fill layer (stadium shape);
+   50% would scale per-axis and render an ellipse on non-square nodes. */
+.showcase-button.pill {
+    -fx-background-radius: 999px;
+}
+
+.fired-label {
+    -fx-opacity: 0.75;
+}
+
+.hint-label {
+    -fx-opacity: 0.55;
+    -fx-font-size: 11px;
+}

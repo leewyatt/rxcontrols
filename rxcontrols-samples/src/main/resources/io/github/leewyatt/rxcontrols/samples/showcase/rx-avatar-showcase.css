@@ -1,0 +1,36 @@
+.live-preview {
+    -fx-alignment: center;
+}
+
+.live-avatar > .text-wrapper > .label {
+    -fx-font-size: 34px;
+}
+
+.state-badge {
+    -fx-padding: 5px 12px;
+    -fx-background-color: -fx-control-inner-background;
+    -fx-background-radius: 6px;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 6px;
+    -fx-text-fill: -fx-text-base-color;
+    -fx-font-family: "Menlo", "Consolas", monospace;
+    -fx-font-size: 12px;
+}
+
+.state-strip {
+    -fx-alignment: center;
+}
+
+.preview-item {
+    -fx-alignment: center;
+    -fx-min-width: 72px;
+}
+
+.caption {
+    -fx-font-size: 11px;
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.text-state-avatar > .text-wrapper > .label {
+    -fx-font-size: 18px;
+}

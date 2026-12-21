@@ -1,0 +1,8 @@
+.speed-dial-demo {
+    -fx-background-color: linear-gradient(to bottom right, #f8fafc, #eef2ff);
+}
+
+.status-label {
+    -fx-text-fill: #64748b;
+    -fx-font-size: 18px;
+}

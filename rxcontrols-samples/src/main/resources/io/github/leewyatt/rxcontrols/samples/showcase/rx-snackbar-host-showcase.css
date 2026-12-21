@@ -1,0 +1,30 @@
+.preview-content {
+    -fx-padding: 24;
+}
+
+.preview-heading {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -fx-text-base-color;
+}
+
+.preview-hint {
+    -fx-font-size: 13px;
+    -fx-text-fill: -showcase-caption-color;
+    -fx-max-width: 420;
+}
+
+.preview-show {
+    -fx-font-size: 14px;
+    -fx-padding: 10 22;
+}
+
+/* Painted with the scene background the snackbar picks its bar color against,
+   so the preview shows the contrast an application window would get. */
+.snackbar-area {
+    -fx-background-color: -fx-background;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-style: dashed;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}

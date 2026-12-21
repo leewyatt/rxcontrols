@@ -1,0 +1,25 @@
+/* Background + border show the pane bounds, so whole-block alignment
+   (the centering of the content within the pane) is visible. */
+.showcase-flow {
+    -fx-background-color: -fx-background;
+    -fx-background-radius: 8px;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 8px;
+    -fx-padding: 12px;
+}
+
+.chip {
+    -fx-background-radius: 8px;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.18), 6, 0.1, 0, 2);
+}
+
+.chip-label {
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-font-size: 14px;
+}
+
+.note-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: -showcase-caption-color;
+}

@@ -1,0 +1,14 @@
+.spectrum-stage {
+    -fx-padding: 18px;
+}
+
+.state-label,
+.fps-label {
+    -fx-text-fill: -showcase-caption-color;
+    -fx-font-size: 12px;
+    -fx-font-family: "Menlo", "Consolas", monospace;
+}
+
+.rx-audio-spectrum:silent {
+    -fx-opacity: 0.6;
+}

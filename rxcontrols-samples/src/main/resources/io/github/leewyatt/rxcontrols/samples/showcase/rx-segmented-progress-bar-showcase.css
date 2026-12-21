@@ -1,0 +1,18 @@
+.preview-card {
+    -fx-background-color: -fx-background;
+    -fx-border-color: -fx-text-box-border;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+    -fx-padding: 16px 20px;
+}
+
+.preview-card .caption {
+    -fx-text-fill: -showcase-caption-color;
+    -fx-font-size: 11px;
+}
+
+.preview-card .inline-text {
+    -fx-text-fill: -fx-text-base-color;
+    -fx-font-size: 13px;
+    -fx-font-family: monospace;
+}
