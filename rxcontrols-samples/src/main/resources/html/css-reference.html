@@ -625,7 +625,7 @@ tr.found td { background: var(--tint); }
 <article id="intro" data-group="Essentials">
 <header><div class="over">Essentials</div><h1 tabindex="-1">CSS reference</h1>
 <p class="lead">Find a JavaFX selector, check its initial value and copy a rule into your application stylesheet.</p></header>
-<div class="stats"><span><b>136</b> controls &amp; layouts</span><span><b>8</b> cells</span><a href="#propertyIndex"><b>210</b> property names</a><a href="#colorTokens"><b>24</b> color tokens</a></div>
+<div class="stats"><span><b>136</b> controls &amp; layouts</span><span><b>8</b> cells</span><a href="#propertyIndex"><b>211</b> property names</a><a href="#colorTokens"><b>24</b> color tokens</a></div>
 <section class="demo" aria-label="Selector example">
 <div class="preview">
 <div class="example-title">Selected track</div>
@@ -860,6 +860,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-segment-height</code><span class="meta">Size</span></td><td><a href="#rxSegmentedProgressBar-rx-segment-height">RXSegmentedProgressBar</a> <a href="#rxSegmentedStepIndicator-rx-segment-height">RXSegmentedStepIndicator</a></td></tr>
 <tr><td><code>-rx-selected-text-fill</code><span class="meta">Paint</span></td><td><a href="#rxHighlightTextView-rx-selected-text-fill">RXHighlightTextView</a> <a href="#rxTextView-rx-selected-text-fill">RXTextView</a></td></tr>
 <tr><td><code>-rx-selection-fill</code><span class="meta">Paint</span></td><td><a href="#rxHighlightTextView-rx-selection-fill">RXHighlightTextView</a> <a href="#rxTextView-rx-selection-fill">RXTextView</a></td></tr>
+<tr><td><code>-rx-selection-visual-mode</code><span class="meta">Keyword</span></td><td><a href="#rxListView-rx-selection-visual-mode">RXListView</a></td></tr>
 <tr><td><code>-rx-shape-type</code><span class="meta">Keyword</span></td><td><a href="#rxAvatar-rx-shape-type">RXAvatar</a></td></tr>
 <tr><td><code>-rx-shimmer-fill</code><span class="meta">Paint</span></td><td><a href="#rxSkeleton-rx-shimmer-fill">RXSkeleton</a></td></tr>
 <tr><td><code>-rx-shimmer-width</code><span class="meta">Size</span></td><td><a href="#rxSkeleton-rx-shimmer-width">RXSkeleton</a></td></tr>
@@ -8413,6 +8414,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr id="rxListView-fx-fixed-cell-size"><td><code>-fx-fixed-cell-size</code><span class="meta">fixedCellSize · Size</span><span class="help">Extent of each row in the scrolling direction.</span></td><td><code>28</code></td><td><code>28</code></td></tr>
 <tr id="rxListView-rx-section-header-height"><td><code>-rx-section-header-height</code><span class="meta">sectionHeaderHeight · Size</span><span class="help">Height reserved for a section heading.</span></td><td><code>32</code></td><td><code>32</code></td></tr>
 <tr id="rxListView-rx-section-spacing"><td><code>-rx-section-spacing</code><span class="meta">sectionSpacing · Size</span><span class="help">Space between consecutive sections.</span></td><td><code>0</code></td><td><code>0</code></td></tr>
+<tr id="rxListView-rx-selection-visual-mode"><td><code>-rx-selection-visual-mode</code><span class="meta">selectionVisualMode · Keyword</span><span class="help">Mark selected rows with the row fill, a checkmark or a checkbox. <code>auto</code> uses the fill for single selection and checkboxes for multiple selection.</span><div class="options"><code>auto</code> <code>row</code> <code>checkmark</code> <code>checkbox</code></div></td><td><code>auto</code></td><td><code>auto</code></td></tr>
 <tr id="rxListView-rx-sticky-section-header"><td><code>-rx-sticky-section-header</code><span class="meta">stickySectionHeader · Boolean</span><span class="help">Keep the current section heading at the viewport edge.</span></td><td><code>true</code></td><td><code>true</code></td></tr>
 </tbody></table></div>
 <h2>Local color lookups</h2>
@@ -8608,6 +8610,11 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button &gt; .icon</code></td><td>Region</td></tr>
 </tbody></table></div>
 <p class="hint">The title labels display <code>sourceHeaderGraphic</code> and <code>targetHeaderGraphic</code>. Supply a separate node for each side. Empty lists stay blank until you set <code>sourcePlaceholder</code> or <code>targetPlaceholder</code>.</p>
+<h2>Row marks</h2>
+<p>Rows show check boxes. Set <code>-rx-selection-visual-mode</code> on the lists to show a checkmark instead, or <code>row</code> for the row fill alone. With <code>row</code>, a plain click marks only that row, as in a plain list:</p>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view</b> {
+    <i>-rx-selection-visual-mode</i>: checkmark;
+}</code></pre></figure>
 <h2>Frame</h2>
 <p>The theme draws a frame around both lists and the buttons. Remove it when the view already sits in a card or dialog:</p>
 <figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-transfer-view</b> {

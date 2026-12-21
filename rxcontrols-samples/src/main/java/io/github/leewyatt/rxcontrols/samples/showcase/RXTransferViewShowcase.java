@@ -22,7 +22,10 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
-/** Demonstrates key-based reloading, filtering, directional restrictions and independent ordering. */
+/**
+ * Demonstrates key-based reloading, filtering, directional restrictions, independent ordering
+ * and switching the row marks from a stylesheet.
+ */
 public class RXTransferViewShowcase extends RXShowcaseApplication {
 
     private record Field(int id, String name) {
@@ -41,6 +44,11 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
             new Field(5, "Last name"), new Field(6, "Phone"), new Field(7, "Department"),
             new Field(8, "Country"), new Field(9, "Creation date"));
     private static final List<Integer> SAVED = List.of(EMAIL.id(), IDENTIFIER.id());
+    private static final String CHECK_BOXES = "Check boxes";
+    private static final String CHECKMARKS = "Checkmarks";
+    private static final String ROW_FILL = "Row fill";
+    private static final String CHECKMARK_ROWS = "checkmark-rows";
+    private static final String FILL_ROWS = "fill-rows";
 
     private RXTransferView<Field, Integer> view;
     private List<Field> catalog;
@@ -146,6 +154,19 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
         CheckBox cells = new CheckBox("Number the target rows");
         cells.selectedProperty().addListener((o, old, checked) ->
                 view.setCellFactory(checked ? side -> side == Side.TARGET ? new OrderCell() : null : null));
+        // The lists belong to the skin, so the showcase stylesheet switches their marks
+        // through a style class on the view.
+        ComboBox<String> marks = new ComboBox<>();
+        marks.getItems().setAll(CHECK_BOXES, CHECKMARKS, ROW_FILL);
+        marks.setValue(CHECK_BOXES);
+        marks.valueProperty().addListener((o, old, choice) -> {
+            view.getStyleClass().removeAll(CHECKMARK_ROWS, FILL_ROWS);
+            if (CHECKMARKS.equals(choice)) {
+                view.getStyleClass().add(CHECKMARK_ROWS);
+            } else if (ROW_FILL.equals(choice)) {
+                view.getStyleClass().add(FILL_ROWS);
+            }
+        });
         CheckBox sourcePlaceholder = new CheckBox("Source");
         CheckBox targetPlaceholder = new CheckBox("Target");
         Label noAvailableFields = new Label("No available fields to show");
@@ -161,7 +182,7 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
                         row(new HBox(12, search, selectAll, counts)),
                         row(new HBox(12, sourceOrder, targetOrder)), row(transferOnDoubleClick), row(disabled))),
                 section("Rules and presentation", createGrid(row(restrictAdd), row(restrictReturn),
-                        row(identifiers), row(suffix), row(cells),
+                        row(identifiers), row(suffix), row(cells), row("Row marks", marks),
                         row("Custom placeholder", new HBox(12, sourcePlaceholder, targetPlaceholder)))),
                 section("Catalog", catalogControls()));
     }
