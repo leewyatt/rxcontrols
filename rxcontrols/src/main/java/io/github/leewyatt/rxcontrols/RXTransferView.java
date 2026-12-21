@@ -64,15 +64,13 @@ import java.util.function.Predicate;
  *
  * <p>Rows show check boxes. A stylesheet can show a checkmark or only the row
  * fill instead, through the lists'
- * {@link RXListView#selectionVisualModeProperty() selectionVisualMode}:
+ * {@link RXListView#selectionVisualModeProperty() selectionVisualMode}; marking
+ * works the same way in every mode:
  * <pre>{@code
  * .rx-transfer-view > .container > .side > .content > .rx-list-view {
  *     -rx-selection-visual-mode: checkmark;
  * }
  * }</pre>
- * With {@code row}, a plain click or arrow marks only the current row, as in a
- * plain list. Shortcut-click adds or removes one row, and Shift-click marks a
- * range.
  *
  * <p>Observe {@link #targetKeysProperty()} for a complete result after each
  * change. Searching, marking and focusing do not change it. For an editor,

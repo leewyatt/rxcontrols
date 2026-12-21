@@ -121,7 +121,7 @@ class RXTransferViewInteractionTest {
     }
 
     @Test
-    void rowFillMarksSkipUnmarkableRows() throws Exception {
+    void rowFillMarksAccumulateAndSkipUnmarkableRows() throws Exception {
         runFx(() -> {
             RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
             view.setAddValidator(item -> !item.equals("2"));
@@ -133,15 +133,15 @@ class RXTransferViewInteractionTest {
             page.layout();
             assertEquals(RXListView.SelectionVisualMode.ROW, page.source.getSelectionVisualMode());
             press(cell(page.source, 0), false);
-            assertEquals(List.of(0), page.source.getSelectionModel().getSelectedIndices());
+            press(cell(page.source, 2), false);
+            assertEquals(List.of(0, 2), page.source.getSelectionModel().getSelectedIndices());
             press(cell(page.source, 1), false);
-            assertEquals(List.of(), page.source.getSelectionModel().getSelectedIndices());
+            assertEquals(List.of(0, 2), page.source.getSelectionModel().getSelectedIndices());
             assertEquals(1, page.source.getFocusedIndex());
             key(page.source, KeyCode.DOWN);
-            assertEquals(List.of(2), page.source.getSelectionModel().getSelectedIndices());
-            key(page.source, KeyCode.UP);
-            assertEquals(List.of(), page.source.getSelectionModel().getSelectedIndices());
-            assertEquals(1, page.source.getFocusedIndex());
+            assertEquals(List.of(0, 2), page.source.getSelectionModel().getSelectedIndices());
+            key(page.source, KeyCode.SPACE);
+            assertEquals(List.of(0), page.source.getSelectionModel().getSelectedIndices());
         });
     }
 

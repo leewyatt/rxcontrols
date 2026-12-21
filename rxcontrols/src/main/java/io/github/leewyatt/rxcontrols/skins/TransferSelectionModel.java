@@ -29,17 +29,6 @@ final class TransferSelectionModel<T> extends RXIndexedSelectionModel<T> {
 
     /** {@inheritDoc} */
     @Override
-    public void clearAndSelect(int index) {
-        if (index < 0 || markable.test(index)) {
-            super.clearAndSelect(index);
-        } else {
-            // In row mode a plain click or arrow has placed the cursor on this row.
-            keepingCursor(this::clearSelection);
-        }
-    }
-
-    /** {@inheritDoc} */
-    @Override
     public void selectAll() {
         clearAndSelectRange(0, list.getItems().size());
     }

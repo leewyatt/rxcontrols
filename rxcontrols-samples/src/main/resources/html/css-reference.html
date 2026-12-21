@@ -8611,7 +8611,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 </tbody></table></div>
 <p class="hint">The title labels display <code>sourceHeaderGraphic</code> and <code>targetHeaderGraphic</code>. Supply a separate node for each side. Empty lists stay blank until you set <code>sourcePlaceholder</code> or <code>targetPlaceholder</code>.</p>
 <h2>Row marks</h2>
-<p>Rows show check boxes. Set <code>-rx-selection-visual-mode</code> on the lists to show a checkmark instead, or <code>row</code> for the row fill alone. With <code>row</code>, a plain click marks only that row, as in a plain list:</p>
+<p>Rows show check boxes. Set <code>-rx-selection-visual-mode</code> on the lists to show a checkmark instead, or <code>row</code> for the row fill alone. Clicks mark rows the same way in every mode:</p>
 <figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view</b> {
     <i>-rx-selection-visual-mode</i>: checkmark;
 }</code></pre></figure>
