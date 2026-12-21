@@ -40,7 +40,6 @@ public final class ZoomControls extends HBox {
     private static Button button(String name, String shape) {
         Button button = new Button(null, SampleIcons.icon(shape, 14, "-fx-text-base-color"));
         button.setAccessibleText(name);
-        button.setTooltip(new Tooltip(name));
         return button;
     }
 }

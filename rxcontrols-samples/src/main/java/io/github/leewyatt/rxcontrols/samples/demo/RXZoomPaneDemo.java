@@ -60,6 +60,7 @@ public class RXZoomPaneDemo extends Application {
     private void preview(Node owner, Image image) {
         RXZoomPane photo = new RXZoomPane(new ImageView(image));
         photo.setWheelZoom(RXZoomPane.WheelZoom.ALWAYS);
+        photo.setPadding(new Insets(4));
         RXZoomNavigator map = new RXZoomNavigator(photo);
         map.setPreviewMode(RXZoomNavigator.PreviewMode.SNAPSHOT);
         StackPane viewer = new StackPane(photo, map);
@@ -67,6 +68,7 @@ public class RXZoomPaneDemo extends Application {
         StackPane.setMargin(map, new Insets(12));
 
         RXDialog<Void> dialog = new RXDialog<>();
+        dialog.getStylesheets().add(getClass().getResource("rx-zoom-pane-demo.css").toExternalForm());
         Button next = new Button("Next photo");
         next.setOnAction(event -> {
             ImageView current = (ImageView) photo.getContent();
@@ -80,6 +82,7 @@ public class RXZoomPaneDemo extends Application {
         tools.setPadding(new Insets(12));
         BorderPane body = new BorderPane(viewer);
         body.setBottom(tools);
+        body.setPadding(new Insets(12));
         dialog.setContent(body);
         dialog.setCloseButtonVisible(false);
         dialog.setPrefCardWidth(760);

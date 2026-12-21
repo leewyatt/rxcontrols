@@ -1199,10 +1199,10 @@
  * RXZoomPane                                                                  *
  *                                                                             *
  ******************************************************************************/
-.rx-zoom-pane:focused {
-    -fx-border-color: -rx-focus;
-    -fx-border-width: 2;
-    -fx-border-insets: -2;
+/* Keep the full viewport available for measuring fit and mapping the pointer. */
+.rx-zoom-pane {
+    -fx-border-color: -fx-box-border;
+    -fx-border-insets: -1px;
 }
 
 /*******************************************************************************
@@ -1213,9 +1213,7 @@
 .rx-zoom-navigator > .container {
     -fx-padding: 4px;
     -fx-background-color: -rx-surface;
-    -fx-background-radius: 5px;
     -fx-border-color: -rx-outline;
-    -fx-border-radius: 5px;
 }
 .rx-zoom-navigator > .container > .outline {
     -fx-background-color: -rx-surface-variant;
@@ -7637,6 +7635,12 @@
     -fx-border-width: 1.2, 1.2;
     -fx-border-insets: -2.4, -1.2;
     -fx-border-radius: 6, 5;
+}
+
+.rx-zoom-pane:focused {
+    -fx-border-color: -fx-faint-focus-color, -rx-focus;
+    -fx-border-width: 1.4px, 1px;
+    -fx-border-insets: -2.4px, -1px;
 }
 
 /* The pagination buttons have the fill button's resting border: the ring takes its place. */

@@ -11941,7 +11941,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 
 <article id="rxZoomPane" data-group="Text &amp; media">
 <header><div class="over">Text &amp; media</div><h1 tabindex="-1">RXZoomPane</h1>
-<p class="lead">Set the viewport background to color the margins around fitted content. The content wrapper carries the pan and zoom transform. The root uses <code>:focused</code> for the keyboard focus ring.</p></header>
+<p class="lead">Set the viewport background to color the margins around fitted content. The content wrapper carries the pan and zoom transform. The root draws a thin border outside the viewport and adds a soft halo on focus.</p></header>
 <dl class="spec">
 <dt>Style classes</dt><dd><code class="pill">.rx-zoom-pane</code></dd>
 <dt>Extends</dt><dd><code>Control</code></dd>
@@ -11955,12 +11955,16 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-zoom-pane &gt; .viewport</code></td><td>Pane</td></tr>
 <tr><td><code>.rx-zoom-pane &gt; .viewport &gt; .content-wrapper</code></td><td>Group</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>1</small></summary>
+<details><summary>Theme rules <small>2</small></summary>
 <h3>rx-controls.css</h3>
-<pre class="rules"><code>.rx-zoom-pane:focused {
-    -fx-border-color: -rx-focus;
-    -fx-border-width: 2;
-    -fx-border-insets: -2;
+<pre class="rules"><code>.rx-zoom-pane {
+    -fx-border-color: -fx-box-border;
+    -fx-border-insets: -1px;
+}
+.rx-zoom-pane:focused {
+    -fx-border-color: -fx-faint-focus-color, -rx-focus;
+    -fx-border-width: 1.4px, 1px;
+    -fx-border-insets: -2.4px, -1px;
 }</code></pre>
 </details>
 <div class="related"><strong>See also</strong> <a href="#rxZoomNavigator">RXZoomNavigator</a> <a href="#rxImageView">RXImageView</a></div>
@@ -11993,9 +11997,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <pre class="rules"><code>.rx-zoom-navigator &gt; .container {
     -fx-padding: 4px;
     -fx-background-color: -rx-surface;
-    -fx-background-radius: 5px;
     -fx-border-color: -rx-outline;
-    -fx-border-radius: 5px;
 }
 .rx-zoom-navigator &gt; .container &gt; .outline {
     -fx-background-color: -rx-surface-variant;

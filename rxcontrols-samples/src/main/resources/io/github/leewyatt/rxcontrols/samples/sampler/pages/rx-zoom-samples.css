@@ -1,11 +1,16 @@
-.example-card .photo-viewport {
+.example-card .wheel-hint {
+    -fx-text-fill: -showcase-caption-color;
+}
+
+.example-card .photo-viewport,
+.team-directory .rx-zoom-pane > .viewport {
     -fx-background-color: -sampler-count-background;
-    -fx-background-radius: 8px;
 }
 
 .example-card .photo-choice {
     -fx-background-color: -sampler-count-background;
-    -fx-background-radius: 5px;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
     -fx-padding: 3px;
 }
 
@@ -18,13 +23,9 @@
     -fx-background-color: -fx-accent;
 }
 
-.team-directory .rx-zoom-pane > .viewport,
 .team-directory .team-overview {
     -fx-background-color: -sampler-count-background;
     -fx-background-radius: 8px;
-}
-
-.team-directory .team-overview {
     -fx-padding: 12px;
 }
 

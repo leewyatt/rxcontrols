@@ -3,13 +3,16 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXZoomNavigator;
 import io.github.leewyatt.rxcontrols.RXZoomNavigator.PreviewMode;
 import io.github.leewyatt.rxcontrols.RXZoomPane;
+import io.github.leewyatt.rxcontrols.RXZoomPane.WheelZoom;
 import io.github.leewyatt.rxcontrols.samples.support.ZoomControls;
 import io.github.leewyatt.rxcontrols.utils.RXOS;
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
@@ -50,8 +53,7 @@ public final class RXZoomPaneSamples {
                         "Add RXZoomNavigator in a corner or beside the view. Use an outline for changing content."),
                 List.of(
                         SampleCard.canvas("Photo explorer",
-                                "Hold " + (RXOS.isMacOS() ? "Command" : "Ctrl")
-                                        + " and scroll to zoom. Drag the photo or the frame. Double-click to switch between detail and fit.",
+                                "Drag the photo or the frame to pan. Double-click the photo to switch between detail and fit.",
                                 photo()).forType(RXZoomPane.class),
                         SampleCard.canvas("Find a teammate",
                                 "Click a card to zoom in, then use Find to jump to Mina Park. In Snapshot mode, refresh the map to update the highlight.",
@@ -90,7 +92,27 @@ public final class RXZoomPaneSamples {
         }
         FlowPane actions = new FlowPane(24, 8, strip, new ZoomControls(pane));
         actions.setAlignment(Pos.CENTER);
-        return new VBox(12, viewport, actions);
+        return new VBox(12, wheelSettings(pane), viewport, actions);
+    }
+
+    private static Node wheelSettings(RXZoomPane pane) {
+        ComboBox<WheelZoom> wheel = new ComboBox<>();
+        wheel.getItems().setAll(WheelZoom.values());
+        wheel.setValue(WheelZoom.ALWAYS);
+        pane.wheelZoomProperty().bind(wheel.valueProperty());
+
+        Label title = new Label("Wheel zoom");
+        title.setLabelFor(wheel);
+        HBox selector = new HBox(8, title, wheel);
+        selector.setAlignment(Pos.CENTER_LEFT);
+        Label wheelHint = new Label();
+        wheelHint.getStyleClass().add("wheel-hint");
+        wheelHint.textProperty().bind(Bindings.createStringBinding(() -> switch (wheel.getValue()) {
+            case ALWAYS -> "Scroll over the photo to zoom.";
+            case SHORTCUT -> "Hold " + (RXOS.isMacOS() ? "Command" : "Ctrl") + " and scroll to zoom.";
+            case NEVER -> "Scrolling moves the page without zooming.";
+        }, wheel.valueProperty()));
+        return new FlowPane(12, 6, selector, wheelHint);
     }
 
     private static Node team() {
