@@ -181,7 +181,11 @@ public class RXTransferView<T, K> extends Control {
         return model.targetKeysProperty();
     }
 
-    /** @return the immutable assignment in target order */
+    /**
+     * Returns the immutable assignment in target order.
+     *
+     * @return the immutable assignment in target order
+     */
     public final List<K> getTargetKeys() {
         return model.targetKeys();
     }
@@ -220,12 +224,20 @@ public class RXTransferView<T, K> extends Control {
         return addValidator;
     }
 
-    /** @return the add validator */
+    /**
+     * Returns the add validator.
+     *
+     * @return the add validator
+     */
     public final Predicate<T> getAddValidator() {
         return addValidator.get();
     }
 
-    /** @param value the add validator */
+    /**
+     * Sets the add validator.
+     *
+     * @param value the add validator
+     */
     public final void setAddValidator(Predicate<T> value) {
         addValidator.set(value);
     }
@@ -245,12 +257,20 @@ public class RXTransferView<T, K> extends Control {
         return removeValidator;
     }
 
-    /** @return the remove validator */
+    /**
+     * Returns the remove validator.
+     *
+     * @return the remove validator
+     */
     public final Predicate<T> getRemoveValidator() {
         return removeValidator.get();
     }
 
-    /** @param value the remove validator */
+    /**
+     * Sets the remove validator.
+     *
+     * @param value the remove validator
+     */
     public final void setRemoveValidator(Predicate<T> value) {
         removeValidator.set(value);
     }
@@ -270,12 +290,20 @@ public class RXTransferView<T, K> extends Control {
         return converter;
     }
 
-    /** @return the item converter */
+    /**
+     * Returns the item converter.
+     *
+     * @return the item converter
+     */
     public final StringConverter<T> getConverter() {
         return converter.get();
     }
 
-    /** @param value the item converter */
+    /**
+     * Sets the item converter.
+     *
+     * @param value the item converter
+     */
     public final void setConverter(StringConverter<T> value) {
         converter.set(value);
     }
@@ -299,12 +327,20 @@ public class RXTransferView<T, K> extends Control {
         return filterFactory;
     }
 
-    /** @return the filter factory */
+    /**
+     * Returns the filter factory.
+     *
+     * @return the filter factory
+     */
     public final Function<String, Predicate<T>> getFilterFactory() {
         return filterFactory.get();
     }
 
-    /** @param value the filter factory */
+    /**
+     * Sets the filter factory.
+     *
+     * @param value the filter factory
+     */
     public final void setFilterFactory(Function<String, Predicate<T>> value) {
         filterFactory.set(value);
     }
@@ -327,12 +363,20 @@ public class RXTransferView<T, K> extends Control {
         return cellFactory;
     }
 
-    /** @return the cell factory */
+    /**
+     * Returns the cell factory.
+     *
+     * @return the cell factory
+     */
     public final Callback<Side, RXListCell<T>> getCellFactory() {
         return cellFactory.get();
     }
 
-    /** @param value the cell factory */
+    /**
+     * Sets the cell factory.
+     *
+     * @param value the cell factory
+     */
     public final void setCellFactory(Callback<Side, RXListCell<T>> value) {
         cellFactory.set(value);
     }
@@ -351,12 +395,20 @@ public class RXTransferView<T, K> extends Control {
         return searchable;
     }
 
-    /** @return whether searching is enabled */
+    /**
+     * Returns whether searching is enabled.
+     *
+     * @return whether searching is enabled
+     */
     public final boolean isSearchable() {
         return searchable.get();
     }
 
-    /** @param value whether searching is enabled */
+    /**
+     * Sets whether searching is enabled.
+     *
+     * @param value whether searching is enabled
+     */
     public final void setSearchable(boolean value) {
         searchable.set(value);
     }
@@ -375,12 +427,20 @@ public class RXTransferView<T, K> extends Control {
         return searchPromptText;
     }
 
-    /** @return the search prompt text, or {@code null} */
+    /**
+     * Returns the search prompt text, or {@code null}.
+     *
+     * @return the search prompt text, or {@code null}
+     */
     public final String getSearchPromptText() {
         return searchPromptText.get();
     }
 
-    /** @param value the search prompt text, or {@code null} for none */
+    /**
+     * Sets the search prompt text.
+     *
+     * @param value the search prompt text, or {@code null} for none
+     */
     public final void setSearchPromptText(String value) {
         searchPromptText.set(value);
     }
@@ -400,12 +460,20 @@ public class RXTransferView<T, K> extends Control {
         return selectAllEnabled;
     }
 
-    /** @return whether selecting all matches is enabled */
+    /**
+     * Returns whether selecting all matches is enabled.
+     *
+     * @return whether selecting all matches is enabled
+     */
     public final boolean isSelectAllEnabled() {
         return selectAllEnabled.get();
     }
 
-    /** @param value whether selecting all matches is enabled */
+    /**
+     * Sets whether selecting all matches is enabled.
+     *
+     * @param value whether selecting all matches is enabled
+     */
     public final void setSelectAllEnabled(boolean value) {
         selectAllEnabled.set(value);
     }
@@ -424,12 +492,20 @@ public class RXTransferView<T, K> extends Control {
         return transferOnDoubleClick;
     }
 
-    /** @return whether a double-click transfers a row */
+    /**
+     * Returns whether a double-click transfers a row.
+     *
+     * @return whether a double-click transfers a row
+     */
     public final boolean isTransferOnDoubleClick() {
         return transferOnDoubleClick.get();
     }
 
-    /** @param value whether a double-click transfers a row */
+    /**
+     * Sets whether a double-click transfers a row.
+     *
+     * @param value whether a double-click transfers a row
+     */
     public final void setTransferOnDoubleClick(boolean value) {
         transferOnDoubleClick.set(value);
     }
@@ -450,12 +526,20 @@ public class RXTransferView<T, K> extends Control {
         return sourceReorderable;
     }
 
-    /** @return whether source ordering is enabled */
+    /**
+     * Returns whether source ordering is enabled.
+     *
+     * @return whether source ordering is enabled
+     */
     public final boolean isSourceReorderable() {
         return sourceReorderable.get();
     }
 
-    /** @param value whether source ordering is enabled */
+    /**
+     * Sets whether source ordering is enabled.
+     *
+     * @param value whether source ordering is enabled
+     */
     public final void setSourceReorderable(boolean value) {
         sourceReorderable.set(value);
     }
@@ -474,12 +558,20 @@ public class RXTransferView<T, K> extends Control {
         return targetReorderable;
     }
 
-    /** @return whether target ordering is enabled */
+    /**
+     * Returns whether target ordering is enabled.
+     *
+     * @return whether target ordering is enabled
+     */
     public final boolean isTargetReorderable() {
         return targetReorderable.get();
     }
 
-    /** @param value whether target ordering is enabled */
+    /**
+     * Sets whether target ordering is enabled.
+     *
+     * @param value whether target ordering is enabled
+     */
     public final void setTargetReorderable(boolean value) {
         targetReorderable.set(value);
     }
@@ -498,12 +590,20 @@ public class RXTransferView<T, K> extends Control {
         return sourceHeaderText;
     }
 
-    /** @return the source title */
+    /**
+     * Returns the source title.
+     *
+     * @return the source title
+     */
     public final String getSourceHeaderText() {
         return sourceHeaderText.get();
     }
 
-    /** @param value the source title */
+    /**
+     * Sets the source title.
+     *
+     * @param value the source title
+     */
     public final void setSourceHeaderText(String value) {
         sourceHeaderText.set(value);
     }
@@ -520,12 +620,20 @@ public class RXTransferView<T, K> extends Control {
         return sourceHeaderGraphic;
     }
 
-    /** @return the source title graphic, or {@code null} if absent */
+    /**
+     * Returns the source title graphic, or {@code null} if absent.
+     *
+     * @return the source title graphic, or {@code null} if absent
+     */
     public final Node getSourceHeaderGraphic() {
         return sourceHeaderGraphic.get();
     }
 
-    /** @param value the source title graphic, or {@code null} to remove it */
+    /**
+     * Sets the source title graphic.
+     *
+     * @param value the source title graphic, or {@code null} to remove it
+     */
     public final void setSourceHeaderGraphic(Node value) {
         sourceHeaderGraphic.set(value);
     }
@@ -544,12 +652,20 @@ public class RXTransferView<T, K> extends Control {
         return targetHeaderText;
     }
 
-    /** @return the target title */
+    /**
+     * Returns the target title.
+     *
+     * @return the target title
+     */
     public final String getTargetHeaderText() {
         return targetHeaderText.get();
     }
 
-    /** @param value the target title */
+    /**
+     * Sets the target title.
+     *
+     * @param value the target title
+     */
     public final void setTargetHeaderText(String value) {
         targetHeaderText.set(value);
     }
@@ -566,12 +682,20 @@ public class RXTransferView<T, K> extends Control {
         return targetHeaderGraphic;
     }
 
-    /** @return the target title graphic, or {@code null} if absent */
+    /**
+     * Returns the target title graphic, or {@code null} if absent.
+     *
+     * @return the target title graphic, or {@code null} if absent
+     */
     public final Node getTargetHeaderGraphic() {
         return targetHeaderGraphic.get();
     }
 
-    /** @param value the target title graphic, or {@code null} to remove it */
+    /**
+     * Sets the target title graphic.
+     *
+     * @param value the target title graphic, or {@code null} to remove it
+     */
     public final void setTargetHeaderGraphic(Node value) {
         targetHeaderGraphic.set(value);
     }
@@ -589,12 +713,20 @@ public class RXTransferView<T, K> extends Control {
         return summaryVisible;
     }
 
-    /** @return whether both headers show their counts */
+    /**
+     * Returns whether both headers show their counts.
+     *
+     * @return whether both headers show their counts
+     */
     public final boolean isSummaryVisible() {
         return summaryVisible.get();
     }
 
-    /** @param value whether to show the counts in both headers */
+    /**
+     * Sets whether to show the counts in both headers.
+     *
+     * @param value whether to show the counts in both headers
+     */
     public final void setSummaryVisible(boolean value) {
         summaryVisible.set(value);
     }
@@ -613,12 +745,20 @@ public class RXTransferView<T, K> extends Control {
         return sourcePlaceholder;
     }
 
-    /** @return the source placeholder, or {@code null} if absent */
+    /**
+     * Returns the source placeholder, or {@code null} if absent.
+     *
+     * @return the source placeholder, or {@code null} if absent
+     */
     public final Node getSourcePlaceholder() {
         return sourcePlaceholder.get();
     }
 
-    /** @param value the source placeholder, or {@code null} to remove it */
+    /**
+     * Sets the source placeholder.
+     *
+     * @param value the source placeholder, or {@code null} to remove it
+     */
     public final void setSourcePlaceholder(Node value) {
         sourcePlaceholder.set(value);
     }
@@ -637,12 +777,20 @@ public class RXTransferView<T, K> extends Control {
         return targetPlaceholder;
     }
 
-    /** @return the target placeholder, or {@code null} if absent */
+    /**
+     * Returns the target placeholder, or {@code null} if absent.
+     *
+     * @return the target placeholder, or {@code null} if absent
+     */
     public final Node getTargetPlaceholder() {
         return targetPlaceholder.get();
     }
 
-    /** @param value the target placeholder, or {@code null} to remove it */
+    /**
+     * Sets the target placeholder.
+     *
+     * @param value the target placeholder, or {@code null} to remove it
+     */
     public final void setTargetPlaceholder(Node value) {
         targetPlaceholder.set(value);
     }
@@ -683,12 +831,20 @@ public class RXTransferView<T, K> extends Control {
         return orientation;
     }
 
-    /** @return the requested orientation */
+    /**
+     * Returns the requested orientation.
+     *
+     * @return the requested orientation
+     */
     public final Orientation getOrientation() {
         return orientation.get();
     }
 
-    /** @param value the requested orientation */
+    /**
+     * Sets the requested orientation.
+     *
+     * @param value the requested orientation
+     */
     public final void setOrientation(Orientation value) {
         orientation.set(value);
     }
@@ -727,7 +883,11 @@ public class RXTransferView<T, K> extends Control {
         }
     }
 
-    /** @return the CSS metadata for transfer views */
+    /**
+     * Returns the CSS metadata for transfer views.
+     *
+     * @return the CSS metadata for transfer views
+     */
     public static List<CssMetaData<? extends Styleable, ?>> getClassCssMetaData() {
         return StyleableProperties.STYLEABLES;
     }
