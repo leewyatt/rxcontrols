@@ -468,6 +468,8 @@ Their license texts are in [NOTICE](NOTICE) and [licenses](licenses), and the ja
 
 The designs of some components were inspired by the work of [Gleidson28](https://github.com/Gleidson28) (the carousel and the fill button), [Yuichi Sakuraba](https://gist.github.com/skrb/1c62b77ef7ddb3c7adf4) (the soft page transition) and [Swiper](https://swiperjs.com/) (the carousel).
 
+The pictures in the Sampler and the demos are AI-generated.
+
 ## License
 
 RXControls is licensed under the [Apache License 2.0](LICENSE). The third-party code listed above keeps its own license.
