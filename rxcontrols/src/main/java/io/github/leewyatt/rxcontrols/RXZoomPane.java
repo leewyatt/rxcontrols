@@ -22,7 +22,8 @@ import javafx.scene.control.Skin;
  * content keeps its natural layout size. At 100% one content unit occupies
  * one viewport unit, independent of image decoding and display scale.
  *
- * <p>The initial view fits the entire content without enlarging it. Drag the
+ * <p>The initial view fits the entire content without enlarging it, unless
+ * {@link #initialZoomProperty() initialZoom} sets a magnification. Drag the
  * background to pan, or use the middle button over an interactive child.
  * Double-click the background or a picture to alternate between detail and
  * fit. Use the platform shortcut with the wheel to zoom around the pointer.
@@ -146,7 +147,7 @@ public class RXZoomPane extends Control {
     }
 
     /**
-     * Creates a zoom pane that initially fits the given content.
+     * Creates a zoom pane with the given content.
      * @param content the content, or null
      */
     public RXZoomPane(Node content) {
@@ -166,6 +167,7 @@ public class RXZoomPane extends Control {
             if (value != current) {
                 current = value;
                 retained = null;
+                opening = true;
                 view.set(null);
                 requestLayout();
             }
@@ -175,8 +177,9 @@ public class RXZoomPane extends Control {
     /**
      * The single content node, initially null. Give the pane exclusive use of
      * the node. Its layout bounds, including its own transforms, define the
-     * navigable area. Replacing the node resets the view to fit. For a new
-     * picture in the same image view, call {@link #fitToViewport()} as needed.
+     * navigable area. Replacing the node resets the view to the initial zoom.
+     * For a new picture in the same image view, call {@link #fitToViewport()}
+     * as needed.
      * @return the content property
      */
     public final ObjectProperty<Node> contentProperty() {
@@ -273,6 +276,38 @@ public class RXZoomPane extends Control {
         return Double.isFinite(value) && value > 0 ? value : DEFAULT_MAX_ZOOM;
     }
 
+    // ==================== Initial zoom ====================
+
+    private final DoubleProperty initialZoom = new SimpleDoubleProperty(this, "initialZoom");
+
+    /**
+     * The magnification at which each new content node opens, relative to
+     * natural size, initially 0 to fit. The first view clamps the value between
+     * a quarter of the fit scale and the maximum, centering the content; a value
+     * at the fit scale continues to fit. Zero, negative and nonfinite values open
+     * at fit. A change applies to the next content node, not the current view.
+     * @return the initial zoom property
+     */
+    public final DoubleProperty initialZoomProperty() {
+        return initialZoom;
+    }
+
+    /**
+     * Returns the configured initial magnification.
+     * @return the initial zoom, nonpositive for fit
+     */
+    public final double getInitialZoom() {
+        return initialZoom.get();
+    }
+
+    /**
+     * Sets the magnification for new content.
+     * @param value the zoom relative to natural size, or 0 to fit
+     */
+    public final void setInitialZoom(double value) {
+        initialZoom.set(value);
+    }
+
     // ==================== View ====================
 
     private final ReadOnlyObjectWrapper<View> view = new ReadOnlyObjectWrapper<>(this, "view");
@@ -296,12 +331,18 @@ public class RXZoomPane extends Control {
 
     // Preserve the last manual position across zero-size layouts and skin changes.
     private View retained;
+    // Whether the current content, not shown yet, opens at the initial zoom rather than fit.
+    private boolean opening = true;
 
     // ==================== Navigation ====================
 
-    /** Fits all content and continues to fit it as the viewport changes. */
+    /**
+     * Fits all content and continues to fit it as the viewport changes. Before
+     * the current content is first shown, this takes precedence over the initial zoom.
+     */
     public final void fitToViewport() {
         retained = null;
+        opening = false;
         View current = getView();
         if (current != null) {
             fit(current.contentBounds(), current.viewportBounds());
@@ -361,9 +402,7 @@ public class RXZoomPane extends Control {
             return;
         }
         double z = RXMath.clamp(zoom, v.minZoom(), v.maxZoom());
-        // Reversing a series of zoom steps can end a few rounding units away from fit.
-        double fit = v.fitZoom();
-        if (Math.abs(z - fit) <= FIT_ROUNDING_ULPS * Math.ulp(fit)) {
+        if (atFit(z, v.fitZoom())) {
             fitToViewport();
             return;
         }
@@ -428,10 +467,24 @@ public class RXZoomPane extends Control {
     private void measure(Rectangle2D bounds, Rectangle2D area) {
         if (bounds == null || area == null) {
             view.set(null);
+        } else if (retained == null && opening) {
+            open(bounds, area);
         } else if (retained == null || retained.fitting()) {
             fit(bounds, area);
         } else {
             display(bounds, area, retained.zoom(), retained.center(), false);
+        }
+    }
+
+    private void open(Rectangle2D bounds, Rectangle2D area) {
+        double zoom = getInitialZoom();
+        double fit = fitScale(bounds, area);
+        double z = Double.isFinite(zoom) && zoom > 0
+                ? RXMath.clamp(zoom, fit * MIN_ZOOM_TO_FIT, Math.max(fit, maxZoomOrDefault())) : fit;
+        if (atFit(z, fit)) {
+            fit(bounds, area);
+        } else {
+            display(bounds, area, z, midpoint(bounds), false);
         }
     }
 
@@ -457,6 +510,11 @@ public class RXZoomPane extends Control {
             return start + size / 2;
         }
         return RXMath.clamp(center, start + extent / 2, start + size - extent / 2);
+    }
+
+    // Reversing a series of zoom steps can end a few rounding units away from fit.
+    private static boolean atFit(double zoom, double fit) {
+        return Math.abs(zoom - fit) <= FIT_ROUNDING_ULPS * Math.ulp(fit);
     }
 
     private static double fitScale(Rectangle2D bounds, Rectangle2D area) {

@@ -211,6 +211,103 @@ class RXZoomPaneTest {
         });
     }
 
+    private static RXZoomPane.View open(RXZoomPane pane, Node content) {
+        pane.setContent(content);
+        pane.layout();
+        return pane.getView();
+    }
+
+    @Test
+    void newContentOpensCenteredAtTheInitialZoom() throws Exception {
+        runFx(() -> {
+            RXZoomPane pane = pane(null);
+            pane.setInitialZoom(1.5);
+            RXZoomPane.View opened = open(pane, new Rectangle(1600, 900));
+            assertEquals(1.5, opened.zoom());
+            assertEquals(new Point2D(800, 450), opened.center());
+            assertFalse(opened.fitting());
+            pane.zoomTo(3);
+            RXZoomPane.View zoomed = pane.getView();
+            pane.setInitialZoom(2);
+            assertSame(zoomed, pane.getView());
+            assertEquals(2, open(pane, new Rectangle(1600, 900)).zoom());
+        });
+    }
+
+    @Test
+    void initialZoomIsClampedAndInvalidValuesFit() throws Exception {
+        runFx(() -> {
+            RXZoomPane pane = pane(null);
+            pane.setInitialZoom(100);
+            assertEquals(8, open(pane, new Rectangle(1600, 900)).zoom());
+            pane.setInitialZoom(1e-300);
+            assertEquals(0.125, open(pane, new Rectangle(1600, 900)).zoom());
+            pane.setMaxZoom(0.2);
+            pane.setInitialZoom(100);
+            assertTrue(open(pane, new Rectangle(1600, 900)).fitting());
+            pane.setMaxZoom(8);
+            pane.setInitialZoom(Math.nextUp(0.5));
+            assertTrue(open(pane, new Rectangle(1600, 900)).fitting());
+            pane.setInitialZoom(1);
+            RXZoomPane.View icon = open(pane, new Rectangle(200, 150));
+            assertTrue(icon.fitting());
+            assertEquals(1, icon.zoom());
+            pane.resize(100, 75);
+            pane.layout();
+            assertEquals(0.5, pane.getView().zoom());
+            pane.resize(800, 600);
+            for (double invalid : new double[]{0, -1, Double.NaN, Double.POSITIVE_INFINITY,
+                    Double.NEGATIVE_INFINITY}) {
+                pane.setInitialZoom(invalid);
+                RXZoomPane.View fit = open(pane, new Rectangle(1600, 900));
+                assertTrue(fit.fitting());
+                assertEquals(0.5, fit.zoom());
+                assertEquals(invalid, pane.getInitialZoom());
+            }
+        });
+    }
+
+    @Test
+    void shownContentKeepsItsPositionInsteadOfReopening() throws Exception {
+        runFx(() -> {
+            RXZoomPane pane = pane(null);
+            pane.setInitialZoom(1.5);
+            open(pane, new Rectangle(1600, 900));
+            pane.zoomTo(3);
+            RXZoomPane.View zoomed = pane.getView();
+            pane.resize(0, 0);
+            pane.layout();
+            assertNull(pane.getView());
+            pane.resize(800, 600);
+            pane.layout();
+            assertEquals(zoomed, pane.getView());
+            pane.setSkin(new RXZoomPaneSkin(pane) { });
+            pane.layout();
+            assertEquals(zoomed, pane.getView());
+            pane.fitToViewport();
+            pane.resize(0, 0);
+            pane.layout();
+            pane.resize(800, 600);
+            pane.layout();
+            assertTrue(pane.getView().fitting());
+        });
+    }
+
+    @Test
+    void fitRequestedBeforeLayoutAppliesToThatContentOnly() throws Exception {
+        runFx(() -> {
+            RXZoomPane pane = pane(null);
+            pane.setInitialZoom(1.5);
+            pane.setContent(new Rectangle(1600, 900));
+            pane.fitToViewport();
+            pane.layout();
+            assertTrue(pane.getView().fitting());
+            pane.setContent(new Rectangle(1600, 900));
+            pane.fitToViewport();
+            assertEquals(1.5, open(pane, new Rectangle(1600, 900)).zoom());
+        });
+    }
+
     @Test
     void boundReplacementAndDelayedImageResetGeometry() throws Exception {
         runFx(() -> {

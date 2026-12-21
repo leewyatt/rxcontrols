@@ -60,6 +60,7 @@ public class RXZoomPaneDemo extends Application {
     private void preview(Node owner, Image image) {
         RXZoomPane photo = new RXZoomPane(new ImageView(image));
         photo.setWheelZoom(RXZoomPane.WheelZoom.ALWAYS);
+        photo.setInitialZoom(1.5);
         photo.setPadding(new Insets(4));
         RXZoomNavigator map = new RXZoomNavigator(photo);
         map.setPreviewMode(RXZoomNavigator.PreviewMode.SNAPSHOT);

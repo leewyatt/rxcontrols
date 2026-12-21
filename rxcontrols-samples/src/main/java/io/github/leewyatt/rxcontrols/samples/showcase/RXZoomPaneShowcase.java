@@ -18,6 +18,7 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
+import javafx.util.StringConverter;
 
 import java.util.List;
 
@@ -89,6 +90,23 @@ public class RXZoomPaneShowcase extends RXShowcaseApplication {
         });
         Slider maxZoom = createSlider(1, 32, pane.getMaxZoom());
         pane.maxZoomProperty().bind(maxZoom.valueProperty());
+        ComboBox<Double> initial = new ComboBox<>();
+        initial.getItems().setAll(0.0, 1.0, 1.5, 2.0);
+        initial.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(Double zoom) {
+                return zoom == null || zoom <= 0 ? "Fit" : "%.0f%%".formatted(zoom * 100);
+            }
+
+            @Override
+            public Double fromString(String string) {
+                return null;
+            }
+        });
+        initial.setValue(pane.getInitialZoom());
+        initial.valueProperty().addListener((obs, old, zoom) -> pane.setInitialZoom(zoom));
+        Label initialHint = new Label("Applies to the next photo.");
+        initialHint.setWrapText(true);
         Button actual = new Button("100%");
         actual.setOnAction(event -> pane.zoomTo(1));
         Label area = new Label();
@@ -102,7 +120,8 @@ public class RXZoomPaneShowcase extends RXShowcaseApplication {
             }
         });
         Section viewport = section("Viewport", createGrid(row("Wheel zoom", wheel),
-                row("Max zoom", maxZoom, createValueLabel(maxZoom, "%.1f×")), row("Content", replace), row("Size", actual), row("Visible", area)));
+                row("Max zoom", maxZoom, createValueLabel(maxZoom, "%.1f×")), row("Initial zoom", initial),
+                row(initialHint), row("Content", replace), row("Size", actual), row("Visible", area)));
 
         ComboBox<PreviewMode> modes = new ComboBox<>();
         modes.getItems().setAll(PreviewMode.values());
