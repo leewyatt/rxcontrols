@@ -23,6 +23,8 @@ import javafx.scene.transform.Rotate;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
@@ -260,6 +262,70 @@ class RXZoomPaneTest {
             pane.layout();
             assertTrue(pane.getView().fitting());
             assertEquals(300, pane.getView().contentBounds().getWidth());
+        });
+    }
+
+    /** A page that equals any page with the same number, as a value object would. */
+    private static final class Page extends Rectangle {
+        private final int number;
+
+        Page(int number, double width, double height) {
+            super(width, height);
+            this.number = number;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Page && ((Page) other).number == number;
+        }
+
+        @Override
+        public int hashCode() {
+            return number;
+        }
+    }
+
+    @Test
+    void anEqualButDifferentNodeStillReplacesTheContent() throws Exception {
+        runFx(() -> {
+            Page first = new Page(1, 1600, 900);
+            Page reloaded = new Page(1, 1600, 900);
+            RXZoomPane pane = pane(first);
+            pane.zoomTo(2);
+            pane.setContent(reloaded);
+            assertNull(first.getParent());
+            assertNotNull(reloaded.getParent());
+            pane.layout();
+            assertTrue(pane.getView().fitting());
+        });
+    }
+
+    @Test
+    void skinReplacedByAnEarlierContentListenerStaysIdle() throws Exception {
+        runFx(() -> {
+            Rectangle photo = new Rectangle(1600, 900);
+            Rectangle diagram = new Rectangle(800, 600);
+            RXZoomPane pane = new RXZoomPane(photo);
+            pane.contentProperty().addListener(observable -> pane.setSkin(new RXZoomPaneSkin(pane) { }));
+            pane.setManaged(false);
+            new Scene(new Group(pane));
+            pane.applyCss();
+            pane.resize(800, 600);
+            pane.layout();
+            List<Throwable> errors = new ArrayList<>();
+            Thread thread = Thread.currentThread();
+            Thread.UncaughtExceptionHandler previous = thread.getUncaughtExceptionHandler();
+            thread.setUncaughtExceptionHandler((t, e) -> errors.add(e));
+            try {
+                pane.setContent(diagram);
+            } finally {
+                thread.setUncaughtExceptionHandler(previous);
+            }
+            assertEquals(List.of(), errors);
+            assertNull(photo.getParent());
+            assertNotNull(diagram.getParent());
+            pane.layout();
+            assertEquals(800, pane.getView().contentBounds().getWidth());
         });
     }
 

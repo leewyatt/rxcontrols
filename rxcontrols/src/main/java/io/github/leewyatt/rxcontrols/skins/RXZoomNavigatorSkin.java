@@ -8,8 +8,6 @@ import io.github.leewyatt.rxcontrols.internal.ZoomPaneAccess;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
@@ -46,10 +44,11 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
 
     private final InvalidationListener skinListener = observable -> activate();
     private final InvalidationListener viewListener = observable -> updateView();
-    private final ChangeListener<Node> contentListener = (observable, old, value) -> resetPreview();
+    private final InvalidationListener contentListener = observable -> followContent();
     private final WeakInvalidationListener weakView = new WeakInvalidationListener(viewListener);
-    private final WeakChangeListener<Node> weakContent = new WeakChangeListener<>(contentListener);
+    private final WeakInvalidationListener weakContent = new WeakInvalidationListener(contentListener);
     private RXZoomPane pane;
+    private Node content;
     private boolean installed;
     private boolean captureRequested;
     private SnapshotParameters pending;
@@ -90,9 +89,18 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
             child.setMouseTransparent(true);
         }
         getChildren().add(container);
-        // Change listeners: a recomputed binding with the same value must not retake the picture.
-        disposer.registerListener(nav.zoomPaneProperty(), (observable, old, value) -> connect());
-        disposer.registerListener(nav.previewModeProperty(), (observable, old, value) -> resetPreview());
+        // React to real changes only, comparing nodes by identity: a recomputed binding can
+        // return the same value. A listener notified earlier may already have replaced this skin.
+        disposer.registerListener(nav.zoomPaneProperty(), () -> {
+            if (installed && getSkinnable().getZoomPane() != pane) {
+                connect();
+            }
+        });
+        disposer.registerListener(nav.previewModeProperty(), (observable, old, value) -> {
+            if (installed) {
+                resetPreview();
+            }
+        });
         disposer.registerListener(nav.sceneProperty(), () -> previous = null);
         // Either preferred size determines the other, and the region caches both.
         disposer.registerListener(nav.prefWidthProperty(), nav::requestLayout);
@@ -109,8 +117,17 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
         if (pane != null) {
             pane.viewProperty().addListener(weakView);
             pane.contentProperty().addListener(weakContent);
+            content = pane.getContent();
         }
         resetPreview();
+    }
+
+    private void followContent() {
+        Node value = pane == null ? null : pane.getContent();
+        if (value != content) {
+            content = value;
+            resetPreview();
+        }
     }
 
     private void disconnect() {
@@ -118,6 +135,7 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
             pane.viewProperty().removeListener(weakView);
             pane.contentProperty().removeListener(weakContent);
             pane = null;
+            content = null;
         }
         previous = null;
     }

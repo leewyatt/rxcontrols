@@ -1,6 +1,8 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXZoomNavigator.PreviewMode;
+import io.github.leewyatt.rxcontrols.skins.RXZoomNavigatorSkin;
+import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.collections.FXCollections;
@@ -30,6 +32,9 @@ import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.onFx;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
@@ -352,8 +357,10 @@ class RXZoomNavigatorTest {
         ObservableList<Node> pages = FXCollections.observableArrayList(new Rectangle(1600, 900));
         SimpleDoubleProperty sideWidth = new SimpleDoubleProperty(320);
         Stage window = onFx(() -> {
-            v.map.zoomPaneProperty().bind(Bindings.valueAt(panes, 0));
+            // Connect to a pane that already has its content.
+            v.map.setZoomPane(null);
             v.pane.contentProperty().bind(Bindings.valueAt(pages, 0));
+            v.map.zoomPaneProperty().bind(Bindings.valueAt(panes, 0));
             v.map.previewModeProperty().bind(Bindings.createObjectBinding(
                     () -> sideWidth.get() > 200 ? PreviewMode.SNAPSHOT : PreviewMode.OUTLINE, sideWidth));
             Stage stage = new Stage();
@@ -382,6 +389,84 @@ class RXZoomNavigatorTest {
         } finally {
             runFx(window::close);
         }
+    }
+
+    /** A page that equals any page with the same number, as a value object would. */
+    private static final class Page extends Rectangle {
+        private final int number;
+
+        Page(int number, double width, double height) {
+            super(width, height);
+            this.number = number;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Page && ((Page) other).number == number;
+        }
+
+        @Override
+        public int hashCode() {
+            return number;
+        }
+    }
+
+    @Test
+    void anEqualButDifferentNodeRetakesTheSnapshot() throws Exception {
+        MapView v = onFx(() -> new MapView(new Page(1, 1600, 900)));
+        Stage window = onFx(() -> {
+            v.map.setPreviewMode(PreviewMode.SNAPSHOT);
+            Stage stage = new Stage();
+            stage.setScene(v.root.getScene());
+            stage.show();
+            return stage;
+        });
+        try {
+            Image first = awaitPreview(v.preview, null);
+            runFx(() -> {
+                v.pane.setContent(new Page(1, 1600, 900));
+                assertNull(v.preview.getImage());
+            });
+            awaitPreview(v.preview, first);
+        } finally {
+            runFx(window::close);
+        }
+    }
+
+    private static final class AlternateSkin extends RXZoomNavigatorSkin {
+        AlternateSkin(RXZoomNavigator control) {
+            super(control);
+        }
+    }
+
+    @Test
+    void skinReplacedByAnEarlierListenerStaysIdle() throws Exception {
+        runFx(() -> {
+            RXZoomPane pane = new RXZoomPane(new Rectangle(1600, 900));
+            RXZoomNavigator map = new RXZoomNavigator(pane);
+            InvalidationListener reskin = observable -> map.setSkin(map.getSkin() instanceof AlternateSkin
+                    ? new RXZoomNavigatorSkin(map) : new AlternateSkin(map));
+            map.previewModeProperty().addListener((observable, old, value) -> reskin.invalidated(observable));
+            map.zoomPaneProperty().addListener(reskin);
+            pane.contentProperty().addListener(reskin);
+            StackPane root = new StackPane(pane, map);
+            new Scene(root, 800, 600);
+            root.applyCss();
+            root.layout();
+            List<Throwable> errors = new ArrayList<>();
+            Thread thread = Thread.currentThread();
+            Thread.UncaughtExceptionHandler previous = thread.getUncaughtExceptionHandler();
+            thread.setUncaughtExceptionHandler((t, e) -> errors.add(e));
+            try {
+                map.setPreviewMode(PreviewMode.SNAPSHOT);
+                pane.setContent(new Rectangle(800, 600));
+                map.setZoomPane(new RXZoomPane());
+            } finally {
+                thread.setUncaughtExceptionHandler(previous);
+            }
+            assertEquals(List.of(), errors);
+            assertEquals(1, map.getChildrenUnmodifiable().size());
+        });
     }
 
     @Test
