@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
@@ -74,6 +75,38 @@ class RXTransferViewSkinTest {
             assertSame(next.source.lookup(".placeholder"), source.getParent());
             assertSame(next.target.lookup(".placeholder"), target.getParent());
         });
+    }
+
+    @Test
+    void bothSearchFieldsFollowTheSharedPrompt() throws Exception {
+        Locale original = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.SIMPLIFIED_CHINESE);
+            runFx(() -> {
+                TransferTestSupport<String> page = fields();
+                assertEquals("搜索", page.view.getSearchPromptText());
+                assertEquals("搜索", page.left.getPromptText());
+                assertEquals("搜索", page.right.getPromptText());
+
+                page.view.setSearchPromptText("Name or ID");
+                assertEquals("Name or ID", page.left.getPromptText());
+                assertEquals("Name or ID", page.right.getPromptText());
+                page.view.setSearchPromptText(null);
+                assertNull(page.left.getPromptText());
+                assertNull(page.right.getPromptText());
+
+                page.view.setSkin(null);
+                assertFalse(page.left.promptTextProperty().isBound());
+                page.view.setSkin(new RXTransferViewSkin<>(page.view));
+                page.view.setSearchPromptText("Department");
+                TransferTestSupport<String> next = new TransferTestSupport<>(page.view);
+                assertEquals("Department", next.left.getPromptText());
+                assertEquals("Department", next.right.getPromptText());
+                assertNull(page.left.getPromptText());
+            });
+        } finally {
+            Locale.setDefault(original);
+        }
     }
 
     @Test

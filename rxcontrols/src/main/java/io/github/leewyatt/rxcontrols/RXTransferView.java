@@ -52,7 +52,7 @@ import java.util.function.Predicate;
  * Additions follow the current source order at the end of the target.
  * Removed items go back to their positions in the current catalog.
  *
- * <p>Each side can independently move marked rows up, to the top, down or
+ * <p>Each side can independently move marked rows to the top, up, down or
  * to the bottom. Reordering preserves the relative order of marked rows.
  * A nonblank search suspends reordering on that side only. Alt+Up and
  * Alt+Down move each marked block by one position.
@@ -359,6 +359,30 @@ public class RXTransferView<T, K> extends Control {
     /** @param value whether searching is enabled */
     public final void setSearchable(boolean value) {
         searchable.set(value);
+    }
+
+    // ==================== Search Prompt Text ====================
+
+    private final StringProperty searchPromptText =
+            new SimpleStringProperty(this, "searchPromptText", Translations.text("RXTransferView.search"));
+
+    /**
+     * Text shown in both empty search fields, such as what the
+     * {@link #filterFactoryProperty() filter} matches. Initially localized. Null shows none.
+     * @return the searchPromptText property
+     */
+    public final StringProperty searchPromptTextProperty() {
+        return searchPromptText;
+    }
+
+    /** @return the search prompt text, or {@code null} */
+    public final String getSearchPromptText() {
+        return searchPromptText.get();
+    }
+
+    /** @param value the search prompt text, or {@code null} for none */
+    public final void setSearchPromptText(String value) {
+        searchPromptText.set(value);
     }
 
     // ==================== Select All Enabled ====================

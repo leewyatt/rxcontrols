@@ -286,7 +286,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
         private final RXButton topButton = actionButton("top-button");
         private final RXButton downButton = actionButton("down-button");
         private final RXButton bottomButton = actionButton("bottom-button");
-        private final VBox orderActions = new VBox(upButton, topButton, downButton, bottomButton);
+        private final VBox orderActions = new VBox(topButton, upButton, downButton, bottomButton);
         private final Label title = new Label();
         private final RXTextField query = new RXTextField();
         private final CheckBox selectAll = new CheckBox();
@@ -379,7 +379,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             query.setLeading(searchIcon);
             query.setTrailing(createClearButton());
             query.setMinWidth(0);
-            query.setPromptText(Translations.text("RXTransferView.search"));
+            disposer.registerBinding(query.promptTextProperty(), getSkinnable().searchPromptTextProperty());
             disposer.registerListener(query.textProperty(), () -> refresh(this));
             disposer.registerEventHandler(query, ActionEvent.ACTION, event -> {
                 event.consume();

@@ -70,6 +70,7 @@ public final class RXTransferViewSamples {
             return member -> member.name().toLowerCase(Locale.ROOT).contains(term)
                     || member.department().toLowerCase(Locale.ROOT).contains(term);
         });
+        view.setSearchPromptText("Name or department");
         view.load(DIRECTORY, List.of("05", "06"));
 
         Label result = new Label();
