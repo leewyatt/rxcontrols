@@ -474,13 +474,6 @@
     -rx-track-stroke: rgba(14, 165, 233, 0.18);
 }
 
-/* The spectrum plays on a dark screen in either theme, as a music player would. */
-.sampler-home .home-tile .screen {
-    -fx-padding: 16px;
-    -fx-background-color: #0f172a;
-    -fx-background-radius: 12px;
-}
-
 /*******************************************************************************
  *                                                                             *
  * Categories                                                                  *

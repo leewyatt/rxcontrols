@@ -419,10 +419,6 @@ final class HomeTiles {
         Timeline frames = new Timeline(new KeyFrame(FLOWER_FRAME, event -> feed.run()));
         frames.setCycleCount(Animation.INDEFINITE);
         life.playWhileShown(frames);
-
-        StackPane screen = new StackPane(spectrum);
-        screen.getStyleClass().add("screen");
-        screen.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        return screen;
+        return spectrum;
     }
 }
