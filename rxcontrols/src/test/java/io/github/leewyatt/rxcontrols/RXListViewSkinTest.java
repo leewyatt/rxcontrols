@@ -1075,6 +1075,28 @@ public class RXListViewSkinTest {
         });
     }
 
+    @Test
+    public void stylesheetSetsVisualMode() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = items(10);
+            view.setSelectionMode(SelectionMode.MULTIPLE); // AUTO -> CHECKBOX
+            StackPane root = host(view, 300, 400);
+            root.getScene().getStylesheets().add("data:text/css,"
+                    + ".rx-list-view { -rx-selection-visual-mode: checkmark; }");
+            pump(root);
+            assertEquals(RXListView.SelectionVisualMode.CHECKMARK, view.getSelectionVisualMode());
+            assertTrue(hasPseudo(view, "selection-checkmark"));
+            assertNull(cellByIndex(view, 0).lookup(".check-box"), "the stylesheet replaced the checkbox");
+            assertNotNull(cellByIndex(view, 0).lookup(".rx-list-cell > .selection-indicator > .check"));
+            // A bound property is not settable from CSS.
+            view.selectionVisualModeProperty().bind(Bindings.createObjectBinding(
+                    () -> RXListView.SelectionVisualMode.ROW));
+            view.setStyle("-rx-selection-visual-mode: checkbox;");
+            pump(root);
+            assertEquals(RXListView.SelectionVisualMode.ROW, view.getSelectionVisualMode());
+        });
+    }
+
     // ==================== Sections ====================
 
     @Test
