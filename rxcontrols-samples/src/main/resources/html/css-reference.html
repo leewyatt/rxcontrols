@@ -8425,7 +8425,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <h2>Pseudo-classes</h2>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
 <tbody>
-<tr><td><code>.rx-list-view</code></td><td><code class="pill">:empty</code> <code class="pill">:selection-row</code> <code class="pill">:selection-checkmark</code> <code class="pill">:selection-checkbox</code></td></tr>
+<tr><td><code>.rx-list-view</code></td><td><code class="pill">:empty</code> <code class="pill">:selection-row</code> <code class="pill">:selection-checkmark</code> <code class="pill">:selection-checkbox</code> <code class="pill">:single</code> <code class="pill">:multiple</code></td></tr>
 <tr><td><code>.rx-list-section-header-cell.sticky</code></td><td><code class="pill">:pinned</code></td></tr>
 </tbody></table></div>
 <h2>Additional targets</h2>
@@ -8511,6 +8511,18 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 .rx-theme-atlantafx .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused,
 .rx-theme-atlantafx.rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused {
     -fx-background-color: -fx-background;
+}
+
+.rx-theme-atlantafx .rx-list-view:multiple:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:focused,
+.rx-theme-atlantafx.rx-list-view:multiple:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:focused {
+    -fx-background-color: -rx-focus, -rx-surface;
+    -fx-background-insets: 0, 1;
+}
+
+.rx-theme-atlantafx .rx-list-view:multiple:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused,
+.rx-theme-atlantafx.rx-list-view:multiple:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused {
+    -fx-background-color: -rx-focus, -fx-background;
+    -fx-background-insets: 0, 1;
 }
 
 .rx-list-view:selection-row &gt; .viewport &gt; .content &gt; .rx-list-cell &gt; .selection-indicator {

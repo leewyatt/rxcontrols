@@ -57,6 +57,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
             PseudoClass.getPseudoClass("selection-checkmark");
     private static final PseudoClass SELECTION_CHECKBOX_PSEUDO_CLASS =
             PseudoClass.getPseudoClass("selection-checkbox");
+    private static final PseudoClass SINGLE_PSEUDO_CLASS = PseudoClass.getPseudoClass("single");
+    private static final PseudoClass MULTIPLE_PSEUDO_CLASS = PseudoClass.getPseudoClass("multiple");
 
     private static final double FALLBACK_FIXED_CELL_SIZE = RXListView.DEFAULT_FIXED_CELL_SIZE;
     // Fallback content extents when the control is laid out unconstrained; real
@@ -655,6 +657,9 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         control.pseudoClassStateChanged(SELECTION_ROW_PSEUDO_CLASS, mode == RXListView.SelectionVisualMode.ROW);
         control.pseudoClassStateChanged(SELECTION_CHECKMARK_PSEUDO_CLASS, mode == RXListView.SelectionVisualMode.CHECKMARK);
         control.pseudoClassStateChanged(SELECTION_CHECKBOX_PSEUDO_CLASS, mode == RXListView.SelectionVisualMode.CHECKBOX);
+        SelectionMode selectionMode = control.getSelectionMode();
+        control.pseudoClassStateChanged(SINGLE_PSEUDO_CLASS, selectionMode == SelectionMode.SINGLE);
+        control.pseudoClassStateChanged(MULTIPLE_PSEUDO_CLASS, selectionMode == SelectionMode.MULTIPLE);
     }
 
     // ==================== Visible range ====================
@@ -1084,7 +1089,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         focusModel.moveItemsObserversToEnd();
         focusModel.syncSelectionLeadState();
         refreshSelectionAndFocus();
-        // The new model's cardinality may change the AUTO visual mode.
+        // The new model's cardinality may change the AUTO visual mode and the
+        // cardinality pseudo-classes.
         updateControlPseudoClasses();
         control.requestLayout();
     }
@@ -1101,8 +1107,8 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
 
     private void onSelectionModeChanged() {
         resetAnchor();
-        // The cardinality drives the AUTO visual mode, so refresh the pseudo-classes
-        // and re-render the cells.
+        // The cardinality drives the AUTO visual mode and the cardinality
+        // pseudo-classes, so refresh them and re-render the cells.
         updateControlPseudoClasses();
         requestLayoutPass();
     }

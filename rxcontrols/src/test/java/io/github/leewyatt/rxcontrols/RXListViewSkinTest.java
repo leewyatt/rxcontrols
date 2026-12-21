@@ -1101,6 +1101,20 @@ public class RXListViewSkinTest {
     }
 
     @Test
+    public void cardinalityPseudoClassesFollowTheSelectionMode() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = items(10);
+            StackPane root = host(view, 300, 400);
+            pump(root);
+            assertTrue(hasPseudo(view, "single") && !hasPseudo(view, "multiple"));
+            view.setSelectionMode(SelectionMode.MULTIPLE);
+            assertTrue(hasPseudo(view, "multiple") && !hasPseudo(view, "single"));
+            view.setSelectionModel(null);
+            assertFalse(hasPseudo(view, "single") || hasPseudo(view, "multiple"));
+        });
+    }
+
+    @Test
     public void stylesheetSetsVisualMode() throws Exception {
         onFx(() -> {
             RXListView<String> view = items(10);

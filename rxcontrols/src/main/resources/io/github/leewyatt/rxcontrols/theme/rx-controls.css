@@ -4535,6 +4535,20 @@
     -fx-background-color: -fx-background;
 }
 
+/* Under multiple selection the arrow keys move only the cursor, so it needs a ring of
+   its own; AtlantaFX's ListView selects as the cursor moves and has none. */
+.rx-theme-atlantafx .rx-list-view:multiple:focused > .viewport > .content > .rx-list-cell:focused,
+.rx-theme-atlantafx.rx-list-view:multiple:focused > .viewport > .content > .rx-list-cell:focused {
+    -fx-background-color: -rx-focus, -rx-surface;
+    -fx-background-insets: 0, 1;
+}
+
+.rx-theme-atlantafx .rx-list-view:multiple:focused > .viewport > .content > .rx-list-cell:selected:focused,
+.rx-theme-atlantafx.rx-list-view:multiple:focused > .viewport > .content > .rx-list-cell:selected:focused {
+    -fx-background-color: -rx-focus, -fx-background;
+    -fx-background-insets: 0, 1;
+}
+
 /* Leading selection indicator: reserves a constant width for the CHECKBOX / CHECKMARK
    indicator; ROW collapses it below for a flush-left plain list. */
 .rx-list-cell > .selection-indicator {
