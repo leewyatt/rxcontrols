@@ -199,6 +199,7 @@
  ******************************************************************************/
 .rx-command-palette.sampler-commands > .container > .rx-list-view {
     -rx-section-header-height: 2.75em; /* 33 */
+    -rx-wheel-multiplier: 1.35;
 }
 
 .rx-command-palette.sampler-commands > .container > .rx-list-view > .viewport > .content > .rx-list-cell > .container {
