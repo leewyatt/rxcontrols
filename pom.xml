@@ -167,6 +167,11 @@
                         <configuration>
                             <publishingServerId>central</publishingServerId>
                             <autoPublish>false</autoPublish>
+                            <!-- The plugin uploads one bundle at the last module of the build, so the samples
+                                 module is left out here; skipPublishing in that module would skip the upload -->
+                            <excludeArtifacts>
+                                <artifact>rxcontrols-samples</artifact>
+                            </excludeArtifacts>
                         </configuration>
                     </plugin>
 

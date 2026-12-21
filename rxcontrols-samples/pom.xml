@@ -16,30 +16,13 @@
     <name>rxcontrols-samples</name>
     <description>Demo application for rxcontrols. Not published to Maven Central.</description>
 
-    <!-- Not published to Maven Central: no upload, signature, sources or javadoc jar -->
+    <!-- Not published to Maven Central (the parent's release profile leaves it out of the bundle):
+         no signature, sources or javadoc jar -->
     <properties>
-        <maven.deploy.skip>true</maven.deploy.skip>
         <gpg.skip>true</gpg.skip>
         <maven.source.skip>true</maven.source.skip>
         <maven.javadoc.skip>true</maven.javadoc.skip>
     </properties>
-
-    <profiles>
-        <profile>
-            <id>release</id>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.sonatype.central</groupId>
-                        <artifactId>central-publishing-maven-plugin</artifactId>
-                        <configuration>
-                            <skipPublishing>true</skipPublishing>
-                        </configuration>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
-    </profiles>
 
     <dependencies>
         <dependency>
