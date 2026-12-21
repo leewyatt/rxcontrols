@@ -121,6 +121,31 @@ class RXTransferViewInteractionTest {
     }
 
     @Test
+    void rowFillMarksSkipUnmarkableRows() throws Exception {
+        runFx(() -> {
+            RXTransferView<String, String> view = new RXTransferView<>(Function.identity());
+            view.setAddValidator(item -> !item.equals("2"));
+            view.setSourceReorderable(false);
+            view.load(List.of("1", "2", "3"), List.of());
+            TransferTestSupport<String> page = new TransferTestSupport<>(view);
+            view.getScene().getStylesheets().add("data:text/css,"
+                    + ".rx-transfer-view .rx-list-view { -rx-selection-visual-mode: row; }");
+            page.layout();
+            assertEquals(RXListView.SelectionVisualMode.ROW, page.source.getSelectionVisualMode());
+            press(cell(page.source, 0), false);
+            assertEquals(List.of(0), page.source.getSelectionModel().getSelectedIndices());
+            press(cell(page.source, 1), false);
+            assertEquals(List.of(), page.source.getSelectionModel().getSelectedIndices());
+            assertEquals(1, page.source.getFocusedIndex());
+            key(page.source, KeyCode.DOWN);
+            assertEquals(List.of(2), page.source.getSelectionModel().getSelectedIndices());
+            key(page.source, KeyCode.UP);
+            assertEquals(List.of(), page.source.getSelectionModel().getSelectedIndices());
+            assertEquals(1, page.source.getFocusedIndex());
+        });
+    }
+
+    @Test
     void theCursorStaysWhenMarksElsewhereAreRestored() throws Exception {
         runFx(() -> {
             TransferTestSupport<String> page = fields();
