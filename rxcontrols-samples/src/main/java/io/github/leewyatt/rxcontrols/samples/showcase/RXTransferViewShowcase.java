@@ -115,6 +115,8 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
         source.textProperty().bindBidirectional(view.sourceHeaderTextProperty());
         TextField target = new TextField();
         target.textProperty().bindBidirectional(view.targetHeaderTextProperty());
+        TextField prompt = new TextField();
+        prompt.textProperty().bindBidirectional(view.searchPromptTextProperty());
         CheckBox sourceIcon = new CheckBox("Source icon");
         CheckBox targetIcon = new CheckBox("Target icon");
         Region fieldsIcon = headerIcon("fields-icon");
@@ -178,7 +180,8 @@ public class RXTransferViewShowcase extends RXShowcaseApplication {
 
         return List.of(
                 section("Layout", createGrid(row("Orientation", orientation), row("Source title", source),
-                        row("Target title", target), row(new HBox(12, sourceIcon, targetIcon)),
+                        row("Target title", target), row("Search prompt", prompt),
+                        row(new HBox(12, sourceIcon, targetIcon)),
                         row(new HBox(12, search, selectAll, counts)),
                         row(new HBox(12, sourceOrder, targetOrder)), row(transferOnDoubleClick), row(disabled))),
                 section("Rules and presentation", createGrid(row(restrictAdd), row(restrictReturn),

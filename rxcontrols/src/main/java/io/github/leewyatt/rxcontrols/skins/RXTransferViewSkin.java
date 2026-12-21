@@ -379,7 +379,7 @@ public class RXTransferViewSkin<T, K> extends RXSkinBase<RXTransferView<T, K>> {
             query.setLeading(searchIcon);
             query.setTrailing(createClearButton());
             query.setMinWidth(0);
-            query.setPromptText(Translations.text("RXTransferView.search"));
+            disposer.registerBinding(query.promptTextProperty(), getSkinnable().searchPromptTextProperty());
             disposer.registerListener(query.textProperty(), () -> refresh(this));
             disposer.registerEventHandler(query, ActionEvent.ACTION, event -> {
                 event.consume();

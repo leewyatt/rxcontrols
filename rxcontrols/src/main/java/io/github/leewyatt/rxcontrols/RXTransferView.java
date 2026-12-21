@@ -361,6 +361,30 @@ public class RXTransferView<T, K> extends Control {
         searchable.set(value);
     }
 
+    // ==================== Search Prompt Text ====================
+
+    private final StringProperty searchPromptText =
+            new SimpleStringProperty(this, "searchPromptText", Translations.text("RXTransferView.search"));
+
+    /**
+     * Text shown in both empty search fields, such as what the
+     * {@link #filterFactoryProperty() filter} matches. Initially localized. Null shows none.
+     * @return the searchPromptText property
+     */
+    public final StringProperty searchPromptTextProperty() {
+        return searchPromptText;
+    }
+
+    /** @return the search prompt text, or {@code null} */
+    public final String getSearchPromptText() {
+        return searchPromptText.get();
+    }
+
+    /** @param value the search prompt text, or {@code null} for none */
+    public final void setSearchPromptText(String value) {
+        searchPromptText.set(value);
+    }
+
     // ==================== Select All Enabled ====================
 
     private final BooleanProperty selectAllEnabled =
