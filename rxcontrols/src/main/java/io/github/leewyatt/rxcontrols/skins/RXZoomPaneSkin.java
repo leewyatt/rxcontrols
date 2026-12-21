@@ -75,7 +75,7 @@ public class RXZoomPaneSkin extends RXSkinBase<RXZoomPane> {
         viewport.getChildren().add(contentWrapper);
         getChildren().add(viewport);
 
-        disposer.registerListener(pane.contentProperty(), this::replaceContent);
+        disposer.registerListener(pane.contentProperty(), (observable, old, value) -> replaceContent());
         disposer.registerListener(pane.viewProperty(), this::render);
         disposer.registerListener(pane.sceneProperty(), this::observeScene);
         disposer.registerEventFilter(viewport, ScrollEvent.SCROLL, this::scroll);

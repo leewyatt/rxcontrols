@@ -1,7 +1,11 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.skins.RXZoomPaneSkin;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
@@ -229,6 +233,33 @@ class RXZoomPaneTest {
             source.set(null);
             assertNull(pane.getView());
             assertTrue(pane.contentProperty().isBound());
+        });
+    }
+
+    @Test
+    void recomputedBindingWithTheSameContentKeepsTheView() throws Exception {
+        runFx(() -> {
+            Rectangle page = new Rectangle(1600, 900);
+            ObservableList<Node> pages = FXCollections.observableArrayList(page);
+            SimpleIntegerProperty index = new SimpleIntegerProperty();
+            RXZoomPane pane = pane(null);
+            pane.contentProperty().bind(Bindings.valueAt(pages, index));
+            pane.layout();
+            pane.zoomTo(2);
+            pane.centerOn(new Point2D(1100, 550));
+            RXZoomPane.View before = pane.getView();
+            AtomicInteger moves = new AtomicInteger();
+            page.parentProperty().addListener(observable -> moves.incrementAndGet());
+            pages.add(new Rectangle(300, 200));
+            assertSame(before, pane.getView());
+            pane.layout();
+            assertSame(before, pane.getView());
+            assertEquals(0, moves.get());
+            index.set(1);
+            assertNull(page.getParent());
+            pane.layout();
+            assertTrue(pane.getView().fitting());
+            assertEquals(300, pane.getView().contentBounds().getWidth());
         });
     }
 

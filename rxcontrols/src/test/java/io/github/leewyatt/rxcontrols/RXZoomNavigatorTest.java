@@ -1,6 +1,10 @@
 package io.github.leewyatt.rxcontrols;
 
 import io.github.leewyatt.rxcontrols.RXZoomNavigator.PreviewMode;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.event.EventType;
 import javafx.geometry.Insets;
 import javafx.geometry.Point2D;
@@ -336,6 +340,45 @@ class RXZoomNavigatorTest {
             });
             PulseTestSupport.waitPulses(100);
             runFx(() -> assertNull(v.preview.getImage()));
+        } finally {
+            runFx(window::close);
+        }
+    }
+
+    @Test
+    void recomputedBindingsWithTheSameValueKeepTheSnapshot() throws Exception {
+        MapView v = onFx(() -> new MapView(null));
+        ObservableList<RXZoomPane> panes = FXCollections.observableArrayList(v.pane);
+        ObservableList<Node> pages = FXCollections.observableArrayList(new Rectangle(1600, 900));
+        SimpleDoubleProperty sideWidth = new SimpleDoubleProperty(320);
+        Stage window = onFx(() -> {
+            v.map.zoomPaneProperty().bind(Bindings.valueAt(panes, 0));
+            v.pane.contentProperty().bind(Bindings.valueAt(pages, 0));
+            v.map.previewModeProperty().bind(Bindings.createObjectBinding(
+                    () -> sideWidth.get() > 200 ? PreviewMode.SNAPSHOT : PreviewMode.OUTLINE, sideWidth));
+            Stage stage = new Stage();
+            stage.setScene(v.root.getScene());
+            stage.show();
+            return stage;
+        });
+        try {
+            Image first = awaitPreview(v.preview, null);
+            runFx(() -> {
+                panes.add(new RXZoomPane());
+                assertSame(first, v.preview.getImage());
+                pages.add(new Rectangle(300, 200));
+                assertSame(first, v.preview.getImage());
+                sideWidth.set(350);
+                assertSame(first, v.preview.getImage());
+            });
+            PulseTestSupport.waitPulses(100);
+            runFx(() -> {
+                assertSame(first, v.preview.getImage());
+                sideWidth.set(150);
+                assertNull(v.preview.getImage());
+                sideWidth.set(250);
+            });
+            awaitPreview(v.preview, first);
         } finally {
             runFx(window::close);
         }

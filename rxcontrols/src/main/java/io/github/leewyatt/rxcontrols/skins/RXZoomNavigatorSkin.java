@@ -8,6 +8,8 @@ import io.github.leewyatt.rxcontrols.internal.ZoomPaneAccess;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
 import javafx.geometry.Point2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
@@ -44,9 +46,9 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
 
     private final InvalidationListener skinListener = observable -> activate();
     private final InvalidationListener viewListener = observable -> updateView();
-    private final InvalidationListener contentListener = observable -> resetPreview();
+    private final ChangeListener<Node> contentListener = (observable, old, value) -> resetPreview();
     private final WeakInvalidationListener weakView = new WeakInvalidationListener(viewListener);
-    private final WeakInvalidationListener weakContent = new WeakInvalidationListener(contentListener);
+    private final WeakChangeListener<Node> weakContent = new WeakChangeListener<>(contentListener);
     private RXZoomPane pane;
     private boolean installed;
     private boolean captureRequested;
@@ -88,8 +90,9 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
             child.setMouseTransparent(true);
         }
         getChildren().add(container);
-        disposer.registerListener(nav.zoomPaneProperty(), this::connect);
-        disposer.registerListener(nav.previewModeProperty(), this::resetPreview);
+        // Change listeners: a recomputed binding with the same value must not retake the picture.
+        disposer.registerListener(nav.zoomPaneProperty(), (observable, old, value) -> connect());
+        disposer.registerListener(nav.previewModeProperty(), (observable, old, value) -> resetPreview());
         disposer.registerListener(nav.sceneProperty(), () -> previous = null);
         // Either preferred size determines the other, and the region caches both.
         disposer.registerListener(nav.prefWidthProperty(), nav::requestLayout);

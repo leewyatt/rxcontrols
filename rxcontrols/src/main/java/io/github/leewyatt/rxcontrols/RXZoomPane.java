@@ -157,11 +157,18 @@ public class RXZoomPane extends Control {
     // ==================== Content ====================
 
     private final ObjectProperty<Node> content = new SimpleObjectProperty<>(this, "content") {
+        private Node current;
+
         @Override
         protected void invalidated() {
-            retained = null;
-            view.set(null);
-            requestLayout();
+            // A binding may be recomputed and still return the same node.
+            Node value = get();
+            if (value != current) {
+                current = value;
+                retained = null;
+                view.set(null);
+                requestLayout();
+            }
         }
     };
 
