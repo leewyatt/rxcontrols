@@ -152,7 +152,6 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
         placeholder.getStyleClass().add("placeholder");
         list.setFocusTraversable(false);
         list.setFixedCellSize(-1.0);
-        list.setSmoothScrolling(false);
         list.setStickySectionHeader(false);
         // Rows are highlighted, never checked. Bound, so a stylesheet cannot give them marks.
         disposer.registerBinding(list.selectionVisualModeProperty(),

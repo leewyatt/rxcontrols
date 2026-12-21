@@ -19,6 +19,7 @@ import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Region;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 import org.junit.jupiter.api.AfterEach;
@@ -79,7 +80,7 @@ public class SamplerCommandsTest {
 
     // ==================== Catalog ====================
 
-    /** Every page is one command, in order, followed by the two commands with choices. */
+    /** The two appearance commands come first, followed by every page in navigation order. */
     @Test
     public void everyPageThemeAndTransitionIsACommand() {
         List<String> selected = new ArrayList<>();
@@ -91,9 +92,14 @@ public class SamplerCommandsTest {
         List<SamplerEntry> entries = SamplerCatalog.entries();
         List<RXCommand> commands = SamplerCommands.create(entries, opened::add, transitions);
 
-        assertEquals(entries.size() + 2, commands.size());
+        RXCommand theme = commands.get(0);
+        RXCommand transition = commands.get(1);
+        assertEquals("Appearance", theme.getSection());
+        assertEquals("Appearance", transition.getSection());
+        List<RXCommand> pages = commands.subList(2, commands.size());
+        assertEquals(entries.size(), pages.size());
         for (int i = 0; i < entries.size(); i++) {
-            RXCommand page = commands.get(i);
+            RXCommand page = pages.get(i);
             assertEquals(entries.get(i).name(), page.getText());
             assertEquals("Navigation", page.getSection());
             assertTrue(page.getKeywords().contains(entries.get(i).category().title()));
@@ -101,16 +107,14 @@ public class SamplerCommandsTest {
                 assertTrue(page.getKeywords().contains(variant.typeName()));
             }
         }
-        commands.get(3).getOnAction().handle(null);
+        pages.get(3).getOnAction().handle(null);
         assertEquals(List.of(entries.get(3)), opened);
 
-        RXCommand theme = commands.get(entries.size());
         assertEquals(ShowcaseThemes.all().size(), theme.getChildren().size());
         assertEquals(List.of("Switch to Primer Dark", "Switch to Nord Dark", "Switch to Cupertino Dark"),
                 theme.getChildren().stream().filter(command -> command.getKeywords().contains("night"))
                         .map(RXCommand::getText).toList());
 
-        RXCommand transition = commands.get(entries.size() + 1);
         assertEquals(List.copyOf(transitions.keySet()),
                 transition.getChildren().stream().map(RXCommand::getText).toList());
         transition.getChildren().get(1).getOnAction().handle(null);
@@ -131,6 +135,22 @@ public class SamplerCommandsTest {
     }
 
     // ==================== Searching ====================
+
+    @Test
+    public void appearanceFollowsOnlyRecentCommands() throws Exception {
+        runOnFx(() -> withSampler(sampler -> {
+            sampler.openPalette();
+            assertEquals(List.of("Appearance", "Navigation"), sampler.headings());
+            sampler.type("theme");
+            assertTrue(sampler.headings().isEmpty());
+            sampler.type("");
+            assertEquals(List.of("Appearance", "Navigation"), sampler.headings());
+            sampler.key(KeyCode.ESCAPE);
+            sampler.run("fade");
+            sampler.openPalette();
+            assertEquals(List.of("Recent", "Appearance", "Navigation"), sampler.headings());
+        }));
+    }
 
     /** The queries the palette is meant to be good at, with the real catalog. */
     @Test
@@ -333,6 +353,18 @@ public class SamplerCommandsTest {
             type(query);
             key(KeyCode.ENTER);
             assertFalse(palette.isShowing(), query);
+        }
+
+        private List<String> headings() {
+            return palette.lookupAll(".rx-list-section-header-cell").stream()
+                    .filter(Node::isVisible)
+                    .sorted(Comparator.comparingDouble(cell -> cell.localToScene(0.0, 0.0).getY()))
+                    .map(cell -> {
+                        Region icon = assertInstanceOf(Region.class, cell.lookup(".command-heading > .icon"));
+                        assertNotNull(icon.getShape());
+                        return assertInstanceOf(Label.class, cell.lookup(".command-heading > .title")).getText();
+                    })
+                    .toList();
         }
 
         private List<String> titles() {

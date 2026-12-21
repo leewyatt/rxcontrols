@@ -132,6 +132,7 @@ public class RXSampler extends Application {
                 nav.focusSearch();
             }
         });
+        palette.getStyleClass().add("sampler-commands");
         palette.getCommands().setAll(SamplerCommands.create(entries, this::openFromPalette, transitions));
         Runnable showPalette = () -> palette.show(commandsButton);
         // Taken keys stay with what took them, and the button does not name them.
