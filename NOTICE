@@ -20,3 +20,12 @@ in io.github.leewyatt.rxcontrols.layout.DashboardDrag.
     * licenses/LICENSE.gridstack.txt (MIT License)
   * HOMEPAGE:
     * https://github.com/gridstack/gridstack.js
+
+The sample application in this repository (rxcontrols-samples), which is not
+part of the published library, uses icons from Google's Material Icons in its
+demos.
+
+  * LICENSE:
+    * Apache License, Version 2.0 (see LICENSE)
+  * HOMEPAGE:
+    * https://github.com/google/material-design-icons
