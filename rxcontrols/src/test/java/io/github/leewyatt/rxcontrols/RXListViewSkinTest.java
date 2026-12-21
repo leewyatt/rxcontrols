@@ -505,6 +505,8 @@ public class RXListViewSkinTest {
             pump(root);
             key(view, KeyCode.DOWN, false, false);
             key(view, KeyCode.SPACE, false, false);
+            assertTrue(view.getSelectionModel().isSelected(0), "space toggles the focused row on");
+            key(view, KeyCode.SPACE, false, false);
             assertFalse(view.getSelectionModel().isSelected(0), "space toggles the focused row off");
         });
     }
@@ -542,11 +544,11 @@ public class RXListViewSkinTest {
         onFx(() -> {
             RXListView<String> view = items(10);
             view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW); // arrows select (not checkbox-accumulate)
             StackPane root = host(view, 300, 400);
             pump(root);
-            key(view, KeyCode.DOWN, false, false); // select + focus 0
-            key(view, KeyCode.DOWN, true, true);   // Shift + Shortcut together
+            key(view, KeyCode.DOWN, false, false);  // focus 0
+            key(view, KeyCode.SPACE, false, false); // select 0
+            key(view, KeyCode.DOWN, true, true);    // Shift + Shortcut together
             assertEquals(List.of(0), List.copyOf(view.getSelectionModel().getSelectedIndices()),
                     "Shortcut wins over Shift: focus-only move, no range extension (matches the pointer path)");
             assertEquals(1, view.getFocusedIndex(), "the focus cursor still moved");
@@ -1033,6 +1035,29 @@ public class RXListViewSkinTest {
             assertEquals(List.of(2, 5), new ArrayList<>(view.getSelectionModel().getSelectedIndices()));
             press(cellByIndex(view, 2), false, false);
             assertFalse(view.getSelectionModel().isSelected(2), "clicking again unchecks");
+        });
+    }
+
+    @Test
+    public void multipleSelectionTogglesInEveryVisualMode() throws Exception {
+        onFx(() -> {
+            for (RXListView.SelectionVisualMode mode : RXListView.SelectionVisualMode.values()) {
+                RXListView<String> view = items(10);
+                view.setSelectionMode(SelectionMode.MULTIPLE);
+                view.setSelectionVisualMode(mode);
+                pump(host(view, 300, 400));
+                press(cellByIndex(view, 2), false, false);
+                press(cellByIndex(view, 5), false, false);
+                assertEquals(List.of(2, 5), new ArrayList<>(view.getSelectionModel().getSelectedIndices()),
+                        mode + ": a plain click adds the row");
+                key(view, KeyCode.DOWN, false, false);
+                assertEquals(6, view.getFocusedIndex(), mode + ": the arrow moves the cursor");
+                assertEquals(List.of(2, 5), new ArrayList<>(view.getSelectionModel().getSelectedIndices()),
+                        mode + ": the arrow keeps the marks");
+                press(cellByIndex(view, 2), false, false);
+                assertEquals(List.of(5), new ArrayList<>(view.getSelectionModel().getSelectedIndices()),
+                        mode + ": a plain click on a selected row removes it");
+            }
         });
     }
 
@@ -1855,35 +1880,34 @@ public class RXListViewSkinTest {
     }
 
     /**
-     * Verifies a secondary-button press on a selected row keeps the selection and the
-     * focus, as ListView does.
+     * Verifies that under single selection a secondary-button press on the selected row
+     * keeps the selection and the focus, as ListView does.
      */
     @Test
     public void secondaryPressOnASelectedRowKeepsTheSelection() throws Exception {
         onFx(() -> {
-            RXListView<String> view = items(20);
+            RXListView<String> view = items(20); // SINGLE
             view.setFixedCellSize(20);
-            view.setSelectionMode(SelectionMode.MULTIPLE);
-            view.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
             pump(host(view, 300, 400));
             press(cellByIndex(view, 2), false, false);
-            press(cellByIndex(view, 5), false, true);
+            key(view, KeyCode.DOWN, false, true); // Shortcut moves the focus only
             secondaryPress(cellByIndex(view, 2));
-            assertEquals(List.of(2, 5), view.getSelectionModel().getSelectedIndices());
-            assertEquals(5, view.getFocusedIndex());
+            assertEquals(List.of(2), view.getSelectionModel().getSelectedIndices());
+            assertEquals(3, view.getFocusedIndex());
         });
     }
 
     /**
-     * Verifies that where a plain press toggles a row (checkbox or checkmark, multiple
-     * selection), a secondary-button press only moves the focus to the row, checked or
+     * Verifies that under multiple selection, where a plain press toggles a row in every
+     * visual mode, a secondary-button press only moves the focus to the row, checked or
      * not, as a CheckBox ignores the secondary button.
      */
     @Test
     public void secondaryPressInACheckListOnlyMovesTheFocus() throws Exception {
         onFx(() -> {
             for (RXListView.SelectionVisualMode mode
-                    : List.of(RXListView.SelectionVisualMode.CHECKBOX, RXListView.SelectionVisualMode.CHECKMARK)) {
+                    : List.of(RXListView.SelectionVisualMode.CHECKBOX, RXListView.SelectionVisualMode.CHECKMARK,
+                    RXListView.SelectionVisualMode.ROW)) {
                 RXListView<String> view = items(20);
                 view.setFixedCellSize(20);
                 view.setSelectionMode(SelectionMode.MULTIPLE);

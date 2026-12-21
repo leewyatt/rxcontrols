@@ -1404,11 +1404,10 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
     }
 
     // Navigation works on item indices and the focus model; selection follows the
-    // modifier keys and the visual mode: Shortcut = move focus only; Shift = extend
-    // range from the anchor; a plain arrow selects in ROW / single-selection
-    // (highlight follows the cursor) but only moves focus in an accumulate mode
-    // (checkbox / checkmark multiple), so arrowing never wipes the accumulated
-    // selection — Space toggles there instead.
+    // modifier keys and the cardinality: Shortcut = move focus only; Shift = extend
+    // range from the anchor; a plain arrow selects under single selection (highlight
+    // follows the cursor) but only moves focus under multiple selection, so arrowing
+    // never wipes the accumulated selection — Space toggles there instead.
     private void moveTo(int target, boolean shift, boolean shortcut) {
         MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
         // Without a selection model navigation still moves the keyboard focus and
@@ -1585,7 +1584,7 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         int index = cell.getIndex();
         MultipleSelectionModel<T> sm = control.getSelectionModel();
         boolean accumulate = isAccumulateMode();
-        // Where a plain press toggles a check, a secondary press leaves the checks alone,
+        // Where a plain press toggles a row, a secondary press leaves the selection alone,
         // as a CheckBox does, and only moves the focus to the row.
         if (secondary && accumulate) {
             focusModel.focus(index);
@@ -1620,23 +1619,18 @@ public class RXListViewSkin<T> extends RXSkinBase<RXListView<T>> {
         toggleSection(sectionIndex);
     }
 
-    // "Accumulate" modes show a per-item indicator (checkbox / checkmark) in
-    // multiple-selection, where a plain click toggles that one row (and a plain
-    // arrow only moves the cursor) — independent toggling, not "replace with the
-    // clicked row". ROW (a whole-row highlight) and any single-selection mode use
-    // the native replace-on-plain semantics instead.
+    // Under multiple selection a plain click toggles that one row and a plain arrow
+    // only moves the cursor, in every visual mode: a stylesheet can switch the mode,
+    // and a theme must not change what a click does to the selection. Single
+    // selection uses the native replace-on-plain semantics.
     private boolean isAccumulateMode() {
         MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();
-        if (sm == null || sm.getSelectionMode() != SelectionMode.MULTIPLE) {
-            return false;
-        }
-        RXListView.SelectionVisualMode mode = effectiveSelectionVisualMode();
-        return mode == RXListView.SelectionVisualMode.CHECKBOX || mode == RXListView.SelectionVisualMode.CHECKMARK;
+        return sm != null && sm.getSelectionMode() == SelectionMode.MULTIPLE;
     }
 
     // Pointer selection: any press first updates focus. Ctrl toggles just that row
     // (priority over Shift, mirroring CellBehaviorBase); Shift extends the range
-    // from the anchor (replace); a plain press toggles in an accumulate mode (so
+    // from the anchor (replace); a plain press toggles under multiple selection (so
     // rapid clicking selects / deselects freely) or replaces otherwise.
     private void handlePointerSelect(MouseEvent event, int index, boolean accumulate) {
         MultipleSelectionModel<T> sm = getSkinnable().getSelectionModel();

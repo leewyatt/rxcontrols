@@ -130,8 +130,8 @@ public class RXListViewShowcase extends RXShowcaseApplication {
                 row("Visual", visual),
                 row(actionStatus),
                 row(hint("Visual mode is purely the appearance of one selection — switch it freely without losing "
-                        + "state. ROW/CHECKMARK: click replaces, Ctrl toggles, arrows select. CHECKBOX: click "
-                        + "toggles, arrows move the cursor, Space toggles. Shift extends a range; Enter or "
+                        + "state or changing what a click does. MULTIPLE: click toggles a row, arrows move the "
+                        + "cursor, Space toggles. SINGLE: click and arrows select. Shift extends a range; Enter or "
                         + "double-click activates.")));
     }
 

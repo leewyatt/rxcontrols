@@ -69,7 +69,11 @@ import java.util.Objects;
  * re-selects and never empties), selects all with {@code Shortcut+A} (in
  * multiple-selection mode), jumps to an item by first-letter type-ahead, and activates the focused
  * item — firing {@link #onActionProperty() onAction} — with {@code Enter} or a
- * double-click. Unlike {@link RXTileView} and {@link RXMasonryView}, there is no
+ * double-click. Under multiple selection a plain click toggles the clicked row and
+ * a plain arrow only moves the cursor, whatever the
+ * {@link #selectionVisualModeProperty() selectionVisualMode}: a plain click never
+ * replaces the selection as it does in {@link javafx.scene.control.ListView}.
+ * Unlike {@link RXTileView} and {@link RXMasonryView}, there is no
  * marquee (drag-rectangle) selection. There is no property to switch the keyboard
  * handling off; to disable a key (or all of them), add a consuming filter, e.g.
  * {@code listView.addEventFilter(KeyEvent.KEY_PRESSED, KeyEvent::consume)}.
@@ -255,10 +259,9 @@ public class RXListView<T> extends Control {
      *   <li>{@link #AUTO} — derives from the cardinality.</li>
      * </ul>
      *
-     * <p>Under multiple selection, a plain click in {@code CHECKMARK} or
-     * {@code CHECKBOX} mode toggles that one row; in {@code ROW} mode, and in every
-     * mode under single selection, a plain click replaces the selection with the
-     * clicked row.</p>
+     * <p>The mode changes only the look. What a click does follows the cardinality:
+     * under multiple selection a plain click toggles that one row in every mode;
+     * under single selection it replaces the selection with the clicked row.</p>
      */
     public enum SelectionVisualMode {
 
@@ -268,18 +271,10 @@ public class RXListView<T> extends Control {
         /** Full-row highlight of the selected rows. */
         ROW,
 
-        /**
-         * A lightweight leading checkmark on each selected row; under multiple
-         * selection a row click toggles selection, under single selection it
-         * replaces it.
-         */
+        /** A lightweight leading checkmark on each selected row. */
         CHECKMARK,
 
-        /**
-         * A leading checkbox per row, checked when the row is selected; under multiple
-         * selection a row click toggles selection, under single selection it replaces
-         * it.
-         */
+        /** A leading checkbox per row, checked when the row is selected. */
         CHECKBOX;
 
         /**
@@ -570,12 +565,11 @@ public class RXListView<T> extends Control {
      * default) derives from the cardinality: single selection looks like
      * {@link SelectionVisualMode#ROW ROW}, multiple like
      * {@link SelectionVisualMode#CHECKBOX CHECKBOX}. A {@code null} value is
-     * treated as {@code AUTO}. Switching modes keeps the selection. Under multiple
-     * selection the mode also decides what a plain click does: it toggles the row
-     * in {@code CHECKMARK} and {@code CHECKBOX}, and replaces the selection in
-     * {@code ROW}. Styleable via {@code -rx-selection-visual-mode} ({@code auto},
-     * {@code row}, {@code checkmark} or {@code checkbox}), so a stylesheet can also
-     * change the lists inside another control.
+     * treated as {@code AUTO}. The mode changes only the look: switching it keeps
+     * the selection and what a click does. Styleable via
+     * {@code -rx-selection-visual-mode} ({@code auto}, {@code row}, {@code checkmark}
+     * or {@code checkbox}), so a stylesheet can also change the lists inside another
+     * control.
      *
      * @return the selection-visual-mode property
      */
