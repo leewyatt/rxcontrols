@@ -29,6 +29,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Path;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.transform.Rotate;
 import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -85,6 +86,11 @@ class RXZoomNavigatorTest {
                     false, false, false, false, false, new PickResult(container, p.getX(), p.getY())));
         }
 
+        void framed(boolean expected) {
+            assertEquals(expected, frame.isVisible());
+            assertEquals(expected, mask.isVisible());
+        }
+
         void frame(double x, double y, double width, double height) {
             assertEquals(x, frame.getLayoutX() - outline.getLayoutX(), EPSILON);
             assertEquals(y, frame.getLayoutY() - outline.getLayoutY(), EPSILON);
@@ -107,8 +113,6 @@ class RXZoomNavigatorTest {
     void cornerMapTracksZoomAndOffCenterGrabWithoutJumping() throws Exception {
         runFx(() -> {
             MapView v = new MapView(new Rectangle(1600, 900));
-            assertEquals(PreviewMode.OUTLINE, v.map.getPreviewMode());
-            assertNull(v.preview.getImage());
             assertEquals(800, v.map.getLayoutX() + v.map.getWidth());
             assertEquals(600, v.map.getLayoutY() + v.map.getHeight());
             v.frame(0, 0, 180, 101.25);
@@ -262,6 +266,63 @@ class RXZoomNavigatorTest {
             v.frame(0, 0, 180, 90);
             assertFalse(v.mask.contains(x + 10, y + 45));
         });
+    }
+
+    @Test
+    void frameAndMaskAppearOnlyWhilePartOfTheContentIsHidden() throws Exception {
+        runFx(() -> {
+            MapView v = new MapView(new Rectangle(1600, 900));
+            v.framed(false);
+            v.pane.zoomTo(1);
+            v.framed(true);
+            v.pane.fitToViewport();
+            v.pane.zoomOut();
+            v.framed(false);
+            Rectangle tilted = new Rectangle(1600.3, 900.7);
+            tilted.setLayoutX(0.1);
+            tilted.getTransforms().add(new Rotate(7));
+            v.pane.setContent(tilted);
+            v.layout();
+            v.framed(false);
+            v.pane.zoomIn();
+            v.framed(true);
+            // At fit the visible width of this strip rounds one unit below its width.
+            v.pane.setContent(new Rectangle(1006, 100));
+            v.layout();
+            v.framed(false);
+            v.pane.setContent(new Rectangle(200, 150));
+            v.layout();
+            v.pane.zoomTo(2);
+            assertFalse(v.pane.getView().fitting());
+            v.framed(false);
+            v.pane.zoomTo(8);
+            v.framed(true);
+        });
+    }
+
+    @Test
+    void snapshotIsTheDefaultAndNullSelectsIt() throws Exception {
+        MapView v = onFx(() -> new MapView(new Rectangle(1600, 900, Color.TEAL)));
+        Stage window = onFx(() -> {
+            assertEquals(PreviewMode.SNAPSHOT, v.map.getPreviewMode());
+            Stage stage = new Stage();
+            stage.setScene(v.root.getScene());
+            stage.show();
+            return stage;
+        });
+        try {
+            Image first = awaitPreview(v.preview, null);
+            runFx(() -> {
+                v.map.setPreviewMode(PreviewMode.OUTLINE);
+                assertNull(v.preview.getImage());
+                v.map.setPreviewMode(null);
+            });
+            Image second = awaitPreview(v.preview, first);
+            runFx(v.map::refreshPreview);
+            awaitPreview(v.preview, second);
+        } finally {
+            runFx(window::close);
+        }
     }
 
     @Test
@@ -458,7 +519,7 @@ class RXZoomNavigatorTest {
             Thread.UncaughtExceptionHandler previous = thread.getUncaughtExceptionHandler();
             thread.setUncaughtExceptionHandler((t, e) -> errors.add(e));
             try {
-                map.setPreviewMode(PreviewMode.SNAPSHOT);
+                map.setPreviewMode(PreviewMode.OUTLINE);
                 pane.setContent(new Rectangle(800, 600));
                 map.setZoomPane(new RXZoomPane());
             } finally {

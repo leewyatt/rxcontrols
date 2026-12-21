@@ -14,9 +14,11 @@ import javafx.scene.control.Skin;
  * The map can live beside the pane or over it in a StackPane. Keep it
  * outside the pane's content.
  *
- * <p>The default outline tracks the visible area without rendering the
- * content again. For static pictures, choose {@link PreviewMode#SNAPSHOT}
- * to include a thumbnail. The frame is live in both modes.
+ * <p>By default the map shows a thumbnail captured once per content node.
+ * For content that keeps changing, choose {@link PreviewMode#OUTLINE},
+ * which tracks the visible area without rendering the content again. In
+ * both modes the frame and the dimmed surroundings appear while part of
+ * the content is out of view.
  *
  * <p>By default the map takes the proportions of the content, up to 180 by
  * 120 units without the padding around it. To resize it, set the preferred
@@ -95,11 +97,11 @@ public class RXZoomNavigator extends Control {
     // ==================== Preview ====================
 
     private final ObjectProperty<PreviewMode> previewMode =
-            new SimpleObjectProperty<>(this, "previewMode", PreviewMode.OUTLINE);
+            new SimpleObjectProperty<>(this, "previewMode", PreviewMode.SNAPSHOT);
 
     /**
-     * The preview mode, initially {@link PreviewMode#OUTLINE}. Null also
-     * selects the outline. Snapshot mode captures once when a pane and its
+     * The preview mode, initially {@link PreviewMode#SNAPSHOT}. Null also
+     * selects the snapshot. Snapshot mode captures once when a pane and its
      * content become available, and again after replacing either or entering
      * the mode again. A new skin starts with a fresh cache.
      *

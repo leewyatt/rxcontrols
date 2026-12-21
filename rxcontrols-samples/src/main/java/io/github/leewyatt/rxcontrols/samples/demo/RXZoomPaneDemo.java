@@ -63,7 +63,6 @@ public class RXZoomPaneDemo extends Application {
         photo.setInitialZoom(1.5);
         photo.setPadding(new Insets(4));
         RXZoomNavigator map = new RXZoomNavigator(photo);
-        map.setPreviewMode(RXZoomNavigator.PreviewMode.SNAPSHOT);
         StackPane viewer = new StackPane(photo, map);
         StackPane.setAlignment(map, Pos.BOTTOM_RIGHT);
         StackPane.setMargin(map, new Insets(12));

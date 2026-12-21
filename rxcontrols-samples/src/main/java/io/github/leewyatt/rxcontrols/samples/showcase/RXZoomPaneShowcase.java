@@ -59,7 +59,6 @@ public class RXZoomPaneShowcase extends RXShowcaseApplication {
         picture = new ImageView(image(2));
         pane = new RXZoomPane(picture);
         map = new RXZoomNavigator(pane);
-        map.setPreviewMode(navigation ? PreviewMode.SNAPSHOT : PreviewMode.OUTLINE);
         StackPane viewer = new StackPane(pane, map);
         StackPane.setAlignment(map, Pos.BOTTOM_RIGHT);
         StackPane.setMargin(map, new Insets(12));

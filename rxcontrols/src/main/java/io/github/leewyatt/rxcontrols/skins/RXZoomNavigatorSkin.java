@@ -35,6 +35,7 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
     private static final double MAP_HEIGHT = 120;
     private static final double MIN_HIT_SIZE = 12;
     private static final double MAX_PREVIEW_SIDE = 1024;
+    private static final int ROUNDING_ULPS = 8;
 
     private final Pane container = new Pane();
     private final Region outline = new Region();
@@ -278,6 +279,9 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
                 new MoveTo(x, y), new HLineTo(x + w), new VLineTo(y + h), new HLineTo(x), new ClosePath(),
                 new MoveTo(frameX, frameY), new HLineTo(frameX + frameW), new VLineTo(frameY + frameH),
                 new HLineTo(frameX), new ClosePath());
+        boolean partial = !showsAll(view);
+        frame.setVisible(partial);
+        mask.setVisible(partial);
         if (previewBounds != null && !previewBounds.equals(full)) {
             clearPreview();
         }
@@ -294,14 +298,14 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
 
     private void resetPreview() {
         clearPreview();
-        captureRequested = getSkinnable().getPreviewMode() == PreviewMode.SNAPSHOT;
+        captureRequested = getSkinnable().getPreviewMode() != PreviewMode.OUTLINE;
         getSkinnable().requestLayout();
         updateView();
     }
 
     /** Requests a new snapshot on the next usable layout in snapshot mode. */
     public void refreshPreview() {
-        if (installed && getSkinnable().getPreviewMode() == PreviewMode.SNAPSHOT) {
+        if (installed && getSkinnable().getPreviewMode() != PreviewMode.OUTLINE) {
             pending = null;
             captureRequested = true;
             getSkinnable().requestLayout();
@@ -346,7 +350,7 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
         }
         event.consume();
         View view = pane.getView();
-        if (view.visibleBounds().equals(view.contentBounds())) {
+        if (showsAll(view)) {
             return;
         }
         if (hits(event.getX(), frame.getLayoutX(), frame.getWidth())
@@ -357,6 +361,19 @@ public class RXZoomNavigatorSkin extends RXSkinBase<RXZoomNavigator> {
             pane.centerOn(new Point2D(view.contentBounds().getMinX() + x / scale,
                     view.contentBounds().getMinY() + y / scale));
         }
+    }
+
+    // Compare extents, not origins: the visible origin is recomputed from the center and
+    // rarely matches a fractional content origin exactly. At fit, rounding can also leave
+    // the visible extent a unit short of the content.
+    private static boolean showsAll(View view) {
+        Rectangle2D full = view.contentBounds();
+        Rectangle2D visible = view.visibleBounds();
+        return covers(visible.getWidth(), full.getWidth()) && covers(visible.getHeight(), full.getHeight());
+    }
+
+    private static boolean covers(double extent, double size) {
+        return size - extent <= ROUNDING_ULPS * Math.ulp(size);
     }
 
     private static boolean hits(double value, double start, double size) {

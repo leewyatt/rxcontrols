@@ -624,12 +624,11 @@ backButton.setOnAction(event -> pages.transitionTo(inbox, TransitionDirection.BA
 ```java
 RXZoomPane viewer = new RXZoomPane(new ImageView(image));
 RXZoomNavigator map = new RXZoomNavigator(viewer);
-map.setPreviewMode(RXZoomNavigator.PreviewMode.SNAPSHOT);
 StackPane preview = new StackPane(viewer, map);
 StackPane.setAlignment(map, Pos.BOTTOM_RIGHT);
 ```
 
-导航图默认显示轮廓，适合内容持续变化的画布。`SNAPSHOT` 为当前内容拍一次全图，缩放和平移只更新可见框。复用同一个 `ImageView` 换图后，可调用 `map.refreshPreview()` 更新底图。导航图的比例跟随内容，设置首选宽度或高度即可调整大小，另一边自动跟随。
+导航图为当前内容拍一次全图作为底图，缩放和平移只更新可见框，照片有一部分在视口外时才显示可见框。复用同一个 `ImageView` 换图后，可调用 `map.refreshPreview()` 更新底图。内容持续变化的画布可改用 `PreviewMode.OUTLINE`，只画轮廓。导航图的比例跟随内容，设置首选宽度或高度即可调整大小，另一边自动跟随。
 
 图表布局完成后，用 `viewer.centerOn(card)` 按当前倍率定位屏外卡片，用 `viewer.zoomTo(card)` 让卡片尽量填满视口。`viewer.fitToViewport()` 回到全图。
 
