@@ -32,6 +32,7 @@ import java.util.Map;
 import static io.github.leewyatt.rxcontrols.PulseTestSupport.runFx;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -79,6 +80,17 @@ class RXCommandPaletteStyleTest {
     }
 
     // ==================== Sizes ====================
+
+    @Test
+    void aListStylesheetGivesTheRowsNoCheckBoxes() throws Exception {
+        runFx(() -> {
+            CommandPaletteTestSupport page = page(SMALL_FONT);
+            page.scene.getStylesheets().add("data:text/css,.rx-list-view { -rx-selection-visual-mode: checkbox; }");
+            page.show();
+            assertEquals(RXListView.SelectionVisualMode.ROW, page.list().getSelectionVisualMode());
+            assertNull(page.list().lookup(".selection-indicator > .check-box"));
+        });
+    }
 
     @Test
     void theCardAndTheFieldStayInPlaceWhateverIsFound() throws Exception {

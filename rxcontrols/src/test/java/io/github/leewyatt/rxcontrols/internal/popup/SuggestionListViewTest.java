@@ -357,6 +357,23 @@ public class SuggestionListViewTest {
         });
     }
 
+    @Test
+    public void aListStylesheetGivesTheRowsNoCheckBoxes() throws InterruptedException {
+        runOnFx(() -> {
+            SuggestionListView<String> list = new SuggestionListView<>();
+            list.observeSuggestions(FXCollections.observableArrayList("a", "b", "c"));
+            Scene scene = new Scene(new StackPane(list), 320, 220);
+            scene.getStylesheets().add("data:text/css;base64,"
+                    + Base64.getEncoder().encodeToString(".rx-list-view { -rx-selection-visual-mode: checkbox; }".getBytes(StandardCharsets.UTF_8)));
+            list.moveHighlight(1);
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            assertEquals(RXListView.SelectionVisualMode.ROW, list.getSelectionVisualMode());
+            assertNull(list.lookup(".selection-indicator > .check-box"));
+            list.dispose();
+        });
+    }
+
     private static PopupSupport popupFor(SuggestionListView<?> list) {
         PopupSupport popup = new PopupSupport(list);
         popup.setPopupStyleClass(SuggestionListView.POPUP_STYLE_CLASS);

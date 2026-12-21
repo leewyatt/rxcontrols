@@ -1,6 +1,7 @@
 package io.github.leewyatt.rxcontrols.internal.popup;
 
 import io.github.leewyatt.rxcontrols.RXListCell;
+import io.github.leewyatt.rxcontrols.RXListView;
 import javafx.animation.AnimationTimer;
 import javafx.application.Platform;
 import javafx.scene.Node;
@@ -11,7 +12,9 @@ import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -20,6 +23,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * Tests of {@link FilterHistoryListView} that need real layout pulses: the highlight is reported to its
@@ -89,6 +93,22 @@ public class FilterHistoryListViewTest {
             popup.get().dispose();
             list.get().dispose();
             stage.get().hide();
+        });
+    }
+
+    @Test
+    public void aListStylesheetGivesTheRowsNoCheckBoxes() throws InterruptedException {
+        runOnFx(() -> {
+            FilterHistoryListView list = new FilterHistoryListView();
+            list.getItems().setAll("alpha", "beta");
+            Scene scene = new Scene(new VBox(list), 320, 220);
+            scene.getStylesheets().add("data:text/css;base64,"
+                    + Base64.getEncoder().encodeToString(".rx-list-view { -rx-selection-visual-mode: checkbox; }".getBytes(StandardCharsets.UTF_8)));
+            scene.getRoot().applyCss();
+            scene.getRoot().layout();
+            assertEquals(RXListView.SelectionVisualMode.ROW, list.getSelectionVisualMode());
+            assertNull(list.lookup(".selection-indicator > .check-box"));
+            list.dispose();
         });
     }
 

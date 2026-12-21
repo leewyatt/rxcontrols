@@ -1027,6 +1027,32 @@ public class SearchPopupContentTest {
     }
 
     @Test
+    public void aListStylesheetGivesTheRowsNoCheckBoxes() throws InterruptedException {
+        SearchPopupContent<String> content = onFx(() -> {
+            TextField anchor = showField();
+            String css = ".rx-list-view { -rx-selection-visual-mode: checkbox; }";
+            anchor.getScene().getStylesheets().add("data:text/css;base64,"
+                    + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8)));
+            anchor.getScene().getRoot().applyCss();
+            SearchPopupContent<String> result = new SearchPopupContent<>(anchor);
+            result.setRows(SearchRows.rows("java", List.of("java 17"), null, List.of("javafx"), 3, true,
+                    result::displayText));
+            show(result);
+            return result;
+        });
+        pulses(3);
+        runOnFx(() -> {
+            assertEquals(RXListView.SelectionVisualMode.ROW, popupList().getSelectionVisualMode());
+            List<RXListCell<?>> cells = rowCells();
+            assertEquals(2, cells.size(), "precondition: a history row and a suggestion row");
+            for (RXListCell<?> cell : cells) {
+                assertNull(cell.lookup(".selection-indicator > .check-box"), "row " + cell.getIndex());
+            }
+            dispose(content);
+        });
+    }
+
+    @Test
     public void wrappingRowsAreMeasuredAtTheWidthTheyGet() throws InterruptedException {
         SearchPopupContent<Book> content = onFx(() -> {
             TextField anchor = showField();

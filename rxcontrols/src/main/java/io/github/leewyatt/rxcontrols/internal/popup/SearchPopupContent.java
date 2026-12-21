@@ -8,6 +8,7 @@ import io.github.leewyatt.rxcontrols.RXSearchField.Row;
 import io.github.leewyatt.rxcontrols.RXSearchField.SuggestionRow;
 import io.github.leewyatt.rxcontrols.RXSearchFieldCell;
 import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Orientation;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.Node;
@@ -110,6 +111,9 @@ public final class SearchPopupContent<T> extends VBox {
         list.setFocusTraversable(false);
         list.setFixedCellSize(-1.0);
         list.setConverter(rowConverter);
+        // Rows are highlighted, never checked. Bound, so a stylesheet cannot give them marks.
+        disposer.registerBinding(list.selectionVisualModeProperty(),
+                Bindings.createObjectBinding(() -> RXListView.SelectionVisualMode.ROW));
         list.setCellFactory(listCellFactory());
         replaceMeasureCells();
         // Without rows the list takes no room, so a status alone is as tall as itself.

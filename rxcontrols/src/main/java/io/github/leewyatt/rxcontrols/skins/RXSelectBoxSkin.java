@@ -236,7 +236,7 @@ public class RXSelectBoxSkin<T> extends RXSkinBase<RXSelectBox<T>> {
         // The list's selection only follows the keyboard cursor; the cells mark what the
         // select box has selected. Bound, so a stylesheet cannot give the list marks of
         // its own that contradict the cells.
-        popupList.selectionVisualModeProperty().bind(
+        disposer.registerBinding(popupList.selectionVisualModeProperty(),
                 Bindings.createObjectBinding(() -> RXListView.SelectionVisualMode.ROW));
         VBox.setVgrow(popupList, Priority.ALWAYS);
 
