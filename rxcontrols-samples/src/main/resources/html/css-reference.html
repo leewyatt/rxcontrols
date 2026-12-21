@@ -625,7 +625,7 @@ tr.found td { background: var(--tint); }
 <article id="intro" data-group="Essentials">
 <header><div class="over">Essentials</div><h1 tabindex="-1">CSS reference</h1>
 <p class="lead">Find a JavaFX selector, check its initial value and copy a rule into your application stylesheet.</p></header>
-<div class="stats"><span><b>136</b> controls &amp; layouts</span><span><b>8</b> cells</span><a href="#propertyIndex"><b>211</b> property names</a><a href="#colorTokens"><b>24</b> color tokens</a></div>
+<div class="stats"><span><b>136</b> controls &amp; layouts</span><span><b>8</b> cells</span><a href="#propertyIndex"><b>214</b> property names</a><a href="#colorTokens"><b>24</b> color tokens</a></div>
 <section class="demo" aria-label="Selector example">
 <div class="preview">
 <div class="example-title">Selected track</div>
@@ -867,6 +867,8 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-sibling-count</code><span class="meta">Integer</span></td><td><a href="#rxPagination-rx-sibling-count">RXPagination</a></td></tr>
 <tr><td><code>-rx-side</code><span class="meta">Keyword</span></td><td><a href="#rxDrawerPane-rx-side">RXDrawerPane</a></td></tr>
 <tr><td><code>-rx-size</code><span class="meta">Keyword</span></td><td><a href="#rxFloatingActionButton-rx-size">RXFloatingActionButton</a></td></tr>
+<tr><td><code>-rx-smooth-scroll-mode</code><span class="meta">Keyword</span></td><td><a href="#rxKanbanView-rx-smooth-scroll-mode">RXKanbanView</a> <a href="#rxListView-rx-smooth-scroll-mode">RXListView</a> <a href="#rxMasonryView-rx-smooth-scroll-mode">RXMasonryView</a> <a href="#rxTileView-rx-smooth-scroll-mode">RXTileView</a></td></tr>
+<tr><td><code>-rx-smooth-scrolling</code><span class="meta">Boolean</span></td><td><a href="#rxKanbanView-rx-smooth-scrolling">RXKanbanView</a> <a href="#rxListView-rx-smooth-scrolling">RXListView</a> <a href="#rxMasonryView-rx-smooth-scrolling">RXMasonryView</a> <a href="#rxTileView-rx-smooth-scrolling">RXTileView</a></td></tr>
 <tr><td><code>-rx-smoothing</code><span class="meta">Number</span></td><td><a href="#rxAudioSpectrum-rx-smoothing">RXAudioSpectrum</a></td></tr>
 <tr><td><code>-rx-span</code><span class="meta">Integer</span></td><td><a href="#rxCol-rx-span">RXCol</a></td></tr>
 <tr><td><code>-rx-spotlight-padding</code><span class="meta">Size</span></td><td><a href="#rxTour-rx-spotlight-padding">RXTour</a></td></tr>
@@ -896,6 +898,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-wave-amplitude</code><span class="meta">Size</span></td><td><a href="#rxWaveProgressIndicator-rx-wave-amplitude">RXWaveProgressIndicator</a></td></tr>
 <tr><td><code>-rx-wave-cycle-duration</code><span class="meta">Duration</span></td><td><a href="#rxWaveProgressIndicator-rx-wave-cycle-duration">RXWaveProgressIndicator</a></td></tr>
 <tr><td><code>-rx-wave-length</code><span class="meta">Size</span></td><td><a href="#rxWaveProgressIndicator-rx-wave-length">RXWaveProgressIndicator</a></td></tr>
+<tr><td><code>-rx-wheel-multiplier</code><span class="meta">Number</span></td><td><a href="#rxKanbanView-rx-wheel-multiplier">RXKanbanView</a> <a href="#rxListView-rx-wheel-multiplier">RXListView</a> <a href="#rxMasonryView-rx-wheel-multiplier">RXMasonryView</a> <a href="#rxTileView-rx-wheel-multiplier">RXTileView</a></td></tr>
 </tbody></table></div>
 <h2 id="lookupKeys">Local color lookups</h2><p>These names are looked up by the bundled theme. Follow each link to see the selector that defines the color. See <a href="#colorTokens">Color tokens</a> for shared roles.</p><div class="table"><table class="directory"><thead><tr><th scope="col">Color name</th><th scope="col">Where to look</th></tr></thead>
 <tbody>
@@ -8415,7 +8418,10 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr id="rxListView-rx-section-header-height"><td><code>-rx-section-header-height</code><span class="meta">sectionHeaderHeight · Size</span><span class="help">Height reserved for a section heading.</span></td><td><code>32</code></td><td><code>32</code></td></tr>
 <tr id="rxListView-rx-section-spacing"><td><code>-rx-section-spacing</code><span class="meta">sectionSpacing · Size</span><span class="help">Space between consecutive sections.</span></td><td><code>0</code></td><td><code>0</code></td></tr>
 <tr id="rxListView-rx-selection-visual-mode"><td><code>-rx-selection-visual-mode</code><span class="meta">selectionVisualMode · Keyword</span><span class="help">Mark selected rows with the row fill, a checkmark or a checkbox. <code>auto</code> uses the fill for single selection and checkboxes for multiple selection.</span><div class="options"><code>auto</code> <code>row</code> <code>checkmark</code> <code>checkbox</code></div></td><td><code>auto</code></td><td><code>auto</code></td></tr>
+<tr id="rxListView-rx-smooth-scroll-mode"><td><code>-rx-smooth-scroll-mode</code><span class="meta">smoothScrollMode · Keyword</span><span class="help">How smooth wheel scrolling moves. <code>momentum</code> keeps gliding briefly after the wheel stops; <code>target</code> eases to the scroll target in 200ms.</span><div class="options"><code>momentum</code> <code>target</code></div></td><td><code>momentum</code></td><td><code>momentum</code></td></tr>
+<tr id="rxListView-rx-smooth-scrolling"><td><code>-rx-smooth-scrolling</code><span class="meta">smoothScrolling · Boolean</span><span class="help">Animate wheel and trackpad scrolling. Set <code>false</code> to move in steps, for example to reduce motion.</span></td><td><code>true</code></td><td><code>true</code></td></tr>
 <tr id="rxListView-rx-sticky-section-header"><td><code>-rx-sticky-section-header</code><span class="meta">stickySectionHeader · Boolean</span><span class="help">Keep the current section heading at the viewport edge.</span></td><td><code>true</code></td><td><code>true</code></td></tr>
+<tr id="rxListView-rx-wheel-multiplier"><td><code>-rx-wheel-multiplier</code><span class="meta">wheelMultiplier · Number</span><span class="help">Scale the distance of each wheel or trackpad scroll. Touch-screen drags are not scaled.</span></td><td><code>1</code></td><td><code>1</code></td></tr>
 </tbody></table></div>
 <h2>Local color lookups</h2>
 <div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
@@ -8929,7 +8935,10 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr id="rxTileView-rx-pref-tile-width"><td><code>-rx-pref-tile-width</code><span class="meta">prefTileWidth · Size</span></td><td><code>100</code></td><td><code>100</code></td></tr>
 <tr id="rxTileView-rx-section-header-height"><td><code>-rx-section-header-height</code><span class="meta">sectionHeaderHeight · Size</span><span class="help">Height reserved for a section heading.</span></td><td><code>32</code></td><td><code>32</code></td></tr>
 <tr id="rxTileView-rx-section-spacing"><td><code>-rx-section-spacing</code><span class="meta">sectionSpacing · Size</span><span class="help">Space between consecutive sections.</span></td><td><code>0</code></td><td><code>0</code></td></tr>
+<tr id="rxTileView-rx-smooth-scroll-mode"><td><code>-rx-smooth-scroll-mode</code><span class="meta">smoothScrollMode · Keyword</span><span class="help">How smooth wheel scrolling moves. <code>momentum</code> keeps gliding briefly after the wheel stops; <code>target</code> eases to the scroll target in 200ms.</span><div class="options"><code>momentum</code> <code>target</code></div></td><td><code>momentum</code></td><td><code>momentum</code></td></tr>
+<tr id="rxTileView-rx-smooth-scrolling"><td><code>-rx-smooth-scrolling</code><span class="meta">smoothScrolling · Boolean</span><span class="help">Animate wheel and trackpad scrolling. Set <code>false</code> to move in steps, for example to reduce motion.</span></td><td><code>true</code></td><td><code>true</code></td></tr>
 <tr id="rxTileView-rx-sticky-section-header"><td><code>-rx-sticky-section-header</code><span class="meta">stickySectionHeader · Boolean</span><span class="help">Keep the current section heading at the viewport edge.</span></td><td><code>true</code></td><td><code>true</code></td></tr>
+<tr id="rxTileView-rx-wheel-multiplier"><td><code>-rx-wheel-multiplier</code><span class="meta">wheelMultiplier · Number</span><span class="help">Scale the distance of each wheel or trackpad scroll. Touch-screen drags are not scaled.</span></td><td><code>1</code></td><td><code>1</code></td></tr>
 </tbody></table></div>
 <h2>Local color lookups</h2>
 <div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
@@ -9052,6 +9061,9 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr id="rxMasonryView-rx-column-width"><td><code>-rx-column-width</code><span class="meta">columnWidth · Size</span><span class="help">Width used when calculating how many columns fit.</span></td><td><code>260</code></td><td><code>260</code></td></tr>
 <tr id="rxMasonryView-rx-fill-width"><td><code>-rx-fill-width</code><span class="meta">fillWidth · Boolean</span></td><td><code>true</code></td><td><code>true</code></td></tr>
 <tr id="rxMasonryView-rx-max-columns"><td><code>-rx-max-columns</code><span class="meta">maxColumns · Integer</span><span class="help">Upper bound for the column count. Zero removes the cap.</span></td><td><code>0</code></td><td><code>0</code></td></tr>
+<tr id="rxMasonryView-rx-smooth-scroll-mode"><td><code>-rx-smooth-scroll-mode</code><span class="meta">smoothScrollMode · Keyword</span><span class="help">How smooth wheel scrolling moves. <code>momentum</code> keeps gliding briefly after the wheel stops; <code>target</code> eases to the scroll target in 200ms.</span><div class="options"><code>momentum</code> <code>target</code></div></td><td><code>momentum</code></td><td><code>momentum</code></td></tr>
+<tr id="rxMasonryView-rx-smooth-scrolling"><td><code>-rx-smooth-scrolling</code><span class="meta">smoothScrolling · Boolean</span><span class="help">Animate wheel and trackpad scrolling. Set <code>false</code> to move in steps, for example to reduce motion.</span></td><td><code>true</code></td><td><code>true</code></td></tr>
+<tr id="rxMasonryView-rx-wheel-multiplier"><td><code>-rx-wheel-multiplier</code><span class="meta">wheelMultiplier · Number</span><span class="help">Scale the distance of each wheel or trackpad scroll. Touch-screen drags are not scaled.</span></td><td><code>1</code></td><td><code>1</code></td></tr>
 </tbody></table></div>
 <h2>Local color lookups</h2>
 <div class="table"><table class="local"><thead><tr><th scope="col">Name</th><th scope="col">Declared on</th><th scope="col">Theme value</th></tr></thead>
@@ -9163,6 +9175,9 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr id="rxKanbanView-rx-min-column-width"><td><code>-rx-min-column-width</code><span class="meta">minColumnWidth · Size</span></td><td><code>-1</code></td><td><code>-1</code></td></tr>
 <tr id="rxKanbanView-rx-pref-card-height"><td><code>-rx-pref-card-height</code><span class="meta">prefCardHeight · Size</span></td><td><code>96</code></td><td><code>96</code></td></tr>
 <tr id="rxKanbanView-rx-pref-column-width"><td><code>-rx-pref-column-width</code><span class="meta">prefColumnWidth · Size</span></td><td><code>280</code></td><td><code>280</code></td></tr>
+<tr id="rxKanbanView-rx-smooth-scroll-mode"><td><code>-rx-smooth-scroll-mode</code><span class="meta">smoothScrollMode · Keyword</span><span class="help">How smooth wheel scrolling moves. <code>momentum</code> keeps gliding briefly after the wheel stops; <code>target</code> eases to the scroll target in 200ms.</span><div class="options"><code>momentum</code> <code>target</code></div></td><td><code>momentum</code></td><td><code>momentum</code></td></tr>
+<tr id="rxKanbanView-rx-smooth-scrolling"><td><code>-rx-smooth-scrolling</code><span class="meta">smoothScrolling · Boolean</span><span class="help">Animate wheel and trackpad scrolling. Set <code>false</code> to move in steps, for example to reduce motion.</span></td><td><code>true</code></td><td><code>true</code></td></tr>
+<tr id="rxKanbanView-rx-wheel-multiplier"><td><code>-rx-wheel-multiplier</code><span class="meta">wheelMultiplier · Number</span><span class="help">Scale the distance of each wheel or trackpad scroll, in the columns and across the board. Touch-screen drags are not scaled.</span></td><td><code>1</code></td><td><code>1</code></td></tr>
 </tbody></table></div>
 <h2>Pseudo-classes</h2>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
