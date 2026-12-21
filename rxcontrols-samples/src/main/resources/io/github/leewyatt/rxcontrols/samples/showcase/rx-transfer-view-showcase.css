@@ -2,8 +2,13 @@
     -fx-alignment: center;
 }
 
-.rx-transfer-view {
+.rx-transfer-view:horizontal {
     -fx-max-height: 380px;
+}
+
+.rx-transfer-view:vertical {
+    -fx-max-height: 560px;
+    -fx-max-width: 380px;
 }
 
 .rx-transfer-view > .container > .source > .content > .header > .heading > .title > .fields-icon,
