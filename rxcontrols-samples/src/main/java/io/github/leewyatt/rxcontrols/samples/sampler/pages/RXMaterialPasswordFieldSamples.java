@@ -33,7 +33,7 @@ public final class RXMaterialPasswordFieldSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A Material Design password field with a floating label, an activation line and a built-in reveal button.",
+                "A Material-style password field with a floating label, an activation line and a built-in reveal button.",
                 List.of("Sign-in and sign-up forms built from Material fields.",
                         "For a plain password field with your own slot nodes, use RXPasswordField."),
                 List.of(

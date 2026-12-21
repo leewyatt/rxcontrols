@@ -49,13 +49,19 @@ import java.util.logging.Logger;
  *
  * <p><b>Despite the name, an {@code RXRow} is not a single horizontal
  * row.</b> It is a column-based responsive grid container (24 columns by the
- * default {@link RXBreakpointProfile#ANT_DESIGN} profile, 12 by
- * {@link RXBreakpointProfile#BOOTSTRAP}) that automatically wraps its child
+ * default {@link RXBreakpointProfile#GRID_24_XXXL} profile, 12 by
+ * {@link RXBreakpointProfile#GRID_12_XXL}) that automatically wraps its child
  * {@link RXCol} instances onto multiple visual rows whenever their
  * combined spans exceed {@link #columnCountProperty() columnCount}. The {@code Row}
  * naming follows the web grid convention, where a single row element can wrap
  * into many visual rows. Add columns
  * directly to {@link #getChildren()}; there is no separate "add a new row" step.</p>
+ *
+ * <p>The built-in profiles use the same breakpoints as common web component
+ * libraries: {@link RXBreakpointProfile#GRID_24_XXXL} as Ant Design,
+ * {@link RXBreakpointProfile#GRID_24_XL} as Element UI and Element Plus, and
+ * {@link RXBreakpointProfile#GRID_12_XXL} as Bootstrap 5. Choose one with
+ * {@link #breakpointProfileProperty() breakpointProfile}.</p>
  *
  * <p>Children are expected to be {@link RXCol} wrappers. Plain
  * {@link Node} children are accepted as full-width columns for convenience, but
@@ -110,9 +116,9 @@ public class RXRow extends Pane {
     private static final String DEFAULT_STYLE_CLASS = "rx-row";
 
     /**
-     * Default column count from the default {@code ANT_DESIGN} profile.
+     * Default column count from the default {@code GRID_24_XXXL} profile.
      */
-    private static final int DEFAULT_COLUMN_COUNT = RXBreakpointProfile.ANT_DESIGN.getColumnCount();
+    private static final int DEFAULT_COLUMN_COUNT = RXBreakpointProfile.GRID_24_XXXL.getColumnCount();
 
     /**
      * Default horizontal gap between columns.
@@ -535,7 +541,7 @@ public class RXRow extends Pane {
     // ==================== Breakpoint Profile ====================
 
     private final ObjectProperty<RXBreakpointProfile> breakpointProfile =
-            new SimpleObjectProperty<>(this, "breakpointProfile", RXBreakpointProfile.ANT_DESIGN) {
+            new SimpleObjectProperty<>(this, "breakpointProfile", RXBreakpointProfile.GRID_24_XXXL) {
                 @Override
                 protected void invalidated() {
                     syncColumnsWithProfile(breakpointProfileOrDefault());
@@ -1389,7 +1395,7 @@ public class RXRow extends Pane {
 
     private RXBreakpointProfile breakpointProfileOrDefault() {
         RXBreakpointProfile value = getBreakpointProfile();
-        return value == null ? RXBreakpointProfile.ANT_DESIGN : value;
+        return value == null ? RXBreakpointProfile.GRID_24_XXXL : value;
     }
 
     private void syncColumnsWithProfile(RXBreakpointProfile profile) {

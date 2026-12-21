@@ -285,7 +285,7 @@ public class RXRowTest {
 
     /**
      * Verifies an xxl spec keeps applying at xxxl widths (mobile-first cascade)
-     * when no xxxl spec is set, using the default ANT_DESIGN profile.
+     * when no xxxl spec is set, using the default GRID_24_XXXL profile.
      */
     @Test
     public void xxlSpecCascadesIntoXxxlWidth() {
@@ -384,7 +384,7 @@ public class RXRowTest {
         logger.addHandler(handler);
         try {
             RXRow row = new RXRow();
-            row.setBreakpointProfile(RXBreakpointProfile.BOOTSTRAP);
+            row.setBreakpointProfile(RXBreakpointProfile.GRID_12_XXL);
             RXCol col = new RXCol(fixedRegion(50.0, 10.0, 80.0, 20.0));
             col.setXs(RXColSpec.of(24));
             col.setLg(RXColSpec.of(8, 8));

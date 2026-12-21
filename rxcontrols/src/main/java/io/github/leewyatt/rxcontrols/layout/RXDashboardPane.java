@@ -2249,7 +2249,7 @@ public class RXDashboardPane extends Region {
         double top = snappedTopInset();
         double contentWidth = Math.max(0.0, width - left - snappedRightInset());
         MasonryColumns.Resolution columns = MasonryColumns.resolve(contentWidth, contentWidth, effectiveColumns,
-                1.0, snapSpaceX(gapOrZero(getHgap())), 0, true, RXBreakpointProfile.BOOTSTRAP, null,
+                1.0, snapSpaceX(gapOrZero(getHgap())), 0, true, RXBreakpointProfile.GRID_12_XXL, null,
                 snapScale(true));
         return new DashboardGrid(columns, effectiveColumns, left, top, snapSizeY(rowHeightOrDefault()),
                 snapSpaceY(gapOrZero(getVgap())), snapScale(false));

@@ -13,13 +13,15 @@
     <artifactId>rxcontrols</artifactId>
     <packaging>jar</packaging>
 
-    <name>rxcontrols</name>
-    <description>JavaFX custom controls library — core module.</description>
+    <name>RXControls</name>
+    <description>130+ controls and layouts for JavaFX 17+ desktop applications.</description>
 
     <dependencies>
+        <!-- Provided: the application chooses its own JavaFX version -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>
@@ -40,6 +42,23 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <!-- The jar carries the license and the third-party notices: it contains code
+                 derived from BSD and MIT licensed sources, whose notices must travel with
+                 binary copies. The files live once, at the repository root. -->
+            <resource>
+                <directory>${project.basedir}/..</directory>
+                <targetPath>META-INF</targetPath>
+                <includes>
+                    <include>LICENSE</include>
+                    <include>NOTICE</include>
+                    <include>licenses/*.txt</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

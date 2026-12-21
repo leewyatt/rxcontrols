@@ -86,7 +86,7 @@ public class RXMasonryPaneTest {
         assertTrue(pane.isAnimated());
         assertEquals(Duration.millis(200.0), pane.getAnimationDuration());
         assertSame(Interpolator.EASE_BOTH, pane.getAnimationInterpolator());
-        assertSame(RXBreakpointProfile.ANT_DESIGN, pane.getBreakpointProfile());
+        assertSame(RXBreakpointProfile.GRID_24_XXXL, pane.getBreakpointProfile());
         assertSame(Orientation.HORIZONTAL, pane.getContentBias());
 
         assertNull(RXMasonryPane.getMargin(card));
@@ -212,7 +212,7 @@ public class RXMasonryPaneTest {
 
         layout(pane, 800.0, 1000.0);
 
-        // ANT_DESIGN resolves 800 to "md"; the md override forces 3 columns
+        // GRID_24_XXXL resolves 800 to "md"; the md override forces 3 columns
         // instead of the auto floor(800 / 100) = 8.
         assertEquals(RXBreakpoint.MD, pane.getActiveBreakpoint());
         assertEquals(3, pane.getActualColumnCount());
@@ -266,7 +266,7 @@ public class RXMasonryPaneTest {
 
     /**
      * Verifies an xxl override keeps applying at xxxl widths under the default
-     * ANT_DESIGN profile when no xxxl override is set.
+     * GRID_24_XXXL profile when no xxxl override is set.
      */
     @Test
     public void xxlColumnsCascadeIntoXxxlWidth() {

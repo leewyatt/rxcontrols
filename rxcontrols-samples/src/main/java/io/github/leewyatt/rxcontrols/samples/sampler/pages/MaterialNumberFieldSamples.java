@@ -31,7 +31,7 @@ public final class MaterialNumberFieldSamples {
      */
     public static SampleContent create() {
         return new SampleContent(
-                "Material Design text fields that parse a typed number, clamp it to a range and commit it as a value.",
+                "Material-style text fields that parse a typed number, clamp it to a range and commit it as a value.",
                 List.of("Numbers in a Material form, where the label stays in view while typing.",
                         "Outside Material forms, the plain number fields take less room."),
                 List.of(

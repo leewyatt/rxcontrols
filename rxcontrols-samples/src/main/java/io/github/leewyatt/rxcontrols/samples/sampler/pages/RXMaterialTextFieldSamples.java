@@ -33,7 +33,7 @@ public final class RXMaterialTextFieldSamples {
      */
     public static SampleContent create(SampleLifecycle life) {
         return new SampleContent(
-                "A Material Design text field with a floating label, an activation line and side slots.",
+                "A Material-style text field with a floating label, an activation line and side slots.",
                 List.of("Forms where the label should stay visible while typing.",
                         "For a plain field that fits a dense toolbar or table, use RXTextField."),
                 List.of(

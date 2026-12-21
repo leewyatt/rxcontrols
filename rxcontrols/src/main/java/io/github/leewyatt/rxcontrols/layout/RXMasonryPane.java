@@ -128,7 +128,7 @@ public class RXMasonryPane extends Pane {
     /**
      * Default breakpoint profile used to resolve the active breakpoint.
      */
-    private static final RXBreakpointProfile DEFAULT_BREAKPOINT_PROFILE = RXBreakpointProfile.ANT_DESIGN;
+    private static final RXBreakpointProfile DEFAULT_BREAKPOINT_PROFILE = RXBreakpointProfile.GRID_24_XXXL;
 
     /**
      * Sentinel breakpoint column count that restores

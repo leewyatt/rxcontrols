@@ -130,9 +130,9 @@ public class RXMasonryView<T> extends Control {
     public static final Pos DEFAULT_ALIGNMENT = Pos.TOP_LEFT;
 
     /**
-     * Default breakpoint profile, {@link RXBreakpointProfile#ANT_DESIGN}.
+     * Default breakpoint profile, {@link RXBreakpointProfile#GRID_24_XXXL}.
      */
-    public static final RXBreakpointProfile DEFAULT_BREAKPOINT_PROFILE = RXBreakpointProfile.ANT_DESIGN;
+    public static final RXBreakpointProfile DEFAULT_BREAKPOINT_PROFILE = RXBreakpointProfile.GRID_24_XXXL;
 
     /**
      * Default height estimate for an unmeasured cell, in pixels.
