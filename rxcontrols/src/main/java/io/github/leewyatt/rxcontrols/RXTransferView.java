@@ -52,7 +52,7 @@ import java.util.function.Predicate;
  * Additions follow the current source order at the end of the target.
  * Removed items go back to their positions in the current catalog.
  *
- * <p>Each side can independently move marked rows up, to the top, down or
+ * <p>Each side can independently move marked rows to the top, up, down or
  * to the bottom. Reordering preserves the relative order of marked rows.
  * A nonblank search suspends reordering on that side only. Alt+Up and
  * Alt+Down move each marked block by one position.

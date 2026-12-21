@@ -8646,12 +8646,12 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .add-all-button</code></td><td>Add all eligible matches</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .remove-button</code></td><td>Return marked rows</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .remove-all-button</code></td><td>Return all eligible matches</td></tr>
-<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .up-button</code></td><td>Move up</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .top-button</code></td><td>Move to the top</td></tr>
+<tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .up-button</code></td><td>Move up</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .down-button</code></td><td>Move down</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button</code></td><td>Move to the bottom</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>41</small></summary>
+<details><summary>Theme rules <small>42</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field &gt; .leading-slot {
     -fx-padding: 0 0 0 0.583333em;
@@ -8860,11 +8860,15 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 }
 
 .rx-transfer-view &gt; .container &gt; .actions &gt; .add-all-button &gt; .icon,
-.rx-transfer-view &gt; .container &gt; .actions &gt; .remove-all-button &gt; .icon,
-.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .top-button &gt; .icon,
-.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button &gt; .icon {
+.rx-transfer-view &gt; .container &gt; .actions &gt; .remove-all-button &gt; .icon {
     -fx-pref-width: 0.916667em;
     -fx-shape: "M0 1 L1 0 L6 5 L1 10 L0 9 L4 5 Z M5 1 L6 0 L11 5 L6 10 L5 9 L9 5 Z";
+}
+
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .top-button &gt; .icon,
+.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button &gt; .icon {
+    -fx-pref-width: 0.833333em;
+    -fx-shape: "M0 1 L1 0 L6 5 L1 10 L0 9 L4 5 Z M8.6 0 H10 V10 H8.6 Z";
 }
 
 .rx-transfer-view &gt; .container &gt; .actions &gt; .remove-button &gt; .icon,
