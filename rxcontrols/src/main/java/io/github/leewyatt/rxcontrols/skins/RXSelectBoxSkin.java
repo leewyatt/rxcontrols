@@ -14,6 +14,7 @@ import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.application.Platform;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -232,7 +233,11 @@ public class RXSelectBoxSkin<T> extends RXSkinBase<RXSelectBox<T>> {
         popupList.setFixedCellSize(POPUP_CELL_SIZE);
         popupList.setItems(filtered);
         popupList.setSelectionMode(SelectionMode.SINGLE);
-        popupList.setSelectionVisualMode(RXListView.SelectionVisualMode.ROW);
+        // The list's selection only follows the keyboard cursor; the cells mark what the
+        // select box has selected. Bound, so a stylesheet cannot give the list marks of
+        // its own that contradict the cells.
+        disposer.registerBinding(popupList.selectionVisualModeProperty(),
+                Bindings.createObjectBinding(() -> RXListView.SelectionVisualMode.ROW));
         VBox.setVgrow(popupList, Priority.ALWAYS);
 
         clearButton.getStyleClass().add("clear-button");

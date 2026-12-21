@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.internal.popup;
 import io.github.leewyatt.rxcontrols.RXListCell;
 import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
+import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -65,6 +66,9 @@ public final class SuggestionListView<T> extends RXListView<T> {
         setFocusTraversable(false);
         setItems(filtered);
         setCellFactory(disabledAwareCellFactory());
+        // Rows are highlighted, never checked. Bound, so a stylesheet cannot give them marks.
+        disposer.registerBinding(selectionVisualModeProperty(),
+                Bindings.createObjectBinding(() -> SelectionVisualMode.ROW));
 
         disposer.registerListener(filtered, this::onFilteredChanged);
         disposer.registerListener(fixedCellSizeProperty(), this::requestLayout);

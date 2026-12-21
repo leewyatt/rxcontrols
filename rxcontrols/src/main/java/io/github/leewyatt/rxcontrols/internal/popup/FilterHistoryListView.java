@@ -6,6 +6,7 @@ import io.github.leewyatt.rxcontrols.RXListView;
 import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.skins.RXSkinDisposer;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
+import javafx.beans.binding.Bindings;
 import javafx.geometry.Pos;
 import javafx.scene.AccessibleAttribute;
 import javafx.scene.AccessibleRole;
@@ -59,6 +60,9 @@ public final class FilterHistoryListView extends RXListView<String> {
     public FilterHistoryListView() {
         setFocusTraversable(false);
         setCellFactory(builtInCellFactory);
+        // Rows are highlighted, never checked. Bound, so a stylesheet cannot give them marks.
+        disposer.registerBinding(selectionVisualModeProperty(),
+                Bindings.createObjectBinding(() -> SelectionVisualMode.ROW));
 
         disposer.registerEventHandler(this, MouseEvent.MOUSE_CLICKED, this::onClicked);
         disposer.registerListener(fixedCellSizeProperty(), this::requestLayout);

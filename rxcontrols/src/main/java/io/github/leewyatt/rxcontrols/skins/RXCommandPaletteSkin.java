@@ -18,6 +18,7 @@ import io.github.leewyatt.rxcontrols.internal.i18n.Translations;
 import io.github.leewyatt.rxcontrols.utils.RXSizing;
 import javafx.beans.InvalidationListener;
 import javafx.beans.WeakInvalidationListener;
+import javafx.beans.binding.Bindings;
 import javafx.event.EventTarget;
 import javafx.scene.AccessibleAction;
 import javafx.scene.AccessibleAttribute;
@@ -153,6 +154,9 @@ public class RXCommandPaletteSkin extends RXSkinBase<RXCommandPalette> {
         list.setFixedCellSize(-1.0);
         list.setSmoothScrolling(false);
         list.setStickySectionHeader(false);
+        // Rows are highlighted, never checked. Bound, so a stylesheet cannot give them marks.
+        disposer.registerBinding(list.selectionVisualModeProperty(),
+                Bindings.createObjectBinding(() -> RXListView.SelectionVisualMode.ROW));
         list.setPlaceholder(placeholder);
         list.setSectionHeaderFactory(view -> new HeadingCell());
         list.setCellFactory(view -> {

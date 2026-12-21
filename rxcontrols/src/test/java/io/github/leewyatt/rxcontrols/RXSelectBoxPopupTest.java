@@ -768,6 +768,21 @@ public class RXSelectBoxPopupTest {
         return box;
     }
 
+    @Test
+    public void aListStylesheetGivesThePopupListNoMarksOfItsOwn() throws InterruptedException {
+        runOnFx(() -> {
+            RXSelectBox<String> box = newShownBox("alpha", "beta", "gamma");
+            box.setSelectionMode(SelectionMode.MULTIPLE);
+            addStylesheet(box, ".rx-list-view { -rx-selection-visual-mode: checkbox; }");
+            box.show();
+            RXListView<?> list = popupList();
+            assertNotNull(list);
+            assertEquals(RXListView.SelectionVisualMode.ROW, list.getSelectionVisualMode());
+            assertNull(list.lookup(".rx-list-cell > .selection-indicator > .check-box"),
+                    "only the select box's own marks show");
+        });
+    }
+
     private static void addStylesheet(RXSelectBox<?> box, String css) {
         box.getScene().getStylesheets().add("data:text/css;base64,"
                 + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8)));

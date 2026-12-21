@@ -20,3 +20,11 @@
 .rx-transfer-view > .container > .target > .content > .header > .heading > .title > .order-icon {
     -fx-shape: "M0 1H2V3H0Z M4 1H14V3H4Z M0 6H2V8H0Z M4 6H14V8H4Z M0 11H2V13H0Z M4 11H14V13H4Z";
 }
+
+.rx-transfer-view.checkmark-rows > .container > .side > .content > .rx-list-view {
+    -rx-selection-visual-mode: checkmark;
+}
+
+.rx-transfer-view.fill-rows > .container > .side > .content > .rx-list-view {
+    -rx-selection-visual-mode: row;
+}

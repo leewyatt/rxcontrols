@@ -625,7 +625,7 @@ tr.found td { background: var(--tint); }
 <article id="intro" data-group="Essentials">
 <header><div class="over">Essentials</div><h1 tabindex="-1">CSS reference</h1>
 <p class="lead">Find a JavaFX selector, check its initial value and copy a rule into your application stylesheet.</p></header>
-<div class="stats"><span><b>136</b> controls &amp; layouts</span><span><b>8</b> cells</span><a href="#propertyIndex"><b>210</b> property names</a><a href="#colorTokens"><b>24</b> color tokens</a></div>
+<div class="stats"><span><b>136</b> controls &amp; layouts</span><span><b>8</b> cells</span><a href="#propertyIndex"><b>211</b> property names</a><a href="#colorTokens"><b>24</b> color tokens</a></div>
 <section class="demo" aria-label="Selector example">
 <div class="preview">
 <div class="example-title">Selected track</div>
@@ -860,6 +860,7 @@ saveButton.getStyleClass().add("save");</code></pre></figure>
 <tr><td><code>-rx-segment-height</code><span class="meta">Size</span></td><td><a href="#rxSegmentedProgressBar-rx-segment-height">RXSegmentedProgressBar</a> <a href="#rxSegmentedStepIndicator-rx-segment-height">RXSegmentedStepIndicator</a></td></tr>
 <tr><td><code>-rx-selected-text-fill</code><span class="meta">Paint</span></td><td><a href="#rxHighlightTextView-rx-selected-text-fill">RXHighlightTextView</a> <a href="#rxTextView-rx-selected-text-fill">RXTextView</a></td></tr>
 <tr><td><code>-rx-selection-fill</code><span class="meta">Paint</span></td><td><a href="#rxHighlightTextView-rx-selection-fill">RXHighlightTextView</a> <a href="#rxTextView-rx-selection-fill">RXTextView</a></td></tr>
+<tr><td><code>-rx-selection-visual-mode</code><span class="meta">Keyword</span></td><td><a href="#rxListView-rx-selection-visual-mode">RXListView</a></td></tr>
 <tr><td><code>-rx-shape-type</code><span class="meta">Keyword</span></td><td><a href="#rxAvatar-rx-shape-type">RXAvatar</a></td></tr>
 <tr><td><code>-rx-shimmer-fill</code><span class="meta">Paint</span></td><td><a href="#rxSkeleton-rx-shimmer-fill">RXSkeleton</a></td></tr>
 <tr><td><code>-rx-shimmer-width</code><span class="meta">Size</span></td><td><a href="#rxSkeleton-rx-shimmer-width">RXSkeleton</a></td></tr>
@@ -8413,6 +8414,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr id="rxListView-fx-fixed-cell-size"><td><code>-fx-fixed-cell-size</code><span class="meta">fixedCellSize · Size</span><span class="help">Extent of each row in the scrolling direction.</span></td><td><code>28</code></td><td><code>28</code></td></tr>
 <tr id="rxListView-rx-section-header-height"><td><code>-rx-section-header-height</code><span class="meta">sectionHeaderHeight · Size</span><span class="help">Height reserved for a section heading.</span></td><td><code>32</code></td><td><code>32</code></td></tr>
 <tr id="rxListView-rx-section-spacing"><td><code>-rx-section-spacing</code><span class="meta">sectionSpacing · Size</span><span class="help">Space between consecutive sections.</span></td><td><code>0</code></td><td><code>0</code></td></tr>
+<tr id="rxListView-rx-selection-visual-mode"><td><code>-rx-selection-visual-mode</code><span class="meta">selectionVisualMode · Keyword</span><span class="help">Mark selected rows with the row fill, a checkmark or a checkbox. <code>auto</code> uses the fill for single selection and checkboxes for multiple selection.</span><div class="options"><code>auto</code> <code>row</code> <code>checkmark</code> <code>checkbox</code></div></td><td><code>auto</code></td><td><code>auto</code></td></tr>
 <tr id="rxListView-rx-sticky-section-header"><td><code>-rx-sticky-section-header</code><span class="meta">stickySectionHeader · Boolean</span><span class="help">Keep the current section heading at the viewport edge.</span></td><td><code>true</code></td><td><code>true</code></td></tr>
 </tbody></table></div>
 <h2>Local color lookups</h2>
@@ -8423,7 +8425,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <h2>Pseudo-classes</h2>
 <div class="table"><table class="states"><thead><tr><th scope="col">Target</th><th scope="col">States</th></tr></thead>
 <tbody>
-<tr><td><code>.rx-list-view</code></td><td><code class="pill">:empty</code> <code class="pill">:selection-row</code> <code class="pill">:selection-checkmark</code> <code class="pill">:selection-checkbox</code></td></tr>
+<tr><td><code>.rx-list-view</code></td><td><code class="pill">:empty</code> <code class="pill">:selection-row</code> <code class="pill">:selection-checkmark</code> <code class="pill">:selection-checkbox</code> <code class="pill">:single</code> <code class="pill">:multiple</code></td></tr>
 <tr><td><code>.rx-list-section-header-cell.sticky</code></td><td><code class="pill">:pinned</code></td></tr>
 </tbody></table></div>
 <h2>Additional targets</h2>
@@ -8440,7 +8442,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-list-view &gt; .viewport &gt; .scroll-bar</code></td><td>ScrollBar</td></tr>
 <tr><td><code>.rx-list-view &gt; .placeholder</code></td><td>StackPane</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>22</small></summary>
+<details><summary>Theme rules <small>24</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-list-view {
     -rx-focus-fill: -rx-surface;
@@ -8509,6 +8511,18 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 .rx-theme-atlantafx .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused,
 .rx-theme-atlantafx.rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused {
     -fx-background-color: -fx-background;
+}
+
+.rx-theme-atlantafx .rx-list-view:multiple:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:focused,
+.rx-theme-atlantafx.rx-list-view:multiple:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:focused {
+    -fx-background-color: -rx-focus, -rx-surface;
+    -fx-background-insets: 0, 1;
+}
+
+.rx-theme-atlantafx .rx-list-view:multiple:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused,
+.rx-theme-atlantafx.rx-list-view:multiple:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused {
+    -fx-background-color: -rx-focus, -fx-background;
+    -fx-background-insets: 0, 1;
 }
 
 .rx-list-view:selection-row &gt; .viewport &gt; .content &gt; .rx-list-cell &gt; .selection-indicator {
@@ -8608,6 +8622,11 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .actions &gt; .rx-button &gt; .icon</code></td><td>Region</td></tr>
 </tbody></table></div>
 <p class="hint">The title labels display <code>sourceHeaderGraphic</code> and <code>targetHeaderGraphic</code>. Supply a separate node for each side. Empty lists stay blank until you set <code>sourcePlaceholder</code> or <code>targetPlaceholder</code>.</p>
+<h2>Row marks</h2>
+<p>Rows show check boxes. Set <code>-rx-selection-visual-mode</code> on the lists to show a checkmark instead, or <code>row</code> for the row fill alone. Clicks mark rows the same way in every mode:</p>
+<figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view</b> {
+    <i>-rx-selection-visual-mode</i>: checkmark;
+}</code></pre></figure>
 <h2>Frame</h2>
 <p>The theme draws a frame around both lists and the buttons. Remove it when the view already sits in a card or dialog:</p>
 <figure><figcaption>CSS<button type="button" class="copy action">Copy</button></figcaption><pre><code><b>.rx-transfer-view</b> {
@@ -8632,7 +8651,7 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .down-button</code></td><td>Move down</td></tr>
 <tr><td><code>.rx-transfer-view &gt; .container &gt; .side &gt; .actions &gt; .bottom-button</code></td><td>Move to the bottom</td></tr>
 </tbody></table></div>
-<details><summary>Theme rules <small>39</small></summary>
+<details><summary>Theme rules <small>41</small></summary>
 <h3>rx-controls.css</h3>
 <pre class="rules"><code>.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .header &gt; .rx-text-field &gt; .leading-slot {
     -fx-padding: 0 0 0 0.583333em;
@@ -8679,6 +8698,8 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 .rx-transfer-view {
     -rx-odd-row-fill: -fx-control-inner-background-alt;
     -rx-selected-fill: -rx-primary-bg;
+    -rx-row-selected-fill: -fx-selection-bar;
+    -rx-row-focus-line: -fx-cell-focus-inner-border;
     -rx-focus-line: ladder(-fx-background, -rx-focus 45%, derive(-rx-focus, 60%) 46%);
     -fx-background-color: -rx-outline, -fx-control-inner-background;
     -fx-background-insets: 0, 1;
@@ -8690,6 +8711,8 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 .rx-theme-atlantafx.rx-transfer-view {
     -rx-odd-row-fill: transparent;
     -rx-selected-fill: -fx-selection-bar-non-focused;
+    -rx-row-selected-fill: -fx-selection-bar-non-focused;
+    -rx-row-focus-line: -rx-focus-line;
     -fx-background-color: -rx-outline, -rx-surface-variant;
 }
 
@@ -8771,6 +8794,16 @@ RXAtlantaFXThemeBridge.uninstall(scene);</code></pre></figure>
 
 .rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused {
     -fx-background-color: -rx-focus-line, -rx-selected-fill;
+}
+
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:selection-row &gt; .viewport &gt; .content &gt; .rx-list-cell:selected {
+    -fx-background: -rx-row-selected-fill;
+    -fx-background-color: -fx-background;
+}
+
+.rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view:selection-row:focused &gt; .viewport &gt; .content &gt; .rx-list-cell:selected:focused {
+    -fx-background-color: -fx-background, -rx-row-focus-line, -fx-background;
+    -fx-background-insets: 0, 1, 2;
 }
 
 .rx-transfer-view &gt; .container &gt; .side &gt; .content &gt; .rx-list-view &gt; .viewport &gt; .content &gt; .rx-list-cell:unmarkable {
