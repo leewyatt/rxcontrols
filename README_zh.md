@@ -91,7 +91,7 @@
 ### 环境要求
 
 - JDK 17 或更高版本。
-- JavaFX 17 或更高版本。RXControls 依赖 `javafx-controls` 17.0.13；要在更新的 JavaFX 上运行，请在自己的构建中声明更新的版本。
+- JavaFX 17 或更高版本，需要在自己的构建中声明。RXControls 不会把 JavaFX 带进你的项目，JavaFX 版本由你的应用决定。
 
 ### 安装
 

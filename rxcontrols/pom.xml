@@ -13,13 +13,15 @@
     <artifactId>rxcontrols</artifactId>
     <packaging>jar</packaging>
 
-    <name>rxcontrols</name>
-    <description>JavaFX custom controls library — core module.</description>
+    <name>RXControls</name>
+    <description>130+ controls and layouts for JavaFX 17+ desktop applications.</description>
 
     <dependencies>
+        <!-- Provided: the application chooses its own JavaFX version -->
         <dependency>
             <groupId>org.openjfx</groupId>
             <artifactId>javafx-controls</artifactId>
+            <scope>provided</scope>
         </dependency>
         <dependency>
             <groupId>org.openjfx</groupId>

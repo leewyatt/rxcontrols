@@ -91,7 +91,7 @@
 ### Requirements
 
 - JDK 17 or later.
-- JavaFX 17 or later. RXControls depends on `javafx-controls` 17.0.13; declare a newer JavaFX version in your build to run on it.
+- JavaFX 17 or later, declared in your own build. RXControls does not bring JavaFX along, so your application chooses the JavaFX version.
 
 ### Installation
 
