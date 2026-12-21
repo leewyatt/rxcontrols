@@ -15,7 +15,6 @@ import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.css.PseudoClass;
-import javafx.geometry.Insets;
 import javafx.scene.Node;
 import javafx.scene.Scene;
 import javafx.scene.control.SelectionMode;
@@ -165,40 +164,63 @@ public class RXListCursorThemeTest {
         }
     }
 
+    // Below this per-channel difference two colors read as the same.
+    private static final double MIN_DIFFERENCE = 0.03;
+
     private record Look(Color center, boolean ring) {
 
-        // Below this per-channel difference two colors read as the same.
-        private static final double MIN_DIFFERENCE = 0.03;
-
         boolean distinctFrom(Look other) {
-            if (ring != other.ring) {
-                return true;
-            }
-            double difference = Math.max(Math.abs(center.getRed() - other.center.getRed()),
-                    Math.max(Math.abs(center.getGreen() - other.center.getGreen()),
-                            Math.abs(center.getBlue() - other.center.getBlue())));
-            return difference > MIN_DIFFERENCE;
+            return ring != other.ring || differ(center, other.center);
         }
     }
 
+    private static boolean differ(Color a, Color b) {
+        double difference = Math.max(Math.abs(a.getRed() - b.getRed()),
+                Math.max(Math.abs(a.getGreen() - b.getGreen()), Math.abs(a.getBlue() - b.getBlue())));
+        return difference > MIN_DIFFERENCE;
+    }
+
+    // The center is the layers composited over the list's own background, which shows
+    // through a transparent row. A layer shows as a ring where the next layer is inset
+    // further, and the ring is visible only in a color the innermost layer does not have.
     private static Look look(RXListCell<?> cell) {
-        double red = 0.0;
-        double green = 0.0;
-        double blue = 0.0;
-        boolean ring = false;
+        Color base = innermostColor(cell.getListView().getBackground());
+        double red = base.getRed();
+        double green = base.getGreen();
+        double blue = base.getBlue();
         Background background = cell.getBackground();
-        if (background != null) {
-            for (BackgroundFill fill : background.getFills()) {
-                ring |= !Insets.EMPTY.equals(fill.getInsets());
-                if (fill.getFill() instanceof Color color) {
-                    double alpha = color.getOpacity();
-                    red = color.getRed() * alpha + red * (1.0 - alpha);
-                    green = color.getGreen() * alpha + green * (1.0 - alpha);
-                    blue = color.getBlue() * alpha + blue * (1.0 - alpha);
+        List<BackgroundFill> fills = background == null ? List.of() : background.getFills();
+        for (BackgroundFill fill : fills) {
+            if (fill.getFill() instanceof Color color) {
+                double alpha = color.getOpacity();
+                red = color.getRed() * alpha + red * (1.0 - alpha);
+                green = color.getGreen() * alpha + green * (1.0 - alpha);
+                blue = color.getBlue() * alpha + blue * (1.0 - alpha);
+            }
+        }
+        boolean ring = false;
+        if (fills.size() > 1 && fills.get(fills.size() - 1).getFill() instanceof Color inner) {
+            for (int i = 0; i < fills.size() - 1; i++) {
+                BackgroundFill fill = fills.get(i);
+                boolean showsAsRing = !fill.getInsets().equals(fills.get(i + 1).getInsets());
+                if (showsAsRing && fill.getFill() instanceof Color color && differ(color, inner)) {
+                    ring = true;
                 }
             }
         }
         return new Look(Color.color(red, green, blue), ring);
+    }
+
+    private static Color innermostColor(Background background) {
+        Color color = Color.BLACK;
+        if (background != null) {
+            for (BackgroundFill fill : background.getFills()) {
+                if (fill.getFill() instanceof Color layer && layer.getOpacity() > 0.0) {
+                    color = layer;
+                }
+            }
+        }
+        return color;
     }
 
     private static List<String> captureCssWarnings(Runnable fxBody) throws Exception {
