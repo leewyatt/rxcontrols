@@ -3,7 +3,18 @@ package io.github.leewyatt.rxcontrols;
 import javafx.animation.PauseTransition;
 import javafx.application.Application;
 import javafx.application.Platform;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.Property;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
+import javafx.css.CssMetaData;
+import javafx.css.StyleOrigin;
+import javafx.css.Styleable;
+import javafx.css.StyleableProperty;
 import javafx.collections.ObservableList;
 import javafx.geometry.Orientation;
 import javafx.geometry.Point2D;
@@ -20,10 +31,15 @@ import javafx.util.Duration;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -462,6 +478,171 @@ public class RXVirtualSmoothScrollingTest {
             assertEquals(atPress.get(), horizontalScrollBar(viewRef.get()).getValue(), 0.0,
                     "the press stopped the board scroll");
         });
+    }
+
+    // ==================== Stylesheet control ====================
+
+    private static final String VIEW_SELECTOR = ".rx-list-view, .rx-tile-view, .rx-masonry-view, .rx-kanban-view";
+
+    private static final List<String> SCROLL_PROPERTIES =
+            List.of("-rx-smooth-scrolling", "-rx-smooth-scroll-mode", "-rx-wheel-multiplier");
+
+    private static final String SCROLL_RULE =
+            "{-rx-smooth-scrolling: false; -rx-smooth-scroll-mode: target; -rx-wheel-multiplier: 2.5;}";
+
+    @Test
+    public void stylesheetSetsScrollPropertiesOnAllFourViews() throws Exception {
+        onFx(() -> {
+            List<ScrollProperties> views = fourViews();
+            StackPane root = hostAll(views);
+            root.getStylesheets().add(stylesheet(VIEW_SELECTOR + SCROLL_RULE));
+            root.applyCss();
+
+            for (ScrollProperties view : views) {
+                assertFalse(view.smooth().get(), view.name());
+                assertEquals(RXSmoothScrollMode.TARGET, view.mode().get(), view.name());
+                assertEquals(2.5, view.multiplier().get(), view.name());
+                assertEquals(StyleOrigin.AUTHOR, origin(view.smooth()), view.name());
+                assertEquals(StyleOrigin.AUTHOR, origin(view.mode()), view.name());
+                assertEquals(StyleOrigin.AUTHOR, origin(view.multiplier()), view.name());
+            }
+        });
+    }
+
+    @Test
+    public void stylesheetOverridesSetterAndRemovalRestoresTheSetterValue() throws Exception {
+        onFx(() -> {
+            List<ScrollProperties> views = fourViews();
+            for (ScrollProperties view : views) {
+                view.multiplier().set(1.5);
+            }
+            StackPane root = hostAll(views);
+            root.getStylesheets().add(stylesheet(VIEW_SELECTOR + SCROLL_RULE));
+            root.applyCss();
+            for (ScrollProperties view : views) {
+                assertEquals(2.5, view.multiplier().get(), view.name() + ": an author rule beats a setter");
+            }
+
+            root.getStylesheets().clear();
+            root.applyCss();
+            for (ScrollProperties view : views) {
+                assertTrue(view.smooth().get(), view.name());
+                assertEquals(RXSmoothScrollMode.MOMENTUM, view.mode().get(), view.name());
+                assertEquals(1.5, view.multiplier().get(), view.name());
+            }
+        });
+    }
+
+    @Test
+    public void boundScrollPropertiesIgnoreTheStylesheet() throws Exception {
+        onFx(() -> {
+            List<ScrollProperties> views = fourViews();
+            BooleanProperty smooth = new SimpleBooleanProperty(true);
+            ObjectProperty<RXSmoothScrollMode> mode = new SimpleObjectProperty<>(RXSmoothScrollMode.MOMENTUM);
+            DoubleProperty multiplier = new SimpleDoubleProperty(1.5);
+            for (ScrollProperties view : views) {
+                for (String property : SCROLL_PROPERTIES) {
+                    assertTrue(settable(view.node(), property), view.name() + " " + property);
+                }
+                view.smooth().bind(smooth);
+                view.mode().bind(mode);
+                view.multiplier().bind(multiplier);
+                for (String property : SCROLL_PROPERTIES) {
+                    // JavaFX swallows a CSS write to a bound property, so the values alone cannot show the guard.
+                    assertFalse(settable(view.node(), property), view.name() + " " + property);
+                }
+            }
+            StackPane root = hostAll(views);
+            root.getStylesheets().add(stylesheet(VIEW_SELECTOR + SCROLL_RULE));
+            root.applyCss();
+
+            for (ScrollProperties view : views) {
+                assertTrue(view.smooth().get(), view.name());
+                assertEquals(RXSmoothScrollMode.MOMENTUM, view.mode().get(), view.name());
+                assertEquals(1.5, view.multiplier().get(), view.name());
+            }
+        });
+    }
+
+    @Test
+    public void stylesheetMultiplierScalesWheelDistance() throws Exception {
+        onFx(() -> {
+            RXListView<String> view = list(200);
+            view.setFixedCellSize(20.0);
+            StackPane root = host(view, 300.0, 200.0);
+            root.getStylesheets().add(
+                    stylesheet(".rx-list-view {-rx-smooth-scrolling: false; -rx-wheel-multiplier: 2;}"));
+            pump(root);
+
+            fireLineWheel(view.lookup(".viewport"), -3.0);
+            pump(root);
+
+            assertEquals(6, view.getVisibleRange().firstIndex(), "three lines at twice the distance");
+        });
+    }
+
+    @Test
+    public void stylesheetReachesTheListsInsideAnotherControl() throws Exception {
+        onFx(() -> {
+            RXTransferView<String, String> transfer = new RXTransferView<>(Function.identity());
+            transfer.load(List.of("A", "B", "C"), List.of());
+            StackPane root = host(transfer, 500.0, 300.0);
+            root.getStylesheets().add(stylesheet(".rx-transfer-view .rx-list-view {-rx-smooth-scrolling: false;}"));
+            pump(root);
+
+            Set<Node> lists = transfer.lookupAll(".rx-list-view");
+            assertTrue(lists.size() >= 2, "precondition: the source and target lists are found");
+            for (Node node : lists) {
+                assertFalse(((RXListView<?>) node).isSmoothScrolling());
+            }
+        });
+    }
+
+    private record ScrollProperties(String name, BooleanProperty smooth, ObjectProperty<RXSmoothScrollMode> mode,
+                                    DoubleProperty multiplier, Node node) {
+    }
+
+    private static List<ScrollProperties> fourViews() {
+        RXListView<String> list = new RXListView<>();
+        RXTileView<String> tile = new RXTileView<>();
+        RXMasonryView<String> masonry = new RXMasonryView<>();
+        RXKanbanView<String> kanban = new RXKanbanView<>();
+        return List.of(
+                new ScrollProperties("RXListView", list.smoothScrollingProperty(), list.smoothScrollModeProperty(),
+                        list.wheelMultiplierProperty(), list),
+                new ScrollProperties("RXTileView", tile.smoothScrollingProperty(), tile.smoothScrollModeProperty(),
+                        tile.wheelMultiplierProperty(), tile),
+                new ScrollProperties("RXMasonryView", masonry.smoothScrollingProperty(),
+                        masonry.smoothScrollModeProperty(), masonry.wheelMultiplierProperty(), masonry),
+                new ScrollProperties("RXKanbanView", kanban.smoothScrollingProperty(),
+                        kanban.smoothScrollModeProperty(), kanban.wheelMultiplierProperty(), kanban));
+    }
+
+    private static StackPane hostAll(List<ScrollProperties> views) {
+        StackPane root = new StackPane();
+        for (ScrollProperties view : views) {
+            root.getChildren().add(view.node());
+        }
+        new Scene(root, 300.0, 200.0);
+        return root;
+    }
+
+    private static String stylesheet(String css) {
+        return "data:text/css;base64," + Base64.getEncoder().encodeToString(css.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static StyleOrigin origin(Property<?> property) {
+        return ((StyleableProperty<?>) property).getStyleOrigin();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static boolean settable(Node node, String property) {
+        for (CssMetaData<? extends Styleable, ?> metaData : node.getCssMetaData()) {
+            if (property.equals(metaData.getProperty())) {
+                return ((CssMetaData<Styleable, ?>) metaData).isSettable(node);
+            }
+        }
+        throw new AssertionError("no CSS metadata for " + property);
     }
 
     private static RXListCell<?> shownCell(RXListView<?> view) {
