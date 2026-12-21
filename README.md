@@ -101,17 +101,17 @@ Maven:
 <dependency>
     <groupId>io.github.leewyatt</groupId>
     <artifactId>rxcontrols</artifactId>
-    <version>1.0.0</version>
+    <version>12.0.0</version>
 </dependency>
 ```
 
 Gradle (Kotlin DSL):
 
 ```kotlin
-implementation("io.github.leewyatt:rxcontrols:1.0.0")
+implementation("io.github.leewyatt:rxcontrols:12.0.0")
 ```
 
-> **Coming from RXControls 8.x or 11.x?** RXControls 1.0 is a rewrite for JavaFX 17 and later, with a new group ID and new packages under `io.github.leewyatt.rxcontrols`. Versions 8.x and 11.x were published through JitPack as `com.github.leewyatt:rxcontrols`, with packages under `com.leewyatt.rxcontrols`. Their API is not compatible with 1.0.
+> **Coming from RXControls 8.x or 11.x?** RXControls 12 is a rewrite for JavaFX 17 and later, with a new group ID and new packages under `io.github.leewyatt.rxcontrols`. Versions 8.x and 11.x were published through JitPack as `com.github.leewyatt:rxcontrols`, with packages under `com.leewyatt.rxcontrols`. Their API is not compatible with RXControls 12. From RXControls 12 on, version numbers follow semantic versioning and no longer track the JavaFX version.
 
 ### Java modules
 

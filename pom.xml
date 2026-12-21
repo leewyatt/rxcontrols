@@ -7,7 +7,7 @@
 
     <groupId>io.github.leewyatt</groupId>
     <artifactId>rxcontrols-parent</artifactId>
-    <version>1.0.0</version>
+    <version>12.0.0</version>
     <packaging>pom</packaging>
 
     <name>RXControls Parent</name>
