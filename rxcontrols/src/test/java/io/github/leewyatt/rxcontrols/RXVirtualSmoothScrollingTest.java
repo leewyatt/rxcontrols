@@ -11,7 +11,9 @@ import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
+import javafx.css.CssMetaData;
 import javafx.css.StyleOrigin;
+import javafx.css.Styleable;
 import javafx.css.StyleableProperty;
 import javafx.collections.ObservableList;
 import javafx.geometry.Orientation;
@@ -482,6 +484,9 @@ public class RXVirtualSmoothScrollingTest {
 
     private static final String VIEW_SELECTOR = ".rx-list-view, .rx-tile-view, .rx-masonry-view, .rx-kanban-view";
 
+    private static final List<String> SCROLL_PROPERTIES =
+            List.of("-rx-smooth-scrolling", "-rx-smooth-scroll-mode", "-rx-wheel-multiplier");
+
     private static final String SCROLL_RULE =
             "{-rx-smooth-scrolling: false; -rx-smooth-scroll-mode: target; -rx-wheel-multiplier: 2.5;}";
 
@@ -536,9 +541,16 @@ public class RXVirtualSmoothScrollingTest {
             ObjectProperty<RXSmoothScrollMode> mode = new SimpleObjectProperty<>(RXSmoothScrollMode.MOMENTUM);
             DoubleProperty multiplier = new SimpleDoubleProperty(1.5);
             for (ScrollProperties view : views) {
+                for (String property : SCROLL_PROPERTIES) {
+                    assertTrue(settable(view.node(), property), view.name() + " " + property);
+                }
                 view.smooth().bind(smooth);
                 view.mode().bind(mode);
                 view.multiplier().bind(multiplier);
+                for (String property : SCROLL_PROPERTIES) {
+                    // JavaFX swallows a CSS write to a bound property, so the values alone cannot show the guard.
+                    assertFalse(settable(view.node(), property), view.name() + " " + property);
+                }
             }
             StackPane root = hostAll(views);
             root.getStylesheets().add(stylesheet(VIEW_SELECTOR + SCROLL_RULE));
@@ -621,6 +633,16 @@ public class RXVirtualSmoothScrollingTest {
 
     private static StyleOrigin origin(Property<?> property) {
         return ((StyleableProperty<?>) property).getStyleOrigin();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static boolean settable(Node node, String property) {
+        for (CssMetaData<? extends Styleable, ?> metaData : node.getCssMetaData()) {
+            if (property.equals(metaData.getProperty())) {
+                return ((CssMetaData<Styleable, ?>) metaData).isSettable(node);
+            }
+        }
+        throw new AssertionError("no CSS metadata for " + property);
     }
 
     private static RXListCell<?> shownCell(RXListView<?> view) {

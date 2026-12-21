@@ -713,7 +713,8 @@ public class RXListView<T> extends Control {
     /**
      * Whether indirect wheel input scrolls with a smooth animation. When disabled,
      * wheel input is applied immediately while keeping the same boundary chaining
-     * behavior. {@link #smoothScrollModeProperty() smoothScrollMode} chooses how the
+     * behavior; inertia that the platform sends after a trackpad flick still
+     * scrolls. {@link #smoothScrollModeProperty() smoothScrollMode} chooses how the
      * animation moves and {@link #wheelMultiplierProperty() wheelMultiplier} how far
      * each scroll goes. Styleable via {@code -rx-smooth-scrolling}, so a stylesheet
      * can also turn it off for the lists inside other controls, for example to
