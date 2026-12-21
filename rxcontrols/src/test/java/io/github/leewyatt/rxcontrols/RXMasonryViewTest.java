@@ -78,7 +78,7 @@ public class RXMasonryViewTest {
         assertEquals(0, view.getMaxColumns());
         assertTrue(view.isFillWidth());
         assertEquals(Pos.TOP_LEFT, view.getAlignment());
-        assertSame(RXBreakpointProfile.ANT_DESIGN, view.getBreakpointProfile());
+        assertSame(RXBreakpointProfile.GRID_24_XXXL, view.getBreakpointProfile());
         assertEquals(200.0, view.getEstimatedCellHeight(), EPSILON);
         assertTrue(view.isAnimated());
         assertEquals(Duration.millis(200.0), view.getAnimationDuration());

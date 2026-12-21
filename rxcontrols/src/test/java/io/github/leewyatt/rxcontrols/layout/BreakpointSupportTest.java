@@ -35,7 +35,7 @@ public class BreakpointSupportTest {
         Region owner = new Region();
         BreakpointSupport support = new BreakpointSupport(owner);
 
-        RXBreakpoint resolved = support.update(RXBreakpointProfile.ELEMENT, 100.0);
+        RXBreakpoint resolved = support.update(RXBreakpointProfile.GRID_24_XL, 100.0);
 
         assertEquals(RXBreakpoint.XS, resolved);
         assertEquals(Set.of("xs"), pseudoClassNames(owner));
@@ -49,8 +49,8 @@ public class BreakpointSupportTest {
         Region owner = new Region();
         BreakpointSupport support = new BreakpointSupport(owner);
 
-        support.update(RXBreakpointProfile.ELEMENT, 100.0);
-        support.update(RXBreakpointProfile.ELEMENT, 200.0);
+        support.update(RXBreakpointProfile.GRID_24_XL, 100.0);
+        support.update(RXBreakpointProfile.GRID_24_XL, 200.0);
 
         assertEquals(Set.of("xs"), pseudoClassNames(owner));
     }
@@ -63,8 +63,8 @@ public class BreakpointSupportTest {
         Region owner = new Region();
         BreakpointSupport support = new BreakpointSupport(owner);
 
-        support.update(RXBreakpointProfile.ELEMENT, 100.0);
-        RXBreakpoint resolved = support.update(RXBreakpointProfile.ELEMENT, 1000.0);
+        support.update(RXBreakpointProfile.GRID_24_XL, 100.0);
+        RXBreakpoint resolved = support.update(RXBreakpointProfile.GRID_24_XL, 1000.0);
 
         assertEquals(RXBreakpoint.MD, resolved);
         assertEquals(Set.of("md"), pseudoClassNames(owner));

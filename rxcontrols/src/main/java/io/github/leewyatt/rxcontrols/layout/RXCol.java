@@ -75,7 +75,7 @@ public class RXCol extends StackPane {
      * Default base span. Rows with fewer columns clamp this value to the row's
      * current column count during measurement and layout.
      */
-    public static final int DEFAULT_SPAN = RXBreakpointProfile.ANT_DESIGN.getColumnCount();
+    public static final int DEFAULT_SPAN = RXBreakpointProfile.GRID_24_XXXL.getColumnCount();
 
     /**
      * Default left offset.
@@ -498,7 +498,7 @@ public class RXCol extends StackPane {
     /**
      * Responsive spec for the {@code xxxl} breakpoint. It is used when the
      * active row profile uses the {@link RXBreakpoint#XXXL} tier, such as the
-     * default {@link RXBreakpointProfile#ANT_DESIGN} profile.
+     * default {@link RXBreakpointProfile#GRID_24_XXXL} profile.
      *
      * @return the xxxl spec property
      */
