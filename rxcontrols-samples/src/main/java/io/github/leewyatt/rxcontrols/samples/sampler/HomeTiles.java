@@ -1,8 +1,9 @@
 package io.github.leewyatt.rxcontrols.samples.sampler;
 
 import io.github.leewyatt.rxcontrols.RXItemsJustify;
-import io.github.leewyatt.rxcontrols.RXBadge;
+import io.github.leewyatt.rxcontrols.RXAudioSpectrum;
 import io.github.leewyatt.rxcontrols.RXButton;
+import io.github.leewyatt.rxcontrols.RXCircularProgressIndicator;
 import io.github.leewyatt.rxcontrols.RXDateRange;
 import io.github.leewyatt.rxcontrols.RXDateRangeView;
 import io.github.leewyatt.rxcontrols.RXDigit;
@@ -12,16 +13,13 @@ import io.github.leewyatt.rxcontrols.RXKanbanColumn;
 import io.github.leewyatt.rxcontrols.RXKanbanView;
 import io.github.leewyatt.rxcontrols.RXMasonryCell;
 import io.github.leewyatt.rxcontrols.RXMasonryView;
-import io.github.leewyatt.rxcontrols.RXRibbonBadge;
-import io.github.leewyatt.rxcontrols.RXSegmentedControl;
-import io.github.leewyatt.rxcontrols.RXSegmentedItem;
-import io.github.leewyatt.rxcontrols.RXSegmentedStepIndicator;
 import io.github.leewyatt.rxcontrols.RXTimelineItem;
 import io.github.leewyatt.rxcontrols.RXTimelineView;
 import io.github.leewyatt.rxcontrols.RXWaveProgressIndicator;
 import io.github.leewyatt.rxcontrols.layout.RXCol;
 import io.github.leewyatt.rxcontrols.layout.RXRow;
 import io.github.leewyatt.rxcontrols.samples.sampler.pages.SampleLifecycle;
+import io.github.leewyatt.rxcontrols.spectrum.VisRadial;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -62,6 +60,13 @@ final class HomeTiles {
     private static final List<String> PALETTE = List.of("rose", "orange", "amber", "teal", "sky", "indigo", "violet");
     private static final double WALL_MIN_HEIGHT = 320.0;
     private static final double DIGIT_WIDTH = 24.0;
+    private static final double RING_SIZE = 168.0;
+    private static final double RING_STROKE = 16.0;
+    private static final double RING_GAP = 4.0;
+    private static final int RAW_BANDS = 128;
+    private static final double MIN_DECIBELS = -60.0;
+    private static final double FLOWER_SIZE = 176.0;
+    private static final Duration FLOWER_FRAME = Duration.millis(100.0);
 
     private record Task(String title, String tag, String owner, int points) {
     }
@@ -106,10 +111,10 @@ final class HomeTiles {
                 wall,
                 col(tile("RXTimelineView", "Events on a vertical or horizontal line.", timeline(), openType),
                         24, 12, 8),
-                col(tile("RXSegmentedControl", "One of many, with a sliding indicator.", segmented(), openType),
-                        24, 12, 8),
-                col(tile("RXRibbonBadge", "RXRibbonBadge and RXBadge", "Mark one card among many.", badges(),
-                        openType), 24, 24, 8));
+                col(tile("RXCircularProgressIndicator", "Progress around a ring, one color per goal.", rings(),
+                        openType), 24, 12, 8),
+                col(tile("RXAudioSpectrum", "Sound drawn as bars, a line or a ring.", flower(life), openType),
+                        24, 24, 8));
         return grid;
     }
 
@@ -359,56 +364,65 @@ final class HomeTiles {
         return item;
     }
 
-    // ==================== Segmented ====================
+    // ==================== Rings ====================
 
-    private static Node segmented() {
-        RXSegmentedControl<String> period = new RXSegmentedControl<>(
-                RXSegmentedItem.of("daily", "Day"),
-                RXSegmentedItem.of("weekly", "Week"),
-                RXSegmentedItem.of("monthly", "Month"),
-                RXSegmentedItem.of("yearly", "Year"));
-        period.select("weekly");
-
-        RXSegmentedStepIndicator steps = new RXSegmentedStepIndicator(5);
-        steps.setSelectedIndex(2);
-        steps.setSegmentProgress(1.0);
-        steps.setSegmentHeight(6.0);
-        steps.setMaxWidth(Double.MAX_VALUE);
-        Label step = text("", "caption");
-        steps.selectedIndexProperty().addListener((obs, old, index) ->
-                step.setText("Step " + (index.intValue() + 1) + " of 5"));
-        step.setText("Step 3 of 5");
-        // The indicator only reports the click; the page decides which step is current.
-        steps.setOnSegmentClicked(event -> steps.setSelectedIndex(event.getSegmentIndex()));
-
-        VBox box = new VBox(16.0, period, new VBox(8.0, steps, step));
-        box.setAlignment(Pos.CENTER_LEFT);
-        return box;
+    private static Node rings() {
+        String[] styleClasses = {"outer-ring", "middle-ring", "inner-ring"};
+        double[] progress = {0.72, 0.6, 0.88};
+        List<RXCircularProgressIndicator> rings = new ArrayList<>();
+        for (int i = 0; i < styleClasses.length; i++) {
+            // Each ring fits inside the one around it, a gap apart.
+            double size = RING_SIZE - i * 2.0 * (RING_STROKE + RING_GAP);
+            RXCircularProgressIndicator ring = new RXCircularProgressIndicator(progress[i]);
+            ring.getStyleClass().add(styleClasses[i]);
+            ring.setPrefSize(size, size);
+            ring.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            ring.setTrackStrokeWidth(RING_STROKE);
+            ring.setProgressStrokeWidth(RING_STROKE);
+            ring.setTextFactory(value -> "");
+            rings.add(ring);
+        }
+        StackPane stack = new StackPane();
+        stack.getChildren().addAll(rings);
+        stack.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        // A click moves every ring on by a tenth, and a full ring starts over.
+        stack.setOnMouseClicked(event -> rings.forEach(ring -> ring.setProgress(ring.getProgress() >= 0.99 ? 0.0
+                : Math.min(1.0, ring.getProgress() + 0.1))));
+        return stack;
     }
 
-    // ==================== Badges ====================
+    // ==================== Spectrum ====================
 
-    private static Node badges() {
-        StackPane icon = new StackPane(glyph("gift-glyph"));
-        icon.getStyleClass().add("app-icon");
-        icon.setMinSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        icon.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
-        RXBadge count = new RXBadge(icon);
-        count.setCount(3);
-        count.getStyleClass().add("danger");
+    private static Node flower(SampleLifecycle life) {
+        RXAudioSpectrum spectrum = new RXAudioSpectrum();
+        VisRadial radial = new VisRadial();
+        radial.setInnerRadiusRatio(0.15);
+        spectrum.setVisualization(radial);
+        spectrum.setPrefSize(FLOWER_SIZE, FLOWER_SIZE);
+        spectrum.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
 
-        VBox words = new VBox(2.0, text("Spring sale", "strong"), text("Ends on Sunday", "caption"));
-        words.setAlignment(Pos.CENTER_LEFT);
-        HBox card = new HBox(12.0, count, words);
-        card.getStyleClass().add("promo-card");
-        card.setAlignment(Pos.CENTER_LEFT);
-        card.setMaxWidth(Double.MAX_VALUE);
-        // A click on the card clears the unread count, as opening the offer would.
-        card.setOnMouseClicked(event -> count.setCount(count.getCount() == 0 ? 3 : 0));
+        // The home page plays no audio: a sine wave travelling across the bands turns the
+        // petals, louder in the bass. Its height stays the same, so the flower is full
+        // whenever the page is looked at.
+        float[] frame = new float[RAW_BANDS];
+        double[] time = {0.0};
+        Runnable feed = () -> {
+            time[0] += FLOWER_FRAME.toSeconds();
+            for (int i = 0; i < RAW_BANDS; i++) {
+                double wave = Math.max(0.0, Math.sin(time[0] * 4.0 + i * 0.25));
+                double tilt = 1.0 - 0.6 * i / RAW_BANDS;
+                frame[i] = (float) (MIN_DECIBELS * (1.0 - wave * tilt));
+            }
+            spectrum.updateSpectrum(frame);
+        };
+        feed.run();
+        Timeline frames = new Timeline(new KeyFrame(FLOWER_FRAME, event -> feed.run()));
+        frames.setCycleCount(Animation.INDEFINITE);
+        life.playWhileShown(frames);
 
-        RXRibbonBadge ribbon = new RXRibbonBadge(card, "New");
-        ribbon.getStyleClass().add("success");
-        ribbon.setMaxSize(Double.MAX_VALUE, Region.USE_PREF_SIZE);
-        return ribbon;
+        StackPane screen = new StackPane(spectrum);
+        screen.getStyleClass().add("screen");
+        screen.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+        return screen;
     }
 }
