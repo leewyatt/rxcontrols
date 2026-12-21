@@ -20,15 +20,16 @@ import java.util.regex.Pattern;
  */
 final class SamplerCommands {
 
-    private static final String NAVIGATION = "Navigation";
-    private static final String APPEARANCE = "Appearance";
+    static final String APPEARANCE = "Appearance";
+    static final String NAVIGATION = "Navigation";
 
     private static final Pattern PLAIN_NAME = Pattern.compile("[A-Za-z0-9]+");
     private static final Pattern WORD = Pattern.compile("[A-Z][a-z0-9]*|[a-z0-9]+");
     private static final String PREFIX = "RX";
 
     private static final Map<String, List<String>> OTHER_WORDS = Map.of(
-            "RXSwitchButton", List.of("toggle", "开关"),
+            // An exact keyword ranks ahead of the theme commands starting with "Switch to".
+            "RXSwitchButton", List.of("switch", "toggle", "开关"),
             "RXDashboardPane", List.of("board", "看板"),
             "Fade", List.of("淡入淡出"));
 
@@ -46,18 +47,6 @@ final class SamplerCommands {
     static List<RXCommand> create(List<SamplerEntry> entries, Consumer<SamplerEntry> open,
                                   Map<String, Runnable> transitions) {
         List<RXCommand> commands = new ArrayList<>();
-        for (SamplerEntry entry : entries) {
-            RXCommand page = command(entry.name(), () -> open.accept(entry));
-            page.setSection(NAVIGATION);
-            page.getKeywords().add(entry.category().title());
-            entry.variants().forEach(variant -> page.getKeywords().add(variant.typeName()));
-            String initials = initials(entry.name());
-            if (initials != null) {
-                page.getKeywords().add(initials);
-            }
-            commands.add(page);
-        }
-
         RXCommand theme = new RXCommand("Change theme");
         theme.setSection(APPEARANCE);
         theme.getKeywords().add("主题");
@@ -76,6 +65,18 @@ final class SamplerCommands {
         transition.getKeywords().add("动画");
         transitions.forEach((name, select) -> transition.getChildren().add(command(name, select)));
         commands.add(transition);
+
+        for (SamplerEntry entry : entries) {
+            RXCommand page = command(entry.name(), () -> open.accept(entry));
+            page.setSection(NAVIGATION);
+            page.getKeywords().add(entry.category().title());
+            entry.variants().forEach(variant -> page.getKeywords().add(variant.typeName()));
+            String initials = initials(entry.name());
+            if (initials != null) {
+                page.getKeywords().add(initials);
+            }
+            commands.add(page);
+        }
         return commands;
     }
 
