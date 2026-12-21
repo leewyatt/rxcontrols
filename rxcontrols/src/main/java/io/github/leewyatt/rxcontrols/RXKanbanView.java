@@ -16,7 +16,6 @@ import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
-import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -1318,13 +1317,30 @@ public class RXKanbanView<T> extends Control {
 
     // ==================== Smooth Scrolling ====================
 
-    private final BooleanProperty smoothScrolling =
-            new SimpleBooleanProperty(this, "smoothScrolling", DEFAULT_SMOOTH_SCROLLING);
+    private final BooleanProperty smoothScrolling = new StyleableBooleanProperty(DEFAULT_SMOOTH_SCROLLING) {
+        @Override
+        public CssMetaData<RXKanbanView<?>, Boolean> getCssMetaData() {
+            return StyleableProperties.SMOOTH_SCROLLING;
+        }
+
+        @Override
+        public Object getBean() {
+            return RXKanbanView.this;
+        }
+
+        @Override
+        public String getName() {
+            return "smoothScrolling";
+        }
+    };
 
     /**
-     * Whether indirect wheel input scrolls with a short smooth animation. When
-     * disabled, wheel input is applied immediately while keeping the same boundary
-     * chaining behavior.
+     * Whether indirect wheel input scrolls with a smooth animation. When disabled,
+     * wheel input is applied immediately while keeping the same boundary chaining
+     * behavior. {@link #smoothScrollModeProperty() smoothScrollMode} chooses how the
+     * animation moves and {@link #wheelMultiplierProperty() wheelMultiplier} how far
+     * each scroll goes. Styleable via {@code -rx-smooth-scrolling}, so a stylesheet
+     * can turn it off, for example to reduce motion.
      *
      * @return the smooth-scrolling property
      */
@@ -1353,11 +1369,30 @@ public class RXKanbanView<T> extends Control {
     // ==================== Smooth Scroll Mode ====================
 
     private final ObjectProperty<RXSmoothScrollMode> smoothScrollMode =
-            new SimpleObjectProperty<>(this, "smoothScrollMode", DEFAULT_SMOOTH_SCROLL_MODE);
+            new StyleableObjectProperty<>(DEFAULT_SMOOTH_SCROLL_MODE) {
+                @Override
+                public CssMetaData<RXKanbanView<?>, RXSmoothScrollMode> getCssMetaData() {
+                    return StyleableProperties.SMOOTH_SCROLL_MODE;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXKanbanView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "smoothScrollMode";
+                }
+            };
 
     /**
-     * Smooth animation mode used while smooth scrolling is enabled. A
-     * {@code null} value is treated as {@link RXSmoothScrollOptions#DEFAULT_MODE}.
+     * Smooth animation mode used while smooth scrolling is enabled.
+     * {@link RXSmoothScrollMode#MOMENTUM MOMENTUM}, the default, turns wheel input
+     * into velocity that decays; {@link RXSmoothScrollMode#TARGET TARGET} animates to
+     * the target offset over {@code 200ms} with {@code EASE_OUT}. A {@code null} value
+     * is treated as {@link RXSmoothScrollOptions#DEFAULT_MODE}. Styleable via
+     * {@code -rx-smooth-scroll-mode} ({@code momentum} or {@code target}).
      *
      * @return the smooth-scroll mode property
      */
@@ -1386,15 +1421,31 @@ public class RXKanbanView<T> extends Control {
     // ==================== Wheel Multiplier ====================
 
     private final DoubleProperty wheelMultiplier =
-            new SimpleDoubleProperty(this, "wheelMultiplier", RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER);
+            new StyleableDoubleProperty(RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER) {
+                @Override
+                public CssMetaData<RXKanbanView<?>, Number> getCssMetaData() {
+                    return StyleableProperties.WHEEL_MULTIPLIER;
+                }
+
+                @Override
+                public Object getBean() {
+                    return RXKanbanView.this;
+                }
+
+                @Override
+                public String getName() {
+                    return "wheelMultiplier";
+                }
+            };
 
     /**
-     * Multiplier applied to the distance of each wheel or trackpad scroll, in the columns and across the board:
-     * {@code 2} scrolls twice as far, {@code 0.5} half as far. It applies with smooth
-     * scrolling on or off, from the next scroll on; a scroll already moving keeps its
-     * distance. A touch-screen drag is not scaled, so the content stays under the
-     * finger. A non-finite value is treated as
-     * {@link RXSmoothScrollOptions#DEFAULT_WHEEL_MULTIPLIER}.
+     * Multiplier applied to the distance of each wheel or trackpad scroll, in the
+     * columns and across the board: {@code 2} scrolls twice as far, {@code 0.5} half
+     * as far. It applies with smooth scrolling on or off, from the next scroll on; a
+     * scroll already moving keeps its distance. A touch-screen drag is not scaled,
+     * so the content stays under the finger. A non-finite value is treated as
+     * {@link RXSmoothScrollOptions#DEFAULT_WHEEL_MULTIPLIER}. Styleable via
+     * {@code -rx-wheel-multiplier}; write a plain number such as {@code 1.5}.
      *
      * @return the wheel-multiplier property
      */
@@ -1696,6 +1747,51 @@ public class RXKanbanView<T> extends Control {
                     }
                 };
 
+        private static final CssMetaData<RXKanbanView<?>, Boolean> SMOOTH_SCROLLING =
+                new CssMetaData<>("-rx-smooth-scrolling", BooleanConverter.getInstance(),
+                        DEFAULT_SMOOTH_SCROLLING) {
+                    @Override
+                    public boolean isSettable(RXKanbanView<?> node) {
+                        return !node.smoothScrolling.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Boolean> getStyleableProperty(RXKanbanView<?> node) {
+                        return (StyleableProperty<Boolean>) node.smoothScrollingProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXKanbanView<?>, RXSmoothScrollMode> SMOOTH_SCROLL_MODE =
+                new CssMetaData<>("-rx-smooth-scroll-mode", new EnumConverter<>(RXSmoothScrollMode.class),
+                        DEFAULT_SMOOTH_SCROLL_MODE) {
+                    @Override
+                    public boolean isSettable(RXKanbanView<?> node) {
+                        return !node.smoothScrollMode.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<RXSmoothScrollMode> getStyleableProperty(RXKanbanView<?> node) {
+                        return (StyleableProperty<RXSmoothScrollMode>) node.smoothScrollModeProperty();
+                    }
+                };
+
+        private static final CssMetaData<RXKanbanView<?>, Number> WHEEL_MULTIPLIER =
+                new CssMetaData<>("-rx-wheel-multiplier", SizeConverter.getInstance(),
+                        RXSmoothScrollOptions.DEFAULT_WHEEL_MULTIPLIER) {
+                    @Override
+                    public boolean isSettable(RXKanbanView<?> node) {
+                        return !node.wheelMultiplier.isBound();
+                    }
+
+                    @Override
+                    @SuppressWarnings("unchecked")
+                    public StyleableProperty<Number> getStyleableProperty(RXKanbanView<?> node) {
+                        return (StyleableProperty<Number>) node.wheelMultiplierProperty();
+                    }
+                };
+
         private static final List<CssMetaData<? extends Styleable, ?>> STYLEABLES;
 
         static {
@@ -1703,7 +1799,7 @@ public class RXKanbanView<T> extends Control {
                     new ArrayList<>(Control.getClassCssMetaData());
             Collections.addAll(styleables, COLUMN_SPACING, PREF_COLUMN_WIDTH, MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH,
                     COLUMNS_JUSTIFY, CARD_SPACING, PREF_CARD_HEIGHT, COLUMN_CONTENT_PADDING, ANIMATED,
-                    ANIMATION_DURATION);
+                    ANIMATION_DURATION, SMOOTH_SCROLLING, SMOOTH_SCROLL_MODE, WHEEL_MULTIPLIER);
             STYLEABLES = Collections.unmodifiableList(styleables);
         }
     }
