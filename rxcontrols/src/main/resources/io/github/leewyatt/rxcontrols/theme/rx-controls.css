@@ -5470,6 +5470,8 @@
 .rx-transfer-view {
     -rx-odd-row-fill: -fx-control-inner-background-alt;
     -rx-selected-fill: -rx-primary-bg;
+    -rx-row-selected-fill: -fx-selection-bar;
+    -rx-row-focus-line: -fx-cell-focus-inner-border;
     /* Softer than the focus color, which a dark row needs at full strength. */
     -rx-focus-line: ladder(-fx-background, -rx-focus 45%, derive(-rx-focus, 60%) 46%);
     -fx-background-color: -rx-outline, -fx-control-inner-background;
@@ -5481,7 +5483,10 @@
 .rx-theme-atlantafx .rx-transfer-view,
 .rx-theme-atlantafx.rx-transfer-view {
     -rx-odd-row-fill: transparent;
+    /* AtlantaFX's own ListView marks a selected row with this gray, focused or not. */
     -rx-selected-fill: -fx-selection-bar-non-focused;
+    -rx-row-selected-fill: -fx-selection-bar-non-focused;
+    -rx-row-focus-line: -rx-focus-line;
     -fx-background-color: -rx-outline, -rx-surface-variant;
 }
 
@@ -5567,6 +5572,20 @@
 
 .rx-transfer-view > .container > .side > .content > .rx-list-view:focused > .viewport > .content > .rx-list-cell:selected:focused {
     -fx-background-color: -rx-focus-line, -rx-selected-fill;
+}
+
+/* Without a check box or checkmark the fill alone marks the row, so it takes the
+   selection bar, whether or not the list has focus. */
+.rx-transfer-view > .container > .side > .content > .rx-list-view:selection-row > .viewport > .content > .rx-list-cell:selected {
+    -fx-background: -rx-row-selected-fill;
+    -fx-background-color: -fx-background;
+}
+
+/* The focus line is too close to the selection bar, so the cursor is an inner border,
+   as on a focused list. */
+.rx-transfer-view > .container > .side > .content > .rx-list-view:selection-row:focused > .viewport > .content > .rx-list-cell:selected:focused {
+    -fx-background-color: -fx-background, -rx-row-focus-line, -fx-background;
+    -fx-background-insets: 0, 1, 2;
 }
 
 .rx-transfer-view > .container > .side > .content > .rx-list-view > .viewport > .content > .rx-list-cell:unmarkable {
