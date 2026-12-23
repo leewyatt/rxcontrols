@@ -126,40 +126,47 @@ module com.example.application {
 
 ### 快速开始
 
-使用 Modena 主题时，RXControls 会自动加载内置样式。在 `com.example.application` 包内新建 `HelloRxControls.java` 即可试用。
+使用 Modena 主题时，RXControls 会自动加载内置样式。下面的示例是一个小看板，在 `com.example.application` 包内新建 `HelloRxControls.java` 即可试用。
 
 ```java
 package com.example.application;
 
-import io.github.leewyatt.rxcontrols.RXButton;
-import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.RXOverlayPane;
+import io.github.leewyatt.rxcontrols.RXKanbanColumn;
+import io.github.leewyatt.rxcontrols.RXKanbanView;
 import javafx.application.Application;
 import javafx.scene.Scene;
-import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
+
+import java.util.List;
 
 public class HelloRxControls extends Application {
 
     @Override
     public void start(Stage stage) {
-        RXListView<String> list = new RXListView<>();
-        list.getItems().setAll("响应式布局", "虚拟化视图", "动画控件");
+        RXKanbanView<String> board = new RXKanbanView<>();
+        board.getColumns().setAll(List.of(
+                column("待办", "设计图标", "编写文档", "审核 PR #42"),
+                column("进行中", "拖放功能", "深色主题"),
+                column("已完成", "搭建项目")));
+        board.setPrefCardHeight(56);
+        board.setColumnReorderEnabled(true);
 
-        RXButton addButton = new RXButton("添加项目");
-        addButton.setOnAction(event -> list.getItems().add("新项目"));
-
-        BorderPane root = new BorderPane(list);
-        root.setBottom(addButton);
-
-        stage.setScene(new Scene(new RXOverlayPane(root), 640, 420));
+        stage.setScene(new Scene(board, 900, 420));
         stage.setTitle("RXControls");
         stage.show();
+    }
+
+    private static RXKanbanColumn<String> column(String title, String... cards) {
+        RXKanbanColumn<String> column = new RXKanbanColumn<>(title);
+        column.getCards().setAll(cards);
+        return column;
     }
 }
 ```
 
-示例用 [`RXOverlayPane`](docs/zh/overlays.md) 包住根节点，方便后续显示对话框、消息条和验证提示。如果界面只有列表和按钮，可以直接使用 `BorderPane` 作为根节点。
+卡片可以在列内拖动排序，也可以拖到其他列；拖动列标题可以调整列的顺序。如果还要显示对话框、消息条或验证提示，请先用 [`RXOverlayPane`](docs/zh/overlays.md) 包住场景的根节点。
+
+样例模块中有一个类似的看板：[`RXKanbanViewDemo`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXKanbanViewDemo.java)。
 
 要使用 AtlantaFX 主题，请参阅[主题与 CSS](docs/zh/themes-and-css.md)。
 

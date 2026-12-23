@@ -126,40 +126,47 @@ module com.example.application {
 
 ### Quick start
 
-RXControls loads its bundled styles automatically when you use Modena. Save this example as `HelloRxControls.java` in the `com.example.application` package.
+RXControls loads its bundled styles automatically when you use Modena. This example is a small Kanban board. Save it as `HelloRxControls.java` in the `com.example.application` package.
 
 ```java
 package com.example.application;
 
-import io.github.leewyatt.rxcontrols.RXButton;
-import io.github.leewyatt.rxcontrols.RXListView;
-import io.github.leewyatt.rxcontrols.RXOverlayPane;
+import io.github.leewyatt.rxcontrols.RXKanbanColumn;
+import io.github.leewyatt.rxcontrols.RXKanbanView;
 import javafx.application.Application;
 import javafx.scene.Scene;
-import javafx.scene.layout.BorderPane;
 import javafx.stage.Stage;
+
+import java.util.List;
 
 public class HelloRxControls extends Application {
 
     @Override
     public void start(Stage stage) {
-        RXListView<String> list = new RXListView<>();
-        list.getItems().setAll("Responsive layouts", "Virtualized views", "Animated controls");
+        RXKanbanView<String> board = new RXKanbanView<>();
+        board.getColumns().setAll(List.of(
+                column("To do", "Design icons", "Write the docs", "Review PR #42"),
+                column("In progress", "Drag and drop", "Dark theme"),
+                column("Done", "Project setup")));
+        board.setPrefCardHeight(56);
+        board.setColumnReorderEnabled(true);
 
-        RXButton addButton = new RXButton("Add item");
-        addButton.setOnAction(event -> list.getItems().add("Another item"));
-
-        BorderPane root = new BorderPane(list);
-        root.setBottom(addButton);
-
-        stage.setScene(new Scene(new RXOverlayPane(root), 640, 420));
+        stage.setScene(new Scene(board, 900, 420));
         stage.setTitle("RXControls");
         stage.show();
+    }
+
+    private static RXKanbanColumn<String> column(String title, String... cards) {
+        RXKanbanColumn<String> column = new RXKanbanColumn<>(title);
+        column.getCards().setAll(cards);
+        return column;
     }
 }
 ```
 
-The example wraps the root in an [`RXOverlayPane`](docs/overlays.md) so the scene can host dialogs, snackbars and validation messages. For a list and a button alone, you can use the `BorderPane` directly.
+Drag cards within a column or to another one, and drag a column by its header to move it. Before you add dialogs, snackbars or validation messages, wrap the scene root in an [`RXOverlayPane`](docs/overlays.md).
+
+The samples module has a similar board in [`RXKanbanViewDemo`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/demo/RXKanbanViewDemo.java).
 
 To use an AtlantaFX theme, see [Themes and CSS](docs/themes-and-css.md).
 
