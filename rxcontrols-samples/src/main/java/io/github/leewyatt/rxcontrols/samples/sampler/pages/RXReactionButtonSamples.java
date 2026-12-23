@@ -110,7 +110,7 @@ public final class RXReactionButtonSamples {
         avatar.setPrefSize(40.0, 40.0);
         Label name = new Label(SampleAuthor.NAME);
         name.getStyleClass().add("post-title");
-        Label meta = new Label(SampleAuthor.X_HANDLE + ui("RXReactionButton.2H"));
+        Label meta = new Label(ui("RXReactionButton.postMeta").formatted(SampleAuthor.X_HANDLE));
         meta.getStyleClass().add("result");
         HBox author = new HBox(10.0, avatar, new VBox(1.0, name, meta));
         author.setAlignment(Pos.CENTER_LEFT);

@@ -16,6 +16,7 @@ import javafx.util.StringConverter;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.SelectionIcons.icon;
@@ -86,7 +87,7 @@ public final class RXSelectBoxSamples {
         RXSelectBox<String> box = sized(new RXSelectBox<>(FXCollections.observableArrayList(TIME_ZONES)));
         box.setPromptText(ui("RXSelectBox.chooseATimeZone"));
         box.setSearchPromptText(ui("RXSelectBox.searchTimeZones"));
-        box.setPlaceholder(noMatches(ui("RXSelectBox.timeZones")));
+        box.setPlaceholder(noMatches(ui("RXSelectBox.noZones")));
         box.getSelectionModel().select("Europe/Berlin");
         return withSummary(box, ui("RXSelectBox.meetingsAreShownIn"));
     }
@@ -95,17 +96,21 @@ public final class RXSelectBoxSamples {
         List<String> labelsData = List.of(
                 ui("common.bug"), ui("common.feature"), ui("common.design"), ui("common.docs"), ui("common.performance"),
                         ui("common.security"), ui("RXSelectBox.goodFirstIssue"), ui("RXSelectBox.helpWanted"));
-        RXSelectBox<String> box = sized(new RXSelectBox<>(FXCollections.observableArrayList(labelsData)));
+        RXSelectBox<String> box = new RXSelectBox<>(FXCollections.observableArrayList(labelsData));
         box.setSelectionMode(SelectionMode.MULTIPLE);
+        box.setPrefWidth(300.0);
         box.setPromptText(ui("RXSelectBox.addLabels"));
-        box.setPlaceholder(noMatches(ui("RXSelectBox.labelFilter")));
+        box.setPlaceholder(noMatches(ui("RXSelectBox.noLabels")));
         box.setSelectAllButtonVisible(true);
         box.setClearButtonVisible(true);
         box.setSelectedItemsConverter(new StringConverter<>() {
             @Override
             public String toString(List<String> items) {
-                String count = items.size() == 1 ? ui("RXSelectBox.1Label") : items.size() + ui("RXSelectBox.labels");
-                return count + " · " + String.join(", ", items);
+                final int maxNamedLabels = 2;
+                if (items.size() > maxNamedLabels) {
+                    return count("RXSelectBox.label", items.size());
+                }
+                return items.size() + " · " + String.join(", ", items);
             }
 
             @Override
@@ -128,7 +133,7 @@ public final class RXSelectBoxSamples {
         }
         RXSelectBox<String> box = sized(new RXSelectBox<>(items));
         box.setPromptText(ui("RXSelectBox.pickAnOffice"));
-        box.setPlaceholder(noMatches(ui("RXSelectBox.offices")));
+        box.setPlaceholder(noMatches(ui("RXSelectBox.noOffices")));
         box.setSectionKeyFactory(item -> item.substring(item.indexOf(", ") + 2));
         box.getSelectionModel().select("New York, United States");
         return withSummary(box, ui("RXSelectBox.office"));
@@ -142,9 +147,9 @@ public final class RXSelectBoxSamples {
         RXSelectBox<String> box = sized(new RXSelectBox<>(items));
         box.setPromptText(ui("RXSelectBox.findAnOrder"));
         box.setSearchPromptText(ui("RXSelectBox.typeAnOrderNumber"));
-        box.setPlaceholder(noMatches(ui("RXSelectBox.orders")));
+        box.setPlaceholder(noMatches(ui("RXSelectBox.noOrders")));
         box.setVisibleRowCount(10);
-        return withSummary(box, ui("common.selectionPrefix"));
+        return withSummary(box, ui("RXSelectBox.selected"));
     }
 
     private static Node assignees() {
@@ -152,7 +157,7 @@ public final class RXSelectBoxSamples {
         RXSelectBox<String> owner = sized(new RXSelectBox<>(FXCollections.observableArrayList(people)));
         owner.setGraphic(icon("person-icon"));
         owner.setPromptText(ui("common.assignTo"));
-        owner.setPlaceholder(noMatches(ui("RXSelectBox.people")));
+        owner.setPlaceholder(noMatches(ui("RXSelectBox.noPeople")));
         owner.getSelectionModel().select("Lee Wyatt");
         RXSelectBox<String> reporter = sized(new RXSelectBox<>(FXCollections.observableArrayList(people)));
         reporter.setGraphic(icon("flag-icon"));
@@ -184,16 +189,18 @@ public final class RXSelectBoxSamples {
     }
 
     // A single row: the popup leaves one row of room for an empty list.
-    private static Node noMatches(String what) {
-        HBox row = new HBox(6.0, icon("search-icon"), text(ui("RXSelectBox.noMatching") + what, "hint"));
+    private static Node noMatches(String message) {
+        HBox row = new HBox(6.0, icon("search-icon"), text(message, "hint"));
         row.setAlignment(Pos.CENTER);
         return row;
     }
 
-    private static Node withSummary(RXSelectBox<String> box, String prefix) {
-        Label summary = text("", "hint");
+    private static Node withSummary(RXSelectBox<String> box, String pattern) {
+        Label summary = NavKit.wrapped("", "hint");
+        summary.setMaxWidth(BOX_WIDTH);
         summary.textProperty().bind(Bindings.createStringBinding(
-                () -> box.getSelectedItem() == null ? prefix + ui("RXSelectBox.nothingYet") : prefix + box.getSelectedItem(),
+                () -> box.getSelectedItem() == null ? ui("RXSelectBox.notSelected")
+                        : pattern.formatted(box.getSelectedItem()),
                 box.getSelectionModel().selectedItemProperty()));
         return column(box, summary);
     }

@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXMenuButton;
 import io.github.leewyatt.rxcontrols.RXMenuItem;
 import io.github.leewyatt.rxcontrols.RXPlacement;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.geometry.Pos;
@@ -78,7 +79,8 @@ public final class RXMenuButtonSamples {
     }
 
     private static Node sortMenu() {
-        RXMenuButton sort = new RXMenuButton(ui("RXMenuButton.sortNewest"), ButtonIcons.icon("sort-icon"));
+        RXMenuButton sort = new RXMenuButton(ui("RXMenuButton.sort").formatted(ui("RXMenuButton.newest")),
+                ButtonIcons.icon("sort-icon"));
         ToggleGroup group = new ToggleGroup();
         sort.getItems().add(RXMenuItem.header(ui("RXMenuButton.sortBy")));
         for (String option : List.of(ui("RXMenuButton.newest"), ui("RXMenuButton.oldest"), ui("RXMenuButton.name"),
@@ -86,7 +88,7 @@ public final class RXMenuButtonSamples {
             RXMenuItem item = RXMenuItem.radio(option, group);
             item.setKeepOpen(false);
             item.setSelected(option.equals(ui("RXMenuButton.newest")));
-            item.setOnAction(event -> sort.setText(ui("RXMenuButton.sort") + option));
+            item.setOnAction(event -> sort.setText(ui("RXMenuButton.sort").formatted(option)));
             sort.getItems().add(item);
         }
         return sort;
@@ -102,14 +104,13 @@ public final class RXMenuButtonSamples {
                 RXMenuItem.checkbox(ui("RXMenuButton.sizeHeading"), size),
                 RXMenuItem.checkbox(ui("RXMenuButton.lastModifiedHeading"), modified));
         Label shown = new Label();
+        shown.setWrapText(true);
         shown.getStyleClass().add("result");
-        Runnable update = () -> shown.setText(ui("RXMenuButton.name")
-                + (owner.get() ? ui("RXMenuButton.owner") : "") + (size.get() ? ui("RXMenuButton.size") : "")
-                + (modified.get() ? ui("RXMenuButton.lastModified") : ""));
-        owner.addListener(obs -> update.run());
-        size.addListener(obs -> update.run());
-        modified.addListener(obs -> update.run());
-        update.run();
+        shown.textProperty().bind(Bindings.createStringBinding(() -> ui("RXMenuButton.name")
+                + (owner.get() ? " · " + ui("common.owner") : "")
+                + (size.get() ? " · " + ui("RXMenuButton.sizeHeading") : "")
+                + (modified.get() ? " · " + ui("RXMenuButton.lastModifiedHeading") : ""),
+                owner, size, modified));
         VBox box = new VBox(10.0, columns, shown);
         box.setAlignment(Pos.CENTER);
         return box;

@@ -67,15 +67,18 @@ public final class RXRangeSliderSamples {
 
     private static Node priceFilter() {
         RXRangeSlider range = new RXRangeSlider(0.0, 1000.0, 100.0, 600.0);
-        range.setLabelFormatter(formatter(v -> "$" + Math.round(v)));
+        String amount = ui("common.dollarAmount");
+        range.setLabelFormatter(formatter(v -> amount.formatted(Math.round(v))));
         range.setPrefWidth(320.0);
         Label span = text("", "figure-small");
         span.textProperty().bind(Bindings.createStringBinding(
-                () -> "$" + Math.round(range.getLowValue()) + " – $" + Math.round(range.getHighValue()),
+                () -> amount.formatted(Math.round(range.getLowValue())) + " – "
+                        + amount.formatted(Math.round(range.getHighValue())),
                 range.lowValueProperty(), range.highValueProperty()));
         Label count = text("", "hint");
         count.textProperty().bind(Bindings.createStringBinding(
-                () -> matches(range.getLowValue(), range.getHighValue()) + ui("common.of") + PRICES.length + ui("common.products"),
+                () -> ui("RXRangeSlider.matches").formatted(
+                        matches(range.getLowValue(), range.getHighValue()), PRICES.length),
                 range.lowValueProperty(), range.highValueProperty()));
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -111,8 +114,8 @@ public final class RXRangeSliderSamples {
         hours.setPrefWidth(320.0);
         Label shift = text("", "hint");
         shift.textProperty().bind(Bindings.createStringBinding(
-                () -> ui("RXRangeSlider.shift") + clock(hours.getLowValue()) + ui("common.toSeparator") + clock(hours.getHighValue())
-                        + ", " + Math.round(hours.getHighValue() - hours.getLowValue()) + ui("RXRangeSlider.hours"),
+                () -> ui("RXRangeSlider.shift").formatted(clock(hours.getLowValue()), clock(hours.getHighValue()),
+                        Math.round(hours.getHighValue() - hours.getLowValue())),
                 hours.lowValueProperty(), hours.highValueProperty()));
         VBox box = new VBox(10.0, hours, shift);
         box.setMaxWidth(Region.USE_PREF_SIZE);
@@ -123,16 +126,21 @@ public final class RXRangeSliderSamples {
         return String.format("%02d:00", Math.round(hours));
     }
 
+    private static String timestamp(double seconds) {
+        long total = Math.round(seconds);
+        return String.format("%d:%02d", total / 60, total % 60);
+    }
+
     private static Node trim() {
         RXRangeSlider clip = new RXRangeSlider(0.0, 60.0, 12.0, 27.0);
         clip.setIndicatorDisplay(RXSliderIndicatorDisplay.HOVER);
-        clip.setLabelFormatter(formatter(v -> String.format("0:%02d", Math.round(v))));
+        clip.setLabelFormatter(formatter(RXRangeSliderSamples::timestamp));
         clip.getStyleClass().addAll("large", "pink");
         clip.setPrefWidth(280.0);
         Label length = text("", "hint");
         length.textProperty().bind(Bindings.createStringBinding(
-                () -> String.format(ui("RXRangeSlider.clip0To0S"), Math.round(clip.getLowValue()),
-                        Math.round(clip.getHighValue()), Math.round(clip.getHighValue() - clip.getLowValue())),
+                () -> ui("RXRangeSlider.clip").formatted(timestamp(clip.getLowValue()), timestamp(clip.getHighValue()),
+                        Math.round(clip.getHighValue()) - Math.round(clip.getLowValue())),
                 clip.lowValueProperty(), clip.highValueProperty()));
         VBox box = new VBox(10.0, clip, length);
         box.setMaxWidth(Region.USE_PREF_SIZE);

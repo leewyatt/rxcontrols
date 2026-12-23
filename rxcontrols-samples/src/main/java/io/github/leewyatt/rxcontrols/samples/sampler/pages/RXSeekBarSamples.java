@@ -181,7 +181,7 @@ public final class RXSeekBarSamples {
         ahead.setSecondaryProgress(0.5);
         VBox box = new VBox(8.0,
                 text(ui("RXSeekBar.played20Loaded35"), "hint"), loading,
-                text(ui("RXSeekBar.seekedTo75StillLoadingFrom"), "hint"), ahead);
+                text(ui("RXSeekBar.jumpedTo75Loaded50"), "hint"), ahead);
         box.setPrefWidth(300.0);
         box.setMaxWidth(Region.USE_PREF_SIZE);
         return box;
@@ -196,8 +196,8 @@ public final class RXSeekBarSamples {
         seek.getStyleClass().add("teal");
         Label current = text("", "body");
         current.textProperty().bind(Bindings.createStringBinding(
-                () -> ui("RXSeekBar.now") + chaptersData[Math.min(chaptersData.length - 1,
-                        (int) (seek.getProgress() * chaptersData.length))],
+                () -> ui("RXSeekBar.now").formatted(chaptersData[Math.min(chaptersData.length - 1,
+                        (int) (seek.getProgress() * chaptersData.length))]),
                 seek.progressProperty()));
         VBox box = new VBox(10.0, current, seek, text(ui("RXSeekBar.hoverTheBarToSeeEach"), "hint"));
         box.setPrefWidth(300.0);

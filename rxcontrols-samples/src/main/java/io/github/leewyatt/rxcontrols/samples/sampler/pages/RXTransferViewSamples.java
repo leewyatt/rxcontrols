@@ -76,7 +76,8 @@ public final class RXTransferViewSamples {
 
         Label result = new Label();
         result.textProperty().bind(Bindings.createStringBinding(
-                () -> ui("RXTransferView.assignedIds") + String.join(", ", view.getTargetKeys()), view.targetKeysProperty()));
+                () -> ui("RXTransferView.assignedIds").formatted(String.join(", ", view.getTargetKeys())),
+                view.targetKeysProperty()));
         result.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(result, Priority.ALWAYS);
         RXCheckBox showReorderButtons = new RXCheckBox(ui("RXTransferView.showReorderButtons"));
