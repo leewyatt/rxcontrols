@@ -30,6 +30,10 @@ public final class Messages {
         return language(Locale.getDefault()).equals(Locale.SIMPLIFIED_CHINESE);
     }
 
+    static String otherLanguage(Locale locale, String key) {
+        return in(language(locale).equals(Locale.US) ? Locale.SIMPLIFIED_CHINESE : Locale.US, key);
+    }
+
     static String in(Locale locale, String key) {
         return bundle(SHELL, locale).getString(key);
     }

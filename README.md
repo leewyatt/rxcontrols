@@ -179,6 +179,8 @@ mvn -pl rxcontrols -am install -DskipTests
 mvn -pl rxcontrols-samples javafx:run
 ```
 
+RXSampler starts in Simplified Chinese on Chinese-language systems and in English elsewhere. Use **中文** or **English** in the toolbar to switch for this session. Your page, theme, transition and sidebar settings stay in place. Embedded examples start over. Standalone demos and showcases keep their original text.
+
 Press **Ctrl+Shift+P** (**⌘⇧P** on macOS) to open the command palette. Type `switch` to open a page, `dark` to pick a dark theme and `fade` to change how pages move, and press **Enter** after each. The palette is an [`RXCommandPalette`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/SamplerCommands.java) like the one you can add to your own window.
 
 Press **Ctrl+K** (**⌘K** on macOS) to search by component or category. Where available, **Open demo** launches a standalone example and **Open showcase** lets you experiment with properties.

@@ -1,5 +1,8 @@
 package io.github.leewyatt.rxcontrols.samples.sampler;
 
+import java.util.List;
+import java.util.Locale;
+
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.msg;
 
 /**
@@ -45,6 +48,10 @@ enum SamplerCategory {
 
     String title() {
         return msg(titleKey);
+    }
+
+    List<String> titles() {
+        return List.of(Messages.in(Locale.US, titleKey), Messages.in(Locale.CHINESE, titleKey));
     }
 
     String glyph() {

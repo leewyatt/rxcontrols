@@ -296,7 +296,7 @@ public class RXSampler extends Application {
                 popover.hide();
             });
             options.getChildren().add(option);
-            transitions.put(transition.name(), () -> selectTransition(button, option, transition));
+            transitions.put(transition.key(), () -> selectTransition(button, option, transition));
             if (transition.key().equals(transitionKey)) {
                 selectTransition(button, option, transition);
             }

@@ -29,8 +29,7 @@ final class SamplerCommands {
     private static final Map<String, List<String>> OTHER_WORDS = Map.of(
             // An exact keyword ranks ahead of the theme commands starting with "Switch to".
             "RXSwitchButton", List.of("switch", "toggle", "开关"),
-            "RXDashboardPane", List.of("board", "看板"),
-            "Fade", List.of("淡入淡出"));
+            "RXDashboardPane", List.of("board", "看板"));
 
     private SamplerCommands() {
     }
@@ -40,7 +39,7 @@ final class SamplerCommands {
      *
      * @param entries     the pages in navigation order
      * @param open        opens a page
-     * @param transitions what selects a page transition, by its name, in order
+     * @param transitions what selects a page transition, by its resource key, in order
      * @return the commands in the order they are listed
      */
     static List<RXCommand> create(List<SamplerEntry> entries, Consumer<SamplerEntry> open,
@@ -62,14 +61,17 @@ final class SamplerCommands {
         RXCommand transition = new RXCommand(msg("commands.transition"));
         transition.setSection(msg("commands.appearance"));
         transition.getKeywords().addAll("transition", "动画");
-        transitions.forEach((name, select) -> transition.getChildren().add(command(name, select)));
+        transitions.forEach((key, select) -> {
+            RXCommand option = command(msg(key), select);
+            option.getKeywords().add(Messages.otherLanguage(Locale.getDefault(), key));
+            transition.getChildren().add(option);
+        });
         commands.add(transition);
 
         for (SamplerEntry entry : entries) {
             RXCommand page = command(entry.name(), () -> open.accept(entry));
             page.setSection(msg("commands.navigation"));
-            page.getKeywords().add(entry.category().title());
-            entry.variants().forEach(variant -> page.getKeywords().add(variant.typeName()));
+            page.getKeywords().addAll(entry.keywords());
             String initials = initials(entry.name());
             if (initials != null) {
                 page.getKeywords().add(initials);

@@ -86,8 +86,8 @@ public class SamplerCommandsTest {
     public void everyPageThemeAndTransitionIsACommand() {
         List<String> selected = new ArrayList<>();
         Map<String, Runnable> transitions = new LinkedHashMap<>();
-        for (String name : List.of("Cards", "Fade", "None")) {
-            transitions.put(name, () -> selected.add(name));
+        for (String key : List.of("transition.cards", "transition.fade", "transition.none")) {
+            transitions.put(key, () -> selected.add(key));
         }
         List<SamplerEntry> opened = new ArrayList<>();
         List<SamplerEntry> entries = SamplerCatalog.entries();
@@ -116,10 +116,10 @@ public class SamplerCommandsTest {
                 theme.getChildren().stream().filter(command -> command.getKeywords().contains("night"))
                         .map(RXCommand::getText).toList());
 
-        assertEquals(List.copyOf(transitions.keySet()),
+        assertEquals(List.of("Cards", "Fade", "None"),
                 transition.getChildren().stream().map(RXCommand::getText).toList());
         transition.getChildren().get(1).getOnAction().handle(null);
-        assertEquals(List.of("Fade"), selected);
+        assertEquals(List.of("transition.fade"), selected);
     }
 
     /** The first letters of the words of a name, where it has several. */
@@ -281,6 +281,7 @@ public class SamplerCommandsTest {
                 sampler.run("cards");
                 sampler.run("RXDateRange");
                 String selected = sampler.nav.currentProperty().get().name();
+                ((TextField) sampler.nav.lookup(".rx-text-field")).setText("date");
                 ShowcaseThemes.ThemeChoice theme = ShowcaseThemes.getCurrent();
                 Scene old = sampler.stage.getScene();
                 ((Button) sampler.root.lookup(".language-button")).fire();
@@ -292,8 +293,16 @@ public class SamplerCommandsTest {
                 assertInstanceOf(AnimCards.class, chinese.host.getAnimation());
                 assertSame(theme, ShowcaseThemes.getCurrent());
                 assertEquals("搜索组件", ((TextField) chinese.nav.lookup(".rx-text-field")).getPromptText());
+                assertEquals("date", chinese.nav.query());
+                assertTrue(chinese.nav.currentProperty().get().matches("date"));
                 chinese.openPalette();
                 assertEquals(List.of("外观", "导航"), chinese.headings());
+                chinese.type("switch");
+                assertEquals("RXSwitchButton", chinese.titles().get(0));
+                chinese.type("dark");
+                assertEquals("切换到 Primer Dark", chinese.titles().get(0));
+                chinese.type("fade");
+                assertEquals("淡入淡出", chinese.titles().get(0));
                 chinese.key(KeyCode.ESCAPE);
                 chinese.run("数字输入框");
                 assertEquals("数字输入框", chinese.nav.currentProperty().get().name());

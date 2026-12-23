@@ -179,11 +179,13 @@ mvn -pl rxcontrols -am install -DskipTests
 mvn -pl rxcontrols-samples javafx:run
 ```
 
+RXSampler 启动时跟随系统语言。中文系统使用简体中文，其他系统使用英文。点击工具栏的 **English** 或 **中文** 可即时切换，仅本次运行有效。切换后保留当前页面、主题、转场和侧栏设置，内嵌示例恢复初始状态。独立的 Demo 和 Showcase 窗口保留原文。
+
 按 **Ctrl+Shift+P**（macOS 上为 **⌘⇧P**）可以打开命令面板。依次输入 `switch` 打开页面、`dark` 选择深色主题、`fade` 更换页面转场，每次按 **Enter** 确认。它就是一个 [`RXCommandPalette`](rxcontrols-samples/src/main/java/io/github/leewyatt/rxcontrols/samples/sampler/SamplerCommands.java)，你也可以加到自己的窗口里。
 
-按 **Ctrl+K**（macOS 上为 **⌘K**）可以按组件名或分类名搜索。提供 **Open demo** 的页面可以打开独立示例，提供 **Open showcase** 的页面可以交互式调整属性。
+按 **Ctrl+K**（macOS 上为 **⌘K**）可以按组件名或分类名搜索。在提供入口的页面上，点击 **打开演示** 可查看独立示例，点击 **打开交互示例** 可调整组件属性。
 
-工具栏支持切换主题和页面转场。点击动效图标可选 Cards、Blend、Flip (H)、Fold (V)、Fade 和 None。要体验更多特效，可以打开 **RXTransitionPane** 页面中的 **Pick an animation** 卡片。
+工具栏支持切换主题和页面转场。点击动效图标可选 卡片、混合、水平翻转、垂直折叠、淡入淡出和无动画。要体验更多特效，可以打开 **RXTransitionPane** 页面中的 **选择动画** 卡片。
 
 ## 组件
 
