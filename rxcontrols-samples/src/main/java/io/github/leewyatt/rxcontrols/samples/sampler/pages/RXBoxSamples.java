@@ -183,7 +183,7 @@ public final class RXBoxSamples {
 
     private static Node baselineAlignment() {
         RXBox box = frame(180.0,
-                baselineBlock(ui("common.layout"), "amber", "size-l"),
+                baselineBlock(ui("RXBox.baselineSample"), "amber", "size-l"),
                 baselineBlock("Css", "sky", "size-xl"),
                 baselineBlock("JavaFX", "indigo", "size-m"),
                 baselineBlock("RXBox", "rose", "size-xl"),
