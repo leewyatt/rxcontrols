@@ -370,8 +370,7 @@
 }
 
 .example-card .album-card {
-    -fx-pref-width: 96px;
-    -fx-max-width: 96px;
+    -fx-min-width: 96px;
 }
 
 .example-card .gesture-chip {

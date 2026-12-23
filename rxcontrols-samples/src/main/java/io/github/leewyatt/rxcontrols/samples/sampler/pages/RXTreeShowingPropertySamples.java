@@ -13,6 +13,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.Region;
@@ -136,9 +137,9 @@ public final class RXTreeShowingPropertySamples {
         });
         follow.run();
 
-        HBox header = new HBox(12.0, tabs, spacer(), pause);
+        FlowPane header = new FlowPane(12.0, 8.0, tabs, pause);
         header.setAlignment(Pos.CENTER_LEFT);
-        HBox footer = new HBox(24.0, drawn, wasted, spacer(), state);
+        FlowPane footer = new FlowPane(20.0, 8.0, drawn, wasted, state);
         footer.setAlignment(Pos.CENTER_LEFT);
         VBox panel = new VBox(14.0, header, screen, footer);
         panel.getStyleClass().add("panel");

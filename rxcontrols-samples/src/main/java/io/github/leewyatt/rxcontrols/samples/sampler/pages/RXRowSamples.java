@@ -11,6 +11,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -86,10 +87,10 @@ public final class RXRowSamples {
         row.setVgap(12.0);
 
         row.getChildren().addAll(
-                stat(ui("common.revenue"), "$48.2K", "+12%", "teal"),
-                stat(ui("RXRow.orders"), "1,284", "+4%", "indigo"),
-                stat(ui("RXRow.visitors"), "32.9K", "+18%", "sky"),
-                stat(ui("RXRow.refunds"), "0.8%", "-2%", "rose"));
+                stat(ui("common.revenue"), ui("RXRow.revenueValue"), "+12%", "teal"),
+                stat(ui("RXRow.orders"), "%,d".formatted(1284), "+4%", "indigo"),
+                stat(ui("RXRow.visitors"), ui("RXRow.visitorCount"), "+18%", "sky"),
+                stat(ui("RXRow.refunds"), "%.1f%%".formatted(0.8), "-2%", "rose"));
 
         RXCol chart = new RXCol(chart());
         chart.setXs(RXColSpec.of(24));
@@ -165,8 +166,13 @@ public final class RXRowSamples {
     }
 
     private static Node shortcuts() {
-        HBox box = new HBox(10.0, icon("bolt-icon", "violet"), text(ui("common.shortcuts"), "copy-strong"), spacer(),
-                plain(ui("RXRow.newInvoice")), plain(ui("RXRow.exportCsv")), solid(ui("RXRow.inviteTeam"), "violet"));
+        FlowPane actions = new FlowPane(10.0, 8.0, plain(ui("RXRow.newInvoice")),
+                plain(ui("RXRow.exportCsv")), solid(ui("RXRow.inviteTeam"), "violet"));
+        actions.setAlignment(Pos.CENTER_RIGHT);
+        HBox.setHgrow(actions, Priority.ALWAYS);
+        Label heading = text(ui("RXRow.shortcuts"), "copy-strong");
+        heading.setMinWidth(Region.USE_PREF_SIZE);
+        HBox box = new HBox(10.0, icon("bolt-icon", "violet"), heading, actions);
         box.setAlignment(Pos.CENTER_LEFT);
         box.getStyleClass().add("tile");
         return box;

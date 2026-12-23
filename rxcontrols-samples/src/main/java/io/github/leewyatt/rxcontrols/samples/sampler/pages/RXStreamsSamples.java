@@ -34,6 +34,7 @@ import javafx.scene.Node;
 import javafx.scene.control.ContentDisplay;
 import javafx.scene.control.Label;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -159,7 +160,7 @@ public final class RXStreamsSamples {
         int[] sequence = {0};
         for (FileOpened file : List.of(new FileOpened("Route.txt", ui("RXStreams.followTheBlueTrail")),
                 new FileOpened("Kit.txt", ui("RXStreams.bringARainJacket")))) {
-            RXButton button = solid(ui("RXStreams.open") + file.name());
+            RXButton button = solid(ui("RXStreams.open").formatted(file.name()));
             button.setOnAction(event -> {
                 // emit is synchronous, so both views can read the display number without changing the payload.
                 sequence[0]++;
@@ -175,7 +176,7 @@ public final class RXStreamsSamples {
         stem.getStyleClass().add("stem");
         stem.setOpacity(CONNECTOR_OPACITY);
 
-        Label updates = text(ui("RXStreams.0Updates"), "muted");
+        Label updates = text(count("RXStreams.update", 0), "muted");
         int[] previewCount = {0};
         FileEntry current = new FileEntry();
         Label content = text(ui("RXStreams.openAFileToSeeIts"), "muted");
@@ -298,7 +299,7 @@ public final class RXStreamsSamples {
 
         ReactiveKit.Counter sent = new ReactiveKit.Counter(ui("RXStreams.lookupsSent"));
         ReactiveKit.Counter shown = new ReactiveKit.Counter(ui("RXStreams.answersShown"));
-        ReactiveKit.Counter cancelled = new ReactiveKit.Counter(ui("common.cancelled"));
+        ReactiveKit.Counter cancelled = new ReactiveKit.Counter(ui("RXStreams.cancelledCount"));
         cancelled.getStyleClass().add("accent");
         BooleanProperty running = new SimpleBooleanProperty();
         // switchMapAsync runs one lookup at a time: every other lookup sent was cancelled.
@@ -413,9 +414,10 @@ public final class RXStreamsSamples {
         RXMaterialTextField email = new RXMaterialTextField();
         email.setLabelText(ui("common.email"));
         Label emailStatus = text("", "status");
+        emailStatus.setWrapText(true);
         RXMaterialPasswordField password = new RXMaterialPasswordField();
         password.setLabelText(ui("common.password"));
-        Label passwordStatus = text(ui("RXStreams.atLeast") + MIN_PASSWORD_LENGTH + ui("common.characters"), "status");
+        Label passwordStatus = text(ui("RXStreams.minimumLength").formatted(MIN_PASSWORD_LENGTH), "status");
         RXButton create = solid(ui("common.createAccount"));
         create.setMaxWidth(Double.MAX_VALUE);
         create.setOnAction(event -> RXSnackbars.success(create,
@@ -443,7 +445,8 @@ public final class RXStreamsSamples {
         life.whenDisposed(subscription::unsubscribe);
 
         VBox heading = new VBox(2.0, text(ui("common.createAnAccount"), "headline"),
-                text(ui("RXStreams.takenNames") + String.join(", ", TAKEN_USERNAMES.stream().sorted().toList()), "muted"));
+                text(ui("RXStreams.takenNames").formatted(
+                        String.join(", ", TAKEN_USERNAMES.stream().sorted().toList())), "muted"));
         VBox panel = new VBox(14.0, heading, new VBox(4.0, username, usernameStatus),
                 new VBox(4.0, email, emailStatus), new VBox(4.0, password, passwordStatus), create);
         panel.getStyleClass().add("panel");
@@ -486,8 +489,8 @@ public final class RXStreamsSamples {
             return;
         }
         switch (state.username()) {
-            case EMPTY -> showStatus(status, ui("RXStreams.atLeast") + MIN_USERNAME_LENGTH + ui("common.characters"), false);
-            case TOO_SHORT -> showStatus(status, ui("RXStreams.atLeast") + MIN_USERNAME_LENGTH + ui("common.characters"), true);
+            case EMPTY -> showStatus(status, ui("RXStreams.minimumLength").formatted(MIN_USERNAME_LENGTH), false);
+            case TOO_SHORT -> showStatus(status, ui("RXStreams.minimumLength").formatted(MIN_USERNAME_LENGTH), true);
             case AVAILABLE -> showStatus(status, ui("common.available"), false);
             case TAKEN -> showStatus(status, ui("RXStreams.thisNameIsTaken"), true);
         }
@@ -656,7 +659,7 @@ public final class RXStreamsSamples {
                 .subscribe(saved -> status.saved(saved.equals(items)));
         life.whenDisposed(subscription::unsubscribe);
 
-        HBox header = new HBox(8.0, text(ui("RXStreams.packingList"), "headline"), spacer(), status);
+        FlowPane header = new FlowPane(12.0, 6.0, text(ui("RXStreams.packingList"), "headline"), status);
         header.setAlignment(Pos.CENTER_LEFT);
         VBox panel = new VBox(14.0, header, boxes, tally);
         panel.getStyleClass().add("panel");
@@ -742,7 +745,7 @@ public final class RXStreamsSamples {
         RXDotPulse busy = new RXDotPulse();
         busy.setVisible(false);
         Label updated = text(ui("RXStreams.notCheckedYet"), "muted");
-        Label tally = text(ui("RXStreams.0Ticks0Requests"), "muted");
+        Label tally = text("", "muted");
 
         BooleanProperty pageShown = new SimpleBooleanProperty();
         life.whenShown(() -> pageShown.set(true));
@@ -752,6 +755,7 @@ public final class RXStreamsSamples {
         int[] requests = {0};
         Runnable updateCount = () -> tally.setText(count("common.tick", ticks[0]) + " · "
                 + count("RXStreams.request", requests[0]));
+        updateCount.run();
         RXSubscription subscription = RXStreams.combineLatest(
                         RXStreams.values(rates.valueProperty(), true),
                         RXStreams.values(pageShown, true),
@@ -769,12 +773,14 @@ public final class RXStreamsSamples {
                 }, busy::setVisible)
                 .subscribe(load -> {
                     gauge.setProgress(load);
-                    updated.setText(ui("RXStreams.updatedAt") + LocalTime.now().format(CLOCK));
+                    updated.setText(ui("RXStreams.updatedAt").formatted(LocalTime.now().format(CLOCK)));
                 });
         life.whenDisposed(subscription::unsubscribe);
 
-        HBox header = new HBox(8.0, text(ui("RXStreams.serverLoad"), "headline"), busy, spacer(), rates);
-        header.setAlignment(Pos.CENTER_LEFT);
+        HBox title = new HBox(8.0, text(ui("RXStreams.serverLoad"), "headline"), busy);
+        title.setAlignment(Pos.CENTER_LEFT);
+        FlowPane header = new FlowPane(12.0, 8.0, title, rates);
+        header.setAlignment(Pos.CENTER);
         VBox readout = new VBox(4.0, updated, tally);
         readout.setAlignment(Pos.CENTER);
         VBox meter = new VBox(14.0, header, gauge, readout);
@@ -801,7 +807,7 @@ public final class RXStreamsSamples {
         ring.getStyleClass().add("import-ring");
         ring.setPrefSize(104.0, 104.0);
         ring.setProgressTransitionDuration(Duration.ZERO);
-        RXButton start = solid(String.format(Locale.ROOT, ui("RXStreams.importDRows"), IMPORT_ROWS));
+        RXButton start = solid(ui("RXStreams.importDRows").formatted(IMPORT_ROWS));
         Label tally = text(ui("RXStreams.postedFromABackgroundThread"), "muted");
 
         RXSubject<Double> progress = RXStreams.subject();
@@ -810,7 +816,7 @@ public final class RXStreamsSamples {
         RXSubscription drawing = progress.subscribe(value -> {
             redraws[0]++;
             ring.setProgress(value);
-            tally.setText(String.format(Locale.ROOT, ui("RXStreams.dPostedDRedraws"), Math.round(value * IMPORT_ROWS),
+            tally.setText(ui("RXStreams.dPostedDRedraws").formatted(Math.round(value * IMPORT_ROWS),
                     redraws[0]));
         });
         RXSubscription imports = RXStreams.events(start, ActionEvent.ACTION)
@@ -820,7 +826,7 @@ public final class RXStreamsSamples {
                     return CompletableFuture.supplyAsync(() -> importRows(progress, stopped));
                 }, start::setDisable)
                 .subscribe(rows -> tally.setText(
-                        String.format(Locale.ROOT, ui("RXStreams.dPostedDRedraws"), rows, redraws[0])));
+                        ui("RXStreams.dPostedDRedraws").formatted(rows, redraws[0])));
         life.whenDisposed(() -> {
             stopped.set(true);
             drawing.unsubscribe();

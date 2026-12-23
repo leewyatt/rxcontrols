@@ -27,6 +27,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.chip;
@@ -127,7 +128,7 @@ public final class RXFlowPaneSamples {
         HBox sizeBar = sizeBar(flow, scroll, stage, rows, add, remove);
         Label count = text("", "muted");
         count.textProperty().bind(Bindings.createStringBinding(
-                () -> blocks.size() + ui("RXFlowPane.blocks"), blocks));
+                () -> count("RXFlowPane.blocks", blocks.size()), blocks));
 
         VBox box = new VBox(12.0, sizeBar, layoutBar(flow, rows), stage, count);
         // As wide as the page's widest content, so the board fills whatever width the card gives.
@@ -251,14 +252,14 @@ public final class RXFlowPaneSamples {
         RXFlowPane flow = new RXFlowPane(10.0, 10.0);
         // The block sits centered in the frame, so a row's place inside the block shows.
         flow.setAlignment(Pos.TOP_CENTER);
-        String[][] items = {
-            {ui("common.deskLamp"), "$39", "amber", "150"}, {ui("common.plantPot"), "$18", "lime", "120"},
-            {ui("common.woolThrow"), "$64", "rose", "180"}, {ui("RXFlowPane.mug"), "$9", "sky", "110"},
-            {ui("common.wallClock"), "$45", "teal", "160"}, {ui("common.teaSet"), "$52", "violet", "130"},
-            {ui("RXFlowPane.candle"), "$14", "orange", "140"}};
-        for (String[] item : items) {
-            flow.getChildren().add(product(item[0], item[1], item[2], Double.parseDouble(item[3])));
-        }
+        flow.getChildren().addAll(
+                product(ui("common.deskLamp"), 39, "amber", 150.0),
+                product(ui("common.plantPot"), 18, "lime", 120.0),
+                product(ui("common.woolThrow"), 64, "rose", 180.0),
+                product(ui("RXFlowPane.mug"), 9, "sky", 110.0),
+                product(ui("common.wallClock"), 45, "teal", 160.0),
+                product(ui("common.teaSet"), 52, "violet", 130.0),
+                product(ui("RXFlowPane.candle"), 14, "orange", 140.0));
         flow.getStyleClass().add("flow-frame");
         flow.setPrefWidth(ROW_FRAME_WIDTH);
         flow.setMaxWidth(Region.USE_PREF_SIZE);
@@ -266,11 +267,11 @@ public final class RXFlowPaneSamples {
         return column(picker, flow);
     }
 
-    private static Node product(String name, String price, String color, double width) {
+    private static Node product(String name, int price, String color, double width) {
         Region photo = new Region();
         photo.getStyleClass().addAll("product-photo", color);
         photo.setPrefHeight(44.0);
-        HBox meta = new HBox(text(name, "copy"), spacer(), text(price, "copy-strong"));
+        HBox meta = new HBox(text(name, "copy"), spacer(), text(ui("common.dollarAmount").formatted(price), "copy-strong"));
         VBox card = new VBox(8.0, photo, meta);
         card.getStyleClass().add("product");
         card.setPrefWidth(width);

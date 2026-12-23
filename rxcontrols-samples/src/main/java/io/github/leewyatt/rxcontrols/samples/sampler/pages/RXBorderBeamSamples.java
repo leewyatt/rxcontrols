@@ -38,6 +38,7 @@ import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.plai
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.solid;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.spacer;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.text;
+import static io.github.leewyatt.rxcontrols.samples.sampler.pages.MotionKit.wrapped;
 /**
  * The RXBorderBeam page: a highlighted pricing plan, a deployment card whose beams run
  * while the job runs, a "what's new" panel with a counterclockwise beam, a panel that
@@ -83,14 +84,14 @@ public final class RXBorderBeamSamples {
 
     private static Node plans() {
         RXBorderBeam starter = planBeam(
-                plan(ui("common.starter"), "$0", ui("RXBorderBeam.forTryingThingsOut"), "sky",
+                plan(ui("common.starter"), 0, ui("RXBorderBeam.forTryingThingsOut"), "sky",
                         List.of(ui("RXBorderBeam.3Projects"), ui("RXBorderBeam.personalCalendar"),
                                 ui("RXBorderBeam.communityHelp")), false),
                 gradient(SKY, TEAL));
         starter.activeProperty().bind(starter.hoverProperty());
 
         RXBorderBeam pro = planBeam(
-                plan(ui("common.pro"), "$12", ui("RXBorderBeam.forGrowingTeams"), "violet",
+                plan(ui("common.pro"), 12, ui("RXBorderBeam.forGrowingTeams"), "violet",
                         List.of(ui("RXBorderBeam.unlimitedProjects"), ui("RXBorderBeam.sharedCalendars"),
                                 ui("RXBorderBeam.prioritySupport")), true),
                 gradient(VIOLET, PINK));
@@ -100,7 +101,7 @@ public final class RXBorderBeamSamples {
         recommended.getStyleClass().add("recommended");
 
         RXBorderBeam business = planBeam(
-                plan(ui("common.business"), "$29", ui("RXBorderBeam.forWholeCompanies"), "teal",
+                plan(ui("common.business"), 29, ui("RXBorderBeam.forWholeCompanies"), "teal",
                         List.of(ui("RXBorderBeam.everythingInPro"), ui("RXBorderBeam.singleSignOn"), ui("RXBorderBeam.auditLog")), false),
                 gradient(TEAL, LIME));
         business.activeProperty().bind(business.hoverProperty());
@@ -119,15 +120,15 @@ public final class RXBorderBeamSamples {
         return beam;
     }
 
-    private static Node plan(String name, String price, String audience, String color, List<String> features,
+    private static Node plan(String name, int price, String audience, String color, List<String> features,
                              boolean recommended) {
         VBox plan = new VBox(6.0);
         plan.getStyleClass().add("plan");
-        HBox amount = new HBox(4.0, text(price, "price"), text(ui("common.perMonth"), "muted"));
+        HBox amount = new HBox(4.0, text(ui("common.dollarAmount").formatted(price), "price"), text(ui("common.perMonth"), "muted"));
         amount.setAlignment(Pos.BASELINE_LEFT);
-        plan.getChildren().addAll(text(name, "plan-name", color), amount, text(audience, "muted"));
+        plan.getChildren().addAll(text(name, "plan-name", color), amount, wrapped(audience, "muted"));
         for (String feature : features) {
-            HBox line = new HBox(6.0, icon("check-icon", color), text(feature, "copy"));
+            HBox line = new HBox(6.0, icon("check-icon", color), wrapped(feature, "copy"));
             line.setAlignment(Pos.CENTER_LEFT);
             plan.getChildren().add(line);
         }

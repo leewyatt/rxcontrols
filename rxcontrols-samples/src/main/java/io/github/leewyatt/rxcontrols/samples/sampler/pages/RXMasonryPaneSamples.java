@@ -21,6 +21,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.COMPACT_PROFILE;
@@ -92,7 +93,7 @@ public final class RXMasonryPaneSamples {
         wall.getChildren().setAll(photos);
         Label columns = text("", "frame-size");
         columns.textProperty().bind(Bindings.createStringBinding(
-                () -> wall.getActualColumnCount() + ui("common.columns"), wall.actualColumnCountProperty()));
+                () -> count("common.column", wall.getActualColumnCount()), wall.actualColumnCountProperty()));
         columns.setMinWidth(Region.USE_PREF_SIZE);
 
         RXMenuButton width = menu(ui("common.columnWidth"), 1, wall::setColumnWidth,

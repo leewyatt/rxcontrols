@@ -22,6 +22,7 @@ import javafx.scene.layout.VBox;
 
 import java.util.List;
 
+import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.count;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.example;
 import static io.github.leewyatt.rxcontrols.samples.sampler.Messages.ui;
 import static io.github.leewyatt.rxcontrols.samples.sampler.pages.LayoutKit.icon;
@@ -75,7 +76,7 @@ public final class RXTilePaneSamples {
             {ui("common.music"), "music-icon", "pink"}, {ui("RXTilePane.maps"), "map-icon", "lime"},
                     {ui("RXTilePane.notes"), "note-icon", "orange"},
             {ui("common.files"), "folder-icon", "indigo"}, {ui("RXTilePane.weather"), "sun-icon", "teal"},
-                    {ui("common.settings"), "settings-icon", "violet"},
+                    {ui("RXTilePane.settings"), "settings-icon", "violet"},
             {ui("RXTilePane.camera"), "camera-icon", "rose"}, {ui("RXTilePane.clock"), "clock-icon", "slate"},
                     {ui("common.chat"), "chat-icon", "sky"}};
         RXTilePane tiles = new RXTilePane();
@@ -92,7 +93,7 @@ public final class RXTilePaneSamples {
         tiles.getChildren().setAll(apps);
         Label columns = text("", "frame-size");
         columns.textProperty().bind(Bindings.createStringBinding(
-                () -> tiles.getActualColumnCount() + ui("common.columns"), tiles.actualColumnCountProperty()));
+                () -> count("common.column", tiles.getActualColumnCount()), tiles.actualColumnCountProperty()));
         columns.setMinWidth(Region.USE_PREF_SIZE);
 
         // Computed sizes every tile by the largest app instead of a fixed square.
@@ -159,12 +160,12 @@ public final class RXTilePaneSamples {
         tiles.setPrefTileWidth(150.0);
         tiles.setPrefTileHeight(120.0);
         tiles.setMaxTileWidth(210.0);
-        String[][] items = {
-            {ui("common.deskLamp"), "$39", "amber"}, {ui("common.woolThrow"), "$64", "rose"}, {ui("common.plantPot"), "$18", "lime"},
-            {ui("common.wallClock"), "$45", "sky"}, {ui("common.teaSet"), "$52", "teal"}};
-        for (String[] item : items) {
-            tiles.getChildren().add(product(item[0], item[1], item[2]));
-        }
+        tiles.getChildren().addAll(
+                product(ui("common.deskLamp"), 39, "amber"),
+                product(ui("common.woolThrow"), 64, "rose"),
+                product(ui("common.plantPot"), 18, "lime"),
+                product(ui("common.wallClock"), 45, "sky"),
+                product(ui("common.teaSet"), 52, "teal"));
         RXSegmentedControl<RXItemsJustify> picker = picker(tiles::setItemsJustify,
                 RXItemsJustify.START, RXItemsJustify.CENTER, RXItemsJustify.SPACE_EVENLY, RXItemsJustify.STRETCH);
         VBox box = new VBox(14.0, picker, tiles);
@@ -172,11 +173,11 @@ public final class RXTilePaneSamples {
         return box;
     }
 
-    private static Node product(String name, String price, String color) {
+    private static Node product(String name, int price, String color) {
         Region swatch = new Region();
         swatch.getStyleClass().addAll("product-photo", color);
         swatch.setPrefHeight(60.0);
-        HBox meta = new HBox(text(name, "copy"), LayoutKit.spacer(), text(price, "copy-strong"));
+        HBox meta = new HBox(text(name, "copy"), LayoutKit.spacer(), text(ui("common.dollarAmount").formatted(price), "copy-strong"));
         VBox card = new VBox(8.0, swatch, meta);
         card.getStyleClass().add("product");
         return card;

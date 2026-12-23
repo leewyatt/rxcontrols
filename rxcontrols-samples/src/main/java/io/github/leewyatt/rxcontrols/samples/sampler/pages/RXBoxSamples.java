@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXButton;
 import io.github.leewyatt.rxcontrols.RXImageView;
 import io.github.leewyatt.rxcontrols.RXSegmentedControl;
+import io.github.leewyatt.rxcontrols.RXSegmentedItem;
 import io.github.leewyatt.rxcontrols.layout.RXBox;
 import javafx.geometry.Orientation;
 import javafx.geometry.Pos;
@@ -116,8 +117,12 @@ public final class RXBoxSamples {
         box.setAlignment(Pos.CENTER_LEFT);
         box.setFillCrossAxis(false);
 
-        RXSegmentedControl<GrowMode> mode = picker(value -> applyGrow(value, first, middle, last),
-                GrowMode.NONE, GrowMode.MIDDLE, GrowMode.ALL);
+        RXSegmentedControl<GrowMode> mode = new RXSegmentedControl<>(
+                RXSegmentedItem.of(GrowMode.NONE, ui("RXBox.growNone")),
+                RXSegmentedItem.of(GrowMode.MIDDLE, ui("RXBox.growMiddle")),
+                RXSegmentedItem.of(GrowMode.ALL, ui("RXBox.growAll")));
+        mode.valueProperty().addListener((obs, old, value) -> applyGrow(value, first, middle, last));
+        mode.setValue(GrowMode.NONE);
         return column(mode, box);
     }
 
@@ -165,9 +170,11 @@ public final class RXBoxSamples {
         RXBox.setAlignment(center, Pos.CENTER);
         RXBox.setAlignment(bottom, Pos.BOTTOM_CENTER);
 
-        RXSegmentedControl<CrossMode> mode = picker(
-                value -> box.setFillCrossAxis(value == CrossMode.FILL),
-                CrossMode.INTRINSIC, CrossMode.FILL);
+        RXSegmentedControl<CrossMode> mode = new RXSegmentedControl<>(
+                RXSegmentedItem.of(CrossMode.INTRINSIC, ui("RXBox.intrinsic")),
+                RXSegmentedItem.of(CrossMode.FILL, ui("RXBox.fill")));
+        mode.valueProperty().addListener((obs, old, value) -> box.setFillCrossAxis(value == CrossMode.FILL));
+        mode.setValue(CrossMode.INTRINSIC);
         mode.setEqualSegmentWidth(true);
         return column(mode, box);
     }

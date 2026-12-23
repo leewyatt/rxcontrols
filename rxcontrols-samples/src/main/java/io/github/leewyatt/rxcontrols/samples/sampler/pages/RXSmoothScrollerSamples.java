@@ -108,7 +108,7 @@ public final class RXSmoothScrollerSamples {
         Node track = tracks.getChildren().get(middle - 1);
         RXButton top = plain(ui("common.top"));
         top.setOnAction(event -> scroller.scrollToTop());
-        RXButton locate = solid(ui("RXSmoothScroller.track") + middle);
+        RXButton locate = solid(ui("RXSmoothScroller.track").formatted(middle));
         locate.setOnAction(event -> scroller.scrollTo(track, RXScrollAlignment.CENTER));
         RXButton bottom = plain(ui("common.bottom"));
         bottom.setOnAction(event -> scroller.scrollToBottom());
@@ -137,6 +137,7 @@ public final class RXSmoothScrollerSamples {
             for (int i = 0; i < SONGS.length; i++) {
                 Region cover = new Region();
                 cover.getStyleClass().addAll("album", COLORS[i % COLORS.length]);
+                cover.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
                 VBox album = new VBox(5.0, cover, text(SONGS[i][0], "copy"), text(SONGS[i][1], "muted"));
                 album.getStyleClass().add("album-card");
                 albums.getChildren().add(album);
