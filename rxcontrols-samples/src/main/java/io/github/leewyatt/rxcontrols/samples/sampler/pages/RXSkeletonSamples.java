@@ -96,7 +96,7 @@ public final class RXSkeletonSamples {
         Label body = text(ui("RXSkeleton.foundAQuietCafeNearThe"), "copy");
         body.setWrapText(true);
         VBox realText = new VBox(4.0, text(SampleAuthor.NAME, "headline"),
-                text(SampleAuthor.X_HANDLE + ui("RXSkeleton.5Min"), "muted"), body);
+                text(ui("RXSkeleton.5Min").formatted(SampleAuthor.X_HANDLE), "muted"), body);
         HBox.setHgrow(realText, Priority.ALWAYS);
         HBox content = new HBox(14.0, realAvatar, realText);
 

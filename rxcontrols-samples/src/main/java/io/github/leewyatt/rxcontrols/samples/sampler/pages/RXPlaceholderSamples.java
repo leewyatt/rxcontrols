@@ -157,7 +157,7 @@ public final class RXPlaceholderSamples {
         // A button that is hidden or disabled while it holds focus hands the focus on by
         // traversal, and the page's scroll pane scrolls to wherever it lands. So each
         // button first moves the focus itself, to where the user goes on.
-        RXButton add = solid(ui("RXPlaceholder.addATask"), "lime");
+        RXButton add = solid(ui("RXPlaceholder.addSampleTasks"), "lime");
         add.setOnAction(event -> {
             list.requestFocus();
             items.addAll(ui("RXPlaceholder.bookTheVenue"), ui("RXPlaceholder.sendInvitations"), ui("RXPlaceholder.orderTheCake"));

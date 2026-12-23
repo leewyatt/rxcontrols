@@ -3,6 +3,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler.pages;
 import io.github.leewyatt.rxcontrols.RXAvatar;
 import io.github.leewyatt.rxcontrols.RXBadge;
 import io.github.leewyatt.rxcontrols.RXButton;
+import io.github.leewyatt.rxcontrols.layout.RXFlowPane;
 import javafx.beans.property.IntegerProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.geometry.Insets;
@@ -130,9 +131,9 @@ public final class RXBadgeSamples {
     private static Node services() {
         VBox list = new VBox(0.0,
                 service("API", ui("RXBadge.operational"), "success", false),
-                service(ui("common.search"), ui("RXBadge.slowResponses"), "warning", false),
-                service(ui("common.payments"), ui("RXBadge.outage"), "danger", false),
-                service(ui("common.deploy"), ui("RXBadge.rollingOutV24"), "primary", true));
+                service(ui("RXBadge.search"), ui("RXBadge.slowResponses"), "warning", false),
+                service(ui("RXBadge.payments"), ui("RXBadge.outage"), "danger", false),
+                service(ui("RXBadge.deploy"), ui("RXBadge.rollingOutV24"), "primary", true));
         list.getStyleClass().add("sample-panel");
         list.setPrefWidth(340.0);
         list.setMaxWidth(Region.USE_PREF_SIZE);
@@ -251,10 +252,11 @@ public final class RXBadgeSamples {
         roundCircle.setCount(5);
         roundCircle.setOverlap(RXBadge.Overlap.CIRCULAR);
 
-        HBox row = new HBox(40.0,
+        RXFlowPane row = new RXFlowPane(40.0, 24.0,
                 labeled(square, ui("RXBadge.squareRectangular")),
                 labeled(roundRect, ui("RXBadge.roundRectangular")),
                 labeled(roundCircle, ui("RXBadge.roundCircular")));
+        row.setPrefWrapLength(600.0);
         row.setAlignment(Pos.CENTER);
         return row;
     }

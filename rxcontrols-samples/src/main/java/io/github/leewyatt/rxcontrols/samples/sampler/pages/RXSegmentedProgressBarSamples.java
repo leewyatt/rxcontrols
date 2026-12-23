@@ -103,7 +103,7 @@ public final class RXSegmentedProgressBarSamples {
         RXImageView view = new RXImageView(images[1]);
         view.setImageFit(RXImageFit.COVER);
         view.setImageRadius(12.0);
-        Label caption = text(ui("RXSegmentedProgressBar.story2Of4"), "on-image-text");
+        Label caption = text(ui("RXSegmentedProgressBar.story").formatted(2, STORY_COUNT), "on-image-text");
         StackPane.setAlignment(caption, Pos.BOTTOM_LEFT);
         StackPane.setMargin(caption, new Insets(edge, edge, edge + barHeight + 8.0, edge));
 
@@ -116,7 +116,7 @@ public final class RXSegmentedProgressBarSamples {
         bar.progressProperty().addListener((obs, oldValue, newValue) -> {
             int index = Math.min(STORY_COUNT - 1, (int) (newValue.doubleValue() * STORY_COUNT));
             view.setImage(images[index]);
-            caption.setText(ui("RXSegmentedProgressBar.story") + (index + 1) + ui("common.of") + STORY_COUNT);
+            caption.setText(ui("RXSegmentedProgressBar.story").formatted(index + 1, STORY_COUNT));
         });
 
         Region glyph = icon("play-icon");
@@ -203,8 +203,9 @@ public final class RXSegmentedProgressBarSamples {
         update.run();
 
         HBox header = new HBox(text(ui("common.newPassword"), "muted"), spacer(), verdict);
-        VBox form = new VBox(8.0, header, field, bar,
-                text(ui("RXSegmentedProgressBar.use8CharactersWithUpperCase"), "muted"));
+        Label hint = text(ui("RXSegmentedProgressBar.use8CharactersWithUpperCase"), "muted");
+        hint.setWrapText(true);
+        VBox form = new VBox(8.0, header, field, bar, hint);
         form.setPrefWidth(320.0);
         form.setMaxWidth(Region.USE_PREF_SIZE);
         return form;
@@ -243,8 +244,8 @@ public final class RXSegmentedProgressBarSamples {
             if (done >= LESSON_COUNT) {
                 return ui("RXSegmentedProgressBar.courseComplete");
             }
-            return ui("RXSegmentedProgressBar.lesson") + ((int) done + 1) + ui("common.of") + LESSON_COUNT + ", "
-                    + Math.round(bar.getProgress() * 100) + ui("RXSegmentedProgressBar.done");
+            return ui("RXSegmentedProgressBar.lesson").formatted((int) done + 1, LESSON_COUNT,
+                    Math.round(bar.getProgress() * 100));
         }, bar.progressProperty()));
         RXButton watch = solid(ui("RXSegmentedProgressBar.watch10Minutes"), "violet");
         watch.setGraphic(icon("play-icon"));
@@ -271,7 +272,8 @@ public final class RXSegmentedProgressBarSamples {
         bar.setMaxWidth(Double.MAX_VALUE);
         Label state = text("", "muted");
         state.textProperty().bind(Bindings.createStringBinding(
-                () -> Math.round(bar.getProgress() * 640) + ui("RXSegmentedProgressBar.of640Mb"), bar.progressProperty()));
+                () -> ui("RXSegmentedProgressBar.of640Mb").formatted(Math.round(bar.getProgress() * 640)),
+                bar.progressProperty()));
         RXButton start = solid(ui("common.download"), "sky");
         start.setGraphic(icon("download-icon"));
         start.setOnAction(event -> {

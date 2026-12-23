@@ -74,7 +74,7 @@ public final class RXSegmentedStepIndicatorSamples {
         List<String> checkoutData = List.of(ui("RXSegmentedStepIndicator.cart"), ui("common.shipping"),
                 ui("common.payment"), ui("RXSegmentedStepIndicator.review"));
         List<String> checkoutText = List.of(
-                ui("RXSegmentedStepIndicator.2Items8600EditQuantities"),
+                ui("RXSegmentedStepIndicator.cartSummary"),
                 ui("RXSegmentedStepIndicator.deliverTo12HarborStreetStandard"),
                 ui("RXSegmentedStepIndicator.payWithTheCardEndingIn"),
                 ui("RXSegmentedStepIndicator.checkTheOrderOnceMoreThen"));
@@ -87,6 +87,7 @@ public final class RXSegmentedStepIndicatorSamples {
 
         Label title = text("", "headline");
         Label body = text("", "copy");
+        body.setWrapText(true);
         RXButton back = plain(ui("RXSegmentedStepIndicator.back"));
         RXButton next = solid(ui("common.continue"), "indigo");
         Runnable update = () -> {
@@ -157,6 +158,7 @@ public final class RXSegmentedStepIndicatorSamples {
         symbol.getStyleClass().addAll("hero", "teal");
         Label title = text(titles[0], "headline");
         Label body = text(texts[0], "muted");
+        body.setWrapText(true);
         RXButton skip = plain(ui("RXSegmentedStepIndicator.skip"));
         RXButton next = solid(ui("RXSegmentedStepIndicator.next"), "teal");
         Runnable update = () -> {
@@ -238,7 +240,7 @@ public final class RXSegmentedStepIndicatorSamples {
             }
             summary.setText(saved[0] ? ui("RXSegmentedStepIndicator.profileSavedFor").formatted(name.getText())
                     : email.getText() + "\n" + name.getText() + "  ·  " + handle.getText() + "  ·  " + city.getText());
-            filled.setText(review ? "" : count + ui("common.of") + fields.size() + ui("RXSegmentedStepIndicator.fields"));
+            filled.setText(review ? "" : ui("RXSegmentedStepIndicator.fields").formatted(count, fields.size()));
             back.setVisible(index > 0);
             back.setDisable(saved[0]);
             next.setText(review ? ui("common.save") : ui("RXSegmentedStepIndicator.next"));
@@ -323,10 +325,10 @@ public final class RXSegmentedStepIndicatorSamples {
         Label playing = text("", "headline");
         Label hover = text("", "muted");
         Runnable showPlaying = () -> playing.setText(
-                ui("RXSegmentedStepIndicator.chapter") + (steps.getSelectedIndex() + 1) + ": "
-                        + chaptersData.get(steps.getSelectedIndex()));
+                ui("RXSegmentedStepIndicator.chapter").formatted(steps.getSelectedIndex() + 1,
+                        chaptersData.get(steps.getSelectedIndex())));
         steps.setOnSegmentEntered(event -> hover.setText(ui("RXSegmentedStepIndicator.jumpTo")
-                + chaptersData.get(event.getSegmentIndex())));
+                .formatted(chaptersData.get(event.getSegmentIndex()))));
         steps.setOnMouseExited(event -> hover.setText(ui("RXSegmentedStepIndicator.pointAtASegment")));
         steps.setOnSegmentClicked(event -> {
             steps.setSelectedIndex(event.getSegmentIndex());
@@ -360,8 +362,7 @@ public final class RXSegmentedStepIndicatorSamples {
         Runnable update = () -> {
             boolean done = steps.isCompleted();
             state.setText(done ? ui("RXSegmentedStepIndicator.workoutDoneWellPlayed") : ui("RXSegmentedStepIndicator.set")
-                    + (steps.getSelectedIndex() + 1)
-                    + ui("common.of") + SET_COUNT + ui("RXSegmentedStepIndicator.12PushUps"));
+                    .formatted(steps.getSelectedIndex() + 1, SET_COUNT));
             finish.setText(done ? ui("RXSegmentedStepIndicator.again") : ui("RXSegmentedStepIndicator.finishSet"));
         };
         // Finishing the last set fills it, which completes the indicator.

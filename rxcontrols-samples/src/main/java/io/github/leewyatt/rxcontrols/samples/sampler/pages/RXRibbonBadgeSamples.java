@@ -37,10 +37,12 @@ public final class RXRibbonBadgeSamples {
                 List.of(
                         SampleCard.wide(example("RXRibbonBadge.pricingTable.title"),
                                 example("RXRibbonBadge.pricingTable.hint"),
-                                plan(ui("common.basic"), "$0", ui("RXRibbonBadge.forPersonalNotes"), ui("common.free"), "info", false),
-                                plan(ui("common.pro"), "$12", ui("RXRibbonBadge.unlimitedProjects"),
+                                plan(ui("common.basic"), 0, ui("RXRibbonBadge.forPersonalNotes"),
+                                        ui("common.free"), "info", false),
+                                plan(ui("common.pro"), 12, ui("RXRibbonBadge.unlimitedProjects"),
                                         ui("RXRibbonBadge.mostPopular"), "primary", true),
-                                plan(ui("common.team"), "$29", ui("RXRibbonBadge.sharedWorkspaces"), "-30%", "danger", true)),
+                                plan(ui("common.team"), 29, ui("RXRibbonBadge.sharedWorkspaces"),
+                                        ui("RXRibbonBadge.discount"), "danger", true)),
                         SampleCard.large(example("RXRibbonBadge.startSide.title"),
                                 example("RXRibbonBadge.startSide.hint"),
                                 colorRibbons(Position.START)),
@@ -108,11 +110,11 @@ public final class RXRibbonBadgeSamples {
         return fixed(note, 280.0);
     }
 
-    private static Node plan(String name, String price, String text, String ribbonText, String color,
+    private static Node plan(String name, int price, String text, String ribbonText, String color,
                              boolean featured) {
         Label title = new Label(name);
         title.getStyleClass().add("name");
-        Label amount = new Label(price);
+        Label amount = new Label(ui("common.dollarAmount").formatted(price));
         amount.getStyleClass().add("price");
         Label body = new Label(text);
         body.getStyleClass().add("note");
