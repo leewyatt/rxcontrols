@@ -178,7 +178,7 @@ public final class RXValidatorSamples {
                 .errorIf(value -> !HANDLE.matcher(value).matches(), ui("RXValidator.useLowercaseLettersDigitsOr"));
 
         RXSegmentedControl<HintCardTrigger> trigger = new RXSegmentedControl<>(
-                RXSegmentedItem.of(HintCardTrigger.FOCUS, ui("common.focus")),
+                RXSegmentedItem.of(HintCardTrigger.FOCUS, ui("RXValidator.focus")),
                 RXSegmentedItem.of(HintCardTrigger.HOVER, ui("RXValidator.hover")),
                 RXSegmentedItem.of(HintCardTrigger.FOCUS_OR_HOVER, ui("RXValidator.both")));
         trigger.setValue(HintCardTrigger.FOCUS_OR_HOVER);

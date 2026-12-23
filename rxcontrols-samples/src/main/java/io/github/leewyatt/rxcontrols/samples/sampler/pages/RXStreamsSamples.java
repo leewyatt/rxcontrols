@@ -716,15 +716,15 @@ public final class RXStreamsSamples {
     // ==================== Polling ====================
 
     private enum Rate {
-        OFF(ui("common.off"), null),
-        FAST(ui("RXStreams.1S"), Duration.seconds(1.0)),
-        SLOW(ui("RXStreams.3S"), Duration.seconds(3.0));
+        OFF("common.off", null),
+        FAST("RXStreams.1S", Duration.seconds(1.0)),
+        SLOW("RXStreams.3S", Duration.seconds(3.0));
 
-        private final String label;
+        private final String labelKey;
         private final Duration period;
 
-        Rate(String label, Duration period) {
-            this.label = label;
+        Rate(String labelKey, Duration period) {
+            this.labelKey = labelKey;
             this.period = period;
         }
     }
@@ -732,7 +732,7 @@ public final class RXStreamsSamples {
     private static Node polling(SampleLifecycle life) {
         RXSegmentedControl<Rate> rates = new RXSegmentedControl<>();
         for (Rate rate : Rate.values()) {
-            rates.getItems().add(new RXSegmentedItem<>(rate, rate.label));
+            rates.getItems().add(new RXSegmentedItem<>(rate, ui(rate.labelKey)));
         }
         rates.setValue(Rate.FAST);
 

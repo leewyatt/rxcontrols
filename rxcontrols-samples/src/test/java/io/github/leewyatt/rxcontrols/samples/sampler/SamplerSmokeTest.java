@@ -2,6 +2,7 @@ package io.github.leewyatt.rxcontrols.samples.sampler;
 
 import io.github.leewyatt.rxcontrols.RXMenuButton;
 import io.github.leewyatt.rxcontrols.RXMenuItem;
+import io.github.leewyatt.rxcontrols.RXSegmentedControl;
 import io.github.leewyatt.rxcontrols.RXSidebar;
 import io.github.leewyatt.rxcontrols.RXSidebarItem;
 import io.github.leewyatt.rxcontrols.RXTitledPane;
@@ -115,16 +116,19 @@ public class SamplerSmokeTest {
     }
 
     @Test
-    public void rebuildingAnExamplePicksUpTheCurrentLanguage() throws Exception {
+    public void rebuildingExamplesPicksUpTheCurrentLanguage() throws Exception {
         runOnFx(() -> {
             Locale original = Locale.getDefault();
             try {
                 for (Locale locale : List.of(Locale.US, Locale.SIMPLIFIED_CHINESE, Locale.US)) {
                     Locale.setDefault(locale);
+                    boolean english = locale.equals(Locale.US);
+                    assertSegment("RXStreams", 1, english ? "1 s" : "1 秒");
+                    assertSegment("RXTreeShowingProperty", 0, english ? "Live chart" : "实时图表");
                     SamplerPage page = new SamplerPage(entry("RXAccordion"));
                     try {
                         mount(page);
-                        String question = locale.equals(Locale.US) ? "How do I reset my password?" : "如何重置密码？";
+                        String question = english ? "How do I reset my password?" : "如何重置密码？";
                         assertTrue(page.lookupAll(".rx-titled-pane").stream()
                                 .map(RXTitledPane.class::cast).anyMatch(pane -> question.equals(pane.getText())));
                     } finally {
@@ -135,6 +139,17 @@ public class SamplerSmokeTest {
                 Locale.setDefault(original);
             }
         });
+    }
+
+    private static void assertSegment(String name, int index, String expected) {
+        SamplerPage page = new SamplerPage(entry(name));
+        try {
+            mount(page);
+            RXSegmentedControl<?> control = (RXSegmentedControl<?>) page.lookup(".rx-segmented-control");
+            assertEquals(expected, control.getItems().get(index).getText(), name);
+        } finally {
+            page.dispose();
+        }
     }
 
     @Test

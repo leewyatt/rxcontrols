@@ -213,7 +213,7 @@ public final class RXFlowPaneSamples {
     private static Node layoutBar(RXFlowPane flow, BooleanProperty rows) {
         RXMenuButton direction = menu(ui("RXFlowPane.direction"), 0, rows::set,
                 new Choice<>(ui("RXFlowPane.rows"), true), new Choice<>(ui("common.columnHeading"), false));
-        RXMenuButton block = menu(ui("common.block"), 1, flow::setAlignment,
+        RXMenuButton block = menu(ui("RXFlowPane.block"), 1, flow::setAlignment,
                 new Choice<>(ui("RXFlowPane.topLeft"), Pos.TOP_LEFT), new Choice<>(ui("common.topCenter"), Pos.TOP_CENTER),
                 new Choice<>(ui("common.center"), Pos.CENTER), new Choice<>(ui("RXFlowPane.bottomRight"), Pos.BOTTOM_RIGHT));
         RXMenuButton runs = menu(ui("RXFlowPane.runs"), 0, run -> {

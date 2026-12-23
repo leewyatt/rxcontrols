@@ -64,20 +64,20 @@ public final class RXTreeShowingPropertySamples {
     // ==================== Pause work while hidden ====================
 
     private enum Tab {
-        CHART(ui("RXTreeShowingProperty.liveChart")),
-        OTHER(ui("RXTreeShowingProperty.otherTab"));
+        CHART("RXTreeShowingProperty.liveChart"),
+        OTHER("RXTreeShowingProperty.otherTab");
 
-        private final String label;
+        private final String labelKey;
 
-        Tab(String label) {
-            this.label = label;
+        Tab(String labelKey) {
+            this.labelKey = labelKey;
         }
     }
 
     private static Node pausing(SampleLifecycle life) {
         RXSegmentedControl<Tab> tabs = new RXSegmentedControl<>();
         for (Tab tab : Tab.values()) {
-            tabs.getItems().add(new RXSegmentedItem<>(tab, tab.label));
+            tabs.getItems().add(new RXSegmentedItem<>(tab, ui(tab.labelKey)));
         }
         tabs.setValue(Tab.CHART);
         RXSwitchButton pause = new RXSwitchButton(ui("RXTreeShowingProperty.pauseWhileHidden"));
