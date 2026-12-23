@@ -64,7 +64,7 @@ public final class RXTextFieldSamples {
     }
 
     private static Node copyField() {
-        RXTextField field = field("https://example.com/invite/7Q2K");
+        RXTextField field = field("https://example.com/i/7Q2K");
         field.setEditable(false);
         RXCopyButton copy = FieldSlots.trailingAddon(field, new RXCopyButton());
         copy.setCopiedText(null);

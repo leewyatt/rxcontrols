@@ -76,7 +76,7 @@ public final class RXPasswordFieldSamples {
     }
 
     private static Node strengthFields() {
-        return new VBox(12.0, strengthField("Spring2026"), strengthField("Spring-Rain-2026"));
+        return new VBox(12.0, strengthField("Spring2026"), strengthField("Spring-2026!"));
     }
 
     private static Node strengthField(String text) {
