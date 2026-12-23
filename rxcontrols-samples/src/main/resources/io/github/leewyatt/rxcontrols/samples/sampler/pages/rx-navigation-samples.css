@@ -537,6 +537,10 @@
     -fx-background-color: -fx-accent;
 }
 
+.example-card .rx-tab-pane.phone-tabs > .header > .tab {
+    -fx-padding: 0.166667em; /* 2 */
+}
+
 .example-card .rx-tab-pane.pills > .header {
     -fx-background-color: transparent;
     -fx-border-width: 0;

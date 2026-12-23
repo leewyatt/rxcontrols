@@ -224,7 +224,7 @@ public final class RXTabPaneSamples {
         tabs.setVariant(Variant.FULL_WIDTH);
         tabs.setContentAnimation(new AnimFade());
         tabs.getStyleClass().add("phone-tabs");
-        StackPane phone = frame(400.0, FRAME_HEIGHT, tabs);
+        StackPane phone = frame(340.0, 380.0, tabs);
         phone.getStyleClass().add("phone");
         return phone;
     }
