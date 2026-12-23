@@ -87,7 +87,7 @@ public final class RXZoomPaneSamples {
             thumb.setFitWidth(52);
             thumb.setFitHeight(29);
             ToggleButton select = new ToggleButton(null, thumb);
-            select.setAccessibleText(ui("RXZoomPane.photo") + (strip.getChildren().size() + 1));
+            select.setAccessibleText(ui("RXZoomPane.photo").formatted(strip.getChildren().size() + 1));
             select.getStyleClass().add("photo-choice");
             select.setToggleGroup(selection);
             select.setSelected(photo == photos.get(0));
@@ -116,7 +116,7 @@ public final class RXZoomPaneSamples {
         wheelHint.getStyleClass().add("wheel-hint");
         wheelHint.textProperty().bind(Bindings.createStringBinding(() -> switch (wheel.getValue()) {
             case ALWAYS -> ui("RXZoomPane.scrollOverThePhotoToZoom");
-            case SHORTCUT -> ui("RXZoomPane.hold") + (RXOS.isMacOS() ? "Command" : "Ctrl") + ui("RXZoomPane.andScrollToZoom");
+            case SHORTCUT -> ui("RXZoomPane.holdAndScroll").formatted(RXOS.isMacOS() ? "Command" : "Ctrl");
             case NEVER -> ui("RXZoomPane.scrollingMovesThePageWithoutZooming");
         }, wheel.valueProperty()));
         return new FlowPane(12, 6, selector, wheelHint);

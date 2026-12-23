@@ -49,7 +49,7 @@ public final class RXClipPathImageViewSamples {
                         SampleCard.wide(example("RXClipPathImageView.builtInShapes.title"),
                                 example("RXClipPathImageView.builtInShapes.hint"),
                                 builtIns()),
-                        SampleCard.medium(example("RXClipPathImageView.shapePicker.title"),
+                        SampleCard.large(example("RXClipPathImageView.shapePicker.title"),
                                 example("RXClipPathImageView.shapePicker.hint"),
                                 picker()),
                         SampleCard.medium(example("RXClipPathImageView.honeycomb.title"),

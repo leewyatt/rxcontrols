@@ -221,13 +221,13 @@ public final class RXTransitionPaneSamples {
         pane.setAnimationDuration(Duration.millis(400.0));
 
         int[] index = {0};
-        Label progress = text(ui("RXTransitionPane.step1Of3"), "muted");
+        Label progress = text("", "muted");
         RXButton back = plain(ui("common.back"));
-        RXButton next = solid(ui("common.next"), "indigo");
+        RXButton next = solid("", "indigo");
         Runnable update = () -> {
-            progress.setText(ui("common.step") + (index[0] + 1) + ui("common.of") + steps.size());
+            progress.setText(ui("RXTransitionPane.stepProgress").formatted(index[0] + 1, steps.size()));
             back.setDisable(index[0] == 0);
-            next.setText(index[0] == steps.size() - 1 ? ui("common.startOver") : ui("common.next"));
+            next.setText(index[0] == steps.size() - 1 ? ui("common.startOver") : ui("common.nextStep"));
         };
         back.setOnAction(event -> {
             index[0]--;
@@ -272,7 +272,7 @@ public final class RXTransitionPaneSamples {
         badge.getStyleClass().addAll("round-tile", "big", "lime");
         badge.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         VBox box = new VBox(10.0, badge, text(ui("RXTransitionPane.youReAllSet"), "page-title"),
-                text(ui("RXTransitionPane.confirmationSentTo").formatted(SampleAuthor.EMAIL), "muted"));
+                text(ui("RXTransitionPane.noEmailSent"), "muted"));
         box.setAlignment(Pos.CENTER);
         box.getStyleClass().add("face");
         return box;

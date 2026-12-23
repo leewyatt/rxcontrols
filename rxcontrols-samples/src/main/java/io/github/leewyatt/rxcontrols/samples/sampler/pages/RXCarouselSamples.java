@@ -443,10 +443,11 @@ public final class RXCarouselSamples {
 
     private static Node productGallery() {
         List<Image> images = scenery();
-        String[] prices = {"$48", "$56", "$42", "$64"};
+        int[] prices = {48, 56, 42, 64};
         RXCarousel carousel = new RXCarousel();
         carousel.setPageCount(images.size());
-        carousel.setPageFactory(index -> product(images.get(index), ui(PLACE_KEYS[index][0]), prices[index]));
+        carousel.setPageFactory(index -> product(images.get(index), ui(PLACE_KEYS[index][0]),
+                ui("common.dollarAmount").formatted(prices[index])));
         carousel.setAnimation(new AnimSlide());
         carousel.setWrapAround(false);
         carousel.setNavigator(new ThumbnailNavigator(images));
@@ -594,7 +595,7 @@ public final class RXCarouselSamples {
             Label body = wrapped(step[1], "copy", "centered");
             body.setMaxWidth(300.0);
             boolean last = index == steps.length - 1;
-            RXButton next = solid(last ? ui("RXCarousel.getStarted") : ui("common.next"), step[3]);
+            RXButton next = solid(last ? ui("RXCarousel.getStarted") : ui("common.nextStep"), step[3]);
             next.setOnAction(event -> {
                 if (last) {
                     carousel.goToPage(0);
