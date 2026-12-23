@@ -11,6 +11,7 @@ import javafx.scene.Node;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
+import javafx.scene.text.TextAlignment;
 
 import java.util.List;
 
@@ -128,6 +129,7 @@ public final class RXFillLabelSamples {
         label.setFillAnimation(animation);
         label.setPrefWidth(120.0);
         label.setWrapText(true);
+        label.setTextAlignment(TextAlignment.CENTER);
         label.setAlignment(Pos.CENTER);
         return label;
     }
